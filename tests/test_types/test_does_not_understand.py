@@ -5,14 +5,17 @@ import pytest
 
 from poop.errors import ExecutionError
 from poop.interpreter import Interpreter
+from poop.types import mirrors
 from poop.types._selectors import (
     CROSS_LANGUAGE_HINTS,
     SMALLTALK_SELECTORS,
     explain,
     receiver_label,
 )
+from poop.types.block import Block
 from poop.types.boolean import false, true
 from poop.types.dict import Dict
+from poop.types.error import Error
 from poop.types.float import Float
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
@@ -58,7 +61,17 @@ def test_smalltalk_selector_table_only_maps_to_messages_that_exist() -> None:
     # A table pointing at a message POOP does not have would be worse than no
     # table: it would teach a name that fails on the next line. A spelling
     # row names the message it relies on, or `None` when it relies on none.
-    probes: list[object] = [List(Int(1)), Int(1), Str("a"), true, none, Dict()]
+    probes: list[object] = [
+        List(Int(1)),
+        Int(1),
+        Str("a"),
+        true,
+        none,
+        Dict(),
+        Block(lambda: none),
+        mirrors.ValueError,
+        Error(ValueError("boom")),
+    ]
     for selector, row in SMALLTALK_SELECTORS.items():
         needs = row if isinstance(row, str) else row[1]
         assert needs is None or any(hasattr(p, needs) for p in probes), (
@@ -213,7 +226,28 @@ _BY_PROTOCOL: list[tuple[object, str, str]] = [
     (Int(3), "isKindOf", "Smalltalk's #isKindOf is #is_instance here"),
     (_Point, "new", "Smalltalk's #new is Foo(…) here"),
     (_Point, "subclass", "Smalltalk's #subclass is class Foo(Parent): … here"),
-    # (the next group's selectors go above this line)
+    (Block(lambda: Int(1)), "value", "Smalltalk's #value is block(…) here"),
+    (Block(lambda: Int(1)), "valueValue", "Smalltalk's #valueValue is block(…) here"),
+    (
+        Block(lambda: Int(1)),
+        "onDo",
+        "Smalltalk's #onDo is Try(block).except_(ExcType, lambda e: …).run() here",
+    ),
+    (
+        Block(lambda: Int(1)),
+        "ensure",
+        "Smalltalk's #ensure is Try(block).finally_(lambda: …) here",
+    ),
+    (mirrors.ValueError, "signal", "Smalltalk's #signal is #raise_ here"),
+    (
+        Error(ValueError("boom")),
+        "messageText",
+        "Smalltalk's #messageText is #message here",
+    ),
+    # A block's selectors are answered to a block only: what is no block
+    # reads as it did before the rows existed.
+    (Int(3), "value", "try :methods to list its messages"),
+    (Dict(), "value", "did you mean #values?"),
 ]
 
 

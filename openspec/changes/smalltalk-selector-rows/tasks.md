@@ -57,9 +57,9 @@ The rows, and the program that proves each, are in `design.md`, decision 2.
 
 ## 7. `feat(types): Smalltalk's block and exception selectors are mapped`
 
-- [ ] 7.1 Add the six keys of *Blocks and exceptions* to the list, before touching the table, with `value` sent to an int and to a dict as entries that must read as they do today. Add a block, an exception class and a caught error to the probes of the existence test (design decision 5). Verify: the module fails for the named reason.
-- [ ] 7.2 Add the six rows, the four for a block with `while_true` as what they need (design decision 3). Verify: the module passes.
-- [ ] 7.3 Run the gate and commit group 7. Verify: the gate.
+- [x] 7.1 Add the six keys of *Blocks and exceptions* to the list, before touching the table, with `value` sent to an int and to a dict as entries that must read as they do today. Add a block, an exception class and a caught error to the probes of the existence test (design decision 5). Verify: the module fails for the named reason.
+- [x] 7.2 Add the six rows, the four for a block with `while_true` as what they need (design decision 3). Verify: the module passes.
+- [x] 7.3 Run the gate and commit group 7. Verify: the gate.
 
 ## 8. Integration
 

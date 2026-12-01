@@ -28,6 +28,9 @@ from poop.types._message import article
 # `None`). The common collection selectors (`first`, `isEmpty`,
 # `detect:ifNone:`) have rows too: a selector left out falls through to
 # difflib, which can answer one with something like `did you mean #assert_?`.
+# A block's own selectors (`value`, `on:do:`, `ensure:`) need `while_true`:
+# their spelling calls or wraps the receiver, which is right for a block and
+# for nothing else, and `while_true` is what only a block answers.
 type SelectorRow = str | tuple[str, str | None]
 
 SMALLTALK_SELECTORS: dict[str, SelectorRow] = {
@@ -69,6 +72,7 @@ SMALLTALK_SELECTORS: dict[str, SelectorRow] = {
     "displayString": ("str(...)", None),
     "doWithIndex": (".enumerate().do(lambda item: …)", "enumerate"),
     "endsWith": "endswith",
+    "ensure": ("Try(block).finally_(lambda: …)", "while_true"),
     "first": (".at(0)", "at"),
     "ifFalse": "if_false",
     "ifNil": "if_none",
@@ -93,10 +97,12 @@ SMALLTALK_SELECTORS: dict[str, SelectorRow] = {
     "keysDo": (".keys().do(lambda item: …)", "keys"),
     "last": (".at(-1)", "at"),
     "lines": "splitlines",
+    "messageText": "message",
     "new": ("Foo(…)", None),
     "notEmpty": "len",
     "notNil": "not_none",
     "occurrencesOf": "count",
+    "onDo": ("Try(block).except_(ExcType, lambda e: …).run()", "while_true"),
     "perform": "get_attr",
     "printNl": "print",
     "printString": "repr",
@@ -110,6 +116,7 @@ SMALLTALK_SELECTORS: dict[str, SelectorRow] = {
     "rounded": "round",
     "second": (".at(1)", "at"),
     "select": "filter",
+    "signal": "raise_",
     "size": "len",
     "startsWith": "startswith",
     "subclass": ("class Foo(Parent): …", None),
@@ -120,6 +127,8 @@ SMALLTALK_SELECTORS: dict[str, SelectorRow] = {
     "toDo": ("range(a, b).do(lambda item: …)", None),
     "trimSeparators": "strip",
     "truncated": "trunc",
+    "value": ("block(…)", "while_true"),
+    "valueValue": ("block(…)", "while_true"),
     "valuesDo": (".values().do(lambda item: …)", "values"),
     "withCollect": (".zip(other).map(lambda item: …)", "zip"),
     "withDo": (".zip(other).do(lambda item: …)", "zip"),
