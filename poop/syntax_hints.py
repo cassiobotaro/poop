@@ -197,6 +197,8 @@ _OWN_REMEDY = {
     "return": "a block answers its expression — drop the return",
     "pass": "a block that does nothing is lambda: None",
 }
+# Smalltalk's `^`, which is `return` spelled with an operator.
+_DROP_THE_CARET = "a block answers its expression — drop the ^"
 # The rest of what can open a statement and not an expression.
 _OTHER_STATEMENTS = frozenset({"break", "continue", "nonlocal", "class", "async"})
 
@@ -244,7 +246,8 @@ def _a_statement_in_a_block(
     # CPython reports an assignment in a block three ways and any other
     # statement one: `cannot assign to lambda` and `expression cannot contain
     # assignment`, both at the `lambda`; `invalid syntax` at an augmented
-    # operator or a `:=`; and `invalid syntax` at the keyword.
+    # operator or a `:=`; and `invalid syntax` at the keyword, or at the `^`
+    # Smalltalk answers with.
     if msg == "cannot assign to lambda" or (
         msg.startswith("expression cannot contain assignment")
         and at.startswith("lambda")
@@ -258,8 +261,11 @@ def _a_statement_in_a_block(
         return None
     colon = openings[-1].end() - 1
     if not blanked[colon + 1 :].strip():
-        # Directly after the colon: only a keyword there is a statement.
-        remedy = _a_statement_keyword(at, explain)
+        # Directly after the colon: only a keyword or a caret there is a
+        # statement.
+        remedy = (
+            _DROP_THE_CARET if at.startswith("^") else _a_statement_keyword(at, explain)
+        )
         return None if remedy is None else f"{_ONE_EXPRESSION}; {remedy}"
     if _ASSIGNS_IN_A_BLOCK.prefixmatch(at) and _still_in_the_block(
         blanked, depths, colon
@@ -294,6 +300,14 @@ def _an_assignment_with_a_colon(msg: str, before: str, at: str) -> str | None:
     return None if _depth_after(before) else f"{msg} — {_WITH_EQUALS}"
 
 
+def _a_caret(msg: str, before: str, at: str) -> str | None:
+    # `^ x`, Smalltalk's return, where a statement begins. `^` is a binary
+    # operator in Python, so anywhere else it is one missing its left operand.
+    if msg != "invalid syntax" or not at.startswith("^") or before.strip():
+        return None
+    return f"{msg} — a method answers with return, not ^"
+
+
 def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
     """The sentence to show for `exc`, or `None` to keep CPython's."""
     if exc.text is None or exc.offset is None:
@@ -305,4 +319,5 @@ def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
         or _an_assignment_to_an_answer(exc.msg, at)
         or _a_statement_in_a_block(exc.msg, before, at, explain)
         or _an_assignment_with_a_colon(exc.msg, before, at)
+        or _a_caret(exc.msg, before, at)
     )

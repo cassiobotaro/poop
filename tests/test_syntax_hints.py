@@ -36,6 +36,8 @@ _CANNOT_ASSIGN = (
 )
 
 _WITH_EQUALS = " — an assignment is written with =, not :="
+_WITH_RETURN = "invalid syntax — a method answers with return, not ^"
+_DROP_CARET = "a block answers its expression — drop the ^"
 
 
 def _quoting(topic: str) -> str:
@@ -143,6 +145,12 @@ _HINTED: list[tuple[str, str]] = [
     ("x.len() := 3", _NOT_ASSIGNED + _A_NAME),
     ("f = lambda: x := 1", _ONE_EXPRESSION + _CANNOT_ASSIGN),
     ("f(lambda: x := 1)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    # --- a caret that answers ---
+    ("^ x", _WITH_RETURN),
+    ("^x", _WITH_RETURN),
+    ("class A:\n    def m(self):\n        ^ self.x", _WITH_RETURN),
+    ("c.if_true(lambda: ^ x)", _ONE_EXPRESSION + _DROP_CARET),
+    ("f = lambda x: ^x", _ONE_EXPRESSION + _DROP_CARET),
 ]
 
 _UNHINTED: list[str] = [
@@ -173,6 +181,11 @@ _UNHINTED: list[str] = [
     "f = lambda: x: int = 1",
     # `:=` inside a call's parentheses, where `=` would name an argument.
     "f(x.at(0) := 3)",
+    # A caret where no statement and no block begins: an operator with no
+    # left operand.
+    "x = ^ y",
+    "f(^ x)",
+    "f = lambda: x ^",
     # Two expressions in one block: CPython cannot tell it from a missing comma.
     "c.if_true(lambda: a.print() b.print())",
     "xs.do(lambda x:\n    x.print()\n    x.print())",
@@ -347,3 +360,17 @@ def test_an_assignment_spelled_with_a_colon_is_still_what_cpython_reports(
 ) -> None:
     error = _cpython(source)
     assert (error.msg, error.offset) == (sentence, offset)
+
+
+# --- a caret that answers ---
+
+
+@pytest.mark.parametrize(
+    ("source", "offset"),
+    [("^ x", 1), ("class A:\n    def m(self):\n        ^ self.x", 9)],
+)
+def test_a_caret_at_the_start_is_still_what_cpython_reports(
+    source: str, offset: int
+) -> None:
+    error = _cpython(source)
+    assert (error.msg, error.offset) == ("invalid syntax", offset)

@@ -26,10 +26,10 @@ module fails.
 
 ## 2. `feat(parser): a caret is answered with return`
 
-- [ ] 2.1 Add to `tests/test_syntax_hints.py`, before touching the code: pins for `^ x` and for a method whose body is `^ self.x`; the first two scenarios of *A caret that answers is hinted* in `_HINTED`, with `^x`; and `x = ^ y` in `_UNHINTED`. Verify: the pins pass and the module fails for the named reason.
-- [ ] 2.2 Add the family to `hinted`. Verify: the tests from 2.1 pass.
-- [ ] 2.3 Add the `^` row to the `MIGRATION.md` table, for a method and for a block. Verify: a class whose method ends in `return self.x`, run with `uv run poop -c`, answers the value.
-- [ ] 2.4 Run the gate and commit group 2. Verify: the gate.
+- [x] 2.1 Add to `tests/test_syntax_hints.py`, before touching the code: pins for `^ x` and for a method whose body is `^ self.x`; the first two scenarios of *A caret that answers is hinted* in `_HINTED`, with `^x`; and `x = ^ y` in `_UNHINTED`. Verify: the pins pass and the module fails for the named reason.
+- [x] 2.2 Add the family to `hinted`. Verify: the tests from 2.1 pass.
+- [x] 2.3 Add the `^` row to the `MIGRATION.md` table, for a method and for a block. Verify: a class whose method ends in `return self.x`, run with `uv run poop -c`, answers the value.
+- [x] 2.4 Run the gate and commit group 2. Verify: the gate.
 
 ## 3. `feat(parser): a block in brackets is answered with lambda`
 
