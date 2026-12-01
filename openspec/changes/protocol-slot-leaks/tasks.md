@@ -2,7 +2,7 @@
 
 Each group is one commit, named in its heading, and carries its own tests,
 docs and ADR. Group 2 is one commit for four slots because they share one
-table, one adapter and one ADR, and a split would put ADR 83 ahead of the
+table, one adapter and one ADR, and a split would put ADR 84 ahead of the
 code between two of them.
 
 "The gate" in a task below means all of these pass:
@@ -18,11 +18,11 @@ pass it after. A program that does not fail at all proves nothing.
 
 ## 1. `fix(types): CPython names a program's class as POOP names it`
 
-- [ ] 1.1 Add tests to `tests/test_types/test_meta.py` before touching the code: a class built from a namespace whose `__module__` is `__poop__` carries `__main__` and its bare name as qualified name; the three unhashable scenarios and the class-state scenario of `specs/protocol-slots/spec.md`, *A refusal names a program's class as POOP names it*, run through `Interpreter().run_source`. List every reader of a built class's `__module__` with `git grep -n "__module__" -- poop tests`. Verify: `uv run pytest tests/test_types/test_meta.py --no-cov` fails the new tests on `'__poop__.A'` and passes the class-state one, and the grep shows no reader of `"__poop__"` on a built class.
-- [ ] 1.2 In `PoopMeta.__new__`, build a program's class with `__module__` set to `__main__` and `__qualname__` set to its name (design decision 3). Rewrite the comments and docstrings in `poop/types/meta.py` that say a program's class carries `__poop__`, for the code as it now stands. Verify: the tests from 1.1 pass, and `uv run pytest tests/test_types/test_meta.py tests/test_cloak.py --no-cov` exits 0.
-- [ ] 1.3 Add the unhashable set-element program to `_FAILING` in `tests/test_no_python_wording.py`. Verify: with 1.2 reverted in the working tree the sweep fails on it, naming `a banned dunder` for `__poop__`, and with 1.2 in place `uv run pytest tests/test_no_python_wording.py --no-cov` exits 0.
-- [ ] 1.4 Write ADR 84 in `doc/adr/`, dated the day it is written, status Accepted: a program's class carries `__main__` once built. It weighs the three alternatives of design decision 3. Verify: the file is `0084-<slug>.md` with the slug derived from its title, and `git status --short doc/adr` shows one added file.
-- [ ] 1.5 Run the gate and commit group 1. Verify: the gate, and `git show --stat HEAD` lists `poop/types/meta.py`, the two test files and the ADR.
+- [x] 1.1 Add tests to `tests/test_types/test_meta.py` before touching the code: a class built from a namespace whose `__module__` is `__poop__` carries `__main__` and its bare name as qualified name; the three unhashable scenarios and the class-state scenario of `specs/protocol-slots/spec.md`, *A refusal names a program's class as POOP names it*, run through `Interpreter().run_source`. List every reader of a built class's `__module__` with `git grep -n "__module__" -- poop tests`. Verify: `uv run pytest tests/test_types/test_meta.py --no-cov` fails the new tests on `'__poop__.A'` and passes the class-state one, and the grep shows no reader of `"__poop__"` on a built class.
+- [x] 1.2 In `PoopMeta.__new__`, build a program's class with `__module__` set to `__main__` and `__qualname__` set to its name (design decision 3). Rewrite the comments and docstrings in `poop/types/meta.py` that say a program's class carries `__poop__`, for the code as it now stands. Verify: the tests from 1.1 pass, and `uv run pytest tests/test_types/test_meta.py tests/test_cloak.py --no-cov` exits 0.
+- [x] 1.3 Add the unhashable set-element program to `_FAILING` in `tests/test_no_python_wording.py`. Verify: with 1.2 reverted in the working tree the sweep fails on it, naming `a banned dunder` for `__poop__`, and with 1.2 in place `uv run pytest tests/test_no_python_wording.py --no-cov` exits 0.
+- [x] 1.4 Write ADR 83 in `doc/adr/`, dated the day it is written, status Accepted: a program's class carries `__main__` once built. It weighs the three alternatives of design decision 3. Verify: the file is `0083-<slug>.md` with the slug derived from its title, and `git status --short doc/adr` shows one added file.
+- [x] 1.5 Run the gate and commit group 1. Verify: the gate, and `git show --stat HEAD` lists `poop/types/meta.py`, the two test files and the ADR.
 
 ## 2. `feat(types): format and index join the adapted protocol slots`
 
@@ -34,7 +34,7 @@ pass it after. A program that does not fail at all proves nothing.
 - [ ] 2.6 Check `__iter__`'s answer at the adapter: an answer whose class has no `__next__` reads `A's iteration must be an iterator, got a list — send it #iter`, the hint added only when the answer understands `iter`. Verify: the three iterator scenarios pass.
 - [ ] 2.7 Refuse a negative `__len__` with `A's length must not be negative, got -1`, as a `ValueError`. Verify: the length scenario passes.
 - [ ] 2.8 Add four programs to `_FAILING` in `tests/test_no_python_wording.py`: `__format__` answering `5` through a template, `__index__` answering `"x"` through `range`, `__iter__` answering `5` through `list`, and `__len__` answering `-1` through `len`. Verify: as the rule above the groups says, with 2.2 to 2.7 reverted and then in place.
-- [ ] 2.9 Write ADR 83 in `doc/adr/`, dated the day it is written, status Accepted, amending ADR 52: `__format__` and `__index__` join the adapted slots, and a wrong iterator and a negative length are refused by role. It weighs the alternative of design decision 1. Link the two records the way ADR 81 and ADR 34 are linked. Verify: the file is `0083-<slug>.md`, and `git diff doc/adr/0052-*.md` shows a change in its Status section only.
+- [ ] 2.9 Write ADR 84 in `doc/adr/`, dated the day it is written, status Accepted, amending ADR 52: `__format__` and `__index__` join the adapted slots, and a wrong iterator and a negative length are refused by role. It weighs the alternative of design decision 1. Link the two records the way ADR 81 and ADR 34 are linked. Verify: the file is `0084-<slug>.md`, and `git diff doc/adr/0052-*.md` shows a change in its Status section only.
 - [ ] 2.10 Add a table to `MIGRATION.md`, under *Type reference* → `object`, of the protocol slots a class may define: `__str__`, `__repr__`, `__bool__`, `__hash__`, `__len__`, `__format__`, `__index__` and `__iter__`, each with what it must answer and what asks it. Verify: one program per row is run with `uv run poop -c` and answers what the row says.
 - [ ] 2.11 Run the gate and commit group 2. Verify: the gate, and `git show --stat HEAD` lists no file outside `poop/types/`, `tests/`, `MIGRATION.md` and `doc/adr/`.
 

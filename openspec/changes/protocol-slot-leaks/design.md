@@ -58,9 +58,9 @@ See `proposal.md`, *Why*, for the six findings. What shapes the fixes:
 
 ## Decisions
 
-### 1. `__format__` and `__index__` join the adapted slots — ADR 83
+### 1. `__format__` and `__index__` join the adapted slots — ADR 84
 
-ADR 83, written in the commit of group 2, amends ADR 52. In one line: the
+ADR 84, written in the commit of group 2, amends ADR 52. In one line: the
 adaptation covers every slot whose answer CPython checks, so `__format__` and
 `__index__` join the table, and the two answers CPython refuses by value or by
 kind (`__iter__`, a negative `__len__`) are refused by role as well.
@@ -104,9 +104,9 @@ the new refusals, as `Object.format` hides them today:
 No ADR: each site already states the rule for POOP's own errors, and this
 applies it where it was missing.
 
-### 3. A program's class carries `__main__` once built — ADR 84
+### 3. A program's class carries `__main__` once built — ADR 83
 
-ADR 84, written in the commit of group 1. In one line: `PoopMeta.__new__`
+ADR 83, written in the commit of group 1. In one line: `PoopMeta.__new__`
 still recognises a program's class by `__poop__`, and builds it with
 `__module__` set to `__main__` and `__qualname__` set to its name, so CPython
 names it `A` in every sentence it composes, present and future.

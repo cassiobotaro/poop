@@ -60,8 +60,8 @@ items 1 and 2 contradict themselves the way ADR 52 describes.
   with the sentence a method gets. `A.get_attr("p")` answers a block that
   takes the receiver, as it does for a method, and `A.dir()` stops listing it.
 - **`no_dunder_def` refuses `__mro_entries__` and `__await__`.**
-- **Two new ADRs**, 83 and 84: the slots that join ADR 52's adaptation, and
-  how a program's class is named. `design.md` gives the alternatives.
+- **Two new ADRs**, 83 and 84: how a program's class is named, and the slots
+  that join ADR 52's adaptation. `design.md` gives the alternatives.
 - **`MIGRATION.md`** gains a table of the protocol slots a class may define
   and what each must answer, which it never had, and the two new rows under
   *Banned constructs*.
