@@ -108,3 +108,15 @@ not suppressed. A suppressed link SHALL end the chain.
 #### Scenario: An error POOP composed
 - **WHEN** `poop prog.py 2>err` runs on `[1].at(5)`
 - **THEN** `err` holds only `poop: IndexError: list has no element at 5 — it has 1 element` and the source line, with no link naming CPython's own exception
+
+### Requirement: A program given twice is a usage error
+The command SHALL refuse `-c` together with a file argument, `-` included, as
+a usage error, and SHALL run neither program.
+
+#### Scenario: -c with a file
+- **WHEN** `poop -c '"inline".print()' prog.py` is run and `prog.py` prints `file`
+- **THEN** the command exits with code 2, standard error holds `-c and a file cannot be combined`, and neither `inline` nor `file` is printed
+
+#### Scenario: -c with standard input
+- **WHEN** `poop -c '"inline".print()' -` is run
+- **THEN** the command exits with code 2 and standard error holds `-c and a file cannot be combined`
