@@ -333,6 +333,9 @@ POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors.
 | `[ :x \| x + 1 ]` | `lambda x: x + 1` |
 | `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
 | `$a` | `'a'`, a string of one character |
+| `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
+
+A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
 
 ## What has no recipe
 

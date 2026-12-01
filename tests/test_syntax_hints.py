@@ -40,6 +40,7 @@ _WITH_RETURN = "invalid syntax — a method answers with return, not ^"
 _DROP_CARET = "a block answers its expression — drop the ^"
 _A_LAMBDA = "invalid syntax — a block is written lambda "
 _A_STRING_OF_ONE = "invalid syntax — a character is a string of one: "
+_DROP_PERIOD = "invalid syntax — a statement ends with its line; drop the period"
 
 
 def _quoting(topic: str) -> str:
@@ -164,6 +165,12 @@ _HINTED: list[tuple[str, str]] = [
     ("x = $a", _A_STRING_OF_ONE + "'a'"),
     ("x = $1", _A_STRING_OF_ONE + "'1'"),
     ("f($a)", _A_STRING_OF_ONE + "'a'"),
+    # --- a period that closes a statement ---
+    ("x.print().", _DROP_PERIOD),
+    ("x.print().  ", _DROP_PERIOD),
+    ("x = y.", _DROP_PERIOD),
+    ("x = (1).", _DROP_PERIOD),
+    ("x.print().\ny.print().", _DROP_PERIOD),
 ]
 
 _UNHINTED: list[str] = [
@@ -208,6 +215,8 @@ _UNHINTED: list[str] = [
     "x = $ ",
     "x = $",
     "x = $'a'",
+    # Two periods: CPython stops at the second, not at the end of the line.
+    "x..",
     # Two expressions in one block: CPython cannot tell it from a missing comma.
     "c.if_true(lambda: a.print() b.print())",
     "xs.do(lambda x:\n    x.print()\n    x.print())",
@@ -412,3 +421,11 @@ def test_a_block_in_brackets_is_still_what_cpython_reports() -> None:
 def test_a_dollar_sign_is_still_what_cpython_reports() -> None:
     error = _cpython("x = $a")
     assert (error.msg, error.offset) == ("invalid syntax", 5)
+
+
+# --- a period that closes a statement ---
+
+
+def test_a_closing_period_is_still_what_cpython_reports() -> None:
+    error = _cpython("x.print().")
+    assert (error.msg, error.offset) == ("invalid syntax", 11)

@@ -337,6 +337,14 @@ def _a_character(msg: str, at: str) -> str | None:
     return f"{msg} — a character is a string of one: '{character}'"
 
 
+def _a_closing_period(msg: str, before: str, at: str) -> str | None:
+    # `x.print().`: Smalltalk closes a statement with a period. CPython reads
+    # the dot of an attribute and stops where the line ends with no name.
+    if msg != "invalid syntax" or at.strip() or not before.rstrip().endswith("."):
+        return None
+    return f"{msg} — a statement ends with its line; drop the period"
+
+
 def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
     """The sentence to show for `exc`, or `None` to keep CPython's."""
     if exc.text is None or exc.offset is None:
@@ -351,4 +359,5 @@ def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
         or _a_caret(exc.msg, before, at)
         or _a_block_in_brackets(exc.msg, before, at)
         or _a_character(exc.msg, at)
+        or _a_closing_period(exc.msg, before, at)
     )

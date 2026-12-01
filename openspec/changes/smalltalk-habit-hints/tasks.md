@@ -47,10 +47,10 @@ module fails.
 
 ## 5. `feat(parser): a period that closes a statement is hinted`
 
-- [ ] 5.1 Add to `tests/test_syntax_hints.py`, before touching the code: a pin for `x.print().`; the two scenarios of *A period that closes a statement is hinted* in `_HINTED`, with `x = (1).`; and `x..` in `_UNHINTED`. Verify: the pin passes and the module fails for the named reason.
-- [ ] 5.2 Add the family to `hinted`. Verify: the tests from 5.1 pass.
-- [ ] 5.3 Add the period row to the `MIGRATION.md` table, with the note that `x = 1.` parses as a float and gets no hint. Verify: a file holding the lines `x = 1.` and `x.print()`, run with `uv run poop`, prints `1.0`.
-- [ ] 5.4 Run the gate and commit group 5. Verify: the gate.
+- [x] 5.1 Add to `tests/test_syntax_hints.py`, before touching the code: a pin for `x.print().`; the two scenarios of *A period that closes a statement is hinted* in `_HINTED`, with `x = (1).`; and `x..` in `_UNHINTED`. Verify: the pin passes and the module fails for the named reason.
+- [x] 5.2 Add the family to `hinted`. Verify: the tests from 5.1 pass.
+- [x] 5.3 Add the period row to the `MIGRATION.md` table, with the note that `x = 1.` parses as a float and gets no hint. Verify: a file holding the lines `x = 1.` and `x.print()`, run with `uv run poop`, prints `1.0`.
+- [x] 5.4 Run the gate and commit group 5. Verify: the gate.
 
 ## 6. `feat(parser): a message written without its dot is hinted`
 
