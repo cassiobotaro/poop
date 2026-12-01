@@ -1,5 +1,6 @@
 import builtins
 import operator
+from contextlib import contextmanager
 from functools import reduce as functools_reduce
 from typing import TYPE_CHECKING, Any, overload
 
@@ -35,7 +36,7 @@ lazy from poop.types.map import Map
 lazy from poop.types.zip import Zip
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator
+    from collections.abc import Callable, Generator, Iterable, Iterator
 
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
@@ -70,6 +71,23 @@ def _sorted[T](
         # fails with `'int' object is not callable`.
         kwargs["key"] = a_key(key, selector)
     return builtins.sorted(iterable, **kwargs)
+
+
+@contextmanager
+def _walking(receiver: object) -> Generator[None]:
+    """Reword a mutation of `receiver` made while a message walks it.
+
+    CPython's `dictionary changed size during iteration` names a `for` loop
+    the program did not write, and a word POOP does not use for a `dict`. One
+    `with` for every message that walks but `do`, which keeps the same
+    rewording inline: a block's own `RuntimeError` is POOP's and passes
+    through `reword_if_native` untouched, and its `StopIteration` is not a
+    `RuntimeError` at all.
+    """
+    try:
+        yield
+    except RuntimeError as exc:
+        raise reword_if_native(exc, iterating(receiver)) from None
 
 
 class _IterableMixin[T: Object](_Mixin):
@@ -148,9 +166,10 @@ class _IterableMixin[T: Object](_Mixin):
             )
         block = a_block(block, "find")
         # A loop, not `next` over a generator expression: see `do`.
-        for item in self._iter_items():
-            if block(item):
-                return item
+        with _walking(self):
+            for item in self._iter_items():
+                if block(item):
+                    return item
         return none if default is MISSING else default
 
     def reduce[R](
@@ -167,7 +186,8 @@ class _IterableMixin[T: Object](_Mixin):
                 "write .reduce(start, lambda a, b: …)"
             )
         block = a_block(block, "reduce", param="a, b")
-        return functools_reduce(block, self._iter_items(), init)
+        with _walking(self):
+            return functools_reduce(block, self._iter_items(), init)
 
     def sum(self, start: Object | MISSING = MISSING) -> Object:
         items = self._iter_items()
@@ -201,14 +221,16 @@ class _IterableMixin[T: Object](_Mixin):
         # as the scalar rungs take them: positionally a block is
         # indistinguishable from a value, and `xs.min(0)` — the plain reading
         # of "the smallest, or 0 if empty" — would hand `0` to the key slot.
-        return _minmax(builtins.min, "#min", self._iter_items(), key, default)
+        with _walking(self):
+            return _minmax(builtins.min, "#min", self._iter_items(), key, default)
 
     @overload
     def max(self, *, key: Key[T] = None) -> T: ...
     @overload
     def max[D](self, *, key: Key[T] = None, default: D) -> T | D: ...
     def max[D](self, *, key: Key[T] = None, default: D | MISSING = MISSING) -> T | D:
-        return _minmax(builtins.max, "#max", self._iter_items(), key, default)
+        with _walking(self):
+            return _minmax(builtins.max, "#max", self._iter_items(), key, default)
 
     def sorted(self, *, key: Key[T] = None, reverse: Boolean = false) -> List:
         return List(*_sorted(self._iter_items(), key, reverse))
@@ -216,17 +238,19 @@ class _IterableMixin[T: Object](_Mixin):
     def all(self, block: Callable[[T], object] | MISSING = MISSING) -> Boolean:
         block = a_block(block, "all")
         # A loop, not `builtins.all` over `map`: see `do`.
-        for item in self._iter_items():
-            if not block(item):
-                return false
+        with _walking(self):
+            for item in self._iter_items():
+                if not block(item):
+                    return false
         return true
 
     def any(self, block: Callable[[T], object] | MISSING = MISSING) -> Boolean:
         block = a_block(block, "any")
         # A loop, not `builtins.any` over `map`: see `do`.
-        for item in self._iter_items():
-            if block(item):
-                return true
+        with _walking(self):
+            for item in self._iter_items():
+                if block(item):
+                    return true
         return false
 
     def enumerate(self, start: Int | NoneClass | None = None) -> Enumerate:

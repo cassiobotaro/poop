@@ -106,6 +106,10 @@ _FORBIDDEN = {
     # CPython naming its own implementation: `Python int too large to convert
     # to C ssize_t`, about a length POOP holds in an `Int`.
     "the C underneath": re.compile(r"\bssize_t\b|\bPython int\b"),
+    # CPython's report of a collection changed under a loop: `dictionary
+    # changed size during iteration`. POOP's own says `changed while it was
+    # being iterated`.
+    "a loop the program did not write": re.compile(r"changed size during iteration"),
 }
 
 # Programs whose failure a reader is meant to understand. Kept as source, not
@@ -216,6 +220,9 @@ _FAILING = [
     # The refusal of an index past the end counted the range with `len`,
     # which fails past a C integer and said so.
     "range(10**30).at(10**31)",
+    # `do` reworded a mutation mid-walk and the other walking messages did
+    # not.
+    "d = {1: 2, 2: 3}\nd.reduce(0, lambda a, k: d.at_put(k + 10, 0))",
     # `*` was the one operator still worded by CPython.
     '([1, 2] * "a")',
     '("a" * "b")',

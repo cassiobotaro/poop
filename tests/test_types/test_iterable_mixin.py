@@ -141,3 +141,53 @@ def test_all_reads_an_answer_by_its_truth() -> None:
 def test_any_reads_an_answer_by_its_truth() -> None:
     assert List(Int(0), Str("a")).any(lambda v: v) is true
     assert List(Int(0), Str("")).any(lambda v: v) is false
+
+
+# --- a collection changed while a message walks it ---
+#
+# `do` reworded CPython's `dictionary changed size during iteration`; the
+# other messages that walk the same elements answered it as CPython wrote it.
+
+_CHANGED = (
+    "changed while it was being iterated — "
+    "finish the iteration before adding or removing elements"
+)
+
+
+def _failure(source: str) -> str:
+    with pytest.raises(PoopError) as info:
+        Interpreter().run_source(source + "\n")
+    return info.value.message
+
+
+@pytest.mark.parametrize(
+    "send",
+    [
+        "d.all(lambda k: [d.at_put(k + 10, 0), True].at(1))",
+        "d.any(lambda k: [d.at_put(k + 10, 0), False].at(1))",
+        "d.find(lambda k: [d.at_put(k + 10, 0), False].at(1))",
+        "d.reduce(0, lambda a, k: d.at_put(k + 10, 0))",
+        "d.min(key=lambda k: [d.at_put(k + 10, 0), k].at(1))",
+        "d.max(key=lambda k: [d.at_put(k + 10, 0), k].at(1))",
+    ],
+)
+def test_a_dict_changed_during_a_walk_is_refused_as_do_refuses_it(send: str) -> None:
+    assert _failure(f"d = {{1: 2, 2: 3}}\n{send}") == f"RuntimeError: dict {_CHANGED}"
+
+
+def test_a_set_changed_during_a_walk_is_named_as_a_set() -> None:
+    source = "s = {1, 2}\ns.reduce(0, lambda a, k: s.add(k + 10))"
+    assert _failure(source) == f"RuntimeError: set {_CHANGED}"
+
+
+def test_a_view_changed_during_a_walk_is_named_as_do_names_it() -> None:
+    source = (
+        "d = {1: 2, 2: 3}\nd.keys().all(lambda k: [d.at_put(k + 10, 0), True].at(1))"
+    )
+    assert _failure(source) == f"RuntimeError: dict_keys {_CHANGED}"
+
+
+@pytest.mark.parametrize("message", ["all", "any", "find"])
+def test_a_runtime_error_the_block_raised_is_not_reworded(message: str) -> None:
+    source = f'[1, 2].{message}(lambda x: RuntimeError.raise_("mine"))'
+    assert _failure(source) == "RuntimeError: mine"
