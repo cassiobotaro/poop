@@ -1,8 +1,10 @@
 import ast
+import re
 
 import pytest
 
 from poop.errors import ValidationError
+from poop.transformers import DEFAULT_NAMESPACE
 from poop.validators.no_import import NoImportValidator
 
 
@@ -24,12 +26,26 @@ def test_import_as_alias_raises() -> None:
         NoImportValidator().validate(tree)
 
 
-def test_message_names_what_is_injected() -> None:
-    tree = ast.parse("import math")
-    with pytest.raises(ValidationError) as exc_info:
-        NoImportValidator().validate(tree)
-    assert "already in scope" in str(exc_info.value)
-    assert "Try, With" in str(exc_info.value)
+def _refusal(source: str) -> str:
+    (error,) = NoImportValidator().collect(ast.parse(source))
+    return error.message
+
+
+@pytest.mark.parametrize("source", ["import os", "from os import getcwd"])
+def test_the_sentence_names_every_injected_name(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — POOP is the language, not the library; "
+        "the only names it injects (Try, With, Async, AsyncWith) are already in scope"
+    )
+
+
+def test_the_names_in_the_sentence_are_the_ones_a_program_is_handed() -> None:
+    # The sentence said `(Try, With)` after `Async` and `AsyncWith` had joined
+    # them: a name added to the namespace has to be added here.
+    listed = re.search(r"\((.+?)\)", _refusal("import math"))
+    assert listed is not None
+    injected = {name for name in DEFAULT_NAMESPACE if not name.startswith("_poop_")}
+    assert set(listed.group(1).split(", ")) == injected
 
 
 @pytest.mark.parametrize(

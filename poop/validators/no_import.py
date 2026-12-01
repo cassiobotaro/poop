@@ -4,7 +4,7 @@ from poop.validators._node import NodeValidator
 
 _MESSAGE = (
     "import is forbidden — POOP is the language, not the library; "
-    "the only names it injects (Try, With) are already in scope"
+    "the only names it injects (Try, With, Async, AsyncWith) are already in scope"
 )
 
 
