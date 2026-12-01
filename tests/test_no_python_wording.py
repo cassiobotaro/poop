@@ -207,6 +207,9 @@ _FAILING = [
     'class A:\n    def __index__(self):\n        return "x"\nrange(A())',
     "class A:\n    def __iter__(self):\n        return 5\nlist(A())",
     "class A:\n    def __len__(self):\n        return -1\nA().len()",
+    # The digit limit's remedy was a call into a module no program can
+    # import: `use sys.set_int_max_str_digits() to increase the limit`.
+    "(10 ** 5000).print()",
     # `*` was the one operator still worded by CPython.
     '([1, 2] * "a")',
     '("a" * "b")',

@@ -2,6 +2,7 @@ from poop.transformers._arity import refuse_extra_arguments
 from poop.transformers.base import BaseTransformer, BuiltinRewriter
 from poop.types import mirrors
 from poop.types._alias import builtin_alias
+from poop.types._message import past_the_digit_limit
 from poop.types.boolean import Boolean
 from poop.types.float import Float
 from poop.types.int import Int
@@ -23,11 +24,26 @@ def _parsed(value: Str, base: int | None) -> Int:
         raise mirrors.ValueError("int base must be 0, or between 2 and 36")
     try:
         return Int(int(value._value, 10 if base is None else base))
-    except ValueError:
+    except ValueError as exc:
+        if past_the_digit_limit(str(exc)) is not None:
+            # The text is a valid int with too many digits, not an invalid
+            # one. Raised as it came: `poop_message` words the limit.
+            raise
         in_base = "" if base is None else f" in base {base}"
         raise mirrors.ValueError(
-            f"{value._value!r} is not a valid int{in_base}"
+            f"{_quoted(value._value)} is not a valid int{in_base}"
         ) from None
+
+
+# As much of an invalid text as its refusal quotes. CPython cuts its own quote
+# at 200 characters; a whole text of thousands buries the sentence.
+_QUOTED = 200
+
+
+def _quoted(text: str) -> str:
+    if len(text) <= _QUOTED:
+        return repr(text)
+    return f"{text[:_QUOTED]!r}…"
 
 
 def _poop_int_from(*args: object, **kwargs: object) -> Int:

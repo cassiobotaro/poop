@@ -87,6 +87,38 @@ _NO_STATE = re.compile(
 _UNAWAITABLE = re.compile(r"^'(.+?)' object can't be awaited$")
 
 
+# `Exceeds the limit (4300 digits) for integer string conversion; use
+# sys.set_int_max_str_digits() to increase the limit` — what CPython says for
+# an `int` written out in decimal past its limit, from `print`, `repr`,
+# `str(...)` and a template alike; read from a text, the same sentence carries
+# `: value has 5000 digits` after `conversion`. The remedy is a call no POOP
+# program can make. Reworded here because no wrapper sees the failure: the
+# digits are produced inside CPython, wherever a number is shown.
+_DIGIT_LIMIT = re.compile(
+    r"^Exceeds the limit \((\d+) digits\) for integer string conversion"
+    r"(?:: value has (\d+) digits)?;"
+)
+
+
+def past_the_digit_limit(text: str) -> str | None:
+    """POOP's wording for CPython's digit-limit sentence, or `None` if unmatched.
+
+    The limit is read out of the sentence, since an environment can set it.
+    `#hex` is the hint for the direction that has one: the power-of-two bases
+    have no limit.
+    """
+    match = _DIGIT_LIMIT.prefixmatch(text)
+    if match is None:
+        return None
+    limit, digits = match.groups()
+    if digits is None:
+        return (
+            f"an int of more than {limit} digits cannot be written in decimal — "
+            "send it #hex"
+        )
+    return f"int reads at most {limit} decimal digits, got {digits}"
+
+
 def cannot_be_awaited(class_name: str) -> str:
     return (
         f"{class_name} cannot be awaited — send #await_ to a coroutine, "
@@ -262,6 +294,10 @@ def poop_message(exc: BaseException) -> str:
         unawaitable = _UNAWAITABLE.prefixmatch(text)
         if unawaitable is not None:
             return cannot_be_awaited(unawaitable.group(1))
+    if isinstance(exc, ValueError):
+        limited = past_the_digit_limit(text)
+        if limited is not None:
+            return limited
     # Both patterns capture (selector, left, right) in that order, which is
     # why one unpacking serves them.
     match = _ARITHMETIC.prefixmatch(text) or _COMPARISON.prefixmatch(text)

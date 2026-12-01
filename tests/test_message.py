@@ -8,6 +8,8 @@ match — an upgrade that reworded them would leave the translation silently
 falling through to Python's own text, and these fail instead.
 """
 
+import sys
+
 import pytest
 
 from poop.errors import PoopError
@@ -227,4 +229,44 @@ def test_the_caught_path_reads_the_same_sentence(
     )
     assert capsys.readouterr().out == (
         "NameError: 'PermissionError' is a Python exception POOP does not mirror\n"
+    )
+
+
+# --- the decimal digit limit ---
+#
+# CPython refuses to write out, or to read, an `int` of more than
+# `sys.get_int_max_str_digits()` decimal digits, and its remedy is a call no
+# POOP program can make.
+
+_LIMIT = sys.get_int_max_str_digits()
+_REMEDY = "use sys.set_int_max_str_digits() to increase the limit"
+
+
+def test_the_digit_limit_shapes_are_still_what_cpython_emits() -> None:
+    with pytest.raises(ValueError) as writing:
+        str(10**5000)
+    assert str(writing.value) == (
+        f"Exceeds the limit ({_LIMIT} digits) for integer string conversion; {_REMEDY}"
+    )
+    with pytest.raises(ValueError) as reading:
+        int("9" * 5000)
+    assert str(reading.value) == (
+        f"Exceeds the limit ({_LIMIT} digits) for integer string conversion: "
+        f"value has 5000 digits; {_REMEDY}"
+    )
+
+
+def test_writing_out_a_long_int_names_the_limit_and_a_way_out() -> None:
+    with pytest.raises(ValueError) as info:
+        str(10**5000)
+    assert poop_message(info.value) == (
+        f"an int of more than {_LIMIT} digits cannot be written in decimal — send it #hex"
+    )
+
+
+def test_reading_a_long_int_names_the_limit_and_the_count() -> None:
+    with pytest.raises(ValueError) as info:
+        int("9" * 5000)
+    assert poop_message(info.value) == (
+        f"int reads at most {_LIMIT} decimal digits, got 5000"
     )

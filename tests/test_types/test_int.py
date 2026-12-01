@@ -2,6 +2,8 @@ from typing import Any
 
 import pytest
 
+from poop.errors import PoopError
+from poop.interpreter import Interpreter
 from poop.transformers.complex import _poop_complex_from
 from poop.transformers.float import _poop_float_from
 from poop.transformers.int import IntTransformer, _poop_int_from
@@ -789,3 +791,60 @@ def test_pow_admits_a_boolean_modulus() -> None:
 def test_pow_with_a_false_modulus_is_a_zero_modulus() -> None:
     with pytest.raises(ValueError, match="pow's modulus cannot be 0"):
         Int(2).pow(Int(3), false)
+
+
+# --- the decimal digit limit, worded by POOP ---
+
+_TOO_LONG = (
+    "an int of more than 4300 digits cannot be written in decimal — send it #hex"
+)
+
+
+def _failure(source: str) -> str:
+    with pytest.raises(PoopError) as info:
+        Interpreter().run_source(source + "\n")
+    return info.value.message
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "(10 ** 5000).print()",
+        "(10 ** 5000).repr()",
+        "str(10 ** 5000)",
+        '"{}".format(10 ** 5000)',
+        "[10 ** 5000].print()",
+    ],
+)
+def test_every_way_of_writing_out_a_long_int_answers_the_same(source: str) -> None:
+    assert _failure(source) == f"ValueError: {_TOO_LONG}"
+
+
+def test_a_handler_reads_the_same_sentence(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "Try(lambda: str(10 ** 5000))"
+        ".except_(ValueError, lambda e: e.message().print()).run()\n"
+    )
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == f"{_TOO_LONG}\n"
+
+
+def test_the_hint_for_a_long_int_works(capsys: pytest.CaptureFixture[str]) -> None:
+    Interpreter().run_source("(10 ** 5000).hex().len().print()\n")
+    assert capsys.readouterr().out == "4155\n"
+
+
+def test_reading_an_int_from_a_text_past_the_limit_says_so() -> None:
+    # It answered that the text `is not a valid int`, and quoted all of it.
+    assert _failure('int("9" * 5000)') == (
+        "ValueError: int reads at most 4300 decimal digits, got 5000"
+    )
+
+
+def test_a_long_invalid_text_is_quoted_up_to_200_characters() -> None:
+    quoted = repr("x" * 200)
+    assert _failure('int("x" * 500)') == f"ValueError: {quoted}… is not a valid int"
+
+
+def test_a_short_invalid_text_is_quoted_whole() -> None:
+    assert _failure('int("abc")') == "ValueError: 'abc' is not a valid int"
