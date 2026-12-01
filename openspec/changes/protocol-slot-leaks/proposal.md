@@ -9,7 +9,7 @@ class may define them. An inventory of every dunder a class can define found
 six places where CPython's side of that exchange still shows.
 
 1. **`__format__` cannot be satisfied.** The spec arrives as a native `str`,
-   so `spec.upper()` answers `'str' object has no attribute 'upper'`. A `Str`
+   so `spec.print()` answers `'str' object has no attribute 'print'`. A `Str`
    answer is refused with `__poop__.A.__format__() must return a str, not
    str`. `A().format("z")` hides that refusal under `A takes no format spec —
    only a number, a string or bytes does`, and hides a `TypeError` the method
