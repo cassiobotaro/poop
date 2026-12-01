@@ -1,6 +1,5 @@
 import builtins
 import operator
-from collections import deque
 from functools import reduce as functools_reduce
 from typing import TYPE_CHECKING, Any, overload
 
@@ -11,7 +10,7 @@ from poop.types._mixin import _Mixin
 from poop.types._mutated import iterating, reword_if_native
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
-from poop.types.boolean import false, to_boolean
+from poop.types.boolean import false, true
 from poop.types.int import Int
 from poop.types.none import none
 
@@ -93,12 +92,17 @@ class _IterableMixin[T: Object](_Mixin):
 
     def do(self, block: Callable[[T], object] | MISSING = MISSING) -> NoneClass:
         block = a_block(block, "do")
-        # The one place every collection's iteration is driven to exhaustion,
-        # so it is where a mutation mid-iteration surfaces: CPython's
-        # `dictionary changed size during iteration` names a `for` loop the
-        # program did not write, and a word POOP does not use for a `dict`.
+        # A mutation mid-iteration is reworded here: CPython's `dictionary
+        # changed size during iteration` names a `for` loop the program did
+        # not write, and a word POOP does not use for a `dict`.
         try:
-            deque(map(block, self._iter_items()), maxlen=0)
+            # A plain loop, here and in `find`, `all` and `any`: a native
+            # consumer (`map` drained into a `deque`, a generator expression)
+            # reads a `StopIteration` the block raises as the collection
+            # running out
+            # (`doc/adr/0082-a-block-s-stopiteration-leaves-an-eager-message-as-itself.md`).
+            for item in self._iter_items():
+                block(item)
         except RuntimeError as exc:
             raise reword_if_native(exc, iterating(self)) from None
         return none
@@ -143,8 +147,11 @@ class _IterableMixin[T: Object](_Mixin):
                 "write .find(lambda item: …, default=…)"
             )
         block = a_block(block, "find")
-        absent = none if default is MISSING else default
-        return next((item for item in self._iter_items() if block(item)), absent)
+        # A loop, not `next` over a generator expression: see `do`.
+        for item in self._iter_items():
+            if block(item):
+                return item
+        return none if default is MISSING else default
 
     def reduce[R](
         self,
@@ -207,10 +214,20 @@ class _IterableMixin[T: Object](_Mixin):
         return List(*_sorted(self._iter_items(), key, reverse))
 
     def all(self, block: Callable[[T], object] | MISSING = MISSING) -> Boolean:
-        return to_boolean(builtins.all(map(a_block(block, "all"), self._iter_items())))
+        block = a_block(block, "all")
+        # A loop, not `builtins.all` over `map`: see `do`.
+        for item in self._iter_items():
+            if not block(item):
+                return false
+        return true
 
     def any(self, block: Callable[[T], object] | MISSING = MISSING) -> Boolean:
-        return to_boolean(builtins.any(map(a_block(block, "any"), self._iter_items())))
+        block = a_block(block, "any")
+        # A loop, not `builtins.any` over `map`: see `do`.
+        for item in self._iter_items():
+            if block(item):
+                return true
+        return false
 
     def enumerate(self, start: Int | NoneClass | None = None) -> Enumerate:
         return Enumerate(self, start)

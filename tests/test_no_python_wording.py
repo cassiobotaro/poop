@@ -223,6 +223,7 @@ _FAILING = [
     # about a construct POOP does not have and no_yield bans.
     "i = [1].iter()\nlist([1, 2, 3].map(lambda v: i.next()))",
     "i = [1].iter()\nlist([1, 2, 3].filter(lambda v: i.next()))",
+    "i = [].iter()\n[1, 2, 3].find(lambda v: i.next())",
     "i = [1].iter()\ni.next()\ni.next()",
     "b = lambda: 1\nb(9)",
     # The two constructs `DEFAULT_NAMESPACE` hands users directly: a non-block

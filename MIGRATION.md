@@ -551,6 +551,8 @@ These tables list what each type answers, message by message. The reasoning behi
 | — | `enumerate(start=Int(0))` | returns an `Enumerate` of `Tuple(Int(i), item)` pairs; a source that is not a collection is refused on construction |
 | — | `zip(*others, strict=false)` | returns a `Zip` of `Tuple(...)`; a source that is not a collection is refused on construction; a strict mismatch numbers collections, the receiver being 1, so `a.zip(b)` and `zip(a, b)` report the same position |
 
+A `StopIteration` raised by a block is never read as the end of the collection. A message that runs its block at once (`do`, `all`, `any`, `find`, `reduce`, `sorted`, `min`, `max`) lets it leave as itself, so `Try(lambda: xs.do(lambda x: it.next())).except_(StopIteration, handler).run()` catches the `StopIteration` of an exhausted iterator. A `Map` or a `Filter` answers `RuntimeError: a block ran off the end of an iterator — ask #has_next before #next` when it is walked. See [ADR 82](doc/adr/0082-a-block-s-stopiteration-leaves-an-eager-message-as-itself.md).
+
 ### Builtin-mirroring signatures
 
 | Type | Method | Signature | Notes |
