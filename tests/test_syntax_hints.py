@@ -207,6 +207,11 @@ _HINTED: list[tuple[str, str]] = [
         "xs inject: 0 into: lambda a, b: a + b",
         _a_message("inject:into:", "obj.reduce(…)"),
     ),
+    # A comma or a semicolon ends the selector: what follows is the next
+    # element of a tuple, or the next statement.
+    ("x at: 0, y at: 1", _a_message("at:", "obj.at(…)")),
+    ("t = x at: 0, y put: 1", _a_message("at:", "obj.at(…)")),
+    ("x at: 0; y put: 1", _a_message("at:", "obj.at(…)")),
     # A selector the `does not understand` table translates is spelled its way.
     ("xs size", _a_message("size", "obj.len()")),
     ("xs size == 0", _a_message("size", "obj.len()")),

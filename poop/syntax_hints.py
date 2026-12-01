@@ -397,10 +397,21 @@ def _keyword_parts(at: str) -> list[str]:
 
     A part is at the level of the selector's own: a block's parameters, in
     brackets or after a `lambda`, are not parts. `xs do: [ :x | x ]` has one.
+    The selector ends at a comma or a semicolon at that level, where the next
+    argument or statement begins: `f(x at: 0, y at: 1)` has one part.
     """
     blanked, depths = _outline(at)
-    block = _LAMBDA.search(blanked)
-    end = len(blanked) if block is None else block.start()
+    end = next(
+        (
+            index
+            for index, char in enumerate(blanked)
+            if char in ",;" and depths[index] == 0
+        ),
+        len(blanked),
+    )
+    block = _LAMBDA.search(blanked, 0, end)
+    if block is not None:
+        end = block.start()
     return [
         part.group(1)
         for part in _SELECTOR_PART.finditer(blanked, 0, end)
