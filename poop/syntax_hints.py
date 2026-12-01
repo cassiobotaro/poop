@@ -325,6 +325,18 @@ def _a_block_in_brackets(msg: str, before: str, at: str) -> str | None:
     return f"{msg} — a block is written lambda {names}: …"
 
 
+def _a_character(msg: str, at: str) -> str | None:
+    # `$a`, Smalltalk's character. `$` is no token of Python's, so CPython
+    # stops at it whatever follows.
+    if msg != "invalid syntax" or not at.startswith("$"):
+        return None
+    character = at[1:2]
+    # A quote after the `$` opens a string of its own, and is no character.
+    if not character or character.isspace() or character in "'\"":
+        return None
+    return f"{msg} — a character is a string of one: '{character}'"
+
+
 def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
     """The sentence to show for `exc`, or `None` to keep CPython's."""
     if exc.text is None or exc.offset is None:
@@ -338,4 +350,5 @@ def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
         or _an_assignment_with_a_colon(exc.msg, before, at)
         or _a_caret(exc.msg, before, at)
         or _a_block_in_brackets(exc.msg, before, at)
+        or _a_character(exc.msg, at)
     )

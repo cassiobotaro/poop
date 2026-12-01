@@ -39,6 +39,7 @@ _WITH_EQUALS = " — an assignment is written with =, not :="
 _WITH_RETURN = "invalid syntax — a method answers with return, not ^"
 _DROP_CARET = "a block answers its expression — drop the ^"
 _A_LAMBDA = "invalid syntax — a block is written lambda "
+_A_STRING_OF_ONE = "invalid syntax — a character is a string of one: "
 
 
 def _quoting(topic: str) -> str:
@@ -158,6 +159,11 @@ _HINTED: list[tuple[str, str]] = [
     ("[ :a :b | a + b ]", _A_LAMBDA + "a, b: …"),
     ("x = [ :a | a ]", _A_LAMBDA + "a: …"),
     ("xs.do([ :x | x.print() ])", _A_LAMBDA + "x: …"),
+    # --- a character literal ---
+    ("$a", _A_STRING_OF_ONE + "'a'"),
+    ("x = $a", _A_STRING_OF_ONE + "'a'"),
+    ("x = $1", _A_STRING_OF_ONE + "'1'"),
+    ("f($a)", _A_STRING_OF_ONE + "'a'"),
 ]
 
 _UNHINTED: list[str] = [
@@ -198,6 +204,10 @@ _UNHINTED: list[str] = [
     "[ :x ]",
     # A block with no parameters is two names in a list: a missing comma.
     "[ x print ]",
+    # A dollar sign that no character follows, or that a string does.
+    "x = $ ",
+    "x = $",
+    "x = $'a'",
     # Two expressions in one block: CPython cannot tell it from a missing comma.
     "c.if_true(lambda: a.print() b.print())",
     "xs.do(lambda x:\n    x.print()\n    x.print())",
@@ -394,3 +404,11 @@ def test_a_caret_at_the_start_is_still_what_cpython_reports(
 def test_a_block_in_brackets_is_still_what_cpython_reports() -> None:
     error = _cpython("[ :x | x + 1 ]")
     assert (error.msg, error.offset) == ("invalid syntax", 3)
+
+
+# --- a character literal ---
+
+
+def test_a_dollar_sign_is_still_what_cpython_reports() -> None:
+    error = _cpython("x = $a")
+    assert (error.msg, error.offset) == ("invalid syntax", 5)

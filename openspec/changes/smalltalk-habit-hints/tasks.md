@@ -40,10 +40,10 @@ module fails.
 
 ## 4. `feat(parser): a character literal is hinted`
 
-- [ ] 4.1 Add to `tests/test_syntax_hints.py`, before touching the code: a pin for `x = $a`; the first scenario of *A character literal is hinted* in `_HINTED`, with `f($a)` and `x = $1`; and `x = $ ` in `_UNHINTED`. Verify: the pin passes and the module fails for the named reason.
-- [ ] 4.2 Add the family to `hinted`. Verify: the tests from 4.1 pass.
-- [ ] 4.3 Add the `$a` row to the `MIGRATION.md` table. Verify: `uv run poop -c "'a'.print()"` prints `a`.
-- [ ] 4.4 Run the gate and commit group 4. Verify: the gate.
+- [x] 4.1 Add to `tests/test_syntax_hints.py`, before touching the code: a pin for `x = $a`; the first scenario of *A character literal is hinted* in `_HINTED`, with `f($a)` and `x = $1`; and `x = $ ` in `_UNHINTED`. Verify: the pin passes and the module fails for the named reason.
+- [x] 4.2 Add the family to `hinted`. Verify: the tests from 4.1 pass.
+- [x] 4.3 Add the `$a` row to the `MIGRATION.md` table. Verify: `uv run poop -c "'a'.print()"` prints `a`.
+- [x] 4.4 Run the gate and commit group 4. Verify: the gate.
 
 ## 5. `feat(parser): a period that closes a statement is hinted`
 
