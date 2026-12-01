@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 from poop.errors import TransformError, ValidationError
 from poop.executor import execute
+from poop.explain import forbidden_calls, snippet_for
 from poop.parser import parse
 from poop.transformers import DEFAULT_NAMESPACE, DEFAULT_TRANSFORMERS
 from poop.validators import DEFAULT_VALIDATORS
@@ -67,6 +68,19 @@ class Interpreter:
             ),
             key=attrgetter("lineno", "col_offset"),
         )
+
+    def explain(self, construct: str) -> list[str]:
+        """The sentences this interpreter's validators answer for `construct`.
+
+        Empty for a construct with no topic and for one these validators
+        allow: a caller that must tell the two apart asks `snippet_for`. Its
+        own validators, so an interpreter built with another set explains
+        that set's bans.
+        """
+        snippet = snippet_for(construct, forbidden_calls(self._validators))
+        if snippet is None:
+            return []
+        return [error.message for error in self.validate_all(snippet, "<explain>")]
 
     def run_source_repl(
         self, source: str, namespace: dict[str, object], filename: str = "<repl>"

@@ -284,3 +284,32 @@ def test_run_source_still_stops_at_the_first_error() -> None:
         Interpreter().run_source(
             "class C:\n    def m(self):\n        if a:\n            pass\n"
         )
+
+
+# --- the validators' own sentence for a construct ---
+
+
+def test_explain_answers_a_statement_topic_in_its_validators_words() -> None:
+    assert Interpreter().explain("raise") == [
+        "raise is forbidden — use ExcType.raise_('msg') instead"
+    ]
+
+
+def test_explain_answers_a_forbidden_builtin() -> None:
+    assert Interpreter().explain("print") == [
+        "print() is forbidden — use obj.print() instead"
+    ]
+
+
+def test_explain_answers_every_sentence_of_a_topic_that_has_several() -> None:
+    # `subscript` shows a read, a write and two slices to `no_subscript`.
+    assert len(Interpreter().explain("subscript")) == 4
+
+
+def test_explain_answers_nothing_for_a_construct_with_no_topic() -> None:
+    assert Interpreter().explain("frobnicate") == []
+
+
+def test_explain_reads_the_interpreters_own_validators() -> None:
+    assert Interpreter(validators=[]).explain("raise") == []
+    assert Interpreter(validators=[]).explain("print") == []

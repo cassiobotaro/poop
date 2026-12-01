@@ -16,6 +16,7 @@ from rich.text import Text
 from poop.console import ERR, OUT, error_line, in_colour
 from poop.errors import ParseError, PoopError, ValidationError
 from poop.executor import confine
+from poop.explain import SNIPPETS, forbidden_calls, snippet_for
 from poop.report import report
 from poop.types._message import withheld_builtin
 from poop.types._selectors import is_message, receiver_label
@@ -27,13 +28,12 @@ from poop.types.none import NoneClass
 from poop.types.string import Str
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Iterable
+    from collections.abc import Callable, Generator
     from types import ModuleType
 
     from rich.console import Console
 
     from poop.interpreter import Interpreter
-    from poop.validators import Validator
 
 
 # Imported once, here: a build without it (Windows ships none) gets a REPL
@@ -252,80 +252,6 @@ def _displaying_through(
                 delattr(sys, name)
 
 
-def _explain_calls(validators: Iterable[Validator]) -> frozenset[str]:
-    """The builtins `:explain` covers by running `<name>(x)` through validators.
-
-    The explanation is the validator's own message, so the two can never
-    drift apart. The topic list is derived from the same validators for the
-    same reason: hand-maintained, it would fall behind, and a missing topic
-    does not fail quietly — it answers "it may simply be allowed" about a
-    banned name. Read off the interpreter the REPL was handed, so an injected
-    set explains its own bans.
-    """
-    return frozenset(*getattr(validator, "forbidden", ()) for validator in validators)
-
-
-# Forbidden statements and operators need a minimal valid snippet.
-_EXPLAIN_SNIPPETS: dict[str, str] = {
-    "if": "if x:\n    pass",
-    "ternary": "x if y else z",
-    "for": "for i in x:\n    pass",
-    "while": "while x:\n    pass",
-    "comprehension": "[i for i in x]",
-    "def": "def f():\n    pass",
-    "assert": "assert x",
-    "raise": "raise ValueError(x)",
-    "try": "try:\n    pass\nexcept Exception:\n    pass\n"
-    "try:\n    pass\nexcept* Exception:\n    pass",
-    "with": "with x:\n    pass",
-    "not": "not x",
-    "and": "x and y",
-    "or": "x or y",
-    "in": "x in y",
-    "is": "x is y",
-    "del": "del x",
-    "global": "class C:\n    def m(self):\n        global x",
-    "yield": "class C:\n    def m(self):\n        yield x",
-    # Bare `await x` parses; only compile() rejects it.
-    "await": "await x",
-    # Every misuse no_misplaced_await words, each listed by `validate_all`.
-    "await_": "x.await_()\n"
-    "class C:\n"
-    "    async def m(self):\n"
-    "        f(lambda: x.await_())\n"
-    "        x.await_(1)\n"
-    "        g = x.await_\n"
-    "    def await_(self):\n"
-    "        pass",
-    "walrus": "(x := 1)",
-    # A decorator no_decorator refuses — `@staticmethod` and its two siblings
-    # are allowed, so a snippet using one would explain nothing.
-    "decorator": "class C:\n    @twice\n    def m():\n        pass",
-    "match": "match x:\n    case _:\n        pass",
-    "fstring": 'f"{x}"',
-    # All four messages `no_subscript` composes. A load alone would show a
-    # reader who wrote `xs[0] = 9`, was told to use `obj.at_put(key, value)`
-    # and typed `:explain subscript` to learn more the reading substitute —
-    # the one a writer must never be handed. `validate_all` collects every
-    # error and `_meta_explain` prints them all, so each spelling is listed.
-    "subscript": "x[0]\nx[0] = 1\nx[1:2]\nx[1:2] = y",
-    "import": "import os",
-    "invert": "~x",
-    # `-x` on a Name, not on a literal: no_unary_minus allows `-1`.
-    "unary_minus": "-x",
-    "unary_plus": "+x",
-    "type_alias": "type X = int",
-    "type_params": "class C[T]:\n    pass",
-    "class_keyword": "class C(metaclass=M):\n    pass",
-    "dunder_def": "class C:\n    def __getattr__(self, name):\n        pass\n"
-    "    async def __str__(self):\n        pass",
-    "dunder": "x.__dict__",
-    "private": "x._value",
-    # A bare mention, not `@property`: the decorator is the one position
-    # no_class_machinery leaves open, so a snippet using it explains nothing.
-    "property": "p = property",
-}
-
 _META_HELP = """\
 :methods <expr>     list the messages an object understands (expr is a
                     variable or literal — calls are not evaluated)
@@ -336,12 +262,6 @@ _META_HELP = """\
 _                   the last result — the value the previous line answered
 Tab                 complete a name, or the messages after a dot
 history             kept in ~/.poop_history across sessions (Up to recall)"""
-
-
-def _explain_snippet(construct: str, calls: frozenset[str]) -> str | None:
-    if construct in calls:
-        return f"{construct}(x)"
-    return _EXPLAIN_SNIPPETS.get(construct)
 
 
 def _naming_the_way_out(exc: PoopError) -> PoopError:
@@ -392,7 +312,7 @@ class Repl(code.InteractiveConsole):
         # `eval` on their own, and an unconfined namespace would be handed
         # CPython's builtins for the rest of the session.
         confine(self._ns)
-        self._explain_calls = _explain_calls(interpreter.validators)
+        self._explain_calls = forbidden_calls(interpreter.validators)
         self._input_no = 0
         # The stdin path's half of `utf-8-sig`. `poop <file>` decodes with the
         # codec that strips a byte-order mark; a piped program is read line by
@@ -487,7 +407,7 @@ class Repl(code.InteractiveConsole):
         if not arg:
             self._error("usage: :explain <construct>")
             return
-        snippet = _explain_snippet(arg, self._explain_calls)
+        snippet = snippet_for(arg, self._explain_calls)
         if snippet is None:
             # A builtin the allow-list withholds has no topic, since no
             # validator refuses it — the executor's own sentence is the answer.
@@ -495,7 +415,7 @@ class Repl(code.InteractiveConsole):
             if withheld is not None:
                 self._say(withheld)
                 return
-            known = sorted(self._explain_calls | set(_EXPLAIN_SNIPPETS))
+            known = sorted(self._explain_calls | set(SNIPPETS))
             # Not "it may simply be allowed": nothing here checked that, and
             # for a banned construct with no topic the guess is a flat lie.
             # The sentence is a diagnostic and goes where they all go; the
@@ -504,12 +424,12 @@ class Repl(code.InteractiveConsole):
             self._say("Known constructs:")
             self._out.print(Columns(known, padding=(0, 2), column_first=True))
             return
-        errors = self._interpreter.validate_all(snippet, "<explain>")
-        if not errors:
+        sentences = self._interpreter.explain(arg)
+        if not sentences:
             self._out.print(Text(f"{arg} is allowed in POOP.", style="green"))
             return
-        for err in errors:
-            self._say(err.message)
+        for sentence in sentences:
+            self._say(sentence)
 
     # --- the console's override points ---
 

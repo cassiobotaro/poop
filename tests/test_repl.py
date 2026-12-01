@@ -8,14 +8,12 @@ import pytest
 
 from poop import repl, validators
 from poop.errors import ExecutionError, ParseError, ValidationError
+from poop.explain import SNIPPETS, forbidden_calls, snippet_for
 from poop.interpreter import Interpreter
 from poop.repl import (
     _CYAN,
-    _EXPLAIN_SNIPPETS,
     Repl,
     _displaying_through,
-    _explain_calls,
-    _explain_snippet,
     _indent_for,
     _is_safe_expr,
     _PoopCompleter,
@@ -34,7 +32,7 @@ from poop.types.string import Str
 from poop.validators import DEFAULT_VALIDATORS
 from tests._support import FeedInput, console
 
-_DEFAULT_CALLS = _explain_calls(DEFAULT_VALIDATORS)
+_DEFAULT_CALLS = forbidden_calls(DEFAULT_VALIDATORS)
 
 
 def test_namespace_persists_across_calls(repl: Repl) -> None:
@@ -772,10 +770,7 @@ def test_every_validator_is_reachable_from_explain() -> None:
     # hand-written, which is how `import`, `invert`, the unary operators and
     # `type_alias` went missing in the first place.
     names = {id(o): n for n, o in vars(validators).items() if isinstance(o, type)}
-    snippets = [
-        _explain_snippet(t, _DEFAULT_CALLS)
-        for t in _DEFAULT_CALLS | set(_EXPLAIN_SNIPPETS)
-    ]
+    snippets = [snippet_for(t, _DEFAULT_CALLS) for t in _DEFAULT_CALLS | set(SNIPPETS)]
 
     def trips(validator: object, source: str | None) -> bool:
         if source is None:
@@ -834,8 +829,8 @@ def test_every_message_a_validator_composes_is_explained() -> None:
     interp = Interpreter()
     reported = {
         error.args[0]
-        for topic in _DEFAULT_CALLS | set(_EXPLAIN_SNIPPETS)
-        for error in interp.validate_all(_explain_snippet(topic, _DEFAULT_CALLS) or "")
+        for topic in _DEFAULT_CALLS | set(SNIPPETS)
+        for error in interp.validate_all(snippet_for(topic, _DEFAULT_CALLS) or "")
     }
     missing = [m for m in _reported_literals() if m not in reported]
     assert missing == []
@@ -855,7 +850,7 @@ def test_meta_explain_every_known_construct_produces_output(
     repl: Repl,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    for construct in sorted(_DEFAULT_CALLS | set(_EXPLAIN_SNIPPETS)):
+    for construct in sorted(_DEFAULT_CALLS | set(SNIPPETS)):
         repl._meta(f":explain {construct}")
         out = capsys.readouterr().out
         # Asserting `"forbidden" in out` only proxied for "a validator spoke",
@@ -1000,7 +995,7 @@ def test_meta_explain_reports_an_allowed_construct(
 ) -> None:
     # If a topic's snippet trips no validator, `:explain` says so plainly rather
     # than pretending it is forbidden.
-    monkeypatch.setitem(_EXPLAIN_SNIPPETS, "noop", "x")
+    monkeypatch.setitem(SNIPPETS, "noop", "x")
     repl._meta(":explain noop")
     assert "noop is allowed in POOP." in capsys.readouterr().out
 
