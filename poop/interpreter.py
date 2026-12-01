@@ -16,6 +16,11 @@ if TYPE_CHECKING:
     from poop.validators import Validator
 
 
+def _position(error: ParseError) -> tuple[int, int]:
+    """Where `error` points: its line, then its column. A missing one is 0."""
+    return error.lineno or 0, error.col_offset or 0
+
+
 class Interpreter:
     def __init__(
         self,
@@ -96,14 +101,22 @@ class Interpreter:
         file's parse of the same text gives, hinted as `parse` hints
         (`doc/adr/0088-the-repl-reports-a-syntax-error-as-a-file-s-parser-does.md`).
 
-        A text a file's parser accepts keeps `exc`'s report: `return` at the
-        prompt is refused by `compile`, after the parse.
+        Two texts keep `exc`'s report. One a file's parser accepts: `return`
+        at the prompt is refused by `compile`, after the parse. And one whose
+        mistake is inside a bracket still open: a file ends where the input
+        stops, so its parser goes back to the bracket, behind the mistake
+        `codeop` met
+        (`doc/adr/0090-the-repl-shows-the-report-that-points-further-into-the-input.md`).
         """
+        at_the_prompt = parse_error(exc, self._explained)
         try:
             parse(source, explain=self._explained)
         except ParseError as as_a_file:
-            return as_a_file
-        return parse_error(exc, self._explained)
+            # On a tie the file's: where both point at one place it has the
+            # sentence, and the prompt's column may be the one it lost.
+            if _position(at_the_prompt) <= _position(as_a_file):
+                return as_a_file
+        return at_the_prompt
 
     def run_source_repl(
         self, source: str, namespace: dict[str, object], filename: str = "<repl>"

@@ -6,6 +6,8 @@ Date: 2026-12-01
 
 Accepted
 
+Amended by [90. The REPL shows the report that points further into the input](0090-the-repl-shows-the-report-that-points-further-into-the-input.md)
+
 ## Context
 
 The REPL learns of a syntax error from `codeop`, which decides whether an input is unfinished or wrong. `codeop` compiles the input with no newline after it. A file, `-c` and standard input are parsed by `ast.parse`, which reads the text as if a newline ended it.

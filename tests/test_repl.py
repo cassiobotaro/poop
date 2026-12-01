@@ -1144,3 +1144,71 @@ def test_an_input_only_the_prompt_refuses_keeps_the_prompt_s_report(
     err = capsys.readouterr().err
     assert "poop: 'return' outside function\n  1 | return\n" in err
     assert "^" not in err
+
+
+# --- a mistake inside a bracket that is still open ---
+
+_IN_AN_OPEN_BRACKET = "c.if_true_if_false(\n    lambda: x print,"
+_A_COMMA = "invalid syntax. Perhaps you forgot a comma?"
+
+
+def test_a_file_s_parse_goes_back_to_a_bracket_the_input_leaves_open() -> None:
+    # A file that holds the two lines ends there, so its parser reports the
+    # bracket it found open. At the prompt the input has no end yet, and
+    # `codeop` reports the mistake it met inside the bracket: the further of
+    # the two, which is how the REPL tells which one to show.
+    with pytest.raises(SyntaxError) as at_the_prompt:
+        codeop.compile_command(_IN_AN_OPEN_BRACKET, "<repl>", "single")
+    with pytest.raises(SyntaxError) as from_a_file:
+        ast.parse(_IN_AN_OPEN_BRACKET)
+    prompt_s, file_s = at_the_prompt.value, from_a_file.value
+    assert (prompt_s.msg, prompt_s.lineno, prompt_s.offset) == (_A_COMMA, 2, 13)
+    assert (file_s.msg, file_s.lineno, file_s.offset) == ("'(' was never closed", 1, 19)
+
+
+@pytest.mark.parametrize(
+    ("lines", "shown"),
+    [
+        (
+            ("c.if_true_if_false(", "    lambda: x print,"),
+            f"poop: {_A_COMMA} — or, if print is a message, write obj.print()\n"
+            "  2 |     lambda: x print,\n"
+            "    |             ^\n",
+        ),
+        (
+            ("xs = [", "    1 2,"),
+            f"poop: {_A_COMMA}\n  2 |     1 2,\n    |     ^\n",
+        ),
+        # `codeop` itself answers the bracket when nothing follows the
+        # mistake, as Python's console does: the two reports are one.
+        (
+            ("c.if_true(", "    lambda: x print"),
+            "poop: '(' was never closed\n  1 | c.if_true(\n    |          ^\n",
+        ),
+        # `codeop` stops at the dedent, before it reads the statement. The
+        # file's report points as far, and has the sentence.
+        (
+            ("class A:", "    pass", "x.at(0) = 3"),
+            "poop: cannot assign to the answer of a message — "
+            "to change an element, write obj.at_put(key, value)\n"
+            "  3 | x.at(0) = 3\n"
+            "    | ^\n",
+        ),
+    ],
+    ids=[
+        "hinted, in an open bracket",
+        "unhinted, in an open bracket",
+        "a bracket left open with nothing after",
+        "after a class body",
+    ],
+)
+def test_the_prompt_shows_the_report_that_points_further(
+    repl: Repl,
+    feed_input: FeedInput,
+    capsys: pytest.CaptureFixture[str],
+    lines: tuple[str, ...],
+    shown: str,
+) -> None:
+    feed_input(*lines, EOFError())
+    repl.run()
+    assert shown in capsys.readouterr().err

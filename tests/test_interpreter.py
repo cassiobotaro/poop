@@ -340,6 +340,32 @@ def test_parse_error_answers_what_a_file_s_parse_of_the_text_raises() -> None:
     assert error.col_offset == 7
 
 
+def test_parse_error_keeps_the_prompt_s_report_when_it_points_further() -> None:
+    # A file's parse of an input whose bracket is still open goes back to the
+    # bracket, on line 1. `codeop` found the mistake inside it, on line 2.
+    source = "f(\n    x print,"
+    error = Interpreter().parse_error(_refused_at_the_prompt(source), source)
+    assert (error.message, error.lineno, error.col_offset) == (
+        "invalid syntax. Perhaps you forgot a comma? — "
+        "or, if print is a message, write obj.print()",
+        2,
+        4,
+    )
+
+
+def test_parse_error_answers_the_file_s_report_when_both_point_at_one_place() -> None:
+    # After a class body with no blank line `codeop` stops at the dedent with
+    # a bare `invalid syntax`, where the file's parse reads the statement.
+    source = "class A:\n    pass\nx.at(0) = 3"
+    error = Interpreter().parse_error(_refused_at_the_prompt(source), source)
+    assert (error.message, error.lineno, error.col_offset) == (
+        "cannot assign to the answer of a message — "
+        "to change an element, write obj.at_put(key, value)",
+        3,
+        0,
+    )
+
+
 def test_parse_error_keeps_the_report_of_a_text_a_file_s_parser_accepts() -> None:
     # `return` alone parses; it is `compile` that refuses it at the prompt.
     source = "return"
