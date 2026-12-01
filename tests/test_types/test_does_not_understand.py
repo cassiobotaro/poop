@@ -5,7 +5,12 @@ import pytest
 
 from poop.errors import ExecutionError
 from poop.interpreter import Interpreter
-from poop.types._selectors import CROSS_LANGUAGE_HINTS, SMALLTALK_SELECTORS, explain
+from poop.types._selectors import (
+    CROSS_LANGUAGE_HINTS,
+    SMALLTALK_SELECTORS,
+    explain,
+    receiver_label,
+)
 from poop.types.boolean import false, true
 from poop.types.dict import Dict
 from poop.types.frozen_dict import FrozenDict
@@ -96,6 +101,36 @@ def test_a_collection_selector_names_its_twin(
     assert explain(receiver, name) == (
         f"{type(receiver).__name__} does not understand #{name} — {hint}"
     )
+
+
+class _Point(Object):
+    """A program's class, for the selectors a class is sent."""
+
+
+# One entry per row of the table beyond the collection selectors above, each
+# with a receiver the row is meant for.
+_BY_PROTOCOL: list[tuple[object, str, str]] = [
+    (List(Int(1)), "reject", "Smalltalk's #reject is #filter_false here"),
+    # (the next group's selectors go above this line)
+]
+
+
+def _sent(receiver: object, name: str) -> str:
+    """What `receiver` answers when it is sent `name` and refuses it."""
+    with pytest.raises(MessageNotUnderstood) as info:
+        getattr(receiver, name)
+    return str(info.value)
+
+
+@pytest.mark.parametrize(
+    ("receiver", "name", "hint"),
+    _BY_PROTOCOL,
+    ids=[f"{receiver_label(receiver)}.{name}" for receiver, name, _ in _BY_PROTOCOL],
+)
+def test_a_smalltalk_selector_names_its_twin(
+    receiver: object, name: str, hint: str
+) -> None:
+    assert _sent(receiver, name).partition(" — ")[2] == hint
 
 
 def test_a_spelling_row_is_ignored_when_the_receiver_lacks_what_it_needs() -> None:

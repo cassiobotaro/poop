@@ -61,7 +61,7 @@ SMALLTALK_SELECTORS: dict[str, SelectorRow] = {
     "notEmpty": "len",
     "notNil": "not_none",
     "printNl": "print",
-    "reject": "filter",
+    "reject": "filter_false",
     "removeFirst": (".pop(0)", "pop"),
     "removeKey": "pop",
     "removeLast": "pop",

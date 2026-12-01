@@ -20,9 +20,9 @@ The rows, and the program that proves each, are in `design.md`, decision 2.
 
 ## 1. `fix(types): Smalltalk's reject is filter_false`
 
-- [ ] 1.1 Add `reject` to the list as `Smalltalk's #reject is #filter_false here`, before touching the table. Verify: `uv run pytest tests/test_types/test_does_not_understand.py --no-cov` fails on `#filter here` and on nothing else.
-- [ ] 1.2 Change the row. Verify: the test from 1.1 passes, and `uv run poop -c 'list([1, 2, 3].filter_false(lambda x: x > 1)).print()'` prints `1`.
-- [ ] 1.3 Run the gate and commit group 1. Verify: the gate.
+- [x] 1.1 Add `reject` to the list as `Smalltalk's #reject is #filter_false here`, before touching the table. Verify: `uv run pytest tests/test_types/test_does_not_understand.py --no-cov` fails on `#filter here` and on nothing else.
+- [x] 1.2 Change the row. Verify: the test from 1.1 passes, and `uv run poop -c 'list([1, 2, 3].filter_false(lambda x: x > 1)).print()'` prints `1`.
+- [x] 1.3 Run the gate and commit group 1. Verify: the gate.
 
 ## 2. `feat(types): Smalltalk's enumeration and sequence selectors are mapped`
 
