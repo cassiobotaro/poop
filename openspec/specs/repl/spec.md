@@ -67,3 +67,37 @@ the hint.
 #### Scenario: A program keeps the plain sentence
 - **WHEN** `poop -c 'exit()'` is run
 - **THEN** standard error holds `exit() is forbidden — POOP offers no substitute` and no mention of the REPL
+
+### Requirement: A syntax error at the prompt points where a file's does
+A syntax error in an input entered at the prompt SHALL be reported with the
+sentence, the line and the caret the same text gets when it is run from a
+file. An input a file's parser accepts and the prompt refuses SHALL keep the
+prompt's own report.
+
+#### Scenario: A mistake at the end of the input
+- **WHEN** `x = 1 +` is entered at the prompt
+- **THEN** stderr holds `poop: invalid syntax`, the line `  1 | x = 1 +` and a caret under the column after the `+`, as `poop -c 'x = 1 +'` shows it
+
+#### Scenario: A hinted mistake at the end of the input
+- **WHEN** `x.print().` is entered at the prompt
+- **THEN** stderr holds `poop: invalid syntax — a statement ends with its line; drop the period`, the line `  1 | x.print().` and a caret under the column after the period
+
+#### Scenario: A missing colon
+- **WHEN** `if x` is entered at the prompt
+- **THEN** stderr holds `poop: expected ':'`, the line `  1 | if x` and a caret under the column after the `x`
+
+#### Scenario: A mistake before a comment
+- **WHEN** `x = 1 + # c` is entered at the prompt
+- **THEN** stderr holds `poop: invalid syntax`, the line `  1 | x = 1 + # c` and a caret under the `#`
+
+#### Scenario: A mistake on a later line of the input
+- **WHEN** `class A:` and then `    x = 1 +` are entered at the prompt
+- **THEN** stderr holds `poop: invalid syntax`, the second line under the number `2` and a caret under the column after the `+`
+
+#### Scenario: A mistake in the middle of the line
+- **WHEN** `x print` is entered at the prompt
+- **THEN** stderr holds `poop: invalid syntax — if print is a message, write obj.print()`, the line `  1 | x print` and a caret under the `p`, as it did before
+
+#### Scenario: An input a file's parser accepts
+- **WHEN** `return` is entered at the prompt
+- **THEN** stderr holds `poop: 'return' outside function` and the line `  1 | return`, with no caret
