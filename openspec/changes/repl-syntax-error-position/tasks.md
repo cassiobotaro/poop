@@ -26,10 +26,26 @@ its code.
 
 ## 3. Integration
 
-- [ ] 3.1 For every program of the two lists of `tests/test_syntax_hints.py` and the inputs `proposal.md` and the delta spec quote, compare what `Repl.runsource` writes to stderr with what the same text shows from a file. Verify: every input the prompt refuses and a file's parser refuses shows the same sentence, line and caret; the ones that differ are the inputs a file's parser accepts, and they are listed in `## Result`.
-- [ ] 3.2 Enter `x = 1 +`, `if x`, `x.print().` and `x = 1 + # c` at a real prompt, through a pty. Verify: each caret is where `poop -c` draws it.
-- [ ] 3.3 Run `openspec validate repl-syntax-error-position --strict` and the gate on the final tree. Verify: both exit 0.
+- [x] 3.1 For every program of the two lists of `tests/test_syntax_hints.py` and the inputs `proposal.md` and the delta spec quote, compare what `Repl.runsource` writes to stderr with what the same text shows from a file. Verify: every input the prompt refuses and a file's parser refuses shows the same sentence, line and caret; the ones that differ are the inputs a file's parser accepts, and they are listed in `## Result`.
+- [x] 3.2 Enter `x = 1 +`, `if x`, `x.print().` and `x = 1 + # c` at a real prompt, through a pty. Verify: each caret is where `poop -c` draws it.
+- [x] 3.3 Run `openspec validate repl-syntax-error-position --strict` and the gate on the final tree. Verify: both exit 0.
 
 ## Workflow follow-up
 
 - Archive with the `openspec-archive-change` skill (CONTRIBUTING.md, *Closing a change*), which syncs the delta into `openspec/specs/repl/spec.md`, and commit `chore(openspec): archive repl-syntax-error-position`.
+
+## Result
+
+- **3.1.** 228 inputs: the two lists of `tests/test_syntax_hints.py` and what
+  `proposal.md` and the delta spec quote. For 221 of them `Repl.runsource`
+  writes the sentence, the line and the caret the same text shows from a
+  file. Two are unfinished and the prompt asks for more. Five differ, and each
+  is an input a file's parser accepts: `return`, which keeps `'return' outside
+  function`, and four fragments quoted in the artifacts that are valid
+  programs (`x`, `p`, `2` and `#`).
+- **3.2.** At a real prompt, through a pty, `x = 1 +`, `if x`, `x.print().`
+  and `x = 1 + # c` each show what `poop -c` shows for the same text.
+- **3.3.** `openspec validate repl-syntax-error-position --strict` is valid.
+  The gate on the final tree: 7457 passed, coverage 99.92%.
+- **The test count fell by one in group 2**, from 7458 to 7457: two tests of
+  the offset-0 reading became one.
