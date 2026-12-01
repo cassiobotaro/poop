@@ -206,6 +206,11 @@ _OWN_REMEDY = {
 }
 # Smalltalk's `^`, which is `return` spelled with an operator.
 _DROP_THE_CARET = "a block answers its expression — drop the ^"
+# What CPython says when the block itself is the assignment's target: the
+# line opens with the `lambda`, and `=` or `:=` follows its expression.
+_ASSIGNED_TO_A_BLOCK = frozenset(
+    {"cannot assign to lambda", "cannot use assignment expressions with lambda"}
+)
 # The rest of what can open a statement and not an expression.
 _OTHER_STATEMENTS = frozenset({"break", "continue", "nonlocal", "class", "async"})
 
@@ -251,11 +256,11 @@ def _a_statement_in_a_block(
     msg: str, before: str, at: str, explain: Explain | None
 ) -> str | None:
     # CPython reports an assignment in a block three ways and any other
-    # statement one: `cannot assign to lambda` and `expression cannot contain
-    # assignment`, both at the `lambda`; `invalid syntax` at an augmented
-    # operator or a `:=`; and `invalid syntax` at the keyword, or at the `^`
-    # Smalltalk answers with.
-    if msg == "cannot assign to lambda" or (
+    # statement one: a sentence that names the `lambda` as the target and
+    # `expression cannot contain assignment`, both at the `lambda`; `invalid
+    # syntax` at an augmented operator or a `:=`; and `invalid syntax` at the
+    # keyword, or at the `^` Smalltalk answers with.
+    if msg in _ASSIGNED_TO_A_BLOCK or (
         msg.startswith("expression cannot contain assignment")
         and at.startswith("lambda")
     ):

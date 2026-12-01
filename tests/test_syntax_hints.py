@@ -159,9 +159,13 @@ _HINTED: list[tuple[str, str]] = [
     ("x.len() := 3", _NOT_ASSIGNED + _A_NAME),
     ("f = lambda: x := 1", _ONE_EXPRESSION + _CANNOT_ASSIGN),
     ("f(lambda: x := 1)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    # A block that opens the line is itself the target CPython names.
+    ("lambda: x := 1", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    ("lambda: x = 1", _ONE_EXPRESSION + _CANNOT_ASSIGN),
     # --- a caret that answers ---
     ("^ x", _WITH_RETURN),
     ("^x", _WITH_RETURN),
+    ("^ self.x", _WITH_RETURN),
     ("class A:\n    def m(self):\n        ^ self.x", _WITH_RETURN),
     ("c.if_true(lambda: ^ x)", _ONE_EXPRESSION + _DROP_CARET),
     ("f = lambda x: ^x", _ONE_EXPRESSION + _DROP_CARET),
@@ -180,6 +184,7 @@ _HINTED: list[tuple[str, str]] = [
     ("x.print().", _DROP_PERIOD),
     ("x.print().  ", _DROP_PERIOD),
     ("x = y.", _DROP_PERIOD),
+    ("x.", _DROP_PERIOD),
     ("x = (1).", _DROP_PERIOD),
     ("x.print().\ny.print().", _DROP_PERIOD),
     # --- a message written without its dot ---
@@ -208,7 +213,9 @@ _HINTED: list[tuple[str, str]] = [
     ("xs size == 0", _a_message("size", "obj.len()")),
     ("return x size", _a_message("size", "obj.len()")),
     ("xs collect: [ :e | e ]", _a_message("collect:", "obj.map(…)")),
+    ("x isNil", _a_message("isNil", "obj.is_none()")),
     ("x isNil ifTrue: [ 1 ]", _a_message("isNil", "obj.is_none()")),
+    ("x > 3 ifTrue: [ 'big' print ]", _a_message("ifTrue:", "obj.if_true(…)")),
     ("xs first", _a_message("first", "obj.at(0)")),
     (
         "5 timesRepeat: [ 1 ]",
@@ -216,6 +223,7 @@ _HINTED: list[tuple[str, str]] = [
     ),
     # A slip has the same report, which is why the hint says "if".
     ("x = y z", _a_message("z", "obj.z()")),
+    ("x = y size", _a_message("size", "obj.len()")),
     ("retrun x", _a_message("x", "obj.x()")),
 ]
 
@@ -275,6 +283,7 @@ _UNHINTED: list[str] = [
     # A Python keyword where a selector would be.
     "x class",
     "x not",
+    "x and: [ 1 ]",
     # A name that opens a statement of its own on the same line.
     "x = 1 y = 2",
     "x y := 1",
@@ -288,6 +297,12 @@ _UNHINTED: list[str] = [
     "class Foo Bar:\n    pass",
     # A value follows the value, and no name.
     "x 'a'",
+    # Smalltalk spellings no family reads: a radix number, two operators
+    # Python lacks, and a comment in double quotes before a statement.
+    "16r1F",
+    "x ~= y",
+    "x -> y",
+    '"note" x.print()',
     # The rest of the inventory.
     "x = not",
     "x = 1 if y",
@@ -539,3 +554,11 @@ def test_a_closing_period_is_hinted_from_the_prompts_report_too() -> None:
 def test_any_other_mistake_at_the_end_of_the_prompts_input_is_not_hinted() -> None:
     # `x = 1 +` at the prompt: the same offset 0, and no period before it.
     assert hinted(SyntaxError("invalid syntax", ("<repl>", 1, 0, "x = 1 +"))) is None
+
+
+def test_a_colon_assignment_after_a_block_is_still_what_cpython_reports() -> None:
+    error = _cpython("lambda: x := 1")
+    assert (error.msg, error.offset) == (
+        "cannot use assignment expressions with lambda",
+        1,
+    )
