@@ -71,6 +71,17 @@ ok = is_admin.and_(lambda: is_locked.not_()).or_(lambda: is_owner)
 
 > The `lambda:` wrappers preserve short-circuit semantics — branches are only evaluated if reached.
 
+### What a block may hold
+
+A block is one expression, since it is a `lambda`. A statement written in it is a syntax error, and POOP's hint says which one:
+
+| In a block | Write instead |
+|---|---|
+| `lambda: return x` | `lambda: x` — a block answers its expression |
+| `lambda: pass` | `lambda: None` |
+| `lambda: total = total + x` | a message that changes an object: `acc.set_attr("total", acc.total + x)`, `xs.at_put(0, xs.at(0) + x)` |
+| `lambda: raise ValueError("no")` | `lambda: ValueError.raise_("no")` |
+
 ## Iteration
 
 ### `for` loop

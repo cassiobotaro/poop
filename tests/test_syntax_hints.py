@@ -17,15 +17,23 @@ import ast
 import pytest
 
 from poop.errors import ParseError
+from poop.explain import SNIPPETS
 from poop.interpreter import Interpreter
 from poop.parser import parse
-from poop.syntax_hints import hinted
+from poop.syntax_hints import FORBIDDEN_STATEMENTS, hinted
 
 _IN_PARENTHESES = "invalid decimal literal — a number takes a message in parentheses: "
 
 _NOT_ASSIGNED = "cannot assign to the answer of a message — "
 _AT_PUT = "to change an element, write obj.at_put(key, value)"
 _A_NAME = "assign to a name, or send a message that changes the object"
+
+_ONE_EXPRESSION = "a block holds one expression, not a statement; "
+_DROP_RETURN = "a block answers its expression — drop the return"
+_CANNOT_ASSIGN = (
+    "it cannot assign — send a message that changes an object, "
+    "such as obj.set_attr(name, value)"
+)
 
 _HINTED: list[tuple[str, str]] = [
     # --- a message sent to a number literal ---
@@ -61,6 +69,45 @@ _HINTED: list[tuple[str, str]] = [
     ("x.len() = 3", _NOT_ASSIGNED + _A_NAME),
     ("f() = 1", _NOT_ASSIGNED + _A_NAME),
     ("x.len() -= 1", _NOT_ASSIGNED + _A_NAME),
+    # --- a statement inside a block ---
+    ("f = lambda: return 1", _ONE_EXPRESSION + _DROP_RETURN),
+    ("f = lambda:return 1", _ONE_EXPRESSION + _DROP_RETURN),
+    ("xs.do(lambda x: return x)", _ONE_EXPRESSION + _DROP_RETURN),
+    ("f = lambda x, y=1: return x", _ONE_EXPRESSION + _DROP_RETURN),
+    ("g = lambda: lambda: return 1", _ONE_EXPRESSION + _DROP_RETURN),
+    ("c.if_true_if_false(lambda: return 1, lambda: 2)", _ONE_EXPRESSION + _DROP_RETURN),
+    ("f = lambda: pass", _ONE_EXPRESSION + "a block that does nothing is lambda: None"),
+    (
+        "f = lambda *a, **k: pass",
+        _ONE_EXPRESSION + "a block that does nothing is lambda: None",
+    ),
+    # A statement a validator forbids answers that validator's sentence.
+    (
+        "f = lambda: raise ValueError",
+        _ONE_EXPRESSION + "raise is forbidden — use ExcType.raise_('msg') instead",
+    ),
+    (
+        "f = lambda: assert x",
+        _ONE_EXPRESSION + "assert is forbidden — use obj.assert_('message') instead",
+    ),
+    (
+        "f = lambda: for i in y: 1",
+        _ONE_EXPRESSION + "for loops are forbidden — use col.do(block) instead",
+    ),
+    # A statement no validator has a sentence for is named and no more.
+    ("f = lambda: break", _ONE_EXPRESSION + "break is one"),
+    ("f = lambda: continue", _ONE_EXPRESSION + "continue is one"),
+    ("f = lambda: class A: pass", _ONE_EXPRESSION + "class is one"),
+    # An assignment, in each of the three shapes CPython reports it.
+    ("f = lambda: x = 1", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    ("f = lambda: x.y = 1", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    ("f = lambda: a, b = 1, 2", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    ("xs.do(lambda x: y = x)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    ("g(lambda: 1)(lambda: x = 2)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    ("f = lambda: x += 1", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    ("c.if_true(lambda: x += 1)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    ("f(lambda: g(a, b) += 1)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    ('f(lambda: g(",") **= 1)', _ONE_EXPRESSION + _CANNOT_ASSIGN),
 ]
 
 _UNHINTED: list[str] = [
@@ -80,6 +127,15 @@ _UNHINTED: list[str] = [
     # A block before the error that the error is not in.
     "f(lambda: 1, x += 1)",
     "f(lambda: 1, return 2)",
+    "xs.do(lambda x: x.print(), return)",
+    "f = lambda: (return 1)",
+    "f((lambda: 1), x += 1)",
+    # Directly after a block's colon, and no statement.
+    "f = lambda: = 1",
+    "f = lambda: else 1",
+    # Inside a block, and not a statement the hints name.
+    "f = lambda: x := 1",
+    "f = lambda: x: int = 1",
     # Two expressions in one block: CPython cannot tell it from a missing comma.
     "c.if_true(lambda: a.print() b.print())",
     "xs.do(lambda x:\n    x.print()\n    x.print())",
@@ -195,3 +251,45 @@ def test_a_report_whose_line_shows_no_call_gets_the_general_remedy() -> None:
         ("f", 1, 1, "x += 1\n"),
     )
     assert hinted(report) == _NOT_ASSIGNED + _A_NAME
+
+
+# --- a statement inside a block ---
+
+
+@pytest.mark.parametrize(
+    ("source", "sentence", "offset"),
+    [
+        ("f = lambda: return 1", "invalid syntax", 13),
+        ("f = lambda: x += 1", "invalid syntax", 15),
+        ("f = lambda: x = 1", "cannot assign to lambda", 5),
+        (
+            "xs.do(lambda x: y = x)",
+            'expression cannot contain assignment, perhaps you meant "=="?',
+            7,
+        ),
+    ],
+)
+def test_a_statement_in_a_block_is_still_what_cpython_reports(
+    source: str, sentence: str, offset: int
+) -> None:
+    error = _cpython(source)
+    assert (error.msg, error.offset) == (sentence, offset)
+
+
+@pytest.mark.parametrize("keyword", sorted(FORBIDDEN_STATEMENTS))
+def test_every_statement_the_hints_quote_a_validator_for_has_a_topic(
+    keyword: str,
+) -> None:
+    # A topic renamed in `poop/explain.py` would leave the hint with nothing
+    # to quote, and it would fall back to naming the statement in silence.
+    topic = FORBIDDEN_STATEMENTS[keyword]
+    assert topic in SNIPPETS
+    assert _message(f"f = lambda: {keyword} x") == (
+        _ONE_EXPRESSION + Interpreter().explain(topic)[0]
+    )
+
+
+def test_a_forbidden_statement_with_no_validator_to_quote_is_named() -> None:
+    with pytest.raises(ParseError) as info:
+        Interpreter(validators=[]).transform_source("f = lambda: raise ValueError")
+    assert info.value.message == _ONE_EXPRESSION + "raise is one"

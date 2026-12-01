@@ -167,6 +167,102 @@ def _an_assignment_to_an_answer(msg: str, at: str) -> str | None:
     return f"cannot assign to the answer of a message — {remedy}"
 
 
+_ONE_EXPRESSION = "a block holds one expression, not a statement"
+_CANNOT_ASSIGN = (
+    "it cannot assign — send a message that changes an object, "
+    "such as obj.set_attr(name, value)"
+)
+
+# The statements a validator forbids, each with the `:explain` topic whose
+# sentence says what to write instead. `from` opens an import.
+FORBIDDEN_STATEMENTS: dict[str, str] = {
+    "raise": "raise",
+    "assert": "assert",
+    "del": "del",
+    "import": "import",
+    "from": "import",
+    "if": "if",
+    "for": "for",
+    "while": "while",
+    "try": "try",
+    "with": "with",
+    "yield": "yield",
+    "global": "global",
+    "def": "def",
+}
+# The statements with a remedy of the hint's own: no validator refuses them,
+# since outside a block each is legal.
+_OWN_REMEDY = {
+    "return": "a block answers its expression — drop the return",
+    "pass": "a block that does nothing is lambda: None",
+}
+# The rest of what can open a statement and not an expression.
+_OTHER_STATEMENTS = frozenset({"break", "continue", "nonlocal", "class", "async"})
+
+# A `lambda`, its parameters and its colon. Read off a line whose strings are
+# blanked, so a colon in a default that is a string is not the block's.
+_BLOCK_OPENING = re.compile(r"\blambda\b[^:]*:")
+_FIRST_WORD = re.compile(r"[a-z]+\b")
+_AUGMENTED = re.compile(r"(?:\*\*|//|>>|<<|[-+*/%@&|^])=")
+
+
+def _a_statement_keyword(at: str, explain: Explain | None) -> str | None:
+    """What to say of the statement keyword `at` begins with, if it is one."""
+    word = _FIRST_WORD.prefixmatch(at)
+    if word is None:
+        return None
+    keyword_ = word.group()
+    if keyword_ in _OWN_REMEDY:
+        return _OWN_REMEDY[keyword_]
+    if keyword_ in FORBIDDEN_STATEMENTS:
+        quoted = explain(FORBIDDEN_STATEMENTS[keyword_]) if explain else None
+        return quoted or f"{keyword_} is one"
+    return f"{keyword_} is one" if keyword_ in _OTHER_STATEMENTS else None
+
+
+def _still_in_the_block(blanked: str, depths: list[int], colon: int) -> bool:
+    """Whether the end of `blanked` is inside the expression after `colon`.
+
+    A block's expression ends at a comma or a semicolon at its own level, or
+    at the bracket that closes what the block was written in:
+    `f(lambda: 1, x += 1)` has left its block before the `+=`, and
+    `f(lambda: g(a, b) += 1)` has not.
+    """
+    level = depths[colon]
+    return all(
+        depths[index] > level or (depths[index] == level and blanked[index] not in ",;")
+        for index in range(colon + 1, len(blanked))
+    )
+
+
+def _a_statement_in_a_block(
+    msg: str, before: str, at: str, explain: Explain | None
+) -> str | None:
+    # CPython reports an assignment in a block three ways and any other
+    # statement one: `cannot assign to lambda` and `expression cannot contain
+    # assignment`, both at the `lambda`; `invalid syntax` at an augmented
+    # operator; and `invalid syntax` at the keyword.
+    if msg == "cannot assign to lambda" or (
+        msg.startswith("expression cannot contain assignment")
+        and at.startswith("lambda")
+    ):
+        return f"{_ONE_EXPRESSION}; {_CANNOT_ASSIGN}"
+    if msg != "invalid syntax":
+        return None
+    blanked, depths = _outline(before)
+    openings = list(_BLOCK_OPENING.finditer(blanked))
+    if not openings:
+        return None
+    colon = openings[-1].end() - 1
+    if not blanked[colon + 1 :].strip():
+        # Directly after the colon: only a keyword there is a statement.
+        remedy = _a_statement_keyword(at, explain)
+        return None if remedy is None else f"{_ONE_EXPRESSION}; {remedy}"
+    if _AUGMENTED.prefixmatch(at) and _still_in_the_block(blanked, depths, colon):
+        return f"{_ONE_EXPRESSION}; {_CANNOT_ASSIGN}"
+    return None
+
+
 def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
     """The sentence to show for `exc`, or `None` to keep CPython's."""
     if exc.text is None or exc.offset is None:
@@ -176,4 +272,5 @@ def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
         _a_message_to_a_number(exc.msg, before, at)
         or _a_legacy_statement(exc.msg, explain)
         or _an_assignment_to_an_answer(exc.msg, at)
+        or _a_statement_in_a_block(exc.msg, before, at, explain)
     )
