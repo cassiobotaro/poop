@@ -452,7 +452,10 @@ def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
     """The sentence to show for `exc`, or `None` to keep CPython's."""
     if exc.text is None or exc.offset is None:
         return None
-    before, at = exc.text[: exc.offset - 1], exc.text[exc.offset - 1 :]
+    # The REPL compiles its input with no newline after it, and CPython then
+    # reports a mistake at the very end of the input with offset 0.
+    offset = exc.offset or len(exc.text) + 1
+    before, at = exc.text[: offset - 1], exc.text[offset - 1 :]
     return (
         _a_message_to_a_number(exc.msg, before, at)
         or _a_legacy_statement(exc.msg, explain)

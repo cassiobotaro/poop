@@ -1080,3 +1080,15 @@ def test_a_syntax_error_at_the_prompt_is_hinted_as_a_program_s_is(
     ) in captured.err
     assert "  1 | 1.print()" in captured.err
     assert "still here" in captured.out
+
+
+def test_a_mistake_at_the_end_of_the_input_is_hinted_at_the_prompt_too(
+    repl: Repl, feed_input: FeedInput, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # `codeop` reports a mistake at the end of the input with offset 0, where
+    # a file's report has a column: the hint reads both.
+    feed_input("x.print().", EOFError())
+    repl.run()
+    assert (
+        "poop: invalid syntax — a statement ends with its line; drop the period"
+    ) in capsys.readouterr().err
