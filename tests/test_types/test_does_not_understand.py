@@ -207,6 +207,12 @@ _BY_PROTOCOL: list[tuple[object, str, str]] = [
         "toByDo",
         "Smalltalk's #toByDo is range(a, b, step).do(lambda item: …) here",
     ),
+    (Int(3), "respondsTo", "Smalltalk's #respondsTo is #has_attr here"),
+    (Int(3), "printString", "Smalltalk's #printString is #repr here"),
+    (Int(3), "perform", "Smalltalk's #perform is #get_attr here"),
+    (Int(3), "isKindOf", "Smalltalk's #isKindOf is #is_instance here"),
+    (_Point, "new", "Smalltalk's #new is Foo(…) here"),
+    (_Point, "subclass", "Smalltalk's #subclass is class Foo(Parent): … here"),
     # (the next group's selectors go above this line)
 ]
 

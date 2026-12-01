@@ -51,9 +51,9 @@ The rows, and the program that proves each, are in `design.md`, decision 2.
 
 ## 6. `feat(types): Smalltalk's object and class selectors are mapped`
 
-- [ ] 6.1 Add the six keys of *Every object, and classes* to the list, before touching the table, with a program's class as the receiver of `new` and `subclass`. Verify: the module fails for the named reason.
-- [ ] 6.2 Add the six rows. Verify: the module passes.
-- [ ] 6.3 Run the gate and commit group 6. Verify: the gate.
+- [x] 6.1 Add the six keys of *Every object, and classes* to the list, before touching the table, with a program's class as the receiver of `new` and `subclass`. Verify: the module fails for the named reason.
+- [x] 6.2 Add the six rows. Verify: the module passes.
+- [x] 6.3 Run the gate and commit group 6. Verify: the gate.
 
 ## 7. `feat(types): Smalltalk's block and exception selectors are mapped`
 
