@@ -193,6 +193,10 @@ def main(  # noqa: PLR0913, PLR0917 — typer reads the command line off this si
         )
     if output_format == "json" and not validators_only:
         raise typer.BadParameter("--format json needs --validators-only")
+    if code is not None and file is not None:
+        # `_source_from` reads a path first, so the file would run and `-c`
+        # be dropped without a word.
+        raise typer.BadParameter("-c and a file cannot be combined")
     interpreter = Interpreter()
 
     program = _source_from(file, code)

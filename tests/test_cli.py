@@ -424,3 +424,31 @@ def test_the_two_only_flags_cannot_be_combined(source_file: SourceFile) -> None:
     assert result.exit_code == 2
     assert "cannot be combined" in _plain(result.stderr)
     assert result.stdout == ""
+
+
+# --- a program given twice ---
+
+
+def test_c_with_a_file_is_a_usage_error(source_file: SourceFile) -> None:
+    # The file ran and `-c` was dropped in silence.
+    f = source_file('"file".print()\n')
+    result = runner.invoke(app, ["-c", '"inline".print()', str(f)])
+    assert result.exit_code == 2
+    assert "-c and a file cannot be combined" in _plain(result.stderr)
+    assert result.stdout == ""
+
+
+def test_c_with_standard_input_is_a_usage_error() -> None:
+    result = runner.invoke(
+        app, ["-c", '"inline".print()', "-"], input='"piped".print()\n'
+    )
+    assert result.exit_code == 2
+    assert "-c and a file cannot be combined" in _plain(result.stderr)
+    assert result.stdout == ""
+
+
+def test_a_program_that_calls_exit_is_not_told_about_the_repl() -> None:
+    result = runner.invoke(app, ["-c", "exit()"])
+    assert result.exit_code == 3
+    assert "exit() is forbidden — POOP offers no substitute" in result.stderr
+    assert "REPL" not in result.stderr
