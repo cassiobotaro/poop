@@ -206,7 +206,7 @@ _HINTED: list[tuple[str, str]] = [
     ("xs do: [ :a :b | a ]", _a_message("do:", "obj.do(…)")),
     (
         "xs inject: 0 into: lambda a, b: a + b",
-        _a_message("inject:into:", "obj.inject_into(…)"),
+        _a_message("inject:into:", "obj.reduce(…)"),
     ),
     # A selector the `does not understand` table translates is spelled its way.
     ("xs size", _a_message("size", "obj.len()")),

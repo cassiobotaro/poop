@@ -111,6 +111,55 @@ class _Point(Object):
 # with a receiver the row is meant for.
 _BY_PROTOCOL: list[tuple[object, str, str]] = [
     (List(Int(1)), "reject", "Smalltalk's #reject is #filter_false here"),
+    (List(Int(1)), "injectInto", "Smalltalk's #injectInto is #reduce here"),
+    (Str("ab"), "copyFromTo", "Smalltalk's #copyFromTo is #slice here"),
+    (List(Int(1)), "indexOf", "Smalltalk's #indexOf is #index here"),
+    (List(Int(1)), "occurrencesOf", "Smalltalk's #occurrencesOf is #count here"),
+    (List(Int(1)), "addLast", "Smalltalk's #addLast is #append here"),
+    (List(Int(1)), "addFirst", "Smalltalk's #addFirst is .insert(0, item) here"),
+    (List(Int(1)), "second", "Smalltalk's #second is .at(1) here"),
+    (List(Int(1)), "allButFirst", "Smalltalk's #allButFirst is .slice(1) here"),
+    (List(Int(1)), "allButLast", "Smalltalk's #allButLast is .slice(0, -1) here"),
+    (
+        List(Int(1)),
+        "doWithIndex",
+        "Smalltalk's #doWithIndex is .enumerate().do(lambda item: …) here",
+    ),
+    (
+        List(Int(1)),
+        "withIndexDo",
+        "Smalltalk's #withIndexDo is .enumerate().do(lambda item: …) here",
+    ),
+    (
+        List(Int(1)),
+        "reverseDo",
+        "Smalltalk's #reverseDo is .reversed().do(lambda item: …) here",
+    ),
+    (
+        List(Int(1)),
+        "withDo",
+        "Smalltalk's #withDo is .zip(other).do(lambda item: …) here",
+    ),
+    (
+        List(Int(1)),
+        "withCollect",
+        "Smalltalk's #withCollect is .zip(other).map(lambda item: …) here",
+    ),
+    (
+        List(Int(1)),
+        "detectMax",
+        "Smalltalk's #detectMax is .max(key=lambda item: …) here",
+    ),
+    (
+        List(Int(1)),
+        "detectMin",
+        "Smalltalk's #detectMin is .min(key=lambda item: …) here",
+    ),
+    (
+        List(Int(1)),
+        "asOrderedCollection",
+        "Smalltalk's #asOrderedCollection is list(...) here",
+    ),
     # (the next group's selectors go above this line)
 ]
 

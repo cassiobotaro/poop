@@ -343,6 +343,8 @@ A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
 
 The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. It is given outside brackets only. Inside them, as in `xs.do(lambda x: x print)`, the parser reports a missing comma.
 
+A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
+
 ## What has no recipe
 
 Some Python has no POOP translation at all, and looking for one is the wrong move — these are bans by design, not gaps waiting to be filled.

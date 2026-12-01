@@ -26,10 +26,10 @@ The rows, and the program that proves each, are in `design.md`, decision 2.
 
 ## 2. `feat(types): Smalltalk's enumeration and sequence selectors are mapped`
 
-- [ ] 2.1 Add the seventeen new keys of *Enumeration and sequences* to the list, before touching the table. Verify: the module fails for the named reason.
-- [ ] 2.2 Add the seventeen rows. In `tests/test_syntax_hints.py`, change what `xs inject: 0 into: lambda a, b: a + b` proposes to `obj.reduce(…)` (design decision 5). Verify: both modules pass with `--no-cov`.
-- [ ] 2.3 Add the paragraph to `MIGRATION.md`, *Coming from Smalltalk* (design decision 6). Verify: each example in it is run with `uv run poop -c` and answers what the paragraph says.
-- [ ] 2.4 Run the gate and commit group 2. Verify: the gate.
+- [x] 2.1 Add the seventeen new keys of *Enumeration and sequences* to the list, before touching the table. Verify: the module fails for the named reason.
+- [x] 2.2 Add the seventeen rows. In `tests/test_syntax_hints.py`, change what `xs inject: 0 into: lambda a, b: a + b` proposes to `obj.reduce(…)` (design decision 5). Verify: both modules pass with `--no-cov`.
+- [x] 2.3 Add the paragraph to `MIGRATION.md`, *Coming from Smalltalk* (design decision 6). Verify: each example in it is run with `uv run poop -c` and answers what the paragraph says.
+- [x] 2.4 Run the gate and commit group 2. Verify: the gate.
 
 ## 3. `feat(types): Smalltalk's dictionary selectors are mapped`
 
