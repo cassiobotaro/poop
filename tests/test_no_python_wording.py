@@ -103,6 +103,9 @@ _FORBIDDEN = {
         r"object of type|Unknown format code|Invalid format specifier|"
         r"Unknown conversion specifier"
     ),
+    # CPython naming its own implementation: `Python int too large to convert
+    # to C ssize_t`, about a length POOP holds in an `Int`.
+    "the C underneath": re.compile(r"\bssize_t\b|\bPython int\b"),
 }
 
 # Programs whose failure a reader is meant to understand. Kept as source, not
@@ -210,6 +213,9 @@ _FAILING = [
     # The digit limit's remedy was a call into a module no program can
     # import: `use sys.set_int_max_str_digits() to increase the limit`.
     "(10 ** 5000).print()",
+    # The refusal of an index past the end counted the range with `len`,
+    # which fails past a C integer and said so.
+    "range(10**30).at(10**31)",
     # `*` was the one operator still worded by CPython.
     '([1, 2] * "a")',
     '("a" * "b")',

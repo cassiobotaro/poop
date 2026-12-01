@@ -42,6 +42,22 @@ def _size(count: int) -> str:
     return f"it has {count} element" if count == 1 else f"it has {count} elements"
 
 
+def count_of(items: Sized) -> int:
+    """How many elements `items` has, for a range of any size too.
+
+    `len` answers a C integer, and fails on a native `range` with more
+    elements than `sys.maxsize`: `Python int too large to convert to C
+    ssize_t`. A range's truth, its first and its last element are exact at any
+    size, so its count is arithmetic on them
+    (`doc/adr/0085-a-range-counts-itself.md`).
+    """
+    if not isinstance(items, range):
+        return len(items)
+    if not items:
+        return 0
+    return (items[-1] - items[0]) // items.step + 1
+
+
 def no_element_at(receiver: object, items: Sized, index: object) -> Exception:
     """The mirrored `IndexError` for an index the receiver has no element at.
 
@@ -50,7 +66,8 @@ def no_element_at(receiver: object, items: Sized, index: object) -> Exception:
     has to be written where the original is caught.
     """
     return mirrors.IndexError(
-        f"{type(receiver).__name__} has no element at {index} — {_size(len(items))}"
+        f"{type(receiver).__name__} has no element at {index} — "
+        f"{_size(count_of(items))}"
     )
 
 

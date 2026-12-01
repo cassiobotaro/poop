@@ -608,7 +608,7 @@ A `StopIteration` raised by a block is never read as the end of the collection. 
 | `filter_false(block)` | filters inverse → `Filter` (lazy) |
 | `find(block)` | first satisfying, or POOP `none` |
 | `iter()` | returns a one-shot `RangeIterator` |
-| `len()` | returns `Int` |
+| `len()` | returns `Int`, for a range of any size: `range(10**30).len()` answers where CPython's `len` fails |
 | `at(index)` | returns the value at `index` as `Int` |
 | `slice(start, stop, step=None)` | slice → `Range` |
 | `slice(slice_obj)` | slice via `Slice` value object → `Range` |

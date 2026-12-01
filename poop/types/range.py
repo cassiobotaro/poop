@@ -3,7 +3,7 @@ from operator import index as _index
 from typing import TYPE_CHECKING
 
 from poop.types import mirrors
-from poop.types._at import at_index, no_element_equal_to
+from poop.types._at import at_index, count_of, no_element_equal_to
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._unwrap import _is_absent, _searched
 from poop.types.boolean import false, to_boolean
@@ -157,14 +157,24 @@ class Range(_IterableMixin[Int], Object, name="range"):
         return Range._from_native(self._range()[::-1])
 
     def len(self) -> Int:
-        return Int(len(self._range()))
+        # `count_of`, not `len`: an `Int` holds the length of a range of any
+        # size, where `len` answers a C integer and fails past `sys.maxsize`.
+        return Int(count_of(self._range()))
 
-    # The two protocol slots every other collection wires. Without `__len__`
-    # the `Object` default holds and `range(0)` is truthy — `range(0).not_()`
-    # would answer `False` and `assert_` pass on it — where `[]`, `""`, `set()`
-    # and `b""` all read as empty. `__contains__` is what CPython's `in`
-    # reads and what `includes` answers, folding a `Boolean` as the searches
-    # above do.
+    # The protocol slots every other collection wires. Without a truth of
+    # its own the `Object` default holds and `range(0)` is truthy —
+    # `range(0).not_()` would answer `False` and `assert_` pass on it — where
+    # `[]`, `""`, `set()` and `b""` all read as empty. `__bool__` and not
+    # `__len__` alone: CPython reads a truth off `__len__` when there is no
+    # `__bool__`, and that fails for a range past `sys.maxsize`, where the
+    # native range answers its own truth at any size. `__contains__` is what
+    # CPython's `in` reads and what `includes` answers, folding a `Boolean` as
+    # the searches above do.
+    def __bool__(self) -> bool:
+        return bool(self._range())
+
+    # CPython's slot, answering a C integer: it raises past `sys.maxsize`, as
+    # `len(range(10**30))` does. The message above is how a program asks.
     def __len__(self) -> int:
         return len(self._range())
 

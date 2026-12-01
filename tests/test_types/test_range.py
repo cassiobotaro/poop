@@ -451,3 +451,59 @@ def test_len_and_contains_are_wired() -> None:
     assert Int(1) in Range(Int(0), Int(2))
     assert true in Range(Int(0), Int(2))
     assert Int(7) not in Range(Int(0), Int(2))
+
+
+# --- a range larger than a native length ---
+#
+# `len` on a native range answers a C integer and fails past `sys.maxsize`
+# with `Python int too large to convert to C ssize_t`; the message `len`, the
+# truth of the range and the refusal of an index past its end all went
+# through it (`doc/adr/0085-a-range-counts-itself.md`).
+
+_HUGE = 10**30
+
+
+def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
+    Interpreter().run_source(source + "\n")
+    return capsys.readouterr().out.strip()
+
+
+@pytest.mark.parametrize(
+    ("source", "length"),
+    [
+        ("range(10**30)", _HUGE),
+        ("range(0, 10**30, 7)", 142857142857142857142857142858),
+        ("range(10**30, 0, -1)", _HUGE),
+        ("range(10**30, 0, -7)", 142857142857142857142857142858),
+        ("range(10**30, 10**30)", 0),
+        ("range(5)", 5),
+        ("range(5, 0, -2)", 3),
+    ],
+)
+def test_a_range_answers_its_length_whatever_its_size(
+    source: str, length: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(f"{source}.len().print()", capsys) == str(length)
+
+
+def test_a_huge_range_is_truthy(capsys: pytest.CaptureFixture[str]) -> None:
+    source = "bool(range(10**30)).print()\nrange(10**30).not_().print()"
+    assert _printed(source, capsys) == "True\nFalse"
+
+
+def test_an_empty_range_is_still_falsy(capsys: pytest.CaptureFixture[str]) -> None:
+    assert _printed("range(0).not_().print()", capsys) == "True"
+
+
+def test_an_index_past_the_end_of_a_huge_range_is_refused_in_poops_words() -> None:
+    refusal = f"range has no element at {10**31} — it has {_HUGE} elements"
+    with pytest.raises(ExecutionError) as info:
+        Interpreter().run_source("range(10**30).at(10**31)\n")
+    assert info.value.message == f"IndexError: {refusal}"
+
+
+def test_the_native_length_slot_still_fails_past_a_native_length() -> None:
+    # The slot is CPython's and answers a C integer; nothing in the package
+    # reads a range's length through it.
+    with pytest.raises(OverflowError):
+        len(Range(Int(0), Int(_HUGE - 1)))
