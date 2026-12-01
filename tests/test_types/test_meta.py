@@ -1,4 +1,5 @@
 import re
+import warnings
 from typing import Any
 
 import pytest
@@ -620,6 +621,119 @@ def test_each_slot_names_what_it_wanted() -> None:
         _run('class P(Object):\n    def __hash__(self):\n        return "h"\n{P()}\n')
 
 
+# --- the slots CPython checks the answer of, beyond the first five ---
+#
+# `__format__` and `__index__` were as unsatisfiable as the five above, and a
+# wrong iterator or a negative length was refused in CPython's words, naming
+# the slot (`doc/adr/0084-format-and-index-join-the-adapted-protocol-slots.md`).
+
+_SENDS_A_FORMAT = ['A().format("z")', '"{:z}".format(A())']
+
+
+def _a_class(slot: str, body: str, parameters: str = "self") -> str:
+    return f"class A(Object):\n    def {slot}({parameters}):\n        {body}\n"
+
+
+def test_a_user_class_can_define_its_format(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        _a_class("__format__", 'return "F" + spec.upper()', "self, spec")
+        + 'A().format("z").print()\n'
+        + '"{:ab}".format(A()).print()\n'
+    )
+    assert _printed(source, capsys) == "FZ\nFAB"
+
+
+@pytest.mark.parametrize("send", _SENDS_A_FORMAT)
+def test_a_format_that_is_not_a_str_is_refused_by_role(send: str) -> None:
+    source = _a_class("__format__", "return 5", "self, spec") + send + "\n"
+    refusal = r"^TypeError: A's format must be a str, got an int \("
+    with pytest.raises(ExecutionError, match=refusal):
+        _run(source)
+
+
+@pytest.mark.parametrize("send", _SENDS_A_FORMAT)
+def test_a_formats_own_failure_reaches_the_program(send: str) -> None:
+    # `Object.format` answered `A takes no format spec` for any `TypeError`,
+    # the method's own included.
+    body = 'return TypeError.raise_("mine")'
+    source = _a_class("__format__", body, "self, spec") + send + "\n"
+    with pytest.raises(ExecutionError, match=r"^TypeError: mine \("):
+        _run(source)
+
+
+def test_a_class_without_a_format_keeps_its_refusal() -> None:
+    refusal = "A takes no format spec — only a number, a string or bytes does"
+    with pytest.raises(ExecutionError, match=f"^TypeError: {refusal}"):
+        _run('class A(Object):\n    pass\nA().format("z")\n')
+
+
+def test_a_user_class_can_define_its_index(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        _a_class("__index__", "return 2")
+        + "range(A()).print()\n"
+        + "[1, 2, 3].at(A()).print()\n"
+        + '("ab" * A()).print()\n'
+    )
+    assert _printed(source, capsys) == "range(0, 2)\n3\nabab"
+
+
+def test_a_boolean_index_answers_its_int_side(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # CPython deprecates an index that is a `bool`, so the int side is what
+    # it is handed; the warning would be an error here.
+    source = _a_class("__index__", "return True") + "[1, 2, 3].at(A()).print()\n"
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert _printed(source, capsys) == "2"
+
+
+@pytest.mark.parametrize("send", ["range(A())", "[1, 2, 3].at(A())", '"ab" * A()'])
+def test_an_index_that_is_not_an_int_is_refused_by_role(send: str) -> None:
+    source = _a_class("__index__", 'return "x"') + send + "\n"
+    refusal = r"^TypeError: A's index must be an int, got a str \("
+    with pytest.raises(ExecutionError, match=refusal):
+        _run(source)
+
+
+def test_a_collection_answered_as_an_iterator_is_told_to_send_iter() -> None:
+    source = _a_class("__iter__", "return [1, 2]") + "list(A())\n"
+    refusal = "A's iteration must be an iterator, got a list — send it #iter"
+    with pytest.raises(ExecutionError, match=f"^TypeError: {refusal} \\("):
+        _run(source)
+
+
+def test_a_value_answered_as_an_iterator_gets_no_hint() -> None:
+    source = _a_class("__iter__", "return 5") + "list(A())\n"
+    refusal = r"^TypeError: A's iteration must be an iterator, got an int \("
+    with pytest.raises(ExecutionError, match=refusal):
+        _run(source)
+
+
+def test_an_iterator_passes(capsys: pytest.CaptureFixture[str]) -> None:
+    source = _a_class("__iter__", "return [1, 2].iter()") + "list(A()).print()\n"
+    assert _printed(source, capsys) == "1 2"
+
+
+def test_an_object_can_be_its_own_iterator(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "class A(Object):\n"
+        "    def __iter__(self):\n"
+        "        return self\n"
+        "    def __next__(self):\n"
+        "        return StopIteration.raise_()\n"
+        "list(A()).len().print()\n"
+    )
+    assert _printed(source, capsys) == "0"
+
+
+def test_a_negative_length_is_refused_by_role() -> None:
+    source = _a_class("__len__", "return -1") + "A().len()\n"
+    refusal = r"^ValueError: A's length must not be negative, got -1 \("
+    with pytest.raises(ExecutionError, match=refusal):
+        _run(source)
+
+
 # --- CPython names a program's class as POOP names it ---
 #
 # CPython puts a class's module in front of its name unless the module is
@@ -933,12 +1047,18 @@ def _adapter_built(slot: object) -> bool:
     return code is not None and code.co_name == "answer"
 
 
+# No wrapper writes `__format__`: each is formatted through its payload, by
+# `Object.format`. Named here so the sweep below is known to be empty for it,
+# and fails if that stops being true for any other slot.
+_NO_WRAPPER_DECLARES = {"__format__"}
+
+
 @pytest.mark.parametrize("slot", sorted(_PROTOCOL_SLOTS))
 def test_a_library_wrappers_slot_is_the_function_written_in_its_module(
     slot: str,
 ) -> None:
     owners = [cls for cls in _classes() if slot in vars(cls)]
-    assert owners, f"no wrapper declares {slot}"
+    assert bool(owners) == (slot not in _NO_WRAPPER_DECLARES), slot
     for cls in owners:
         assert not _adapter_built(vars(cls)[slot]), cls.__name__
 

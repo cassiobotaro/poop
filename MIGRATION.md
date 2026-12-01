@@ -502,6 +502,19 @@ These tables list what each type answers, message by message. The reasoning behi
 | `perform:` | `get_attr(name)` | `getattr` with optional default |
 | — | `dir()` | sorted `List` of `Str` attribute names (`builtins.dir(self)`) |
 
+A class may define these protocol slots and answers each with POOP values. A wrong answer is refused by its role, as in `A's text must be a str, got an int`. See [ADR 52](doc/adr/0052-native-demanding-protocol-slots-are-adapted-at-class-build.md) and [ADR 84](doc/adr/0084-format-and-index-join-the-adapted-protocol-slots.md).
+
+| Slot | Answers | Asked by |
+|---|---|---|
+| `__str__` | a `str` | `obj.print()`, `str(obj)` |
+| `__repr__` | a `str` | `obj.repr()`, and a collection that shows the object |
+| `__bool__` | a `bool` | `obj.not_()`, `bool(obj)` |
+| `__hash__` | an `int` | `obj.hash()`, a set element, a dict key |
+| `__len__` | an `int` that is not negative | `obj.len()` |
+| `__format__` | a `str`; it receives the spec as a `str` | `obj.format(spec)`, a template field |
+| `__index__` | an `int` or a `bool` | a message that reads an integer: `xs.at(obj)`, `range(obj)`, `"ab" * obj` |
+| `__iter__` | an iterator, such as `xs.iter()` | `list(obj)`, and a message that takes a collection |
+
 ### `None`
 
 | Method | `Object` | `NoneClass` |

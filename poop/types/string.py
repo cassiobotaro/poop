@@ -139,6 +139,10 @@ def _template_refusal(exc: ValueError | TypeError) -> Exception:
     match = _NO_SPEC.prefixmatch(text)
     if match is not None:
         return mirrors.TypeError(no_format_spec(match.group(1)))
+    if isinstance(exc, TypeError):
+        # Any other `TypeError` came out of a class's own format, not out of
+        # the template: the rewording below is for the parser's sentences.
+        return exc
     return mirrors.ValueError(text.replace("format string", "template"))
 
 

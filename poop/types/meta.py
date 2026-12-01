@@ -348,6 +348,50 @@ _PROTOCOL_SLOTS: dict[str, tuple[type, str]] = {
     "__bool__": (bool, "truth"),
     "__hash__": (int, "hash"),
     "__len__": (int, "length"),
+    "__format__": (str, "format"),
+    "__index__": (int, "index"),
+}
+
+
+def _taking_a_poop_spec(method: Callable[..., object]) -> Callable[..., object]:
+    """`method` handed its format spec as a `Str`.
+
+    `__format__` is the one adapted slot CPython passes an argument to, and
+    the argument is a native `str`: a method written in POOP would send it
+    `print` and be told `'str' object has no attribute 'print'`.
+    """
+
+    def send(self: object, spec: str) -> object:
+        return method(self, Str(spec))
+
+    return send
+
+
+def _exact_int(_receiver: object, index: int) -> int:
+    """`index` as an `int` and nothing narrower.
+
+    A `Boolean` is an index in POOP (`poop/types/_index.py`) and unwraps to a
+    `bool`, which CPython deprecates as the answer of `__index__`: `must
+    return an int, not bool`.
+    """
+    return int(index)
+
+
+def _not_negative(receiver: object, length: int) -> int:
+    # CPython's own refusal is `__len__() should return >= 0`, naming the
+    # slot. A `ValueError`, as CPython's is.
+    if length < 0:
+        raise mirrors.ValueError(
+            f"{type(receiver).__name__}'s length must not be negative, got {length}"
+        )
+    return length
+
+
+# What an unwrapped answer still owes CPython, for the slots where being the
+# right kind is not enough. Both are `int` slots.
+_VALUE_CHECKS: dict[str, Callable[[object, int], int]] = {
+    "__index__": _exact_int,
+    "__len__": _not_negative,
 }
 
 
@@ -390,10 +434,14 @@ def _adapted(slot: str, method: Callable[..., object]) -> Callable[..., object]:
     already, keep the slot they wrote.
     """
     native, role = _PROTOCOL_SLOTS[slot]
+    send = _taking_a_poop_spec(method) if slot == "__format__" else method
+    # Looked up once, here: `__hash__` runs on every `Dict` and `Set`
+    # operation, and most slots have no check to run.
+    check = _VALUE_CHECKS.get(slot)
 
     @wraps(method)
     def answer(self: object, *args: object, **kwargs: object) -> object:
-        value = method(self, *args, **kwargs)
+        value = send(self, *args, **kwargs)
         # A native answer short-circuits, which is both the common case (every
         # wrapper in `poop/types/` is written in Python) and what keeps this
         # importable: `bool(x)` runs during the package's own import, before
@@ -403,7 +451,7 @@ def _adapted(slot: str, method: Callable[..., object]) -> Callable[..., object]:
 
         raw = to_python(value)
         if isinstance(raw, native):
-            return raw
+            return raw if check is None else check(self, cast("int", raw))
 
         # Named by the role, never by the slot: a message spelling `__str__`
         # names the construct `no_dunder_attribute` bans — and CPython's own
@@ -412,6 +460,33 @@ def _adapted(slot: str, method: Callable[..., object]) -> Callable[..., object]:
         raise mirrors.TypeError(
             f"{type(self).__name__}'s {role} must be "
             f"{article(native.__name__)}, got {article(type(value).__name__)}"
+        )
+
+    return answer
+
+
+def _answering_an_iterator(method: Callable[..., object]) -> Callable[..., object]:
+    """`method`, a program's `__iter__`, with its answer checked.
+
+    Not unwrapped, as the slots of `_PROTOCOL_SLOTS` are: a POOP iterator is
+    what CPython walks. Checked, because CPython's refusal names the slot —
+    `A.__iter__() must return an iterator, not list` — and the usual mistake
+    is answering the collection where its iterator was meant.
+    """
+
+    @wraps(method)
+    def answer(self: object) -> object:
+        value = method(self)
+        # The one test CPython applies: the answer's class has `__next__`.
+        if hasattr(type(value), "__next__"):
+            return value
+        # Read off the class's dicts, so an object whose
+        # `does_not_understand` answers every message is not taken for a
+        # collection.
+        hint = "" if _own_entry(type(value), "iter") is None else " — send it #iter"
+        raise mirrors.TypeError(
+            f"{type(self).__name__}'s iteration must be an iterator, "
+            f"got {article(type(value).__name__)}{hint}"
         )
 
     return answer
@@ -536,6 +611,9 @@ class PoopMeta(type):
                 method = namespace.get(slot)
                 if callable(method):
                     namespace[slot] = _adapted(slot, method)
+            walk = namespace.get("__iter__")
+            if callable(walk):
+                namespace["__iter__"] = _answering_an_iterator(walk)
             # CPython names a class in its sentences by module and qualified
             # name, and leaves the module out for `builtins` and `__main__`:
             # under the marker an unhashable object reads `cannot use

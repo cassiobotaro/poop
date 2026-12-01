@@ -201,6 +201,12 @@ _FAILING = [
     # CPython put the module in front of a program's class, and the module
     # was the executor's marker: `cannot use '__poop__.A' as a set element`.
     "class A:\n    def __eq__(self, o):\n        return True\n{A()}",
+    # A slot whose answer CPython checks was refused by naming the slot:
+    # `A.__index__() must return an int, not str`.
+    'class A:\n    def __format__(self, spec):\n        return 5\n"{:z}".format(A())',
+    'class A:\n    def __index__(self):\n        return "x"\nrange(A())',
+    "class A:\n    def __iter__(self):\n        return 5\nlist(A())",
+    "class A:\n    def __len__(self):\n        return -1\nA().len()",
     # `*` was the one operator still worded by CPython.
     '([1, 2] * "a")',
     '("a" * "b")',

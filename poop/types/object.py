@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, Any, Self
 
 from poop.types._attr_guard import _checked_name
 from poop.types._cloak import cloak
-from poop.types._message import cannot_be_hashed, holds_no_state, no_format_spec
+from poop.types._message import cannot_be_hashed, holds_no_state
 from poop.types._raw import _faithful
 from poop.types._selectors import explain, is_dunder, is_message
 from poop.types._sentinel import MISSING
@@ -233,13 +233,15 @@ class Object(metaclass=PoopMeta):
             # name out of CPython's text — so both spellings compose the same
             # sentence.
             raise _template_refusal(exc) from None
-        except TypeError:
+        except TypeError as exc:
             # A receiver with no `_value` falls through to
             # `object.__format__`, which refuses every non-empty spec by
             # naming the dunder: `unsupported format string passed to
             # list.__format__`. CPython refuses these too — only the sentence
-            # is POOP's to write.
-            raise mirrors.TypeError(no_format_spec(type(self).__name__)) from None
+            # is POOP's to write. `_template_refusal` rewords that sentence
+            # alone, so a refusal raised by a class's own format is not
+            # replaced with it.
+            raise _template_refusal(exc) from None
 
     def get_attr(self, name: Str, default: object = MISSING) -> object:
         # Guarded before the default is consulted: a forbidden name is refused,

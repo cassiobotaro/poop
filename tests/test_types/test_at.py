@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from poop.types import mirrors
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.dict import Dict
@@ -19,6 +20,7 @@ from poop.types.int import Int
 from poop.types.list import List
 from poop.types.mapping_proxy import MappingProxy
 from poop.types.memory_view import MemoryView
+from poop.types.object import Object
 from poop.types.range import Range
 from poop.types.slice import Slice
 from poop.types.string import Str
@@ -51,6 +53,23 @@ def test_at_with_a_non_index_names_the_message_not_the_subscript(
     expected = f"{name}.at expects an int index, got a str"
     with pytest.raises(TypeError, match=rf"^{expected}$"):
         receiver.at(Str("x"))
+
+
+class _RefusingIndex(Object):
+    """An index whose own answer is refused, in POOP's words."""
+
+    __slots__ = ()
+
+    def __index__(self) -> int:
+        raise mirrors.TypeError("A's index must be an int, got a str")
+
+
+def test_at_lets_an_indexs_own_refusal_through() -> None:
+    # The guard read every `TypeError` as "the index is not one" and answered
+    # `list.at expects an int index, got a _RefusingIndex`.
+    index: Any = _RefusingIndex()
+    with pytest.raises(TypeError, match=r"^A's index must be an int, got a str$"):
+        List(Int(1)).at(index)
 
 
 def test_at_on_an_empty_receiver_says_so() -> None:

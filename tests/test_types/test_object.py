@@ -4,6 +4,7 @@ import pytest
 
 from poop.errors import PoopError
 from poop.interpreter import Interpreter
+from poop.types import mirrors
 from poop.types.block import Block
 from poop.types.boolean import false, true
 from poop.types.float import Float
@@ -343,6 +344,40 @@ def test_format_int_with_hex_spec() -> None:
 def test_format_invalid_spec_raises_value_error() -> None:
     with pytest.raises(ValueError):
         Int(42).format(Str("?invalid"))
+
+
+class _Formats(Object):
+    """Fails from inside its own format, with whatever it was built on."""
+
+    __slots__ = ("_failure",)
+
+    def __init__(self, failure: Exception) -> None:
+        super().__init__()
+        self._failure = failure
+
+    def __format__(self, spec: str) -> str:
+        raise self._failure
+
+
+def test_format_lets_a_poop_refusal_through() -> None:
+    # It answered `takes no format spec` for every `TypeError`, hiding the
+    # refusal a class's own format raises.
+    with pytest.raises(TypeError, match=r"^mine$"):
+        _Formats(mirrors.TypeError("mine")).format(Str("z"))
+
+
+@pytest.mark.parametrize("through", ["message", "template"])
+def test_format_leaves_an_unrelated_native_type_error_as_it_is(through: str) -> None:
+    # Neither spelling claims a `TypeError` that is not CPython's `unsupported
+    # format string`; the template spelling used to answer it as a
+    # `ValueError`.
+    failing = _Formats(TypeError("unrelated"))
+    with pytest.raises(TypeError, match=r"^unrelated$") as info:
+        if through == "message":
+            failing.format(Str("z"))
+        else:
+            Str("{:z}").format(failing)
+    assert type(info.value) is TypeError
 
 
 def test_format_with_poop_none_treats_as_no_spec() -> None:

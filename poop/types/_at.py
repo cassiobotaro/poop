@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Protocol, SupportsIndex
 
 from poop.types import mirrors
 from poop.types._message import article
-from poop.types.exceptions import MIRRORS, MirrorName
+from poop.types.exceptions import MIRRORS, MirrorName, PoopExcMeta
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Mapping, Sized
@@ -111,10 +111,15 @@ def indexing(
         yield
     except IndexError:
         raise no_element_at(receiver, items, index) from None
-    except TypeError:
-        # The only TypeError a sequence lookup raises: the index is not one.
-        # CPython's own says `list indices must be integers or slices, not
-        # str` — `indices` naming the subscripting this message replaces.
+    except TypeError as exc:
+        # A refusal POOP wrote passes through: an index whose own answer was
+        # refused (`A's index must be an int, got a str`) is not "not an
+        # index". The test is `reword_if_native`'s.
+        if isinstance(type(exc), PoopExcMeta):
+            raise
+        # The only native TypeError a sequence lookup raises: the index is not
+        # one. CPython's own says `list indices must be integers or slices,
+        # not str` — `indices` naming the subscripting this message replaces.
         raise mirrors.TypeError(
             f"{type(receiver).__name__}.{selector} expects an int index, "
             f"got {article(type(index).__name__)}"
