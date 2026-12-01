@@ -20,9 +20,9 @@ its code.
 
 ## 2. `refactor(parser): a report with no position is not read for a hint`
 
-- [ ] 2.1 In `tests/test_syntax_hints.py`, replace the two tests of the offset-0 reading with one asserting that `hinted` answers `None` for a report whose offset is 0, before touching the code. Verify: it fails on the period's sentence.
-- [ ] 2.2 Remove the reading from `hinted` (design decision 3). Verify: the test from 2.1 passes, and the REPL test for `x.print().` from 1.1 still passes.
-- [ ] 2.3 Run the gate and commit group 2. Verify: the gate.
+- [x] 2.1 In `tests/test_syntax_hints.py`, replace the two tests of the offset-0 reading with one asserting that `hinted` answers `None` for a report whose offset is 0, before touching the code. Verify: it fails on the period's sentence.
+- [x] 2.2 Remove the reading from `hinted` (design decision 3). Verify: the test from 2.1 passes, and the REPL test for `x.print().` from 1.1 still passes.
+- [x] 2.3 Run the gate and commit group 2. Verify: the gate.
 
 ## 3. Integration
 

@@ -535,14 +535,12 @@ def test_a_message_hint_spells_a_smalltalk_selector_as_the_table_does() -> None:
     )
 
 
-def test_a_closing_period_is_hinted_from_the_prompts_report_too() -> None:
+def test_a_report_with_no_position_is_not_read_for_a_hint() -> None:
+    # Offset 0 is what `codeop` gives a mistake at the end of an input it
+    # compiled with no newline. The REPL shows a file's report of that text
+    # in its place; a report that points nowhere has no token to read.
     report = SyntaxError("invalid syntax", ("<repl>", 1, 0, "x.print()."))
-    assert hinted(report) == _DROP_PERIOD
-
-
-def test_any_other_mistake_at_the_end_of_the_prompts_input_is_not_hinted() -> None:
-    # `x = 1 +` at the prompt: the same offset 0, and no period before it.
-    assert hinted(SyntaxError("invalid syntax", ("<repl>", 1, 0, "x = 1 +"))) is None
+    assert hinted(report) is None
 
 
 def test_a_colon_assignment_after_a_block_is_still_what_cpython_reports() -> None:
