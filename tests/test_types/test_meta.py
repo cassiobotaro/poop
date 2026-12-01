@@ -1,3 +1,4 @@
+import re
 from typing import Any
 
 import pytest
@@ -619,6 +620,65 @@ def test_each_slot_names_what_it_wanted() -> None:
         _run('class P(Object):\n    def __hash__(self):\n        return "h"\n{P()}\n')
 
 
+# --- CPython names a program's class as POOP names it ---
+#
+# CPython puts a class's module in front of its name unless the module is
+# `builtins` or `__main__`, and spells the classes and methods it was defined
+# in. The executor's marker is neither, so an unhashable object read
+# `cannot use '__poop__.A' as a set element`
+# (`doc/adr/0083-a-program-s-class-carries-main-once-built.md`).
+
+
+def test_a_programs_class_is_built_under_main_with_its_bare_name() -> None:
+    namespace: dict[str, object] = {
+        "__module__": "__poop__",
+        "__qualname__": "Outer.m.<locals>.P",
+    }
+    made = PoopMeta("P", (Object,), namespace)
+    assert (made.__module__, made.__qualname__) == ("__main__", "P")
+
+
+def test_a_library_class_keeps_the_names_it_was_written_with() -> None:
+    namespace: dict[str, object] = {
+        "__module__": "poop.types.somewhere",
+        "__qualname__": "Outer.P",
+    }
+    made = PoopMeta("P", (Object,), namespace)
+    assert (made.__module__, made.__qualname__) == ("poop.types.somewhere", "Outer.P")
+
+
+_UNHASHABLE = "class A(Object):\n    def __eq__(self, other):\n        return True\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "sentence"),
+    [
+        ("{A()}", "cannot use 'A' as a set element (unhashable type: 'A')"),
+        ("{A(): 1}", "cannot use 'A' as a dict key (unhashable type: 'A')"),
+    ],
+)
+def test_an_unhashable_object_is_named_without_a_module(
+    send: str, sentence: str
+) -> None:
+    with pytest.raises(ExecutionError, match=re.escape(f"TypeError: {sentence} (")):
+        _run(_UNHASHABLE + send + "\n")
+
+
+def test_a_class_defined_in_a_method_is_named_without_its_path() -> None:
+    source = (
+        "class A(Object):\n"
+        "    def m(self):\n"
+        "        class B(Object):\n"
+        "            def __eq__(self, other):\n"
+        "                return True\n"
+        "        return {B()}\n"
+        "A().m()\n"
+    )
+    sentence = "cannot use 'B' as a set element (unhashable type: 'B')"
+    with pytest.raises(ExecutionError, match=re.escape(f"TypeError: {sentence} (")):
+        _run(source)
+
+
 # --- the ladder has no rung that is not there ---
 #
 # An alias's one base is the wrapper it stands for, and both are cloaked under
@@ -778,8 +838,8 @@ def test_the_silently_ineffective_half_closes_too() -> None:
 
 
 def test_a_class_the_program_defined_still_takes_both_spellings() -> None:
-    # `C.foo = 5` is how a class holds shared state; `__module__` is `__poop__`
-    # there, which is the discriminator `_reject_builtin` already used.
+    # `C.foo = 5` is how a class holds shared state; its `__module__` is not
+    # `builtins`, which is the discriminator `_reject_builtin` already used.
     Interpreter().run_source(
         "class C(Object):\n"
         "    pass\n"

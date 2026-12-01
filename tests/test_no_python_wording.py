@@ -198,6 +198,9 @@ _FAILING = [
     "[1, 2].hash()",
     '{"a": 1}.keys().hash()',
     'memoryview(bytearray(b"ab")).hash()',
+    # CPython put the module in front of a program's class, and the module
+    # was the executor's marker: `cannot use '__poop__.A' as a set element`.
+    "class A:\n    def __eq__(self, o):\n        return True\n{A()}",
     # `*` was the one operator still worded by CPython.
     '([1, 2] * "a")',
     '("a" * "b")',

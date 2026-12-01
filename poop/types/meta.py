@@ -222,10 +222,10 @@ def _reject_builtin(cls: type) -> None:
     through their own `__set__`; this covers every other name.
 
     `__module__` is the discriminator already in place: `cloak` puts every
-    wrapper and every mirror in `builtins`, while a class a POOP program
-    defines carries `__poop__` from `_ALLOWED_BUILTINS["__name__"]`. It cannot
-    be forged either — `__module__` is a dunder, so `no_dunder_attribute`
-    refuses the literal spelling and `_reject_dunder` the computed one.
+    wrapper and every mirror in `builtins`, while `PoopMeta.__new__` builds a
+    class a POOP program defines under `__main__`. It cannot be forged either
+    — `__module__` is a dunder, so `no_dunder_attribute` refuses the literal
+    spelling and `_reject_dunder` the computed one.
     """
     if cls.__module__ == "builtins":
         raise mirrors.AttributeError(
@@ -339,9 +339,8 @@ def _refuse_native(cls: type, name: str, instead: str) -> Never:
 # from inside the language: `def __str__(self): return "P!"` would answer
 # `TypeError: __str__ returned non-string (type str)` — a sentence that names
 # `str` as the thing that is not a `str`, because `_cloak` renames the wrapper
-# to the builtin it stands for. `__bool__` is worse (`should return bool,
-# returned bool`), and `__hash__` would print `__poop__.P`, the marker
-# `_reject_builtin` uses to tell a user's class from a builtin
+# to the builtin it stands for, and `__bool__` is worse (`should return bool,
+# returned bool`)
 # (`doc/adr/0052-native-demanding-protocol-slots-are-adapted-at-class-build.md`).
 _PROTOCOL_SLOTS: dict[str, tuple[type, str]] = {
     "__str__": (str, "text"),
@@ -537,6 +536,15 @@ class PoopMeta(type):
                 method = namespace.get(slot)
                 if callable(method):
                     namespace[slot] = _adapted(slot, method)
+            # CPython names a class in its sentences by module and qualified
+            # name, and leaves the module out for `builtins` and `__main__`:
+            # under the marker an unhashable object reads `cannot use
+            # '__poop__.A' as a set element`, and a class defined in a method
+            # `'A.m.<locals>.B'`. Renamed here, where the marker has just been
+            # read and nothing reads it again
+            # (`doc/adr/0083-a-program-s-class-carries-main-once-built.md`).
+            namespace["__module__"] = "__main__"
+            namespace["__qualname__"] = name
         if callable(namespace.get("__len__")) and "len" not in namespace:
             namespace["len"] = _length_message
         # Every public method becomes a `message` descriptor, so a method read
@@ -743,7 +751,7 @@ class PoopMeta(type):
         the reader neither obeyed nor told why.
 
         A class a program wrote is untouched — `C.foo = 5` is how a class holds
-        shared state, and `__module__` is `__poop__` there. `del` needs no twin:
+        shared state, and `__module__` is not `builtins` there. `del` needs no twin:
         `no_del` bans the statement outright.
 
         `class_side.__set__` keeps its own wording for the names it owns, since
