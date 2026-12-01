@@ -35,6 +35,12 @@ _CANNOT_ASSIGN = (
     "such as obj.set_attr(name, value)"
 )
 
+
+def _quoting(topic: str) -> str:
+    """The block sentence that ends in the validators' own for `topic`."""
+    return _ONE_EXPRESSION + Interpreter().explain(topic)[0]
+
+
 _HINTED: list[tuple[str, str]] = [
     # --- a message sent to a number literal ---
     ("1.print()", _IN_PARENTHESES + "(1).print(…)"),
@@ -75,6 +81,7 @@ _HINTED: list[tuple[str, str]] = [
     ("xs.do(lambda x: return x)", _ONE_EXPRESSION + _DROP_RETURN),
     ("f = lambda x, y=1: return x", _ONE_EXPRESSION + _DROP_RETURN),
     ("g = lambda: lambda: return 1", _ONE_EXPRESSION + _DROP_RETURN),
+    ("d = {1: lambda: return 2}", _ONE_EXPRESSION + _DROP_RETURN),
     ("c.if_true_if_false(lambda: return 1, lambda: 2)", _ONE_EXPRESSION + _DROP_RETURN),
     ("f = lambda: pass", _ONE_EXPRESSION + "a block that does nothing is lambda: None"),
     (
@@ -94,6 +101,14 @@ _HINTED: list[tuple[str, str]] = [
         "f = lambda: for i in y: 1",
         _ONE_EXPRESSION + "for loops are forbidden — use col.do(block) instead",
     ),
+    ("f = lambda: del x", _quoting("del")),
+    ("f = lambda: import os", _quoting("import")),
+    ("f = lambda: if x: 1", _quoting("if")),
+    ("f = lambda: while x: 1", _quoting("while")),
+    ("f = lambda x: yield x", _quoting("yield")),
+    ("f = lambda: try: 1", _quoting("try")),
+    ("f = lambda: with x: 1", _quoting("with")),
+    ("f = lambda: global x", _quoting("global")),
     # A statement no validator has a sentence for is named and no more.
     ("f = lambda: break", _ONE_EXPRESSION + "break is one"),
     ("f = lambda: continue", _ONE_EXPRESSION + "continue is one"),
@@ -106,6 +121,8 @@ _HINTED: list[tuple[str, str]] = [
     ("g(lambda: 1)(lambda: x = 2)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
     ("f = lambda: x += 1", _ONE_EXPRESSION + _CANNOT_ASSIGN),
     ("c.if_true(lambda: x += 1)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    ("c.if_true(lambda: x -= 1)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    ("c.if_true(lambda: x.y = 1)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
     ("f(lambda: g(a, b) += 1)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
     ('f(lambda: g(",") **= 1)', _ONE_EXPRESSION + _CANNOT_ASSIGN),
 ]
@@ -113,6 +130,7 @@ _HINTED: list[tuple[str, str]] = [
 _UNHINTED: list[str] = [
     # Other literals CPython refuses.
     "x = 1abc",
+    "1abc",
     "1_",
     "0b12",
     "1.2.3",
