@@ -5,9 +5,9 @@ it. For most mistakes that sentence is right. For the ones POOP itself
 invites it says nothing about the fix, or recommends a construct POOP bans:
 `1.print()` answers `invalid decimal literal`.
 
-`hinted` reads the three things a `SyntaxError` carries — its sentence, the
-offending line and the offset into it — and answers the sentence to show, or
-`None` to keep CPython's. Every family tests the sentence first, so one that
+`hinted` reads what a `SyntaxError` carries — its sentence, the offending
+line, the offset into it and, for one family, where its range ends — and
+answers the sentence to show, or `None` to keep CPython's. Every family tests the sentence first, so one that
 CPython rewords stops matching and its own text is shown, which is what the
 reader had before (`doc/adr/0086-a-syntax-error-is-hinted-from-cpython-s-own-report.md`).
 
@@ -15,6 +15,9 @@ The last families are the spellings a reader brings from Smalltalk. One of
 them, a message written without its dot, shares its report with a slip such
 as `x = y z`, so its hint opens with "if"
 (`doc/adr/0087-a-smalltalk-spelling-is-hinted-and-a-guess-says-if.md`).
+Inside brackets it shares CPython's report of a missing comma, and the hint
+follows CPython's own question
+(`doc/adr/0089-a-message-with-no-dot-is-hinted-inside-brackets-after-cpython-s-sentence.md`).
 """
 
 import keyword
@@ -466,7 +469,8 @@ def _as_a_message(before: str, at: str) -> tuple[str, str] | None:
 def _a_message_without_its_dot(msg: str, before: str, at: str) -> str | None:
     # `x print`, `x at: 0`: Smalltalk parts a receiver from its message with
     # a space. CPython reports `invalid syntax` at the second name, and only
-    # outside brackets; inside them it reports a missing comma at the first.
+    # outside brackets; inside them it reports a missing comma at the first,
+    # which `_a_message_in_brackets` reads.
     # A slip such as `x = y z` has the same report, so the hint says "if".
     if msg != "invalid syntax":
         return None
@@ -477,6 +481,54 @@ def _a_message_without_its_dot(msg: str, before: str, at: str) -> str | None:
     return f"{msg} — if {selector} is a message, write {spelling}"
 
 
+_A_MISSING_COMMA = "invalid syntax. Perhaps you forgot a comma?"
+_A_NAME_AT_THE_END = re.compile(r"[^\W\d]\w*$")
+# What holds a `name:` that is no keyword message: a slice's bound in
+# `xs[a b: c]`, a dict's key in `{k: 1 j: 2}`.
+_HOLDS_A_PAIR = frozenset("[{")
+
+
+def _innermost_bracket(text: str) -> str:
+    """The bracket `text` leaves open last, or `""` when it leaves none.
+
+    A bracket closed with none open belongs to an earlier line and is passed
+    over: `) + f(x` leaves `(` open.
+    """
+    still_open: list[str] = []
+    for char in _outline(text)[0]:
+        if char in _OPENING:
+            still_open.append(char)
+        elif char in _CLOSING and still_open:
+            still_open.pop()
+    return still_open[-1] if still_open else ""
+
+
+def _a_message_in_brackets(
+    msg: str, before: str, at: str, covered: str | None
+) -> str | None:
+    # `f(x print)`, `xs.do(lambda x: x at: 0)`: inside brackets CPython asks
+    # about a comma, and its range covers the two expressions it found side by
+    # side. When the second is a name alone, the line is read again from that
+    # name, as `_a_message_without_its_dot` reads it from CPython's offset.
+    # `f(a b)` has the same report, so CPython's question stays and the hint
+    # says "or, if".
+    if msg != _A_MISSING_COMMA or covered is None:
+        return None
+    selector = _A_NAME_AT_THE_END.search(_outline(covered)[0])
+    if selector is None:
+        return None
+    receiver = before + covered[: selector.start()]
+    message = _as_a_message(receiver, at[selector.start() :])
+    if message is None:
+        return None
+    name, spelling = message
+    # A line whose bracket opened on an earlier line shows none, and is read
+    # as a parenthesis would be: a block is often on a line of its own.
+    if name.endswith(":") and _innermost_bracket(receiver) in _HOLDS_A_PAIR:
+        return None
+    return f"{msg} — or, if {name} is a message, write {spelling}"
+
+
 def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
     """The sentence to show for `exc`, or `None` to keep CPython's."""
     # Offset 0 points nowhere: `codeop` gives it to a mistake at the end of an
@@ -485,6 +537,9 @@ def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
     if exc.text is None or exc.offset is None or exc.offset < 1:
         return None
     before, at = exc.text[: exc.offset - 1], exc.text[exc.offset - 1 :]
+    # What CPython's range covers of the line, when the range ends on it.
+    end = exc.end_offset if exc.end_lineno == exc.lineno else None
+    covered = None if end is None else at[: end - exc.offset]
     return (
         _a_message_to_a_number(exc.msg, before, at)
         or _a_legacy_statement(exc.msg, explain)
@@ -495,6 +550,7 @@ def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
         or _a_block_in_brackets(exc.msg, before, at)
         or _a_character(exc.msg, at)
         or _a_closing_period(exc.msg, before, at)
-        # Last: the widest match, and the one that guesses.
+        # Last: the widest matches, and the ones that guess.
         or _a_message_without_its_dot(exc.msg, before, at)
+        or _a_message_in_brackets(exc.msg, before, at, covered)
     )

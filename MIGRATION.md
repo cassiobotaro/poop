@@ -341,7 +341,7 @@ POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors.
 
 A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
 
-The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. It is given outside brackets only. Inside them, as in `xs.do(lambda x: x print)`, the parser reports a missing comma.
+The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
 
 A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
 

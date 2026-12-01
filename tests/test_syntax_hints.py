@@ -11,6 +11,9 @@ appear where it does not belong
 one hint that guesses, a message written without its dot, has the slips it
 also answers in `_HINTED` and the ones it must not in `_UNHINTED`
 (`doc/adr/0087-a-smalltalk-spelling-is-hinted-and-a-guess-says-if.md`).
+Inside brackets the same guess follows CPython's question about a comma, and
+the missing commas it also answers are in `_HINTED` too
+(`doc/adr/0089-a-message-with-no-dot-is-hinted-inside-brackets-after-cpython-s-sentence.md`).
 
 The pins run the real parser. CPython can reword a sentence under the
 detection; a hint then disappears in silence, and a pin fails instead.
@@ -51,6 +54,14 @@ _DROP_PERIOD = "invalid syntax — a statement ends with its line; drop the peri
 def _a_message(selector: str, spelling: str) -> str:
     """The conditional hint for `selector` written with no dot."""
     return f"invalid syntax — if {selector} is a message, write {spelling}"
+
+
+_A_COMMA = "invalid syntax. Perhaps you forgot a comma?"
+
+
+def _or_a_message(selector: str, spelling: str) -> str:
+    """The hint for `selector` with no dot where CPython asks about a comma."""
+    return f"{_A_COMMA} — or, if {selector} is a message, write {spelling}"
 
 
 def _quoting(topic: str) -> str:
@@ -229,6 +240,33 @@ _HINTED: list[tuple[str, str]] = [
     ("x = y z", _a_message("z", "obj.z()")),
     ("x = y size", _a_message("size", "obj.len()")),
     ("retrun x", _a_message("x", "obj.x()")),
+    # --- a message written without its dot, inside brackets ---
+    ("f(x print)", _or_a_message("print", "obj.print()")),
+    ("xs.do(lambda x: x print)", _or_a_message("print", "obj.print()")),
+    ("f('a' print)", _or_a_message("print", "obj.print()")),
+    ("f(x.at(0) print)", _or_a_message("print", "obj.print()")),
+    ("f(x print, y)", _or_a_message("print", "obj.print()")),
+    ("f(xs size)", _or_a_message("size", "obj.len()")),
+    ("f(x isNil ifTrue: [1])", _or_a_message("isNil", "obj.is_none()")),
+    # A list or a set holds a unary message as a parenthesis does. A block
+    # with no parameters, `[ x print ]`, is read the same way.
+    ("[x print]", _or_a_message("print", "obj.print()")),
+    ("[ x print ]", _or_a_message("print", "obj.print()")),
+    # The block is on a line of its own, and its bracket on the one above.
+    ("c.if_true(\n    lambda: x print\n)", _or_a_message("print", "obj.print()")),
+    ("c.if_true(\n    lambda: x at: 0\n)", _or_a_message("at:", "obj.at(…)")),
+    ("xs.do(lambda x: x at: 0 put: 1)", _or_a_message("at:put:", "obj.at_put(…)")),
+    ("y = (x at: 0)", _or_a_message("at:", "obj.at(…)")),
+    ("f(xs collect: [ :e | e ])", _or_a_message("collect:", "obj.map(…)")),
+    # The next argument is no part of the selector.
+    ("f(x at: 0, y at: 1)", _or_a_message("at:", "obj.at(…)")),
+    # The parenthesis is what the name is directly in, whatever is around it
+    # and whatever closed before it.
+    ("[f(x at: 0)]", _or_a_message("at:", "obj.at(…)")),
+    ("f(g(1), x at: 0)", _or_a_message("at:", "obj.at(…)")),
+    # A missing comma has the same report, which is why the hint says "or, if".
+    ("f(a b)", _or_a_message("b", "obj.b()")),
+    ("f(a, b c)", _or_a_message("c", "obj.c()")),
 ]
 
 _UNHINTED: list[str] = [
@@ -267,8 +305,6 @@ _UNHINTED: list[str] = [
     # A bracket that opens on a colon and no parameters and bar.
     "f([ : ])",
     "[ :x ]",
-    # A block with no parameters is two names in a list: a missing comma.
-    "[ x print ]",
     # A dollar sign that no character follows, or that a string does.
     "x = $ ",
     "x = $",
@@ -279,11 +315,25 @@ _UNHINTED: list[str] = [
     "c.if_true(lambda: a.print() b.print())",
     "xs.do(lambda x:\n    x.print()\n    x.print())",
     "x = lambda: 1 +",
-    # Two names in a row inside brackets: CPython reports a missing comma,
-    # at the first name, whether or not the second was meant as a message.
+    # A missing comma whose second expression is no name alone: a literal, a
+    # call, an expression that opens with a keyword, a named argument.
     "[1 2 3]",
-    "f(x print)",
-    "xs.do(lambda x: x print)",
+    "f(a b(1))",
+    "f(a not b)",
+    "f(x=1 y=2)",
+    "f(a b = 1)",
+    # A name and a colon directly in a dict, a slice, a list or a set.
+    "{k: 1 j: 2}",
+    "xs[a b: c]",
+    "[x at: 0]",
+    "{x at: 0}",
+    # The two names are on two lines, and the report quotes one.
+    "f(x\n  print)",
+    # What keeps a name from being a message outside brackets keeps it
+    # inside: a keyword before it, a statement keyword opening the line.
+    "f(None print)",
+    "class A(B C):\n    pass",
+    "assert f(a b)",
     # A Python keyword where a selector would be.
     "x class",
     "x not",
@@ -316,7 +366,6 @@ _UNHINTED: list[str] = [
     'x = "abc',
     "class A:\npass",
     "  x = 1",
-    "f(a b)",
     "a = 1 2",
     "return = 1",
     "x = y return",
@@ -522,7 +571,7 @@ def test_a_closing_period_is_still_what_cpython_reports() -> None:
         ("x print", "invalid syntax", 3),
         ("x at: 0", "invalid syntax", 3),
         # Inside brackets the report is a missing comma's, at the first name.
-        ("f(x print)", "invalid syntax. Perhaps you forgot a comma?", 3),
+        ("f(x print)", _A_COMMA, 3),
     ],
 )
 def test_two_names_in_a_row_are_still_what_cpython_reports(
@@ -530,6 +579,28 @@ def test_two_names_in_a_row_are_still_what_cpython_reports(
 ) -> None:
     error = _cpython(source)
     assert (error.msg, error.offset) == (sentence, offset)
+
+
+@pytest.mark.parametrize(
+    ("source", "start", "end"),
+    [
+        ("f(x print)", (1, 3), (1, 10)),
+        # A keyword message: the range ends at the first part's name.
+        ("f(x at: 0)", (1, 3), (1, 7)),
+        # A call after a name: the range ends at its closing parenthesis.
+        ("f(a b(1))", (1, 3), (1, 9)),
+        ("f(a\n  b)", (1, 3), (2, 4)),
+    ],
+)
+def test_a_missing_comma_s_range_is_still_what_cpython_reports(
+    source: str, start: tuple[int, int], end: tuple[int, int]
+) -> None:
+    # The range covers the two expressions CPython found side by side, which
+    # is how the hint finds the second one.
+    error = _cpython(source)
+    assert error.msg == _A_COMMA
+    assert (error.lineno, error.offset) == start
+    assert (error.end_lineno, error.end_offset) == end
 
 
 def test_a_message_hint_spells_a_smalltalk_selector_as_the_table_does() -> None:
@@ -545,6 +616,13 @@ def test_a_report_with_no_position_is_not_read_for_a_hint() -> None:
     # compiled with no newline. The REPL shows a file's report of that text
     # in its place; a report that points nowhere has no token to read.
     report = SyntaxError("invalid syntax", ("<repl>", 1, 0, "x.print()."))
+    assert hinted(report) is None
+
+
+def test_a_report_with_no_end_is_not_read_for_a_hint() -> None:
+    # A `SyntaxError` built with four details has no range. Without the end
+    # there is no telling which name on the line is the second expression.
+    report = SyntaxError(_A_COMMA, ("<file>", 1, 3, "f(x print)"))
     assert hinted(report) is None
 
 

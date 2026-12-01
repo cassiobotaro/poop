@@ -479,3 +479,16 @@ def test_a_syntax_hint_from_c() -> None:
 
 def test_a_syntax_hint_from_standard_input() -> None:
     _assert_hinted(runner.invoke(app, ["-"], input="1.print()\n"))
+
+
+def test_a_hint_inside_brackets_keeps_the_caret_under_the_receiver() -> None:
+    # CPython starts a missing comma's range at the first of the two
+    # expressions, so the caret is under the receiver and not the selector.
+    result = runner.invoke(app, ["-c", "f(x print)"])
+    assert result.exit_code == 2
+    assert (
+        "poop: invalid syntax. Perhaps you forgot a comma? — "
+        "or, if print is a message, write obj.print()"
+    ) in result.stderr
+    assert "  1 | f(x print)" in result.stderr
+    assert "    |   ^" in result.stderr

@@ -8,6 +8,8 @@ Accepted
 
 Amends [86. A syntax error is hinted from CPython's own report](0086-a-syntax-error-is-hinted-from-cpython-s-own-report.md)
 
+Amended by [89. A message with no dot is hinted inside brackets, after CPython's sentence](0089-a-message-with-no-dot-is-hinted-inside-brackets-after-cpython-s-sentence.md)
+
 ## Context
 
 ADR 86 hints a syntax error from CPython's report. It records that the Smalltalk spellings `x print` and `x at: 0` keep CPython's sentence, since two names in a row are also what a missing operator or a missing comma looks like.
