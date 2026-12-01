@@ -63,12 +63,39 @@ The rows, and the program that proves each, are in `design.md`, decision 2.
 
 ## 8. Integration
 
-- [ ] 8.1 Run every program of the *Run* column of `design.md`, decision 2. Verify: each prints what its *Prints* cell shows, and the table has 99 rows.
-- [ ] 8.2 Send each of the 61 keys to the receiver its row is meant for, through `Interpreter().run_source`. Verify: every refusal reads `Smalltalk's #<key> is … here` with the row's spelling, and none reads `try :methods` or `did you mean`.
-- [ ] 8.3 Run `xs inject: 0 into: [ :a :b | a + b ]`, `Point new`, `b value: 3`, `s asUppercase` and `Object subclass: #Point` with `uv run poop -c`. Verify: the hints propose `obj.reduce(…)`, `Foo(…)`, `block(…)`, `obj.upper()` and `class Foo(Parent): …`.
-- [ ] 8.4 Go through the Smalltalk columns of `MIGRATION.md`'s tables once, by hand. Verify: each selector is answered by a row, is the POOP message under its own name or in snake case, or is a Python keyword at a call site; what is found otherwise is recorded in `## Result`.
-- [ ] 8.5 Run `openspec validate smalltalk-selector-rows --strict` and the gate on the final tree. Verify: both exit 0.
+- [x] 8.1 Run every program of the *Run* column of `design.md`, decision 2. Verify: each prints what its *Prints* cell shows, and the table has 99 rows.
+- [x] 8.2 Send each of the 61 keys to the receiver its row is meant for, through `Interpreter().run_source`. Verify: every refusal reads `Smalltalk's #<key> is … here` with the row's spelling, and none reads `try :methods` or `did you mean`.
+- [x] 8.3 Run `xs inject: 0 into: [ :a :b | a + b ]`, `Point new`, `b value: 3`, `s asUppercase` and `Object subclass: #Point` with `uv run poop -c`. Verify: the hints propose `obj.reduce(…)`, `Foo(…)`, `block(…)`, `obj.upper()` and `class Foo(Parent): …`.
+- [x] 8.4 Go through the Smalltalk columns of `MIGRATION.md`'s tables once, by hand. Verify: each selector is answered by a row, is the POOP message under its own name or in snake case, or is a Python keyword at a call site; what is found otherwise is recorded in `## Result`.
+- [x] 8.5 Run `openspec validate smalltalk-selector-rows --strict` and the gate on the final tree. Verify: both exit 0.
 
 ## Workflow follow-up
 
 - Archive with the `openspec-archive-change` skill (CONTRIBUTING.md, *Closing a change*), which syncs the delta into `openspec/specs/does-not-understand/spec.md`, and commit `chore(openspec): archive smalltalk-selector-rows`.
+
+## Result
+
+- **8.1.** The 61 programs of `design.md`, decision 2, each print what their
+  *Prints* cell shows. The table has 99 rows.
+- **8.2.** Each of the 61 keys, sent to the receiver its row is meant for, is
+  refused with `Smalltalk's #<key> is … here` and the row's spelling.
+- **8.3.** The five hints propose `obj.reduce(…)`, `Foo(…)`, `block(…)`,
+  `obj.upper()` and `class Foo(Parent): …`.
+- **8.4.** `MIGRATION.md` pairs 33 selectors with a POOP method. Eighteen have
+  a row. Six are the POOP message under their own name (`name`, `superclass`,
+  `hash`, `xor`, `eqv`, `do`). Four are it in snake case
+  (`doesNotUnderstand`, `ifFalseIfTrue`, `whileTrue`, `whileFalse`), which is
+  what the syntax hint proposes. Five are Python keywords at a call site
+  (`not`, `class`, `and`, `or`, `assert`).
+- **One of the four is not answered at run time.** `true.ifFalseIfTrue(…)`
+  reads `bool does not understand #ifFalseIfTrue — try :methods to list its
+  messages`: the close match finds `does_not_understand`, `while_true` and
+  `while_false` and misses `if_false_if_true`. `proposal.md`, *Out of scope*,
+  says the close match finds it, and that is wrong for this selector. No row
+  was added, since the delta spec does not name it; its sibling
+  `ifTrueIfFalse` has had one since before this change.
+- **8.5.** `openspec validate smalltalk-selector-rows --strict` is valid. The
+  gate on the final tree: 7449 passed, coverage 99.92%.
+- **Before each group's rows were written**, its entries failed on the hint
+  the runtime gave: 46 on `try :methods`, 14 on a close match and `reject` on
+  `#filter`, the split `proposal.md` gives.
