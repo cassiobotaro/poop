@@ -37,6 +37,15 @@ def _class_defining(name: str) -> str:
             "defining __set_name__ is forbidden — a POOP object is reached by "
             "messages, not by descriptors",
         ),
+        (
+            "__mro_entries__",
+            "defining __mro_entries__ is forbidden — a class is built from its bases alone",
+        ),
+        (
+            "__await__",
+            "defining __await__ is forbidden — only a coroutine is awaited; "
+            "an async method answers one",
+        ),
     ],
 )
 def test_a_refused_dunder_names_its_substitute(name: str, expected: str) -> None:
@@ -52,7 +61,8 @@ def test_every_deny_list_row_is_refused(name: str) -> None:
 
 
 # The slots ADR 17 documents as the ones a class may define
-# (`doc/adr/0017-a-class-may-not-define-lookup-creation-or-descriptor-dunders.md`).
+# (`doc/adr/0017-a-class-may-not-define-lookup-creation-or-descriptor-dunders.md`),
+# and the two ADR 84 adapts beside them.
 _LEGAL = (
     "__init__",
     "__str__",
@@ -60,6 +70,8 @@ _LEGAL = (
     "__bool__",
     "__hash__",
     "__len__",
+    "__format__",
+    "__index__",
     "__call__",
     "__iter__",
     "__next__",
@@ -80,10 +92,9 @@ def test_a_protocol_slot_stays_legal(name: str) -> None:
 
 
 # Dunders of `object` that are routines but neither refused nor in the legal
-# list above: the pickle protocol, `format`, the remaining comparisons. A
-# class defining one gains nothing a message cannot do, and loses nothing.
+# list above: the pickle protocol and the remaining comparisons. A class
+# defining one gains nothing a message cannot do, and loses nothing.
 _HARMLESS = {
-    "__format__",
     "__getstate__",
     "__reduce__",
     "__reduce_ex__",

@@ -25,10 +25,16 @@ _REFUSED: dict[str, str] = {
     "__init_subclass__": _CREATION,
     "__class_getitem__": _CREATION,
     "__subclasshook__": _CREATION,
+    # Called with the class's native tuple of bases, when an instance is
+    # written where a base class belongs.
+    "__mro_entries__": _CREATION,
     "__set_name__": _DESCRIPTOR,
     "__get__": _DESCRIPTOR,
     "__set__": _DESCRIPTOR,
     "__delete__": _DESCRIPTOR,
+    # It must answer an iterator the event loop drives, which no POOP value
+    # is: the loop refuses a POOP iterator with `Task got bad yield`.
+    "__await__": "only a coroutine is awaited; an async method answers one",
 }
 
 # The dunders Python awaits when it calls them: `obj()` answers whatever
@@ -43,8 +49,9 @@ def _is_dunder(name: str) -> bool:
 
 
 class _Visitor(ErrorCollector):
-    """Refuses a `def` of a lookup, creation or descriptor dunder in a class body,
-    and an `async def` of a dunder Python calls without awaiting.
+    """Refuses a `def` of a lookup, creation or descriptor dunder, or of
+    `__await__`, in a class body, and an `async def` of a dunder Python calls
+    without awaiting.
 
     `no_dunder_attribute` bans *reading* a dunder and `no_dunder_name` a bare
     dunder name, but neither stops a class body from *defining*
