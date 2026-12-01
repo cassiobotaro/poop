@@ -1,4 +1,5 @@
 import ast
+import codeop
 import re
 
 import pytest
@@ -313,3 +314,38 @@ def test_explain_answers_nothing_for_a_construct_with_no_topic() -> None:
 def test_explain_reads_the_interpreters_own_validators() -> None:
     assert Interpreter(validators=[]).explain("raise") == []
     assert Interpreter(validators=[]).explain("print") == []
+
+
+# --- the report of a syntax error the REPL met ---
+
+
+def _refused_at_the_prompt(source: str) -> SyntaxError:
+    """What `codeop` raises for `source`, as the REPL compiles an input."""
+    with pytest.raises(SyntaxError) as info:
+        codeop.compile_command(source, "<repl>", "single")
+    return info.value
+
+
+def test_parse_error_answers_what_a_file_s_parse_of_the_text_raises() -> None:
+    source = "x = 1 +"
+    with pytest.raises(ParseError) as info:
+        Interpreter().transform_source(source)
+    from_a_file = info.value
+    error = Interpreter().parse_error(_refused_at_the_prompt(source), source)
+    assert (error.message, error.lineno, error.col_offset) == (
+        from_a_file.message,
+        from_a_file.lineno,
+        from_a_file.col_offset,
+    )
+    assert error.col_offset == 7
+
+
+def test_parse_error_keeps_the_report_of_a_text_a_file_s_parser_accepts() -> None:
+    # `return` alone parses; it is `compile` that refuses it at the prompt.
+    source = "return"
+    error = Interpreter().parse_error(_refused_at_the_prompt(source), source)
+    assert (error.message, error.lineno, error.col_offset) == (
+        "'return' outside function",
+        1,
+        None,
+    )

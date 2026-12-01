@@ -87,12 +87,22 @@ class Interpreter:
         sentences = self.explain(construct)
         return sentences[0] if sentences else None
 
-    def parse_error(self, exc: SyntaxError) -> ParseError:
-        """The `ParseError` for a `SyntaxError` raised outside `parse`.
+    def parse_error(self, exc: SyntaxError, source: str) -> ParseError:
+        """The `ParseError` for `source`, which `codeop` refused with `exc`.
 
-        For the REPL, which learns of a syntax error from `codeop`. Hinted as
-        `parse` hints, with this interpreter's validators.
+        For the REPL. `codeop` compiles an input with no newline after it,
+        and CPython's position for a mistake at the token that ends a line is
+        then lost: offset 0, or a column short. So the report is the one a
+        file's parse of the same text gives, hinted as `parse` hints
+        (`doc/adr/0088-the-repl-reports-a-syntax-error-as-a-file-s-parser-does.md`).
+
+        A text a file's parser accepts keeps `exc`'s report: `return` at the
+        prompt is refused by `compile`, after the parse.
         """
+        try:
+            parse(source, explain=self._explained)
+        except ParseError as as_a_file:
+            return as_a_file
         return parse_error(exc, self._explained)
 
     def run_source_repl(

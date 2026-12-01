@@ -17,7 +17,6 @@ detection; a hint then disappears in silence, and a pin fails instead.
 """
 
 import ast
-import codeop
 
 import pytest
 
@@ -534,16 +533,6 @@ def test_a_message_hint_spells_a_smalltalk_selector_as_the_table_does() -> None:
     assert _message("xs size") == _a_message(
         "size", f"obj.{SMALLTALK_SELECTORS['size']}()"
     )
-
-
-def test_a_closing_period_at_the_prompt_is_reported_with_no_offset() -> None:
-    # The REPL compiles an input with no newline after it, and CPython then
-    # reports a mistake at the very end of the input with offset 0 where a
-    # file's report has the column past the last character.
-    with pytest.raises(SyntaxError) as info:
-        codeop.compile_command("x.print().", "<repl>", "single")
-    error = info.value
-    assert (error.msg, error.offset, error.text) == ("invalid syntax", 0, "x.print().")
 
 
 def test_a_closing_period_is_hinted_from_the_prompts_report_too() -> None:

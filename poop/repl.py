@@ -471,7 +471,7 @@ class Repl(code.InteractiveConsole):
         try:
             compiled = codeop.compile_command(source, filename, symbol)
         except SyntaxError as exc:
-            report(self._interpreter.parse_error(exc), source, self._err)
+            report(self._interpreter.parse_error(exc, source), source, self._err)
             return False
         if compiled is None:
             return True

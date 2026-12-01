@@ -1,4 +1,5 @@
 import ast
+import codeop
 import io
 import readline
 import sys
@@ -23,7 +24,7 @@ from poop.repl import (
     _setup_readline,
     _value_text,
 )
-from poop.report import report
+from poop.report import format_error, report
 from poop.transformers import DEFAULT_NAMESPACE
 from poop.types.boolean import true
 from poop.types.int import Int
@@ -1082,13 +1083,64 @@ def test_a_syntax_error_at_the_prompt_is_hinted_as_a_program_s_is(
     assert "still here" in captured.out
 
 
-def test_a_mistake_at_the_end_of_the_input_is_hinted_at_the_prompt_too(
+# --- where a syntax error at the prompt points ---
+
+
+def _from_a_file(source: str) -> str:
+    """What `source` shows when it is run from a file and fails to parse."""
+    with pytest.raises(ParseError) as info:
+        Interpreter().transform_source(source)
+    return format_error(info.value, source)
+
+
+def test_codeop_reports_a_mistake_at_the_end_of_an_input_with_no_position() -> None:
+    # `codeop` compiles an input with no newline after it, and CPython then
+    # has nothing to point at for a mistake at the token that ends the line:
+    # offset 0, where a file's parse has the column past the last character.
+    # It is why the REPL does not draw its caret from this report.
+    with pytest.raises(SyntaxError) as info:
+        codeop.compile_command("x.print().", "<repl>", "single")
+    error = info.value
+    assert (error.msg, error.offset, error.text) == ("invalid syntax", 0, "x.print().")
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        ("x = 1 +",),
+        ("x.print().",),
+        ("if x",),
+        ("x = 1 + # c",),
+        ("class A:", "    x = 1 +"),
+        ("x print",),
+    ],
+    ids=[
+        "at the end",
+        "hinted, at the end",
+        "a missing colon",
+        "before a comment",
+        "on a later line",
+        "in the middle",
+    ],
+)
+def test_a_syntax_error_at_the_prompt_is_drawn_as_a_file_s_is(
+    repl: Repl,
+    feed_input: FeedInput,
+    capsys: pytest.CaptureFixture[str],
+    lines: tuple[str, ...],
+) -> None:
+    feed_input(*lines, EOFError())
+    repl.run()
+    assert _from_a_file("\n".join(lines)) in capsys.readouterr().err
+
+
+def test_an_input_only_the_prompt_refuses_keeps_the_prompt_s_report(
     repl: Repl, feed_input: FeedInput, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # `codeop` reports a mistake at the end of the input with offset 0, where
-    # a file's report has a column: the hint reads both.
-    feed_input("x.print().", EOFError())
+    # A file's parser accepts `return`; it is `compile` that refuses it, after
+    # the parse, so there is no file's report to show in its place.
+    feed_input("return", EOFError())
     repl.run()
-    assert (
-        "poop: invalid syntax — a statement ends with its line; drop the period"
-    ) in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "poop: 'return' outside function\n  1 | return\n" in err
+    assert "^" not in err

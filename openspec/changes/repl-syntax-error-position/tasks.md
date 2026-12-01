@@ -12,11 +12,11 @@ its code.
 
 ## 1. `fix(repl): a syntax error at the prompt points where a file's does`
 
-- [ ] 1.1 Add to `tests/test_repl.py`, before touching the code, one test per scenario of the delta spec, the caret compared with what the same text shows when run from a file (design decision 4), and move the pin of `codeop`'s report for `x.print().` there from `tests/test_syntax_hints.py`. Verify: `uv run pytest tests/test_repl.py --no-cov` fails the five scenarios whose caret moves, on the caret's line and on nothing else, and passes `x print`, `return` and the pin.
-- [ ] 1.2 Add to `tests/test_interpreter.py` the two cases of `parse_error(exc, source)`: a text `parse` refuses, answered with `parse`'s error, and a text it accepts, answered with the error built from `exc`. Verify: both fail on the missing parameter.
-- [ ] 1.3 Give `Interpreter.parse_error` the text and make the REPL pass it (design decisions 1 and 2). Verify: the tests from 1.1 and 1.2 pass, and `uv run pytest tests/test_repl.py tests/test_interpreter.py tests/test_syntax_hints.py --no-cov` exits 0.
-- [ ] 1.4 Write ADR 88 in `doc/adr/`, dated the day it is written, status Accepted. It weighs the three alternatives of design decision 1. Verify: the file is `0088-<slug>.md` with the slug derived from its title, and `git status --short doc/adr` shows one added file.
-- [ ] 1.5 Run the gate and commit group 1. Verify: the gate.
+- [x] 1.1 Add to `tests/test_repl.py`, before touching the code, one test per scenario of the delta spec, the caret compared with what the same text shows when run from a file (design decision 4), and move the pin of `codeop`'s report for `x.print().` there from `tests/test_syntax_hints.py`. Verify: `uv run pytest tests/test_repl.py --no-cov` fails the five scenarios whose caret moves, on the caret's line and on nothing else, and passes `x print`, `return` and the pin.
+- [x] 1.2 Add to `tests/test_interpreter.py` the two cases of `parse_error(exc, source)`: a text `parse` refuses, answered with `parse`'s error, and a text it accepts, answered with the error built from `exc`. Verify: both fail on the missing parameter.
+- [x] 1.3 Give `Interpreter.parse_error` the text and make the REPL pass it (design decisions 1 and 2). Verify: the tests from 1.1 and 1.2 pass, and `uv run pytest tests/test_repl.py tests/test_interpreter.py tests/test_syntax_hints.py --no-cov` exits 0.
+- [x] 1.4 Write ADR 88 in `doc/adr/`, dated the day it is written, status Accepted. It weighs the three alternatives of design decision 1. Verify: the file is `0088-<slug>.md` with the slug derived from its title, and `git status --short doc/adr` shows one added file.
+- [x] 1.5 Run the gate and commit group 1. Verify: the gate.
 
 ## 2. `refactor(parser): a report with no position is not read for a hint`
 
