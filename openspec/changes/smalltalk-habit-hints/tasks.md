@@ -62,10 +62,37 @@ module fails.
 
 ## 7. Integration
 
-- [ ] 7.1 Run one program of each of the six families from a file, with `-c`, through standard input and at the REPL's prompt. Verify: the twenty-four outputs hold the sentence its scenario quotes, with the source line and a caret; where the REPL reads a line as unfinished and asks for more, that is recorded in `## Result` and is not a failure.
-- [ ] 7.2 Collect every program quoted in `proposal.md`, `design.md` and the delta spec, run each through `Interpreter().transform_source` and compare with the two lists of `tests/test_syntax_hints.py`. Verify: every program that fails to parse is in exactly one of the two lists, and no program of `_HINTED` from before this change reads differently.
-- [ ] 7.3 Run `openspec validate smalltalk-habit-hints --strict` and the gate on the final tree. Verify: both exit 0.
+- [x] 7.1 Run one program of each of the six families from a file, with `-c`, through standard input and at the REPL's prompt. Verify: the twenty-four outputs hold the sentence its scenario quotes, with the source line and a caret; where the REPL reads a line as unfinished and asks for more, that is recorded in `## Result` and is not a failure.
+- [x] 7.2 Collect every program quoted in `proposal.md`, `design.md` and the delta spec, run each through `Interpreter().transform_source` and compare with the two lists of `tests/test_syntax_hints.py`. Verify: every program that fails to parse is in exactly one of the two lists, and no program of `_HINTED` from before this change reads differently.
+- [x] 7.3 Run `openspec validate smalltalk-habit-hints --strict` and the gate on the final tree. Verify: both exit 0.
 
 ## Workflow follow-up
 
 - Archive with the `openspec-archive-change` skill (CONTRIBUTING.md, *Closing a change*), which syncs the delta into `openspec/specs/syntax-error-hints/spec.md`, and commit `chore(openspec): archive smalltalk-habit-hints`.
+
+## Result
+
+- **7.1.** Twenty-four outputs, each with its scenario's sentence, the source
+  line and a caret. The first run had twenty-three: at the prompt `x.print().`
+  kept `invalid syntax`. The REPL compiles its input with no newline after it,
+  and CPython then reports a mistake at the very end of the input with offset
+  0, which `hinted` read as a position. It now reads offset 0 as the end of
+  the line, in a commit of its own. No input of the six was read as
+  unfinished. For such a mistake the prompt's caret is under the first column,
+  as it was before this change for every mistake at the end of an input: the
+  position is CPython's and is not touched.
+- **7.2.** The three artifacts quote 167 code spans. Of the 87 that fail to
+  parse, the ones that are programs are each in exactly one list; the rest are
+  sentences and fragments. Twelve were missing and were added. Eleven already
+  read as specified. `lambda: x := 1`, with nothing before the `lambda`, read
+  `cannot use assignment expressions with lambda — an assignment is written
+  with =, not :=` and now reads as `lambda: x = 1` does, also in a commit of
+  its own. The 61 programs hinted before this change read as they did, and the
+  four that left the unhinted list are the ones the proposal names.
+- **7.3.** `openspec validate smalltalk-habit-hints --strict` is valid. The
+  gate on the final tree: 7385 passed, coverage 99.92%, `poop/syntax_hints.py`
+  at 100%. The lists hold 118 hinted programs and 65 unhinted ones.
+- **A `:=` in a block and a caret after a block's colon** are answered inside
+  the block family, which already finds the block's colon, and not in the two
+  new families as design decision 2 lays them out. What a reader sees is the
+  same.
