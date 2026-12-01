@@ -18,6 +18,7 @@ import pytest
 
 from poop.errors import ParseError
 from poop.interpreter import Interpreter
+from poop.parser import parse
 from poop.syntax_hints import hinted
 
 _IN_PARENTHESES = "invalid decimal literal — a number takes a message in parentheses: "
@@ -39,6 +40,10 @@ _HINTED: list[tuple[str, str]] = [
     ("y = a-1.abs()", _IN_PARENTHESES + "(1).abs(…)"),
     ("y = a -1.abs()", _IN_PARENTHESES + "(1).abs(…)"),
     ("y = f(a) - 1.abs()", _IN_PARENTHESES + "(1).abs(…)"),
+    # --- print and exec written as statements ---
+    ('print "hi"', "print() is forbidden — use obj.print() instead"),
+    ("print x", "print() is forbidden — use obj.print() instead"),
+    ('exec "x"', "exec() is forbidden — metaprogramming is not allowed"),
 ]
 
 _UNHINTED: list[str] = [
@@ -119,3 +124,31 @@ def test_a_syntax_error_with_no_quoted_line_is_not_hinted() -> None:
     # CPython leaves `text` empty for some failures, and there is then no
     # line to read the mistake off.
     assert hinted(SyntaxError("invalid decimal literal", ("f", 1, 2, None))) is None
+
+
+# --- print and exec written as statements ---
+
+
+@pytest.mark.parametrize("name", ["print", "exec"])
+def test_a_legacy_statement_is_still_what_cpython_reports(name: str) -> None:
+    assert _cpython(f'{name} "x"').msg == (
+        f"Missing parentheses in call to '{name}'. Did you mean {name}(...)?"
+    )
+
+
+def test_a_legacy_statement_with_no_validator_to_quote_keeps_cpythons_sentence() -> (
+    None
+):
+    # The hint is the validator's own sentence; with the validator gone
+    # there is nothing to quote, and nothing is invented.
+    source = 'print "hi"'
+    with pytest.raises(ParseError) as info:
+        Interpreter(validators=[]).transform_source(source)
+    assert info.value.message == _cpython(source).msg
+
+
+def test_parse_without_an_explanation_keeps_cpythons_sentence() -> None:
+    source = 'print "hi"'
+    with pytest.raises(ParseError) as info:
+        parse(source)
+    assert info.value.message == _cpython(source).msg

@@ -51,7 +51,7 @@ def _a_message_to_a_number(msg: str, before: str, at: str) -> str | None:
     # name. The offset is at the dot.
     if msg != "invalid decimal literal":
         return None
-    selector = _DOT_THEN_NAME.match(at)
+    selector = _DOT_THEN_NAME.prefixmatch(at)
     literal = _DECIMAL_LITERAL.search(before)
     if selector is None or literal is None:
         return None
@@ -65,9 +65,26 @@ def _a_message_to_a_number(msg: str, before: str, at: str) -> str | None:
     )
 
 
-def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:  # noqa: ARG001 — read by the families that speak for a validator
+# `Missing parentheses in call to 'print'. Did you mean print(...)?` — what
+# CPython says for the two statements Python 2 had, `print` and `exec`.
+_LEGACY_STATEMENT = re.compile(r"^Missing parentheses in call to '(\w+)'\.")
+
+
+def _a_legacy_statement(msg: str, explain: Explain | None) -> str | None:
+    # CPython recommends the call, which a validator refuses: the reader
+    # would add the parentheses and be told no a second time. Answered with
+    # what that second refusal says.
+    statement = _LEGACY_STATEMENT.prefixmatch(msg)
+    if statement is None or explain is None:
+        return None
+    return explain(statement.group(1))
+
+
+def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
     """The sentence to show for `exc`, or `None` to keep CPython's."""
     if exc.text is None or exc.offset is None:
         return None
     before, at = exc.text[: exc.offset - 1], exc.text[exc.offset - 1 :]
-    return _a_message_to_a_number(exc.msg, before, at)
+    return _a_message_to_a_number(exc.msg, before, at) or _a_legacy_statement(
+        exc.msg, explain
+    )
