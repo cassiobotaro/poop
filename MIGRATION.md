@@ -23,6 +23,9 @@ A one-line summary of the most common substitutions. The sections below walk thr
 | `x or y` | `x.or_(lambda: y)` |
 | `await x` | `x.await_()` |
 | `asyncio.run(main())` | `Async.run(obj.main())` |
+| `abs(-5)` | `(-5).abs()` |
+
+> A number literal takes a message in parentheses: `(1).print()`. Python's grammar reads `1.` as the start of a float, so `1.print()` is a syntax error; a string, a list or a name needs none.
 
 ## Control flow
 

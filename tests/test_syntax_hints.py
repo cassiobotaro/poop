@@ -1,0 +1,121 @@
+"""POOP's hint on a syntax error, and the errors it must leave alone.
+
+A hint is read off CPython's own report: its sentence, the offending line and
+the offset into it. So the two lists below are the whole contract. `_HINTED`
+holds the mistakes POOP itself invites, each with the sentence a reader gets;
+`_UNHINTED` holds programs that fail to parse for any other reason and must
+read as CPython wrote them — among them the near misses, where a hint would
+appear where it does not belong
+(`doc/adr/0086-a-syntax-error-is-hinted-from-cpython-s-own-report.md`).
+
+The pins run the real parser. CPython can reword a sentence under the
+detection; a hint then disappears in silence, and a pin fails instead.
+"""
+
+import ast
+
+import pytest
+
+from poop.errors import ParseError
+from poop.interpreter import Interpreter
+from poop.syntax_hints import hinted
+
+_IN_PARENTHESES = "invalid decimal literal — a number takes a message in parentheses: "
+
+_HINTED: list[tuple[str, str]] = [
+    # --- a message sent to a number literal ---
+    ("1.print()", _IN_PARENTHESES + "(1).print(…)"),
+    ("x = 5.abs()", _IN_PARENTHESES + "(5).abs(…)"),
+    ("10.times()", _IN_PARENTHESES + "(10).times(…)"),
+    ("1_000.print()", _IN_PARENTHESES + "(1_000).print(…)"),
+    # A minus is the literal's own after an operator or at the start...
+    ("-1.abs()", _IN_PARENTHESES + "(-1).abs(…)"),
+    ("x = -1.abs()", _IN_PARENTHESES + "(-1).abs(…)"),
+    ("x = 2 ** -1.abs()", _IN_PARENTHESES + "(-1).abs(…)"),
+    ("xs.do(lambda x: -1.abs())", _IN_PARENTHESES + "(-1).abs(…)"),
+    ("x = y if -1.abs() else z", _IN_PARENTHESES + "(-1).abs(…)"),
+    # ...and a subtraction's after a value, however it is spaced.
+    ("y = a - 1.abs()", _IN_PARENTHESES + "(1).abs(…)"),
+    ("y = a-1.abs()", _IN_PARENTHESES + "(1).abs(…)"),
+    ("y = a -1.abs()", _IN_PARENTHESES + "(1).abs(…)"),
+    ("y = f(a) - 1.abs()", _IN_PARENTHESES + "(1).abs(…)"),
+]
+
+_UNHINTED: list[str] = [
+    # Other literals CPython refuses.
+    "x = 1abc",
+    "1_",
+    "0b12",
+    "1.2.3",
+    "x = 0777",
+    # An assignment CPython refuses that is no assignment to a message.
+    "x.at(0), y = 1, 2",
+    "del x.at(0)",
+    "for x.at(0) in y: pass",
+    # An assignment inside a call that is no block.
+    "f(x.y = 1)",
+    "f(a = 1 +)",
+    # A block before the error that the error is not in.
+    "f(lambda: 1, x += 1)",
+    "f(lambda: 1, return 2)",
+    # Two expressions in one block: CPython cannot tell it from a missing comma.
+    "c.if_true(lambda: a.print() b.print())",
+    "xs.do(lambda x:\n    x.print()\n    x.print())",
+    "x = lambda: 1 +",
+    # Smalltalk habits: two names in a row is also what a typing mistake is.
+    "x := 1",
+    "x print",
+    "x at: 0",
+    "[1 2 3]",
+    # The rest of the inventory.
+    "x = not",
+    "x = 1 if y",
+    "if x",
+    "x = 1 +",
+    "x = (1",
+    'x = "abc',
+    "class A:\npass",
+    "  x = 1",
+    "f(a b)",
+    "a = 1 2",
+    "return = 1",
+    "x = y return",
+    "pass pass",
+]
+
+
+def _cpython(source: str) -> SyntaxError:
+    with pytest.raises(SyntaxError) as info:
+        ast.parse(source)
+    return info.value
+
+
+def _message(source: str) -> str:
+    with pytest.raises(ParseError) as info:
+        Interpreter().transform_source(source)
+    return info.value.message
+
+
+def test_a_number_then_a_name_is_still_what_cpython_reports() -> None:
+    error = _cpython("1.print()")
+    assert (error.msg, error.offset, error.text) == (
+        "invalid decimal literal",
+        2,
+        "1.print()",
+    )
+
+
+@pytest.mark.parametrize(("source", "sentence"), _HINTED)
+def test_a_mistake_poop_invites_is_hinted(source: str, sentence: str) -> None:
+    assert _message(source) == sentence
+
+
+@pytest.mark.parametrize("source", _UNHINTED)
+def test_any_other_syntax_error_reads_as_cpython_wrote_it(source: str) -> None:
+    assert _message(source) == _cpython(source).msg
+
+
+def test_a_syntax_error_with_no_quoted_line_is_not_hinted() -> None:
+    # CPython leaves `text` empty for some failures, and there is then no
+    # line to read the mistake off.
+    assert hinted(SyntaxError("invalid decimal literal", ("f", 1, 2, None))) is None

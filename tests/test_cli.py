@@ -452,3 +452,30 @@ def test_a_program_that_calls_exit_is_not_told_about_the_repl() -> None:
     assert result.exit_code == 3
     assert "exit() is forbidden — POOP offers no substitute" in result.stderr
     assert "REPL" not in result.stderr
+
+
+# --- a hinted syntax error, however the program is handed over ---
+
+_HINT = (
+    "invalid decimal literal — a number takes a message in parentheses: (1).print(…)"
+)
+
+
+def _assert_hinted(result: Any) -> None:
+    assert result.exit_code == 2
+    assert f"poop: {_HINT}" in result.stderr
+    assert "  1 | 1.print()" in result.stderr
+    assert "    |  ^" in result.stderr
+    assert result.stdout == ""
+
+
+def test_a_syntax_hint_from_a_file(source_file: SourceFile) -> None:
+    _assert_hinted(runner.invoke(app, [str(source_file("1.print()\n"))]))
+
+
+def test_a_syntax_hint_from_c() -> None:
+    _assert_hinted(runner.invoke(app, ["-c", "1.print()"]))
+
+
+def test_a_syntax_hint_from_standard_input() -> None:
+    _assert_hinted(runner.invoke(app, ["-"], input="1.print()\n"))

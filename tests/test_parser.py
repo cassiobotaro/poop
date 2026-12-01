@@ -38,3 +38,14 @@ def test_parse_error_column_is_in_utf8_bytes() -> None:
     with pytest.raises(ParseError) as exc_info:
         parse('x = "\u00e9\u00e9" +* 2\n')
     assert exc_info.value.col_offset == 12
+
+
+def test_a_hinted_syntax_error_keeps_cpythons_position() -> None:
+    # The hint replaces the sentence and nothing else: the caret stays under
+    # the dot, where CPython put it.
+    with pytest.raises(ParseError) as exc_info:
+        parse("x = 0\n1.print()\n")
+    assert exc_info.value.message == (
+        "invalid decimal literal — a number takes a message in parentheses: (1).print(…)"
+    )
+    assert (exc_info.value.lineno, exc_info.value.col_offset) == (2, 1)

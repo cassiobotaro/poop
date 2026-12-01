@@ -1063,3 +1063,20 @@ def test_explain_exit_keeps_the_validators_own_sentence(
     out = capsys.readouterr().out
     assert "exit() is forbidden — POOP offers no substitute" in out
     assert "Ctrl+D" not in out
+
+
+# --- a hinted syntax error at the prompt ---
+
+
+def test_a_syntax_error_at_the_prompt_is_hinted_as_a_program_s_is(
+    repl: Repl, feed_input: FeedInput, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The REPL learns of a syntax error from `codeop`, not from `parse`.
+    feed_input("1.print()", '"still here".print()', EOFError())
+    repl.run()
+    captured = capsys.readouterr()
+    assert (
+        "poop: invalid decimal literal — a number takes a message in parentheses: (1).print(…)"
+    ) in captured.err
+    assert "  1 | 1.print()" in captured.err
+    assert "still here" in captured.out

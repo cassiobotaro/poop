@@ -14,7 +14,7 @@ from rich.columns import Columns
 from rich.text import Text
 
 from poop.console import ERR, OUT, error_line, in_colour
-from poop.errors import ParseError, PoopError, ValidationError
+from poop.errors import PoopError, ValidationError
 from poop.executor import confine
 from poop.explain import SNIPPETS, forbidden_calls, snippet_for
 from poop.report import report
@@ -471,7 +471,7 @@ class Repl(code.InteractiveConsole):
         try:
             compiled = codeop.compile_command(source, filename, symbol)
         except SyntaxError as exc:
-            report(ParseError.from_syntax_error(exc), source, self._err)
+            report(self._interpreter.parse_error(exc), source, self._err)
             return False
         if compiled is None:
             return True

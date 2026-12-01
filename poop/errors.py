@@ -63,8 +63,14 @@ class ParseError(PoopError):
     exit_code = ExitCode.NOT_A_PROGRAM
 
     @classmethod
-    def from_syntax_error(cls, exc: SyntaxError) -> ParseError:
+    def from_syntax_error(
+        cls, exc: SyntaxError, message: str | None = None
+    ) -> ParseError:
         """The parser's failure, keeping the position CPython already found.
+
+        `message` is the sentence to carry in place of CPython's, for a
+        mistake POOP has a hint for (`poop/syntax_hints.py`). The position is
+        CPython's either way.
 
         `str(exc)` would flatten it into the text — `'(' was never closed
         (bad.py, line 2)` — and the error a newcomer hits first would lose the
@@ -77,7 +83,7 @@ class ParseError(PoopError):
         col = None
         if exc.offset is not None and exc.text is not None:
             col = len(exc.text[: max(exc.offset - 1, 0)].encode("utf-8"))
-        return cls(exc.msg, exc.lineno, col)
+        return cls(exc.msg if message is None else message, exc.lineno, col)
 
 
 class ValidationError(PoopError):

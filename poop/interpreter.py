@@ -1,10 +1,10 @@
 from operator import attrgetter
 from typing import TYPE_CHECKING
 
-from poop.errors import TransformError, ValidationError
+from poop.errors import ParseError, TransformError, ValidationError
 from poop.executor import execute
 from poop.explain import forbidden_calls, snippet_for
-from poop.parser import parse
+from poop.parser import parse, parse_error
 from poop.transformers import DEFAULT_NAMESPACE, DEFAULT_TRANSFORMERS
 from poop.validators import DEFAULT_VALIDATORS
 
@@ -59,7 +59,7 @@ class Interpreter:
         reports every occurrence; sorting puts them in the order they are read
         in.
         """
-        tree: ast.Module = parse(source, filename=filename)
+        tree: ast.Module = parse(source, filename, self._explained)
         return sorted(
             (
                 error
@@ -82,6 +82,19 @@ class Interpreter:
             return []
         return [error.message for error in self.validate_all(snippet, "<explain>")]
 
+    def _explained(self, construct: str) -> str | None:
+        """The first of `explain`'s sentences: what a syntax hint quotes."""
+        sentences = self.explain(construct)
+        return sentences[0] if sentences else None
+
+    def parse_error(self, exc: SyntaxError) -> ParseError:
+        """The `ParseError` for a `SyntaxError` raised outside `parse`.
+
+        For the REPL, which learns of a syntax error from `codeop`. Hinted as
+        `parse` hints, with this interpreter's validators.
+        """
+        return parse_error(exc, self._explained)
+
     def run_source_repl(
         self, source: str, namespace: dict[str, object], filename: str = "<repl>"
     ) -> None:
@@ -94,7 +107,7 @@ class Interpreter:
         execute(tree, filename=filename, namespace=namespace, mode="single")
 
     def transform_source(self, source: str, filename: str = "<string>") -> ast.Module:
-        tree: ast.Module = parse(source, filename=filename)
+        tree: ast.Module = parse(source, filename, self._explained)
         for validator in self._validators:
             validator.validate(tree)
         for transformer in self._transformers:
