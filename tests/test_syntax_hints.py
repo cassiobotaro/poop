@@ -230,6 +230,7 @@ _HINTED: list[tuple[str, str]] = [
     ("xs collect: [ :e | e ]", _a_message("collect:", "obj.map(…)")),
     ("x isNil", _a_message("isNil", "obj.is_none()")),
     ("x isNil ifTrue: [ 1 ]", _a_message("isNil", "obj.is_none()")),
+    ("x isNil ifTrue: [1]", _a_message("isNil", "obj.is_none()")),
     ("x > 3 ifTrue: [ 'big' print ]", _a_message("ifTrue:", "obj.if_true(…)")),
     ("xs first", _a_message("first", "obj.at(0)")),
     (
@@ -240,6 +241,9 @@ _HINTED: list[tuple[str, str]] = [
     ("x = y z", _a_message("z", "obj.z()")),
     ("x = y size", _a_message("size", "obj.len()")),
     ("retrun x", _a_message("x", "obj.x()")),
+    # Two parameters of a block with no comma: inside brackets, and still a
+    # bare `invalid syntax` at the second name.
+    ("f(lambda a b: 1)", _a_message("b:", "obj.b(…)")),
     # --- a message written without its dot, inside brackets ---
     ("f(x print)", _or_a_message("print", "obj.print()")),
     ("xs.do(lambda x: x print)", _or_a_message("print", "obj.print()")),
@@ -247,6 +251,8 @@ _HINTED: list[tuple[str, str]] = [
     ("f(x.at(0) print)", _or_a_message("print", "obj.print()")),
     ("f(x print, y)", _or_a_message("print", "obj.print()")),
     ("f(xs size)", _or_a_message("size", "obj.len()")),
+    # A message of the reader's own class, which no table holds.
+    ("f(x area)", _or_a_message("area", "obj.area()")),
     ("f(x isNil ifTrue: [1])", _or_a_message("isNil", "obj.is_none()")),
     # A list or a set holds a unary message as a parenthesis does. A block
     # with no parameters, `[ x print ]`, is read the same way.
@@ -257,6 +263,8 @@ _HINTED: list[tuple[str, str]] = [
     ("c.if_true(\n    lambda: x at: 0\n)", _or_a_message("at:", "obj.at(…)")),
     ("xs.do(lambda x: x at: 0 put: 1)", _or_a_message("at:put:", "obj.at_put(…)")),
     ("y = (x at: 0)", _or_a_message("at:", "obj.at(…)")),
+    ("f(x at: 0)", _or_a_message("at:", "obj.at(…)")),
+    ("f(x at: 0 put: 1)", _or_a_message("at:put:", "obj.at_put(…)")),
     ("f(xs collect: [ :e | e ])", _or_a_message("collect:", "obj.map(…)")),
     # The next argument is no part of the selector.
     ("f(x at: 0, y at: 1)", _or_a_message("at:", "obj.at(…)")),
@@ -318,8 +326,10 @@ _UNHINTED: list[str] = [
     # A missing comma whose second expression is no name alone: a literal, a
     # call, an expression that opens with a keyword, a named argument.
     "[1 2 3]",
+    "f(1 2)",
     "f(a b(1))",
     "f(a not b)",
+    "f(a b if c else d)",
     "f(x=1 y=2)",
     "f(a b = 1)",
     # A name and a colon directly in a dict, a slice, a list or a set.
@@ -329,11 +339,17 @@ _UNHINTED: list[str] = [
     "{x at: 0}",
     # The two names are on two lines, and the report quotes one.
     "f(x\n  print)",
+    "f(a\n  b)",
     # What keeps a name from being a message outside brackets keeps it
     # inside: a keyword before it, a statement keyword opening the line.
+    "None print",
     "f(None print)",
+    "f(True print)",
     "class A(B C):\n    pass",
     "assert f(a b)",
+    # Brackets that hold no expressions: CPython asks about no comma there.
+    "def f(a b):\n    pass",
+    "from m import (a b)",
     # A Python keyword where a selector would be.
     "x class",
     "x not",
