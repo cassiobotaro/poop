@@ -160,6 +160,11 @@ _BY_PROTOCOL: list[tuple[object, str, str]] = [
         "asOrderedCollection",
         "Smalltalk's #asOrderedCollection is list(...) here",
     ),
+    (Dict(), "includesKey", "Smalltalk's #includesKey is #includes here"),
+    (Dict(), "associations", "Smalltalk's #associations is #items here"),
+    (Dict(), "keysDo", "Smalltalk's #keysDo is .keys().do(lambda item: …) here"),
+    (Dict(), "valuesDo", "Smalltalk's #valuesDo is .values().do(lambda item: …) here"),
+    (List(Int(1)), "asDictionary", "Smalltalk's #asDictionary is dict(...) here"),
     # (the next group's selectors go above this line)
 ]
 

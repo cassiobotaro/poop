@@ -33,9 +33,9 @@ The rows, and the program that proves each, are in `design.md`, decision 2.
 
 ## 3. `feat(types): Smalltalk's dictionary selectors are mapped`
 
-- [ ] 3.1 Add the five keys of *Dictionaries* to the list, before touching the table. Verify: the module fails for the named reason.
-- [ ] 3.2 Add the five rows. Verify: the module passes.
-- [ ] 3.3 Run the gate and commit group 3. Verify: the gate.
+- [x] 3.1 Add the five keys of *Dictionaries* to the list, before touching the table. Verify: the module fails for the named reason.
+- [x] 3.2 Add the five rows. Verify: the module passes.
+- [x] 3.3 Run the gate and commit group 3. Verify: the gate.
 
 ## 4. `feat(types): Smalltalk's string selectors are mapped`
 
