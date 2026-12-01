@@ -3,11 +3,11 @@ from typing import TYPE_CHECKING, Any, Self
 
 from poop.types._attr_guard import _checked_name
 from poop.types._cloak import cloak
-from poop.types._message import cannot_be_hashed, holds_no_state
+from poop.types._message import cannot_be_hashed, holds_no_state, is_computed
 from poop.types._raw import _faithful
 from poop.types._selectors import explain, is_dunder, is_message
 from poop.types._sentinel import MISSING
-from poop.types.meta import PoopMeta
+from poop.types.meta import PoopMeta, _own_entry
 
 # circular: every module below imports `Object` (or `PoopMeta`, which this
 # module imports eagerly) at class-definition time, so none can be imported
@@ -264,9 +264,15 @@ class Object(metaclass=PoopMeta):
         try:
             builtins.setattr(self, raw, value)
         except AttributeError:
-            # A value declares `__slots__` and holds no attached state;
-            # `set_attr` composes the sentence itself, as `del_attr` does,
-            # since `Object` defines no `__setattr__` to reword it.
+            # Two failures, two sentences, composed here as `del_attr`
+            # composes its own, since `Object` defines no `__setattr__` to
+            # reword them. A property refuses the assignment on any object;
+            # otherwise the receiver is a value, which declares `__slots__`
+            # and holds no attached state.
+            if isinstance(_own_entry(type(self), raw), property):
+                raise mirrors.AttributeError(
+                    is_computed(type(self).__name__, raw)
+                ) from None
             raise _holds_no_state(self) from None
         return none
 

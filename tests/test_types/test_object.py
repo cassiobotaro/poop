@@ -747,3 +747,30 @@ def test_the_null_tests_hint_the_receivers_value_as_value(
     with pytest.raises(PoopError) as info:
         Interpreter().run_source(source + "\n")
     assert info.value.message == f"TypeError: {expected}"
+
+
+# --- an assignment to a property, by either spelling ---
+
+_COMPUTED = (
+    "class A(Object):\n    @property\n    def p(self):\n        return 1\na = A()\n"
+)
+_NOT_ASSIGNED = (
+    "AttributeError: A computes #p — it cannot be assigned; "
+    "change the state it is computed from"
+)
+
+
+@pytest.mark.parametrize("send", ["a.p = 5", 'a.set_attr("p", 5)'])
+def test_an_assignment_to_a_property_is_refused_in_poops_words(send: str) -> None:
+    # The plain assignment offered a setter no program can write, and
+    # `set_attr` said `A is a value`, of a class the program defined.
+    with pytest.raises(PoopError) as info:
+        Interpreter().run_source(_COMPUTED + send + "\n")
+    assert info.value.message == _NOT_ASSIGNED
+
+
+def test_an_object_with_a_property_still_takes_other_state(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(_COMPUTED + "a.count = 5\na.count.print()\n")
+    assert capsys.readouterr().out == "5\n"

@@ -110,6 +110,9 @@ _FORBIDDEN = {
     # changed size during iteration`. POOP's own says `changed while it was
     # being iterated`.
     "a loop the program did not write": re.compile(r"changed size during iteration"),
+    # `property 'p' of 'A' object has no setter`: only a bare `@property`
+    # passes `no_decorator`, so a setter is a construct no program can write.
+    "a setter": re.compile(r"\bsetter\b"),
 }
 
 # Programs whose failure a reader is meant to understand. Kept as source, not
@@ -223,6 +226,8 @@ _FAILING = [
     # `do` reworded a mutation mid-walk and the other walking messages did
     # not.
     "d = {1: 2, 2: 3}\nd.reduce(0, lambda a, k: d.at_put(k + 10, 0))",
+    # An assignment to a property offered the setter it lacks.
+    "class A:\n    @property\n    def p(self):\n        return 1\na = A()\na.p = 5",
     # `*` was the one operator still worded by CPython.
     '([1, 2] * "a")',
     '("a" * "b")',

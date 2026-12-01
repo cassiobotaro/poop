@@ -270,3 +270,29 @@ def test_reading_a_long_int_names_the_limit_and_the_count() -> None:
     assert poop_message(info.value) == (
         f"int reads at most {_LIMIT} decimal digits, got 5000"
     )
+
+
+# --- an assignment to a property ---
+
+
+class _Computes:
+    @property
+    def total(self) -> int:
+        return 1
+
+
+def test_the_setter_shape_is_still_what_cpython_emits() -> None:
+    with pytest.raises(AttributeError) as info:
+        _Computes().total = 5  # ty: ignore[invalid-assignment] — the refusal is the point
+    assert str(info.value) == "property 'total' of '_Computes' object has no setter"
+
+
+def test_an_assignment_to_a_property_offers_no_setter() -> None:
+    # `no_decorator` admits a bare `@property` alone, so the setter CPython's
+    # sentence points at is one no program can write.
+    with pytest.raises(AttributeError) as info:
+        _Computes().total = 5  # ty: ignore[invalid-assignment]
+    assert poop_message(info.value) == (
+        "_Computes computes #total — it cannot be assigned; "
+        "change the state it is computed from"
+    )

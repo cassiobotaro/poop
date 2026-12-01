@@ -49,6 +49,7 @@ _COMPARISON = re.compile(
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from types import NotImplementedType
 
 
@@ -117,6 +118,26 @@ def past_the_digit_limit(text: str) -> str | None:
             "send it #hex"
         )
     return f"int reads at most {limit} decimal digits, got {digits}"
+
+
+# `property 'p' of 'A' object has no setter` — what CPython says for `a.p =
+# 5` on a `@property`. It offers a setter, and `no_decorator` admits a bare
+# `@property` alone, so no program can write one. Reworded here because the
+# assignment fails inside CPython: `Object` defines no `__setattr__`, for the
+# reason `_NO_STATE` gives.
+_NO_SETTER = re.compile(r"^property '(.+?)' of '(.+?)' object has no setter$")
+
+
+def is_computed(class_name: str, name: str) -> str:
+    """The refusal for assigning to a property.
+
+    One sentence for the plain assignment and for `set_attr`, as
+    `holds_no_state` is for a value.
+    """
+    return (
+        f"{class_name} computes #{name} — it cannot be assigned; "
+        "change the state it is computed from"
+    )
 
 
 def cannot_be_awaited(class_name: str) -> str:
@@ -278,6 +299,34 @@ def withheld_builtin(name: str) -> str | None:
     return f"{name!r} is a Python builtin POOP does not offer"
 
 
+def _reworded_attribute_error(text: str) -> str | None:
+    stateless = _NO_STATE.prefixmatch(text)
+    if stateless is not None:
+        return holds_no_state(stateless.group(1))
+    computed = _NO_SETTER.prefixmatch(text)
+    if computed is not None:
+        name, class_name = computed.groups()
+        return is_computed(class_name, name)
+    return None
+
+
+def _reworded_type_error(text: str) -> str | None:
+    unawaitable = _UNAWAITABLE.prefixmatch(text)
+    if unawaitable is not None:
+        return cannot_be_awaited(unawaitable.group(1))
+    return None
+
+
+# The sentences read by the class that raises them: a pattern is tried only
+# against an exception of its own kind, so a program's `ValueError` whose text
+# happens to match a `TypeError`'s pattern is left alone.
+_REWORDINGS: tuple[tuple[type[BaseException], Callable[[str], str | None]], ...] = (
+    (AttributeError, _reworded_attribute_error),
+    (TypeError, _reworded_type_error),
+    (ValueError, past_the_digit_limit),
+)
+
+
 def poop_message(exc: BaseException) -> str:
     """`str(exc)`, with the CPython sentences that name a construct POOP
     forbids, or offer no remedy, reworded."""
@@ -286,18 +335,11 @@ def poop_message(exc: BaseException) -> str:
         if withheld is not None:
             return withheld
     text = str(exc)
-    if isinstance(exc, AttributeError):
-        stateless = _NO_STATE.prefixmatch(text)
-        if stateless is not None:
-            return holds_no_state(stateless.group(1))
-    if isinstance(exc, TypeError):
-        unawaitable = _UNAWAITABLE.prefixmatch(text)
-        if unawaitable is not None:
-            return cannot_be_awaited(unawaitable.group(1))
-    if isinstance(exc, ValueError):
-        limited = past_the_digit_limit(text)
-        if limited is not None:
-            return limited
+    for kind, reword in _REWORDINGS:
+        if isinstance(exc, kind):
+            reworded = reword(text)
+            if reworded is not None:
+                return reworded
     # Both patterns capture (selector, left, right) in that order, which is
     # why one unpacking serves them.
     match = _ARITHMETIC.prefixmatch(text) or _COMPARISON.prefixmatch(text)
