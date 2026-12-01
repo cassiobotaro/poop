@@ -75,6 +75,7 @@ SMALLTALK_SELECTORS: dict[str, SelectorRow] = {
     "ensure": ("Try(block).finally_(lambda: …)", "while_true"),
     "first": (".at(0)", "at"),
     "ifFalse": "if_false",
+    "ifFalseIfTrue": "if_false_if_true",
     "ifNil": "if_none",
     "ifNilIfNotNil": "if_none_if_not_none",
     "ifNotNil": "if_not_none",

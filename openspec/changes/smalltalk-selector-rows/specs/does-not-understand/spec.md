@@ -79,6 +79,13 @@ the receiver answers that message.
 - **WHEN** a program sends `toByDo(9, 2, lambda i: i)` to `(1)`
 - **THEN** an `AttributeError` is raised reading `int does not understand #toByDo — Smalltalk's #toByDo is range(a, b, step).do(lambda item: …) here`
 
+### Requirement: Smalltalk's reversed two-branch selector is mapped
+A refusal of `ifFalseIfTrue` SHALL name the POOP message that answers it.
+
+#### Scenario: Both branches, false first
+- **WHEN** a program sends `ifFalseIfTrue(lambda: 1, lambda: 2)` to `True`
+- **THEN** an `AttributeError` is raised reading `bool does not understand #ifFalseIfTrue — Smalltalk's #ifFalseIfTrue is #if_false_if_true here`
+
 ### Requirement: Smalltalk's object and class selectors are mapped
 A refusal of `respondsTo`, `printString`, `perform`, `isKindOf`, `new` or
 `subclass` SHALL name the POOP message or spelling that answers it.

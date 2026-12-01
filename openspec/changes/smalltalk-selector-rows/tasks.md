@@ -69,33 +69,43 @@ The rows, and the program that proves each, are in `design.md`, decision 2.
 - [x] 8.4 Go through the Smalltalk columns of `MIGRATION.md`'s tables once, by hand. Verify: each selector is answered by a row, is the POOP message under its own name or in snake case, or is a Python keyword at a call site; what is found otherwise is recorded in `## Result`.
 - [x] 8.5 Run `openspec validate smalltalk-selector-rows --strict` and the gate on the final tree. Verify: both exit 0.
 
+## 9. `feat(types): Smalltalk's ifFalse:ifTrue: is mapped`
+
+Added after group 8, which found the selector unanswered at run time.
+
+- [x] 9.1 Add `ifFalseIfTrue`, sent to `true`, to the list, before touching the table. Verify: the module fails on `try :methods` and on nothing else.
+- [x] 9.2 Add the row, with its requirement in the delta spec, its line in `design.md`, decision 2, and the corrected sentence in `proposal.md`, *Out of scope*. Verify: the module passes, and `uv run poop -c 'True.ifFalseIfTrue(lambda: 1, lambda: 2)'` reads `Smalltalk's #ifFalseIfTrue is #if_false_if_true here`.
+- [x] 9.3 Run group 8's checks again, the gate and `openspec validate smalltalk-selector-rows --strict`, and commit group 9. Verify: all pass.
+
 ## Workflow follow-up
 
 - Archive with the `openspec-archive-change` skill (CONTRIBUTING.md, *Closing a change*), which syncs the delta into `openspec/specs/does-not-understand/spec.md`, and commit `chore(openspec): archive smalltalk-selector-rows`.
 
 ## Result
 
-- **8.1.** The 61 programs of `design.md`, decision 2, each print what their
-  *Prints* cell shows. The table has 99 rows.
-- **8.2.** Each of the 61 keys, sent to the receiver its row is meant for, is
-  refused with `Smalltalk's #<key> is … here` and the row's spelling.
+- **8.1.** The programs of `design.md`, decision 2, each print what their
+  *Prints* cell shows: 61 when group 8 ran, 62 with group 9's. The table has
+  100 rows.
+- **8.2.** Each key, sent to the receiver its row is meant for, is refused
+  with `Smalltalk's #<key> is … here` and the row's spelling: 61 of 61 when
+  group 8 ran, 62 of 62 after group 9.
 - **8.3.** The five hints propose `obj.reduce(…)`, `Foo(…)`, `block(…)`,
   `obj.upper()` and `class Foo(Parent): …`.
-- **8.4.** `MIGRATION.md` pairs 33 selectors with a POOP method. Eighteen have
-  a row. Six are the POOP message under their own name (`name`, `superclass`,
-  `hash`, `xor`, `eqv`, `do`). Four are it in snake case
+- **8.4.** `MIGRATION.md` pairs 33 selectors with a POOP method. Eighteen had
+  a row when group 8 ran, and nineteen have one now. Six are the POOP message under their own name (`name`, `superclass`,
+  `hash`, `xor`, `eqv`, `do`). Four were it in snake case
   (`doesNotUnderstand`, `ifFalseIfTrue`, `whileTrue`, `whileFalse`), which is
   what the syntax hint proposes. Five are Python keywords at a call site
   (`not`, `class`, `and`, `or`, `assert`).
-- **One of the four is not answered at run time.** `true.ifFalseIfTrue(…)`
-  reads `bool does not understand #ifFalseIfTrue — try :methods to list its
-  messages`: the close match finds `does_not_understand`, `while_true` and
+- **One of the four was not answered at run time.** `true.ifFalseIfTrue(…)`
+  read `bool does not understand #ifFalseIfTrue — try :methods to list its
+  messages`. The close match finds `does_not_understand`, `while_true` and
   `while_false` and misses `if_false_if_true`. `proposal.md`, *Out of scope*,
-  says the close match finds it, and that is wrong for this selector. No row
-  was added, since the delta spec does not name it; its sibling
-  `ifTrueIfFalse` has had one since before this change.
+  said the close match found it. Group 9 adds the row, the requirement and
+  the corrected sentence, at the user's word.
 - **8.5.** `openspec validate smalltalk-selector-rows --strict` is valid. The
-  gate on the final tree: 7449 passed, coverage 99.92%.
+  gate on the final tree: 7449 passed when group 8 ran and 7450 after group
+  9, coverage 99.92%.
 - **Before each group's rows were written**, its entries failed on the hint
   the runtime gave: 46 on `try :methods`, 14 on a close match and `reject` on
   `#filter`, the split `proposal.md` gives.

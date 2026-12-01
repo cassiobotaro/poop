@@ -55,6 +55,12 @@ at run time: `indexOf`, `includesKey`, `startsWith`, `endsWith`, `isDigit`,
 `rounded`, `truncated`, `ceiling` and `messageText`. The syntax hint has no
 close match, and would propose `obj.index_of(…)` and `obj.ends_with(…)`.
 
+`ifFalseIfTrue` has a row although in snake case it is the POOP message.
+The syntax hint computes `if_false_if_true`, but at run time
+the close match does not reach it from `ifFalseIfTrue`, and the refusal read
+`try :methods`. It was found in the integration of this change and added
+then; its sibling `ifTrueIfFalse` already had a row.
+
 Alternative considered: *a row only where the runtime answers `try :methods`
 today.* It leaves the syntax hint proposing names no object understands for
 the nine above.
@@ -134,6 +140,12 @@ answered `has_attr` of the message the row needs.
 | `to` | `("range(a, b)", None)` | `list(range(1, 4)).print()` | `1 2 3` |
 | `toByDo` | `("range(a, b, step).do(lambda item: …)", None)` | `range(1, 6, 2).do(lambda item: item.print())` | `1, 3, 5` |
 
+#### Booleans
+
+| Key | Row | Run | Prints |
+|---|---|---|---|
+| `ifFalseIfTrue` | `"if_false_if_true"` | `True.if_false_if_true(lambda: 'f'.print(), lambda: 't'.print())` | `t` |
+
 #### Every object, and classes
 
 | Key | Row | Run | Prints |
@@ -180,8 +192,8 @@ B.superclass().name().print()
 | `signal` | `"raise_"` | `Try(lambda: ValueError.raise_('boom')).except_(ValueError, lambda e: e.message().print()).run()` | `boom` |
 | `messageText` | `"message"` | `Try(lambda: ValueError.raise_('boom')).except_(ValueError, lambda e: e.message().print()).run()` | `boom` |
 
-`reject` is the one row that exists today, as `"filter"`. The other sixty are
-new, and the table goes from 39 rows to 99.
+`reject` is the one row that exists today, as `"filter"`. The other sixty-one
+are new, and the table goes from 39 rows to 100.
 
 ### 3. A block's rows need `while_true`
 

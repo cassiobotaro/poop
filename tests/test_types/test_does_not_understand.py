@@ -248,6 +248,9 @@ _BY_PROTOCOL: list[tuple[object, str, str]] = [
     # reads as it did before the rows existed.
     (Int(3), "value", "try :methods to list its messages"),
     (Dict(), "value", "did you mean #values?"),
+    # In snake case it is the POOP message, but too far from it in letters
+    # for the close match to find.
+    (true, "ifFalseIfTrue", "Smalltalk's #ifFalseIfTrue is #if_false_if_true here"),
 ]
 
 
