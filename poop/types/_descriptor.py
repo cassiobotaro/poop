@@ -89,12 +89,14 @@ def messages_in(namespace: Mapping[str, object]) -> dict[str, message]:
 
 
 def instance_only(entry: object) -> bool:
-    """Whether a class-dict entry is a plain method — one only an instance answers.
+    """Whether a class-dict entry is one only an instance answers.
 
-    `PoopMeta.__getattribute__` refuses such a method read off the class; a
-    `classmethod`, `staticmethod`, `property` or `class_side` keeps answering
-    class-side. A `message` is asked about what it wraps.
+    A plain method or a `property`: `PoopMeta.__getattribute__` refuses
+    either read off the class, where `type` would hand out the unbound
+    function or the `property` object itself. A `classmethod`, `staticmethod`
+    or `class_side` keeps answering class-side. A `message` is asked about
+    what it wraps.
     """
     if isinstance(entry, message):
         entry = entry._entry
-    return type(entry) is FunctionType
+    return type(entry) is FunctionType or type(entry) is property

@@ -8,13 +8,15 @@ the second to `poop_message`. This pins that neither hook comes back and that
 every read answers what it answered.
 """
 
+from typing import Any
+
 import pytest
 
 from poop.types._descriptor import message
 from poop.types._message import poop_message
 from poop.types._selectors import is_message
 from poop.types.block import _MethodBlock
-from poop.types.boolean import true
+from poop.types.boolean import false, true
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.object import Object
@@ -93,6 +95,63 @@ def test_private_and_dunder_reads_are_not_wrapped() -> None:
 def test_the_class_side_still_refuses_an_instance_method() -> None:
     with pytest.raises(AttributeError, match="#upper asks an instance; send it to one"):
         Str.upper()  # ty: ignore[missing-argument] — the refusal is the point
+
+
+# --- a property is an instance-side entry too ---
+#
+# `type.__getattribute__` answers the `property` object itself for a read off
+# the class, so `A.p.print()` read `'property' object has no attribute
+# 'print'` where a method read the same way is refused.
+
+
+class _Measured(Object):
+    @property
+    def size(self) -> Int:
+        return Int(1)
+
+
+class _MeasuredAgain(_Measured):
+    pass
+
+
+@pytest.mark.parametrize("owner", [_Measured, _MeasuredAgain])
+def test_a_property_read_off_the_class_is_refused_as_an_instance_message(
+    owner: type,
+) -> None:
+    refusal = (
+        f"^{owner.__name__} does not understand #size — "
+        "#size asks an instance; send it to one$"
+    )
+    with pytest.raises(AttributeError, match=refusal):
+        owner.size  # noqa: B018 — the read is the refusal under test
+
+
+def test_an_instance_still_answers_its_property() -> None:
+    assert _Measured().size == Int(1)
+
+
+def test_a_reflective_read_of_a_property_is_a_block_over_the_receiver() -> None:
+    # What `get_attr` answers for a method: the entry as the class body wrote
+    # it, taking its receiver explicitly.
+    assert _Measured.has_attr(Str("size")) is true
+    getter: Any = _Measured.get_attr(Str("size"))
+    assert getter(_Measured()) == Int(1)
+
+
+def test_a_class_does_not_list_a_property_and_its_instance_does() -> None:
+    assert _Measured.dir().includes(Str("size")) is false
+    assert _Measured().dir().includes(Str("size")) is true
+
+
+def test_a_class_can_still_rebind_the_name_of_a_property() -> None:
+    class Rebound(Object):
+        @property
+        def size(self) -> Int:
+            return Int(1)
+
+    Rebound.size = Int(5)  # ty: ignore[invalid-assignment] — class state replacing it
+    assert Rebound.size == Int(5)
+    assert Rebound().size == Int(5)
 
 
 def test_the_assignment_refusal_reads_the_same_words_both_ways() -> None:

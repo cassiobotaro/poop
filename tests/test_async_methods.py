@@ -181,6 +181,16 @@ def test_an_async_property_hides_the_raw_coroutine() -> None:
     _drained(coroutine)
 
 
+def test_an_async_property_read_reflectively_off_the_class_answers_a_coroutine(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The getter was replaced where the class was built, so the block
+    # `get_attr` answers over it hands out the POOP coroutine, not the raw one.
+    source = f"{_PROPERTY}\nc = Cart.get_attr('total')(cart)\nc.print()\nAsync.run(c)\n"
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "<coroutine>\nran\n"
+
+
 def test_awaiting_an_async_property_answers_the_getter_s_value(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

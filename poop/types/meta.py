@@ -253,12 +253,13 @@ def _refuse(cls: type, name: str) -> Never:
 
 
 def _instance_only(cls: type, name: str) -> bool:
-    """Whether `name` resolves to a plain method — one only an instance answers.
+    """Whether `name` resolves to a plain method or a property — an entry
+    only an instance answers.
 
     Read off the MRO's dicts rather than through `getattr`, which is what
     `__getattribute__` below has already intercepted. A `classmethod`,
-    `staticmethod`, `property` or `class_side` descriptor is not a
-    `FunctionType` here, so each keeps answering class-side.
+    `staticmethod` or `class_side` descriptor is neither here, so each keeps
+    answering class-side.
     """
     entry = _own_entry(cls, name)
     return entry is not None and instance_only(entry)
@@ -286,6 +287,11 @@ def _reflected(cls: type, name: str) -> object:
     entry = _own_entry(cls, name)
     if isinstance(entry, message):
         return entry._entry.__get__(None, cls)
+    if isinstance(entry, property):
+        # The getter, as a method's function is answered: `get_attr` wraps it
+        # in a block that takes the receiver. `type` would hand out the
+        # `property` object, which answers no message.
+        return entry.fget
     return type.__getattribute__(cls, name)
 
 
@@ -785,9 +791,11 @@ class PoopMeta(type):
             `type.__getattribute__` hands a plain function back unbound, so
             every wrapper message reached through the class would answer
             CPython's binding error — `str.upper() missing 1 required
-            positional argument: 'self'`. See `_refuse_instance_side`. Narrow
-            on purpose: only a plain `FunctionType` found on the class's own
-            MRO, so `super().m()`, `classmethod`, `staticmethod`, `property`,
+            positional argument: 'self'`. See `_refuse_instance_side`. A
+            `property` is refused with it: `type` answers the `property`
+            object, a native that understands no message. Narrow on purpose:
+            only a plain `FunctionType` or a `property` found on the class's
+            own MRO, so `super().m()`, `classmethod`, `staticmethod`,
             `class_side` and the metaclass's own messages all resolve as
             `type` resolves them. `_`-prefixed names are left alone, as `is_message`
             already draws that boundary and the interpreter reads `__mro__`,
@@ -800,8 +808,9 @@ class PoopMeta(type):
             # and `examples/patterns/execute_around.py` is built on — looks
             # exactly like an instance method here. `_instance_only` reads the
             # MRO's dicts, where the wrapper is still visible.
+            kind = type(value)
             if (
-                type(value) is FunctionType
+                (kind is FunctionType or kind is property)
                 and not name.startswith("_")
                 and _instance_only(cls, name)
             ):

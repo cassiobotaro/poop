@@ -488,6 +488,7 @@ These tables list what each type answers, message by message. The reasoning behi
 | — | `Foo.callable()` | always `true` |
 | — | `Foo.dir()` / `Foo.format(spec)` | `List` of `Str` / `Str` |
 | `x class` | `x.class_()` | the class object itself; `class_name()` is now `x.class_().name()` |
+| — | `Foo.m`, `Foo.p` | a method or a property read off the class is refused: `Foo does not understand #m — #m asks an instance; send it to one`. `Foo.get_attr("m")` answers a block that takes the receiver |
 
 ### `object`
 
