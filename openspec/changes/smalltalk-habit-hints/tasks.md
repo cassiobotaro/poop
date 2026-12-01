@@ -33,10 +33,10 @@ module fails.
 
 ## 3. `feat(parser): a block in brackets is answered with lambda`
 
-- [ ] 3.1 Add to `tests/test_syntax_hints.py`, before touching the code: a pin for `[ :x | x + 1 ]`; the first three scenarios of *A block written in brackets is hinted* in `_HINTED`, with `[:x | x + 1]` and `x = [ :a | a ]`; and `f([ : ])` and `[ x print ]` in `_UNHINTED`. Verify: the pin passes and the module fails for the named reason.
-- [ ] 3.2 Add the family to `hinted`. Verify: the tests from 3.1 pass.
-- [ ] 3.3 Add the block row to the `MIGRATION.md` table. Verify: `uv run poop -c '[1, 2].do(lambda x: x.print())'` prints `1` and `2`.
-- [ ] 3.4 Run the gate and commit group 3. Verify: the gate.
+- [x] 3.1 Add to `tests/test_syntax_hints.py`, before touching the code: a pin for `[ :x | x + 1 ]`; the first three scenarios of *A block written in brackets is hinted* in `_HINTED`, with `[:x | x + 1]` and `x = [ :a | a ]`; and `f([ : ])` and `[ x print ]` in `_UNHINTED`. Verify: the pin passes and the module fails for the named reason.
+- [x] 3.2 Add the family to `hinted`. Verify: the tests from 3.1 pass.
+- [x] 3.3 Add the block row to the `MIGRATION.md` table. Verify: `uv run poop -c '[1, 2].do(lambda x: x.print())'` prints `1` and `2`.
+- [x] 3.4 Run the gate and commit group 3. Verify: the gate.
 
 ## 4. `feat(parser): a character literal is hinted`
 

@@ -330,6 +330,8 @@ POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors.
 | `x := 1` | `x = 1` |
 | `^ x` in a method | `return x` |
 | `[ ^ x ]`, a block that answers | `lambda: x`, since a block answers its expression |
+| `[ :x \| x + 1 ]` | `lambda x: x + 1` |
+| `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
 
 ## What has no recipe
 

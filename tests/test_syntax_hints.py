@@ -38,6 +38,7 @@ _CANNOT_ASSIGN = (
 _WITH_EQUALS = " — an assignment is written with =, not :="
 _WITH_RETURN = "invalid syntax — a method answers with return, not ^"
 _DROP_CARET = "a block answers its expression — drop the ^"
+_A_LAMBDA = "invalid syntax — a block is written lambda "
 
 
 def _quoting(topic: str) -> str:
@@ -151,6 +152,12 @@ _HINTED: list[tuple[str, str]] = [
     ("class A:\n    def m(self):\n        ^ self.x", _WITH_RETURN),
     ("c.if_true(lambda: ^ x)", _ONE_EXPRESSION + _DROP_CARET),
     ("f = lambda x: ^x", _ONE_EXPRESSION + _DROP_CARET),
+    # --- a block written in brackets ---
+    ("[ :x | x + 1 ]", _A_LAMBDA + "x: …"),
+    ("[:x | x + 1]", _A_LAMBDA + "x: …"),
+    ("[ :a :b | a + b ]", _A_LAMBDA + "a, b: …"),
+    ("x = [ :a | a ]", _A_LAMBDA + "a: …"),
+    ("xs.do([ :x | x.print() ])", _A_LAMBDA + "x: …"),
 ]
 
 _UNHINTED: list[str] = [
@@ -186,6 +193,11 @@ _UNHINTED: list[str] = [
     "x = ^ y",
     "f(^ x)",
     "f = lambda: x ^",
+    # A bracket that opens on a colon and no parameters and bar.
+    "f([ : ])",
+    "[ :x ]",
+    # A block with no parameters is two names in a list: a missing comma.
+    "[ x print ]",
     # Two expressions in one block: CPython cannot tell it from a missing comma.
     "c.if_true(lambda: a.print() b.print())",
     "xs.do(lambda x:\n    x.print()\n    x.print())",
@@ -374,3 +386,11 @@ def test_a_caret_at_the_start_is_still_what_cpython_reports(
 ) -> None:
     error = _cpython(source)
     assert (error.msg, error.offset) == ("invalid syntax", offset)
+
+
+# --- a block written in brackets ---
+
+
+def test_a_block_in_brackets_is_still_what_cpython_reports() -> None:
+    error = _cpython("[ :x | x + 1 ]")
+    assert (error.msg, error.offset) == ("invalid syntax", 3)

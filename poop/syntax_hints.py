@@ -308,6 +308,23 @@ def _a_caret(msg: str, before: str, at: str) -> str | None:
     return f"{msg} — a method answers with return, not ^"
 
 
+_NAME = re.compile(r"[^\W\d]\w*")
+# `:a :b |`, the parameters and the bar that open a Smalltalk block.
+_BLOCK_PARAMETERS = re.compile(r"((?:\s*:\s*[^\W\d]\w*)+)\s*\|")
+
+
+def _a_block_in_brackets(msg: str, before: str, at: str) -> str | None:
+    # `[ :x | x + 1 ]`: CPython reads a list and stops at the first colon.
+    # A block with no parameters is not told apart: `[ 1 ]` is a list.
+    if msg != "invalid syntax" or not _outline(before)[0].rstrip().endswith("["):
+        return None
+    parameters = _BLOCK_PARAMETERS.prefixmatch(at)
+    if parameters is None:
+        return None
+    names = ", ".join(_NAME.findall(parameters.group(1)))
+    return f"{msg} — a block is written lambda {names}: …"
+
+
 def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
     """The sentence to show for `exc`, or `None` to keep CPython's."""
     if exc.text is None or exc.offset is None:
@@ -320,4 +337,5 @@ def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
         or _a_statement_in_a_block(exc.msg, before, at, explain)
         or _an_assignment_with_a_colon(exc.msg, before, at)
         or _a_caret(exc.msg, before, at)
+        or _a_block_in_brackets(exc.msg, before, at)
     )
