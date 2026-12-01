@@ -438,13 +438,14 @@ def _in_poop(parts: list[str], *, takes_arguments: bool) -> str:
     return f"obj.{name}({'…' if takes_arguments else ''})"
 
 
-def _a_message_without_its_dot(msg: str, before: str, at: str) -> str | None:
-    # `x print`, `x at: 0`: Smalltalk parts a receiver from its message with
-    # a space. CPython reports `invalid syntax` at the second name, and only
-    # outside brackets; inside them it reports a missing comma at the first.
-    # A slip such as `x = y z` has the same report, so the hint says "if".
-    if msg != "invalid syntax":
-        return None
+def _as_a_message(before: str, at: str) -> tuple[str, str] | None:
+    """The selector `at` begins with and how POOP writes its send, if any.
+
+    `before` and `at` are a line split at a name. The name is read as a
+    message when it follows a receiver and opens no statement of its own on
+    the line. A colon after it makes it the first part of a keyword selector.
+    The selector is answered as the reader wrote it: `at:put:`.
+    """
     selector = _NAME.prefixmatch(at)
     if selector is None or keyword.iskeyword(selector.group()):
         return None
@@ -455,13 +456,25 @@ def _a_message_without_its_dot(msg: str, before: str, at: str) -> str | None:
     if following.startswith(":") and not following.startswith(":="):
         parts = _keyword_parts(at)
         name = "".join(f"{part}:" for part in parts)
-        spelling = _in_poop(parts, takes_arguments=True)
-    elif _OPENS_A_STATEMENT.prefixmatch(rest):
+        return name, _in_poop(parts, takes_arguments=True)
+    if _OPENS_A_STATEMENT.prefixmatch(rest):
         return None
-    else:
-        name = selector.group()
-        spelling = _in_poop([name], takes_arguments=False)
-    return f"{msg} — if {name} is a message, write {spelling}"
+    name = selector.group()
+    return name, _in_poop([name], takes_arguments=False)
+
+
+def _a_message_without_its_dot(msg: str, before: str, at: str) -> str | None:
+    # `x print`, `x at: 0`: Smalltalk parts a receiver from its message with
+    # a space. CPython reports `invalid syntax` at the second name, and only
+    # outside brackets; inside them it reports a missing comma at the first.
+    # A slip such as `x = y z` has the same report, so the hint says "if".
+    if msg != "invalid syntax":
+        return None
+    message = _as_a_message(before, at)
+    if message is None:
+        return None
+    selector, spelling = message
+    return f"{msg} — if {selector} is a message, write {spelling}"
 
 
 def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
