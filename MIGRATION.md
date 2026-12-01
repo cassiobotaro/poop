@@ -321,6 +321,14 @@ Async.run(Page().main()).repr().print()
 
 > `async def` is a method only in a class body. `x.await_()` is rewritten to `await x`, so it is sent only directly inside an async method: a block cannot await, so it answers the coroutine and the method awaits that answer, as in `flag.if_true_if_false(lambda: self.a(), lambda: self.b()).await_()`.
 
+## Coming from Smalltalk
+
+POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
+
+| Smalltalk | POOP |
+|---|---|
+| `x := 1` | `x = 1` |
+
 ## What has no recipe
 
 Some Python has no POOP translation at all, and looking for one is the wrong move — these are bans by design, not gaps waiting to be filled.

@@ -19,10 +19,10 @@ module fails.
 
 ## 1. `feat(parser): an assignment spelled := is hinted`
 
-- [ ] 1.1 Add to `tests/test_syntax_hints.py`, before touching the code: pins for `x := 1`, `self.x := 1` and `x.at(0) := 3`; the first four scenarios of *An assignment spelled with := is hinted* in `_HINTED`, with `x := y size`, `xs[0] := 3`, `x.len() := 3` and `f(lambda: x := 1)`; and `f(x.at(0) := 3)` in `_UNHINTED`. Move `x := 1` and `f = lambda: x := 1` out of `_UNHINTED`. Verify: `uv run pytest tests/test_syntax_hints.py --no-cov` passes the pins and fails for the named reason.
-- [ ] 1.2 Add the family to `hinted` (design decision 2), reusing the block and answer-of-a-message sentences already in the module. Verify: the tests from 1.1 pass.
-- [ ] 1.3 Create `## Coming from Smalltalk` in `MIGRATION.md`, before *What has no recipe*, with its table and the `:=` row (design decision 4). Verify: `uv run poop -c 'x = 1'` exits 0 and `uv run poop -c 'x := 1'` prints the hinted sentence.
-- [ ] 1.4 Run the gate and commit group 1. Verify: the gate.
+- [x] 1.1 Add to `tests/test_syntax_hints.py`, before touching the code: pins for `x := 1`, `self.x := 1` and `x.at(0) := 3`; the first four scenarios of *An assignment spelled with := is hinted* in `_HINTED`, with `x := y size`, `xs[0] := 3`, `x.len() := 3` and `f(lambda: x := 1)`; and `f(x.at(0) := 3)` in `_UNHINTED`. Move `x := 1` and `f = lambda: x := 1` out of `_UNHINTED`. Verify: `uv run pytest tests/test_syntax_hints.py --no-cov` passes the pins and fails for the named reason.
+- [x] 1.2 Add the family to `hinted` (design decision 2), reusing the block and answer-of-a-message sentences already in the module. Verify: the tests from 1.1 pass.
+- [x] 1.3 Create `## Coming from Smalltalk` in `MIGRATION.md`, before *What has no recipe*, with its table and the `:=` row (design decision 4). Verify: `uv run poop -c 'x = 1'` exits 0 and `uv run poop -c 'x := 1'` prints the hinted sentence.
+- [x] 1.4 Run the gate and commit group 1. Verify: the gate.
 
 ## 2. `feat(parser): a caret is answered with return`
 

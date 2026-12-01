@@ -117,17 +117,18 @@ def _outline(text: str) -> tuple[str, list[int]]:
     return "".join(blanked), depths
 
 
-# What CPython says for an assignment whose target is a call, plain and
-# augmented. "Function call" is its name for a message send, and its `==` is
-# no help to someone who meant to store.
+# What CPython says for an assignment whose target is a call: plain,
+# augmented, and spelled `:=`. "Function call" is its name for a message
+# send, and its `==` is no help to someone who meant to store.
 _ASSIGNED_TO_A_CALL = frozenset(
     {
         "cannot assign to function call here. Maybe you meant '==' instead of '='?",
         "'function call' is an illegal expression for augmented assignment",
+        "cannot use assignment expressions with function call",
     }
 )
-# An assignment operator, plain or augmented, and no comparison.
-_ASSIGNMENT = re.compile(r"(?:\*\*|//|>>|<<|[-+*/%@&|^])=|(?<![=!<>])=(?!=)")
+# An assignment operator, `:=`, augmented or plain, and no comparison.
+_ASSIGNMENT = re.compile(r":=|(?:\*\*|//|>>|<<|[-+*/%@&|^])=|(?<![=!<>])=(?!=)")
 _SENDS_AT = re.compile(r"\.\s*at\s*$")
 
 
@@ -203,7 +204,9 @@ _OTHER_STATEMENTS = frozenset({"break", "continue", "nonlocal", "class", "async"
 # blanked, so a colon in a default that is a string is not the block's.
 _BLOCK_OPENING = re.compile(r"\blambda\b[^:]*:")
 _FIRST_WORD = re.compile(r"[a-z]+\b")
-_AUGMENTED = re.compile(r"(?:\*\*|//|>>|<<|[-+*/%@&|^])=")
+# The operators CPython stops at inside a block's expression: an augmented
+# assignment, and `:=` with no parentheses around it.
+_ASSIGNS_IN_A_BLOCK = re.compile(r":=|(?:\*\*|//|>>|<<|[-+*/%@&|^])=")
 
 
 def _a_statement_keyword(at: str, explain: Explain | None) -> str | None:
@@ -241,7 +244,7 @@ def _a_statement_in_a_block(
     # CPython reports an assignment in a block three ways and any other
     # statement one: `cannot assign to lambda` and `expression cannot contain
     # assignment`, both at the `lambda`; `invalid syntax` at an augmented
-    # operator; and `invalid syntax` at the keyword.
+    # operator or a `:=`; and `invalid syntax` at the keyword.
     if msg == "cannot assign to lambda" or (
         msg.startswith("expression cannot contain assignment")
         and at.startswith("lambda")
@@ -258,9 +261,37 @@ def _a_statement_in_a_block(
         # Directly after the colon: only a keyword there is a statement.
         remedy = _a_statement_keyword(at, explain)
         return None if remedy is None else f"{_ONE_EXPRESSION}; {remedy}"
-    if _AUGMENTED.prefixmatch(at) and _still_in_the_block(blanked, depths, colon):
+    if _ASSIGNS_IN_A_BLOCK.prefixmatch(at) and _still_in_the_block(
+        blanked, depths, colon
+    ):
         return f"{_ONE_EXPRESSION}; {_CANNOT_ASSIGN}"
     return None
+
+
+# `cannot use assignment expressions with attribute`, `… with subscript`: what
+# CPython says for `:=` after a target that is no name.
+_WALRUS_TARGET = "cannot use assignment expressions with "
+_WITH_EQUALS = "an assignment is written with =, not :="
+
+
+def _depth_after(text: str) -> int:
+    """How many brackets `text` leaves open."""
+    # A character's depth is the depth before it, so one more is asked for.
+    return _outline(f"{text} ")[1][-1]
+
+
+def _an_assignment_with_a_colon(msg: str, before: str, at: str) -> str | None:
+    # `x := 1`, Smalltalk's assignment. CPython takes `:=` only inside an
+    # expression: as a statement it is `invalid syntax` at the operator, and
+    # after a target that is no name it has a sentence of its own, at the
+    # start of the target. A call as the target and a `:=` in a block were
+    # answered by the families above.
+    if msg.startswith(_WALRUS_TARGET):
+        return f"{msg} — {_WITH_EQUALS}"
+    if msg != "invalid syntax" or not at.startswith(":="):
+        return None
+    # Inside a call's parentheses `=` would name an argument, not assign.
+    return None if _depth_after(before) else f"{msg} — {_WITH_EQUALS}"
 
 
 def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
@@ -273,4 +304,5 @@ def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
         or _a_legacy_statement(exc.msg, explain)
         or _an_assignment_to_an_answer(exc.msg, at)
         or _a_statement_in_a_block(exc.msg, before, at, explain)
+        or _an_assignment_with_a_colon(exc.msg, before, at)
     )

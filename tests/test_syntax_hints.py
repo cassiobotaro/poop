@@ -35,6 +35,8 @@ _CANNOT_ASSIGN = (
     "such as obj.set_attr(name, value)"
 )
 
+_WITH_EQUALS = " — an assignment is written with =, not :="
+
 
 def _quoting(topic: str) -> str:
     """The block sentence that ends in the validators' own for `topic`."""
@@ -125,6 +127,22 @@ _HINTED: list[tuple[str, str]] = [
     ("c.if_true(lambda: x.y = 1)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
     ("f(lambda: g(a, b) += 1)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
     ('f(lambda: g(",") **= 1)', _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    # --- an assignment spelled := ---
+    ("x := 1", "invalid syntax" + _WITH_EQUALS),
+    ("x := y := 2", "invalid syntax" + _WITH_EQUALS),
+    ("class A:\n    def m(self):\n        x := 1", "invalid syntax" + _WITH_EQUALS),
+    # CPython reports the first mistake on the line; the message waits.
+    ("x := y size", "invalid syntax" + _WITH_EQUALS),
+    (
+        "self.x := 1",
+        "cannot use assignment expressions with attribute" + _WITH_EQUALS,
+    ),
+    ("xs[0] := 3", "cannot use assignment expressions with subscript" + _WITH_EQUALS),
+    # To the answer of a message, and in a block, it reads as `=` does there.
+    ("x.at(0) := 3", _NOT_ASSIGNED + _AT_PUT),
+    ("x.len() := 3", _NOT_ASSIGNED + _A_NAME),
+    ("f = lambda: x := 1", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    ("f(lambda: x := 1)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
 ]
 
 _UNHINTED: list[str] = [
@@ -152,14 +170,14 @@ _UNHINTED: list[str] = [
     "f = lambda: = 1",
     "f = lambda: else 1",
     # Inside a block, and not a statement the hints name.
-    "f = lambda: x := 1",
     "f = lambda: x: int = 1",
+    # `:=` inside a call's parentheses, where `=` would name an argument.
+    "f(x.at(0) := 3)",
     # Two expressions in one block: CPython cannot tell it from a missing comma.
     "c.if_true(lambda: a.print() b.print())",
     "xs.do(lambda x:\n    x.print()\n    x.print())",
     "x = lambda: 1 +",
     # Smalltalk habits: two names in a row is also what a typing mistake is.
-    "x := 1",
     "x print",
     "x at: 0",
     "[1 2 3]",
@@ -311,3 +329,21 @@ def test_a_forbidden_statement_with_no_validator_to_quote_is_named() -> None:
     with pytest.raises(ParseError) as info:
         Interpreter(validators=[]).transform_source("f = lambda: raise ValueError")
     assert info.value.message == _ONE_EXPRESSION + "raise is one"
+
+
+# --- an assignment spelled := ---
+
+
+@pytest.mark.parametrize(
+    ("source", "sentence", "offset"),
+    [
+        ("x := 1", "invalid syntax", 3),
+        ("self.x := 1", "cannot use assignment expressions with attribute", 1),
+        ("x.at(0) := 3", "cannot use assignment expressions with function call", 1),
+    ],
+)
+def test_an_assignment_spelled_with_a_colon_is_still_what_cpython_reports(
+    source: str, sentence: str, offset: int
+) -> None:
+    error = _cpython(source)
+    assert (error.msg, error.offset) == (sentence, offset)
