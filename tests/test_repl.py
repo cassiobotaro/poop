@@ -1038,3 +1038,33 @@ def test_prompts_present_before_are_restored(monkeypatch: pytest.MonkeyPatch) ->
     with _displaying_through(print, "> ", ". "):
         pass
     assert (sys.ps1, sys.ps2) == ("P> ", "P. ")
+
+
+# --- the refusal of exit names the way out ---
+
+
+@pytest.mark.parametrize("name", ["exit", "quit"])
+def test_the_refusal_of_exit_names_the_way_out(
+    name: str, repl: Repl, feed_input: FeedInput, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # `POOP offers no substitute` was the whole answer, to someone looking
+    # for the way out of the session.
+    feed_input(f"{name}()", '"still here".print()', EOFError())
+    repl.run()
+    captured = capsys.readouterr()
+    refusal = (
+        f"{name}() is forbidden — POOP offers no substitute; Ctrl+D leaves the REPL"
+    )
+    assert f"poop: {refusal}" in captured.err
+    assert f"  1 | {name}()" in captured.err
+    assert "still here" in captured.out
+
+
+def test_explain_exit_keeps_the_validators_own_sentence(
+    repl: Repl, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # `:explain` describes a construct; nothing was typed to be refused.
+    repl._meta(":explain exit")
+    out = capsys.readouterr().out
+    assert "exit() is forbidden — POOP offers no substitute" in out
+    assert "Ctrl+D" not in out

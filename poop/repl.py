@@ -14,7 +14,7 @@ from rich.columns import Columns
 from rich.text import Text
 
 from poop.console import ERR, OUT, error_line, in_colour
-from poop.errors import ParseError, PoopError
+from poop.errors import ParseError, PoopError, ValidationError
 from poop.executor import confine
 from poop.report import report
 from poop.types._message import withheld_builtin
@@ -344,6 +344,23 @@ def _explain_snippet(construct: str, calls: frozenset[str]) -> str | None:
     return _EXPLAIN_SNIPPETS.get(construct)
 
 
+def _naming_the_way_out(exc: PoopError) -> PoopError:
+    """`exc`, saying how the session is left when it refuses `exit` or `quit`.
+
+    `no_exit` answers `POOP offers no substitute`, which is true of a program
+    and no help at a prompt, where the person typing it wants to leave. The
+    validator keeps its sentence, so a program and `:explain exit` read it
+    without the hint.
+    """
+    if isinstance(exc, ValidationError) and exc.validator == "no_exit":
+        hinted = ValidationError(
+            f"{exc.message}; Ctrl+D leaves the REPL", exc.lineno, exc.col_offset
+        )
+        hinted.validator = exc.validator
+        return hinted
+    return exc
+
+
 class Repl(code.InteractiveConsole):
     """The POOP REPL: `code.InteractiveConsole` with the pipeline in `runsource`.
 
@@ -549,7 +566,7 @@ class Repl(code.InteractiveConsole):
             # Through `report`, like the syntax error above, rather than
             # `_error`: it carries the source gutter and caret the plain sink
             # cannot, highlighted on a tty.
-            report(exc, source, self._err)
+            report(_naming_the_way_out(exc), source, self._err)
         return False
 
     def run(self) -> None:
