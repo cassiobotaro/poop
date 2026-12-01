@@ -13,6 +13,7 @@ from poop.types._selectors import (
 )
 from poop.types.boolean import false, true
 from poop.types.dict import Dict
+from poop.types.float import Float
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
@@ -195,6 +196,17 @@ _BY_PROTOCOL: list[tuple[object, str, str]] = [
     # A row is for the receivers that answer its message: an int has no
     # `upper`, and is told nothing about one.
     (Int(3), "asUppercase", "try :methods to list its messages"),
+    (Float(2.5), "rounded", "Smalltalk's #rounded is #round here"),
+    (Float(2.5), "truncated", "Smalltalk's #truncated is #trunc here"),
+    (Float(2.5), "ceiling", "Smalltalk's #ceiling is #ceil here"),
+    (Int(3), "asCharacter", "Smalltalk's #asCharacter is #chr here"),
+    (Int(3), "betweenAnd", "Smalltalk's #betweenAnd is a <= x <= b here"),
+    (Int(3), "to", "Smalltalk's #to is range(a, b) here"),
+    (
+        Int(3),
+        "toByDo",
+        "Smalltalk's #toByDo is range(a, b, step).do(lambda item: …) here",
+    ),
     # (the next group's selectors go above this line)
 ]
 

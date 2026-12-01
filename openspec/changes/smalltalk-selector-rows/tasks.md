@@ -45,9 +45,9 @@ The rows, and the program that proves each, are in `design.md`, decision 2.
 
 ## 5. `feat(types): Smalltalk's number selectors are mapped`
 
-- [ ] 5.1 Add the seven keys of *Numbers* to the list, before touching the table. Verify: the module fails for the named reason.
-- [ ] 5.2 Add the seven rows. Verify: the module passes.
-- [ ] 5.3 Run the gate and commit group 5. Verify: the gate.
+- [x] 5.1 Add the seven keys of *Numbers* to the list, before touching the table. Verify: the module fails for the named reason.
+- [x] 5.2 Add the seven rows. Verify: the module passes.
+- [x] 5.3 Run the gate and commit group 5. Verify: the gate.
 
 ## 6. `feat(types): Smalltalk's object and class selectors are mapped`
 
