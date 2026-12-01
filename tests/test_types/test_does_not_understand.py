@@ -165,6 +165,36 @@ _BY_PROTOCOL: list[tuple[object, str, str]] = [
     (Dict(), "keysDo", "Smalltalk's #keysDo is .keys().do(lambda item: …) here"),
     (Dict(), "valuesDo", "Smalltalk's #valuesDo is .values().do(lambda item: …) here"),
     (List(Int(1)), "asDictionary", "Smalltalk's #asDictionary is dict(...) here"),
+    (Str("ab"), "asUppercase", "Smalltalk's #asUppercase is #upper here"),
+    (Str("ab"), "asLowercase", "Smalltalk's #asLowercase is #lower here"),
+    (Str("ab"), "trimSeparators", "Smalltalk's #trimSeparators is #strip here"),
+    (Str("ab"), "beginsWith", "Smalltalk's #beginsWith is #startswith here"),
+    (Str("ab"), "startsWith", "Smalltalk's #startsWith is #startswith here"),
+    (Str("ab"), "endsWith", "Smalltalk's #endsWith is #endswith here"),
+    (
+        Str("ab"),
+        "includesSubstring",
+        "Smalltalk's #includesSubstring is #includes here",
+    ),
+    (Str("ab"), "substrings", "Smalltalk's #substrings is #split here"),
+    (Str("ab"), "lines", "Smalltalk's #lines is #splitlines here"),
+    (Str("ab"), "isLetter", "Smalltalk's #isLetter is #isalpha here"),
+    (Str("ab"), "isDigit", "Smalltalk's #isDigit is #isdigit here"),
+    (Str("ab"), "isUppercase", "Smalltalk's #isUppercase is #isupper here"),
+    (Str("ab"), "isLowercase", "Smalltalk's #isLowercase is #islower here"),
+    (
+        Str("ab"),
+        "copyReplaceAllWith",
+        "Smalltalk's #copyReplaceAllWith is #replace here",
+    ),
+    (Str("ab"), "asciiValue", "Smalltalk's #asciiValue is #ord here"),
+    (Int(3), "asString", "Smalltalk's #asString is str(...) here"),
+    (Int(3), "displayString", "Smalltalk's #displayString is str(...) here"),
+    (Str("ab"), "asInteger", "Smalltalk's #asInteger is int(...) here"),
+    (Int(3), "asFloat", "Smalltalk's #asFloat is float(...) here"),
+    # A row is for the receivers that answer its message: an int has no
+    # `upper`, and is told nothing about one.
+    (Int(3), "asUppercase", "try :methods to list its messages"),
     # (the next group's selectors go above this line)
 ]
 

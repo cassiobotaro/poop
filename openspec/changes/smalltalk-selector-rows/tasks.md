@@ -39,9 +39,9 @@ The rows, and the program that proves each, are in `design.md`, decision 2.
 
 ## 4. `feat(types): Smalltalk's string selectors are mapped`
 
-- [ ] 4.1 Add the nineteen keys of *Strings* to the list, before touching the table, with `asUppercase` sent to an int as an entry that must keep `try :methods`. Verify: the module fails for the named reason.
-- [ ] 4.2 Add the nineteen rows. Verify: the module passes.
-- [ ] 4.3 Run the gate and commit group 4. Verify: the gate.
+- [x] 4.1 Add the nineteen keys of *Strings* to the list, before touching the table, with `asUppercase` sent to an int as an entry that must keep `try :methods`. Verify: the module fails for the named reason.
+- [x] 4.2 Add the nineteen rows. Verify: the module passes.
+- [x] 4.3 Run the gate and commit group 4. Verify: the gate.
 
 ## 5. `feat(types): Smalltalk's number selectors are mapped`
 
