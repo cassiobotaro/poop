@@ -329,13 +329,19 @@ POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors.
 |---|---|
 | `x := 1` | `x = 1` |
 | `^ x` in a method | `return x` |
-| `[ ^ x ]`, a block that answers | `lambda: x`, since a block answers its expression |
+| `lambda: ^ x`, a caret in a block | `lambda: x`, since a block answers its expression |
 | `[ :x \| x + 1 ]` | `lambda x: x + 1` |
 | `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
 | `$a` | `'a'`, a string of one character |
 | `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
+| `x print` | `x.print()` |
+| `x at: 0 put: 3` | `x.at_put(0, 3)`, the parts of a keyword selector joined by `_` |
+| `x > 3 ifTrue: [ 'big' print ]` | `(x > 3).if_true(lambda: "big".print())` |
+| `xs size`, `xs collect: [ :e \| e * 2 ]` | `xs.len()`, `xs.map(lambda e: e * 2)`, Python's names, which the hint proposes |
 
 A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
+
+The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. It is given outside brackets only. Inside them, as in `xs.do(lambda x: x print)`, the parser reports a missing comma.
 
 ## What has no recipe
 

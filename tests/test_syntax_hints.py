@@ -2,11 +2,15 @@
 
 A hint is read off CPython's own report: its sentence, the offending line and
 the offset into it. So the two lists below are the whole contract. `_HINTED`
-holds the mistakes POOP itself invites, each with the sentence a reader gets;
+holds the mistakes POOP itself invites and the spellings a reader brings from
+Smalltalk, each with the sentence a reader gets;
 `_UNHINTED` holds programs that fail to parse for any other reason and must
 read as CPython wrote them — among them the near misses, where a hint would
 appear where it does not belong
-(`doc/adr/0086-a-syntax-error-is-hinted-from-cpython-s-own-report.md`).
+(`doc/adr/0086-a-syntax-error-is-hinted-from-cpython-s-own-report.md`). The
+one hint that guesses, a message written without its dot, has the slips it
+also answers in `_HINTED` and the ones it must not in `_UNHINTED`
+(`doc/adr/0087-a-smalltalk-spelling-is-hinted-and-a-guess-says-if.md`).
 
 The pins run the real parser. CPython can reword a sentence under the
 detection; a hint then disappears in silence, and a pin fails instead.
@@ -21,6 +25,7 @@ from poop.explain import SNIPPETS
 from poop.interpreter import Interpreter
 from poop.parser import parse
 from poop.syntax_hints import FORBIDDEN_STATEMENTS, hinted
+from poop.types._selectors import SMALLTALK_SELECTORS
 
 _IN_PARENTHESES = "invalid decimal literal — a number takes a message in parentheses: "
 
@@ -41,6 +46,11 @@ _DROP_CARET = "a block answers its expression — drop the ^"
 _A_LAMBDA = "invalid syntax — a block is written lambda "
 _A_STRING_OF_ONE = "invalid syntax — a character is a string of one: "
 _DROP_PERIOD = "invalid syntax — a statement ends with its line; drop the period"
+
+
+def _a_message(selector: str, spelling: str) -> str:
+    """The conditional hint for `selector` written with no dot."""
+    return f"invalid syntax — if {selector} is a message, write {spelling}"
 
 
 def _quoting(topic: str) -> str:
@@ -171,6 +181,41 @@ _HINTED: list[tuple[str, str]] = [
     ("x = y.", _DROP_PERIOD),
     ("x = (1).", _DROP_PERIOD),
     ("x.print().\ny.print().", _DROP_PERIOD),
+    # --- a message written without its dot ---
+    ("x print", _a_message("print", "obj.print()")),
+    ("x print.", _a_message("print", "obj.print()")),
+    ("3 factorial", _a_message("factorial", "obj.factorial()")),
+    ("'hi' print", _a_message("print", "obj.print()")),
+    ("f(x) print", _a_message("print", "obj.print()")),
+    ("f = lambda x: x print", _a_message("print", "obj.print()")),
+    ("x at: 0", _a_message("at:", "obj.at(…)")),
+    ("x at: 0 put: 3", _a_message("at:put:", "obj.at_put(…)")),
+    ("d at: 'k: v' put: 1", _a_message("at:put:", "obj.at_put(…)")),
+    (
+        "(x > 3) ifTrue: [1] ifFalse: [2]",
+        _a_message("ifTrue:ifFalse:", "obj.if_true_if_false(…)"),
+    ),
+    # A parameter of a block, in brackets or after `lambda`, is no part of
+    # the selector.
+    ("xs do: [ :a :b | a ]", _a_message("do:", "obj.do(…)")),
+    (
+        "xs inject: 0 into: lambda a, b: a + b",
+        _a_message("inject:into:", "obj.inject_into(…)"),
+    ),
+    # A selector the `does not understand` table translates is spelled its way.
+    ("xs size", _a_message("size", "obj.len()")),
+    ("xs size == 0", _a_message("size", "obj.len()")),
+    ("return x size", _a_message("size", "obj.len()")),
+    ("xs collect: [ :e | e ]", _a_message("collect:", "obj.map(…)")),
+    ("x isNil ifTrue: [ 1 ]", _a_message("isNil", "obj.is_none()")),
+    ("xs first", _a_message("first", "obj.at(0)")),
+    (
+        "5 timesRepeat: [ 1 ]",
+        _a_message("timesRepeat:", "range(n).do(lambda item: …)"),
+    ),
+    # A slip has the same report, which is why the hint says "if".
+    ("x = y z", _a_message("z", "obj.z()")),
+    ("retrun x", _a_message("x", "obj.x()")),
 ]
 
 _UNHINTED: list[str] = [
@@ -221,10 +266,27 @@ _UNHINTED: list[str] = [
     "c.if_true(lambda: a.print() b.print())",
     "xs.do(lambda x:\n    x.print()\n    x.print())",
     "x = lambda: 1 +",
-    # Smalltalk habits: two names in a row is also what a typing mistake is.
-    "x print",
-    "x at: 0",
+    # Two names in a row inside brackets: CPython reports a missing comma,
+    # at the first name, whether or not the second was meant as a message.
     "[1 2 3]",
+    "f(x print)",
+    "xs.do(lambda x: x print)",
+    # A Python keyword where a selector would be.
+    "x class",
+    "x not",
+    # A name that opens a statement of its own on the same line.
+    "x = 1 y = 2",
+    "x y := 1",
+    "x.print() y.print()",
+    # No receiver on the line: none at all, one with no space after it, a
+    # keyword, and a statement that opens with one.
+    "x = y \\\n z",
+    "'a'x",
+    "x = y; pass z",
+    "import os sys",
+    "class Foo Bar:\n    pass",
+    # A value follows the value, and no name.
+    "x 'a'",
     # The rest of the inventory.
     "x = not",
     "x = 1 if y",
@@ -429,3 +491,30 @@ def test_a_dollar_sign_is_still_what_cpython_reports() -> None:
 def test_a_closing_period_is_still_what_cpython_reports() -> None:
     error = _cpython("x.print().")
     assert (error.msg, error.offset) == ("invalid syntax", 11)
+
+
+# --- a message written without its dot ---
+
+
+@pytest.mark.parametrize(
+    ("source", "sentence", "offset"),
+    [
+        ("x print", "invalid syntax", 3),
+        ("x at: 0", "invalid syntax", 3),
+        # Inside brackets the report is a missing comma's, at the first name.
+        ("f(x print)", "invalid syntax. Perhaps you forgot a comma?", 3),
+    ],
+)
+def test_two_names_in_a_row_are_still_what_cpython_reports(
+    source: str, sentence: str, offset: int
+) -> None:
+    error = _cpython(source)
+    assert (error.msg, error.offset) == (sentence, offset)
+
+
+def test_a_message_hint_spells_a_smalltalk_selector_as_the_table_does() -> None:
+    # The table is `does not understand`'s. A row renamed there must rename
+    # the hint with it, or the two would answer one selector two ways.
+    assert _message("xs size") == _a_message(
+        "size", f"obj.{SMALLTALK_SELECTORS['size']}()"
+    )

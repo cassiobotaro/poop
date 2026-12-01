@@ -6,6 +6,8 @@ Date: 2026-12-01
 
 Accepted
 
+Amended by [87. A Smalltalk spelling is hinted, and a guess says if](0087-a-smalltalk-spelling-is-hinted-and-a-guess-says-if.md)
+
 ## Context
 
 POOP parses with CPython's parser. A program is read in two places, `parse` for a file, `-c` and standard input, and the REPL through `codeop`, and both turned a `SyntaxError` into a `ParseError` that carried CPython's sentence unchanged.

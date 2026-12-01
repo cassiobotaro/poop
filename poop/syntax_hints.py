@@ -10,11 +10,18 @@ offending line and the offset into it — and answers the sentence to show, or
 `None` to keep CPython's. Every family tests the sentence first, so one that
 CPython rewords stops matching and its own text is shown, which is what the
 reader had before (`doc/adr/0086-a-syntax-error-is-hinted-from-cpython-s-own-report.md`).
+
+The last families are the spellings a reader brings from Smalltalk. One of
+them, a message written without its dot, shares its report with a slip such
+as `x = y z`, so its hint opens with "if"
+(`doc/adr/0087-a-smalltalk-spelling-is-hinted-and-a-guess-says-if.md`).
 """
 
 import keyword
 import re
 from typing import TYPE_CHECKING
+
+from poop.types._selectors import SMALLTALK_SELECTORS
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -345,6 +352,102 @@ def _a_closing_period(msg: str, before: str, at: str) -> str | None:
     return f"{msg} — a statement ends with its line; drop the period"
 
 
+# A name, a literal or a closing bracket, and the space that parts it from
+# the selector. Read off a blanked line, where a quote is a string's own.
+_A_VALUE_AND_A_SPACE = re.compile(r"""[\w)\]}'"]\s+$""")
+# The keywords a line can open with and still be an expression a message is
+# sent in. Any other keyword opens a statement with a grammar of its own,
+# where two names in a row are not a message: `import os sys`.
+_OPENS_AN_EXPRESSION = frozenset(
+    {"return", "lambda", "not", "await", "yield", "None", "True", "False"}
+)
+# One part of a keyword selector: `at:` and `put:` in `x at: 0 put: 3`.
+_SELECTOR_PART = re.compile(r"(?<![\w.])([^\W\d]\w*)\s*:(?!=)")
+_LAMBDA = re.compile(r"\blambda\b")
+# What follows a name that opens a statement of its own on the same line: an
+# assignment to it, or a dot and a message to it.
+_OPENS_A_STATEMENT = re.compile(r"\s*(?::=|=(?!=))|\.[^\W\d]")
+# Where camel case breaks into words: between `f` and `T` in `ifTrue`.
+_HUMP = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
+
+
+def _follows_a_receiver(before: str) -> bool:
+    """Whether a name written after `before` could be a message to a value."""
+    blanked, _ = _outline(before)
+    if _A_VALUE_AND_A_SPACE.search(blanked) is None:
+        return False
+    last = _LAST_WORD.search(blanked.rstrip())
+    if last is not None and keyword.iskeyword(last.group()):
+        return False
+    first = _NAME.prefixmatch(blanked.lstrip())
+    return (
+        first is None
+        or not keyword.iskeyword(first.group())
+        or first.group() in _OPENS_AN_EXPRESSION
+    )
+
+
+def _keyword_parts(at: str) -> list[str]:
+    """The parts of the keyword selector `at` begins with, colons dropped.
+
+    A part is at the level of the selector's own: a block's parameters, in
+    brackets or after a `lambda`, are not parts. `xs do: [ :x | x ]` has one.
+    """
+    blanked, depths = _outline(at)
+    block = _LAMBDA.search(blanked)
+    end = len(blanked) if block is None else block.start()
+    return [
+        part.group(1)
+        for part in _SELECTOR_PART.finditer(blanked, 0, end)
+        if depths[part.start()] == 0
+    ]
+
+
+def _in_poop(parts: list[str], *, takes_arguments: bool) -> str:
+    """How POOP writes a send of the Smalltalk selector made of `parts`.
+
+    The table `does not understand` answers a Smalltalk selector from is
+    asked first, under the key a call site gives it: the parts joined in
+    camel case, `ifTrueIfFalse`. A selector it lacks is spelled the way POOP
+    spells its own, `at:put:` as `at_put`, whether or not any object
+    understands that.
+    """
+    key = parts[0] + "".join(part[:1].upper() + part[1:] for part in parts[1:])
+    row = SMALLTALK_SELECTORS.get(key)
+    if isinstance(row, tuple):
+        # No single message answers it; the row is the code to write.
+        spelling = row[0]
+        return f"obj{spelling}" if spelling.startswith(".") else spelling
+    name = row or "_".join(_HUMP.sub("_", part).lower() for part in parts)
+    return f"obj.{name}({'…' if takes_arguments else ''})"
+
+
+def _a_message_without_its_dot(msg: str, before: str, at: str) -> str | None:
+    # `x print`, `x at: 0`: Smalltalk parts a receiver from its message with
+    # a space. CPython reports `invalid syntax` at the second name, and only
+    # outside brackets; inside them it reports a missing comma at the first.
+    # A slip such as `x = y z` has the same report, so the hint says "if".
+    if msg != "invalid syntax":
+        return None
+    selector = _NAME.prefixmatch(at)
+    if selector is None or keyword.iskeyword(selector.group()):
+        return None
+    if not _follows_a_receiver(before):
+        return None
+    rest = at[selector.end() :]
+    following = rest.lstrip()
+    if following.startswith(":") and not following.startswith(":="):
+        parts = _keyword_parts(at)
+        name = "".join(f"{part}:" for part in parts)
+        spelling = _in_poop(parts, takes_arguments=True)
+    elif _OPENS_A_STATEMENT.prefixmatch(rest):
+        return None
+    else:
+        name = selector.group()
+        spelling = _in_poop([name], takes_arguments=False)
+    return f"{msg} — if {name} is a message, write {spelling}"
+
+
 def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
     """The sentence to show for `exc`, or `None` to keep CPython's."""
     if exc.text is None or exc.offset is None:
@@ -360,4 +463,6 @@ def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
         or _a_block_in_brackets(exc.msg, before, at)
         or _a_character(exc.msg, at)
         or _a_closing_period(exc.msg, before, at)
+        # Last: the widest match, and the one that guesses.
+        or _a_message_without_its_dot(exc.msg, before, at)
     )
