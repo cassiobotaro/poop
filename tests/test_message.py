@@ -9,6 +9,7 @@ falling through to Python's own text, and these fail instead.
 """
 
 import sys
+from typing import Any
 
 import pytest
 
@@ -296,3 +297,20 @@ def test_an_assignment_to_a_property_offers_no_setter() -> None:
         "_Computes computes #total — it cannot be assigned; "
         "change the state it is computed from"
     )
+
+
+# --- a call on a value that is no block ---
+
+
+def test_the_not_callable_shape_is_still_what_cpython_emits() -> None:
+    value: Any = Int(1)
+    with pytest.raises(TypeError) as info:
+        value()
+    assert str(info.value) == "'int' object is not callable"
+
+
+def test_a_call_on_a_value_says_it_is_no_block() -> None:
+    value: Any = Int(1)
+    with pytest.raises(TypeError) as info:
+        value()
+    assert poop_message(info.value) == "an int cannot be called — it is not a block"

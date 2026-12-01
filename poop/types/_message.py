@@ -140,6 +140,18 @@ def is_computed(class_name: str, name: str) -> str:
     )
 
 
+# `'int' object is not callable` — what CPython says for `(1)()`, and most
+# often for `"a".print()()`, the answer of a message called by mistake.
+# "Callable" is the word `no_callable` bans as a free function; POOP's word
+# for a thing that is called is a block. Reworded here because the call fails
+# inside CPython, before any POOP frame runs.
+_NOT_CALLABLE = re.compile(r"^'(.+?)' object is not callable$")
+
+
+def cannot_be_called(class_name: str) -> str:
+    return f"{article(class_name)} cannot be called — it is not a block"
+
+
 def cannot_be_awaited(class_name: str) -> str:
     return (
         f"{class_name} cannot be awaited — send #await_ to a coroutine, "
@@ -314,6 +326,9 @@ def _reworded_type_error(text: str) -> str | None:
     unawaitable = _UNAWAITABLE.prefixmatch(text)
     if unawaitable is not None:
         return cannot_be_awaited(unawaitable.group(1))
+    uncallable = _NOT_CALLABLE.prefixmatch(text)
+    if uncallable is not None:
+        return cannot_be_called(uncallable.group(1))
     return None
 
 

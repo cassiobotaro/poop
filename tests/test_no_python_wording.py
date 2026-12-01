@@ -228,6 +228,9 @@ _FAILING = [
     "d = {1: 2, 2: 3}\nd.reduce(0, lambda a, k: d.at_put(k + 10, 0))",
     # An assignment to a property offered the setter it lacks.
     "class A:\n    @property\n    def p(self):\n        return 1\na = A()\na.p = 5",
+    # A call on a value that is no block was CPython's `object is not
+    # callable`.
+    "(1)()",
     # `*` was the one operator still worded by CPython.
     '([1, 2] * "a")',
     '("a" * "b")',

@@ -222,3 +222,36 @@ def test_reduce_names_the_initial_value_it_is_missing() -> None:
         Interpreter().run_source("[1, 2].reduce()\n")
     with pytest.raises(PoopError, match="#reduce expects a block, got nothing"):
         Interpreter().run_source("[1, 2].reduce(0)\n")
+
+
+# --- a call on a value that is no block ---
+#
+# CPython's `'int' object is not callable` was what a program read; the
+# commonest way to reach it is to call the answer of `print`.
+
+
+@pytest.mark.parametrize(
+    ("source", "refusal"),
+    [
+        ("(1)()", "an int cannot be called — it is not a block"),
+        ('"a".print()()', "a NoneType cannot be called — it is not a block"),
+        (
+            "class A(Object):\n    pass\nA()()",
+            "an A cannot be called — it is not a block",
+        ),
+    ],
+)
+def test_a_call_on_a_value_that_is_no_block_is_refused_in_poops_words(
+    source: str, refusal: str
+) -> None:
+    with pytest.raises(ExecutionError) as info:
+        Interpreter().run_source(source + "\n")
+    assert info.value.message == f"TypeError: {refusal}"
+
+
+def test_an_object_of_a_class_that_defines_its_own_call_still_answers(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "class A(Object):\n    def __call__(self, x):\n        return x\nA()(3).print()\n"
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "3\n"
