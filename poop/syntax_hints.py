@@ -80,11 +80,100 @@ def _a_legacy_statement(msg: str, explain: Explain | None) -> str | None:
     return explain(statement.group(1))
 
 
+_OPENING, _CLOSING = "([{", ")]}"
+
+
+def _outline(text: str) -> tuple[str, list[int]]:
+    """`text` with its string literals blanked, and each character's depth.
+
+    What the families read a line's shape off: a bracket or an operator
+    inside a string is neither, and a comma inside a call's own parentheses
+    is not at the level of the code around the call. The depth of a bracket
+    is the depth outside it. A string left open at the end of the line is
+    blanked to the end, which is all a one-line reading can know of it.
+    """
+    blanked: list[str] = []
+    depths: list[int] = []
+    depth = 0
+    quote = ""
+    escaped = False
+    for char in text:
+        if quote:
+            closes = char == quote and not escaped
+            escaped = char == "\\" and not escaped
+            blanked.append(char if closes else " ")
+            depths.append(depth)
+            if closes:
+                quote = ""
+            continue
+        if char in "\"'":
+            quote = char
+        if char in _CLOSING:
+            depth -= 1
+        blanked.append(char)
+        depths.append(depth)
+        if char in _OPENING:
+            depth += 1
+    return "".join(blanked), depths
+
+
+# What CPython says for an assignment whose target is a call, plain and
+# augmented. "Function call" is its name for a message send, and its `==` is
+# no help to someone who meant to store.
+_ASSIGNED_TO_A_CALL = frozenset(
+    {
+        "cannot assign to function call here. Maybe you meant '==' instead of '='?",
+        "'function call' is an illegal expression for augmented assignment",
+    }
+)
+# An assignment operator, plain or augmented, and no comparison.
+_ASSIGNMENT = re.compile(r"(?:\*\*|//|>>|<<|[-+*/%@&|^])=|(?<![=!<>])=(?!=)")
+_SENDS_AT = re.compile(r"\.\s*at\s*$")
+
+
+def _sends_at(target: str) -> bool:
+    """Whether the call `target` ends in is a send of `at`."""
+    blanked, depths = _outline(target.rstrip())
+    if not blanked.endswith(")"):
+        return False
+    # The parenthesis that opens the last call: the nearest one before the
+    # end at the closing parenthesis's own depth.
+    opening = max(
+        index
+        for index, char in enumerate(blanked)
+        if char == "(" and depths[index] == depths[-1]
+    )
+    return _SENDS_AT.search(blanked[:opening]) is not None
+
+
+def _an_assignment_to_an_answer(msg: str, at: str) -> str | None:
+    # `x.at(0) = 3`: the offset is at the start of the target.
+    if msg not in _ASSIGNED_TO_A_CALL:
+        return None
+    blanked, depths = _outline(at)
+    operator = next(
+        (
+            found
+            for found in _ASSIGNMENT.finditer(blanked)
+            if depths[found.start()] == 0
+        ),
+        None,
+    )
+    target = at if operator is None else at[: operator.start()]
+    if _sends_at(target):
+        remedy = "to change an element, write obj.at_put(key, value)"
+    else:
+        remedy = "assign to a name, or send a message that changes the object"
+    return f"cannot assign to the answer of a message — {remedy}"
+
+
 def hinted(exc: SyntaxError, explain: Explain | None = None) -> str | None:
     """The sentence to show for `exc`, or `None` to keep CPython's."""
     if exc.text is None or exc.offset is None:
         return None
     before, at = exc.text[: exc.offset - 1], exc.text[exc.offset - 1 :]
-    return _a_message_to_a_number(exc.msg, before, at) or _a_legacy_statement(
-        exc.msg, explain
+    return (
+        _a_message_to_a_number(exc.msg, before, at)
+        or _a_legacy_statement(exc.msg, explain)
+        or _an_assignment_to_an_answer(exc.msg, at)
     )

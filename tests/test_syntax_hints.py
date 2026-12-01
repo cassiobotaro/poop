@@ -23,6 +23,10 @@ from poop.syntax_hints import hinted
 
 _IN_PARENTHESES = "invalid decimal literal — a number takes a message in parentheses: "
 
+_NOT_ASSIGNED = "cannot assign to the answer of a message — "
+_AT_PUT = "to change an element, write obj.at_put(key, value)"
+_A_NAME = "assign to a name, or send a message that changes the object"
+
 _HINTED: list[tuple[str, str]] = [
     # --- a message sent to a number literal ---
     ("1.print()", _IN_PARENTHESES + "(1).print(…)"),
@@ -44,6 +48,19 @@ _HINTED: list[tuple[str, str]] = [
     ('print "hi"', "print() is forbidden — use obj.print() instead"),
     ("print x", "print() is forbidden — use obj.print() instead"),
     ('exec "x"', "exec() is forbidden — metaprogramming is not allowed"),
+    # --- an assignment to the answer of a message ---
+    ("x.at(0) = 3", _NOT_ASSIGNED + _AT_PUT),
+    ('d.at("k") = 1', _NOT_ASSIGNED + _AT_PUT),
+    ("x.at(0) += 1", _NOT_ASSIGNED + _AT_PUT),
+    ('d.at("=)") = 1', _NOT_ASSIGNED + _AT_PUT),
+    ("x.at(a == b) >>= 1", _NOT_ASSIGNED + _AT_PUT),
+    ("x.at(f(1), [2]) = 3", _NOT_ASSIGNED + _AT_PUT),
+    # `at_put` is named only when `at` is the message whose answer is assigned.
+    ("x.y.at(0).z() = 1", _NOT_ASSIGNED + _A_NAME),
+    ("x.format(y.at(0)) = 1", _NOT_ASSIGNED + _A_NAME),
+    ("x.len() = 3", _NOT_ASSIGNED + _A_NAME),
+    ("f() = 1", _NOT_ASSIGNED + _A_NAME),
+    ("x.len() -= 1", _NOT_ASSIGNED + _A_NAME),
 ]
 
 _UNHINTED: list[str] = [
@@ -152,3 +169,29 @@ def test_parse_without_an_explanation_keeps_cpythons_sentence() -> None:
     with pytest.raises(ParseError) as info:
         parse(source)
     assert info.value.message == _cpython(source).msg
+
+
+# --- an assignment to the answer of a message ---
+
+
+def test_an_assignment_to_a_call_is_still_what_cpython_reports() -> None:
+    plain = _cpython("x.at(0) = 3")
+    assert (plain.msg, plain.offset) == (
+        "cannot assign to function call here. Maybe you meant '==' instead of '='?",
+        1,
+    )
+    augmented = _cpython("x.at(0) += 1")
+    assert (augmented.msg, augmented.offset) == (
+        "'function call' is an illegal expression for augmented assignment",
+        1,
+    )
+
+
+def test_a_report_whose_line_shows_no_call_gets_the_general_remedy() -> None:
+    # The sentence is CPython's word that a call was assigned to; a line that
+    # does not show one, however it was quoted, names no message.
+    report = SyntaxError(
+        "'function call' is an illegal expression for augmented assignment",
+        ("f", 1, 1, "x += 1\n"),
+    )
+    assert hinted(report) == _NOT_ASSIGNED + _A_NAME
