@@ -8,12 +8,12 @@ depends on group 1, since the hint names a `Math` function that must exist.
 
 ## 1. Math
 
-- [ ] 1.1 Add `poop/types/math_.py` (design 1, 2 and 3) and its namespace in `poop/transformers/math_.py`, wired into `_registry.py`. Verify: every scenario of `specs/math-type/spec.md` holds when run with `uv run poop`.
-- [ ] 1.2 Name `Math` in `no_import`'s sentence and answer `import math` with the `Math` sentence (design 5). Verify: `specs/no-import-validator/spec.md`'s scenarios.
-- [ ] 1.3 Add `tests/test_types/test_math.py` (one test per scenario, plus the table against `dir(math)`), and update `test_no_import.py`, `test_namespace.py` and `test_no_python_wording.py`'s unsampled set. Verify: they pass.
-- [ ] 1.4 Write ADR 94 and set ADR 67's status to `Superseded by` ADR 94. Verify: `git diff doc/adr/0067-*.md` touches its Status section only.
-- [ ] 1.5 Add the *Math* section to `README.md`, the `Math` section and the import row to `MIGRATION.md`, and the fifth name to `AGENTS.md`. Verify: every snippet added prints what the doc shows.
-- [ ] 1.6 Run the gate and commit group 1.
+- [x] 1.1 Add `poop/types/math_.py` (design 1, 2 and 3) and its namespace in `poop/transformers/math_.py`, wired into `_registry.py`. Verify: every scenario of `specs/math-type/spec.md` holds when run with `uv run poop`.
+- [x] 1.2 Name `Math` in `no_import`'s sentence and answer `import math` with the `Math` sentence (design 5). Verify: `specs/no-import-validator/spec.md`'s scenarios.
+- [x] 1.3 Add `tests/test_types/test_math.py` (one test per scenario, plus the table against `dir(math)`), and update `test_no_import.py`, `test_namespace.py` and `test_no_python_wording.py`'s unsampled set. Verify: they pass.
+- [x] 1.4 Write ADR 94 and set ADR 67's status to `Superseded by` ADR 94. Verify: `git diff doc/adr/0067-*.md` touches its Status section only.
+- [x] 1.5 Add the *Math* section to `README.md`, the `Math` section and the import row to `MIGRATION.md`, and the fifth name to `AGENTS.md`. Verify: every snippet added prints what the doc shows.
+- [x] 1.6 Run the gate and commit group 1.
 
 ## 2. The moved messages
 

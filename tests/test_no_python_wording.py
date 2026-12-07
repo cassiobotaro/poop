@@ -45,6 +45,7 @@ from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.mapping_proxy import MappingProxy
+from poop.types.math_ import Math
 from poop.types.memory_view import MemoryView
 from poop.types.meta import PoopMeta
 from poop.types.none import none
@@ -444,6 +445,8 @@ _EXEMPT: tuple[str, ...] = (
     "obj.get_attr(...) / obj.at(...)",
     # `Slice` answers a message spelt `indices`; a refusal has to name it.
     "#indices's length",
+    # `Math`'s refusal of an instance shows the send it is for.
+    "as in Math.sqrt(2)",
 )
 
 
@@ -617,9 +620,10 @@ def _closed_coroutine() -> Coroutine:
 # sample: `Try`, `With` and `AsyncWith` run the blocks they are built from, and
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
-# catches, met at runtime only as the `Error` that *is* sampled. `Async` has no instances at all: its messages are
-# read off the class, and their refusals are pinned in `test_async.py`.
-_UNSAMPLED: frozenset[type] = frozenset({Try, With, AsyncWith, Async})
+# catches, met at runtime only as the `Error` that *is* sampled. `Async` and
+# `Math` have no instances at all: their messages are read off the class, and
+# their refusals are pinned in `test_async.py` and `test_math.py`.
+_UNSAMPLED: frozenset[type] = frozenset({Try, With, AsyncWith, Async, Math})
 
 
 def _wrapper_classes() -> dict[type, str]:

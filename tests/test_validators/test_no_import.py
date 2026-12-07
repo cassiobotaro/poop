@@ -35,14 +35,14 @@ def _refusal(source: str) -> str:
 def test_the_sentence_names_every_injected_name(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — POOP is the language, not the library; "
-        "the only names it injects (Try, With, Async, AsyncWith) are already in scope"
+        "the only names it injects (Try, With, Async, AsyncWith, Math) are already in scope"
     )
 
 
 def test_the_names_in_the_sentence_are_the_ones_a_program_is_handed() -> None:
     # The sentence said `(Try, With)` after `Async` and `AsyncWith` had joined
     # them: a name added to the namespace has to be added here.
-    listed = re.search(r"\((.+?)\)", _refusal("import math"))
+    listed = re.search(r"\((.+?)\)", _refusal("import json"))
     assert listed is not None
     injected = {name for name in DEFAULT_NAMESPACE if not name.startswith("_poop_")}
     assert set(listed.group(1).split(", ")) == injected
@@ -59,3 +59,18 @@ def test_lazy_import_is_the_same_ban(source: str) -> None:
     tree = ast.parse(source)
     with pytest.raises(ValidationError, match="import is forbidden"):
         NoImportValidator().validate(tree)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import math",
+        "from math import sqrt",
+        "import os, math",
+        "from math.integer import gcd",
+    ],
+)
+def test_importing_math_names_math(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — math is already in scope as Math, as in Math.sqrt(2)"
+    )

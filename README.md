@@ -137,6 +137,25 @@ $ poop deadline.py
 late
 ```
 
+## Math
+
+Python's `math` module is `Math`, in scope with no import. Its constants are attributes and its functions are messages:
+
+```python
+radius = 2
+area = Math.pi * radius**2
+area.print()
+Math.sqrt(area).print()
+Math.hypot(3, 4).print()
+```
+
+```console
+$ poop circle.py
+12.566370614359172
+3.5449077018110318
+5.0
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
