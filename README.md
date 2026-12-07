@@ -324,6 +324,39 @@ $ poop half.py
 5
 ```
 
+## Enum
+
+Python's `enum` module is in scope with no import, as the six names a program imports from it: `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. An enum is declared as in Python, and its members answer messages:
+
+```python
+class Color(Enum):
+    RED = auto()
+    GREEN = auto()
+
+
+class Perm(Flag):
+    R = 4
+    W = 2
+    X = 1
+
+
+Color.RED.print()
+Color(2).name().print()
+Color.do(lambda c: c.value().print())
+(Perm.R | Perm.W).print()
+(Perm.R | Perm.W).contains(Perm.X).print()
+```
+
+```console
+$ poop colors.py
+Color.RED
+GREEN
+1
+2
+Perm.R|W
+False
+```
+
 ## Itertools
 
 Python's `itertools` module is `Itertools`, in scope with no import. Each of its functions answers a lazy iterator, walked only as far as the program asks, so an infinite one prints without hanging:

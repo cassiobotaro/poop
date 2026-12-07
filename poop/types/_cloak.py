@@ -66,12 +66,23 @@ def _rename_own_functions(cls: type, name: str) -> None:
     to the class that defined it and is renamed when *that* class is cloaked,
     so a shared mixin method is renamed once, at its own definition site,
     rather than once per subclass with the last writer winning.
+
+    A function a base in the MRO also holds is that base's, though it sits in
+    `vars(cls)`: `enum.EnumType` copies the mixed-in type's `__repr__` and
+    the base's `_generate_next_value_` into every enum class it builds, and
+    renaming them would rename `int.__repr__` and `enum.Flag.__or__`
+    (`poop/types/enum_.py`).
     """
+    inherited = {
+        id(getattr(entry, "__func__", entry))
+        for base in cls.__mro__[1:]
+        for entry in vars(base).values()
+    }
     for attr in vars(cls).values():
         # Unwrap the descriptor so `classmethod` / `staticmethod` are covered:
         # `Int.from_bytes` is a classmethod and reports its arity like any other.
         fn = getattr(attr, "__func__", attr)
-        if isinstance(fn, FunctionType):
+        if isinstance(fn, FunctionType) and id(fn) not in inherited:
             fn.__qualname__ = f"{name}.{fn.__name__}"
 
 

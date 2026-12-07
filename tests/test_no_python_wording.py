@@ -18,6 +18,7 @@ import io
 import pathlib
 import pkgutil
 import re
+from typing import Any, cast
 
 import pytest
 
@@ -39,6 +40,7 @@ from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
 from poop.types.dict import Dict
 from poop.types.ellipsis import ellipsis
+from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.float import Float
@@ -644,9 +646,19 @@ def _receivers() -> dict[str, object]:
             # Every iterator `Itertools` answers, and the two it hands out
             # inside its answers.
             **_itertools_samples(),
+            "Enum": _member(Enum, "Color", "RED GREEN", "RED"),
+            "IntEnum": _member(IntEnum, "Prio", "LOW HIGH", "HIGH"),
+            "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
+            "Flag": _member(Flag, "Perm", "R W", "R"),
+            "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
         }
     )
     return _SAMPLES
+
+
+def _member(base: type, name: str, members: str, which: str) -> object:
+    """A member of an enum built from `base` through the functional API."""
+    return cast("Any", base)(Str(name), Str(members)).at(Str(which))
 
 
 def _itertools_samples() -> dict[str, object]:
@@ -702,13 +714,15 @@ def _closed_coroutine() -> Coroutine:
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
-# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String` and
-# `Itertools` have no instances at all: their messages are read off the class,
-# and their refusals are pinned in `test_async.py`, `test_math.py`,
-# `test_random.py`, `test_statistics.py`, `test_json.py`, `test_re.py`,
-# `test_textwrap.py`, `test_string_module.py` and `test_itertools.py`.
+# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap` and `String` have
+# no instances at all: their messages are read off the class, and their
+# refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
+# `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py` and
+# `test_string_module.py`. An `auto` lives only in a class body, where `enum`
+# replaces it with the member's value as it is assigned; its refusals are
+# pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
-# would walk forever; its refusals are pinned in `test_itertools.py` too.
+# would walk forever; both are pinned in `test_itertools.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         Try,
@@ -722,6 +736,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Re,
         Textwrap,
         String,
+        auto,
         Itertools,
         Count,
     }

@@ -24,6 +24,7 @@ from poop.transformers.complex import ComplexTransformer
 from poop.transformers.decimal_ import NAMESPACE as _DECIMAL_NAMESPACE
 from poop.transformers.dict import DictTransformer
 from poop.transformers.ellipsis import EllipsisTransformer
+from poop.transformers.enum_ import NAMESPACE as _ENUM_NAMESPACE
 from poop.transformers.enumerate import EnumerateTransformer
 from poop.transformers.exception import ExceptionTransformer
 from poop.transformers.float import FloatTransformer
@@ -111,8 +112,9 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # Bindings sourced from class-based transformers (PascalCase types
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
-# `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction` and
-# `Itertools`, the fourteen names user code can spell, injected with no AST rewrite). The build below walks both kinds in declaration
+# `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
+# `Fraction`, the six enum names and `Itertools`, the twenty names user code can spell,
+# injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
 # One binding shared by four literal forms rather than declared on whichever
@@ -136,6 +138,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _TEXTWRAP_NAMESPACE,
     _STRING_NAMESPACE,
     _FRACTION_NAMESPACE,
+    _ENUM_NAMESPACE,
     _ITERTOOLS_NAMESPACE,
     _spread_namespace,
 ]

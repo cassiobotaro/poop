@@ -1,0 +1,233 @@
+import pytest
+
+from poop.errors import ExecutionError, ValidationError
+from poop.interpreter import Interpreter
+
+_COLOR = """
+class Color(Enum):
+    RED = auto()
+    GREEN = auto()
+    CRIMSON = 1
+"""
+
+_PRIO = """
+class Prio(IntEnum):
+    LOW = 1
+    HIGH = 2
+"""
+
+_MODE = """
+class Mode(StrEnum):
+    READ = auto()
+    WRITE = auto()
+"""
+
+_PERM = """
+class Perm(Flag):
+    R = 4
+    W = 2
+    X = 1
+"""
+
+_BITS = """
+class Bits(IntFlag):
+    A = auto()
+    B = auto()
+"""
+
+_PLANET = """
+class Planet(Enum):
+    EARTH = (5.97, 6.37)
+
+    def __init__(self, mass, radius):
+        self.mass = mass
+        self.radius = radius
+
+    def density(self):
+        return self.mass / self.radius
+"""
+
+
+def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
+    Interpreter().run_source(source)
+    return capsys.readouterr().out
+
+
+def _refusal(source: str) -> str:
+    with pytest.raises(ExecutionError) as exc_info:
+        Interpreter().run_source(source)
+    return str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    ("setup", "send", "printed"),
+    [
+        (_COLOR, "Color.RED", "Color.RED"),
+        (_COLOR, "Color.RED.repr()", "Color.RED"),
+        (_COLOR, "Color.GREEN.value()", "2"),
+        (_COLOR, "Color.GREEN.value().class_name()", "int"),
+        (_COLOR, "Color.RED.name()", "RED"),
+        (_COLOR, "Color.RED.class_name()", "Color"),
+        (_COLOR, "Color.RED.is_instance(Color)", "True"),
+        (_COLOR, "Color.RED.is_instance(Enum)", "True"),
+        (_COLOR, "Color(1)", "Color.RED"),
+        (_COLOR, "Color.CRIMSON", "Color.RED"),
+        (_COLOR, "Color.len()", "2"),
+        (_COLOR, "Color.list()", "Color.RED Color.GREEN"),
+        (_COLOR, "Color.iter().next()", "Color.RED"),
+        (_COLOR, "Color.members()", "RED GREEN CRIMSON"),
+        (_COLOR, 'Color.at("CRIMSON")', "Color.RED"),
+        (_COLOR, "Color.contains(Color.GREEN)", "True"),
+        (_COLOR, "Color.contains(2)", "True"),
+        (_COLOR, "Color.contains(7)", "False"),
+        (_COLOR, "Color.name()", "Color"),
+        (_COLOR, "Color.superclass()", "Enum"),
+        (_COLOR, "Color.RED == Color(1)", "True"),
+        (_COLOR, "Color.RED == Color.GREEN", "False"),
+        (_COLOR, "Color.RED.hash() == Color(1).hash()", "True"),
+        (_PRIO, "Prio.HIGH", "2"),
+        (_PRIO, "Prio.HIGH.repr()", "Prio.HIGH"),
+        (_PRIO, "Prio.HIGH + 1", "3"),
+        (_PRIO, "Prio.LOW < Prio.HIGH", "True"),
+        (_PRIO, "Prio.HIGH == 2", "True"),
+        (_PRIO, "Prio(2).name()", "HIGH"),
+        (_PRIO, "Prio.HIGH.value().class_name()", "int"),
+        (_MODE, "Mode.WRITE", "write"),
+        (_MODE, "Mode.WRITE.upper()", "WRITE"),
+        (_MODE, 'Mode.READ == "read"', "True"),
+        (_MODE, 'Mode("write").name()', "WRITE"),
+        (_PERM, "Perm.R | Perm.W", "Perm.R|W"),
+        (_PERM, "(Perm.R | Perm.W).value()", "6"),
+        (_PERM, "(Perm.R | Perm.W).name()", "R|W"),
+        (_PERM, "Perm(6)", "Perm.R|W"),
+        (_PERM, "(Perm.R | Perm.W) & Perm.W", "Perm.W"),
+        (_PERM, "(Perm.R | Perm.W).contains(Perm.R)", "True"),
+        (_PERM, "(Perm.R | Perm.W).contains(Perm.X)", "False"),
+        (_PERM, "(Perm.R | Perm.X).len()", "2"),
+        (_PERM, "(Perm.R | Perm.X).list()", "Perm.R Perm.X"),
+        (_PERM, "Perm.R.bit_invert()", "Perm.W|X"),
+        (_PERM, "Perm(0).name()", "None"),
+        (_PERM, "Perm.len()", "3"),
+        (_PERM, "Perm.contains(6)", "True"),
+        (_PERM, "Perm.R.hash() == Perm(4).hash()", "True"),
+        (_PERM, "{Perm.R: 1}.at(Perm(4))", "1"),
+        (_BITS, "Bits.B", "2"),
+        (_BITS, "Bits.A | Bits.B", "3"),
+        (_BITS, "(Bits.A | Bits.B).repr()", "Bits.A|B"),
+        (_BITS, "(Bits.A | Bits.B) + 1", "4"),
+        (_BITS, "Bits(3).name()", "A|B"),
+        (_BITS, "Bits(2) == Bits.B", "True"),
+        (_PLANET, "Planet.EARTH.value()", "5.97 6.37"),
+        (_PLANET, "Planet.EARTH.mass", "5.97"),
+        (_PLANET, "Planet.EARTH.density() > 0.9", "True"),
+        ("", 'Enum("Animal", "ANT BEE").BEE.value()', "2"),
+        ("", 'Enum("Animal", "ANT BEE").BEE', "Animal.BEE"),
+        ("", 'Enum("Animal", ["ANT", "BEE"], start=10).BEE.value()', "11"),
+        ("", 'Enum("Animal", [("ANT", 5)]).ANT.value()', "5"),
+        ("", 'Enum("Animal", {"ANT": "a"}).ANT.value()', "a"),
+        ("", 'IntEnum("Level", "LOW HIGH").HIGH + 1', "3"),
+    ],
+)
+def test_an_enum_answers(
+    setup: str, send: str, printed: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(f"{setup}\n({send}).print()", capsys) == f"{printed}\n"
+
+
+def test_an_enum_class_walks_its_members(capsys: pytest.CaptureFixture[str]) -> None:
+    source = f"{_COLOR}\nColor.do(lambda c: c.name().print())"
+    assert _printed(source, capsys) == "RED\nGREEN\n"
+
+
+def test_a_flag_walks_its_members(capsys: pytest.CaptureFixture[str]) -> None:
+    source = f"{_PERM}\n(Perm.R | Perm.X).do(lambda p: p.name().print())"
+    assert _printed(source, capsys) == "R\nX\n"
+
+
+def test_a_value_no_member_holds_raises_value_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        f"{_COLOR}\n"
+        "Try(lambda: Color(5)).except_(ValueError, "
+        "lambda e: e.message().print()).run()"
+    )
+    assert _printed(source, capsys) == "5 is not a valid Color\n"
+
+
+@pytest.mark.parametrize(
+    ("setup", "send", "refusal"),
+    [
+        (_COLOR, 'Color.at("BLUE")', "KeyError: BLUE"),
+        (
+            _COLOR,
+            "Color.at(1)",
+            "TypeError: #at expects a member's name as a str, got int",
+        ),
+        (
+            _COLOR,
+            "Color(1, 2)",
+            "TypeError: Color looks a member up by one value, got two",
+        ),
+        (
+            _PERM,
+            "Perm.R.contains(1)",
+            "TypeError: #contains expects a Perm, got int",
+        ),
+        (
+            "",
+            "Enum(1)",
+            "TypeError: Enum has no members to look up; to build an enum, send it "
+            'a name and its members, as in Enum("Color", "RED GREEN")',
+        ),
+        (
+            "",
+            'Enum("Animal")',
+            "TypeError: Enum has no members to look up",
+        ),
+        (
+            "",
+            'Enum("Animal", 5)',
+            "TypeError: an enum's members are a str of names, a list of names or "
+            "of (name, value) pairs, or a dict, got int",
+        ),
+        (_COLOR, "Color.RED.value(1)", "takes 1 positional argument"),
+    ],
+)
+def test_an_enum_refuses(setup: str, send: str, refusal: str) -> None:
+    assert refusal in _refusal(f"{setup}\n{send}")
+
+
+def test_a_member_cannot_be_reassigned() -> None:
+    assert "AttributeError: cannot reassign member 'RED'" in _refusal(
+        f"{_COLOR}\nColor.set_attr('RED', 3)"
+    )
+
+
+@pytest.mark.parametrize(
+    "name", ["Enum", "IntEnum", "StrEnum", "Flag", "IntFlag", "auto"]
+)
+def test_the_enum_names_cannot_be_shadowed(name: str) -> None:
+    with pytest.raises(ValidationError):
+        Interpreter().run_source(f"{name} = 1")
+
+
+@pytest.mark.parametrize(
+    ("name", "printed"),
+    [
+        ("Enum", "Enum"),
+        ("IntEnum", "IntEnum"),
+        ("StrEnum", "StrEnum"),
+        ("Flag", "Flag"),
+        ("IntFlag", "IntFlag"),
+        ("auto", "auto"),
+    ],
+)
+def test_each_name_answers_its_python_name(
+    name: str, printed: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(f"{name}.name().print()", capsys) == f"{printed}\n"
+
+
+def test_auto_answers_poop_messages(capsys: pytest.CaptureFixture[str]) -> None:
+    assert _printed("auto().class_name().print()", capsys) == "auto\n"
