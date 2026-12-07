@@ -167,7 +167,7 @@ if TYPE_CHECKING:
     # metaclass is `PoopExcMeta`. Every POOP diagnostic is raised as a mirror
     # (`raise mirrors.TypeError(...)`), so the values have to be
     # raisable, and `e.kind().name()` sends a class-side message to one, so
-    # they have to answer the class side too. `build_mirror` makes each one from
+    # they have to answer the class side too. `_build` makes each one from
     # the metaclass by hand, which is why the shape is stated here rather than
     # by a class statement.
     class Mirror(Exception, Object, metaclass=PoopExcMeta): ...
@@ -469,20 +469,15 @@ def _instance_side() -> dict[str, object]:
     return copies
 
 
-def build_mirror(
-    native: type[BaseException], parent: type[Mirror] | None
+def _make(
+    native: type[BaseException], parent: MirrorName | type[Mirror] | None
 ) -> type[Mirror]:
-    """The mirror of `native`, under `parent`, registered as `native`'s POOP class.
-
-    `NATIVE_TO_POOP` learns it, so `poop_class_of` answers it for a raised
-    native; `MIRRORS`, which the exception transformer turns into names a
-    program can write, is the caller's to fill.
-    """
     # A root also inherits Object, so a user's `class MyError(Exception)`
     # lands inside the Object tree and answers print()/class_name().
-    bases: tuple[type, ...] = (
-        (parent, native) if parent is not None else (native, Object)
-    )
+    if parent is None:
+        bases: tuple[type, ...] = (native, Object)
+    else:
+        bases = (MIRRORS[parent] if isinstance(parent, str) else parent, native)
     # Cast, not a wider annotation: a metaclass call answers `PoopExcMeta`, and
     # only the bases say the result is an exception class. Every branch above
     # puts a native exception in `bases`, so the claim holds.
@@ -513,6 +508,27 @@ def build_mirror(
     return mirror
 
 
+def _build(native: type[BaseException], parent: MirrorName | None) -> None:
+    MIRRORS[cast("MirrorName", native.__name__)] = _make(native, parent)
+
+
+def module_mirror(
+    native: type[BaseException], parent: MirrorName | type[Mirror]
+) -> type[Mirror]:
+    """A mirror of an exception a mirrored module defines, such as `re.PatternError`.
+
+    `parent` names a builtin mirror, or is another module mirror, as
+    `decimal`'s signals descend from one another.
+
+    Built as the builtin mirrors are, and known to `poop_class_of`, so a
+    caught one answers its own `kind()`. Kept out of `MIRRORS`, which
+    `ExceptionTransformer` binds into every program: a program reaches it
+    through the class that mirrors its module (`Re.PatternError`), as a
+    Python program reaches it through the module.
+    """
+    return _make(native, parent)
+
+
 def _install_refusals() -> None:
     for name, instead in _PYTHON_ATTRIBUTES.items():
         refusal = _refusal_for(name, instead)
@@ -526,8 +542,7 @@ def _install_refusals() -> None:
 
 def _build_mirrors() -> None:
     for native, parent in _HIERARCHY:
-        mirror = build_mirror(native, MIRRORS[parent] if parent is not None else None)
-        MIRRORS[cast("MirrorName", native.__name__)] = mirror
+        _build(native, parent)
 
 
 _install_refusals()

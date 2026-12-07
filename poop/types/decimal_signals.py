@@ -13,7 +13,7 @@ import decimal
 from typing import TYPE_CHECKING
 
 from poop.types import mirrors
-from poop.types.exceptions import MIRRORS, build_mirror
+from poop.types.exceptions import MIRRORS, module_mirror
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -47,7 +47,7 @@ _MIRRORS: dict[type[BaseException], type[Mirror]] = {
     ArithmeticError: MIRRORS["ArithmeticError"],
 }
 for _native, _parent in _SIGNALS:
-    _MIRRORS[_native] = build_mirror(_native, _MIRRORS[_parent])
+    _MIRRORS[_native] = module_mirror(_native, _MIRRORS[_parent])
 
 SIGNALS: dict[str, type[Mirror]] = {
     native.__name__: _MIRRORS[native] for native, _ in _SIGNALS

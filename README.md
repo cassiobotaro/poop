@@ -196,6 +196,24 @@ $ poop grades.py
 8.0
 0.9082951062292475
 0.9772498680518208
+## Re
+
+Python's `re` module is `Re`, in scope with no import. Its flags are attributes, its functions are messages, and a match answers what Python's `re.Match` answers:
+
+```python
+m = Re.search("(?P<user>\\w+)@(?P<host>\\w+)", "mail me@home")
+m.group("user").print()
+m.span().print()
+Re.sub("\\d", lambda d: "#", "pin 1234").print()
+Re.findall("O", "foo", Re.IGNORECASE).print()
+```
+
+```console
+$ poop mail.py
+me
+5 12
+pin ####
+o o
 ```
 
 ## Json

@@ -56,6 +56,7 @@ from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
 from poop.types.random_ import Random
 from poop.types.range import Range
+from poop.types.re_ import Re
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
 from poop.types.slice import Slice
@@ -459,6 +460,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Statistics.mean([1, 2, 3])",
     # And `Json`'s.
     "as in Json.dumps([1, 2])",
+    # And `Re`'s.
+    'as in Re.search("a+", "baa")',
     # `Decimal`'s refusals show the class-side spelling a program writes.
     "as in Decimal.Context(prec=6)",
 )
@@ -615,6 +618,11 @@ def _receivers() -> dict[str, object]:
             "SignalDict": Context().traps,
             "NormalDist": NormalDist(Int(0), Int(1)),
             "LinearRegression": LinearRegression(Float(2.0), Float(0.0)),
+            # What `Re` answers: a compiled pattern, a match, and the
+            # iterator `finditer` hands out.
+            "Pattern": Re.compile(Str("(a)(?P<b>b)?")),
+            "Match": Re.search(Str("(a)(?P<b>b)?"), Str("xab")),
+            "callable_iterator": Re.finditer(Str("a"), Str("aa")),
         }
     )
     return _SAMPLES
@@ -640,12 +648,12 @@ def _closed_coroutine() -> Coroutine:
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
-# `Math`, `Random`, `Statistics` and `Json` have no instances at all: their
-# messages are read off the class, and their refusals are pinned in
-# `test_async.py`, `test_math.py`, `test_random.py`, `test_statistics.py` and
-# `test_json.py`.
+# `Math`, `Random`, `Statistics`, `Json` and `Re` have no instances at all:
+# their messages are read off the class, and their refusals are pinned in
+# `test_async.py`, `test_math.py`, `test_random.py`, `test_statistics.py`,
+# `test_json.py` and `test_re.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
-    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json}
+    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json, Re}
 )
 
 
