@@ -31,7 +31,7 @@ order. Subjects follow `type(scope): ...`, e.g. `feat(types): ...`,
 - New features must be transparent to the end user: lambda transformers,
   `__call__` or syntactic sugar, never an internal name like `Block()`.
 - POOP is the language, not the library. No stdlib mirrors but `Math`,
-  `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String` and `Fraction` (ADRs 94, 95, 96, 100, 99, 97, 104, 102, 98) and no file I/O; async methods run through `Async` alone, and no other part of `asyncio` is
+  `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction` and the six enum names (ADRs 94, 95, 96, 100, 99, 97, 104, 102, 98, 103) and no file I/O; async methods run through `Async` alone, and no other part of `asyncio` is
   exposed. Builtins outside `_ALLOWED_BUILTINS` (`poop/executor.py`) answering
   `NameError` is intended. Do not add any of these back without discussion.
 - How to add a validator, transformer or type, including why validators
@@ -41,12 +41,12 @@ order. Subjects follow `type(scope): ...`, e.g. `feat(types): ...`,
 
 ## Names user code can reach
 
-- `DEFAULT_NAMESPACE` (`poop/transformers/_registry.py`) exposes exactly thirteen
-  user-facing names, `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String` and `Fraction`. Everything else is
+- `DEFAULT_NAMESPACE` (`poop/transformers/_registry.py`) exposes exactly nineteen
+  user-facing names, `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. Everything else is
   a mangled `_poop_*` binding reached only through transformer rewrites.
 - Injected names keep Python's casing: `Try`, `With`, `Async`, `AsyncWith`,
-  `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String` and `Fraction` are classes, so PascalCase;
-  `String` is the `string` module, never the `str` type. Wrapper names like `Int` or `List` are never reachable.
+  `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction` and the five enum bases are classes, so PascalCase;
+  `String` is the `string` module, never the `str` type, and `auto` keeps Python's lower case. Wrapper names like `Int` or `List` are never reachable.
 - The root class is spelled `object` or `Object`; both rewrite to
   `_poop_object` and both answer `object` to `.name()`.
 

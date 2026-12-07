@@ -12,6 +12,8 @@ gives about its own leak: the next mixin is free to reopen it, and it would
 reopen it for a third of the language at once.
 """
 
+import enum
+
 import pytest
 
 from poop.types.exceptions import PoopExcMeta
@@ -29,8 +31,14 @@ def test_class_declares_slots(index: int, cls: type) -> None:
 
 # The mirrors are left out of the `__dict__` sweep: a native exception carries
 # one by CPython's own design (`BaseException` keeps its notes and traceback
-# state there), and a mirror subclasses its native twin on purpose.
-_VALUES = [cls for cls in _classes() if not isinstance(cls, PoopExcMeta)]
+# state there), and a mirror subclasses its native twin on purpose. The enum
+# bases are left out for the same reason: `enum` keeps a member's name and
+# value in its `__dict__`, and `enum.auto` its value (ADR 103).
+_VALUES = [
+    cls
+    for cls in _classes()
+    if not isinstance(cls, PoopExcMeta) and not issubclass(cls, (enum.Enum, enum.auto))
+]
 
 
 @pytest.mark.parametrize(
