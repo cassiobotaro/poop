@@ -26,4 +26,4 @@ Group 3 is one commit, `docs(examples): pairs are taken apart by the block`.
 
 ## 4. Integration
 
-- [ ] 4.1 Run `openspec validate block-receives-pairs --strict`. Verify: exit 0.
+- [x] 4.1 Run `openspec validate block-receives-pairs --strict`. Verify: exit 0.
