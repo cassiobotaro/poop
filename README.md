@@ -176,6 +176,28 @@ rock
 2 3 5 1 4
 ```
 
+## Statistics
+
+Python's `statistics` module is `Statistics`, in scope with no import. Its functions are messages, and `NormalDist` is a class on it:
+
+```python
+grades = [7.5, 8.0, 6.5, 9.0, 8.0]
+Statistics.mean(grades).print()
+Statistics.median(grades).print()
+Statistics.mode(grades).print()
+Statistics.stdev(grades).print()
+Statistics.NormalDist(100, 15).cdf(130).print()
+```
+
+```console
+$ poop grades.py
+7.8
+8.0
+8.0
+0.9082951062292475
+0.9772498680518208
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
