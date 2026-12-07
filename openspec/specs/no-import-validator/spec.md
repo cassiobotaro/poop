@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Bisect) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Bisect) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -115,3 +115,15 @@ sentence that names `String`.
 #### Scenario: from string import Template
 - **WHEN** a program contains `from string import Template`
 - **THEN** validation fails with `import is forbidden — string is already in scope as String, as in String.capwords("hello world")`
+
+### Requirement: Importing bisect names Bisect
+The validator SHALL refuse an import of `bisect`, or of a name from it, with a
+sentence that names `Bisect`.
+
+#### Scenario: import bisect
+- **WHEN** a program contains `import bisect`
+- **THEN** validation fails with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`
+
+#### Scenario: from bisect import insort
+- **WHEN** a program contains `from bisect import insort`
+- **THEN** validation fails with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`
