@@ -119,3 +119,16 @@ collection.
 #### Scenario: A view is named as do names it
 - **WHEN** a program runs `d = {1: 2, 2: 3}` and then `d.keys().all(lambda k: [d.at_put(k + 10, 0), True].at(1))`
 - **THEN** a `RuntimeError` is raised reading `dict_keys changed while it was being iterated — finish the iteration before adding or removing elements`
+
+### Requirement: reduce names the start value when the block is written alone
+When `reduce` is sent one argument and that argument is a block, the refusal
+SHALL say that the start value comes first, rather than that the block is
+missing.
+
+#### Scenario: A lone block
+- **WHEN** a program runs `[1, 2].reduce(lambda a, b: a + b)`
+- **THEN** a `TypeError` is raised reading `#reduce takes a start value first, then the block — write .reduce(start, lambda a, b: …)`
+
+#### Scenario: A lone start value keeps its refusal
+- **WHEN** a program runs `[1, 2].reduce(0)`
+- **THEN** a `TypeError` is raised reading `#reduce expects a block, got nothing — write .reduce(lambda a, b: …)`
