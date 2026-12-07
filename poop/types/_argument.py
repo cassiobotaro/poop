@@ -150,8 +150,8 @@ def a_needle[T](
     `find` / `rfind` / `index` / `rindex` / `count` keep their *text* meaning on
     `Str`, `Bytes` and `ByteArray`, where `_IterableMixin`'s twins take a block
     — so a reader arriving from `[1, 2].find(block)` writes a block here.
-    CPython answers `find() argument 1 must be str, not function` — the method
-    as a call, and `function`, which POOP prints as `<block>`.
+    CPython answers `find() argument 1 must be str, not block` — the method
+    as a call, in a sentence that never says which message was sent.
 
     The block refusal names the class the message was sent to, read from
     `receiver` rather than parsed out of `expected`, the phrase describing the

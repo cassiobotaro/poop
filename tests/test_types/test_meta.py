@@ -49,7 +49,7 @@ def test_a_class_side_message_read_without_a_call_is_a_block() -> None:
     # It was a `functools.partial`, so `int.name.print()` answered
     # `'functools.partial' object has no attribute 'print'`.
     assert isinstance(_Dog.name, Block)
-    assert _Dog.name.class_name() == Str("function")
+    assert _Dog.name.class_name() == Str("block")
     assert Interpreter().run_source("int.name.print()") is None
 
 

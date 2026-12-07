@@ -98,13 +98,52 @@ def test_block_str_hides_class_name() -> None:
     assert "lambda" not in str(b)
 
 
-def test_block_class_answers_function() -> None:
-    # A block is a wrapped lambda; CPython's class for a lambda is `function`,
-    # so class_name() must answer that, not the internal wrapper name `Block`.
+def test_block_class_answers_block() -> None:
+    # One name for a block wherever a program reads one: the name it prints
+    # as and the refusals call it by, not CPython's `function` nor the
+    # internal wrapper name `Block`.
     b = Block(lambda: None)
-    assert str(b.class_name()) == "function"
+    assert str(b.class_name()) == "block"
     assert Block.__module__ == "builtins"
-    assert repr(Block) == repr(type(lambda: 0))
+    assert repr(Block) == "<class 'block'>"
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(lambda: 1).class_name().print()", "block"),
+        ('"abc".get_attr("upper").class_name().print()', "block"),
+    ],
+)
+def test_a_block_and_a_method_read_without_a_call_answer_block(
+    source: str, expected: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(source + "\n")
+    assert capsys.readouterr().out.rstrip("\n") == expected
+
+
+@pytest.mark.parametrize(
+    ("source", "refusal"),
+    [
+        (
+            "(lambda: 1).foo()",
+            "block does not understand #foo — try :methods to list its messages",
+        ),
+        (
+            "(lambda: 1).value()",
+            "block does not understand #value — Smalltalk's #value is block(…) here",
+        ),
+        (
+            "(lambda: 1).onDo(ValueError, lambda e: e)",
+            "block does not understand #onDo — Smalltalk's #onDo is "
+            "Try(block).except_(ExcType, lambda e: …).run() here",
+        ),
+    ],
+)
+def test_a_block_is_refused_a_message_as_a_block(source: str, refusal: str) -> None:
+    with pytest.raises(PoopError) as info:
+        Interpreter().run_source(source + "\n")
+    assert info.value.message == "AttributeError: " + refusal
 
 
 def test_block_arity_mismatch_speaks_block_vocabulary() -> None:

@@ -73,7 +73,7 @@ _POSITIONAL = frozenset({Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYW
 _BY_KEYWORD = frozenset({Parameter.POSITIONAL_OR_KEYWORD, Parameter.KEYWORD_ONLY})
 
 
-class Block[**P, R](Object, name="function"):
+class Block[**P, R](Object, name="block"):
     """A lambda as an object: callable exactly as the function it wraps.
 
     Generic over the function's parameters and answer, so a block built over
@@ -133,8 +133,8 @@ class Block[**P, R](Object, name="function"):
     def _refuse(self, args: tuple[object, ...], kwargs: Mapping[str, object]) -> Never:
         """The binding failure of `args` and `kwargs`, in POOP's words."""
         # `from None` on purpose: CPython's wording is the leak. It says
-        # `<lambda>()` — the Python name of an object POOP cloaks as
-        # `function` and prints as `<block>` — and `positional argument`,
+        # `<lambda>()` — the Python name of an object POOP cloaks and
+        # prints as a block — and `positional argument`,
         # a calling convention a block does not have.
         #
         # The two failures are separated before rewording. Folding them
@@ -362,7 +362,7 @@ def _cpython_name(method: Renamable, read_off: type | None) -> str:
     return qualname if wrapper is None else f"{wrapper.__name__}.{name}"
 
 
-class _MethodBlock[**P, R](Block[P, R], name="function"):
+class _MethodBlock[**P, R](Block[P, R], name="block"):
     """A method read off an object, wrapped so it answers messages.
 
     `Object.__getattribute__` hands one of these back for `"abc".upper`, so a

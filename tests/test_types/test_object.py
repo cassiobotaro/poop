@@ -493,7 +493,7 @@ def test_get_attr_answers_a_block_for_a_method() -> None:
     method = Str("abc").get_attr(Str("upper"))
     assert isinstance(method, Block)
     assert method() == Str("ABC")
-    assert method.class_name() == Str("function")
+    assert method.class_name() == Str("block")
 
 
 def test_get_attr_leaves_state_alone() -> None:
