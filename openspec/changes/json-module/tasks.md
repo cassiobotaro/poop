@@ -6,7 +6,7 @@
 
 ## 2. Example
 
-- [ ] 2.1 Add `examples/idiomatic/json_roundtrip.py`, with its Smalltalk equivalent in the docstring. List it in `examples/README.md` and raise the count. Verify: `uv run poop examples/idiomatic/json_roundtrip.py` runs and `uv run pytest tests/test_doc_counts.py tests/test_examples*.py` exits 0.
+- [x] 2.1 Add `examples/idiomatic/json_roundtrip.py`, with its Smalltalk equivalent in the docstring. List it in `examples/README.md` and raise the count. Verify: `uv run poop examples/idiomatic/json_roundtrip.py` runs and `uv run pytest tests/test_doc_counts.py tests/test_examples*.py` exits 0.
 
 ## 3. Integration
 
