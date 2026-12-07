@@ -82,13 +82,18 @@ def _reject_field_access(template: str) -> None:
     """
     for _, field, spec, _ in _Formatter().parse(template):
         if field and ("." in field or "[" in field):
-            raise mirrors.ValueError(
-                f"{{{field}}} is forbidden — a format field reaching an "
-                "attribute or an item bypasses obj.get_attr(...) / obj.at(...); "
-                "send the message and format the answer"
-            )
+            raise _field_access_refusal(field)
         if spec:
             _reject_field_access(spec)
+
+
+def _field_access_refusal(field: str) -> Exception:
+    """The refusal of `{field}`, shared with `String.Formatter.get_field`."""
+    return mirrors.ValueError(
+        f"{{{field}}} is forbidden — a format field reaching an "
+        "attribute or an item bypasses obj.get_attr(...) / obj.at(...); "
+        "send the message and format the answer"
+    )
 
 
 def _offered(named: Collection[object]) -> str:
