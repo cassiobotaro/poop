@@ -255,6 +255,50 @@ True
 0.1429
 ```
 
+## Textwrap
+
+Python's `textwrap` module is `Textwrap`, in scope with no import. Its functions are messages, and `TextWrapper` is a class on it:
+
+```python
+note = (
+    "POOP is a Python interpreter where every operation is a message sent to an object."
+)
+Textwrap.fill(note, width=32).print()
+Textwrap.shorten(note, width=40).print()
+Textwrap.indent("first\nsecond\n", "> ").print()
+```
+
+```console
+$ poop note.py
+POOP is a Python interpreter
+where every operation is a
+message sent to an object.
+POOP is a Python interpreter where [...]
+> first
+> second
+
+```
+
+## String
+
+Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
+
+```python
+bill = String.Template("$name owes $$$amount")
+bill.substitute(name="Ann", amount=12).print()
+String.capwords("the quick  brown fox").print()
+String.digits.print()
+String.Formatter().format("{0:>6}|{0:<6}|", "poop").print()
+```
+
+```console
+$ poop bill.py
+Ann owes $12
+The Quick Brown Fox
+0123456789
+  poop|poop  |
+```
+
 ## Heapq
 
 Python's `heapq` module is `Heapq`, in scope with no import. A heap is a plain `list`, and `Heapq`'s messages change it in place:

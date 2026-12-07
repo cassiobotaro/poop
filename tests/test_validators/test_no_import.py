@@ -36,7 +36,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
-        "Statistics, Json, Re, Decimal, Heapq) "
+        "Statistics, Json, Re, Decimal, Textwrap, String, Heapq) "
         "are already in scope"
     )
 
@@ -138,6 +138,36 @@ def test_importing_decimal_names_decimal(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — decimal is already in scope as Decimal, "
         'as in Decimal("1.10")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import textwrap",
+        "from textwrap import fill",
+        "import os, textwrap",
+    ],
+)
+def test_importing_textwrap_names_textwrap(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — textwrap is already in scope as Textwrap, "
+        'as in Textwrap.fill("some text", width=40)'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import string",
+        "from string import Template",
+        "import os, string",
+    ],
+)
+def test_importing_string_names_string(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — string is already in scope as String, "
+        'as in String.capwords("hello world")'
     )
 
 
