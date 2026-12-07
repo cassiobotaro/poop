@@ -185,6 +185,14 @@ class _IterableMixin[T: Object](_Mixin):
                 "#reduce expects an initial value and a block, got nothing — "
                 "write .reduce(start, lambda a, b: …)"
             )
+        if block is MISSING and callable(init):
+            # `xs.reduce(lambda a, b: …)`, written as `functools.reduce` and
+            # Smalltalk's `fold:` read: the block landed in the start slot, and
+            # `a_block`'s `got nothing` would ask for the code that just failed.
+            raise mirrors.TypeError(
+                "#reduce takes a start value first, then the block — "
+                "write .reduce(start, lambda a, b: …)"
+            )
         block = a_block(block, "reduce", param="a, b")
         with _walking(self):
             return functools_reduce(block, self._iter_items(), init)
