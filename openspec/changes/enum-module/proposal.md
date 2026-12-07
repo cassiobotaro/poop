@@ -38,7 +38,7 @@ Python program imports from `enum` instead: `Enum`, `IntEnum`, `StrEnum`,
   a member name.
 - **`import enum` is told where enum is**. Every other import's sentence lists
   the six names.
-- **New ADR 105.**
+- **New ADR 103.**
 - **Docs**: `README.md` (an *Enum* section), `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -59,7 +59,7 @@ Python program imports from `enum` instead: `Enum`, `IntEnum`, `StrEnum`,
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0105-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0103-*.md`.
 
 ## Out of scope
 

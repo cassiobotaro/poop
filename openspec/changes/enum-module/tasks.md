@@ -13,7 +13,7 @@ Group 1 is one commit, `fix(types): PoopMeta writes back only the entries it wra
 - [ ] 2.1 Add `poop/types/enum_.py` (design 1 to 3) and the namespace in `poop/transformers/enum_.py`, wired into `_registry.py`. Verify: every scenario of `specs/enum-type/spec.md` holds when run with `uv run poop`.
 - [ ] 2.2 Name the enum names in `no_import`'s sentence and answer `import enum` with its own sentence (design 4). Verify: `specs/no-import-validator/spec.md`'s scenarios.
 - [ ] 2.3 Add `tests/test_types/test_enum.py`, and update `test_no_import.py`, `test_namespace.py` and `test_no_python_wording.py`. Verify: they pass.
-- [ ] 2.4 Write ADR 105. Add the *Enum* section to `README.md`, an `enum` section and the import row to `MIGRATION.md`, and the names to `AGENTS.md`. Verify: every snippet added prints what the doc shows.
+- [ ] 2.4 Write ADR 103. Add the *Enum* section to `README.md`, an `enum` section and the import row to `MIGRATION.md`, and the names to `AGENTS.md`. Verify: every snippet added prints what the doc shows.
 - [ ] 2.5 Run the gate and commit group 2.
 
 ## 3. Integration

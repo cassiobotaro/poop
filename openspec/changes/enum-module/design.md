@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 105
-(`doc/adr/0105-enum-is-injected-as-the-six-names-a-program-imports-from-it.md`).
+The decision, its alternatives and its consequences are ADR 103
+(`doc/adr/0103-enum-is-injected-as-the-six-names-a-program-imports-from-it.md`).
 This file keeps what is specific to the change.
 
 ## 1. One metaclass, two parents
