@@ -611,8 +611,13 @@ class PoopMeta(type):
         collide with this signature's own `name`.
         """
         if namespace.get("__module__") == "__poop__":
-            for key, entry in namespace.items():
-                namespace[key] = _answering_a_coroutine(entry)
+            # Only a replaced entry is written back: an enum's class body is
+            # `enum`'s own namespace, which refuses a second assignment to a
+            # member name (`poop/types/enum_.py`).
+            for key, entry in list(namespace.items()):
+                wrapped = _answering_a_coroutine(entry)
+                if wrapped is not entry:
+                    namespace[key] = wrapped
             for slot in _PROTOCOL_SLOTS:
                 method = namespace.get(slot)
                 if callable(method):

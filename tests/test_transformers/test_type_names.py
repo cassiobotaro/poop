@@ -185,12 +185,12 @@ def test_bool_cannot_be_subclassed() -> None:
 
     CPython refuses it as a base outright (`type 'bool' is not an acceptable
     base type`). POOP let the class be defined and failed at the first
-    instance with `Can't instantiate abstract class Flag without an
+    instance with `Can't instantiate abstract class Switch without an
     implementation for abstract methods '__bool__', '__str__', …` — a dozen
     dunders in one sentence, from a program that spelled none.
     """
     ns = dict(DEFAULT_NAMESPACE)
-    tree = Interpreter().transform_source("class Flag(bool):\n    pass\n")
+    tree = Interpreter().transform_source("class Switch(bool):\n    pass\n")
     with pytest.raises(TypeError, match="^bool cannot be subclassed — "):
         exec(compile(tree, "<test>", "exec"), ns)  # noqa: S102
 

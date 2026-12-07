@@ -18,6 +18,7 @@ import io
 import pathlib
 import pkgutil
 import re
+from typing import Any, cast
 
 import pytest
 
@@ -39,10 +40,12 @@ from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
 from poop.types.dict import Dict
 from poop.types.ellipsis import ellipsis
+from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.float import Float
 from poop.types.formatter import Formatter
+from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.heapq_ import Heapq, Merge
@@ -628,6 +631,7 @@ def _receivers() -> dict[str, object]:
             "Decimal": Decimal(Str("1.5")),
             "Context": Context(),
             "SignalDict": Context().traps,
+            "Fraction": Fraction(Int(3), Int(4)),
             "NormalDist": NormalDist(Int(0), Int(1)),
             "LinearRegression": LinearRegression(Float(2.0), Float(0.0)),
             # What `Re` answers: a compiled pattern, a match, and the
@@ -640,9 +644,19 @@ def _receivers() -> dict[str, object]:
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
+            "Enum": _member(Enum, "Color", "RED GREEN", "RED"),
+            "IntEnum": _member(IntEnum, "Prio", "LOW HIGH", "HIGH"),
+            "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
+            "Flag": _member(Flag, "Perm", "R W", "R"),
+            "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
         }
     )
     return _SAMPLES
+
+
+def _member(base: type, name: str, members: str, which: str) -> object:
+    """A member of an enum built from `base` through the functional API."""
+    return cast("Any", base)(Str(name), Str(members)).at(Str(which))
 
 
 async def _nothing() -> None:
@@ -669,7 +683,9 @@ def _closed_coroutine() -> Coroutine:
 # `Heapq` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py` and `test_heapq.py`.
+# `test_string_module.py` and `test_heapq.py`. An `auto` lives only in a class body, where `enum`
+# replaces it with the member's value as it is assigned; its refusals are
+# pinned in `test_enum.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         Try,
@@ -684,6 +700,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Textwrap,
         String,
         Heapq,
+        auto,
     }
 )
 
