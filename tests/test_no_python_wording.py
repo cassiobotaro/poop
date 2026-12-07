@@ -43,6 +43,7 @@ from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.float import Float
 from poop.types.formatter import Formatter
+from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
@@ -625,6 +626,7 @@ def _receivers() -> dict[str, object]:
             "Decimal": Decimal(Str("1.5")),
             "Context": Context(),
             "SignalDict": Context().traps,
+            "Fraction": Fraction(Int(3), Int(4)),
             "NormalDist": NormalDist(Int(0), Int(1)),
             "LinearRegression": LinearRegression(Float(2.0), Float(0.0)),
             # What `Re` answers: a compiled pattern, a match, and the
