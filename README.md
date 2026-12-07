@@ -255,6 +255,24 @@ True
 0.1429
 ```
 
+## Base64
+
+Python's `base64` module is `Base64`, in scope with no import. Its functions take bytes and answer bytes:
+
+```python
+token = Base64.urlsafe_b64encode("olá, poop".encode(), padded=False)
+token.print()
+Base64.urlsafe_b64decode(token).decode().print()
+Base64.b16encode(b"\x00\xff").print()
+```
+
+```console
+$ poop token.py
+b'b2zDoSwgcG9vcA'
+olá, poop
+b'00FF'
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

@@ -477,6 +477,24 @@ Re.sub("\\d", "#", "a1b2", flags=Re.I).print()
 
 > `Re` is in scope in every program, with no import. Its flags are `int` attributes, as in Python: `Re.IGNORECASE`, `Re.I`, `Re.M`, combined with `|`. Every `re` function is a message of the class, under its name and with its parameters; `split`'s `maxsplit` and `sub`'s `count` and `flags` are keyword-only. No match is `none`. `import re` is refused with `import is forbidden — re is already in scope as Re, as in Re.search("a+", "baa")`.
 
+## The `base64` module
+
+```python
+# Python
+import base64
+
+token = base64.urlsafe_b64encode(b"hi", padded=False)
+print(base64.urlsafe_b64decode(token))
+```
+
+```python
+# POOP
+token = Base64.urlsafe_b64encode(b"hi", padded=False)
+Base64.urlsafe_b64decode(token).print()
+```
+
+> `Base64` is in scope in every program, with no import. Every `base64` function is a message of the class, under its name and with its parameters, and answers a `bytes`. `import base64` is refused with `import is forbidden — base64 is already in scope as Base64, as in Base64.b64encode(b"hi")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -508,7 +526,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re` and `decimal` as `Decimal`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re` and `Decimal`. |
+| `import anything` | POOP is the language, not the library — it mirrors seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal` and `base64` as `Base64`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal` and `Base64`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1020,6 +1038,22 @@ Python's `decimal.Decimal`, whose class also carries the `decimal` module ([ADR 
 | `except InvalidOperation:`, `except DivisionByZero:` | `except_(Decimal.InvalidOperation, …)`, `except_(Decimal.DivisionByZero, …)` | the fourteen signals, in Python's tree: `except_(ZeroDivisionError, …)` catches `Decimal(1) / 0` too |
 
 A signal's message says what happened instead of listing class objects: `Decimal(1) / 0` raises `DivisionByZero: division by zero`, `Decimal(0) / 0` raises `InvalidOperation: zero divided by zero is undefined`. `as_tuple()` answers a plain `(sign, digits, exponent)` tuple, as POOP has no named tuple.
+
+### `Base64`
+
+Python's `base64` module, as a class with no instances ([ADR 110](doc/adr/0110-base64-is-an-injected-class-mirroring-the-base64-module.md)). Nothing is added to `bytes`, since Python's has no Base64 method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `base64.b64encode(s, altchars=None, *, padded=True, wrapcol=0)` | the same, on `Base64` | a `bytes`; `s` is a `bytes`, `bytearray` or `memoryview` |
+| `base64.b64decode(s, altchars=None, validate=…, *, padded=True, ignorechars=…, canonical=False)` | the same, on `Base64` | a `bytes`; `s` may also be an ASCII `str` |
+| `standard_b64*`, `urlsafe_b64*`, `b32*`, `b32hex*`, `b16*`, `b85*`, `a85*`, `z85*`, `encodebytes`, `decodebytes` | the same, on `Base64` | a `bytes`; every parameter as in Python |
+| `base64.MAXLINESIZE`, `base64.MAXBINSIZE` | `Base64.MAXLINESIZE`, `Base64.MAXBINSIZE` | an `int` attribute |
+| `except binascii.Error` | `except_(ValueError, …)` | a malformed encoding; `base64` exports no name for it |
+
+A wrong kind of argument is refused in POOP's words: `Base64.b64encode("hi")` answers `#b64encode's s must be a bytes-like object, got a str`, and a flag such as `padded` must be a `bool`. A wrong value raises `base64`'s sentence: `Base64.b64decode("abc")` is `Error: Incorrect padding`.
+
+`base64.encode` and `base64.decode` have no POOP form: they read and write a file, and POOP has no file I/O.
 
 ### Builtins a program may call
 

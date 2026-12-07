@@ -15,6 +15,7 @@ from poop.transformers._collection import spread as _spread
 from poop.transformers.async_ import NAMESPACE as _ASYNC_NAMESPACE
 from poop.transformers.async_with import NAMESPACE as _ASYNC_WITH_NAMESPACE
 from poop.transformers.await_ import AwaitTransformer
+from poop.transformers.base64_ import NAMESPACE as _BASE64_NAMESPACE
 from poop.transformers.block import BlockTransformer
 from poop.transformers.boolean import BooleanTransformer
 from poop.transformers.byte_array import ByteArrayTransformer
@@ -107,7 +108,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # Bindings sourced from class-based transformers (PascalCase types
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
-# `Random`, `Statistics`, `Json`, `Re` and `Decimal`, the ten names user code can spell, injected with no AST rewrite). The build below walks both kinds in declaration
+# `Random`, `Statistics`, `Json`, `Re`, `Decimal` and `Base64`, the eleven names user code can spell, injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
 # One binding shared by four literal forms rather than declared on whichever
@@ -128,6 +129,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _JSON_NAMESPACE,
     _RE_NAMESPACE,
     _DECIMAL_NAMESPACE,
+    _BASE64_NAMESPACE,
     _spread_namespace,
 ]
 

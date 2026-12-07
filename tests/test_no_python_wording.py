@@ -29,6 +29,7 @@ from poop.types._message import poop_message
 from poop.types._selectors import is_message
 from poop.types.async_ import Async
 from poop.types.async_with import AsyncWith
+from poop.types.base64_ import Base64
 from poop.types.block import Block
 from poop.types.boolean import true
 from poop.types.byte_array import ByteArray
@@ -464,6 +465,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Re.search("a+", "baa")',
     # `Decimal`'s refusals show the class-side spelling a program writes.
     "as in Decimal.Context(prec=6)",
+    # And `Base64`'s.
+    'as in Base64.b64encode(b"hi")',
 )
 
 
@@ -648,12 +651,12 @@ def _closed_coroutine() -> Coroutine:
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
-# `Math`, `Random`, `Statistics`, `Json` and `Re` have no instances at all:
+# `Math`, `Random`, `Statistics`, `Json`, `Re` and `Base64` have no instances at all:
 # their messages are read off the class, and their refusals are pinned in
 # `test_async.py`, `test_math.py`, `test_random.py`, `test_statistics.py`,
-# `test_json.py` and `test_re.py`.
+# `test_json.py`, `test_re.py` and `test_base64.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
-    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json, Re}
+    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json, Re, Base64}
 )
 
 
