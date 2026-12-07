@@ -231,6 +231,8 @@ Json.dumps(order, sort_keys=True).print()
 $ poop order.py
 2
 {"item": "poop", "qty": 2, "tags": ["new", "gift"]}
+```
+
 ## Decimal
 
 Python's `Decimal` is `Decimal`, in scope with no import. It is the type, and its class holds the rest of `decimal`: the rounding constants, the contexts and the signals.
@@ -297,6 +299,29 @@ Ann owes $12
 The Quick Brown Fox
 0123456789
   poop|poop  |
+```
+
+## Fraction
+
+Python's `Fraction` is `Fraction`, in scope with no import. With an `int` it stays exact; with a `float` it answers a `float`, as in Python:
+
+```python
+half = Fraction(1, 2)
+third = Fraction("1/3")
+(half + third).print()
+(half * 3).print()
+(half + 0.25).print()
+Fraction.from_float(0.1).limit_denominator(10).print()
+(half + third).numerator().print()
+```
+
+```console
+$ poop half.py
+5/6
+3/2
+0.75
+1/10
+5
 ```
 
 ## Bisect

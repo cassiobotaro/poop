@@ -27,6 +27,7 @@ concrete because the dispatcher converts exactly those — a `Mapping` or a
 """
 
 import decimal
+import fractions
 from functools import singledispatch
 from typing import Any, overload
 
@@ -37,6 +38,7 @@ from poop.types.complex import Complex
 from poop.types.decimal_ import Decimal
 from poop.types.dict import Dict
 from poop.types.float import Float
+from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
@@ -72,6 +74,8 @@ def to_poop(value: float) -> Float: ...
 def to_poop(value: complex) -> Complex: ...
 @overload
 def to_poop(value: decimal.Decimal) -> Decimal: ...
+@overload
+def to_poop(value: fractions.Fraction) -> Fraction: ...
 @overload
 def to_poop(value: str) -> Str: ...
 @overload
@@ -126,10 +130,11 @@ def _(value: bool) -> Boolean:
 @to_python.register(Float)
 @to_python.register(Complex)
 @to_python.register(Decimal)
+@to_python.register(Fraction)
 @to_python.register(Str)
 @to_python.register(Bytes)
 def _(
-    obj: Int | Float | Complex | Decimal | Str | Bytes,
+    obj: Int | Float | Complex | Decimal | Fraction | Str | Bytes,
 ) -> object:
     return obj._value
 
@@ -137,6 +142,11 @@ def _(
 @_to_poop.register
 def _(value: decimal.Decimal) -> Decimal:
     return Decimal(value)
+
+
+@_to_poop.register
+def _(value: fractions.Fraction) -> Fraction:
+    return Fraction(value)
 
 
 @_to_poop.register
