@@ -42,6 +42,7 @@ from poop.types.ellipsis import ellipsis
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.float import Float
+from poop.types.formatter import Formatter
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
@@ -62,6 +63,8 @@ from poop.types.set import Set
 from poop.types.slice import Slice
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
+from poop.types.string_ import String
+from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
 from poop.types.timeout import Timeout
@@ -468,6 +471,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Decimal.Context(prec=6)",
     # And `Textwrap`'s.
     'as in Textwrap.fill("some text", width=40)',
+    # And `String`'s.
+    'as in String.capwords("hello world")',
 )
 
 
@@ -628,6 +633,8 @@ def _receivers() -> dict[str, object]:
             "Match": Re.search(Str("(a)(?P<b>b)?"), Str("xab")),
             "callable_iterator": Re.finditer(Str("a"), Str("aa")),
             "TextWrapper": TextWrapper(),
+            "Template": Template(Str("$who")),
+            "Formatter": Formatter(),
         }
     )
     return _SAMPLES
@@ -653,12 +660,13 @@ def _closed_coroutine() -> Coroutine:
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
-# `Math`, `Random`, `Statistics`, `Json`, `Re` and `Textwrap` have no
-# instances at all: their messages are read off the class, and their refusals
-# are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
-# `test_statistics.py`, `test_json.py`, `test_re.py` and `test_textwrap.py`.
+# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap` and `String` have
+# no instances at all: their messages are read off the class, and their
+# refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
+# `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py` and
+# `test_string_module.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
-    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json, Re, Textwrap}
+    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json, Re, Textwrap, String}
 )
 
 

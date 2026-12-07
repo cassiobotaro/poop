@@ -279,6 +279,26 @@ POOP is a Python interpreter where [...]
 
 ```
 
+## String
+
+Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
+
+```python
+bill = String.Template("$name owes $$$amount")
+bill.substitute(name="Ann", amount=12).print()
+String.capwords("the quick  brown fox").print()
+String.digits.print()
+String.Formatter().format("{0:>6}|{0:<6}|", "poop").print()
+```
+
+```console
+$ poop bill.py
+Ann owes $12
+The Quick Brown Fox
+0123456789
+  poop|poop  |
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
