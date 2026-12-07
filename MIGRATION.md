@@ -352,6 +352,24 @@ Async.run(Page().main()).repr().print()
 
 > `async def` is a method only in a class body. `x.await_()` is rewritten to `await x`, so it is sent only directly inside an async method: a block cannot await, so it answers the coroutine and the method awaits that answer, as in `flag.if_true_if_false(lambda: self.a(), lambda: self.b()).await_()`.
 
+## The `math` module
+
+```python
+# Python
+import math
+
+print(math.sqrt(2), math.pi, math.factorial(5))
+```
+
+```python
+# POOP
+Math.sqrt(2).print()
+Math.pi.print()
+Math.factorial(5).print()
+```
+
+> `Math` is in scope in every program, with no import. Its constants are attributes, as in Python: `Math.pi`, `Math.e`, `Math.tau`, `Math.inf`, `Math.nan`. Every `math` function is a message of the class, under its name and with its parameters. `import math` is refused with `import is forbidden — math is already in scope as Math, as in Math.sqrt(2)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -383,7 +401,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors no stdlib module. The only injected names are `Try`, `With`, `Async` and `AsyncWith`. |
+| `import anything` | POOP is the language, not the library — it mirrors one stdlib module, `math`, as `Math`. The only injected names are `Try`, `With`, `Async`, `AsyncWith` and `Math`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -784,6 +802,21 @@ The body must answer a coroutine; `With` is for a body that does not await. `__a
 | `[block] valueWithin: d onTimeout: [...]` | `Async.timeout(delay)` | a `Timeout`, entered with `AsyncWith`; fails a body that outlasts `delay` seconds with `TimeoutError`, raised from a `CancelledError`; the body receives the `Timeout`, which answers `expired()` |
 
 `Async` has no instances. Sending an async method answers a `coroutine`, which prints as `<coroutine>` and is awaited once with `.await_()`.
+
+### `Math`
+
+Python's `math` module, as a class with no instances ([ADR 94](doc/adr/0094-math-is-an-injected-class-mirroring-the-math-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `math.pi`, `math.e`, `math.tau`, `math.inf`, `math.nan` | `Math.pi`, `Math.e`, `Math.tau`, `Math.inf`, `Math.nan` | a `float` attribute; reassigning one is refused |
+| `math.sqrt(x)`, `math.log(x, base)`, `math.sin(x)`, … | `Math.sqrt(x)`, `Math.log(x, base)`, `Math.sin(x)`, … | every public function of `math` but the `integer` namespace, with `math`'s parameters; a `float`, an `int`, a `bool` or a `tuple`, as `math` answers |
+| `math.fsum(xs)`, `math.prod(xs, start=1)`, `math.dist(p, q)`, `math.sumprod(p, q)` | the same, on `Math` | any collection of numbers: `Math.fsum([0.1, 0.2, 0.3])` is `0.6` |
+| `math.isclose(a, b, rel_tol=…, abs_tol=…)` | `Math.isclose(a, b, rel_tol=…, abs_tol=…)` | a `Boolean`; the tolerances are keyword-only, as in Python |
+
+A wrong kind of argument is refused in POOP's words: `Math.sqrt("2")` answers `#sqrt expects a real number, got a str`, `Math.factorial(5.0)` answers `#factorial's n must be an int, got a float`. A value outside a function's domain raises `math`'s own exception and sentence: `Math.sqrt(-1)` is `ValueError: expected a nonnegative input, got -1.0`, `Math.exp(1000)` is `OverflowError: math range error`. `isqrt`, `factorial`, `comb` and `perm` word a negative argument themselves, since CPython's sentence spells a call: `#isqrt needs a non-negative argument, got -1`.
+
+`Math.ceil(x)`, `Math.floor(x)`, `Math.trunc(x)` answer what `x.ceil()`, `x.floor()` and `x.trunc()` answer.
 
 ### Builtins a program may call
 

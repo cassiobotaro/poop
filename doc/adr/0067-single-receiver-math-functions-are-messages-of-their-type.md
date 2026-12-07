@@ -4,7 +4,7 @@ Date: 2026-10-09
 
 ## Status
 
-Accepted
+Superseded by [94. Math is an injected class mirroring the math module](0094-math-is-an-injected-class-mirroring-the-math-module.md)
 
 ## Context
 
