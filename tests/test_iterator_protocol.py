@@ -9,6 +9,7 @@ per-iterator assertion says nothing about the sixteenth, and `no_iter` names
 
 import importlib
 import inspect
+import io
 import pkgutil
 from typing import Any
 
@@ -20,12 +21,14 @@ from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.dict import Dict
 from poop.types.enumerate import Enumerate
+from poop.types.file import File
 from poop.types.filter import Filter
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.map import Map
 from poop.types.memory_view import MemoryView
+from poop.types.path_ import PathIterator
 from poop.types.range import Range
 from poop.types.re_ import Re
 from poop.types.set import Set
@@ -88,6 +91,9 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("map", Map(List(Int(1)), lambda x: x)),
     ("filter", Filter(List(Int(1)), lambda x: x)),
     ("Re.finditer", Re.finditer(Str("a"), Str("a"))),
+    # A file opened on memory: what `Path.open` answers, with no disk.
+    ("Path.open", File._of(io.StringIO("a\n"), binary=False)),
+    ("Path.iterdir", PathIterator(iter(()))),
 ]
 
 

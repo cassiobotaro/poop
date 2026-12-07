@@ -1,0 +1,176 @@
+"""`File`, what `Path.open` answers: Python's file object as a POOP value.
+
+A text file reads and writes `str`, a binary one `bytes`, as in Python. It is
+a context manager for `With`, which closes it, and it walks its lines with
+every collection message (`f.do(lambda line: line.print())`), as a Python
+file is its own iterator.
+"""
+
+from typing import TYPE_CHECKING, Any, Never, final
+
+from poop.types import mirrors
+from poop.types._argument import an_int, bytes_like
+from poop.types._iterator_base import _IteratorBase
+from poop.types._message import article
+from poop.types._raw import _faithful
+from poop.types.boolean import to_boolean
+from poop.types.bytes import Bytes
+from poop.types.int import Int
+from poop.types.list import List
+from poop.types.none import none
+from poop.types.string import Str
+
+if TYPE_CHECKING:
+    import io
+    from collections.abc import Callable, Iterator
+
+    from poop.types.boolean import Boolean
+    from poop.types.none import NoneClass
+
+
+def _answer(fn: Callable[..., Any], *args: object) -> Any:  # noqa: ANN401 — the answer is the native's
+    # circular: path_ imports this module
+    from poop.types.path_ import answer  # noqa: PLC0415
+
+    return answer(fn, *args)
+
+
+@final
+class File(_IteratorBase[Any], name="File"):
+    """An open file: `With(Path("a.txt").open("w"), lambda f: f.write("hi"))`."""
+
+    __slots__ = ("_binary", "_file")
+
+    _file: io.IOBase
+    _binary: bool
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            'File has no constructor — a path opens one, as in Path("a.txt").open()'
+        )
+
+    @classmethod
+    def _of(cls, native: io.IOBase, *, binary: bool) -> File:
+        file = object.__new__(cls)
+        file._file = native
+        file._binary = binary
+        _IteratorBase.__init__(file, file._lines())
+        return file
+
+    def _lines(self) -> Iterator[Str | Bytes]:
+        while True:
+            line = _answer(self._file.readline)
+            if not line:
+                return
+            yield self._wrap(line)
+
+    def _wrap(self, native: str | bytes) -> Str | Bytes:
+        return Bytes(native) if isinstance(native, bytes) else Str(native)
+
+    def _data(
+        self, value: object, selector: str
+    ) -> str | bytes | bytearray | memoryview:
+        if self._binary:
+            return bytes_like(value, selector)
+        raw = _faithful(value)
+        if isinstance(raw, str):
+            return raw
+        raise mirrors.TypeError(
+            f"#{selector} expects a str, got {article(type(value).__name__)}"
+        )
+
+    # --- reading ---
+
+    def read(self, size: Int | None = None) -> Str | Bytes:
+        return self._wrap(_answer(self._file.read, an_int(size, "read", "size", -1)))
+
+    def readline(self, size: Int | None = None) -> Str | Bytes:
+        return self._wrap(
+            _answer(self._file.readline, an_int(size, "readline", "size", -1))
+        )
+
+    def readlines(self, hint: Int | None = None) -> List:
+        lines = _answer(self._file.readlines, an_int(hint, "readlines", "hint", -1))
+        return List(*(self._wrap(line) for line in lines))
+
+    # --- writing ---
+
+    def write(self, data: object) -> Int:
+        return Int(_answer(self._file.write, self._data(data, "write")))
+
+    def writelines(self, lines: object) -> NoneClass:
+        if not isinstance(lines, List):
+            raise mirrors.TypeError(
+                f"#writelines expects a list, got {article(type(lines).__name__)}"
+            )
+        natives = [self._data(line, "writelines") for line in lines]
+        _answer(self._file.writelines, natives)
+        return none
+
+    def truncate(self, size: Int | None = None) -> Int:
+        native = (
+            None if size is None or size is none else an_int(size, "truncate", "size")
+        )
+        return Int(_answer(self._file.truncate, native))
+
+    def flush(self) -> NoneClass:
+        _answer(self._file.flush)
+        return none
+
+    # --- position ---
+
+    def seek(self, offset: Int, whence: Int | None = None) -> Int:
+        return Int(
+            _answer(
+                self._file.seek,
+                an_int(offset, "seek", "offset"),
+                an_int(whence, "seek", "whence", 0),
+            )
+        )
+
+    def tell(self) -> Int:
+        return Int(_answer(self._file.tell))
+
+    # --- state ---
+
+    def close(self) -> NoneClass:
+        _answer(self._file.close)
+        return none
+
+    def closed(self) -> Boolean:
+        return to_boolean(self._file.closed)
+
+    def readable(self) -> Boolean:
+        return to_boolean(_answer(self._file.readable))
+
+    def writable(self) -> Boolean:
+        return to_boolean(_answer(self._file.writable))
+
+    def seekable(self) -> Boolean:
+        return to_boolean(_answer(self._file.seekable))
+
+    def isatty(self) -> Boolean:
+        return to_boolean(_answer(self._file.isatty))
+
+    def name(self) -> Str:
+        return Str(str(getattr(self._file, "name", "")))
+
+    def mode(self) -> Str:
+        return Str(str(getattr(self._file, "mode", "")))
+
+    def encoding(self) -> Str | NoneClass:
+        encoding = getattr(self._file, "encoding", None)
+        return none if encoding is None else Str(encoding)
+
+    # --- `With` ---
+
+    def __enter__(self) -> File:
+        if self._file.closed:
+            raise mirrors.ValueError("I/O operation on closed file")
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self._file.close()
+
+    def __str__(self) -> str:
+        return f"<File name={self.name()._value!r} mode={self.mode()._value!r}>"

@@ -36,7 +36,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
-        "Statistics, Json, Re, Decimal, Textwrap, String) "
+        "Statistics, Json, Re, Decimal, Textwrap, String, Path) "
         "are already in scope"
     )
 

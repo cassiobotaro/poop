@@ -18,6 +18,7 @@ import io
 import pathlib
 import pkgutil
 import re
+import tempfile
 
 import pytest
 
@@ -41,6 +42,7 @@ from poop.types.dict import Dict
 from poop.types.ellipsis import ellipsis
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
+from poop.types.file import File
 from poop.types.float import Float
 from poop.types.formatter import Formatter
 from poop.types.frozen_dict import FrozenDict
@@ -55,6 +57,7 @@ from poop.types.meta import PoopMeta
 from poop.types.none import none
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
+from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.random_ import Random
 from poop.types.range import Range
 from poop.types.re_ import Re
@@ -473,6 +476,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Textwrap.fill("some text", width=40)',
     # And `String`'s.
     'as in String.capwords("hello world")',
+    # And `File`'s, which shows how a program gets one.
+    'as in Path("a.txt").open()',
 )
 
 
@@ -635,9 +640,28 @@ def _receivers() -> dict[str, object]:
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
+            # A real file in a directory of its own: the sweep sends `unlink`,
+            # `rename` and `chmod` to it, and runs from that directory, so a
+            # relative target the wrong arguments name lands there too.
+            "Path": _sample_file(),
+            "PurePosixPath": PurePosixPath(Str("a/b.txt")),
+            "PureWindowsPath": PureWindowsPath(Str("C:/a/b.txt")),
+            "File": File._of(io.StringIO("a\n"), binary=False),
+            "path_iterator": PathIterator(iter(())),
+            "stat_result": _sample_file().stat(),
+            "PathInfo": _sample_file().info(),
         }
     )
     return _SAMPLES
+
+
+_SWEEP_DIR = pathlib.Path(tempfile.mkdtemp(prefix="poop-sweep-"))
+
+
+def _sample_file() -> Path:
+    native = _SWEEP_DIR / "sample.txt"
+    native.write_text("a\n", encoding="utf-8")
+    return Path(Str(str(native)))
 
 
 async def _nothing() -> None:
@@ -778,11 +802,16 @@ def _misnamed(receiver: object, name: str, text: str) -> str | None:
 
 def _sweep_failures() -> list[tuple[str, str, str]]:
     """(receiver, message, text) for every leak the wrong-argument sweep finds."""
-    found: dict[tuple[str, str], tuple[str, str, str]] = {}
     # A class is a receiver too — `A.format(5)` and `A.del_attr(...)` answered
     # CPython where the instance side answered POOP — but only here: the
     # samples are shared with sweeps that read instance-side descriptors.
     receivers = {**_receivers(), "class": Int}
+    with contextlib.chdir(_SWEEP_DIR):
+        return _sweep(receivers)
+
+
+def _sweep(receivers: dict[str, object]) -> list[tuple[str, str, str]]:
+    found: dict[tuple[str, str], tuple[str, str, str]] = {}
     for label, receiver in receivers.items():
         for name in sorted(dir(receiver)):
             if not is_message(name) or name in _UNSENDABLE:

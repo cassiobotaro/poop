@@ -279,6 +279,29 @@ POOP is a Python interpreter where [...]
 
 ```
 
+## Path
+
+Python's `pathlib.Path` is `Path`, in scope with no import. It reads and writes files as Python does, with no sandbox. Python's properties are messages (`p.suffix()`), and `open` answers a file that `With` closes:
+
+```python
+notes = Path("notes.txt")
+notes.write_text("one\ntwo\n")
+notes.suffix().print()
+With(lambda: notes.open()).do(lambda f: f.do(lambda line: line.strip().print()))
+Try(lambda: Path("nope.txt").read_text()).except_(
+    FileNotFoundError, lambda e: e.message().print()
+).run()
+notes.unlink()
+```
+
+```console
+$ poop files.py
+.txt
+one
+two
+No such file or directory: 'nope.txt'
+```
+
 ## String
 
 Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
