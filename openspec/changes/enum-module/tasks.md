@@ -18,5 +18,5 @@ Group 1 is one commit, `fix(types): PoopMeta writes back only the entries it wra
 
 ## 3. Integration
 
-- [ ] 3.1 Run every program in `examples/`. Verify: each exits as before.
-- [ ] 3.2 Run `openspec validate enum-module --strict`. Verify: exit 0.
+- [x] 3.1 Run every program in `examples/`. Verify: each exits as before.
+- [x] 3.2 Run `openspec validate enum-module --strict`. Verify: exit 0.
