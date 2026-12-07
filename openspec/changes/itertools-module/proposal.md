@@ -39,8 +39,8 @@ module.
 - **The infinite ones (`count`, `cycle`, `repeat` without `times`) do not hang
   the REPL**: an iterator prints as `<count>`, without walking it, as `<map>`
   does.
-- **Refusals**: a wrong kind in POOP's words (`#count expects a number, got a
-  str`, `#islice expects a collection, got an int`); a wrong value raised as
+- **Refusals**: a wrong kind in POOP's words (`#count's start must be a number,
+  got a str`, `#islice expects a collection, got an int`); a wrong value raised as
   its mirror with `itertools`'s sentence where that sentence names no call or
   operator (`r cannot be negative`), reworded where it does
   (`batched is strict: the last batch is incomplete`).
