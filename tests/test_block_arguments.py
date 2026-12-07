@@ -224,6 +224,15 @@ def test_reduce_names_the_initial_value_it_is_missing() -> None:
         Interpreter().run_source("[1, 2].reduce(0)\n")
 
 
+def test_reduce_names_the_start_value_when_the_block_is_written_alone() -> None:
+    with pytest.raises(PoopError) as info:
+        Interpreter().run_source("[1, 2].reduce(lambda a, b: a + b)\n")
+    assert info.value.message == (
+        "TypeError: #reduce takes a start value first, then the block — "
+        "write .reduce(start, lambda a, b: …)"
+    )
+
+
 # --- a call on a value that is no block ---
 #
 # CPython's `'int' object is not callable` was what a program read; the

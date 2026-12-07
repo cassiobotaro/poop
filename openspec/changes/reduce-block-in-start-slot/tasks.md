@@ -6,9 +6,9 @@ Group 1 is one commit, `fix(types): reduce names the start value when the block 
 
 ## 1. The refusal
 
-- [ ] 1.1 Add a test to `tests/test_block_arguments.py` beside `test_reduce_names_the_initial_value_it_is_missing` for each scenario of `specs/collection-iterable-methods/spec.md`. Verify: the lone-block test fails before the fix with `#reduce expects a block, got nothing`.
-- [ ] 1.2 Add the branch in `_IterableMixin.reduce` (design decision 1). Verify: the new tests and `uv run pytest tests -k reduce --no-cov` pass.
-- [ ] 1.3 Run the gate and commit group 1.
+- [x] 1.1 Add a test to `tests/test_block_arguments.py` beside `test_reduce_names_the_initial_value_it_is_missing` for each scenario of `specs/collection-iterable-methods/spec.md`. Verify: the lone-block test fails before the fix with `#reduce expects a block, got nothing`.
+- [x] 1.2 Add the branch in `_IterableMixin.reduce` (design decision 1). Verify: the new tests and `uv run pytest tests -k reduce --no-cov` pass.
+- [x] 1.3 Run the gate and commit group 1.
 
 ## 2. Integration
 
