@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Itertools) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Itertools) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -123,3 +123,15 @@ with a sentence that names `Fraction`.
 #### Scenario: from fractions import Fraction
 - **WHEN** a program contains `from fractions import Fraction`
 - **THEN** validation fails with `import is forbidden — fractions is already in scope as Fraction, as in Fraction(3, 4)`
+
+### Requirement: Importing itertools names Itertools
+The validator SHALL refuse an import of `itertools`, or of a name from it,
+with a sentence that names `Itertools`.
+
+#### Scenario: import itertools
+- **WHEN** a program contains `import itertools`
+- **THEN** validation fails with `import is forbidden — itertools is already in scope as Itertools, as in Itertools.count(1)`
+
+#### Scenario: from itertools import chain
+- **WHEN** a program contains `from itertools import chain`
+- **THEN** validation fails with `import is forbidden — itertools is already in scope as Itertools, as in Itertools.count(1)`
