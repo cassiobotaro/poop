@@ -1,7 +1,7 @@
 from annotationlib import Format
 from functools import partial
 from inspect import Parameter, signature
-from typing import TYPE_CHECKING, Self, cast
+from typing import TYPE_CHECKING, Never, Self, cast
 
 from poop.types import mirrors
 from poop.types._argument import a_block
@@ -11,6 +11,7 @@ from poop.types.boolean import false, to_boolean
 from poop.types.meta import PoopMeta
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.tuple import Tuple
 
 # circular: error imports block, and exceptions imports object, which block
 # imports. Read only when a failing call is being reworded.
@@ -97,21 +98,55 @@ class Block[**P, R](Object, name="function"):
             traceback = exc.__traceback__
             if traceback is None or traceback.tb_next is not None:
                 raise
-            # `from None` on purpose: CPython's wording is the leak. It says
-            # `<lambda>()` — the Python name of an object POOP cloaks as
-            # `function` and prints as `<block>` — and `positional argument`,
-            # a calling convention a block does not have.
-            #
-            # The two failures are separated before rewording. Folding them
-            # together — `len(args) + len(kwargs)` — would report a keyword
-            # the block cannot take as a *count* mismatch whose count matches,
-            # so `.do(item=x)` would answer `block expects 1 argument, got 1`.
-            # The count message sees `len(args)` alone, which makes that
-            # sentence unrepresentable.
-            keyword_fault = self._keyword_message(args, kwargs)
-            if keyword_fault is not None:
-                raise mirrors.TypeError(keyword_fault) from None
-            raise mirrors.TypeError(self._arity_message(len(args))) from None
+            parts = self._spread(args, kwargs)
+            if parts is None:
+                self._refuse(args, kwargs)
+        # Outside the `except`: an exception the body raises would otherwise
+        # carry the binding failure as its `__context__`, and the report would
+        # show it as a link of the chain.
+        return cast("Callable[..., R]", self._fn)(*parts)
+
+    def _spread(
+        self, args: tuple[object, ...], kwargs: Mapping[str, object]
+    ) -> tuple[object, ...] | None:
+        """The elements of a lone tuple argument the block's parameters ask for.
+
+        `d.items().do(lambda k, v: …)`: Python takes a pair apart in the `for`
+        target, which POOP bans, and a lambda cannot take apart its parameter
+        (`doc/adr/0091-a-block-of-n-parameters-receives-the-elements-of-one-n-tuple.md`).
+        Asked only after the call with the tuple failed to bind, so a block
+        that can take one argument still receives the tuple.
+        """
+        if kwargs or len(args) != 1 or not isinstance(args[0], Tuple):
+            return None
+        parts = tuple(args[0])
+        accepted = self._accepted()
+        if len(parts) < 2 or accepted is None:
+            return None
+        fewest, most = accepted
+        if len(parts) < fewest or (most is not None and len(parts) > most):
+            return None
+        if self._keyword_message(parts, {}) is not None:
+            return None
+        return parts
+
+    def _refuse(self, args: tuple[object, ...], kwargs: Mapping[str, object]) -> Never:
+        """The binding failure of `args` and `kwargs`, in POOP's words."""
+        # `from None` on purpose: CPython's wording is the leak. It says
+        # `<lambda>()` — the Python name of an object POOP cloaks as
+        # `function` and prints as `<block>` — and `positional argument`,
+        # a calling convention a block does not have.
+        #
+        # The two failures are separated before rewording. Folding them
+        # together — `len(args) + len(kwargs)` — would report a keyword
+        # the block cannot take as a *count* mismatch whose count matches,
+        # so `.do(item=x)` would answer `block expects 1 argument, got 1`.
+        # The count message sees `len(args)` alone, which makes that
+        # sentence unrepresentable.
+        keyword_fault = self._keyword_message(args, kwargs)
+        if keyword_fault is not None:
+            raise mirrors.TypeError(keyword_fault) from None
+        raise mirrors.TypeError(self._arity_message(len(args))) from None
 
     def __get__(
         self, instance: object, owner: type | None = None

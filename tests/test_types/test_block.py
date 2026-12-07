@@ -525,3 +525,62 @@ def test_a_branch_message_fetched_by_name_names_no_interpreter_class(
     message = _program_failure(source)
     for internal in ("Missing", "MISSING", "Callable", "Boolean", "_TrueClass"):
         assert internal not in message, message
+
+
+# --- a block of N parameters handed one N-tuple ---
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        (
+            '{"a": 1, "b": 2}.items().do(lambda k, v: (k + "=" + str(v)).print())',
+            "a=1\nb=2",
+        ),
+        (
+            '["x", "y"].enumerate().do(lambda i, s: (str(i) + s).print())',
+            "0x\n1y",
+        ),
+        (
+            "list([1, 2].zip([10, 20]).map(lambda a, b: a + b)).repr().print()",
+            "[11, 22]",
+        ),
+        ('{"a": 1}.items().do(lambda kv: kv.repr().print())', "('a', 1)"),
+        ("[(1, 2), (2, 1)].find(lambda a, b: a > b).repr().print()", "(2, 1)"),
+        (
+            "[(2, 1), (1, 2)].sorted(key=lambda a, b: b).repr().print()",
+            "[(2, 1), (1, 2)]",
+        ),
+    ],
+)
+def test_a_block_takes_a_tuple_apart_when_its_parameters_ask(
+    source: str, expected: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _program_output(source, capsys) == expected
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "[(1, 2, 3)].do(lambda a, b: a)",
+        "[[1, 2]].do(lambda a, b: a)",
+        "[(1,)].do(lambda a, b: a)",
+    ],
+)
+def test_a_tuple_that_does_not_fit_is_refused_as_before(source: str) -> None:
+    with pytest.raises(PoopError) as info:
+        Interpreter().run_source(source + "\n")
+    assert info.value.message == "TypeError: block expects 2 arguments, got 1"
+
+
+def test_a_block_that_needs_a_keyword_is_not_spread() -> None:
+    with pytest.raises(PoopError) as info:
+        Interpreter().run_source("[(1, 2)].do(lambda a, b, *, k: a)\n")
+    assert info.value.message == "TypeError: block needs a keyword argument 'k'"
+
+
+def test_a_failure_inside_a_spread_block_carries_no_chain() -> None:
+    with pytest.raises(PoopError) as info:
+        Interpreter().run_source('{"a": 1}.items().do(lambda k, v: v / 0)\n')
+    assert info.value.message == "ZeroDivisionError: division by zero"
+    assert info.value.chain == ()

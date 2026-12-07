@@ -136,9 +136,11 @@ for a, b in zip(xs, ys):
 
 ```python
 # POOP
-names.enumerate().do(lambda pair: ...)  # pair.at(0) is index, pair.at(1) is value
-xs.zip(ys).do(lambda pair: ...)
+names.enumerate().do(lambda i, name: ...)
+xs.zip(ys).do(lambda a, b: ...)
 ```
+
+A block whose parameters ask for the parts of a tuple receives them: `d.items().do(lambda k, v: …)` walks a dict's pairs, and `lambda pair: …` still receives the whole tuple. See [ADR 91](doc/adr/0091-a-block-of-n-parameters-receives-the-elements-of-one-n-tuple.md).
 
 ## Free functions on objects
 
@@ -586,6 +588,7 @@ A class may define these protocol slots and answers each with POOP values. A wro
 | `[cond] whileFalse: [body]` | `(lambda: cond).while_false(lambda: body)` |
 | `[block] value` | `(lambda: expr)()` |
 | `[block] value: arg` | `(lambda x: expr)(arg)` |
+| `dict keysAndValuesDo: [:k :v \| …]` | `d.items().do(lambda k, v: …)` |
 
 ### Collection methods
 

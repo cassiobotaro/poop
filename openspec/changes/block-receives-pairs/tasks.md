@@ -8,11 +8,11 @@ Group 3 is one commit, `docs(examples): pairs are taken apart by the block`.
 
 ## 1. The spread
 
-- [ ] 1.1 Add one test per scenario of `specs/block-arity/spec.md` to `tests/test_types/test_block.py`. Verify: the three spread scenarios and the chain scenario fail before the fix with `block expects 2 arguments, got 1`; the other three pass.
-- [ ] 1.2 Add `_spread` and the call outside the `except` in `Block.__call__` (design decision 1). Verify: the tests from 1.1 pass.
-- [ ] 1.3 Write ADR 91, dated 2026-12-07, status Accepted. Verify: `git status --short doc/adr` shows one added file.
-- [ ] 1.4 Rewrite the `enumerate` / `zip` recipe in `MIGRATION.md` and add a row to the *Blocks* table. Verify: each snippet runs with `uv run poop -c`.
-- [ ] 1.5 Run the gate and commit group 1.
+- [x] 1.1 Add one test per scenario of `specs/block-arity/spec.md` to `tests/test_types/test_block.py`. Verify: the three spread scenarios and the chain scenario fail before the fix with `block expects 2 arguments, got 1`; the other three pass.
+- [x] 1.2 Add `_spread` and the call outside the `except` in `Block.__call__` (design decision 1). Verify: the tests from 1.1 pass.
+- [x] 1.3 Write ADR 91, dated 2026-12-07, status Accepted. Verify: `git status --short doc/adr` shows one added file.
+- [x] 1.4 Rewrite the `enumerate` / `zip` recipe in `MIGRATION.md` and add a row to the *Blocks* table. Verify: each snippet runs with `uv run poop -c`.
+- [x] 1.5 Run the gate and commit group 1.
 
 ## 2. The hints
 
