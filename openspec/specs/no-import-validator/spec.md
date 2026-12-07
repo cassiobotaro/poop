@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -67,3 +67,15 @@ sentence that names `Json`.
 #### Scenario: from json import loads
 - **WHEN** a program contains `from json import loads`
 - **THEN** validation fails with `import is forbidden — json is already in scope as Json, as in Json.dumps([1, 2])`
+
+### Requirement: Importing re names Re
+The validator SHALL refuse an import of `re`, or of a name from it, with a
+sentence that names `Re`.
+
+#### Scenario: import re
+- **WHEN** a program contains `import re`
+- **THEN** validation fails with `import is forbidden — re is already in scope as Re, as in Re.search("a+", "baa")`
+
+#### Scenario: from re import sub
+- **WHEN** a program contains `from re import sub`
+- **THEN** validation fails with `import is forbidden — re is already in scope as Re, as in Re.search("a+", "baa")`
