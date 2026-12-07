@@ -196,6 +196,87 @@ $ poop grades.py
 8.0
 0.9082951062292475
 0.9772498680518208
+## Re
+
+Python's `re` module is `Re`, in scope with no import. Its flags are attributes, its functions are messages, and a match answers what Python's `re.Match` answers:
+
+```python
+m = Re.search("(?P<user>\\w+)@(?P<host>\\w+)", "mail me@home")
+m.group("user").print()
+m.span().print()
+Re.sub("\\d", lambda d: "#", "pin 1234").print()
+Re.findall("O", "foo", Re.IGNORECASE).print()
+```
+
+```console
+$ poop mail.py
+me
+5 12
+pin ####
+o o
+```
+
+## Json
+
+Python's `json` module is `Json`, in scope with no import. `Json.loads` answers POOP values, and `Json.dumps` takes them back to text:
+
+```python
+order = Json.loads('{"item": "poop", "qty": 2, "tags": ["new"]}')
+order.at("qty").print()
+order.at("tags").append("gift")
+Json.dumps(order, sort_keys=True).print()
+```
+
+```console
+$ poop order.py
+2
+{"item": "poop", "qty": 2, "tags": ["new", "gift"]}
+## Decimal
+
+Python's `Decimal` is `Decimal`, in scope with no import. It is the type, and its class holds the rest of `decimal`: the rounding constants, the contexts and the signals.
+
+```python
+price = Decimal("19.99")
+total = price * 3
+total.print()
+(total * Decimal("0.07")).quantize(
+    Decimal("0.01"), rounding=Decimal.ROUND_HALF_UP
+).print()
+(Decimal("0.1") + Decimal("0.2") == Decimal("0.3")).print()
+Decimal.getcontext().prec = 4
+(Decimal(1) / 7).print()
+```
+
+```console
+$ poop price.py
+59.97
+4.20
+True
+0.1429
+```
+
+## Textwrap
+
+Python's `textwrap` module is `Textwrap`, in scope with no import. Its functions are messages, and `TextWrapper` is a class on it:
+
+```python
+note = (
+    "POOP is a Python interpreter where every operation is a message sent to an object."
+)
+Textwrap.fill(note, width=32).print()
+Textwrap.shorten(note, width=40).print()
+Textwrap.indent("first\nsecond\n", "> ").print()
+```
+
+```console
+$ poop note.py
+POOP is a Python interpreter
+where every operation is a
+message sent to an object.
+POOP is a Python interpreter where [...]
+> first
+> second
+
 ```
 
 ## Learn by example

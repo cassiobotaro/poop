@@ -27,6 +27,7 @@ from poop.types.list import List
 from poop.types.map import Map
 from poop.types.memory_view import MemoryView
 from poop.types.range import Range
+from poop.types.re_ import Re
 from poop.types.set import Set
 from poop.types.string import Str
 from poop.types.tuple import Tuple
@@ -86,6 +87,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("zip", Zip(List(Int(1)))),
     ("map", Map(List(Int(1)), lambda x: x)),
     ("filter", Filter(List(Int(1)), lambda x: x)),
+    ("Re.finditer", Re.finditer(Str("a"), Str("a"))),
 ]
 
 

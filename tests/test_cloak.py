@@ -20,6 +20,7 @@ import poop.types
 from poop import Interpreter
 from poop.errors import ExecutionError
 from poop.transformers import DEFAULT_NAMESPACE
+from poop.types.decimal_context import Context
 from poop.types.meta import PoopMeta
 
 
@@ -185,6 +186,11 @@ def test_namespace_helpers_carry_no_reserved_prefix() -> None:
 # --- and the shape one step further out: an operation that is not a message ---
 
 
+_CONTEXT_ATTRIBUTES = frozenset(
+    {"prec", "rounding", "Emin", "Emax", "capitals", "clamp", "flags", "traps"}
+)
+
+
 @pytest.mark.parametrize(
     ("index", "cls"),
     list(enumerate(_classes())),
@@ -198,8 +204,14 @@ def test_no_public_member_is_a_property(index: int, cls: type) -> None:
     file uses, `Int.conjugate()`, `Slice.start()` — answered `'int' object is
     not callable`. The class-side data descriptors in `poop/types/meta.py`
     live on the metaclass and are out of this sweep by construction.
+
+    A `Context`'s settings, `flags` and `traps` are the exception: Python
+    assigns them (`getcontext().prec = 6`), and POOP keeps that spelling
+    (`doc/adr/0097-decimal-is-the-decimal-type-and-carries-the-decimal-module.md`).
     """
     for name, attr in vars(cls).items():
+        if cls is Context and name in _CONTEXT_ATTRIBUTES:
+            continue
         if not name.startswith("_"):
             assert not isinstance(attr, property), f"{cls.__qualname__}.{name}"
 
