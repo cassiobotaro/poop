@@ -13,6 +13,7 @@ and each change's measurement is recorded in its design document.
 
 import builtins
 import contextlib
+import dis
 import io
 import sys
 from typing import TYPE_CHECKING
@@ -33,7 +34,21 @@ from tests._support import EXAMPLE_FILES, example_id
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Mapping, Sequence
     from pathlib import Path
-    from types import ModuleType
+    from types import CodeType, ModuleType
+
+
+def _is_import_statement(code: CodeType, offset: int) -> bool:
+    """Whether the instruction at `offset` is an `import` the function wrote.
+
+    C code imports through `__import__` too, and has no frame of its own, so
+    the import is reported against the Python function that called it:
+    `date.strftime` imports `time` from inside the wrapper that sends it. Only
+    an `IMPORT_NAME` is an import POOP spelled.
+    """
+    return any(
+        ins.offset == offset and ins.opname == "IMPORT_NAME"
+        for ins in dis.get_instructions(code)
+    )
 
 
 @contextlib.contextmanager
@@ -51,7 +66,11 @@ def _recording_imports() -> Generator[list[tuple[str, int, str]]]:
     ) -> ModuleType:
         frame = sys._getframe(1)
         code = frame.f_code
-        if "poop/" in code.co_filename and code.co_name != "<module>":
+        if (
+            "poop/" in code.co_filename
+            and code.co_name != "<module>"
+            and _is_import_statement(code, frame.f_lasti)
+        ):
             fired.append(
                 (code.co_filename.split("poop/")[-1], frame.f_lineno, code.co_name)
             )
