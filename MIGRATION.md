@@ -540,6 +540,27 @@ Percent("%who pays").substitute(who="ann").print()
 
 > `String` is in scope in every program, with no import. It is the `string` module, not the `str` type: `"a".class_name()` is still `str`. Its nine constants are attributes, `capwords` is a message of the class, and `String.Template` and `String.Formatter` are the module's two classes. `import string` is refused with `import is forbidden — string is already in scope as String, as in String.capwords("hello world")`.
 
+## The `bisect` module
+
+```python
+# Python
+import bisect
+
+xs = [1, 3, 5]
+bisect.insort(xs, 4)
+print(xs, bisect.bisect_left(xs, 4))
+```
+
+```python
+# POOP
+xs = [1, 3, 5]
+Bisect.insort(xs, 4)
+xs.print()
+Bisect.bisect_left(xs, 4).print()
+```
+
+> `Bisect` is in scope in every program, with no import. Every `bisect` function is a message of the class, under its name and with its parameters; `key` is keyword-only, as in Python. `insort` changes the program's own `list` in place. `import bisect` is refused with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -571,7 +592,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap` and `string` as `String`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap` and `String`. |
+| `import anything` | POOP is the language, not the library — it mirrors nine stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String` and `bisect` as `Bisect`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String` and `Bisect`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1116,6 +1137,18 @@ Python's `string` module, as a class with no instances ([ADR 102](doc/adr/0102-s
 | `parse`, `get_field`, `get_value`, `check_unused_args`, `format_field`, `convert_field` | the same messages, overridden in a subclass as in Python | what Python's methods answer, as POOP values; `vformat` sends each to the receiver, so an override answers where Python's would |
 
 A field that reaches an attribute or an item is refused by `Formatter` as by `str.format`: `String.Formatter().format("{0.real}", 1)` is `ValueError: {0.real} is forbidden — …`. A wrong kind of argument is refused in POOP's words: `String.capwords(1)` answers `#capwords expects a str, got an int`.
+
+### `Bisect`
+
+Python's `bisect` module, as a class with no instances ([ADR 107](doc/adr/0107-bisect-is-an-injected-class-mirroring-the-bisect-module.md)). Nothing is added to `list` or `tuple`, since Python's have no bisect method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `bisect.bisect_left(a, x, lo=0, hi=None, *, key=f)` | `Bisect.bisect_left(a, x, lo=0, hi=None, key=lambda e: …)` | an `int`; `a` is a sorted `list` or `tuple` |
+| `bisect.bisect_right(a, x)`, `bisect.bisect(a, x)` | `Bisect.bisect_right(a, x)`, `Bisect.bisect(a, x)` | an `int`; `bisect` is `bisect_right`, as in Python |
+| `bisect.insort_left(a, x)`, `insort_right(a, x)`, `insort(a, x)` | the same, on `Bisect` | `None`; the `list` is changed in place |
+
+A wrong kind of argument is refused in POOP's words: `Bisect.bisect({1}, 1)` answers `#bisect expects a list or a tuple, got a set`, and `Bisect.insort((1,), 1)` answers `#insort expects a list, got a tuple`. A wrong value raises `bisect`'s own exception and sentence: `Bisect.bisect([1], 1, -1)` is `ValueError: lo cannot be negative`. Elements that do not order among themselves are refused as `list.sort` refuses them: `Bisect.bisect([1, 2], "a")` is `TypeError: str does not understand #< with an int`.
 
 ### Builtins a program may call
 

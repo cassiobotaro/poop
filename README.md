@@ -299,6 +299,29 @@ The Quick Brown Fox
   poop|poop  |
 ```
 
+## Bisect
+
+Python's `bisect` module is `Bisect`, in scope with no import. Its messages search a sorted `list` or `tuple`, and `insort` keeps a `list` sorted in place:
+
+```python
+scores = [60, 70, 80, 90]
+"FDCBA".at(Bisect.bisect(scores, 85)).print()
+ranking = [3, 8, 15]
+Bisect.insort(ranking, 10)
+ranking.print()
+Bisect.bisect_left(ranking, 8).print()
+people = [("ann", 20), ("bob", 31), ("cid", 45)]
+Bisect.bisect(people, 30, key=lambda p: p.at(1)).print()
+```
+
+```console
+$ poop grades.py
+B
+3 8 10 15
+1
+1
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

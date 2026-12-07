@@ -29,6 +29,7 @@ from poop.types._message import poop_message
 from poop.types._selectors import is_message
 from poop.types.async_ import Async
 from poop.types.async_with import AsyncWith
+from poop.types.bisect_ import Bisect
 from poop.types.block import Block
 from poop.types.boolean import true
 from poop.types.byte_array import ByteArray
@@ -473,6 +474,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Textwrap.fill("some text", width=40)',
     # And `String`'s.
     'as in String.capwords("hello world")',
+    # And `Bisect`'s.
+    "as in Bisect.bisect([1, 3, 5], 4)",
 )
 
 
@@ -660,13 +663,26 @@ def _closed_coroutine() -> Coroutine:
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
-# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap` and `String` have
-# no instances at all: their messages are read off the class, and their
+# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String` and
+# `Bisect` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
-# `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py` and
-# `test_string_module.py`.
+# `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
+# `test_string_module.py` and `test_bisect.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
-    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json, Re, Textwrap, String}
+    {
+        Try,
+        With,
+        AsyncWith,
+        Async,
+        Math,
+        Random,
+        Statistics,
+        Json,
+        Re,
+        Textwrap,
+        String,
+        Bisect,
+    }
 )
 
 
