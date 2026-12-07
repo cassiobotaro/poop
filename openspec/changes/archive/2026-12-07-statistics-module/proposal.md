@@ -16,7 +16,7 @@ functions live on `Statistics` alone.
 ## What Changes
 
 - **`Statistics` is injected into every program**, beside `Try`, `With`,
-  `Async`, `AsyncWith` and `Math`, and has no instances: `Statistics()`
+  `Async`, `AsyncWith`, `Math` and `Random`, and has no instances: `Statistics()`
   answers `Statistics has no instances — send its functions to the class, as in
   Statistics.mean([1, 2, 3])`.
 - **Every function of Python 3.15's `statistics` is a message of
@@ -43,7 +43,7 @@ functions live on `Statistics` alone.
   which `Statistics` would otherwise shadow, and uses `Statistics`.
 - **New ADR 96.**
 - **Docs**: `README.md` (a *Statistics* section), `MIGRATION.md` (the import
-  row, a `statistics` section and a `Statistics` reference), `AGENTS.md` (six
+  row, a `statistics` section and a `Statistics` reference), `AGENTS.md` (seven
   user-facing names).
 
 ## Capabilities
@@ -69,7 +69,8 @@ functions live on `Statistics` alone.
   `tests/test_no_python_wording.py`.
 - Examples: `examples/idiomatic/statistics.py`.
 - Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0096-*.md`.
-- Depends on the `math-messages` change, whose injection mechanism it reuses.
+- Depends on the `math-messages` and `random-module` changes, whose injection
+  mechanism it reuses.
 
 ## Out of scope
 
