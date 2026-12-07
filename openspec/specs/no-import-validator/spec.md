@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Base64) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Base64, Hashlib) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Base64) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Base64, Hashlib) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -103,3 +103,11 @@ sentence that names `Base64`.
 #### Scenario: from base64 import b64encode
 - **WHEN** a program contains `from base64 import b64encode`
 - **THEN** validation fails with `import is forbidden — base64 is already in scope as Base64, as in Base64.b64encode(b"hi")`
+
+### Requirement: Importing hashlib names Hashlib
+The validator SHALL refuse an import of `hashlib`, or of a name from it, with
+a sentence that names `Hashlib`.
+
+#### Scenario: import hashlib
+- **WHEN** a program contains `import hashlib`
+- **THEN** validation fails with `import is forbidden — hashlib is already in scope as Hashlib, as in Hashlib.sha256(b"poop")`
