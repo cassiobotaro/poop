@@ -39,7 +39,7 @@ same value, and SHALL take `json.dumps`'s keyword parameters but `cls` and
 - **THEN** a `TypeError` is raised reading `Object of type set is not JSON serializable`
 
 #### Scenario: A default block
-- **WHEN** a program runs `Json.dumps({1, 2}, default=lambda o: sorted(o)).print()`
+- **WHEN** a program runs `Json.dumps({1, 2}, default=lambda o: o.sorted()).print()`
 - **THEN** it prints `[1, 2]`
 
 #### Scenario: A list that holds itself
@@ -55,8 +55,8 @@ same value, and SHALL take `json.dumps`'s keyword parameters but `cls` and
 answer `json.loads`'s value as POOP values.
 
 #### Scenario: A nested text
-- **WHEN** a program runs `Json.loads('{"a": [1, 2.5, true, null]}')["a"].print()`
-- **THEN** it prints `[1, 2.5, True, None]`, a POOP `list` whose elements answer POOP messages
+- **WHEN** a program runs `Json.loads('{"a": [1, 2.5, true, null]}').at("a").print()`
+- **THEN** it prints `1 2.5 True None`, a POOP `list` whose elements answer POOP messages
 
 #### Scenario: A hook
 - **WHEN** a program runs `Json.loads('[1.5]', parse_float=lambda s: s + "!")`

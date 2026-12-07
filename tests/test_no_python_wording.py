@@ -43,6 +43,7 @@ from poop.types.float import Float
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
+from poop.types.json_ import Json
 from poop.types.list import List
 from poop.types.mapping_proxy import MappingProxy
 from poop.types.math_ import Math
@@ -454,6 +455,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Random.randint(1, 6)",
     # And `Statistics`'s.
     "as in Statistics.mean([1, 2, 3])",
+    # And `Json`'s.
+    "as in Json.dumps([1, 2])",
 )
 
 
@@ -630,11 +633,12 @@ def _closed_coroutine() -> Coroutine:
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
-# `Math`, `Random` and `Statistics` have no instances at all: their messages
-# are read off the class, and their refusals are pinned in `test_async.py`,
-# `test_math.py`, `test_random.py` and `test_statistics.py`.
+# `Math`, `Random`, `Statistics` and `Json` have no instances at all: their
+# messages are read off the class, and their refusals are pinned in
+# `test_async.py`, `test_math.py`, `test_random.py`, `test_statistics.py` and
+# `test_json.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
-    {Try, With, AsyncWith, Async, Math, Random, Statistics}
+    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json}
 )
 
 

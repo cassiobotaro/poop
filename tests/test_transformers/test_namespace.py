@@ -28,6 +28,7 @@ def test_default_namespace_exposes_only_the_seven_injected_classes() -> None:
         "Math",
         "Random",
         "Statistics",
+        "Json",
     }
 
 
