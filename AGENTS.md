@@ -31,7 +31,7 @@ order. Subjects follow `type(scope): ...`, e.g. `feat(types): ...`,
 - New features must be transparent to the end user: lambda transformers,
   `__call__` or syntactic sugar, never an internal name like `Block()`.
 - POOP is the language, not the library. No stdlib mirrors but `Math` (ADR
-  94) and no file I/O; async methods run through `Async` alone, and no other part of `asyncio` is
+  94) and `Decimal` (ADR 97), and no file I/O; async methods run through `Async` alone, and no other part of `asyncio` is
   exposed. Builtins outside `_ALLOWED_BUILTINS` (`poop/executor.py`) answering
   `NameError` is intended. Do not add any of these back without discussion.
 - How to add a validator, transformer or type, including why validators
@@ -41,11 +41,11 @@ order. Subjects follow `type(scope): ...`, e.g. `feat(types): ...`,
 
 ## Names user code can reach
 
-- `DEFAULT_NAMESPACE` (`poop/transformers/_registry.py`) exposes exactly five
-  user-facing names, `Try`, `With`, `Async`, `AsyncWith` and `Math`. Everything else is
+- `DEFAULT_NAMESPACE` (`poop/transformers/_registry.py`) exposes exactly six
+  user-facing names, `Try`, `With`, `Async`, `AsyncWith`, `Math` and `Decimal`. Everything else is
   a mangled `_poop_*` binding reached only through transformer rewrites.
-- Injected names keep Python's casing: `Try`, `With`, `Async`, `AsyncWith` and
-  `Math` are classes, so PascalCase. Wrapper names like `Int` or `List` are never reachable.
+- Injected names keep Python's casing: `Try`, `With`, `Async`, `AsyncWith`,
+  `Math` and `Decimal` are classes, so PascalCase. Wrapper names like `Int` or `List` are never reachable.
 - The root class is spelled `object` or `Object`; both rewrite to
   `_poop_object` and both answer `object` to `.name()`.
 

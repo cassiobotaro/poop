@@ -167,7 +167,7 @@ if TYPE_CHECKING:
     # metaclass is `PoopExcMeta`. Every POOP diagnostic is raised as a mirror
     # (`raise mirrors.TypeError(...)`), so the values have to be
     # raisable, and `e.kind().name()` sends a class-side message to one, so
-    # they have to answer the class side too. `_build` makes each one from
+    # they have to answer the class side too. `build_mirror` makes each one from
     # the metaclass by hand, which is why the shape is stated here rather than
     # by a class statement.
     class Mirror(Exception, Object, metaclass=PoopExcMeta): ...
@@ -469,11 +469,19 @@ def _instance_side() -> dict[str, object]:
     return copies
 
 
-def _build(native: type[BaseException], parent: MirrorName | None) -> None:
+def build_mirror(
+    native: type[BaseException], parent: type[Mirror] | None
+) -> type[Mirror]:
+    """The mirror of `native`, under `parent`, registered as `native`'s POOP class.
+
+    `NATIVE_TO_POOP` learns it, so `poop_class_of` answers it for a raised
+    native; `MIRRORS`, which the exception transformer turns into names a
+    program can write, is the caller's to fill.
+    """
     # A root also inherits Object, so a user's `class MyError(Exception)`
     # lands inside the Object tree and answers print()/class_name().
     bases: tuple[type, ...] = (
-        (MIRRORS[parent], native) if parent is not None else (native, Object)
+        (parent, native) if parent is not None else (native, Object)
     )
     # Cast, not a wider annotation: a metaclass call answers `PoopExcMeta`, and
     # only the bases say the result is an exception class. Every branch above
@@ -501,8 +509,8 @@ def _build(native: type[BaseException], parent: MirrorName | None) -> None:
     # `name=` keyword, so the cloak that names a class's own functions after it
     # is applied here; it only has anything to rename on the root.
     cloak(mirror, native.__name__)
-    MIRRORS[cast("MirrorName", native.__name__)] = mirror
     NATIVE_TO_POOP[native] = mirror
+    return mirror
 
 
 def _install_refusals() -> None:
@@ -518,7 +526,8 @@ def _install_refusals() -> None:
 
 def _build_mirrors() -> None:
     for native, parent in _HIERARCHY:
-        _build(native, parent)
+        mirror = build_mirror(native, MIRRORS[parent] if parent is not None else None)
+        MIRRORS[cast("MirrorName", native.__name__)] = mirror
 
 
 _install_refusals()

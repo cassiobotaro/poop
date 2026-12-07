@@ -35,7 +35,7 @@ def _refusal(source: str) -> str:
 def test_the_sentence_names_every_injected_name(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — POOP is the language, not the library; "
-        "the only names it injects (Try, With, Async, AsyncWith, Math) are already in scope"
+        "the only names it injects (Try, With, Async, AsyncWith, Math, Decimal) are already in scope"
     )
 
 
@@ -73,4 +73,15 @@ def test_lazy_import_is_the_same_ban(source: str) -> None:
 def test_importing_math_names_math(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — math is already in scope as Math, as in Math.sqrt(2)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import decimal", "from decimal import Decimal, getcontext"],
+)
+def test_importing_decimal_names_decimal(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — decimal is already in scope as Decimal, "
+        'as in Decimal("1.10")'
     )

@@ -35,6 +35,8 @@ from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
+from poop.types.decimal_ import Decimal
+from poop.types.decimal_context import Context
 from poop.types.dict import Dict
 from poop.types.ellipsis import ellipsis
 from poop.types.error import Error
@@ -447,6 +449,8 @@ _EXEMPT: tuple[str, ...] = (
     "#indices's length",
     # `Math`'s refusal of an instance shows the send it is for.
     "as in Math.sqrt(2)",
+    # `Decimal`'s refusals show the class-side spelling a program writes.
+    "as in Decimal.Context(prec=6)",
 )
 
 
@@ -596,6 +600,9 @@ def _receivers() -> dict[str, object]:
             "coroutine": _closed_coroutine(),
             # Not entered: entering needs a running event loop.
             "Timeout": Timeout._of(1.0),
+            "Decimal": Decimal(Str("1.5")),
+            "Context": Context(),
+            "SignalDict": Context().traps,
         }
     )
     return _SAMPLES
