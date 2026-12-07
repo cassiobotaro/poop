@@ -16,7 +16,7 @@ The project owner asked for `textwrap` under the rules set for `Math`: the modul
 
 ## Decision
 
-`Textwrap` is injected into every program beside `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json` and `Re`. It has no instances.
+`Textwrap` is injected into every program beside `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re` and `Decimal`. It has no instances.
 
 Every name in Python 3.15's `textwrap.__all__` is reachable on it under that name:
 
