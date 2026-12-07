@@ -511,6 +511,40 @@ wrapper.width().print()
 
 > `Textwrap` is in scope in every program, with no import. Every `textwrap` function is a message of the class, under its name and with its parameters, and `Textwrap.TextWrapper` is the module's class. A setting is a message, as every field in POOP is: `wrapper.width()`. `import textwrap` is refused with `import is forbidden — textwrap is already in scope as Textwrap, as in Textwrap.fill("some text", width=40)`.
 
+## The `string` module
+
+```python
+# Python
+import string
+
+print(string.ascii_lowercase)
+print(string.capwords("hello world"))
+print(string.Template("$who likes $what").substitute(who="tim", what="tea"))
+
+
+class Percent(string.Template):
+    delimiter = "%"
+
+
+print(Percent("%who pays").substitute(who="ann"))
+```
+
+```python
+# POOP
+String.ascii_lowercase.print()
+String.capwords("hello world").print()
+String.Template("$who likes $what").substitute(who="tim", what="tea").print()
+
+
+class Percent(String.Template):
+    delimiter = "%"
+
+
+Percent("%who pays").substitute(who="ann").print()
+```
+
+> `String` is in scope in every program, with no import. It is the `string` module, not the `str` type: `"a".class_name()` is still `str`. Its nine constants are attributes, `capwords` is a message of the class, and `String.Template` and `String.Formatter` are the module's two classes. `import string` is refused with `import is forbidden — string is already in scope as String, as in String.capwords("hello world")`.
+
 ## The `fractions` module
 
 ```python
@@ -560,7 +594,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap` and `fractions` as `Fraction`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap` and `Fraction`. |
+| `import anything` | POOP is the language, not the library — it mirrors nine stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String` and `fractions` as `Fraction`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String` and `Fraction`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1090,6 +1124,23 @@ Python's `textwrap` module, as a class with no instances ([ADR 104](doc/adr/0104
 | `w.width = 40` | `w = Textwrap.TextWrapper(width=40)` | a setting is not reassigned: a different setting is a new wrapper |
 
 A wrong kind of argument is refused in POOP's words: `Textwrap.wrap(5)` answers `#wrap expects a str, got an int`, and `Textwrap.fill("a", tab_size=4)` answers `#fill has no setting named tab_size`. A wrong value raises `ValueError` with `textwrap`'s own sentence: `Textwrap.wrap("a", 0)` is `invalid width 0 (must be > 0)`.
+
+### `String`
+
+Python's `string` module, as a class with no instances ([ADR 102](doc/adr/0102-string-is-an-injected-class-mirroring-the-string-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `string.ascii_letters`, `digits`, `punctuation`, `whitespace`, … | `String.ascii_letters`, `String.digits`, … | the nine constants, attributes holding Python's `str` |
+| `string.capwords(s, sep=None)` | `String.capwords(s, sep=None)` | a `str` |
+| `t = string.Template(s)`, `t.template` | `t = String.Template(s)`, `t.template()` | a `Template` |
+| `t.substitute(mapping, **kws)`, `t.safe_substitute(mapping, **kws)` | the same, on the `Template` | a `str`; a placeholder no value names is `KeyError: the template asks for 'what', which no argument named: who` |
+| `t.is_valid()`, `t.get_identifiers()` | the same | a `bool`, a `list` of `str` |
+| `class P(string.Template): delimiter = "%"` | `class P(String.Template): delimiter = "%"` | `delimiter`, `idpattern`, `braceidpattern`, `flags` and `pattern` are class attributes, changed in a subclass's body as in Python; `pattern` is a compiled `Re.Pattern`, written in a body as a `str` or a `Pattern`, and `flags` an `int`, as `Re`'s flags are |
+| `string.Formatter().format(s, *args, **kwargs)`, `vformat(s, args, kwargs)` | `String.Formatter().format(s, *args, **kwargs)`, `vformat(s, args, kwargs)` | a `str`, as `s.format(...)` answers |
+| `parse`, `get_field`, `get_value`, `check_unused_args`, `format_field`, `convert_field` | the same messages, overridden in a subclass as in Python | what Python's methods answer, as POOP values; `vformat` sends each to the receiver, so an override answers where Python's would |
+
+A field that reaches an attribute or an item is refused by `Formatter` as by `str.format`: `String.Formatter().format("{0.real}", 1)` is `ValueError: {0.real} is forbidden — …`. A wrong kind of argument is refused in POOP's words: `String.capwords(1)` answers `#capwords expects a str, got an int`.
 
 ### `Fraction`
 
