@@ -477,6 +477,35 @@ Re.sub("\\d", "#", "a1b2", flags=Re.I).print()
 
 > `Re` is in scope in every program, with no import. Its flags are `int` attributes, as in Python: `Re.IGNORECASE`, `Re.I`, `Re.M`, combined with `|`. Every `re` function is a message of the class, under its name and with its parameters; `split`'s `maxsplit` and `sub`'s `count` and `flags` are keyword-only. No match is `none`. `import re` is refused with `import is forbidden — re is already in scope as Re, as in Re.search("a+", "baa")`.
 
+## The `textwrap` module
+
+```python
+# Python
+import textwrap
+
+text = "The quick brown fox jumps over the lazy dog."
+for line in textwrap.wrap(text, 20):
+    print(line)
+print(textwrap.fill(text, width=20, initial_indent="* "))
+print(textwrap.dedent("    one\n      two"))
+wrapper = textwrap.TextWrapper(width=16, max_lines=2)
+print(wrapper.fill(text))
+print(wrapper.width)
+```
+
+```python
+# POOP
+text = "The quick brown fox jumps over the lazy dog."
+Textwrap.wrap(text, 20).do(lambda line: line.print())
+Textwrap.fill(text, width=20, initial_indent="* ").print()
+Textwrap.dedent("    one\n      two").print()
+wrapper = Textwrap.TextWrapper(width=16, max_lines=2)
+wrapper.fill(text).print()
+wrapper.width().print()
+```
+
+> `Textwrap` is in scope in every program, with no import. Every `textwrap` function is a message of the class, under its name and with its parameters, and `Textwrap.TextWrapper` is the module's class. A setting is a message, as every field in POOP is: `wrapper.width()`. `import textwrap` is refused with `import is forbidden — textwrap is already in scope as Textwrap, as in Textwrap.fill("some text", width=40)`.
+
 ## The `string` module
 
 ```python
@@ -542,7 +571,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal` and `string` as `String`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal` and `String`. |
+| `import anything` | POOP is the language, not the library — it mirrors eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap` and `string` as `String`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap` and `String`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1054,6 +1083,22 @@ Python's `decimal.Decimal`, whose class also carries the `decimal` module ([ADR 
 | `except InvalidOperation:`, `except DivisionByZero:` | `except_(Decimal.InvalidOperation, …)`, `except_(Decimal.DivisionByZero, …)` | the fourteen signals, in Python's tree: `except_(ZeroDivisionError, …)` catches `Decimal(1) / 0` too |
 
 A signal's message says what happened instead of listing class objects: `Decimal(1) / 0` raises `DivisionByZero: division by zero`, `Decimal(0) / 0` raises `InvalidOperation: zero divided by zero is undefined`. `as_tuple()` answers a plain `(sign, digits, exponent)` tuple, as POOP has no named tuple.
+
+### `Textwrap`
+
+Python's `textwrap` module, as a class with no instances ([ADR 104](doc/adr/0104-textwrap-is-an-injected-class-mirroring-the-textwrap-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `textwrap.wrap(text, 20)`, `wrap(text, width=20, max_lines=2)` | `Textwrap.wrap(text, 20)`, `Textwrap.wrap(text, width=20, max_lines=2)` | a `list` of `str`s; every `TextWrapper` setting is a keyword, as in Python |
+| `textwrap.fill(text, width=20, initial_indent="* ")` | `Textwrap.fill(text, width=20, initial_indent="* ")` | a `str` |
+| `textwrap.shorten(text, width=40, placeholder="...")` | `Textwrap.shorten(text, width=40, placeholder="...")` | a `str` of one line |
+| `textwrap.dedent(text)` | `Textwrap.dedent(text)` | a `str` |
+| `textwrap.indent(text, "> ", lambda line: line.strip())` | `Textwrap.indent(text, "> ", lambda line: line.strip())` | a `str`; the predicate is a block that receives each line |
+| `w = textwrap.TextWrapper(width=20)`, `w.wrap(text)`, `w.fill(text)` | `w = Textwrap.TextWrapper(width=20)`, `w.wrap(text)`, `w.fill(text)` | a `TextWrapper`; its settings are messages, `w.width()`, `w.max_lines()`, …, fixed when it is made |
+| `w.width = 40` | `w = Textwrap.TextWrapper(width=40)` | a setting is not reassigned: a different setting is a new wrapper |
+
+A wrong kind of argument is refused in POOP's words: `Textwrap.wrap(5)` answers `#wrap expects a str, got an int`, and `Textwrap.fill("a", tab_size=4)` answers `#fill has no setting named tab_size`. A wrong value raises `ValueError` with `textwrap`'s own sentence: `Textwrap.wrap("a", 0)` is `invalid width 0 (must be > 0)`.
 
 ### `String`
 

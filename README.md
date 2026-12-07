@@ -255,6 +255,30 @@ True
 0.1429
 ```
 
+## Textwrap
+
+Python's `textwrap` module is `Textwrap`, in scope with no import. Its functions are messages, and `TextWrapper` is a class on it:
+
+```python
+note = (
+    "POOP is a Python interpreter where every operation is a message sent to an object."
+)
+Textwrap.fill(note, width=32).print()
+Textwrap.shorten(note, width=40).print()
+Textwrap.indent("first\nsecond\n", "> ").print()
+```
+
+```console
+$ poop note.py
+POOP is a Python interpreter
+where every operation is a
+message sent to an object.
+POOP is a Python interpreter where [...]
+> first
+> second
+
+```
+
 ## String
 
 Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
