@@ -523,3 +523,42 @@ def test_a_smalltalk_hint_names_a_collection_element_item(
     with pytest.raises(ExecutionError) as info:
         Interpreter().run_source(source + "\n")
     assert info.value.message == f"AttributeError: {expected}"
+
+
+# ADR 94 moved twelve `math` functions off the numbers. The refusal is the line
+# to write instead, with the receiver as the first argument.
+@pytest.mark.parametrize(
+    ("receiver", "name", "spelling"),
+    [
+        (Int(5), "factorial", "Math.factorial(5)"),
+        (Int(9), "isqrt", "Math.isqrt(9)"),
+        (Int(4), "gcd", "Math.gcd(4, …)"),
+        (Int(4), "lcm", "Math.lcm(4, …)"),
+        (Int(5), "comb", "Math.comb(5, …)"),
+        (Int(5), "perm", "Math.perm(5, …)"),
+        (true, "factorial", "Math.factorial(True)"),
+        (Float(2.5), "isnan", "Math.isnan(2.5)"),
+        (Float(2.5), "isinf", "Math.isinf(2.5)"),
+        (Float(2.5), "isfinite", "Math.isfinite(2.5)"),
+        (Float(2.5), "isnormal", "Math.isnormal(2.5)"),
+        (Float(2.5), "issubnormal", "Math.issubnormal(2.5)"),
+        (Float(-0.0), "signbit", "Math.signbit(-0.0)"),
+    ],
+    ids=lambda x: x if isinstance(x, str) else receiver_label(x),
+)
+def test_a_message_moved_to_math_names_its_math_spelling(
+    receiver: object, name: str, spelling: str
+) -> None:
+    label = receiver_label(receiver)
+    assert _sent(receiver, name) == (
+        f"{label} does not understand #{name} — it is a Math function: {spelling}"
+    )
+
+
+def test_a_class_receiver_is_written_as_math_s_parameter() -> None:
+    assert _sent(Int, "factorial").endswith("Math.factorial(n)")
+    assert _sent(Float, "isnan").endswith("Math.isnan(x)")
+
+
+def test_a_float_is_not_hinted_for_an_integer_function() -> None:
+    assert "Math" not in _sent(Float(2.5), "factorial")

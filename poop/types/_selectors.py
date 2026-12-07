@@ -277,6 +277,9 @@ def explain(obj: object, name: str, label: str | None = None) -> str:
     foreign = _cross_language_hint(obj, name)
     if foreign is not None:
         return not_understood(label, name, foreign)
+    moved = _moved_to_math_hint(obj, name)
+    if moved is not None:
+        return not_understood(label, name, moved)
     known = [n for n in dir(obj) if is_message(n)]
     # 0.7, not difflib's default 0.6. With the tables above carrying the
     # Smalltalk and the foreign vocabularies, all that is left here is typos,
@@ -292,6 +295,44 @@ def explain(obj: object, name: str, label: str | None = None) -> str:
     if nested is not None:
         return not_understood(label, name, f"did you mean #{nested}?")
     return not_understood(label, name, "try :methods to list its messages")
+
+
+# The `math` functions ADR 67 made messages of a number and ADR 94 moved to
+# `Math`, keyed by the builtin that answered them: a number answers only what
+# Python's own `int` or `float` answers, and none of these is one of theirs.
+# `bool` keeps the int side's six, as it delegated them.
+_INTEGER_SIX = frozenset({"isqrt", "factorial", "gcd", "lcm", "comb", "perm"})
+_MOVED_TO_MATH: dict[str, frozenset[str]] = {
+    "int": _INTEGER_SIX,
+    "bool": _INTEGER_SIX,
+    "float": frozenset(
+        {"isnan", "isinf", "isfinite", "isnormal", "issubnormal", "signbit"}
+    ),
+}
+
+# The four that take more than the number, so the spelling shows the rest.
+_MORE_ARGUMENTS = frozenset({"gcd", "lcm", "comb", "perm"})
+
+
+def _moved_to_math_hint(obj: object, name: str) -> str | None:
+    """Where a `math` function a number once answered lives now, if `name` is one.
+
+    The receiver is written as the first argument, so the hint is the line to
+    write: `(5).factorial()` is told `Math.factorial(5)`. A class receiver has
+    no value to show, and is written as the parameter `math` names.
+    """
+    mro = obj.__mro__ if isinstance(obj, type) else type(obj).__mro__
+    for cls in mro:
+        if name in _MOVED_TO_MATH.get(cls.__name__, frozenset()):
+            break
+    else:
+        return None
+    if isinstance(obj, type):
+        first = "x" if cls.__name__ == "float" else "n"
+    else:
+        first = str(obj)
+    more = ", …" if name in _MORE_ARGUMENTS else ""
+    return f"it is a Math function: Math.{name}({first}{more})"
 
 
 def _cross_language_hint(obj: object, name: str) -> str | None:
