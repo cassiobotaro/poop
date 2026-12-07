@@ -1,0 +1,183 @@
+"""`NormalDist`, `statistics.NormalDist` as a POOP object.
+
+Reached as `Statistics.NormalDist`
+(`doc/adr/0096-statistics-is-an-injected-class-mirroring-the-statistics-module.md`).
+It wraps the native distribution and answers its methods as messages. The
+five read-only properties, `mean`, `median`, `mode`, `stdev` and `variance`,
+are messages too, as `range`'s `start` is: a module's constants are
+attributes, a value's fields are messages.
+"""
+
+import operator
+import statistics
+from typing import TYPE_CHECKING, Any, Self, cast
+
+from poop.types import mirrors
+from poop.types._argument import a_collection, a_number, an_int
+from poop.types._bridge import to_python
+from poop.types._message import article
+from poop.types._numeric_compare import _num_value
+from poop.types._sentinel import MISSING, NOT_NUMERIC
+from poop.types._unwrap import _is_absent
+from poop.types.boolean import false, to_boolean
+from poop.types.float import Float
+from poop.types.list import List
+from poop.types.object import Object
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from types import NotImplementedType
+
+    from poop.types.boolean import Boolean
+    from poop.types.int import Int
+
+    type Real = Int | Float | Boolean
+
+
+def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — the answer is the native's
+    # circular: statistics_ imports this module for its attribute.
+    from poop.types.statistics_ import answer  # noqa: PLC0415
+
+    return answer(fn, *args, **kwargs)
+
+
+def _real(value: object, selector: str) -> int | float:
+    return a_number(value, selector, real=True)
+
+
+def _distribution(value: object, selector: str) -> statistics.NormalDist:
+    if isinstance(value, NormalDist):
+        return value._dist
+    raise mirrors.TypeError(
+        f"#{selector} expects a NormalDist, got {article(type(value).__name__)}"
+    )
+
+
+def _wrapped(dist: statistics.NormalDist) -> NormalDist:
+    made = object.__new__(NormalDist)
+    made._dist = dist
+    return made
+
+
+class NormalDist(Object, name="NormalDist"):
+    """A normal distribution: `Statistics.NormalDist(100, 15)`."""
+
+    __slots__ = ("_dist",)
+
+    def __init__(
+        self, mu: Real | MISSING = MISSING, sigma: Real | MISSING = MISSING
+    ) -> None:
+        self._dist: statistics.NormalDist = _answer(
+            statistics.NormalDist,
+            0.0 if mu is MISSING else _real(mu, "NormalDist"),
+            1.0 if sigma is MISSING else _real(sigma, "NormalDist"),
+        )
+
+    @classmethod
+    def from_samples(cls, data: object) -> Self:
+        samples = [_real(v, "from_samples") for v in a_collection(data, "from_samples")]
+        made = object.__new__(cls)
+        made._dist = _answer(statistics.NormalDist.from_samples, samples)
+        return made
+
+    def mean(self) -> Float:
+        return Float(self._dist.mean)
+
+    def median(self) -> Float:
+        return Float(self._dist.median)
+
+    def mode(self) -> Float:
+        return Float(self._dist.mode)
+
+    def stdev(self) -> Float:
+        return Float(self._dist.stdev)
+
+    def variance(self) -> Float:
+        return Float(self._dist.variance)
+
+    def samples(self, n: Int, *, seed: object = None) -> List:
+        count = an_int(n, "samples", "n")
+        source = cast(
+            "float | str | bytes | bytearray | None",
+            None if _is_absent(seed) else to_python(seed),
+        )
+        return List(*(Float(x) for x in self._dist.samples(count, seed=source)))
+
+    def pdf(self, x: Real) -> Float:
+        return Float(_answer(self._dist.pdf, _real(x, "pdf")))
+
+    def cdf(self, x: Real) -> Float:
+        return Float(_answer(self._dist.cdf, _real(x, "cdf")))
+
+    def inv_cdf(self, p: Real) -> Float:
+        return Float(_answer(self._dist.inv_cdf, _real(p, "inv_cdf")))
+
+    def overlap(self, other: NormalDist) -> Float:
+        return Float(_answer(self._dist.overlap, _distribution(other, "overlap")))
+
+    def quantiles(self, n: Int | MISSING = MISSING) -> List:
+        count = 4 if n is MISSING else an_int(n, "quantiles", "n")
+        return List(*(Float(q) for q in _answer(self._dist.quantiles, count)))
+
+    def zscore(self, x: Real) -> Float:
+        return Float(_answer(self._dist.zscore, _real(x, "zscore")))
+
+    # Arithmetic: a constant shifts or scales the distribution, and two
+    # independent distributions add and subtract, as in Python.
+
+    def _arith(
+        self,
+        other: object,
+        op: Callable[[Any, Any], statistics.NormalDist],
+        *,
+        dist: bool,
+        reflected: bool = False,
+    ) -> NormalDist | NotImplementedType:
+        if dist and isinstance(other, NormalDist):
+            value: object = other._dist
+        else:
+            value = _num_value(other)
+            if value is NOT_NUMERIC or isinstance(value, complex):
+                return NotImplemented
+        return _wrapped(op(value, self._dist) if reflected else op(self._dist, value))
+
+    def __add__(self, other: object) -> NormalDist | NotImplementedType:
+        return self._arith(other, operator.add, dist=True)
+
+    def __radd__(self, other: object) -> NormalDist | NotImplementedType:
+        return self._arith(other, operator.add, dist=False, reflected=True)
+
+    def __sub__(self, other: object) -> NormalDist | NotImplementedType:
+        return self._arith(other, operator.sub, dist=True)
+
+    def __rsub__(self, other: object) -> NormalDist | NotImplementedType:
+        return self._arith(other, operator.sub, dist=False, reflected=True)
+
+    def __mul__(self, other: object) -> NormalDist | NotImplementedType:
+        return self._arith(other, operator.mul, dist=False)
+
+    def __rmul__(self, other: object) -> NormalDist | NotImplementedType:
+        return self._arith(other, operator.mul, dist=False, reflected=True)
+
+    def __truediv__(self, other: object) -> NormalDist | NotImplementedType:
+        return self._arith(other, operator.truediv, dist=False)
+
+    def __neg__(self) -> NormalDist:
+        return _wrapped(-self._dist)
+
+    def __pos__(self) -> NormalDist:
+        return _wrapped(+self._dist)
+
+    def negated(self) -> NormalDist:
+        return self.__neg__()
+
+    def __eq__(self, other: object) -> Boolean:
+        if not isinstance(other, NormalDist):
+            return false
+        return to_boolean(self._dist == other._dist)
+
+    def __hash__(self) -> int:
+        return hash(self._dist)
+
+    def __str__(self) -> str:
+        return f"NormalDist(mu={self._dist.mean!r}, sigma={self._dist.stdev!r})"

@@ -156,6 +156,48 @@ $ poop circle.py
 5.0
 ```
 
+## Random
+
+Python's `random` module is `Random`, in scope with no import. Its functions are messages, and `shuffle` reorders a list in place:
+
+```python
+Random.seed(7)
+Random.randint(1, 6).print()
+Random.choice(["rock", "paper", "scissors"]).print()
+deck = list(range(1, 6))
+Random.shuffle(deck)
+deck.print()
+```
+
+```console
+$ poop dice.py
+3
+rock
+2 3 5 1 4
+```
+
+## Statistics
+
+Python's `statistics` module is `Statistics`, in scope with no import. Its functions are messages, and `NormalDist` is a class on it:
+
+```python
+grades = [7.5, 8.0, 6.5, 9.0, 8.0]
+Statistics.mean(grades).print()
+Statistics.median(grades).print()
+Statistics.mode(grades).print()
+Statistics.stdev(grades).print()
+Statistics.NormalDist(100, 15).cdf(130).print()
+```
+
+```console
+$ poop grades.py
+7.8
+8.0
+8.0
+0.9082951062292475
+0.9772498680518208
+```
+
 ## Decimal
 
 Python's `Decimal` is `Decimal`, in scope with no import. It is the type, and its class holds the rest of `decimal`: the rounding constants, the contexts and the signals.

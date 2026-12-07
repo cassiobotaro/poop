@@ -7,35 +7,40 @@ if TYPE_CHECKING:
 
 _MESSAGE = (
     "import is forbidden — POOP is the language, not the library; "
-    "the only names it injects (Try, With, Async, AsyncWith, Math, Decimal) are already in scope"
+    "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
+    "Statistics, Decimal) "
+    "are already in scope"
 )
 
-# The modules POOP mirrors (ADR 94, ADR 97), each with the class it is in
-# scope as and a send to show: the reader who reaches for one is told its
-# spelling rather than that it does not exist.
-_MIRRORED: dict[str, tuple[str, str]] = {
-    "math": ("Math", "Math.sqrt(2)"),
-    "decimal": ("Decimal", 'Decimal("1.10")'),
+# The modules POOP mirrors (ADRs 94, 95, 96 and 97), each with the sentence that tells
+# the reader who reaches for one its spelling rather than that it does not
+# exist.
+_MIRRORED: dict[str, str] = {
+    "math": "import is forbidden — math is already in scope as Math, "
+    "as in Math.sqrt(2)",
+    "random": "import is forbidden — random is already in scope as Random, "
+    "as in Random.randint(1, 6)",
+    "statistics": "import is forbidden — statistics is already in scope as "
+    "Statistics, as in Statistics.mean([1, 2, 3])",
+    "decimal": "import is forbidden — decimal is already in scope as Decimal, "
+    'as in Decimal("1.10")',
 }
 
 
-def _sentence(module: str | None) -> str | None:
+def _mirror(module: str | None) -> str | None:
+    """The sentence for an import of a mirrored module or a submodule of one."""
     if module is None:
         return None
-    mirrored = _MIRRORED.get(module.partition(".")[0])
-    if mirrored is None:
-        return None
-    name, send = mirrored
-    return f"import is forbidden — {module.partition('.')[0]} is already in scope as {name}, as in {send}"
+    return _MIRRORED.get(module.partition(".")[0])
 
 
 class _Visitor(ErrorCollector):
     def visit_Import(self, node: ast.Import) -> None:
-        named = (_sentence(alias.name) for alias in node.names)
-        self.report(next((s for s in named if s is not None), _MESSAGE), node)
+        named = (_mirror(alias.name) for alias in node.names)
+        self.report(next((m for m in named if m), _MESSAGE), node)
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
-        self.report(_sentence(node.module) or _MESSAGE, node)
+        self.report(_mirror(node.module) or _MESSAGE, node)
 
 
 class NoImportValidator(CollectingValidator):
