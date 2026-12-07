@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -79,3 +79,15 @@ sentence that names `Re`.
 #### Scenario: from re import sub
 - **WHEN** a program contains `from re import sub`
 - **THEN** validation fails with `import is forbidden — re is already in scope as Re, as in Re.search("a+", "baa")`
+
+### Requirement: Importing decimal names Decimal
+The validator SHALL refuse an import of `decimal`, or of a name from it, with a
+sentence that names `Decimal`.
+
+#### Scenario: import decimal
+- **WHEN** a program contains `import decimal`
+- **THEN** validation fails with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`
+
+#### Scenario: from decimal import Decimal
+- **WHEN** a program contains `from decimal import Decimal, getcontext`
+- **THEN** validation fails with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`

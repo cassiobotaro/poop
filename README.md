@@ -231,6 +231,28 @@ Json.dumps(order, sort_keys=True).print()
 $ poop order.py
 2
 {"item": "poop", "qty": 2, "tags": ["new", "gift"]}
+## Decimal
+
+Python's `Decimal` is `Decimal`, in scope with no import. It is the type, and its class holds the rest of `decimal`: the rounding constants, the contexts and the signals.
+
+```python
+price = Decimal("19.99")
+total = price * 3
+total.print()
+(total * Decimal("0.07")).quantize(
+    Decimal("0.01"), rounding=Decimal.ROUND_HALF_UP
+).print()
+(Decimal("0.1") + Decimal("0.2") == Decimal("0.3")).print()
+Decimal.getcontext().prec = 4
+(Decimal(1) / 7).print()
+```
+
+```console
+$ poop price.py
+59.97
+4.20
+True
+0.1429
 ```
 
 ## Learn by example

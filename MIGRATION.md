@@ -425,6 +425,19 @@ import json
 data = json.loads('{"a": [1, 2]}')
 print(data["a"])
 print(json.dumps(data, indent=2))
+## The `decimal` module
+
+```python
+# Python
+from decimal import Decimal, DivisionByZero, localcontext
+
+print(Decimal("1.10"))
+with localcontext(prec=3):
+    print(Decimal(1) / 7)
+try:
+    Decimal(1) / 0
+except DivisionByZero:
+    print("infinite")
 ```
 
 ```python
@@ -435,6 +448,14 @@ Json.dumps(data, indent=2).print()
 ```
 
 > `Json` is in scope in every program, with no import. `json.dumps` and `json.loads` are messages of the class, under their names and with their parameters. `import json` is refused with `import is forbidden — json is already in scope as Json, as in Json.dumps([1, 2])`.
+Decimal("1.10").print()
+With(lambda: Decimal.localcontext(prec=3)).do(lambda ctx: (Decimal(1) / 7).print())
+Try(lambda: Decimal(1) / 0).except_(
+    Decimal.DivisionByZero, lambda e: "infinite"
+).run().print()
+```
+
+> `Decimal` is in scope in every program, with no import. It is the type, and its class holds the rest of the module: `Decimal.ROUND_HALF_UP`, `Decimal.getcontext()`, `Decimal.InvalidOperation`. `import decimal` is refused with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`.
 
 ## The `re` module
 
@@ -487,7 +508,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors five stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json` and `re` as `Re`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json` and `Re`. |
+| `import anything` | POOP is the language, not the library — it mirrors six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re` and `decimal` as `Decimal`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re` and `Decimal`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -979,6 +1000,26 @@ Python's `re` module, as a class with no instances ([ADR 99](doc/adr/0099-re-is-
 A wrong kind of argument is refused in POOP's words: `Re.search("a", 5)` answers `#search's string must be a str or a bytes-like object, got an int`. A wrong value raises `re`'s own exception and sentence: `Re.compile("(")` is `PatternError: missing ), unterminated subpattern at position 0`, `m.group(3)` is `IndexError: no such group`.
 
 `re.RegexFlag` and `re.Scanner` have no POOP form: a flag is a plain `int`, and `Scanner` is undocumented.
+### `Decimal`
+
+Python's `decimal.Decimal`, whose class also carries the `decimal` module ([ADR 97](doc/adr/0097-decimal-is-the-decimal-type-and-carries-the-decimal-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `Decimal("1.10")`, `Decimal(5)`, `Decimal((0, (1, 4), -1))` | the same | a `Decimal`; invalid text raises `Decimal.InvalidOperation`: `'abc' is not a valid Decimal` |
+| `d.quantize(exp, rounding=…)`, `d.sqrt()`, `d.is_nan()`, … | the same, as messages | every method of Python's `Decimal`, with its parameters |
+| `-d`, `abs(d)`, `round(d, n)`, `divmod(d, e)`, `pow(d, e, m)`, `math.floor(d)` | `d.negated()`, `d.abs()`, `d.round(n)`, `d.divmod(e)`, `d.pow(e, m)`, `d.floor()` | as the builtins answer; `int(d)` and `float(d)` convert |
+| `d + 1`, `1 + d`, `d * True` | the same | a `Decimal`; with a `float` operand, a `TypeError`, as in Python |
+| `d == 0.5`, `d < 2` | the same | compared exactly against any `int`, `bool`, `float` or `Decimal` |
+| `decimal.ROUND_HALF_UP`, `decimal.MAX_PREC`, … | `Decimal.ROUND_HALF_UP`, `Decimal.MAX_PREC`, … | attributes |
+| `getcontext()`, `setcontext(ctx)`, `Context(prec=6)`, `DefaultContext` | `Decimal.getcontext()`, `Decimal.setcontext(ctx)`, `Decimal.Context(prec=6)`, `Decimal.DefaultContext` | a `Context` |
+| `with localcontext(prec=3) as ctx:` | `With(lambda: Decimal.localcontext(prec=3)).do(lambda ctx: …)` | the body receives the local `Context` |
+| `ctx.prec = 6`, `ctx.rounding` | the same | the six settings are attributes, as in Python; a wrong kind answers `prec must be an int, got a str` |
+| `ctx.traps[Inexact] = True`, `ctx.flags[Inexact]` | `ctx.traps.at_put(Decimal.Inexact, True)`, `ctx.flags.at(Decimal.Inexact)` | a `SignalDict`, live on its context |
+| `ctx.divide(a, b)`, `ctx.power(a, b)`, … | the same | every method of Python's `Context` |
+| `except InvalidOperation:`, `except DivisionByZero:` | `except_(Decimal.InvalidOperation, …)`, `except_(Decimal.DivisionByZero, …)` | the fourteen signals, in Python's tree: `except_(ZeroDivisionError, …)` catches `Decimal(1) / 0` too |
+
+A signal's message says what happened instead of listing class objects: `Decimal(1) / 0` raises `DivisionByZero: division by zero`, `Decimal(0) / 0` raises `InvalidOperation: zero divided by zero is undefined`. `as_tuple()` answers a plain `(sign, digits, exponent)` tuple, as POOP has no named tuple.
 
 ### Builtins a program may call
 

@@ -26,6 +26,7 @@ concrete because the dispatcher converts exactly those — a `Mapping` or a
 `tests/test_bridge_types.py` holds the `assert_type`s that keep this true.
 """
 
+import decimal
 from functools import singledispatch
 from typing import Any, overload
 
@@ -33,6 +34,7 @@ from poop.types.boolean import Boolean, to_boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.complex import Complex
+from poop.types.decimal_ import Decimal
 from poop.types.dict import Dict
 from poop.types.float import Float
 from poop.types.frozen_dict import FrozenDict
@@ -68,6 +70,8 @@ def to_poop(value: int) -> Int: ...
 def to_poop(value: float) -> Float: ...
 @overload
 def to_poop(value: complex) -> Complex: ...
+@overload
+def to_poop(value: decimal.Decimal) -> Decimal: ...
 @overload
 def to_poop(value: str) -> Str: ...
 @overload
@@ -121,10 +125,18 @@ def _(value: bool) -> Boolean:
 @to_python.register(Int)
 @to_python.register(Float)
 @to_python.register(Complex)
+@to_python.register(Decimal)
 @to_python.register(Str)
 @to_python.register(Bytes)
-def _(obj: Int | Float | Complex | Str | Bytes) -> int | float | complex | str | bytes:
+def _(
+    obj: Int | Float | Complex | Decimal | Str | Bytes,
+) -> object:
     return obj._value
+
+
+@_to_poop.register
+def _(value: decimal.Decimal) -> Decimal:
+    return Decimal(value)
 
 
 @_to_poop.register

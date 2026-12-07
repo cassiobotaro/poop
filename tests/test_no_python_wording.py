@@ -35,6 +35,8 @@ from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
+from poop.types.decimal_ import Decimal
+from poop.types.decimal_context import Context
 from poop.types.dict import Dict
 from poop.types.ellipsis import ellipsis
 from poop.types.error import Error
@@ -460,6 +462,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Json.dumps([1, 2])",
     # And `Re`'s.
     'as in Re.search("a+", "baa")',
+    # `Decimal`'s refusals show the class-side spelling a program writes.
+    "as in Decimal.Context(prec=6)",
 )
 
 
@@ -609,6 +613,9 @@ def _receivers() -> dict[str, object]:
             "coroutine": _closed_coroutine(),
             # Not entered: entering needs a running event loop.
             "Timeout": Timeout._of(1.0),
+            "Decimal": Decimal(Str("1.5")),
+            "Context": Context(),
+            "SignalDict": Context().traps,
             "NormalDist": NormalDist(Int(0), Int(1)),
             "LinearRegression": LinearRegression(Float(2.0), Float(0.0)),
             # What `Re` answers: a compiled pattern, a match, and the
