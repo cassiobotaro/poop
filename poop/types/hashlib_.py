@@ -256,13 +256,9 @@ class blake2s(_Blake2, name="blake2s"):  # noqa: N801 — hashlib's own name
     MAX_DIGEST_SIZE = Int(hashlib.blake2s.MAX_DIGEST_SIZE)
 
 
-def _wrapped(native: object) -> HASH | HASHXOF | blake2b | blake2s:
-    # The native's own class decides, as `type(h).__name__` does in Python:
-    # OpenSSL answers `HASH` or `HASHXOF`, and the BLAKE2 classes their own.
-    if isinstance(native, hashlib.blake2b):
-        return blake2b._of(native)
-    if isinstance(native, hashlib.blake2s):
-        return blake2s._of(native)
+def _wrapped(native: object) -> HASH | HASHXOF:
+    # The native's own class decides, as `type(h).__name__` does in Python.
+    # BLAKE2 never reaches here: `blake2b` and `blake2s` build their own.
     if type(native).__name__ == "HASHXOF":
         return HASHXOF._of(native)
     return HASH._of(native)
@@ -275,18 +271,12 @@ def _constructor(
     native = getattr(hashlib, algorithm)
 
     def construct(data: Data = b"", *, usedforsecurity: Flag = True) -> HASH | HASHXOF:
-        # Never a BLAKE2 object: `blake2b` and `blake2s` are classes of their own.
-        return cast(
-            "HASH | HASHXOF",
-            _wrapped(
-                _answer(
-                    native,
-                    _data(data, algorithm, "data"),
-                    usedforsecurity=_flag(
-                        usedforsecurity, algorithm, "usedforsecurity"
-                    ),
-                )
-            ),
+        return _wrapped(
+            _answer(
+                native,
+                _data(data, algorithm, "data"),
+                usedforsecurity=_flag(usedforsecurity, algorithm, "usedforsecurity"),
+            )
         )
 
     construct.__name__ = construct.__qualname__ = algorithm
