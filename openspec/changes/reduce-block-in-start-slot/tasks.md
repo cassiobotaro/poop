@@ -12,5 +12,5 @@ Group 1 is one commit, `fix(types): reduce names the start value when the block 
 
 ## 2. Integration
 
-- [ ] 2.1 Run `uv run poop -c '[1, 2].reduce(lambda a, b: a + b)'`. Verify: it prints the new sentence and exits 4.
-- [ ] 2.2 Run `openspec validate reduce-block-in-start-slot --strict`. Verify: exit 0.
+- [x] 2.1 Run `uv run poop -c '[1, 2].reduce(lambda a, b: a + b)'`. Verify: it prints the new sentence and exits 4.
+- [x] 2.2 Run `openspec validate reduce-block-in-start-slot --strict`. Verify: exit 0.
