@@ -7,11 +7,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Decimal, Fraction) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Fraction) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Decimal, Fraction) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Fraction) are already in scope`
 
 ## ADDED Requirements
 

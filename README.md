@@ -257,6 +257,29 @@ True
 0.1429
 ```
 
+## Fraction
+
+Python's `Fraction` is `Fraction`, in scope with no import. With an `int` it stays exact; with a `float` it answers a `float`, as in Python:
+
+```python
+half = Fraction(1, 2)
+third = Fraction("1/3")
+(half + third).print()
+(half * 3).print()
+(half + 0.25).print()
+Fraction.from_float(0.1).limit_denominator(10).print()
+(half + third).numerator().print()
+```
+
+```console
+$ poop half.py
+5/6
+3/2
+0.75
+1/10
+5
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

@@ -482,6 +482,24 @@ Try(lambda: Decimal(1) / 0).except_(
 
 > `Decimal` is in scope in every program, with no import. It is the type, and its class holds the rest of the module: `Decimal.ROUND_HALF_UP`, `Decimal.getcontext()`, `Decimal.InvalidOperation`. `import decimal` is refused with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`.
 
+## The `fractions` module
+
+```python
+# Python
+from fractions import Fraction
+
+print(Fraction(3, 4), Fraction(1, 3) + 1, Fraction(355, 113).limit_denominator(10))
+```
+
+```python
+# POOP
+Fraction(3, 4).print()
+(Fraction(1, 3) + 1).print()
+Fraction(355, 113).limit_denominator(10).print()
+```
+
+> `Fraction` is in scope in every program, with no import; it is the whole of `fractions`. `import fractions` is refused with `import is forbidden — fractions is already in scope as Fraction, as in Fraction(3, 4)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -513,7 +531,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re` and `decimal` as `Decimal`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re` and `Decimal`. |
+| `import anything` | POOP is the language, not the library — it mirrors seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal` and `fractions` as `Fraction`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal` and `Fraction`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1027,6 +1045,20 @@ Python's `decimal.Decimal`, whose class also carries the `decimal` module ([ADR 
 | `except InvalidOperation:`, `except DivisionByZero:` | `except_(Decimal.InvalidOperation, …)`, `except_(Decimal.DivisionByZero, …)` | the fourteen signals, in Python's tree: `except_(ZeroDivisionError, …)` catches `Decimal(1) / 0` too |
 
 A signal's message says what happened instead of listing class objects: `Decimal(1) / 0` raises `DivisionByZero: division by zero`, `Decimal(0) / 0` raises `InvalidOperation: zero divided by zero is undefined`. `as_tuple()` answers a plain `(sign, digits, exponent)` tuple, as POOP has no named tuple.
+
+### `Fraction`
+
+Python's `fractions.Fraction`, the whole of the `fractions` module ([ADR 98](doc/adr/0098-fraction-is-the-fractions-type.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `Fraction(3, 4)`, `Fraction("3/4")`, `Fraction(0.5)`, `Fraction(Decimal("1.25"))` | the same | a `Fraction`; `Fraction("abc")` is `ValueError: 'abc' is not a valid Fraction`, `Fraction(1, 0)` is `ZeroDivisionError: a Fraction's denominator cannot be zero` |
+| `Fraction.from_float(f)`, `Fraction.from_decimal(d)`, `Fraction.from_number(x)` | the same | a `Fraction` |
+| `f.numerator`, `f.denominator`, `f.real`, `f.imag` | `f.numerator()`, `f.denominator()`, `f.real()`, `f.imag()` | messages, as on `int` |
+| `f.limit_denominator(n)`, `f.is_integer()`, `f.as_integer_ratio()` | the same | as in Python |
+| `-f`, `abs(f)`, `round(f, n)`, `divmod(f, g)`, `math.floor(f)` | `f.negated()`, `f.abs()`, `f.round(n)`, `f.divmod(g)`, `f.floor()` | as the builtins answer; `int(f)` and `float(f)` convert |
+| `f + 1`, `f + 0.5`, `f + 1j` | the same | a `Fraction` with an `int` or a `bool`, a `float` with a `float`, a `complex` with a `complex`; a `Decimal` operand is a `TypeError`, as in Python |
+| `f == 0.75`, `f < 1` | the same | compared exactly against any `int`, `bool`, `float`, `Decimal` or `Fraction` |
 
 ### Builtins a program may call
 
