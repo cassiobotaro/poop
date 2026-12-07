@@ -681,10 +681,6 @@ A `StopIteration` raised by a block is never read as the end of the collection. 
 | `Set` | `update`, `intersection_update`, `difference_update` | `(*others)` | in-place; operands may be any iterable |
 | `Set` | `symmetric_difference_update` | `(other)` | in-place; operand may be any iterable |
 | `Dict` | `update` | `update(other=none, **pairs)` | `other` is a `Dict`, a `MappingProxy`, or an iterable of 2-element `(key, value)` pairs — a wrong-length element raises the faithful `ValueError`; both halves are optional, as in `dict.update([E], **F)`, and a keyword wins over the same key in the mapping |
-| `Int` | `gcd`, `lcm` | `gcd(*others)`, `lcm(*others)` | any number of operands: `(12).gcd()` is 12, `(4).gcd(6, 8)` is 2 |
-| `Int` | `comb`, `perm` | `comb(k)`, `perm(k=none)` | `(2).comb(5)` is 0; `(5).perm()` is the factorial |
-| `Int` | `isqrt`, `factorial` | `isqrt()`, `factorial()` | a negative receiver is refused; `Boolean` answers all six through its int side |
-| `Float` | `isnan`, `isinf`, `isfinite`, `isnormal`, `issubnormal`, `signbit` | no arguments | `math`'s answer as a `Boolean`: `(-0.0).signbit()` is `True` |
 
 ### `range`
 
@@ -817,6 +813,16 @@ Python's `math` module, as a class with no instances ([ADR 94](doc/adr/0094-math
 A wrong kind of argument is refused in POOP's words: `Math.sqrt("2")` answers `#sqrt expects a real number, got a str`, `Math.factorial(5.0)` answers `#factorial's n must be an int, got a float`. A value outside a function's domain raises `math`'s own exception and sentence: `Math.sqrt(-1)` is `ValueError: expected a nonnegative input, got -1.0`, `Math.exp(1000)` is `OverflowError: math range error`. `isqrt`, `factorial`, `comb` and `perm` word a negative argument themselves, since CPython's sentence spells a call: `#isqrt needs a non-negative argument, got -1`.
 
 `Math.ceil(x)`, `Math.floor(x)`, `Math.trunc(x)` answer what `x.ceil()`, `x.floor()` and `x.trunc()` answer.
+
+A number answers only what Python's own `int` or `float` answers. `int` has no `factorial` method and `float` no `isnan`, so these twelve are `Math`'s alone, and a number sent one names the line to write instead: `(5).factorial()` answers `int does not understand #factorial — it is a Math function: Math.factorial(5)`.
+
+| Was | Now |
+|---|---|
+| `n.isqrt()`, `n.factorial()` | `Math.isqrt(n)`, `Math.factorial(n)` |
+| `n.gcd(*others)`, `n.lcm(*others)` | `Math.gcd(n, *others)`, `Math.lcm(n, *others)` |
+| `n.comb(k)`, `n.perm(k)` | `Math.comb(n, k)`, `Math.perm(n, k)` |
+| `x.isnan()`, `x.isinf()`, `x.isfinite()` | `Math.isnan(x)`, `Math.isinf(x)`, `Math.isfinite(x)` |
+| `x.isnormal()`, `x.issubnormal()`, `x.signbit()` | `Math.isnormal(x)`, `Math.issubnormal(x)`, `Math.signbit(x)` |
 
 ### Builtins a program may call
 

@@ -17,11 +17,11 @@ depends on group 1, since the hint names a `Math` function that must exist.
 
 ## 2. The moved messages
 
-- [ ] 2.1 Delete the six from `Int`, the six from `Float` and the six delegations from `Boolean`. Verify: `(5).factorial()` is refused.
-- [ ] 2.2 Add the hint (design 4). Verify: `specs/does-not-understand/spec.md`'s scenarios.
-- [ ] 2.3 Move the tests of the twelve to `Math` and add the hint tests. Verify: they pass.
-- [ ] 2.4 Replace the three `MIGRATION.md` rows with a *moved to Math* note. Verify: no doc mentions `(n).factorial()` as a message.
-- [ ] 2.5 Run the gate and commit group 2.
+- [x] 2.1 Delete the six from `Int`, the six from `Float` and the six delegations from `Boolean`. Verify: `(5).factorial()` is refused.
+- [x] 2.2 Add the hint (design 4). Verify: `specs/does-not-understand/spec.md`'s scenarios.
+- [x] 2.3 Move the tests of the twelve to `Math` and add the hint tests. Verify: they pass.
+- [x] 2.4 Replace the three `MIGRATION.md` rows with a *moved to Math* note. Verify: no doc mentions `(n).factorial()` as a message.
+- [x] 2.5 Run the gate and commit group 2.
 
 ## 3. Integration
 
