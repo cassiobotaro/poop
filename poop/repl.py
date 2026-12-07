@@ -314,6 +314,7 @@ class Repl(code.InteractiveConsole):
         confine(self._ns)
         self._explain_calls = forbidden_calls(interpreter.validators)
         self._input_no = 0
+        self._inputs: dict[str, str] = {}
         # The stdin path's half of `utf-8-sig`. `poop <file>` decodes with the
         # codec that strips a byte-order mark; a piped program is read line by
         # line through `input()`, which does not, so without this `printf
@@ -478,15 +479,17 @@ class Repl(code.InteractiveConsole):
         if not source.strip():
             return False
         self._input_no += 1
+        filename = f"<repl-{self._input_no}>"
+        # Kept for the session: a method defined at one prompt and failing at
+        # a later one is a frame of the later traceback, quoted from here.
+        self._inputs[filename] = source
         try:
-            self._interpreter.run_source_repl(
-                source, self._ns, filename=f"<repl-{self._input_no}>"
-            )
+            self._interpreter.run_source_repl(source, self._ns, filename=filename)
         except PoopError as exc:
             # Through `report`, like the syntax error above, rather than
             # `_error`: it carries the source gutter and caret the plain sink
             # cannot, highlighted on a tty.
-            report(_naming_the_way_out(exc), source, self._err)
+            report(_naming_the_way_out(exc), source, self._err, self._inputs)
         return False
 
     def run(self) -> None:

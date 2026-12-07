@@ -4,7 +4,7 @@ Date: 2026-10-19
 
 ## Status
 
-Accepted
+Superseded by [93. A run-time failure is reported as CPython's traceback](0093-a-run-time-failure-is-reported-as-cpython-s-traceback.md)
 
 ## Context
 

@@ -86,7 +86,9 @@ def test_cli_exit_codes_tell_the_failure_kinds_apart(
     path = tmp_path / "nope.py" if source is None else source_file(source)
     result = runner.invoke(app, [str(path)])
     assert result.exit_code == code
-    assert "poop:" in result.stderr
+    # A run-time failure is a traceback, ended by its sentence; every other
+    # failure is one `poop:` line.
+    assert ("Traceback" if code == 4 else "poop:") in result.stderr
     assert result.stdout == ""
 
 
@@ -145,13 +147,58 @@ def test_cli_caret_column_matches_offset(source_file: SourceFile) -> None:
     assert result.stdout == ""
 
 
-def test_cli_runtime_error_shows_line_without_caret(source_file: SourceFile) -> None:
-    f = source_file("x = 1\ny = x / 0\n", "boom.py")
+def test_cli_runtime_error_is_a_python_traceback(source_file: SourceFile) -> None:
+    source = "class A(Object):\n    def go(self):\n        return 1 / 0\n\nA().go()\n"
+    f = source_file(source, "prog.py")
     result = runner.invoke(app, [str(f)])
     assert result.exit_code == 4
-    assert "  2 | y = x / 0" in result.stderr
-    assert "^" not in result.stderr
+    assert _plain(result.stderr).splitlines() == [
+        "Traceback (most recent call last):",
+        f'  File "{f}", line 5, in <module>',
+        "    A().go()",
+        "    ~~~~~~^^",
+        f'  File "{f}", line 3, in go',
+        "    return 1 / 0",
+        "           ~~^~~",
+        "ZeroDivisionError: division by zero",
+    ]
     assert result.stdout == ""
+
+
+def test_cli_a_block_s_frame_is_named_block(source_file: SourceFile) -> None:
+    f = source_file("[1].do(lambda x: x / 0)\n", "prog.py")
+    result = runner.invoke(app, [str(f)])
+    err = _plain(result.stderr)
+    assert f'  File "{f}", line 1, in <block>' in err.splitlines()
+    assert "<lambda>" not in err
+
+
+def test_cli_recursion_is_counted_not_printed(source_file: SourceFile) -> None:
+    source = (
+        "class N(Object):\n"
+        "    def go(self, n):\n"
+        "        return (n == 0).if_true_if_false(lambda: 0, lambda: self.go(n - 1))\n"
+        "N().go(100000)\n"
+    )
+    result = runner.invoke(app, [str(source_file(source))])
+    lines = _plain(result.stderr).splitlines()
+    assert result.exit_code == 4
+    assert sum(1 for line in lines if line.endswith(", in go")) == 3
+    assert sum(1 for line in lines if line.endswith(", in <block>")) == 3
+    assert any(
+        line.startswith("  [Previous 2 frames repeated ")
+        and line.endswith(" more times]")
+        for line in lines
+    )
+    assert lines[-1].startswith("RecursionError: this recursion went too deep")
+
+
+def test_cli_a_refused_program_keeps_its_one_line_report(
+    source_file: SourceFile,
+) -> None:
+    result = runner.invoke(app, [str(source_file("print(1)\n"))])
+    assert result.stderr.startswith("poop: ")
+    assert "Traceback" not in result.stderr
 
 
 _RAISES_IN_A_HANDLER = (
@@ -160,31 +207,47 @@ _RAISES_IN_A_HANDLER = (
 
 
 @pytest.mark.parametrize(
-    ("handler", "chain"),
+    ("handler", "between"),
     [
         (
             'KeyError.raise_("outer")',
-            ["  while handling ZeroDivisionError: division by zero"],
+            "During handling of the above exception, another exception occurred:",
         ),
         (
             'KeyError("outer").raise_from(e)',
-            ["  caused by ZeroDivisionError: division by zero"],
+            "The above exception was the direct cause of the following exception:",
         ),
-        ('KeyError("outer").raise_from(None)', []),
+        ('KeyError("outer").raise_from(None)', None),
     ],
     ids=["context", "cause", "suppressed"],
 )
-def test_cli_runtime_error_lists_the_chain_under_the_line(
-    source_file: SourceFile, handler: str, chain: list[str]
+def test_cli_runtime_error_lays_the_chain_out_as_python_does(
+    source_file: SourceFile, handler: str, between: str | None
 ) -> None:
     source = _RAISES_IN_A_HANDLER.format(handler)
-    result = runner.invoke(app, [str(source_file(source))])
+    f = source_file(source)
+    result = runner.invoke(app, [str(f)])
     assert result.exit_code == 4
-    assert _plain(result.stderr).splitlines() == [
-        "poop: KeyError: outer",
-        f"  1 | {source.rstrip()}",
-        *chain,
+    final = [
+        "Traceback (most recent call last):",
+        f'  File "{f}", line 1, in <module>',
+        f"    {source.rstrip()}",
     ]
+    lines = _plain(result.stderr).splitlines()
+    assert lines[-1] == "KeyError: outer"
+    if between is None:
+        assert lines.count("Traceback (most recent call last):") == 1
+        assert lines[:3] == final
+        return
+    assert lines.count("Traceback (most recent call last):") == 2
+    index = lines.index(between)
+    assert lines[index - 2 : index + 2] == [
+        "ZeroDivisionError: division by zero",
+        "",
+        between,
+        "",
+    ]
+    assert lines[index + 2 : index + 5] == final
 
 
 def test_cli_an_error_poop_composed_shows_no_chain(source_file: SourceFile) -> None:
@@ -192,10 +255,9 @@ def test_cli_an_error_poop_composed_shows_no_chain(source_file: SourceFile) -> N
     # the report must not list that native as a link.
     result = runner.invoke(app, [str(source_file("[1].at(5)\n"))])
     assert result.exit_code == 4
-    assert _plain(result.stderr).splitlines() == [
-        "poop: IndexError: list has no element at 5 — it has 1 element",
-        "  1 | [1].at(5)",
-    ]
+    lines = _plain(result.stderr).splitlines()
+    assert lines.count("Traceback (most recent call last):") == 1
+    assert lines[-1] == "IndexError: list has no element at 5 — it has 1 element"
 
 
 def test_cli_validators_only_no_errors(source_file: SourceFile) -> None:

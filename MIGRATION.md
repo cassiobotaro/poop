@@ -273,6 +273,35 @@ Try(lambda: risky()).except_(ValueError, lambda e: handle(e)).run()
 
 > Inside lambdas you cannot `raise` — write `ExcType.raise_("msg")`. `raise_` is a message every exception class answers, so it composes inside blocks.
 
+An exception no `Try` catches stops the program with a traceback laid out as CPython's: the program's own frames, outermost first, each underlining the send that failed, then POOP's sentence. A block's frame is named `<block>`, and the interpreter's own frames are left out. A chained exception comes first, as in CPython. See [ADR 93](doc/adr/0093-a-run-time-failure-is-reported-as-cpython-s-traceback.md).
+
+```python
+class Account(Object):
+    def withdraw(self, n):
+        return self.check(n)
+
+    def check(self, n):
+        return ValueError.raise_("insufficient funds")
+
+
+Account().withdraw(10)
+```
+
+```console
+$ poop account.py
+Traceback (most recent call last):
+  File "account.py", line 9, in <module>
+    Account().withdraw(10)
+    ~~~~~~~~~~~~~~~~~~^^^^
+  File "account.py", line 3, in withdraw
+    return self.check(n)
+           ~~~~~~~~~~^^^
+  File "account.py", line 6, in check
+    return ValueError.raise_("insufficient funds")
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+ValueError: insufficient funds
+```
+
 ## Context managers (`with`)
 
 ```python

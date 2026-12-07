@@ -311,8 +311,8 @@ def test_run_runtime_error_lists_the_chain(
     )
     repl.run()
     assert (
-        "  while handling ZeroDivisionError: division by zero"
-        in capsys.readouterr().err
+        "During handling of the above exception, another exception occurred:"
+        in capsys.readouterr().err.splitlines()
     )
 
 
@@ -321,19 +321,22 @@ def test_run_runtime_error_shows_the_source_line(
 ) -> None:
     feed_input("1 / 0", EOFError())
     repl.run()
-    err = capsys.readouterr().err
-    assert "ZeroDivisionError" in err
-    assert "  1 | 1 / 0" in err
+    # The console's own newline at Ctrl+D ends stderr; the report is above it.
+    assert capsys.readouterr().err.rstrip("\n").splitlines()[-4:] == [
+        '  File "<repl-1>", line 1, in <module>',
+        "    1 / 0",
+        "    ~~^~~",
+        "ZeroDivisionError: division by zero",
+    ]
 
 
 def test_run_error_line_refers_to_the_current_input_not_an_earlier_one(
     repl: Repl, feed_input: FeedInput, capsys: pytest.CaptureFixture[str]
 ) -> None:
     # A method defined in one input raises when called from a later, multi-line
-    # input. The deepest traceback frame is the method's `raise`, whose line
-    # counts against the *earlier* buffer — citing it against the current one
-    # pointed the gutter at an unrelated line. The cited line must be the call
-    # site in the current buffer (line 3), never the stale line 2.
+    # input. Each frame is quoted from the input it ran in: the call site from
+    # the current buffer (line 3), the method's `raise` from the earlier one
+    # (line 2), never one buffer's line against the other.
     feed_input(
         "class Foo:",
         "    def bar(self): ValueError.raise_('boom')",
@@ -345,10 +348,17 @@ def test_run_error_line_refers_to_the_current_input_not_an_earlier_one(
         EOFError(),
     )
     repl.run()
-    err = capsys.readouterr().err
-    assert "ValueError: boom" in err
-    assert "  3 |     + Foo().bar()" in err
-    assert "  2 |     99" not in err
+    lines = capsys.readouterr().err.rstrip("\n").splitlines()
+    assert lines[-7:] == [
+        '  File "<repl-2>", line 3, in <module>',
+        "    + Foo().bar()",
+        "      ~~~~~~~~~^^",
+        '  File "<repl-1>", line 2, in bar',
+        "    def bar(self): ValueError.raise_('boom')",
+        "                   ~~~~~~~~~~~~~~~~~^^^^^^^^",
+        "ValueError: boom",
+    ]
+    assert "    99" not in lines
 
 
 # --- _PoopCompleter ---

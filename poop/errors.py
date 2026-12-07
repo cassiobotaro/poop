@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from enum import IntEnum
 from typing import ClassVar
 
@@ -121,13 +122,58 @@ class TransformError(PoopError):
         return f"{self.message} (transformer {self.transformer})"
 
 
+@dataclass(frozen=True, slots=True)
+class Frame:
+    """One frame of a program's own code, as a traceback lists it.
+
+    The positions are CPython's (`co_positions`): 1-based lines, 0-based
+    columns in UTF-8 bytes, any of the last three `None` when unknown.
+    """
+
+    filename: str
+    name: str
+    lineno: int
+    end_lineno: int | None = None
+    col_offset: int | None = None
+    end_col_offset: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Link:
+    """An exception chained under the reported one, with its own frames.
+
+    `caused` tells `raise_from`'s explicit cause from the exception that was
+    being handled, the two sentences a traceback separates them with.
+    """
+
+    caused: bool
+    message: str
+    frames: tuple[Frame, ...] = ()
+
+
 class ExecutionError(PoopError):
-    """Raised when exec() raises during evaluation."""
+    """Raised when exec() raises during evaluation.
+
+    `frames` is the program's own part of the traceback, outermost first, and
+    `links` the chain under the failure, nearest first, as `chain` words it.
+    `filename` names the program the failure was reported from, so a renderer
+    knows which frames the source it holds can quote.
+    """
 
     exit_code = ExitCode.FAILED
 
-    def __init__(
-        self, message: str, lineno: int | None = None, chain: tuple[str, ...] = ()
+    def __init__(  # noqa: PLR0913 — each is one part of the traceback
+        self,
+        message: str,
+        lineno: int | None = None,
+        chain: tuple[str, ...] = (),
+        *,
+        frames: tuple[Frame, ...] = (),
+        links: tuple[Link, ...] = (),
+        filename: str | None = None,
     ) -> None:
         super().__init__(message, lineno)
         self.chain = chain
+        self.frames = frames
+        self.links = links
+        self.filename = filename

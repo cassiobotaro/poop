@@ -4,11 +4,12 @@ import builtins
 import sys
 import traceback
 from contextlib import contextmanager
+from itertools import islice
 from typing import TYPE_CHECKING, Literal
 
-from poop.errors import ExecutionError
+from poop.errors import ExecutionError, Frame, Link
 from poop.types._message import too_deep
-from poop.types.exceptions import describe, describe_chain
+from poop.types.exceptions import chain_links, describe, describe_chain
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -116,6 +117,61 @@ def _user_lineno(exc: BaseException, filename: str) -> int | None:
     return user_lines[-1] if user_lines else None
 
 
+def _frames(exc: BaseException, namespace: dict[str, object]) -> tuple[Frame, ...]:
+    """The program's own frames in `exc`'s traceback, outermost first.
+
+    A frame is the program's when its globals are the program's namespace:
+    the module, its class bodies, its methods and its blocks all run there,
+    and POOP's own modules and the standard library's each run in their own.
+    In the REPL the namespace outlives the input, so a method defined at an
+    earlier prompt is kept too. A block's frame is named `<block>`, the name
+    it prints as, not CPython's `<lambda>`.
+
+    The position is the instruction's (`co_positions`), so a renderer can
+    underline the send that failed, as CPython's own traceback does.
+    """
+    frames: list[Frame] = []
+    tb = exc.__traceback__
+    while tb is not None:
+        frame = tb.tb_frame
+        if frame.f_globals is namespace:
+            code = frame.f_code
+            lineno, end_lineno, col, end_col = next(
+                islice(code.co_positions(), tb.tb_lasti // 2, None),
+                (None, None, None, None),
+            )
+            name = "<block>" if code.co_name == "<lambda>" else code.co_name
+            frames.append(
+                Frame(
+                    code.co_filename,
+                    name,
+                    lineno if lineno is not None else tb.tb_lineno,
+                    end_lineno,
+                    col,
+                    end_col,
+                )
+            )
+        tb = tb.tb_next
+    return tuple(frames)
+
+
+def _failure(
+    message: str, exc: BaseException, filename: str, namespace: dict[str, object]
+) -> ExecutionError:
+    """The `ExecutionError` reporting `exc` as `message`, with its traceback."""
+    return ExecutionError(
+        message,
+        _user_lineno(exc, filename),
+        tuple(describe_chain(exc)),
+        frames=_frames(exc, namespace),
+        links=tuple(
+            Link(caused, describe(link), _frames(link, namespace))
+            for caused, link in chain_links(exc)
+        ),
+        filename=filename,
+    )
+
+
 def confine(namespace: dict[str, object]) -> None:
     """Bind the builtins allow-list in `namespace`, unless one is already there.
 
@@ -167,15 +223,9 @@ def execute(
         # Reworded here rather than in `describe`, which every failure passes
         # through: this one is about the *interpreter's* budget, not about
         # anything the program's own objects said.
-        raise ExecutionError(
-            f"RecursionError: {too_deep()}",
-            _user_lineno(exc, filename),
-            tuple(describe_chain(exc)),
-        ) from exc
+        raise _failure(f"RecursionError: {too_deep()}", exc, filename, ns) from exc
     # `CancelledError` derives from `BaseException`, as `KeyboardInterrupt`
     # does, but a program raises it, and it is mirrored: it is reported, where
     # an interrupt is left to stop the interpreter.
     except (Exception, asyncio.CancelledError) as exc:
-        raise ExecutionError(
-            describe(exc), _user_lineno(exc, filename), tuple(describe_chain(exc))
-        ) from exc
+        raise _failure(describe(exc), exc, filename, ns) from exc

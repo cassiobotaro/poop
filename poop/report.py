@@ -1,4 +1,4 @@
-"""How a POOP error looks on a terminal: the message, the source line and a caret.
+"""How a POOP error looks on a terminal: a traceback, or the message, the line and a caret.
 
 The exception classes in `poop/errors.py` declare what is read here, and only
 the two front ends, `cli.py` and `repl.py`, import this module, so raising or
@@ -8,17 +8,21 @@ catching an error never loads `rich`.
 import re
 import unicodedata
 from itertools import starmap
+from traceback import FrameSummary, StackSummary
 from typing import TYPE_CHECKING
 
 from rich.syntax import Syntax
 from rich.text import Text
 
 from poop.console import error_line, in_colour
+from poop.errors import ExecutionError
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
     from rich.console import Console
 
-    from poop.errors import PoopError
+    from poop.errors import Frame, PoopError
 
 
 # Python's tokenizer ends a line only on \n, \r\n or \r, so those are the breaks
@@ -151,7 +155,152 @@ def _error_segments(exc: PoopError, source: str | None) -> list[tuple[str, str]]
     return segments + links
 
 
-def format_error(exc: PoopError, source: str | None) -> str:
+# CPython's own sentences, so a POOP traceback reads as Python's does.
+_HEADER = "Traceback (most recent call last):\n"
+_CAUSED = "\nThe above exception was the direct cause of the following exception:\n\n"
+_HANDLING = "\nDuring handling of the above exception, another exception occurred:\n\n"
+
+# How many times a run of frames is shown before the rest of it is counted:
+# CPython's `traceback._RECURSIVE_CUTOFF`. Recursion is POOP's substitute for
+# every loop, and one level of it is a method and its block, so a run here is
+# up to four frames long where CPython collapses only one.
+_SHOWN_REPEATS = 3
+_LONGEST_RUN = 4
+
+# The style of a line `format_frame_summary` underlines the failing send with.
+_UNDERLINE = frozenset("~^")
+
+
+def _frame_lines(frame: Frame, sources: Mapping[str, str]) -> str:
+    """One frame as CPython's traceback prints it, underline included.
+
+    The source comes from `sources`, never from `linecache`, which would read
+    the file again and keep it for the life of the process; a frame whose
+    source is not at hand is printed with its `File` line alone.
+    """
+    source = sources.get(frame.filename)
+    lines = _LINE_BREAK.split(source) if source is not None else []
+    end = frame.end_lineno if frame.end_lineno is not None else frame.lineno
+    quoted = (
+        "\n".join(lines[frame.lineno - 1 : end]) if frame.lineno <= len(lines) else ""
+    )
+    summary = FrameSummary(
+        frame.filename,
+        frame.lineno,
+        frame.name,
+        lookup_line=False,
+        line=quoted,
+        end_lineno=frame.end_lineno,
+        colno=frame.col_offset,
+        end_colno=frame.end_col_offset,
+    )
+    return StackSummary().format_frame_summary(summary)
+
+
+def _key(frame: Frame) -> tuple[str, str, int]:
+    return frame.filename, frame.name, frame.lineno
+
+
+def _collapsed(frames: Sequence[Frame]) -> list[Frame | tuple[int, int]]:
+    """`frames`, with a run repeated past `_SHOWN_REPEATS` counted, not shown.
+
+    A run is up to `_LONGEST_RUN` frames repeated back to back, the shortest
+    found first; `(length, repeats)` stands for the repeats left out.
+    """
+    keys = [_key(frame) for frame in frames]
+    out: list[Frame | tuple[int, int]] = []
+    i = 0
+    while i < len(frames):
+        for length in range(1, _LONGEST_RUN + 1):
+            run = keys[i : i + length]
+            repeats = 1
+            while keys[i + repeats * length : i + (repeats + 1) * length] == run:
+                repeats += 1
+            if repeats > _SHOWN_REPEATS:
+                out.extend(frames[i : i + _SHOWN_REPEATS * length])
+                out.append((length, repeats - _SHOWN_REPEATS))
+                i += repeats * length
+                break
+        else:
+            out.append(frames[i])
+            i += 1
+    return out
+
+
+def _repeated(length: int, repeats: int) -> str:
+    # CPython's sentence for one frame; a longer run is counted in frames.
+    lines = "line" if length == 1 else f"{length} frames"
+    times = "time" if repeats == 1 else "times"
+    return f"  [Previous {lines} repeated {repeats} more {times}]\n"
+
+
+def _frame_segments(text: str) -> list[tuple[str, str]]:
+    """A formatted frame, split into the `File` line, the code and its underline."""
+    segments = []
+    for line in text.splitlines(keepends=True):
+        stripped = line.strip()
+        if line.startswith("  File "):
+            segments.append((line, "dim"))
+        elif stripped and set(stripped) <= _UNDERLINE:
+            segments.append((line, "red"))
+        else:
+            segments.append((line.rstrip("\n"), _CODE))
+            segments.append(("\n", ""))
+    return segments
+
+
+def _failure_segments(
+    frames: Sequence[Frame], message: str, sources: Mapping[str, str]
+) -> list[tuple[str, str]]:
+    """One exception as CPython prints it: header, frames, then its sentence."""
+    if not frames:
+        return [(message, "red")]
+    segments = [(_HEADER, "")]
+    for item in _collapsed(frames):
+        if isinstance(item, tuple):
+            segments.append((_repeated(*item), "dim"))
+        else:
+            segments += _frame_segments(_frame_lines(item, sources))
+    return [*segments, (message, "red")]
+
+
+def _traceback_segments(
+    exc: ExecutionError, sources: Mapping[str, str]
+) -> list[tuple[str, str]]:
+    """The whole report of a run-time failure, in CPython's order.
+
+    The chain comes first, the exception furthest back at the top, each
+    followed by CPython's sentence for how it leads to the next, and the
+    failure that stopped the program last, where the reader's eye lands.
+    """
+    segments: list[tuple[str, str]] = []
+    for link in reversed(exc.links):
+        segments += _failure_segments(link.frames, link.message, sources)
+        segments.append(("\n" + (_CAUSED if link.caused else _HANDLING), ""))
+    return segments + _failure_segments(exc.frames, exc.message, sources)
+
+
+def _sources(
+    exc: ExecutionError, source: str | None, sources: Mapping[str, str] | None
+) -> dict[str, str]:
+    """Every source a frame of `exc` can be quoted from, the program's included."""
+    known = dict(sources or {})
+    if exc.filename is not None and source is not None:
+        known[exc.filename] = source
+    return known
+
+
+def _segments(
+    exc: PoopError, source: str | None, sources: Mapping[str, str] | None
+) -> list[tuple[str, str]]:
+    if isinstance(exc, ExecutionError) and exc.frames:
+        return _traceback_segments(exc, _sources(exc, source, sources))
+    return _error_segments(exc, source)
+
+
+def format_error(
+    exc: PoopError, source: str | None, sources: Mapping[str, str] | None = None
+) -> str:
     """Render an error, with the offending source line and a caret under it.
 
     Shared by the CLI and the REPL so one program reports the same way on both
@@ -159,8 +308,12 @@ def format_error(exc: PoopError, source: str | None) -> str:
     cite a line and column in a buffer already scrolled away. This is the
     plain-text form; `render_error` is the coloured, syntax-highlighted form a
     terminal gets.
+
+    A run-time failure is a traceback laid out as CPython's: `source` quotes
+    the program's own frames, and `sources` the frames of other inputs, such
+    as a method defined at an earlier REPL prompt.
     """
-    return "".join(text for text, _ in _error_segments(exc, source))
+    return "".join(text for text, _ in _segments(exc, source, sources))
 
 
 def _styled(text: str, style: str) -> Text:
@@ -171,7 +324,9 @@ def _styled(text: str, style: str) -> Text:
     return highlighted
 
 
-def render_error(exc: PoopError, source: str | None) -> Text:
+def render_error(
+    exc: PoopError, source: str | None, sources: Mapping[str, str] | None = None
+) -> Text:
     """Coloured, syntax-highlighted form of `format_error` for a terminal.
 
     Same segments — the message is red, the gutter dim, and the quoted line is
@@ -179,21 +334,30 @@ def render_error(exc: PoopError, source: str | None) -> Text:
     colour; elsewhere `format_error`'s plain string is printed instead, so
     pipes and `NO_COLOR` are unaffected.
     """
-    return Text.assemble(*starmap(_styled, _error_segments(exc, source)))
+    return Text.assemble(*starmap(_styled, _segments(exc, source, sources)))
 
 
-def report(exc: PoopError, source: str | None, console: Console) -> None:
+def report(
+    exc: PoopError,
+    source: str | None,
+    console: Console,
+    sources: Mapping[str, str] | None = None,
+) -> None:
     """Print `exc` on `console` the way both front ends do.
 
     A colour terminal gets the syntax-highlighted `render_error`; a pipe or
     `NO_COLOR` gets `format_error`'s plain text, with rich's markup and
     highlighting off so a `[` in the source is printed rather than parsed.
     """
-    if _error_location(exc, source) is None:
+    traced = isinstance(exc, ExecutionError) and bool(exc.frames)
+    if not traced and _error_location(exc, source) is None:
         error_line(console, format_error(exc, source))
     elif in_colour(console):
-        console.print(render_error(exc, source), soft_wrap=True)
+        console.print(render_error(exc, source, sources), soft_wrap=True)
     else:
         console.print(
-            format_error(exc, source), soft_wrap=True, highlight=False, markup=False
+            format_error(exc, source, sources),
+            soft_wrap=True,
+            highlight=False,
+            markup=False,
         )
