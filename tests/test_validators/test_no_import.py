@@ -36,8 +36,8 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
-        "Statistics, Json, Re, Decimal, Textwrap, String, Enum, IntEnum, StrEnum, "
-        "Flag, IntFlag, auto) "
+        "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
+        "StrEnum, Flag, IntFlag, auto) "
         "are already in scope"
     )
 
@@ -169,6 +169,16 @@ def test_importing_string_names_string(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — string is already in scope as String, "
         'as in String.capwords("hello world")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source", ["import fractions", "from fractions import Fraction"]
+)
+def test_importing_fractions_names_fraction(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — fractions is already in scope as Fraction, "
+        "as in Fraction(3, 4)"
     )
 
 

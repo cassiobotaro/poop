@@ -8,12 +8,12 @@ if TYPE_CHECKING:
 _MESSAGE = (
     "import is forbidden — POOP is the language, not the library; "
     "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
-    "Statistics, Json, Re, Decimal, Textwrap, String, Enum, IntEnum, StrEnum, "
-    "Flag, IntFlag, auto) "
+    "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
+    "StrEnum, Flag, IntFlag, auto) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 94, 95, 96, 97, 99, 100, 102, 103 and 104), each with the sentence that tells
+# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 102, 103 and 104), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -33,6 +33,8 @@ _MIRRORED: dict[str, str] = {
     'Textwrap, as in Textwrap.fill("some text", width=40)',
     "string": "import is forbidden — string is already in scope as String, "
     'as in String.capwords("hello world")',
+    "fractions": "import is forbidden — fractions is already in scope as "
+    "Fraction, as in Fraction(3, 4)",
     "enum": "import is forbidden — enum is already in scope as Enum, IntEnum, "
     "StrEnum, Flag, IntFlag and auto, as in class Color(Enum)",
 }

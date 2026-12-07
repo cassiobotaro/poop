@@ -6,6 +6,7 @@ from poop.types._message import past_the_digit_limit
 from poop.types.boolean import Boolean
 from poop.types.decimal_ import Decimal
 from poop.types.float import Float
+from poop.types.fraction import Fraction
 from poop.types.int import Int
 from poop.types.string import Str
 
@@ -77,7 +78,7 @@ def _poop_int_from(*args: object, **kwargs: object) -> Int:
             return Int(1 if bool(value) else 0)
         case Float():
             return Int(int(value._value))
-        case Decimal():
+        case Decimal() | Fraction():
             return Int(int(value))
         case Str():
             return _parsed(value, None if base is None else base._value)
