@@ -8,20 +8,12 @@ native `pathlib.Path`. `PurePath`, `PurePosixPath`, `PureWindowsPath` and
 messages under ADR 39; the owner's rule that constants are attributes does not
 apply, since `pathlib` has no constants.
 
-## 2. The confinement root
+## 2. No confinement
 
-The root is `Path.cwd()` resolved when the program (or the REPL) starts; POOP
-has no `chdir`, so it never moves. A guard runs before every native call that
-touches the disk: `target.resolve(strict=False).is_relative_to(root)`, else
-`PermissionError("… is outside the directory the program runs in")`. Paths a
-directory listing answers (`iterdir`, `glob`, `walk`) are inside the root by
-construction, but a symlink among them is checked again when used.
-
-The guard is a fence against mistakes, not a security boundary: a symlink
-swapped between the check and the call (TOCTOU) can escape it. The ADR says so.
-
-Open question for the owner: confine to the current directory (recommended),
-require a CLI flag, both, or no restriction.
+The owner chose unrestricted access, as in Python: no root, no guard, and no
+CLI flag. A method that reaches the disk calls the native one directly. A
+confinement to the current directory, a CLI flag, and both together were
+weighed and declined; the ADR names them.
 
 ## 3. The file object
 

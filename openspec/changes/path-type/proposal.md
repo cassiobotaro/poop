@@ -32,12 +32,9 @@ non-goal, so the change also decides how far a program may reach on disk.
   `With` and answering `read`, `readline`, `readlines`, `write`,
   `writelines`, `seek`, `tell`, `flush`, `close` and iteration (`do:`).
   The builtin `open` stays refused; `no_open` points to `Path(p).open()`.
-- **Disk access is confined to the directory the program starts in.** Every
-  method that reaches the disk resolves its path (and a second path, for
-  `rename`, `replace`, `copy`, `move`, `hardlink_to`, `samefile`) and answers
-  `PermissionError` when it falls outside that root: an absolute path
-  elsewhere, `..`, or a symlink that leads out. Pure methods are never
-  refused, so `Path.home()` answers a path; reading under it is refused.
+- **Disk access is unrestricted, as in Python.** A program reads, writes and
+  deletes whatever the user running it can. POOP no longer has a file
+  sandbox; the ADR records that as the owner's choice and its consequence.
 - **The `OSError` subtree a file operation raises is mirrored**:
   `FileNotFoundError`, `FileExistsError`, `PermissionError`,
   `IsADirectoryError`, `NotADirectoryError`, plus `pathlib`'s
@@ -54,8 +51,7 @@ non-goal, so the change also decides how far a program may reach on disk.
 
 ### New Capabilities
 
-- `path-type`: `Path`, its class-side names, the file object and the
-  confinement root.
+- `path-type`: `Path`, its class-side names and the file object.
 
 ### Modified Capabilities
 
