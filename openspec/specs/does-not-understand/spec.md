@@ -154,7 +154,7 @@ the POOP message that answers it, when the receiver answers that message.
 
 #### Scenario: A block asked for its value
 - **WHEN** a program sends `value()` to `(lambda: 1)`
-- **THEN** an `AttributeError` is raised reading `function does not understand #value — Smalltalk's #value is block(…) here`
+- **THEN** an `AttributeError` is raised reading `block does not understand #value — Smalltalk's #value is block(…) here`
 
 #### Scenario: A value asked of what is no block
 - **WHEN** a program sends `value()` to `(3)`
@@ -162,7 +162,7 @@ the POOP message that answers it, when the receiver answers that message.
 
 #### Scenario: A handler
 - **WHEN** a program sends `onDo(ValueError, lambda e: e)` to `(lambda: 1)`
-- **THEN** an `AttributeError` is raised reading `function does not understand #onDo — Smalltalk's #onDo is Try(block).except_(ExcType, lambda e: …).run() here`
+- **THEN** an `AttributeError` is raised reading `block does not understand #onDo — Smalltalk's #onDo is Try(block).except_(ExcType, lambda e: …).run() here`
 
 #### Scenario: An exception signalled
 - **WHEN** a program sends `signal('boom')` to `ValueError`
