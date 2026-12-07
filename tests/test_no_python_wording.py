@@ -44,6 +44,7 @@ from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.float import Float
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.heapq_ import Heapq, Merge
 from poop.types.int import Int
 from poop.types.json_ import Json
 from poop.types.list import List
@@ -464,6 +465,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Re.search("a+", "baa")',
     # `Decimal`'s refusals show the class-side spelling a program writes.
     "as in Decimal.Context(prec=6)",
+    # And `Heapq`'s.
+    "as in Heapq.nsmallest(2, [3, 1, 2])",
 )
 
 
@@ -623,6 +626,8 @@ def _receivers() -> dict[str, object]:
             "Pattern": Re.compile(Str("(a)(?P<b>b)?")),
             "Match": Re.search(Str("(a)(?P<b>b)?"), Str("xab")),
             "callable_iterator": Re.finditer(Str("a"), Str("aa")),
+            # What `Heapq.merge` answers.
+            "merge": Merge(iter(())),
         }
     )
     return _SAMPLES
@@ -648,12 +653,12 @@ def _closed_coroutine() -> Coroutine:
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
-# `Math`, `Random`, `Statistics`, `Json` and `Re` have no instances at all:
-# their messages are read off the class, and their refusals are pinned in
-# `test_async.py`, `test_math.py`, `test_random.py`, `test_statistics.py`,
-# `test_json.py` and `test_re.py`.
+# `Math`, `Random`, `Statistics`, `Json`, `Re` and `Heapq` have no instances
+# at all: their messages are read off the class, and their refusals are pinned
+# in `test_async.py`, `test_math.py`, `test_random.py`, `test_statistics.py`,
+# `test_json.py`, `test_re.py` and `test_heapq.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
-    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json, Re}
+    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json, Re, Heapq}
 )
 
 

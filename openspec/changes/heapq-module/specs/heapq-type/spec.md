@@ -40,11 +40,11 @@ value.
 - **THEN** it prints `a bb`
 
 #### Scenario: Merging sorted collections
-- **WHEN** a program runs `Heapq.merge([1, 4], (2, 3), range(5, 7)).list().print()`
+- **WHEN** a program runs `list(Heapq.merge([1, 4], (2, 3), range(5, 7))).print()`
 - **THEN** it prints `1 2 3 4 5 6`
 
 #### Scenario: Merging in reverse
-- **WHEN** a program runs `Heapq.merge([4, 1], [3, 2], reverse=True).list().print()`
+- **WHEN** a program runs `list(Heapq.merge([4, 1], [3, 2], reverse=True)).print()`
 - **THEN** it prints `4 3 2 1`
 
 ### Requirement: The heap is the program's own list, changed in place
@@ -81,4 +81,4 @@ empty heap SHALL raise `heapq`'s own `IndexError`.
 
 #### Scenario: Elements that do not order
 - **WHEN** a program runs `Heapq.heapify([1, "a"])`
-- **THEN** a `TypeError` is raised reading `str does not understand #< with an int`
+- **THEN** a `TypeError` is raised reading `int does not understand #< with a str`
