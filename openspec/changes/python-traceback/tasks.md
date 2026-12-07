@@ -19,5 +19,9 @@ drawn from the new error, so a split commit would leave a tree that fails.
 
 ## 2. Integration
 
-- [ ] 2.1 Run every program in `examples/`. Verify: each exits 0, as before.
-- [ ] 2.2 Run `openspec validate python-traceback --strict`. Verify: exit 0.
+- [x] 2.1 Run every program in `examples/`. Verify: each exits 0, as before.
+- [x] 2.2 Run `openspec validate python-traceback --strict`. Verify: exit 0.
+
+## Result
+
+- 2.1: every example exits 0, as on `main`, except `examples/basics/greet.py` run with no input, which reads a line and fails with `EOFError` on both trees; given a name it prints its greeting.
