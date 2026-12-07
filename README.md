@@ -257,6 +257,30 @@ True
 0.1429
 ```
 
+## Textwrap
+
+Python's `textwrap` module is `Textwrap`, in scope with no import. Its functions are messages, and `TextWrapper` is a class on it:
+
+```python
+note = (
+    "POOP is a Python interpreter where every operation is a message sent to an object."
+)
+Textwrap.fill(note, width=32).print()
+Textwrap.shorten(note, width=40).print()
+Textwrap.indent("first\nsecond\n", "> ").print()
+```
+
+```console
+$ poop note.py
+POOP is a Python interpreter
+where every operation is a
+message sent to an object.
+POOP is a Python interpreter where [...]
+> first
+> second
+
+```
+
 ## Fraction
 
 Python's `Fraction` is `Fraction`, in scope with no import. With an `int` it stays exact; with a `float` it answers a `float`, as in Python:
