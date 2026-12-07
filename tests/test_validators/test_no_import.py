@@ -36,7 +36,8 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
-        "Statistics, Json, Re, Decimal, Textwrap) "
+        "Statistics, Json, Re, Decimal, Textwrap, Enum, IntEnum, StrEnum, Flag, "
+        "IntFlag, auto) "
         "are already in scope"
     )
 
@@ -153,4 +154,19 @@ def test_importing_textwrap_names_textwrap(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — textwrap is already in scope as Textwrap, "
         'as in Textwrap.fill("some text", width=40)'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import enum",
+        "from enum import Enum",
+        "import os, enum",
+    ],
+)
+def test_importing_enum_names_the_enum_names(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — enum is already in scope as Enum, IntEnum, "
+        "StrEnum, Flag, IntFlag and auto, as in class Color(Enum)"
     )

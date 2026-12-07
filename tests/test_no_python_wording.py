@@ -18,6 +18,7 @@ import io
 import pathlib
 import pkgutil
 import re
+from typing import Any, cast
 
 import pytest
 
@@ -39,6 +40,7 @@ from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
 from poop.types.dict import Dict
 from poop.types.ellipsis import ellipsis
+from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.float import Float
@@ -628,9 +630,19 @@ def _receivers() -> dict[str, object]:
             "Match": Re.search(Str("(a)(?P<b>b)?"), Str("xab")),
             "callable_iterator": Re.finditer(Str("a"), Str("aa")),
             "TextWrapper": TextWrapper(),
+            "Enum": _member(Enum, "Color", "RED GREEN", "RED"),
+            "IntEnum": _member(IntEnum, "Prio", "LOW HIGH", "HIGH"),
+            "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
+            "Flag": _member(Flag, "Perm", "R W", "R"),
+            "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
         }
     )
     return _SAMPLES
+
+
+def _member(base: type, name: str, members: str, which: str) -> object:
+    """A member of an enum built from `base` through the functional API."""
+    return cast("Any", base)(Str(name), Str(members)).at(Str(which))
 
 
 async def _nothing() -> None:
@@ -656,9 +668,11 @@ def _closed_coroutine() -> Coroutine:
 # `Math`, `Random`, `Statistics`, `Json`, `Re` and `Textwrap` have no
 # instances at all: their messages are read off the class, and their refusals
 # are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
-# `test_statistics.py`, `test_json.py`, `test_re.py` and `test_textwrap.py`.
+# `test_statistics.py`, `test_json.py`, `test_re.py` and `test_textwrap.py`. An
+# `auto` lives only in a class body, where `enum` replaces it with the member's
+# value as it is assigned; its refusals are pinned in `test_enum.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
-    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json, Re, Textwrap}
+    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json, Re, Textwrap, auto}
 )
 
 

@@ -506,6 +506,53 @@ wrapper.width().print()
 
 > `Textwrap` is in scope in every program, with no import. Every `textwrap` function is a message of the class, under its name and with its parameters, and `Textwrap.TextWrapper` is the module's class. A setting is a message, as every field in POOP is: `wrapper.width()`. `import textwrap` is refused with `import is forbidden — textwrap is already in scope as Textwrap, as in Textwrap.fill("some text", width=40)`.
 
+## The `enum` module
+
+```python
+# Python
+from enum import Enum, IntEnum, Flag, auto
+
+
+class Color(Enum):
+    RED = auto()
+    GREEN = auto()
+
+
+class Perm(Flag):
+    R = 4
+    W = 2
+
+
+print(Color.RED.name, Color.RED.value)
+print(Color(2), Color["GREEN"], len(Color))
+for color in Color:
+    print(color)
+print(Perm.R in (Perm.R | Perm.W))
+```
+
+```python
+# POOP
+class Color(Enum):
+    RED = auto()
+    GREEN = auto()
+
+
+class Perm(Flag):
+    R = 4
+    W = 2
+
+
+Color.RED.name().print()
+Color.RED.value().print()
+Color(2).print()
+Color.at("GREEN").print()
+Color.len().print()
+Color.do(lambda color: color.print())
+(Perm.R | Perm.W).contains(Perm.R).print()
+```
+
+> `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto` are in scope in every program, with no import, and an enum is declared as in Python. A member's `name` and `value` are messages, as every accessor in POOP is. The builtins and operators Python asks an enum with are messages of the class: `Color.len()`, `Color.do(…)`, `Color.at("GREEN")`, `Color.contains(x)`. `import enum` is refused with `import is forbidden — enum is already in scope as Enum, IntEnum, StrEnum, Flag, IntFlag and auto, as in class Color(Enum)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -537,7 +584,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal` and `textwrap` as `Textwrap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal` and `Textwrap`. |
+| `import anything` | POOP is the language, not the library — it mirrors eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1065,6 +1112,26 @@ Python's `textwrap` module, as a class with no instances ([ADR 104](doc/adr/0104
 | `w.width = 40` | `w = Textwrap.TextWrapper(width=40)` | a setting is not reassigned: a different setting is a new wrapper |
 
 A wrong kind of argument is refused in POOP's words: `Textwrap.wrap(5)` answers `#wrap expects a str, got an int`, and `Textwrap.fill("a", tab_size=4)` answers `#fill has no setting named tab_size`. A wrong value raises `ValueError` with `textwrap`'s own sentence: `Textwrap.wrap("a", 0)` is `invalid width 0 (must be > 0)`.
+
+### `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`
+
+Python's `enum` module, as the six names a program imports from it ([ADR 103](doc/adr/0103-enum-is-injected-as-the-six-names-a-program-imports-from-it.md)). Each is a real `enum` class, so lookup by value, aliases, `auto()` and the `Flag` algebra are Python's.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `class Color(Enum): RED = auto()` | the same | an enum; `auto()` counts from 1, and in a `StrEnum` is the member's name, lowered |
+| `Color.RED.name`, `Color.RED.value` | `Color.RED.name()`, `Color.RED.value()` | a `str`, and the value the class body wrote |
+| `str(Color.RED)`, `repr(Color.RED)` | `Color.RED.print()`, `Color.RED.repr()` | `Color.RED` for both; an `IntEnum`, `StrEnum` or `IntFlag` member prints as its value |
+| `Color(1)` | the same | the member holding `1`; a value no member holds raises `ValueError: 5 is not a valid Color` |
+| `Color["RED"]` | `Color.at("RED")` | the member, aliases included; a missing name raises `KeyError` |
+| `len(Color)`, `list(Color)`, `for c in Color:` | `Color.len()`, `Color.list()`, `Color.do(lambda c: …)`, `Color.iter()` | the canonical members, in definition order |
+| `x in Color` | `Color.contains(x)` | a member, or a value a member holds |
+| `Color.__members__` | `Color.members()` | the names, aliases included, as a `list` of `str`s |
+| `Prio.HIGH + 1`, `Mode.READ.upper()` | the same | an `IntEnum` or `IntFlag` member is an `int`, a `StrEnum` member a `str` |
+| `Perm.R \| Perm.W`, `&`, `^` | the same | a `Flag`, printed as `Perm.R\|W` |
+| `Perm.R in flags`, `len(flags)`, `for p in flags:`, `~flags` | `flags.contains(Perm.R)`, `flags.len()`, `flags.do(lambda p: …)`, `flags.bit_invert()` | the canonical members `flags` combines |
+| `Enum("Color", "RED GREEN")` | the same | an enum built from a `str`, a `list` of names or of `(name, value)` pairs, or a `dict` |
+| `@unique`, `@verify(…)`, `member(…)`, `nonmember(…)`, `class F(Flag, boundary=STRICT)` | none | `no_decorator` and `no_class_keyword` refuse them |
 
 ### Builtins a program may call
 

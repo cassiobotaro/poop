@@ -1,0 +1,318 @@
+"""`Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`: Python's `enum`.
+
+The module is injected as the six names a Python program imports from it
+(`doc/adr/0103-enum-is-injected-as-the-six-names-a-program-imports-from-it.md`),
+because an enum is declared by subclassing, and a base class read off a module
+object (`class Color(Enums.Enum)`) has no Python equivalent.
+
+Each base is a real `enum` class, built through a metaclass that is both
+`PoopMeta` and `enum.EnumType`: members are the instances `enum` makes, so
+lookup by value, aliases, `auto` and the `Flag` algebra are CPython's, and a
+member answers POOP's messages because `Object` is in its MRO. `IntEnum`,
+`StrEnum` and `IntFlag` mix in `Int` and `Str`, so a member is a POOP number or
+text and answers that type's messages.
+"""
+
+import enum
+from typing import TYPE_CHECKING, Any, cast
+
+from poop.types import mirrors
+from poop.types._bridge import to_poop, to_python
+from poop.types._mixin import _Mixin
+from poop.types._sentinel import MISSING
+from poop.types.boolean import to_boolean
+from poop.types.int import Int
+from poop.types.list import List
+from poop.types.meta import PoopMeta, class_side
+from poop.types.none import none
+from poop.types.object import Object
+from poop.types.string import Str
+from poop.types.tuple import Tuple
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Sequence
+
+    from poop.types.boolean import Boolean
+    from poop.types.list_iterator import ListIterator
+    from poop.types.none import NoneClass
+
+
+def _is_flag(bases: tuple[type, ...]) -> bool:
+    return any(isinstance(base, type) and issubclass(base, enum.Flag) for base in bases)
+
+
+class EnumType(PoopMeta, enum.EnumType):
+    """The class side of an enum: its members, counted, walked and looked up.
+
+    Python asks an enum class with builtins and operators, `len(Color)`,
+    `for c in Color`, `Color["RED"]`, `Color.RED in Color`; POOP sends the
+    messages those builtins are banned in favour of, so each is a class-side
+    message here, as `class_side` makes `name` one on every class.
+    """
+
+    def __new__[M: EnumType](
+        mcls: type[M],
+        name: str,
+        bases: tuple[type, ...],
+        classdict: Any,  # noqa: ANN401 — enum's private `_EnumDict`
+        /,
+        **kwargs: object,
+    ) -> M:
+        # Two kinds of member value reach `enum` as a native, and the dict is
+        # rebuilt rather than written into, because `enum`'s refuses a second
+        # assignment to a member name. A `Tuple` is unpacked into the
+        # arguments of the enum's `__init__` only when it is a `tuple`
+        # (`EARTH = (5.97, 6.37)`), so it becomes one, of POOP elements. A
+        # `Flag` computes with its values as integers (`|`, `&`, `~` and the
+        # combinations they make) and tests them with `isinstance(value,
+        # int)`, which an `Int` is not, so its members hold the native.
+        members = getattr(classdict, "_member_names", None)
+        if members:
+            flag = _is_flag(bases)
+            fresh = mcls.__prepare__(name, bases, **kwargs)
+            for key, entry in classdict.items():
+                fresh[key] = (
+                    _member_value(entry, flag=flag) if key in members else entry
+                )
+            classdict = fresh
+        return super().__new__(mcls, name, bases, classdict, **kwargs)
+
+    def __call__(
+        cls, value: object, names: object = MISSING, /, *, start: object = 1
+    ) -> Any:  # noqa: ANN401 — a member, or a new enum class
+        """`Color(2)` finds a member by value; `Enum("Color", "RED GREEN")` builds one.
+
+        CPython's refusal of a value no member holds, `5 is not a valid
+        Color`, is raised as the mirror `except_(ValueError, …)` catches.
+        """
+        if cls._member_map_:
+            if names is not MISSING:
+                raise mirrors.TypeError(
+                    f"{cls.__name__} looks a member up by one value, got two"
+                )
+            try:
+                return enum.EnumType.__call__(cls, _native_key(cls, value))
+            except ValueError as exc:
+                raise mirrors.ValueError(str(exc)) from None
+        if not isinstance(value, Str) or names is MISSING:
+            raise mirrors.TypeError(
+                f"{cls.__name__} has no members to look up; to build an enum, "
+                f'send it a name and its members, as in {cls.__name__}("Color", "RED GREEN")'
+            )
+        return enum.EnumType.__call__(
+            cls,
+            str(value),
+            cast("Any", _names(names)),
+            module="__main__",
+            qualname=str(value),
+            start=cast("Any", to_python(start)),
+        )
+
+    @class_side
+    def len(cls) -> Int:
+        return Int(enum.EnumType.__len__(cls))
+
+    @class_side
+    def list(cls) -> List:
+        return List(*cast("Iterable[Object]", enum.EnumType.__iter__(cls)))
+
+    @class_side
+    def iter(cls) -> ListIterator:
+        return cls.list().iter()
+
+    @class_side
+    def do(cls, block: Callable[[object], object] | MISSING = MISSING) -> NoneClass:
+        cls.list().do(block)
+        return none
+
+    @class_side
+    def at(cls, name: object) -> Object:
+        """`Color["RED"]`: the member under a name, aliases included."""
+        if not isinstance(name, Str):
+            raise mirrors.TypeError(
+                f"#at expects a member's name as a str, got {_kind(name)}"
+            )
+        try:
+            return cast("Object", cls.__members__[str(name)])
+        except KeyError:
+            raise mirrors.KeyError(str(name)) from None
+
+    @class_side
+    def contains(cls, value: object) -> Boolean:
+        """`x in Color`: a member, or a value one of the members holds."""
+        return to_boolean(enum.EnumType.__contains__(cls, _native_key(cls, value)))
+
+    @class_side
+    def members(cls) -> List:
+        """`Color.__members__`'s names, aliases included, in definition order."""
+        return List(*(Str(name) for name in cls.__members__))
+
+
+def _names(names: object) -> object:
+    """The functional API's members as `enum` reads them: text, or names, or pairs."""
+    native = to_python(names)
+    if isinstance(native, (str, dict)):
+        return native
+    if isinstance(native, (list, tuple)):
+        return [
+            tuple(item) if isinstance(item, (list, tuple)) else item for item in native
+        ]
+    raise mirrors.TypeError(
+        f"an enum's members are a str of names, a list of names or of "
+        f"(name, value) pairs, or a dict, got {_kind(names)}"
+    )
+
+
+def _member_value(entry: object, *, flag: bool) -> object:
+    if flag:
+        return to_python(entry)
+    if isinstance(entry, Tuple):
+        return entry._items
+    return entry
+
+
+def _answer(value: object) -> object:
+    """A member's value as POOP: a `Tuple` again, or the native wrapped."""
+    if type(value) is tuple:
+        return Tuple(*(cast("Object", to_poop(element)) for element in value))
+    return to_poop(value)
+
+
+def _kind(value: object) -> str:
+    return f"{type(value).__name__}"
+
+
+def _native_key(cls: type, value: object) -> object:
+    # A `Flag`'s members hold native integers; every other enum holds the
+    # POOP value its class body wrote, which `Int` and `Str` hash and compare
+    # as their natives do.
+    if issubclass(cls, enum.Flag) and not isinstance(value, enum.Enum):
+        return to_python(value)
+    return value
+
+
+class _MemberMixin(_Mixin):
+    """The messages every member answers, shared by `Enum` and `Flag`."""
+
+    __slots__ = ()
+
+    def name(self) -> Str | NoneClass:
+        name = cast("enum.Enum", self)._name_
+        return none if name is None else Str(name)
+
+    def value(self) -> object:
+        return _answer(cast("enum.Enum", self)._value_)
+
+    def __dir__(self) -> list[str]:
+        # `enum.Enum.__dir__` reads `type(self).mro()`, which `PoopMeta`
+        # refuses to a program and so to every message it sends.
+        return [*object.__dir__(self)]
+
+
+# `name` and `value` are messages, where `enum` declares them as properties
+# (ADR 94: a POOP accessor is a message).
+class Enum(_MemberMixin, Object, enum.Enum, metaclass=EnumType, name="Enum"):  # ty: ignore[incompatible-property-override]
+    """Python's `Enum`: `class Color(Enum): RED = auto()`."""
+
+    # `Color.RED` prints as Python's `str` spells it, and as the program
+    # writes it, which is also what `repr` answers (ADR 10).
+    __slots__ = ()
+
+    def __str__(self) -> str:
+        return enum.Enum.__str__(self)
+
+    def __repr__(self) -> str:
+        return enum.Enum.__str__(self)
+
+    def __hash__(self) -> int:
+        return enum.Enum.__hash__(self)
+
+    @staticmethod
+    def _generate_next_value_(
+        name: str, start: int, count: int, last_values: Sequence[Any]
+    ) -> object:
+        natives = [to_python(value) for value in last_values]
+        return to_poop(enum.Enum._generate_next_value_(name, start, count, natives))
+
+
+class IntEnum(Int, Enum, name="IntEnum"):
+    """Python's `IntEnum`: every member is an `int` and answers as one."""
+
+    __slots__ = ()
+
+
+class StrEnum(Str, Enum, name="StrEnum"):
+    """Python's `StrEnum`: every member is a `str`; `auto()` is its name, lowered."""
+
+    __slots__ = ()
+
+    @staticmethod
+    def _generate_next_value_(name: str, *_: object) -> object:
+        return Str(name.lower())
+
+
+class Flag(_MemberMixin, Object, enum.Flag, metaclass=EnumType, name="Flag"):  # ty: ignore[incompatible-property-override]
+    """Python's `Flag`: members combine with `|`, `&`, `^` and `~`."""
+
+    __slots__ = ()
+
+    def __str__(self) -> str:
+        return enum.Flag.__str__(self)
+
+    def __repr__(self) -> str:
+        return enum.Flag.__str__(self)
+
+    def __hash__(self) -> int:
+        return enum.Flag.__hash__(self)
+
+    @staticmethod
+    def _generate_next_value_(
+        name: str, start: int, count: int, last_values: Sequence[Any]
+    ) -> object:
+        natives = [to_python(value) for value in last_values]
+        return enum.Flag._generate_next_value_(name, start, count, natives)
+
+    def contains(self, other: object) -> Boolean:
+        """`other in self`: whether every bit of `other` is set here."""
+        if not isinstance(other, type(self)):
+            raise mirrors.TypeError(
+                f"#contains expects a {type(self).__name__}, got {_kind(other)}"
+            )
+        return to_boolean(enum.Flag.__contains__(self, other))
+
+    def bit_invert(self) -> Flag:
+        """`~flag`, which `no_invert` bans: the members `self` does not set."""
+        return cast("Flag", enum.Flag.__invert__(self))
+
+    def len(self) -> Int:
+        """How many canonical members `self` combines, as `len` answers."""
+        return Int(enum.Flag.__len__(self))
+
+    def list(self) -> List:
+        return List(*enum.Flag.__iter__(self))
+
+    def do(self, block: Callable[[object], object] | MISSING = MISSING) -> NoneClass:
+        self.list().do(block)
+        return none
+
+
+class IntFlag(Int, Flag, boundary=enum.KEEP, name="IntFlag"):
+    """Python's `IntFlag`: a `Flag` whose members are `int`s."""
+
+    __slots__ = ()
+
+    @classmethod
+    def _missing_(cls, value: object) -> object:
+        # The combinations `|` and `~` make are built by `enum` with
+        # `_member_type_.__new__`, which for an `int` sets the number and for
+        # `Int`, which keeps it in a slot its `__init__` fills, sets nothing.
+        member = super()._missing_(value)
+        if isinstance(member, Int) and not hasattr(member, "_value"):
+            Int.__init__(member, cast("int", value))
+        return member
+
+
+class auto(Object, enum.auto, name="auto"):  # noqa: N801 — Python's spelling
+    """`auto()`: the member's value, chosen by the enum it is assigned in."""
+
+    __slots__ = ()
