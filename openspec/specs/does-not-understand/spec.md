@@ -59,7 +59,11 @@ it, when the receiver answers that message.
 
 #### Scenario: A loop with the index
 - **WHEN** a program sends `doWithIndex(lambda e, i: e)` to `[1, 2]`
-- **THEN** an `AttributeError` is raised reading `list does not understand #doWithIndex — Smalltalk's #doWithIndex is .enumerate().do(lambda item: …) here`
+- **THEN** an `AttributeError` is raised reading `list does not understand #doWithIndex — Smalltalk's #doWithIndex is .enumerate().do(lambda index, item: …) here`
+
+#### Scenario: Two collections walked together
+- **WHEN** a program sends `withDo([3, 4], lambda a, b: a)` to `[1, 2]`
+- **THEN** an `AttributeError` is raised reading `list does not understand #withDo — Smalltalk's #withDo is .zip(other).do(lambda a, b: …) here`
 
 ### Requirement: Smalltalk's dictionary selectors are mapped
 A refusal of `includesKey`, `associations`, `keysDo`, `valuesDo` or
