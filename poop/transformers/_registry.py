@@ -21,6 +21,7 @@ from poop.transformers.byte_array import ByteArrayTransformer
 from poop.transformers.bytes import BytesTransformer
 from poop.transformers.class_ import ClassTransformer
 from poop.transformers.complex import ComplexTransformer
+from poop.transformers.decimal_ import NAMESPACE as _DECIMAL_NAMESPACE
 from poop.transformers.dict import DictTransformer
 from poop.transformers.ellipsis import EllipsisTransformer
 from poop.transformers.enumerate import EnumerateTransformer
@@ -29,6 +30,7 @@ from poop.transformers.float import FloatTransformer
 from poop.transformers.frozen_dict import FrozenDictTransformer
 from poop.transformers.frozen_set import FrozenSetTransformer
 from poop.transformers.int import IntTransformer
+from poop.transformers.json_ import NAMESPACE as _JSON_NAMESPACE
 from poop.transformers.list import ListTransformer
 from poop.transformers.math_ import NAMESPACE as _MATH_NAMESPACE
 from poop.transformers.memory_view import MemoryViewTransformer
@@ -36,6 +38,7 @@ from poop.transformers.none import NoneTransformer
 from poop.transformers.object import ObjectTransformer
 from poop.transformers.random_ import NAMESPACE as _RANDOM_NAMESPACE
 from poop.transformers.range import RangeTransformer
+from poop.transformers.re_ import NAMESPACE as _RE_NAMESPACE
 from poop.transformers.return_ import ReturnTransformer
 from poop.transformers.sentinel import SentinelTransformer
 from poop.transformers.set import SetTransformer
@@ -105,8 +108,8 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # Bindings sourced from class-based transformers (PascalCase types
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
-# `Random`, `Statistics` and `String`, the eight names user code can spell,
-# injected with no AST rewrite). The build below walks both kinds in declaration
+# `Random`, `Statistics`, `Json`, `Re`, `Decimal` and `String`, the eleven
+# names user code can spell, injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
 # One binding shared by four literal forms rather than declared on whichever
@@ -124,6 +127,9 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _MATH_NAMESPACE,
     _RANDOM_NAMESPACE,
     _STATISTICS_NAMESPACE,
+    _JSON_NAMESPACE,
+    _RE_NAMESPACE,
+    _DECIMAL_NAMESPACE,
     _STRING_NAMESPACE,
     _spread_namespace,
 ]

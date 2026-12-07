@@ -1,6 +1,6 @@
 # Examples
 
-Every program here runs with `uv run poop <path>`. POOP ships 47 programs across three subfolders, grouped by what they teach.
+Every program here runs with `uv run poop <path>`. POOP ships 49 programs across three subfolders, grouped by what they teach.
 
 **Language basics** ([`basics/`](basics/))
 - [`hello_world.py`](basics/hello_world.py) — the smallest POOP program
@@ -24,6 +24,8 @@ Every program here runs with `uv run poop <path>`. POOP ships 47 programs across
 - [`concurrent_fetch.py`](idiomatic/concurrent_fetch.py) — async methods, `await_()` and `Async.gather`
 - [`deadline.py`](idiomatic/deadline.py) — `Async.timeout`, an awaited `Try` and `AsyncWith`
 - [`dice.py`](idiomatic/dice.py) — `Random.seed`, `randint`, `shuffle` and `choice`
+- [`json_roundtrip.py`](idiomatic/json_roundtrip.py) — `Json.loads`, `Json.dumps` and a malformed text caught as `Json.JSONDecodeError`
+- [`log_lines.py`](idiomatic/log_lines.py) — `Re.compile`, named groups, `Re.sub` with a block and combined flags
 
 **Classic OO patterns** (Sandi Metz / GoF) ([`patterns/`](patterns/))
 

@@ -416,6 +416,67 @@ Statistics.NormalDist(100, 15).cdf(130).print()
 
 > `Statistics` is in scope in every program, with no import. Every `statistics` function is a message of the class, under its name and with its parameters. `Statistics.NormalDist` and `Statistics.StatisticsError` are the module's two classes. A field is a message, as everywhere in POOP: `fit.slope()`, `Statistics.NormalDist(100, 15).mean()`. `import statistics` is refused with `import is forbidden — statistics is already in scope as Statistics, as in Statistics.mean([1, 2, 3])`.
 
+## The `json` module
+
+```python
+# Python
+import json
+
+data = json.loads('{"a": [1, 2]}')
+print(data["a"])
+print(json.dumps(data, indent=2))
+## The `decimal` module
+
+```python
+# Python
+from decimal import Decimal, DivisionByZero, localcontext
+
+print(Decimal("1.10"))
+with localcontext(prec=3):
+    print(Decimal(1) / 7)
+try:
+    Decimal(1) / 0
+except DivisionByZero:
+    print("infinite")
+```
+
+```python
+# POOP
+data = Json.loads('{"a": [1, 2]}')
+data.at("a").print()
+Json.dumps(data, indent=2).print()
+```
+
+> `Json` is in scope in every program, with no import. `json.dumps` and `json.loads` are messages of the class, under their names and with their parameters. `import json` is refused with `import is forbidden — json is already in scope as Json, as in Json.dumps([1, 2])`.
+Decimal("1.10").print()
+With(lambda: Decimal.localcontext(prec=3)).do(lambda ctx: (Decimal(1) / 7).print())
+Try(lambda: Decimal(1) / 0).except_(
+    Decimal.DivisionByZero, lambda e: "infinite"
+).run().print()
+```
+
+> `Decimal` is in scope in every program, with no import. It is the type, and its class holds the rest of the module: `Decimal.ROUND_HALF_UP`, `Decimal.getcontext()`, `Decimal.InvalidOperation`. `import decimal` is refused with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`.
+
+## The `re` module
+
+```python
+# Python
+import re
+
+m = re.search(r"(\w+)@(\w+)", "mail me@home")
+if m:
+    print(m.group(1), re.sub(r"\d", "#", "a1b2", flags=re.I))
+```
+
+```python
+# POOP
+m = Re.search("(\\w+)@(\\w+)", "mail me@home")
+m.if_not_none(lambda found: found.group(1).print())
+Re.sub("\\d", "#", "a1b2", flags=Re.I).print()
+```
+
+> `Re` is in scope in every program, with no import. Its flags are `int` attributes, as in Python: `Re.IGNORECASE`, `Re.I`, `Re.M`, combined with `|`. Every `re` function is a message of the class, under its name and with its parameters; `split`'s `maxsplit` and `sub`'s `count` and `flags` are keyword-only. No match is `none`. `import re` is refused with `import is forbidden — re is already in scope as Re, as in Re.search("a+", "baa")`.
+
 ## The `string` module
 
 ```python
@@ -481,7 +542,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors four stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics` and `string` as `String`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics` and `String`. |
+| `import anything` | POOP is the language, not the library — it mirrors seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal` and `string` as `String`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal` and `String`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -937,6 +998,62 @@ Python's `statistics` module, as a class with no instances ([ADR 96](doc/adr/009
 | `except statistics.StatisticsError` | `except_(Statistics.StatisticsError, …)` | a `ValueError`: `except_(ValueError, …)` catches it too |
 
 A wrong kind of argument is refused in POOP's words: `Statistics.mean([1, "2"])` answers `#mean expects a real number, got a str`. A wrong value raises `StatisticsError` with `statistics`'s own sentence: `Statistics.mean([])` is `StatisticsError: mean requires at least one data point`.
+
+### `Json`
+
+Python's `json` module, as a class with no instances ([ADR 100](doc/adr/0100-json-is-an-injected-class-mirroring-the-json-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `json.dumps(obj, *, skipkeys, ensure_ascii, check_circular, allow_nan, indent, separators, default, sort_keys)` | the same, on `Json` | a `str`; `obj` is made of `dict`, `frozendict`, `list`, `tuple`, `str`, `int`, `float`, `bool` and `None` |
+| `json.loads(s, *, object_hook, parse_float, parse_int, parse_constant, object_pairs_hook, array_hook)` | the same, on `Json` | POOP values: a `dict`, `list`, `str`, `int`, `float`, `bool` or `None`; `s` is a `str`, `bytes` or `bytearray` |
+| `default=f`, `object_hook=f`, … | `default=lambda o: …`, `object_hook=lambda d: …`, … | a block that receives and answers POOP values |
+| `except json.JSONDecodeError` | `except_(Json.JSONDecodeError, …)` | a `ValueError`: `except_(ValueError, …)` catches it too |
+
+A wrong kind of argument is refused in POOP's words: `Json.dumps([1], indent=1.5)` answers `#dumps's indent must be none, an int or a str, got a float`. A value with no JSON form raises `json`'s own sentence, naming the POOP type: `Json.dumps({1, 2})` is `TypeError: Object of type set is not JSON serializable`. A malformed text raises `Json.JSONDecodeError` with `json`'s sentence; it is a `ValueError`, so `except_(ValueError, …)` catches it too, as in Python. A list that holds itself is refused with `Circular reference detected`, even with `check_circular=False`.
+
+`json.dump` and `json.load` have no POOP form: they read and write a file, and POOP has no file I/O. Nor do `JSONEncoder`, `JSONDecoder` and `cls=`: `Json` has no instances, and a program cannot subclass a class of it.
+### `Re`
+
+Python's `re` module, as a class with no instances ([ADR 99](doc/adr/0099-re-is-an-injected-class-mirroring-the-re-module.md)). What it answers are POOP types with the methods of Python's `re.Pattern` and `re.Match`. Nothing is added to `str` or `bytes`, since Python's have no regular-expression method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `re.IGNORECASE`, `re.I`, `re.MULTILINE`, … | `Re.IGNORECASE`, `Re.I`, `Re.MULTILINE`, … | an `int` attribute; every flag under its long and short name |
+| `re.compile(p, flags)` | `Re.compile(p, flags)` | a `Pattern` |
+| `re.search`, `re.match`, `re.prefixmatch`, `re.fullmatch` | the same, on `Re` | a `Match`, or `None` |
+| `re.findall(p, s)`, `re.split(p, s, maxsplit=0)` | `Re.findall(p, s)`, `Re.split(p, s, maxsplit=0)` | a `list`; `maxsplit` and `flags` by keyword only |
+| `re.finditer(p, s)` | `Re.finditer(p, s)` | a lazy `callable_iterator` of `Match`es |
+| `re.sub(p, repl, s, count=0)`, `re.subn(...)` | the same, on `Re` | a `str`, or a `tuple` of it and the count; `repl` may be a block that takes the `Match`; `count` and `flags` by keyword only |
+| `re.escape(p)`, `re.purge()` | `Re.escape(p)`, `Re.purge()` | a `str`; `None` |
+| `p.pattern`, `p.flags`, `p.groups`, `p.groupindex` | `p.pattern()`, `p.flags()`, `p.groups()`, `p.groupindex()` | a message, where CPython has an attribute |
+| `m.pos`, `m.endpos`, `m.lastindex`, `m.lastgroup`, `m.re`, `m.string` | `m.pos()`, `m.endpos()`, `m.lastindex()`, `m.lastgroup()`, `m.re()`, `m.string()` | a message, where CPython has an attribute; `string()` is the very value searched |
+| `m[g]` | `m.at(g)` | the group's text |
+| `re.PatternError`, `re.error` | `Re.PatternError`, `Re.error` | the exception an invalid pattern raises |
+
+A wrong kind of argument is refused in POOP's words: `Re.search("a", 5)` answers `#search's string must be a str or a bytes-like object, got an int`. A wrong value raises `re`'s own exception and sentence: `Re.compile("(")` is `PatternError: missing ), unterminated subpattern at position 0`, `m.group(3)` is `IndexError: no such group`.
+
+`re.RegexFlag` and `re.Scanner` have no POOP form: a flag is a plain `int`, and `Scanner` is undocumented.
+### `Decimal`
+
+Python's `decimal.Decimal`, whose class also carries the `decimal` module ([ADR 97](doc/adr/0097-decimal-is-the-decimal-type-and-carries-the-decimal-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `Decimal("1.10")`, `Decimal(5)`, `Decimal((0, (1, 4), -1))` | the same | a `Decimal`; invalid text raises `Decimal.InvalidOperation`: `'abc' is not a valid Decimal` |
+| `d.quantize(exp, rounding=…)`, `d.sqrt()`, `d.is_nan()`, … | the same, as messages | every method of Python's `Decimal`, with its parameters |
+| `-d`, `abs(d)`, `round(d, n)`, `divmod(d, e)`, `pow(d, e, m)`, `math.floor(d)` | `d.negated()`, `d.abs()`, `d.round(n)`, `d.divmod(e)`, `d.pow(e, m)`, `d.floor()` | as the builtins answer; `int(d)` and `float(d)` convert |
+| `d + 1`, `1 + d`, `d * True` | the same | a `Decimal`; with a `float` operand, a `TypeError`, as in Python |
+| `d == 0.5`, `d < 2` | the same | compared exactly against any `int`, `bool`, `float` or `Decimal` |
+| `decimal.ROUND_HALF_UP`, `decimal.MAX_PREC`, … | `Decimal.ROUND_HALF_UP`, `Decimal.MAX_PREC`, … | attributes |
+| `getcontext()`, `setcontext(ctx)`, `Context(prec=6)`, `DefaultContext` | `Decimal.getcontext()`, `Decimal.setcontext(ctx)`, `Decimal.Context(prec=6)`, `Decimal.DefaultContext` | a `Context` |
+| `with localcontext(prec=3) as ctx:` | `With(lambda: Decimal.localcontext(prec=3)).do(lambda ctx: …)` | the body receives the local `Context` |
+| `ctx.prec = 6`, `ctx.rounding` | the same | the six settings are attributes, as in Python; a wrong kind answers `prec must be an int, got a str` |
+| `ctx.traps[Inexact] = True`, `ctx.flags[Inexact]` | `ctx.traps.at_put(Decimal.Inexact, True)`, `ctx.flags.at(Decimal.Inexact)` | a `SignalDict`, live on its context |
+| `ctx.divide(a, b)`, `ctx.power(a, b)`, … | the same | every method of Python's `Context` |
+| `except InvalidOperation:`, `except DivisionByZero:` | `except_(Decimal.InvalidOperation, …)`, `except_(Decimal.DivisionByZero, …)` | the fourteen signals, in Python's tree: `except_(ZeroDivisionError, …)` catches `Decimal(1) / 0` too |
+
+A signal's message says what happened instead of listing class objects: `Decimal(1) / 0` raises `DivisionByZero: division by zero`, `Decimal(0) / 0` raises `InvalidOperation: zero divided by zero is undefined`. `as_tuple()` answers a plain `(sign, digits, exponent)` tuple, as POOP has no named tuple.
 
 ### `String`
 

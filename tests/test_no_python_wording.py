@@ -35,6 +35,8 @@ from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
+from poop.types.decimal_ import Decimal
+from poop.types.decimal_context import Context
 from poop.types.dict import Dict
 from poop.types.ellipsis import ellipsis
 from poop.types.error import Error
@@ -44,6 +46,7 @@ from poop.types.formatter import Formatter
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
+from poop.types.json_ import Json
 from poop.types.list import List
 from poop.types.mapping_proxy import MappingProxy
 from poop.types.math_ import Math
@@ -54,6 +57,7 @@ from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
 from poop.types.random_ import Random
 from poop.types.range import Range
+from poop.types.re_ import Re
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
 from poop.types.slice import Slice
@@ -457,6 +461,12 @@ _EXEMPT: tuple[str, ...] = (
     "as in Random.randint(1, 6)",
     # And `Statistics`'s.
     "as in Statistics.mean([1, 2, 3])",
+    # And `Json`'s.
+    "as in Json.dumps([1, 2])",
+    # And `Re`'s.
+    'as in Re.search("a+", "baa")',
+    # `Decimal`'s refusals show the class-side spelling a program writes.
+    "as in Decimal.Context(prec=6)",
     # And `String`'s.
     'as in String.capwords("hello world")',
 )
@@ -608,8 +618,16 @@ def _receivers() -> dict[str, object]:
             "coroutine": _closed_coroutine(),
             # Not entered: entering needs a running event loop.
             "Timeout": Timeout._of(1.0),
+            "Decimal": Decimal(Str("1.5")),
+            "Context": Context(),
+            "SignalDict": Context().traps,
             "NormalDist": NormalDist(Int(0), Int(1)),
             "LinearRegression": LinearRegression(Float(2.0), Float(0.0)),
+            # What `Re` answers: a compiled pattern, a match, and the
+            # iterator `finditer` hands out.
+            "Pattern": Re.compile(Str("(a)(?P<b>b)?")),
+            "Match": Re.search(Str("(a)(?P<b>b)?"), Str("xab")),
+            "callable_iterator": Re.finditer(Str("a"), Str("aa")),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
         }
@@ -637,12 +655,12 @@ def _closed_coroutine() -> Coroutine:
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
-# `Math`, `Random`, `Statistics` and `String` have no instances at all: their
-# messages are read off the class, and their refusals are pinned in
-# `test_async.py`, `test_math.py`, `test_random.py`, `test_statistics.py` and
-# `test_string_module.py`.
+# `Math`, `Random`, `Statistics`, `Json`, `Re` and `String` have no instances
+# at all: their messages are read off the class, and their refusals are pinned
+# in `test_async.py`, `test_math.py`, `test_random.py`, `test_statistics.py`,
+# `test_json.py`, `test_re.py` and `test_string_module.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
-    {Try, With, AsyncWith, Async, Math, Random, Statistics, String}
+    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json, Re, String}
 )
 
 

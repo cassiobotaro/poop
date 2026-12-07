@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, String) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, String) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, String) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, String) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -55,6 +55,42 @@ with a sentence that names `Statistics`.
 #### Scenario: from statistics import mean
 - **WHEN** a program contains `from statistics import mean`
 - **THEN** validation fails with `import is forbidden — statistics is already in scope as Statistics, as in Statistics.mean([1, 2, 3])`
+
+### Requirement: Importing json names Json
+The validator SHALL refuse an import of `json`, or of a name from it, with a
+sentence that names `Json`.
+
+#### Scenario: import json
+- **WHEN** a program contains `import json`
+- **THEN** validation fails with `import is forbidden — json is already in scope as Json, as in Json.dumps([1, 2])`
+
+#### Scenario: from json import loads
+- **WHEN** a program contains `from json import loads`
+- **THEN** validation fails with `import is forbidden — json is already in scope as Json, as in Json.dumps([1, 2])`
+
+### Requirement: Importing re names Re
+The validator SHALL refuse an import of `re`, or of a name from it, with a
+sentence that names `Re`.
+
+#### Scenario: import re
+- **WHEN** a program contains `import re`
+- **THEN** validation fails with `import is forbidden — re is already in scope as Re, as in Re.search("a+", "baa")`
+
+#### Scenario: from re import sub
+- **WHEN** a program contains `from re import sub`
+- **THEN** validation fails with `import is forbidden — re is already in scope as Re, as in Re.search("a+", "baa")`
+
+### Requirement: Importing decimal names Decimal
+The validator SHALL refuse an import of `decimal`, or of a name from it, with a
+sentence that names `Decimal`.
+
+#### Scenario: import decimal
+- **WHEN** a program contains `import decimal`
+- **THEN** validation fails with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`
+
+#### Scenario: from decimal import Decimal
+- **WHEN** a program contains `from decimal import Decimal, getcontext`
+- **THEN** validation fails with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`
 
 ### Requirement: Importing string names String
 The validator SHALL refuse an import of `string`, or of a name from it, with a
