@@ -231,6 +231,8 @@ Json.dumps(order, sort_keys=True).print()
 $ poop order.py
 2
 {"item": "poop", "qty": 2, "tags": ["new", "gift"]}
+```
+
 ## Decimal
 
 Python's `Decimal` is `Decimal`, in scope with no import. It is the type, and its class holds the rest of `decimal`: the rounding constants, the contexts and the signals.

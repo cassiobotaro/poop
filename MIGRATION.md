@@ -425,19 +425,6 @@ import json
 data = json.loads('{"a": [1, 2]}')
 print(data["a"])
 print(json.dumps(data, indent=2))
-## The `decimal` module
-
-```python
-# Python
-from decimal import Decimal, DivisionByZero, localcontext
-
-print(Decimal("1.10"))
-with localcontext(prec=3):
-    print(Decimal(1) / 7)
-try:
-    Decimal(1) / 0
-except DivisionByZero:
-    print("infinite")
 ```
 
 ```python
@@ -448,14 +435,6 @@ Json.dumps(data, indent=2).print()
 ```
 
 > `Json` is in scope in every program, with no import. `json.dumps` and `json.loads` are messages of the class, under their names and with their parameters. `import json` is refused with `import is forbidden — json is already in scope as Json, as in Json.dumps([1, 2])`.
-Decimal("1.10").print()
-With(lambda: Decimal.localcontext(prec=3)).do(lambda ctx: (Decimal(1) / 7).print())
-Try(lambda: Decimal(1) / 0).except_(
-    Decimal.DivisionByZero, lambda e: "infinite"
-).run().print()
-```
-
-> `Decimal` is in scope in every program, with no import. It is the type, and its class holds the rest of the module: `Decimal.ROUND_HALF_UP`, `Decimal.getcontext()`, `Decimal.InvalidOperation`. `import decimal` is refused with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`.
 
 ## The `re` module
 
@@ -476,6 +455,32 @@ Re.sub("\\d", "#", "a1b2", flags=Re.I).print()
 ```
 
 > `Re` is in scope in every program, with no import. Its flags are `int` attributes, as in Python: `Re.IGNORECASE`, `Re.I`, `Re.M`, combined with `|`. Every `re` function is a message of the class, under its name and with its parameters; `split`'s `maxsplit` and `sub`'s `count` and `flags` are keyword-only. No match is `none`. `import re` is refused with `import is forbidden — re is already in scope as Re, as in Re.search("a+", "baa")`.
+
+## The `decimal` module
+
+```python
+# Python
+from decimal import Decimal, DivisionByZero, localcontext
+
+print(Decimal("1.10"))
+with localcontext(prec=3):
+    print(Decimal(1) / 7)
+try:
+    Decimal(1) / 0
+except DivisionByZero:
+    print("infinite")
+```
+
+```python
+# POOP
+Decimal("1.10").print()
+With(lambda: Decimal.localcontext(prec=3)).do(lambda ctx: (Decimal(1) / 7).print())
+Try(lambda: Decimal(1) / 0).except_(
+    Decimal.DivisionByZero, lambda e: "infinite"
+).run().print()
+```
+
+> `Decimal` is in scope in every program, with no import. It is the type, and its class holds the rest of the module: `Decimal.ROUND_HALF_UP`, `Decimal.getcontext()`, `Decimal.InvalidOperation`. `import decimal` is refused with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`.
 
 ## Coming from Smalltalk
 
@@ -979,6 +984,7 @@ Python's `json` module, as a class with no instances ([ADR 100](doc/adr/0100-jso
 A wrong kind of argument is refused in POOP's words: `Json.dumps([1], indent=1.5)` answers `#dumps's indent must be none, an int or a str, got a float`. A value with no JSON form raises `json`'s own sentence, naming the POOP type: `Json.dumps({1, 2})` is `TypeError: Object of type set is not JSON serializable`. A malformed text raises `Json.JSONDecodeError` with `json`'s sentence; it is a `ValueError`, so `except_(ValueError, …)` catches it too, as in Python. A list that holds itself is refused with `Circular reference detected`, even with `check_circular=False`.
 
 `json.dump` and `json.load` have no POOP form: they read and write a file, and POOP has no file I/O. Nor do `JSONEncoder`, `JSONDecoder` and `cls=`: `Json` has no instances, and a program cannot subclass a class of it.
+
 ### `Re`
 
 Python's `re` module, as a class with no instances ([ADR 99](doc/adr/0099-re-is-an-injected-class-mirroring-the-re-module.md)). What it answers are POOP types with the methods of Python's `re.Pattern` and `re.Match`. Nothing is added to `str` or `bytes`, since Python's have no regular-expression method.
@@ -1000,6 +1006,7 @@ Python's `re` module, as a class with no instances ([ADR 99](doc/adr/0099-re-is-
 A wrong kind of argument is refused in POOP's words: `Re.search("a", 5)` answers `#search's string must be a str or a bytes-like object, got an int`. A wrong value raises `re`'s own exception and sentence: `Re.compile("(")` is `PatternError: missing ), unterminated subpattern at position 0`, `m.group(3)` is `IndexError: no such group`.
 
 `re.RegexFlag` and `re.Scanner` have no POOP form: a flag is a plain `int`, and `Scanner` is undocumented.
+
 ### `Decimal`
 
 Python's `decimal.Decimal`, whose class also carries the `decimal` module ([ADR 97](doc/adr/0097-decimal-is-the-decimal-type-and-carries-the-decimal-module.md)).
