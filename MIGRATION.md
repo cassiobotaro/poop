@@ -436,6 +436,26 @@ Json.dumps(data, indent=2).print()
 
 > `Json` is in scope in every program, with no import. `json.dumps` and `json.loads` are messages of the class, under their names and with their parameters. `import json` is refused with `import is forbidden — json is already in scope as Json, as in Json.dumps([1, 2])`.
 
+## The `re` module
+
+```python
+# Python
+import re
+
+m = re.search(r"(\w+)@(\w+)", "mail me@home")
+if m:
+    print(m.group(1), re.sub(r"\d", "#", "a1b2", flags=re.I))
+```
+
+```python
+# POOP
+m = Re.search("(\\w+)@(\\w+)", "mail me@home")
+m.if_not_none(lambda found: found.group(1).print())
+Re.sub("\\d", "#", "a1b2", flags=Re.I).print()
+```
+
+> `Re` is in scope in every program, with no import. Its flags are `int` attributes, as in Python: `Re.IGNORECASE`, `Re.I`, `Re.M`, combined with `|`. Every `re` function is a message of the class, under its name and with its parameters; `split`'s `maxsplit` and `sub`'s `count` and `flags` are keyword-only. No match is `none`. `import re` is refused with `import is forbidden — re is already in scope as Re, as in Re.search("a+", "baa")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -467,7 +487,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors four stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics` and `json` as `Json`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics` and `Json`. |
+| `import anything` | POOP is the language, not the library — it mirrors five stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json` and `re` as `Re`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json` and `Re`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -938,6 +958,27 @@ Python's `json` module, as a class with no instances ([ADR 100](doc/adr/0100-jso
 A wrong kind of argument is refused in POOP's words: `Json.dumps([1], indent=1.5)` answers `#dumps's indent must be none, an int or a str, got a float`. A value with no JSON form raises `json`'s own sentence, naming the POOP type: `Json.dumps({1, 2})` is `TypeError: Object of type set is not JSON serializable`. A malformed text raises `Json.JSONDecodeError` with `json`'s sentence; it is a `ValueError`, so `except_(ValueError, …)` catches it too, as in Python. A list that holds itself is refused with `Circular reference detected`, even with `check_circular=False`.
 
 `json.dump` and `json.load` have no POOP form: they read and write a file, and POOP has no file I/O. Nor do `JSONEncoder`, `JSONDecoder` and `cls=`: `Json` has no instances, and a program cannot subclass a class of it.
+### `Re`
+
+Python's `re` module, as a class with no instances ([ADR 99](doc/adr/0099-re-is-an-injected-class-mirroring-the-re-module.md)). What it answers are POOP types with the methods of Python's `re.Pattern` and `re.Match`. Nothing is added to `str` or `bytes`, since Python's have no regular-expression method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `re.IGNORECASE`, `re.I`, `re.MULTILINE`, … | `Re.IGNORECASE`, `Re.I`, `Re.MULTILINE`, … | an `int` attribute; every flag under its long and short name |
+| `re.compile(p, flags)` | `Re.compile(p, flags)` | a `Pattern` |
+| `re.search`, `re.match`, `re.prefixmatch`, `re.fullmatch` | the same, on `Re` | a `Match`, or `None` |
+| `re.findall(p, s)`, `re.split(p, s, maxsplit=0)` | `Re.findall(p, s)`, `Re.split(p, s, maxsplit=0)` | a `list`; `maxsplit` and `flags` by keyword only |
+| `re.finditer(p, s)` | `Re.finditer(p, s)` | a lazy `callable_iterator` of `Match`es |
+| `re.sub(p, repl, s, count=0)`, `re.subn(...)` | the same, on `Re` | a `str`, or a `tuple` of it and the count; `repl` may be a block that takes the `Match`; `count` and `flags` by keyword only |
+| `re.escape(p)`, `re.purge()` | `Re.escape(p)`, `Re.purge()` | a `str`; `None` |
+| `p.pattern`, `p.flags`, `p.groups`, `p.groupindex` | `p.pattern()`, `p.flags()`, `p.groups()`, `p.groupindex()` | a message, where CPython has an attribute |
+| `m.pos`, `m.endpos`, `m.lastindex`, `m.lastgroup`, `m.re`, `m.string` | `m.pos()`, `m.endpos()`, `m.lastindex()`, `m.lastgroup()`, `m.re()`, `m.string()` | a message, where CPython has an attribute; `string()` is the very value searched |
+| `m[g]` | `m.at(g)` | the group's text |
+| `re.PatternError`, `re.error` | `Re.PatternError`, `Re.error` | the exception an invalid pattern raises |
+
+A wrong kind of argument is refused in POOP's words: `Re.search("a", 5)` answers `#search's string must be a str or a bytes-like object, got an int`. A wrong value raises `re`'s own exception and sentence: `Re.compile("(")` is `PatternError: missing ), unterminated subpattern at position 0`, `m.group(3)` is `IndexError: no such group`.
+
+`re.RegexFlag` and `re.Scanner` have no POOP form: a flag is a plain `int`, and `Scanner` is undocumented.
 
 ### Builtins a program may call
 
