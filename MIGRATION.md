@@ -370,6 +370,25 @@ Math.factorial(5).print()
 
 > `Math` is in scope in every program, with no import. Its constants are attributes, as in Python: `Math.pi`, `Math.e`, `Math.tau`, `Math.inf`, `Math.nan`. Every `math` function is a message of the class, under its name and with its parameters. `import math` is refused with `import is forbidden — math is already in scope as Math, as in Math.sqrt(2)`.
 
+## The `random` module
+
+```python
+# Python
+import random
+
+random.seed(7)
+print(random.randint(1, 6), random.choice(["a", "b"]))
+```
+
+```python
+# POOP
+Random.seed(7)
+Random.randint(1, 6).print()
+Random.choice(["a", "b"]).print()
+```
+
+> `Random` is in scope in every program, with no import. Every documented `random` function is a message of the class, under its name and with its parameters. `import random` is refused with `import is forbidden — random is already in scope as Random, as in Random.randint(1, 6)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -401,7 +420,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors one stdlib module, `math`, as `Math`. The only injected names are `Try`, `With`, `Async`, `AsyncWith` and `Math`. |
+| `import anything` | POOP is the language, not the library — it mirrors two stdlib modules, `math` as `Math` and `random` as `Random`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math` and `Random`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -823,6 +842,24 @@ A number answers only what Python's own `int` or `float` answers. `int` has no `
 | `n.comb(k)`, `n.perm(k)` | `Math.comb(n, k)`, `Math.perm(n, k)` |
 | `x.isnan()`, `x.isinf()`, `x.isfinite()` | `Math.isnan(x)`, `Math.isinf(x)`, `Math.isfinite(x)` |
 | `x.isnormal()`, `x.issubnormal()`, `x.signbit()` | `Math.isnormal(x)`, `Math.issubnormal(x)`, `Math.signbit(x)` |
+
+### `Random`
+
+Python's `random` module, as a class with no instances ([ADR 95](doc/adr/0095-random-is-an-injected-class-mirroring-the-random-module.md)). It draws from one generator private to POOP: `Random.seed(a)` makes the draws repeatable and leaves Python's own `random` state alone.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `random.seed(a)`, `random.getstate()`, `random.setstate(s)` | `Random.seed(a)`, `Random.getstate()`, `Random.setstate(s)` | `None`; the state is a `tuple` `setstate` takes back |
+| `random.random()`, `random.uniform(a, b)`, `random.gauss()`, … | the same, on `Random` | a `float`; every distribution with `random`'s parameters and defaults |
+| `random.randint(a, b)`, `random.randrange(start, stop, step)`, `random.getrandbits(k)`, `random.binomialvariate(n, p)` | the same, on `Random` | an `int` |
+| `random.randbytes(n)` | `Random.randbytes(n)` | a `bytes` |
+| `random.choice(seq)` | `Random.choice(seq)` | an element of a `list`, `tuple`, `str`, `bytes`, `bytearray` or `range`; from a `list` or `tuple`, the element itself |
+| `random.choices(population, weights, *, cum_weights, k)`, `random.sample(population, k, *, counts)` | the same, on `Random` | a `list` |
+| `random.shuffle(xs)` | `Random.shuffle(xs)` | `None`; reorders a `list` or a `bytearray` in place |
+
+A wrong kind of argument is refused in POOP's words: `Random.randint(1.5, 6)` answers `#randint's a must be an int, got a float`, `Random.choice({1, 2})` answers `#choice expects a sequence, got a set`. A wrong value raises `random`'s own exception and sentence: `Random.choice([])` is `IndexError: Cannot choose from an empty sequence`. An empty range and a zero step are worded by POOP, since CPython's sentence spells a call: `Random.randint(5, 4)` is `ValueError: #randint's range is empty: 5 to 4`.
+
+`random.Random(seed)` and `random.SystemRandom()` have no POOP form: `Random` has no instances, and a program cannot hold a generator of its own.
 
 ### Builtins a program may call
 

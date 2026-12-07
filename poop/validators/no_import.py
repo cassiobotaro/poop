@@ -7,27 +7,35 @@ if TYPE_CHECKING:
 
 _MESSAGE = (
     "import is forbidden — POOP is the language, not the library; "
-    "the only names it injects (Try, With, Async, AsyncWith, Math) are already in scope"
+    "the only names it injects (Try, With, Async, AsyncWith, Math, Random) "
+    "are already in scope"
 )
 
-# `math` is the one module POOP mirrors (ADR 94), so the reader who reaches for
-# it is told its spelling rather than that it does not exist.
-_MATH_MESSAGE = (
-    "import is forbidden — math is already in scope as Math, as in Math.sqrt(2)"
-)
+# The modules POOP mirrors (ADRs 94 and 95), each with the sentence that tells
+# the reader who reaches for one its spelling rather than that it does not
+# exist.
+_MIRRORED: dict[str, str] = {
+    "math": "import is forbidden — math is already in scope as Math, "
+    "as in Math.sqrt(2)",
+    "random": "import is forbidden — random is already in scope as Random, "
+    "as in Random.randint(1, 6)",
+}
 
 
-def _is_math(module: str | None) -> bool:
-    return module is not None and (module == "math" or module.startswith("math."))
+def _mirror(module: str | None) -> str | None:
+    """The sentence for an import of a mirrored module or a submodule of one."""
+    if module is None:
+        return None
+    return _MIRRORED.get(module.partition(".")[0])
 
 
 class _Visitor(ErrorCollector):
     def visit_Import(self, node: ast.Import) -> None:
-        math = any(_is_math(alias.name) for alias in node.names)
-        self.report(_MATH_MESSAGE if math else _MESSAGE, node)
+        named = (_mirror(alias.name) for alias in node.names)
+        self.report(next((m for m in named if m), _MESSAGE), node)
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
-        self.report(_MATH_MESSAGE if _is_math(node.module) else _MESSAGE, node)
+        self.report(_mirror(node.module) or _MESSAGE, node)
 
 
 class NoImportValidator(CollectingValidator):

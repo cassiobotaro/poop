@@ -67,7 +67,7 @@ held element itself; one drawn from the others SHALL be the POOP value of the
 native element. `choices` and `sample` SHALL answer a `list`.
 
 #### Scenario: choice answers the element held
-- **WHEN** a program holds `box = [1]` and runs `Random.choice([box]).is_(box).print()`
+- **WHEN** a program holds `box = [1]` and runs `Random.choice([box]).is_identical(box).print()`
 - **THEN** it prints `True`
 
 #### Scenario: choice over a str
@@ -80,7 +80,7 @@ native element. `choices` and `sample` SHALL answer a `list`.
 
 #### Scenario: choices with weights
 - **WHEN** a program runs `Random.choices(["a", "b"], [0, 1], k=3).print()`
-- **THEN** it prints `['b', 'b', 'b']`
+- **THEN** it prints `b b b`
 
 #### Scenario: A set is not a sequence
 - **WHEN** a program runs `Random.choice({1, 2})`
@@ -96,7 +96,7 @@ answer `none`, and SHALL refuse any other value.
 
 #### Scenario: Shuffling keeps the elements
 - **WHEN** a program runs `xs = [1, 2, 3]`, `Random.shuffle(xs)` and `xs.sorted().print()`
-- **THEN** it prints `[1, 2, 3]`
+- **THEN** it prints `1 2 3`
 
 #### Scenario: shuffle answers none
 - **WHEN** a program runs `Random.shuffle([1, 2]).print()`
