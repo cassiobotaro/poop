@@ -1,7 +1,7 @@
 """The one place a wrapper's Python identity is rewritten.
 
 Every wrapper answers to the name of the builtin it replaces: `Int` reads back
-as `int`, `Block` as `function`, `ListIterator` as `list_iterator`. The cloak
+as `int`, `Block` as `block`, `ListIterator` as `list_iterator`. The cloak
 covers `__qualname__` as well as `__name__` and `__module__`, because CPython
 prefers it in several of its own messages, and Python 3.14's unhashable-key
 error puts both spellings in one sentence:
