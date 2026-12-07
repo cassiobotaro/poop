@@ -45,6 +45,7 @@ from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.float import Float
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.hashlib_ import Hashlib
 from poop.types.int import Int
 from poop.types.json_ import Json
 from poop.types.list import List
@@ -467,6 +468,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Decimal.Context(prec=6)",
     # And `Base64`'s.
     'as in Base64.b64encode(b"hi")',
+    # And `Hashlib`'s.
+    'as in Hashlib.sha256(b"poop")',
 )
 
 
@@ -626,6 +629,12 @@ def _receivers() -> dict[str, object]:
             "Pattern": Re.compile(Str("(a)(?P<b>b)?")),
             "Match": Re.search(Str("(a)(?P<b>b)?"), Str("xab")),
             "callable_iterator": Re.finditer(Str("a"), Str("aa")),
+            # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
+            # two BLAKE2 classes.
+            "HASH": Hashlib.sha256(Bytes(b"a")),
+            "HASHXOF": Hashlib.shake_128(Bytes(b"a")),
+            "blake2b": Hashlib.blake2b(Bytes(b"a")),
+            "blake2s": Hashlib.blake2s(Bytes(b"a")),
         }
     )
     return _SAMPLES
@@ -651,12 +660,13 @@ def _closed_coroutine() -> Coroutine:
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
-# `Math`, `Random`, `Statistics`, `Json`, `Re` and `Base64` have no instances at all:
+# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Base64` and `Hashlib` have no
+# instances at all:
 # their messages are read off the class, and their refusals are pinned in
 # `test_async.py`, `test_math.py`, `test_random.py`, `test_statistics.py`,
-# `test_json.py`, `test_re.py` and `test_base64.py`.
+# `test_json.py`, `test_re.py`, `test_base64.py` and `test_hashlib.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
-    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json, Re, Base64}
+    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json, Re, Base64, Hashlib}
 )
 
 

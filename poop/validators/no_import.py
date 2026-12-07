@@ -8,11 +8,11 @@ if TYPE_CHECKING:
 _MESSAGE = (
     "import is forbidden — POOP is the language, not the library; "
     "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
-    "Statistics, Json, Re, Decimal, Base64) "
+    "Statistics, Json, Re, Decimal, Base64, Hashlib) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 94, 95, 96, 97, 99, 100 and 110), each with the sentence that tells
+# The modules POOP mirrors (ADRs 94, 95, 96, 97, 99, 100, 109 and 110), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -30,6 +30,8 @@ _MIRRORED: dict[str, str] = {
     'as in Decimal("1.10")',
     "base64": "import is forbidden — base64 is already in scope as Base64, "
     'as in Base64.b64encode(b"hi")',
+    "hashlib": "import is forbidden — hashlib is already in scope as Hashlib, "
+    'as in Hashlib.sha256(b"poop")',
 }
 
 

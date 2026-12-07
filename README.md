@@ -273,6 +273,27 @@ olá, poop
 b'00FF'
 ```
 
+## Hashlib
+
+Python's `hashlib` module is `Hashlib`, in scope with no import. A constructor answers a hash object with Python's methods:
+
+```python
+h = Hashlib.sha256("poop".encode())
+h.hexdigest().print()
+h.update(b" & more")
+h.hexdigest().slice(0, 12).print()
+Hashlib.blake2b(b"poop", digest_size=8).hexdigest().print()
+Hashlib.shake_128(b"poop").hexdigest(6).print()
+```
+
+```console
+$ poop digest.py
+12e90b8e74f20fc0a7274cff9fcbae14592db12292757f1ea0d7503d30799fd2
+8a8032d7f585
+9ad3469932de7b65
+ac96b0c122ba
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

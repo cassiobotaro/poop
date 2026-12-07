@@ -495,6 +495,27 @@ Base64.urlsafe_b64decode(token).print()
 
 > `Base64` is in scope in every program, with no import. Every `base64` function is a message of the class, under its name and with its parameters, and answers a `bytes`. `import base64` is refused with `import is forbidden — base64 is already in scope as Base64, as in Base64.b64encode(b"hi")`.
 
+## The `hashlib` module
+
+```python
+# Python
+import hashlib
+
+h = hashlib.sha256("poop".encode())
+h.update(b" & more")
+print(h.hexdigest(), h.digest_size)
+```
+
+```python
+# POOP
+h = Hashlib.sha256("poop".encode())
+h.update(b" & more")
+h.hexdigest().print()
+h.digest_size().print()
+```
+
+> `Hashlib` is in scope in every program, with no import. Every `hashlib` constructor and function is a message of the class, under its name and with its parameters, and a hash object answers Python's methods; its attributes are messages, as `h.digest_size()`. `import hashlib` is refused with `import is forbidden — hashlib is already in scope as Hashlib, as in Hashlib.sha256(b"poop")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -526,7 +547,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal` and `base64` as `Base64`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal` and `Base64`. |
+| `import anything` | POOP is the language, not the library — it mirrors eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `base64` as `Base64` and `hashlib` as `Hashlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Base64` and `Hashlib`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1054,6 +1075,25 @@ Python's `base64` module, as a class with no instances ([ADR 110](doc/adr/0110-b
 A wrong kind of argument is refused in POOP's words: `Base64.b64encode("hi")` answers `#b64encode's s must be a bytes-like object, got a str`, and a flag such as `padded` must be a `bool`. A wrong value raises `base64`'s sentence: `Base64.b64decode("abc")` is `Error: Incorrect padding`.
 
 `base64.encode` and `base64.decode` have no POOP form: they read and write a file, and POOP has no file I/O.
+
+### `Hashlib`
+
+Python's `hashlib` module, as a class with no instances ([ADR 109](doc/adr/0109-hashlib-is-an-injected-class-mirroring-the-hashlib-module.md)). What it answers are POOP types named and behaving as Python's hash objects. Nothing is added to `bytes`, since Python's has no digest method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `hashlib.sha256(data=b"", *, usedforsecurity=True)`, and `md5`, `sha1`, `sha224`, `sha384`, `sha512`, `sha3_*` | the same, on `Hashlib` | a `HASH`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `hashlib.shake_128(data)`, `hashlib.shake_256(data)` | the same, on `Hashlib` | a `HASHXOF`, whose `digest(length)` and `hexdigest(length)` take the length |
+| `hashlib.blake2b(data, *, digest_size, key, salt, person, …)`, `blake2s` | the same, on `Hashlib` | a `blake2b` or `blake2s`; `Hashlib.blake2b.SALT_SIZE` and the other size constants are attributes |
+| `hashlib.new(name, data=b"", **kwargs)` | `Hashlib.new(name, data)` | the hash object of that algorithm; keywords only for BLAKE2 |
+| `h.update(data)`, `h.digest()`, `h.hexdigest()`, `h.copy()` | the same | `None`; a `bytes`; a `str`; a new hash object |
+| `h.name`, `h.digest_size`, `h.block_size` | `h.name()`, `h.digest_size()`, `h.block_size()` | a message, where CPython has an attribute |
+| `hashlib.pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None)`, `hashlib.scrypt(password, *, salt, n, r, p, maxmem=0, dklen=64)` | the same, on `Hashlib` | a `bytes` |
+| `hashlib.algorithms_guaranteed`, `hashlib.algorithms_available` | `Hashlib.algorithms_guaranteed`, `Hashlib.algorithms_available` | a `frozenset` of `str`, where Python has a `set` |
+
+A wrong kind of argument is refused in POOP's words: `Hashlib.sha256("poop")` answers `#sha256's data must be a bytes-like object, got a str`. A wrong value raises `hashlib`'s sentence: `Hashlib.new("nope")` is `ValueError: unsupported hash algorithm nope`.
+
+`hashlib.file_digest` has no POOP form: it reads a file, and POOP has no file I/O. Nor does the constructors' `string` keyword, a deprecated alias of `data`.
 
 ### Builtins a program may call
 
