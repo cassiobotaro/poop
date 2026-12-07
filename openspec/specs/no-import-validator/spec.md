@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -31,3 +31,15 @@ sentence that names `Math`.
 #### Scenario: from math import sqrt
 - **WHEN** a program contains `from math import sqrt`
 - **THEN** validation fails with `import is forbidden — math is already in scope as Math, as in Math.sqrt(2)`
+
+### Requirement: Importing random names Random
+The validator SHALL refuse an import of `random`, or of a name from it, with a
+sentence that names `Random`.
+
+#### Scenario: import random
+- **WHEN** a program contains `import random`
+- **THEN** validation fails with `import is forbidden — random is already in scope as Random, as in Random.randint(1, 6)`
+
+#### Scenario: from random import choice
+- **WHEN** a program contains `from random import choice`
+- **THEN** validation fails with `import is forbidden — random is already in scope as Random, as in Random.randint(1, 6)`
