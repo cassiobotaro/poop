@@ -279,6 +279,26 @@ POOP is a Python interpreter where [...]
 
 ```
 
+## String
+
+Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
+
+```python
+bill = String.Template("$name owes $$$amount")
+bill.substitute(name="Ann", amount=12).print()
+String.capwords("the quick  brown fox").print()
+String.digits.print()
+String.Formatter().format("{0:>6}|{0:<6}|", "poop").print()
+```
+
+```console
+$ poop bill.py
+Ann owes $12
+The Quick Brown Fox
+0123456789
+  poop|poop  |
+```
+
 ## Enum
 
 Python's `enum` module is in scope with no import, as the six names a program imports from it: `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. An enum is declared as in Python, and its members answer messages:

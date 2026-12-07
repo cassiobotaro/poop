@@ -2,7 +2,9 @@
 
 ## Purpose
 
-TBD - created by archiving change enum-module. Update Purpose after archive.
+`Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, the six names a
+program imports from Python's `enum` module, injected into every program: how
+an enum is declared, and what an enum class and its members answer.
 
 ## Requirements
 
