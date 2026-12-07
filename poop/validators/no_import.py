@@ -8,11 +8,11 @@ if TYPE_CHECKING:
 _MESSAGE = (
     "import is forbidden — POOP is the language, not the library; "
     "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
-    "Statistics) "
+    "Statistics, String) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 94, 95 and 96), each with the sentence that tells
+# The modules POOP mirrors (ADRs 94, 95, 96 and 102), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -22,6 +22,8 @@ _MIRRORED: dict[str, str] = {
     "as in Random.randint(1, 6)",
     "statistics": "import is forbidden — statistics is already in scope as "
     "Statistics, as in Statistics.mean([1, 2, 3])",
+    "string": "import is forbidden — string is already in scope as String, "
+    'as in String.capwords("hello world")',
 }
 
 
