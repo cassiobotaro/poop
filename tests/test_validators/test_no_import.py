@@ -37,7 +37,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-        "StrEnum, Flag, IntFlag, auto) "
+        "StrEnum, Flag, IntFlag, auto, Heapq) "
         "are already in scope"
     )
 
@@ -194,4 +194,15 @@ def test_importing_enum_names_the_enum_names(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — enum is already in scope as Enum, IntEnum, "
         "StrEnum, Flag, IntFlag and auto, as in class Color(Enum)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import heapq", "from heapq import heappush, heappop", "import os, heapq"],
+)
+def test_importing_heapq_names_heapq(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — heapq is already in scope as Heapq, "
+        "as in Heapq.nsmallest(2, [3, 1, 2])"
     )

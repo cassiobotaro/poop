@@ -357,6 +357,29 @@ Perm.R|W
 False
 ```
 
+## Heapq
+
+Python's `heapq` module is `Heapq`, in scope with no import. A heap is a plain `list`, and `Heapq`'s messages change it in place:
+
+```python
+tasks = []
+Heapq.heappush(tasks, (2, "write docs"))
+Heapq.heappush(tasks, (1, "fix bug"))
+Heapq.heappush(tasks, (3, "refactor"))
+Heapq.heappop(tasks).print()
+Heapq.nsmallest(2, [7, 3, 9, 1]).print()
+Heapq.nlargest(1, ["kiwi", "banana", "fig"], key=lambda s: s.len()).print()
+list(Heapq.merge([1, 4, 7], [2, 5, 8])).print()
+```
+
+```console
+$ poop tasks.py
+1 fix bug
+1 3
+banana
+1 2 4 5 7 8
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
