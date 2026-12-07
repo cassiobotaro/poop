@@ -425,19 +425,6 @@ import json
 data = json.loads('{"a": [1, 2]}')
 print(data["a"])
 print(json.dumps(data, indent=2))
-## The `decimal` module
-
-```python
-# Python
-from decimal import Decimal, DivisionByZero, localcontext
-
-print(Decimal("1.10"))
-with localcontext(prec=3):
-    print(Decimal(1) / 7)
-try:
-    Decimal(1) / 0
-except DivisionByZero:
-    print("infinite")
 ```
 
 ```python
@@ -448,14 +435,6 @@ Json.dumps(data, indent=2).print()
 ```
 
 > `Json` is in scope in every program, with no import. `json.dumps` and `json.loads` are messages of the class, under their names and with their parameters. `import json` is refused with `import is forbidden — json is already in scope as Json, as in Json.dumps([1, 2])`.
-Decimal("1.10").print()
-With(lambda: Decimal.localcontext(prec=3)).do(lambda ctx: (Decimal(1) / 7).print())
-Try(lambda: Decimal(1) / 0).except_(
-    Decimal.DivisionByZero, lambda e: "infinite"
-).run().print()
-```
-
-> `Decimal` is in scope in every program, with no import. It is the type, and its class holds the rest of the module: `Decimal.ROUND_HALF_UP`, `Decimal.getcontext()`, `Decimal.InvalidOperation`. `import decimal` is refused with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`.
 
 ## The `re` module
 
@@ -476,6 +455,113 @@ Re.sub("\\d", "#", "a1b2", flags=Re.I).print()
 ```
 
 > `Re` is in scope in every program, with no import. Its flags are `int` attributes, as in Python: `Re.IGNORECASE`, `Re.I`, `Re.M`, combined with `|`. Every `re` function is a message of the class, under its name and with its parameters; `split`'s `maxsplit` and `sub`'s `count` and `flags` are keyword-only. No match is `none`. `import re` is refused with `import is forbidden — re is already in scope as Re, as in Re.search("a+", "baa")`.
+
+## The `decimal` module
+
+```python
+# Python
+from decimal import Decimal, DivisionByZero, localcontext
+
+print(Decimal("1.10"))
+with localcontext(prec=3):
+    print(Decimal(1) / 7)
+try:
+    Decimal(1) / 0
+except DivisionByZero:
+    print("infinite")
+```
+
+```python
+# POOP
+Decimal("1.10").print()
+With(lambda: Decimal.localcontext(prec=3)).do(lambda ctx: (Decimal(1) / 7).print())
+Try(lambda: Decimal(1) / 0).except_(
+    Decimal.DivisionByZero, lambda e: "infinite"
+).run().print()
+```
+
+> `Decimal` is in scope in every program, with no import. It is the type, and its class holds the rest of the module: `Decimal.ROUND_HALF_UP`, `Decimal.getcontext()`, `Decimal.InvalidOperation`. `import decimal` is refused with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`.
+
+## The `textwrap` module
+
+```python
+# Python
+import textwrap
+
+text = "The quick brown fox jumps over the lazy dog."
+for line in textwrap.wrap(text, 20):
+    print(line)
+print(textwrap.fill(text, width=20, initial_indent="* "))
+print(textwrap.dedent("    one\n      two"))
+wrapper = textwrap.TextWrapper(width=16, max_lines=2)
+print(wrapper.fill(text))
+print(wrapper.width)
+```
+
+```python
+# POOP
+text = "The quick brown fox jumps over the lazy dog."
+Textwrap.wrap(text, 20).do(lambda line: line.print())
+Textwrap.fill(text, width=20, initial_indent="* ").print()
+Textwrap.dedent("    one\n      two").print()
+wrapper = Textwrap.TextWrapper(width=16, max_lines=2)
+wrapper.fill(text).print()
+wrapper.width().print()
+```
+
+> `Textwrap` is in scope in every program, with no import. Every `textwrap` function is a message of the class, under its name and with its parameters, and `Textwrap.TextWrapper` is the module's class. A setting is a message, as every field in POOP is: `wrapper.width()`. `import textwrap` is refused with `import is forbidden — textwrap is already in scope as Textwrap, as in Textwrap.fill("some text", width=40)`.
+
+## The `string` module
+
+```python
+# Python
+import string
+
+print(string.ascii_lowercase)
+print(string.capwords("hello world"))
+print(string.Template("$who likes $what").substitute(who="tim", what="tea"))
+
+
+class Percent(string.Template):
+    delimiter = "%"
+
+
+print(Percent("%who pays").substitute(who="ann"))
+```
+
+```python
+# POOP
+String.ascii_lowercase.print()
+String.capwords("hello world").print()
+String.Template("$who likes $what").substitute(who="tim", what="tea").print()
+
+
+class Percent(String.Template):
+    delimiter = "%"
+
+
+Percent("%who pays").substitute(who="ann").print()
+```
+
+> `String` is in scope in every program, with no import. It is the `string` module, not the `str` type: `"a".class_name()` is still `str`. Its nine constants are attributes, `capwords` is a message of the class, and `String.Template` and `String.Formatter` are the module's two classes. `import string` is refused with `import is forbidden — string is already in scope as String, as in String.capwords("hello world")`.
+
+## The `fractions` module
+
+```python
+# Python
+from fractions import Fraction
+
+print(Fraction(3, 4), Fraction(1, 3) + 1, Fraction(355, 113).limit_denominator(10))
+```
+
+```python
+# POOP
+Fraction(3, 4).print()
+(Fraction(1, 3) + 1).print()
+Fraction(355, 113).limit_denominator(10).print()
+```
+
+> `Fraction` is in scope in every program, with no import; it is the whole of `fractions`. `import fractions` is refused with `import is forbidden — fractions is already in scope as Fraction, as in Fraction(3, 4)`.
 
 ## The `itertools` module
 
@@ -526,7 +612,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal` and `itertools` as `Itertools`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal` and `Itertools`. |
+| `import anything` | POOP is the language, not the library — it mirrors ten stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction` and `itertools` as `Itertools`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction` and `Itertools`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -997,6 +1083,7 @@ Python's `json` module, as a class with no instances ([ADR 100](doc/adr/0100-jso
 A wrong kind of argument is refused in POOP's words: `Json.dumps([1], indent=1.5)` answers `#dumps's indent must be none, an int or a str, got a float`. A value with no JSON form raises `json`'s own sentence, naming the POOP type: `Json.dumps({1, 2})` is `TypeError: Object of type set is not JSON serializable`. A malformed text raises `Json.JSONDecodeError` with `json`'s sentence; it is a `ValueError`, so `except_(ValueError, …)` catches it too, as in Python. A list that holds itself is refused with `Circular reference detected`, even with `check_circular=False`.
 
 `json.dump` and `json.load` have no POOP form: they read and write a file, and POOP has no file I/O. Nor do `JSONEncoder`, `JSONDecoder` and `cls=`: `Json` has no instances, and a program cannot subclass a class of it.
+
 ### `Re`
 
 Python's `re` module, as a class with no instances ([ADR 99](doc/adr/0099-re-is-an-injected-class-mirroring-the-re-module.md)). What it answers are POOP types with the methods of Python's `re.Pattern` and `re.Match`. Nothing is added to `str` or `bytes`, since Python's have no regular-expression method.
@@ -1018,6 +1105,7 @@ Python's `re` module, as a class with no instances ([ADR 99](doc/adr/0099-re-is-
 A wrong kind of argument is refused in POOP's words: `Re.search("a", 5)` answers `#search's string must be a str or a bytes-like object, got an int`. A wrong value raises `re`'s own exception and sentence: `Re.compile("(")` is `PatternError: missing ), unterminated subpattern at position 0`, `m.group(3)` is `IndexError: no such group`.
 
 `re.RegexFlag` and `re.Scanner` have no POOP form: a flag is a plain `int`, and `Scanner` is undocumented.
+
 ### `Decimal`
 
 Python's `decimal.Decimal`, whose class also carries the `decimal` module ([ADR 97](doc/adr/0097-decimal-is-the-decimal-type-and-carries-the-decimal-module.md)).
@@ -1038,6 +1126,53 @@ Python's `decimal.Decimal`, whose class also carries the `decimal` module ([ADR 
 | `except InvalidOperation:`, `except DivisionByZero:` | `except_(Decimal.InvalidOperation, …)`, `except_(Decimal.DivisionByZero, …)` | the fourteen signals, in Python's tree: `except_(ZeroDivisionError, …)` catches `Decimal(1) / 0` too |
 
 A signal's message says what happened instead of listing class objects: `Decimal(1) / 0` raises `DivisionByZero: division by zero`, `Decimal(0) / 0` raises `InvalidOperation: zero divided by zero is undefined`. `as_tuple()` answers a plain `(sign, digits, exponent)` tuple, as POOP has no named tuple.
+
+### `Textwrap`
+
+Python's `textwrap` module, as a class with no instances ([ADR 104](doc/adr/0104-textwrap-is-an-injected-class-mirroring-the-textwrap-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `textwrap.wrap(text, 20)`, `wrap(text, width=20, max_lines=2)` | `Textwrap.wrap(text, 20)`, `Textwrap.wrap(text, width=20, max_lines=2)` | a `list` of `str`s; every `TextWrapper` setting is a keyword, as in Python |
+| `textwrap.fill(text, width=20, initial_indent="* ")` | `Textwrap.fill(text, width=20, initial_indent="* ")` | a `str` |
+| `textwrap.shorten(text, width=40, placeholder="...")` | `Textwrap.shorten(text, width=40, placeholder="...")` | a `str` of one line |
+| `textwrap.dedent(text)` | `Textwrap.dedent(text)` | a `str` |
+| `textwrap.indent(text, "> ", lambda line: line.strip())` | `Textwrap.indent(text, "> ", lambda line: line.strip())` | a `str`; the predicate is a block that receives each line |
+| `w = textwrap.TextWrapper(width=20)`, `w.wrap(text)`, `w.fill(text)` | `w = Textwrap.TextWrapper(width=20)`, `w.wrap(text)`, `w.fill(text)` | a `TextWrapper`; its settings are messages, `w.width()`, `w.max_lines()`, …, fixed when it is made |
+| `w.width = 40` | `w = Textwrap.TextWrapper(width=40)` | a setting is not reassigned: a different setting is a new wrapper |
+
+A wrong kind of argument is refused in POOP's words: `Textwrap.wrap(5)` answers `#wrap expects a str, got an int`, and `Textwrap.fill("a", tab_size=4)` answers `#fill has no setting named tab_size`. A wrong value raises `ValueError` with `textwrap`'s own sentence: `Textwrap.wrap("a", 0)` is `invalid width 0 (must be > 0)`.
+
+### `String`
+
+Python's `string` module, as a class with no instances ([ADR 102](doc/adr/0102-string-is-an-injected-class-mirroring-the-string-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `string.ascii_letters`, `digits`, `punctuation`, `whitespace`, … | `String.ascii_letters`, `String.digits`, … | the nine constants, attributes holding Python's `str` |
+| `string.capwords(s, sep=None)` | `String.capwords(s, sep=None)` | a `str` |
+| `t = string.Template(s)`, `t.template` | `t = String.Template(s)`, `t.template()` | a `Template` |
+| `t.substitute(mapping, **kws)`, `t.safe_substitute(mapping, **kws)` | the same, on the `Template` | a `str`; a placeholder no value names is `KeyError: the template asks for 'what', which no argument named: who` |
+| `t.is_valid()`, `t.get_identifiers()` | the same | a `bool`, a `list` of `str` |
+| `class P(string.Template): delimiter = "%"` | `class P(String.Template): delimiter = "%"` | `delimiter`, `idpattern`, `braceidpattern`, `flags` and `pattern` are class attributes, changed in a subclass's body as in Python; `pattern` is a compiled `Re.Pattern`, written in a body as a `str` or a `Pattern`, and `flags` an `int`, as `Re`'s flags are |
+| `string.Formatter().format(s, *args, **kwargs)`, `vformat(s, args, kwargs)` | `String.Formatter().format(s, *args, **kwargs)`, `vformat(s, args, kwargs)` | a `str`, as `s.format(...)` answers |
+| `parse`, `get_field`, `get_value`, `check_unused_args`, `format_field`, `convert_field` | the same messages, overridden in a subclass as in Python | what Python's methods answer, as POOP values; `vformat` sends each to the receiver, so an override answers where Python's would |
+
+A field that reaches an attribute or an item is refused by `Formatter` as by `str.format`: `String.Formatter().format("{0.real}", 1)` is `ValueError: {0.real} is forbidden — …`. A wrong kind of argument is refused in POOP's words: `String.capwords(1)` answers `#capwords expects a str, got an int`.
+
+### `Fraction`
+
+Python's `fractions.Fraction`, the whole of the `fractions` module ([ADR 98](doc/adr/0098-fraction-is-the-fractions-type.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `Fraction(3, 4)`, `Fraction("3/4")`, `Fraction(0.5)`, `Fraction(Decimal("1.25"))` | the same | a `Fraction`; `Fraction("abc")` is `ValueError: 'abc' is not a valid Fraction`, `Fraction(1, 0)` is `ZeroDivisionError: a Fraction's denominator cannot be zero` |
+| `Fraction.from_float(f)`, `Fraction.from_decimal(d)`, `Fraction.from_number(x)` | the same | a `Fraction` |
+| `f.numerator`, `f.denominator`, `f.real`, `f.imag` | `f.numerator()`, `f.denominator()`, `f.real()`, `f.imag()` | messages, as on `int` |
+| `f.limit_denominator(n)`, `f.is_integer()`, `f.as_integer_ratio()` | the same | as in Python |
+| `-f`, `abs(f)`, `round(f, n)`, `divmod(f, g)`, `math.floor(f)` | `f.negated()`, `f.abs()`, `f.round(n)`, `f.divmod(g)`, `f.floor()` | as the builtins answer; `int(f)` and `float(f)` convert |
+| `f + 1`, `f + 0.5`, `f + 1j` | the same | a `Fraction` with an `int` or a `bool`, a `float` with a `float`, a `complex` with a `complex`; a `Decimal` operand is a `TypeError`, as in Python |
+| `f == 0.75`, `f < 1` | the same | compared exactly against any `int`, `bool`, `float`, `Decimal` or `Fraction` |
 
 ### `Itertools`
 

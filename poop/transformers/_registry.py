@@ -27,6 +27,7 @@ from poop.transformers.ellipsis import EllipsisTransformer
 from poop.transformers.enumerate import EnumerateTransformer
 from poop.transformers.exception import ExceptionTransformer
 from poop.transformers.float import FloatTransformer
+from poop.transformers.fraction import NAMESPACE as _FRACTION_NAMESPACE
 from poop.transformers.frozen_dict import FrozenDictTransformer
 from poop.transformers.frozen_set import FrozenSetTransformer
 from poop.transformers.int import IntTransformer
@@ -46,6 +47,8 @@ from poop.transformers.set import SetTransformer
 from poop.transformers.slice import SliceTransformer
 from poop.transformers.statistics_ import NAMESPACE as _STATISTICS_NAMESPACE
 from poop.transformers.string import StrTransformer
+from poop.transformers.string_ import NAMESPACE as _STRING_NAMESPACE
+from poop.transformers.textwrap_ import NAMESPACE as _TEXTWRAP_NAMESPACE
 from poop.transformers.try_ import NAMESPACE as _TRY_NAMESPACE
 from poop.transformers.tuple import TupleTransformer
 from poop.transformers.unpack import UnpackTransformer
@@ -108,7 +111,8 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # Bindings sourced from class-based transformers (PascalCase types
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
-# `Random`, `Statistics`, `Json`, `Re`, `Decimal` and `Itertools`, the eleven names user code can spell, injected with no AST rewrite). The build below walks both kinds in declaration
+# `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction` and
+# `Itertools`, the fourteen names user code can spell, injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
 # One binding shared by four literal forms rather than declared on whichever
@@ -129,6 +133,9 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _JSON_NAMESPACE,
     _RE_NAMESPACE,
     _DECIMAL_NAMESPACE,
+    _TEXTWRAP_NAMESPACE,
+    _STRING_NAMESPACE,
+    _FRACTION_NAMESPACE,
     _ITERTOOLS_NAMESPACE,
     _spread_namespace,
 ]

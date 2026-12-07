@@ -231,6 +231,8 @@ Json.dumps(order, sort_keys=True).print()
 $ poop order.py
 2
 {"item": "poop", "qty": 2, "tags": ["new", "gift"]}
+```
+
 ## Decimal
 
 Python's `Decimal` is `Decimal`, in scope with no import. It is the type, and its class holds the rest of `decimal`: the rounding constants, the contexts and the signals.
@@ -253,6 +255,73 @@ $ poop price.py
 4.20
 True
 0.1429
+```
+
+## Textwrap
+
+Python's `textwrap` module is `Textwrap`, in scope with no import. Its functions are messages, and `TextWrapper` is a class on it:
+
+```python
+note = (
+    "POOP is a Python interpreter where every operation is a message sent to an object."
+)
+Textwrap.fill(note, width=32).print()
+Textwrap.shorten(note, width=40).print()
+Textwrap.indent("first\nsecond\n", "> ").print()
+```
+
+```console
+$ poop note.py
+POOP is a Python interpreter
+where every operation is a
+message sent to an object.
+POOP is a Python interpreter where [...]
+> first
+> second
+
+```
+
+## String
+
+Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
+
+```python
+bill = String.Template("$name owes $$$amount")
+bill.substitute(name="Ann", amount=12).print()
+String.capwords("the quick  brown fox").print()
+String.digits.print()
+String.Formatter().format("{0:>6}|{0:<6}|", "poop").print()
+```
+
+```console
+$ poop bill.py
+Ann owes $12
+The Quick Brown Fox
+0123456789
+  poop|poop  |
+```
+
+## Fraction
+
+Python's `Fraction` is `Fraction`, in scope with no import. With an `int` it stays exact; with a `float` it answers a `float`, as in Python:
+
+```python
+half = Fraction(1, 2)
+third = Fraction("1/3")
+(half + third).print()
+(half * 3).print()
+(half + 0.25).print()
+Fraction.from_float(0.1).limit_denominator(10).print()
+(half + third).numerator().print()
+```
+
+```console
+$ poop half.py
+5/6
+3/2
+0.75
+1/10
+5
 ```
 
 ## Itertools
