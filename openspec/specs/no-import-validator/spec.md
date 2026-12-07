@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Base64) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Base64) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -91,3 +91,15 @@ sentence that names `Decimal`.
 #### Scenario: from decimal import Decimal
 - **WHEN** a program contains `from decimal import Decimal, getcontext`
 - **THEN** validation fails with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`
+
+### Requirement: Importing base64 names Base64
+The validator SHALL refuse an import of `base64`, or of a name from it, with a
+sentence that names `Base64`.
+
+#### Scenario: import base64
+- **WHEN** a program contains `import base64`
+- **THEN** validation fails with `import is forbidden — base64 is already in scope as Base64, as in Base64.b64encode(b"hi")`
+
+#### Scenario: from base64 import b64encode
+- **WHEN** a program contains `from base64 import b64encode`
+- **THEN** validation fails with `import is forbidden — base64 is already in scope as Base64, as in Base64.b64encode(b"hi")`
