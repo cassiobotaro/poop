@@ -198,6 +198,23 @@ $ poop grades.py
 0.9772498680518208
 ```
 
+## Json
+
+Python's `json` module is `Json`, in scope with no import. `Json.loads` answers POOP values, and `Json.dumps` takes them back to text:
+
+```python
+order = Json.loads('{"item": "poop", "qty": 2, "tags": ["new"]}')
+order.at("qty").print()
+order.at("tags").append("gift")
+Json.dumps(order, sort_keys=True).print()
+```
+
+```console
+$ poop order.py
+2
+{"item": "poop", "qty": 2, "tags": ["new", "gift"]}
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
