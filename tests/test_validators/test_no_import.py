@@ -35,7 +35,8 @@ def _refusal(source: str) -> str:
 def test_the_sentence_names_every_injected_name(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — POOP is the language, not the library; "
-        "the only names it injects (Try, With, Async, AsyncWith, Math, Random) "
+        "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
+        "Statistics) "
         "are already in scope"
     )
 
@@ -90,4 +91,19 @@ def test_importing_random_names_random(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — random is already in scope as Random, "
         "as in Random.randint(1, 6)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import statistics",
+        "from statistics import mean",
+        "import os, statistics",
+    ],
+)
+def test_importing_statistics_names_statistics(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — statistics is already in scope as Statistics, "
+        "as in Statistics.mean([1, 2, 3])"
     )

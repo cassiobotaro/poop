@@ -389,6 +389,33 @@ Random.choice(["a", "b"]).print()
 
 > `Random` is in scope in every program, with no import. Every documented `random` function is a message of the class, under its name and with its parameters. `import random` is refused with `import is forbidden — random is already in scope as Random, as in Random.randint(1, 6)`.
 
+## The `statistics` module
+
+```python
+# Python
+import statistics
+
+data = [2, 4, 4, 4, 5, 5, 7, 9]
+print(statistics.mean(data), statistics.median(data), statistics.pstdev(data))
+fit = statistics.linear_regression([1, 2, 3], [3, 5, 7])
+print(fit.slope, fit.intercept)
+print(statistics.NormalDist(100, 15).cdf(130))
+```
+
+```python
+# POOP
+data = [2, 4, 4, 4, 5, 5, 7, 9]
+Statistics.mean(data).print()
+Statistics.median(data).print()
+Statistics.pstdev(data).print()
+fit = Statistics.linear_regression([1, 2, 3], [3, 5, 7])
+fit.slope().print()
+fit.intercept().print()
+Statistics.NormalDist(100, 15).cdf(130).print()
+```
+
+> `Statistics` is in scope in every program, with no import. Every `statistics` function is a message of the class, under its name and with its parameters. `Statistics.NormalDist` and `Statistics.StatisticsError` are the module's two classes. A field is a message, as everywhere in POOP: `fit.slope()`, `Statistics.NormalDist(100, 15).mean()`. `import statistics` is refused with `import is forbidden — statistics is already in scope as Statistics, as in Statistics.mean([1, 2, 3])`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -420,7 +447,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors two stdlib modules, `math` as `Math` and `random` as `Random`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math` and `Random`. |
+| `import anything` | POOP is the language, not the library — it mirrors three stdlib modules, `math` as `Math`, `random` as `Random` and `statistics` as `Statistics`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random` and `Statistics`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -860,6 +887,22 @@ Python's `random` module, as a class with no instances ([ADR 95](doc/adr/0095-ra
 A wrong kind of argument is refused in POOP's words: `Random.randint(1.5, 6)` answers `#randint's a must be an int, got a float`, `Random.choice({1, 2})` answers `#choice expects a sequence, got a set`. A wrong value raises `random`'s own exception and sentence: `Random.choice([])` is `IndexError: Cannot choose from an empty sequence`. An empty range and a zero step are worded by POOP, since CPython's sentence spells a call: `Random.randint(5, 4)` is `ValueError: #randint's range is empty: 5 to 4`.
 
 `random.Random(seed)` and `random.SystemRandom()` have no POOP form: `Random` has no instances, and a program cannot hold a generator of its own.
+
+### `Statistics`
+
+Python's `statistics` module, as a class with no instances ([ADR 96](doc/adr/0096-statistics-is-an-injected-class-mirroring-the-statistics-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `statistics.mean(xs)`, `median(xs)`, `stdev(xs)`, `variance(xs, xbar)`, … | `Statistics.mean(xs)`, `Statistics.median(xs)`, … | every function of `statistics`, with its parameters, over any collection of real numbers; an `int` or a `float`, as `statistics` answers |
+| `statistics.mode(xs)`, `multimode(xs)`, `median_low(xs)`, `median_high(xs)` | the same, on `Statistics` | any elements, as in Python: `Statistics.mode(["red", "blue", "red"])` is `red` |
+| `statistics.quantiles(xs, n=10, method="inclusive")` | `Statistics.quantiles(xs, n=10, method="inclusive")` | a `list` of `float`s; `n` and `method` are keyword-only, as in Python |
+| `fit = statistics.linear_regression(x, y)`, `fit.slope` | `fit = Statistics.linear_regression(x, y)`, `fit.slope()` | a `LinearRegression`, a `tuple` that takes apart as `slope, intercept = fit` |
+| `statistics.kde(xs, h=1)(x)`, `statistics.kde_random(xs, h=1, seed=7)()` | `Statistics.kde(xs, h=1)(x)`, `Statistics.kde_random(xs, h=1, seed=7)()` | a block, called as Python's function is |
+| `statistics.NormalDist(mu, sigma)`, `NormalDist.from_samples(xs)` | `Statistics.NormalDist(mu, sigma)`, `Statistics.NormalDist.from_samples(xs)` | a `NormalDist`; `d.mean`, `d.stdev`, `d.variance` are `d.mean()`, `d.stdev()`, `d.variance()`; `pdf`, `cdf`, `inv_cdf`, `zscore`, `overlap`, `quantiles` and `samples` are messages; `+`, `-`, `*`, `/` and `==` work as in Python, and `-d` is `d.negated()` |
+| `except statistics.StatisticsError` | `except_(Statistics.StatisticsError, …)` | a `ValueError`: `except_(ValueError, …)` catches it too |
+
+A wrong kind of argument is refused in POOP's words: `Statistics.mean([1, "2"])` answers `#mean expects a real number, got a str`. A wrong value raises `StatisticsError` with `statistics`'s own sentence: `Statistics.mean([])` is `StatisticsError: mean requires at least one data point`.
 
 ### Builtins a program may call
 
