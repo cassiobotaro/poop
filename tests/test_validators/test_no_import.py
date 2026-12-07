@@ -36,7 +36,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
-        "Statistics, Json, Re) "
+        "Statistics, Json, Re, Textwrap) "
         "are already in scope"
     )
 
@@ -127,4 +127,19 @@ def test_importing_json_names_json(source: str) -> None:
 def test_importing_re_names_re(source: str) -> None:
     assert _refusal(source) == (
         'import is forbidden — re is already in scope as Re, as in Re.search("a+", "baa")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import textwrap",
+        "from textwrap import fill",
+        "import os, textwrap",
+    ],
+)
+def test_importing_textwrap_names_textwrap(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — textwrap is already in scope as Textwrap, "
+        'as in Textwrap.fill("some text", width=40)'
     )
