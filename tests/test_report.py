@@ -6,6 +6,8 @@ import pytest
 
 from poop.errors import (
     ExecutionError,
+    Frame,
+    Link,
     TransformError,
     ValidationError,
 )
@@ -229,3 +231,145 @@ def test_importing_poop_loads_no_rich() -> None:
         check=True,
     )
     assert result.stdout == "[]\n"
+
+
+# --- the run-time traceback ---
+
+
+def _frame(lineno: int, name: str = "<module>", filename: str = "p.py") -> Frame:
+    return Frame(filename, name, lineno)
+
+
+def test_a_failure_with_frames_is_a_python_traceback() -> None:
+    error = ExecutionError(
+        "ZeroDivisionError: division by zero",
+        2,
+        frames=(Frame("p.py", "<module>", 2, 2, 4, 9),),
+        filename="p.py",
+    )
+    assert format_error(error, "x = 1\ny = x / 0\n") == (
+        "Traceback (most recent call last):\n"
+        '  File "p.py", line 2, in <module>\n'
+        "    y = x / 0\n"
+        "        ~~^~~\n"
+        "ZeroDivisionError: division by zero"
+    )
+
+
+def test_a_frame_without_its_source_is_its_file_line_alone() -> None:
+    error = ExecutionError(
+        "ValueError: boom",
+        1,
+        frames=(_frame(1, filename="p.py"), _frame(3, "bar", "<repl-1>")),
+        filename="p.py",
+    )
+    assert format_error(error, "Foo().bar()") == (
+        "Traceback (most recent call last):\n"
+        '  File "p.py", line 1, in <module>\n'
+        "    Foo().bar()\n"
+        '  File "<repl-1>", line 3, in bar\n'
+        "ValueError: boom"
+    )
+
+
+def test_a_frame_from_another_input_is_quoted_from_it() -> None:
+    error = ExecutionError(
+        "ValueError: boom", 1, frames=(_frame(2, "bar", "<repl-1>"),), filename="p.py"
+    )
+    out = format_error(error, "Foo().bar()", {"<repl-1>": "class Foo:\n    x.bar()"})
+    assert '  File "<repl-1>", line 2, in bar\n    x.bar()\n' in out
+
+
+@pytest.mark.parametrize(
+    ("caused", "sentence"),
+    [
+        (True, "The above exception was the direct cause of the following exception:"),
+        (False, "During handling of the above exception, another exception occurred:"),
+    ],
+)
+def test_the_chain_comes_first_in_python_s_order(caused: bool, sentence: str) -> None:
+    error = ExecutionError(
+        "KeyError: outer",
+        1,
+        frames=(_frame(1),),
+        links=(
+            Link(caused, "ValueError: middle", (_frame(1),)),
+            Link(True, "TypeError: first"),
+        ),
+        filename="p.py",
+    )
+    assert format_error(error, "go()") == (
+        "TypeError: first\n"
+        "\nThe above exception was the direct cause of the following exception:\n\n"
+        "Traceback (most recent call last):\n"
+        '  File "p.py", line 1, in <module>\n'
+        "    go()\n"
+        "ValueError: middle\n"
+        f"\n{sentence}\n\n"
+        "Traceback (most recent call last):\n"
+        '  File "p.py", line 1, in <module>\n'
+        "    go()\n"
+        "KeyError: outer"
+    )
+
+
+def test_one_frame_repeated_keeps_python_s_sentence() -> None:
+    frames = (_frame(1), *(_frame(2, "go") for _ in range(10)))
+    error = ExecutionError("RecursionError: deep", 2, frames=frames, filename="p.py")
+    lines = format_error(error, "go()\nself.go()").splitlines()
+    assert lines.count('  File "p.py", line 2, in go') == 3
+    assert "  [Previous line repeated 7 more times]" in lines
+
+
+def test_a_run_of_frames_repeated_is_counted_in_frames() -> None:
+    level = (_frame(2, "go"), _frame(2, "<block>"))
+    frames = (_frame(1), *level * 5, _frame(3, "last"))
+    error = ExecutionError("ValueError: x", 3, frames=frames, filename="p.py")
+    lines = format_error(error, "a\nb\nc").splitlines()
+    assert lines.count('  File "p.py", line 2, in go') == 3
+    assert "  [Previous 2 frames repeated 2 more times]" in lines
+    assert lines[-3:] == ['  File "p.py", line 3, in last', "    c", "ValueError: x"]
+
+
+def test_a_run_repeated_three_times_is_shown_whole() -> None:
+    frames = tuple(_frame(2, "go") for _ in range(3))
+    error = ExecutionError("ValueError: x", 2, frames=frames, filename="p.py")
+    out = format_error(error, "a\nb")
+    assert "Previous" not in out
+    assert out.count("in go") == 3
+
+
+def test_render_error_styles_a_traceback() -> None:
+    error = ExecutionError(
+        "ZeroDivisionError: division by zero",
+        1,
+        frames=(Frame("p.py", "<module>", 1, 1, 4, 9),),
+        filename="p.py",
+    )
+    text = render_error(error, "y = x / 0")
+    assert text.plain == format_error(error, "y = x / 0")
+    styled = [(text.plain[span.start : span.end], span.style) for span in text.spans]
+    assert ('  File "p.py", line 1, in <module>\n', "dim") in styled
+    assert ("        ~~^~~\n", "red") in styled
+    assert ("ZeroDivisionError: division by zero", "red") in styled
+
+
+def test_report_prints_a_traceback_plain_on_a_pipe() -> None:
+    error = ExecutionError(
+        "ZeroDivisionError: division by zero",
+        1,
+        frames=(_frame(1),),
+        filename="p.py",
+    )
+    buf = io.StringIO()
+    report(error, "1 / 0", console(buf, terminal=False))
+    assert buf.getvalue() == format_error(error, "1 / 0") + "\n"
+
+
+def test_a_traceback_without_any_source_lists_its_frames() -> None:
+    error = ExecutionError("ValueError: boom", 1, frames=(_frame(1),), filename="p.py")
+    assert format_error(error, None) == (
+        "Traceback (most recent call last):\n"
+        '  File "p.py", line 1, in <module>\n'
+        "ValueError: boom"
+    )

@@ -273,30 +273,40 @@ def describe(exc: BaseException) -> str:
     return f"{name}: {message}" if message else name
 
 
-def describe_chain(exc: BaseException) -> list[str]:
+def chain_links(exc: BaseException) -> list[tuple[bool, BaseException]]:
     """The links an uncaught report lists under `exc`, nearest first.
 
-    CPython's rule for which link a traceback prints: the explicit cause when
-    there is one, else the context unless it was suppressed — which every
-    failure POOP composes is, by its `raise … from None`, so CPython's own
-    exception never appears behind POOP's sentence. `Error.context` answers
-    by the same rule. A handler can link two exceptions to each other, so the
-    walk stops at one it has already seen.
+    Each is `(caused, link)`: `True` for an explicit cause, `False` for the
+    exception that was being handled. CPython's rule for which link a
+    traceback prints: the explicit cause when there is one, else the context
+    unless it was suppressed — which every failure POOP composes is, by its
+    `raise … from None`, so CPython's own exception never appears behind
+    POOP's sentence. `Error.context` answers by the same rule. A handler can
+    link two exceptions to each other, so the walk stops at one it has
+    already seen.
     """
-    links: list[str] = []
+    links: list[tuple[bool, BaseException]] = []
     seen = {id(exc)}
     while True:
         if exc.__cause__ is not None:
-            label, link = "caused by", exc.__cause__
+            caused, link = True, exc.__cause__
         elif exc.__context__ is not None and not exc.__suppress_context__:
-            label, link = "while handling", exc.__context__
+            caused, link = False, exc.__context__
         else:
             return links
         if id(link) in seen:
             return links
         seen.add(id(link))
-        links.append(f"{label} {describe(link)}")
+        links.append((caused, link))
         exc = link
+
+
+def describe_chain(exc: BaseException) -> list[str]:
+    """`chain_links` worded: `caused by <Kind>: …` or `while handling <Kind>: …`."""
+    return [
+        f"{'caused by' if caused else 'while handling'} {describe(link)}"
+        for caused, link in chain_links(exc)
+    ]
 
 
 # The instance side of the root mirror. An exception a program *built* —
