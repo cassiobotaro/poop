@@ -52,7 +52,11 @@ and the parameter.
 
 ## 5. Refusals
 
-A `ValueError` from `json` (`Expecting value: …`, `Circular reference
+A `JSONDecodeError` from `json` (`Expecting value: …`) is raised as
+`Json.JSONDecodeError`, a class attribute built as `Statistics.StatisticsError`
+is: a `PoopExcMeta` class under `ValueError`'s mirror and `json`'s own class,
+keeping `json`'s constructor `(msg, doc, pos)` with the three unwrapped. Any
+other `ValueError` from `json` (`Circular reference
 detected`, `Out of range float values are not JSON compliant: nan`, a bad
 UTF-8 byte in a `bytes`) is raised as the `ValueError` mirror with `json`'s
 sentence; a `TypeError` (`keys must be str, int, float, bool or None, not

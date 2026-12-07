@@ -34,8 +34,8 @@ messages under Python's names and parameters.
   must be none, an int or a str, got a float`); a value `json` cannot encode
   in `json`'s sentence with POOP's type name (`Object of type set is not JSON
   serializable`); a malformed text in `json`'s sentence, raised as
-  `ValueError`, of which Python's `JSONDecodeError` is a subclass (`Expecting
-  value: line 1 column 1 (char 0)`).
+  `Json.JSONDecodeError`, a `ValueError` as in Python (`Expecting value: line 1
+  column 1 (char 0)`).
 - **`import json` is told where json is**: `import is forbidden — json is
   already in scope as Json, as in Json.dumps([1, 2])`. Every other import's
   sentence lists `Json` among the injected names.
@@ -73,7 +73,5 @@ messages under Python's names and parameters.
 - **`json.dump` and `json.load`**: file objects; POOP has no file I/O.
 - **`JSONEncoder`, `JSONDecoder` and `cls=`**: classes a program
   instantiates or subclasses.
-- **`JSONDecodeError` as its own class**: a malformed text raises
-  `ValueError`, which catches `JSONDecodeError` in Python too.
 - **`detect_encoding` and the submodules** (`decoder`, `encoder`,
   `scanner`): undocumented or internal.

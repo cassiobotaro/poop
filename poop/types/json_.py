@@ -8,16 +8,19 @@ out, since they need a file and POOP has no file I/O.
 """
 
 import json
-from typing import TYPE_CHECKING, Never, final
+from typing import TYPE_CHECKING, Never, cast, final
 
 from poop.types import mirrors
+from poop.types._argument import a_text, an_int
 from poop.types._bridge import to_poop
+from poop.types._cloak import cloak
 from poop.types._message import article
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.dict import Dict
+from poop.types.exceptions import NATIVE_TO_POOP, PoopExcMeta, poop_class_of
 from poop.types.float import Float
 from poop.types.frozen_dict import FrozenDict
 from poop.types.int import Int
@@ -30,8 +33,47 @@ from poop.types.tuple import Tuple
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from poop.types.exceptions import Mirror
+
     type Absent = NoneClass | None
     type Flag = Boolean | bool
+
+
+# `json.JSONDecodeError` is a `ValueError`, so its mirror is built under
+# `ValueError`'s, as `Statistics.StatisticsError` is: `except_(ValueError, …)`
+# catches it, as `except ValueError` does. It is reached as
+# `Json.JSONDecodeError`, never as a bare name, so it stays out of `MIRRORS`.
+# It keeps `json`'s constructor, `(msg, doc, pos)`, as Python's does, with the
+# three unwrapped: `json` counts lines in `doc` up to `pos`.
+def _decode_error_init(
+    self: json.JSONDecodeError, msg: Str, doc: Str, pos: Int
+) -> None:
+    json.JSONDecodeError.__init__(
+        self,
+        a_text(msg, "JSONDecodeError", "msg", ""),
+        a_text(doc, "JSONDecodeError", "doc", ""),
+        an_int(pos, "JSONDecodeError", "pos"),
+    )
+
+
+JSONDecodeError = cast(
+    "type[Mirror]",
+    PoopExcMeta(
+        "JSONDecodeError",
+        (mirrors.ValueError, json.JSONDecodeError),
+        {
+            "_native": json.JSONDecodeError,
+            "__module__": "builtins",
+            "__init__": _decode_error_init,
+            "__slots__": (),
+        },
+    ),
+)
+# Built by hand, as the builtin mirrors are, so the cloak that names the
+# class's own `__init__` after it is applied here.
+_decode_error_init.__name__ = "__init__"
+cloak(JSONDecodeError, "JSONDecodeError")
+NATIVE_TO_POOP[json.JSONDecodeError] = JSONDecodeError
 
 
 def _kind(value: object) -> str:
@@ -150,20 +192,20 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
     """`fn`'s answer, with `json`'s refusals raised as their mirrors.
 
     `json`'s sentences name the text or the value at fault and no construct
-    POOP forbids, so they pass through unchanged (ADR 38). A `JSONDecodeError`
-    is a `ValueError`, as it is in Python. A mirror that a block raised is
-    already the program's own and passes through as it is.
+    POOP forbids, so they pass through unchanged (ADR 38). A malformed text
+    is raised as `Json.JSONDecodeError`, a `ValueError` as it is in Python.
     """
     try:
         return fn(*args, **kwargs)
-    except mirrors.ValueError, mirrors.TypeError, mirrors.RecursionError:
-        raise
-    except ValueError as exc:
-        raise mirrors.ValueError(str(exc)) from None
-    except TypeError as exc:
-        raise mirrors.TypeError(str(exc)) from None
-    except RecursionError as exc:
-        raise mirrors.RecursionError(str(exc)) from None
+    except json.JSONDecodeError as exc:
+        raise JSONDecodeError(exc.msg, exc.doc, exc.pos) from None
+    except (ValueError, TypeError, RecursionError) as exc:
+        # A mirror's `isinstance` answers for the native it mirrors, so only
+        # the exception's own class tells a block's refusal, already the
+        # program's, from one of `json`'s.
+        if isinstance(type(exc), PoopExcMeta):
+            raise
+        raise poop_class_of(exc)(str(exc)) from None
 
 
 @final
@@ -172,13 +214,16 @@ class Json(Object, name="Json"):
 
     `dumps` and `loads`, with every keyword parameter of theirs but `cls` and
     `**kw`, which exist to pass a `JSONEncoder` or `JSONDecoder` subclass.
-    `dump` and `load` read and write a file, which POOP has none of; the two
-    classes and `JSONDecodeError` are classes a program instantiates,
-    subclasses or names in an `except`, and `Json` has no instances.
-    `tests/test_types/test_json.py` holds the class to `json.__all__`.
+    `JSONDecodeError` is an attribute, as in Python. `dump` and `load` read
+    and write a file, which POOP has none of; `JSONEncoder` and `JSONDecoder`
+    are classes a program instantiates or subclasses, and `Json` has no
+    instances. `tests/test_types/test_json.py` holds the class to
+    `json.__all__`.
     """
 
     __slots__ = ()
+
+    JSONDecodeError = JSONDecodeError
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(

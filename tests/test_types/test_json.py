@@ -20,14 +20,12 @@ def _refusal(source: str) -> str:
 
 
 # `json`'s names that `Json` leaves out: the two that read and write a file,
-# which POOP has none of, and the three classes, which a class with no
-# instances cannot stand for.
-_UNMIRRORED = {"dump", "load", "JSONDecoder", "JSONDecodeError", "JSONEncoder"}
+# which POOP has none of, and the encoder and decoder classes, which a class
+# with no instances cannot stand for.
+_UNMIRRORED = {"dump", "load", "JSONDecoder", "JSONEncoder"}
 
 
-def test_json_mirrors_every_public_name_of_the_json_module_but_files_and_classes() -> (
-    None
-):
+def test_json_mirrors_every_public_name_of_json_but_files_and_coders() -> None:
     # A later Python's new function fails here rather than going unmirrored.
     mirrored = {name for name in vars(Json) if is_message(name)}
     assert mirrored == set(json.__all__) - _UNMIRRORED
@@ -267,24 +265,55 @@ def test_a_hook_s_value_error_passes_through_unchanged() -> None:
     [
         (
             '"{"',
-            "ValueError: Expecting property name enclosed in double quotes: "
+            "JSONDecodeError: Expecting property name enclosed in double quotes: "
             "line 1 column 2 (char 1)",
         ),
-        ('""', "ValueError: Expecting value: line 1 column 1 (char 0)"),
+        ('""', "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"),
         ('b"\\xff"', "ValueError: 'utf-8' codec can't decode byte 0xff"),
     ],
 )
-def test_loads_raises_json_s_refusal_as_a_value_error(text: str, sentence: str) -> None:
+def test_loads_raises_json_s_refusal_in_json_s_sentence(
+    text: str, sentence: str
+) -> None:
     assert sentence in _refusal(f"Json.loads({text})")
 
 
-def test_a_malformed_text_is_caught_as_a_value_error(
+def test_a_malformed_text_raises_json_decode_error(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     source = """
-Try(lambda: Json.loads("{")).except_(ValueError, lambda e: "bad".print()).run()
+Try(lambda: Json.loads("{")).except_(
+    Json.JSONDecodeError, lambda e: e.kind().name().print()
+).run()
+Try(lambda: Json.loads("{")).except_(ValueError, lambda e: e.print()).run()
 """
-    assert _printed(source, capsys) == "bad\n"
+    assert _printed(source, capsys) == (
+        "JSONDecodeError\nJSONDecodeError: Expecting property name enclosed in "
+        "double quotes: line 1 column 2 (char 1)\n"
+    )
+
+
+def test_a_bad_byte_is_a_value_error_but_no_json_decode_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+Try(lambda: Json.loads(b"\\xff")).except_(
+    Json.JSONDecodeError, lambda e: "decode".print()
+).except_(ValueError, lambda e: "value".print()).run()
+"""
+    assert _printed(source, capsys) == "value\n"
+
+
+def test_json_decode_error_takes_json_s_constructor() -> None:
+    source = 'Json.JSONDecodeError.raise_("mine", "a\\nb", 3)'
+    assert "JSONDecodeError: mine: line 2 column 2 (char 3)" in _refusal(source)
+
+
+def test_json_decode_error_refuses_a_wrong_kind_of_document() -> None:
+    source = 'Json.JSONDecodeError.raise_("mine", 2, 1)'
+    assert "TypeError: #JSONDecodeError's doc must be a str, got an int" in _refusal(
+        source
+    )
 
 
 @pytest.mark.parametrize(
