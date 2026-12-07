@@ -24,7 +24,8 @@ checks their kinds (`Bad.delimiter expects a str, got an int`), and builds a
 native subclass; `pattern` is handed over only when the subclass's own body
 wrote one, the test CPython makes. The native pattern is read at once, so a
 bad pattern is refused where the class is written, and the subclass's
-`pattern` becomes its source text.
+`pattern` becomes a `Re.Pattern` over the compiled native (ADR 99). A body may
+write `pattern` as a `str` or a `Pattern`.
 
 `substitute` and `safe_substitute` take an optional mapping and keywords,
 crossed with `a_mapping` and `to_python`; the keywords win. CPython's bare

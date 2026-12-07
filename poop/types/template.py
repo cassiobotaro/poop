@@ -9,9 +9,10 @@ The five class attributes, `delimiter`, `idpattern`, `braceidpattern`,
 `flags` and `pattern`, are attributes here as in Python, and a program changes
 them the way Python's documentation says to: in a subclass's body.
 `__init_subclass__` reads them and builds the native class that does the work,
-as `string.Template.__init_subclass__` compiles its pattern. POOP has no
-compiled pattern, so `pattern` answers its source text, and `flags` the `int`
-behind `re.IGNORECASE`.
+as `string.Template.__init_subclass__` compiles its pattern. `pattern` is a
+compiled `Re.Pattern`, and `flags` the `int` behind `Re.IGNORECASE`, as `Re`'s
+flags are `int`s. A subclass's body writes `pattern` as a `str` or a compiled
+`Pattern`, as Python's takes either.
 """
 
 import re
@@ -29,6 +30,7 @@ from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.re_ import Pattern
 from poop.types.string import Str, _offered
 
 if TYPE_CHECKING:
@@ -44,8 +46,9 @@ def _attribute(cls: type[Template], name: str, kind: type) -> object:
         value is None and name == "braceidpattern"
     ):
         return value
+    expected = "a str or a Pattern" if name == "pattern" else article(kind.__name__)
     raise mirrors.TypeError(
-        f"{cls.__name__}.{name} expects {article(kind.__name__)}, "
+        f"{cls.__name__}.{name} expects {expected}, "
         f"got {article(type(getattr(cls, name)).__name__)}"
     )
 
@@ -64,7 +67,12 @@ def _native_class(cls: type[Template]) -> type[string.Template]:
         "flags": re.RegexFlag(cast("int", _attribute(cls, "flags", int))),
     }
     if "pattern" in cls.__dict__:
-        body["pattern"] = _attribute(cls, "pattern", str)
+        written = cls.__dict__["pattern"]
+        body["pattern"] = (
+            written._native
+            if isinstance(written, Pattern)
+            else _attribute(cls, "pattern", str)
+        )
     try:
         native = type(cls.__name__, (string.Template,), body)
         # Read now, so a bad pattern is refused where the class is written:
@@ -85,7 +93,7 @@ class Template(Object, name="Template"):
     delimiter: ClassVar[Object] = Str("$")
     idpattern: ClassVar[Object] = Str(string.Template.idpattern)
     braceidpattern: ClassVar[Object] = none
-    pattern: ClassVar[Object] = Str(string.Template.pattern.pattern)
+    pattern: ClassVar[Object] = Pattern._of(string.Template.pattern)
     # CPython's `flags` is `None` until its pattern is compiled, then the
     # `re.IGNORECASE` it stands for.
     flags: ClassVar[Object] = Int(int(re.IGNORECASE))
@@ -94,7 +102,7 @@ class Template(Object, name="Template"):
     def __init_subclass__(cls, **kwargs: Any) -> None:  # noqa: ANN401 — passed through to Object's
         super().__init_subclass__(**kwargs)
         cls._native = _native_class(cls)
-        cls.pattern = Str(cls._native.pattern.pattern)
+        cls.pattern = Pattern._of(cls._native.pattern)
 
     def __init__(self, template: Str) -> None:
         self._template: string.Template = type(self)._native(

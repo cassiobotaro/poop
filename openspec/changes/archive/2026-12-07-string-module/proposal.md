@@ -61,11 +61,10 @@ constants, so the module lives on the injected class alone.
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
 - Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0102-*.md`.
+- Depends on the `re-module` change: `Template.pattern` is its `Pattern`.
 
 ## Out of scope
 
 - **`string.templatelib`**, the submodule behind t-strings: POOP refuses
   f-strings, and t-strings with them.
-- **A compiled pattern.** `Template.pattern` answers its source `str` and
-  `flags` an `int`.
 - **Messages on `str`.** `"a b".capwords()` has no Python method behind it.

@@ -43,8 +43,9 @@ the sentence `str.format` answers.
 ### Requirement: A subclass changes the class attributes
 `String.Template` SHALL hold `delimiter`, `idpattern`, `braceidpattern`,
 `flags` and `pattern` as class attributes, and a subclass's body SHALL change
-them as in Python. `pattern` SHALL answer its source `str` and `flags` an
-`int`.
+them as in Python. `pattern` SHALL answer a compiled `Re.Pattern` and
+`flags` an `int`, and a subclass's body MAY write `pattern` as a `str` or a
+`Pattern`.
 
 #### Scenario: A new delimiter
 - **WHEN** a program defines `class Percent(String.Template):` with `delimiter = "%"` and runs `Percent("%x costs $5").substitute(x=1).print()`

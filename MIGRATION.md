@@ -1066,7 +1066,7 @@ Python's `string` module, as a class with no instances ([ADR 102](doc/adr/0102-s
 | `t = string.Template(s)`, `t.template` | `t = String.Template(s)`, `t.template()` | a `Template` |
 | `t.substitute(mapping, **kws)`, `t.safe_substitute(mapping, **kws)` | the same, on the `Template` | a `str`; a placeholder no value names is `KeyError: the template asks for 'what', which no argument named: who` |
 | `t.is_valid()`, `t.get_identifiers()` | the same | a `bool`, a `list` of `str` |
-| `class P(string.Template): delimiter = "%"` | `class P(String.Template): delimiter = "%"` | `delimiter`, `idpattern`, `braceidpattern`, `flags` and `pattern` are class attributes, changed in a subclass's body as in Python; `pattern` is its source `str` and `flags` an `int`, since POOP has no compiled pattern |
+| `class P(string.Template): delimiter = "%"` | `class P(String.Template): delimiter = "%"` | `delimiter`, `idpattern`, `braceidpattern`, `flags` and `pattern` are class attributes, changed in a subclass's body as in Python; `pattern` is a compiled `Re.Pattern`, written in a body as a `str` or a `Pattern`, and `flags` an `int`, as `Re`'s flags are |
 | `string.Formatter().format(s, *args, **kwargs)`, `vformat(s, args, kwargs)` | `String.Formatter().format(s, *args, **kwargs)`, `vformat(s, args, kwargs)` | a `str`, as `s.format(...)` answers |
 | `parse`, `get_field`, `get_value`, `check_unused_args`, `format_field`, `convert_field` | the same messages, overridden in a subclass as in Python | what Python's methods answer, as POOP values; `vformat` sends each to the receiver, so an override answers where Python's would |
 

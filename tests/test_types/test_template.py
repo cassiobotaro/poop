@@ -51,7 +51,6 @@ def test_template_messages(
         ("idpattern", string.Template.idpattern),
         ("braceidpattern", None),
         ("flags", int(re.IGNORECASE)),
-        ("pattern", string.Template.pattern.pattern),
     ],
 )
 def test_the_class_attributes_are_pythons(
@@ -66,7 +65,7 @@ def test_a_subclass_changes_the_delimiter(capsys: pytest.CaptureFixture[str]) ->
         "class Percent(String.Template):\n"
         '    delimiter = "%"\n'
         'Percent("%x costs $5").substitute(x=1).print()\n'
-        'Percent.pattern.count("%").print()\n'
+        'Percent.pattern.pattern().count("%").print()\n'
     )
     assert _printed(source, capsys) == "1 costs $5\n2\n"
 
@@ -100,6 +99,31 @@ def test_a_subclass_writes_its_own_pattern(capsys: pytest.CaptureFixture[str]) -
     assert _printed(source, capsys) == "1 @ 1\n$a 2\n"
 
 
+def test_pattern_is_a_compiled_re_pattern(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "String.Template.pattern.class_name().print()\n"
+        "String.Template.pattern.pattern().print()\n"
+        "(String.Template.pattern.flags() & Re.IGNORECASE).print()\n"
+    )
+    native = string.Template.pattern
+    assert _printed(source, capsys) == (
+        f"Pattern\n{native.pattern}\n{int(re.IGNORECASE)}\n"
+    )
+
+
+def test_a_subclass_writes_a_compiled_pattern(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class At(String.Template):\n"
+        '    delimiter = "@"\n'
+        '    pattern = Re.compile("@(?:(?P<escaped>@)|(?P<named>[a-z]+)|'
+        '{(?P<braced>[a-z]+)}|(?P<invalid>))")\n'
+        'At("@a @@").substitute(a=1).print()\n'
+    )
+    assert _printed(source, capsys) == "1 @\n"
+
+
 @pytest.mark.parametrize(
     ("body", "refusal"),
     [
@@ -107,7 +131,10 @@ def test_a_subclass_writes_its_own_pattern(capsys: pytest.CaptureFixture[str]) -
         ('flags = "x"', "TypeError: Bad.flags expects an int, got a str"),
         ("flags = True", "TypeError: Bad.flags expects an int, got a bool"),
         ("idpattern = None", "TypeError: Bad.idpattern expects a str, got a NoneType"),
-        ("pattern = 3", "TypeError: Bad.pattern expects a str, got an int"),
+        (
+            "pattern = 3",
+            "TypeError: Bad.pattern expects a str or a Pattern, got an int",
+        ),
         (
             'pattern = "("',
             "ValueError: Bad.pattern is not a valid pattern: missing ), "
