@@ -156,6 +156,26 @@ $ poop circle.py
 5.0
 ```
 
+## Random
+
+Python's `random` module is `Random`, in scope with no import. Its functions are messages, and `shuffle` reorders a list in place:
+
+```python
+Random.seed(7)
+Random.randint(1, 6).print()
+Random.choice(["rock", "paper", "scissors"]).print()
+deck = list(range(1, 6))
+Random.shuffle(deck)
+deck.print()
+```
+
+```console
+$ poop dice.py
+3
+rock
+2 3 5 1 4
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
