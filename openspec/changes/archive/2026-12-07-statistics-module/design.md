@@ -53,6 +53,5 @@ through `_num_value` and answers `NotImplemented` for anything else, so
 
 ## 6. `import statistics`
 
-`no_import` holds a table of the mirrored modules (`math`, `statistics`) with
-the class each is in scope as and a send to show, and composes the sentence
-from it.
+`no_import` holds a table of the mirrored modules, each with its sentence; `statistics`
+joins `math` and `random` there.
