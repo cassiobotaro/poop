@@ -469,7 +469,7 @@ def _instance_side() -> dict[str, object]:
     return copies
 
 
-def _build(native: type[BaseException], parent: MirrorName | None) -> None:
+def _make(native: type[BaseException], parent: MirrorName | None) -> type[Mirror]:
     # A root also inherits Object, so a user's `class MyError(Exception)`
     # lands inside the Object tree and answers print()/class_name().
     bases: tuple[type, ...] = (
@@ -501,8 +501,24 @@ def _build(native: type[BaseException], parent: MirrorName | None) -> None:
     # `name=` keyword, so the cloak that names a class's own functions after it
     # is applied here; it only has anything to rename on the root.
     cloak(mirror, native.__name__)
-    MIRRORS[cast("MirrorName", native.__name__)] = mirror
     NATIVE_TO_POOP[native] = mirror
+    return mirror
+
+
+def _build(native: type[BaseException], parent: MirrorName | None) -> None:
+    MIRRORS[cast("MirrorName", native.__name__)] = _make(native, parent)
+
+
+def module_mirror(native: type[BaseException], parent: MirrorName) -> type[Mirror]:
+    """A mirror of an exception a mirrored module defines, such as `re.PatternError`.
+
+    Built as the builtin mirrors are, and known to `poop_class_of`, so a
+    caught one answers its own `kind()`. Kept out of `MIRRORS`, which
+    `ExceptionTransformer` binds into every program: a program reaches it
+    through the class that mirrors its module (`Re.PatternError`), as a
+    Python program reaches it through the module.
+    """
+    return _make(native, parent)
 
 
 def _install_refusals() -> None:

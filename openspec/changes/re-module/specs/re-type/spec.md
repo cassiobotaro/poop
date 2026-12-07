@@ -59,19 +59,19 @@ answers, as a POOP value.
 - **THEN** it prints `home at me`
 
 #### Scenario: sub with a block
-- **WHEN** a program runs `Re.sub("\\d", lambda m: (int(m.group()) * 2).str(), "a1b2").print()`
+- **WHEN** a program runs `Re.sub("\\d", lambda m: str(int(m.group()) * 2), "a1b2").print()`
 - **THEN** it prints `a2b4`
 
 #### Scenario: subn counts
 - **WHEN** a program runs `Re.subn("a", "x", "banana").print()`
-- **THEN** it prints `('bxnxnx', 3)`
+- **THEN** it prints `bxnxnx 3`
 
 #### Scenario: escape
 - **WHEN** a program runs `Re.escape("1+1").print()`
 - **THEN** it prints `1\+1`
 
 #### Scenario: finditer is lazy and yields matches
-- **WHEN** a program runs `Re.finditer("\\d", "a1b2").map(lambda m: m.start()).list().print()`
+- **WHEN** a program runs `list(Re.finditer("\\d", "a1b2").map(lambda m: m.start())).print()`
 - **THEN** it prints `1 3`
 
 ### Requirement: A compiled pattern answers Python's Pattern methods
@@ -81,7 +81,7 @@ a pattern compiled from the same source and flags.
 
 #### Scenario: Searching with a pattern
 - **WHEN** a program runs `Re.compile("o+").search("foo").span().print()`
-- **THEN** it prints `(1, 3)`
+- **THEN** it prints `1 3`
 
 #### Scenario: Its attributes
 - **WHEN** a program runs `p = Re.compile("(?P<y>\\d{4})-(\\d\\d)")` and prints `p.pattern()`, `p.groups()` and `p.groupindex().at("y")`
@@ -101,11 +101,11 @@ A match SHALL answer the methods and attributes, as messages, of Python's
 
 #### Scenario: Groups by number and name
 - **WHEN** a program runs `m = Re.match("(?P<k>\\w+)=(\\w+)", "a=1")` and prints `m.group(1)`, `m.group("k")`, `m.at(2)`, `m.groups()` and `m.groupdict()`
-- **THEN** it prints `a`, `a`, `1`, `('a', '1')` and `{'k': 'a'}`
+- **THEN** it prints `a`, `a`, `1`, `a 1` and `{'k': 'a'}`
 
 #### Scenario: An absent group
 - **WHEN** a program runs `Re.match("(a)|(b)", "b").groups("-").print()`
-- **THEN** it prints `('-', 'b')`
+- **THEN** it prints `- b`
 
 #### Scenario: The searched string is the one handed in
 - **WHEN** a program runs `s = "xay"` and `Re.search("a", s).string().is_identical(s).print()`
