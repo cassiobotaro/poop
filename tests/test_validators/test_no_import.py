@@ -36,7 +36,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
-        "Statistics, Decimal) "
+        "Statistics, Json, Decimal) "
         "are already in scope"
     )
 
@@ -44,7 +44,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
 def test_the_names_in_the_sentence_are_the_ones_a_program_is_handed() -> None:
     # The sentence said `(Try, With)` after `Async` and `AsyncWith` had joined
     # them: a name added to the namespace has to be added here.
-    listed = re.search(r"\((.+?)\)", _refusal("import json"))
+    listed = re.search(r"\((.+?)\)", _refusal("import os"))
     assert listed is not None
     injected = {name for name in DEFAULT_NAMESPACE if not name.startswith("_poop_")}
     assert set(listed.group(1).split(", ")) == injected
@@ -106,6 +106,17 @@ def test_importing_statistics_names_statistics(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — statistics is already in scope as Statistics, "
         "as in Statistics.mean([1, 2, 3])"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import json", "from json import loads", "import os, json", "import json as j"],
+)
+def test_importing_json_names_json(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — json is already in scope as Json, "
+        "as in Json.dumps([1, 2])"
     )
 
 

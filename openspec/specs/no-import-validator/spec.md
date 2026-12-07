@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Decimal) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Decimal) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Decimal) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Decimal) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -56,6 +56,17 @@ with a sentence that names `Statistics`.
 - **WHEN** a program contains `from statistics import mean`
 - **THEN** validation fails with `import is forbidden — statistics is already in scope as Statistics, as in Statistics.mean([1, 2, 3])`
 
+### Requirement: Importing json names Json
+The validator SHALL refuse an import of `json`, or of a name from it, with a
+sentence that names `Json`.
+
+#### Scenario: import json
+- **WHEN** a program contains `import json`
+- **THEN** validation fails with `import is forbidden — json is already in scope as Json, as in Json.dumps([1, 2])`
+
+#### Scenario: from json import loads
+- **WHEN** a program contains `from json import loads`
+- **THEN** validation fails with `import is forbidden — json is already in scope as Json, as in Json.dumps([1, 2])`
 ### Requirement: Importing decimal names Decimal
 The validator SHALL refuse an import of `decimal`, or of a name from it, with a
 sentence that names `Decimal`.

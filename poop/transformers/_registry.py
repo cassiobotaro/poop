@@ -30,6 +30,7 @@ from poop.transformers.float import FloatTransformer
 from poop.transformers.frozen_dict import FrozenDictTransformer
 from poop.transformers.frozen_set import FrozenSetTransformer
 from poop.transformers.int import IntTransformer
+from poop.transformers.json_ import NAMESPACE as _JSON_NAMESPACE
 from poop.transformers.list import ListTransformer
 from poop.transformers.math_ import NAMESPACE as _MATH_NAMESPACE
 from poop.transformers.memory_view import MemoryViewTransformer
@@ -105,7 +106,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # Bindings sourced from class-based transformers (PascalCase types
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
-# `Random`, `Statistics` and `Decimal`, the eight names user code can spell, injected with no AST rewrite). The build below walks both kinds in declaration
+# `Random`, `Statistics`, `Json` and `Decimal`, the nine names user code can spell, injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
 # One binding shared by four literal forms rather than declared on whichever
@@ -123,6 +124,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _MATH_NAMESPACE,
     _RANDOM_NAMESPACE,
     _STATISTICS_NAMESPACE,
+    _JSON_NAMESPACE,
     _DECIMAL_NAMESPACE,
     _spread_namespace,
 ]

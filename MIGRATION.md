@@ -416,6 +416,15 @@ Statistics.NormalDist(100, 15).cdf(130).print()
 
 > `Statistics` is in scope in every program, with no import. Every `statistics` function is a message of the class, under its name and with its parameters. `Statistics.NormalDist` and `Statistics.StatisticsError` are the module's two classes. A field is a message, as everywhere in POOP: `fit.slope()`, `Statistics.NormalDist(100, 15).mean()`. `import statistics` is refused with `import is forbidden — statistics is already in scope as Statistics, as in Statistics.mean([1, 2, 3])`.
 
+## The `json` module
+
+```python
+# Python
+import json
+
+data = json.loads('{"a": [1, 2]}')
+print(data["a"])
+print(json.dumps(data, indent=2))
 ## The `decimal` module
 
 ```python
@@ -433,6 +442,12 @@ except DivisionByZero:
 
 ```python
 # POOP
+data = Json.loads('{"a": [1, 2]}')
+data.at("a").print()
+Json.dumps(data, indent=2).print()
+```
+
+> `Json` is in scope in every program, with no import. `json.dumps` and `json.loads` are messages of the class, under their names and with their parameters. `import json` is refused with `import is forbidden — json is already in scope as Json, as in Json.dumps([1, 2])`.
 Decimal("1.10").print()
 With(lambda: Decimal.localcontext(prec=3)).do(lambda ctx: (Decimal(1) / 7).print())
 Try(lambda: Decimal(1) / 0).except_(
@@ -473,7 +488,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors four stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics` and `decimal` as `Decimal`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics` and `Decimal`. |
+| `import anything` | POOP is the language, not the library — it mirrors five stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json` and `decimal` as `Decimal`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json` and `Decimal`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -930,6 +945,20 @@ Python's `statistics` module, as a class with no instances ([ADR 96](doc/adr/009
 
 A wrong kind of argument is refused in POOP's words: `Statistics.mean([1, "2"])` answers `#mean expects a real number, got a str`. A wrong value raises `StatisticsError` with `statistics`'s own sentence: `Statistics.mean([])` is `StatisticsError: mean requires at least one data point`.
 
+### `Json`
+
+Python's `json` module, as a class with no instances ([ADR 100](doc/adr/0100-json-is-an-injected-class-mirroring-the-json-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `json.dumps(obj, *, skipkeys, ensure_ascii, check_circular, allow_nan, indent, separators, default, sort_keys)` | the same, on `Json` | a `str`; `obj` is made of `dict`, `frozendict`, `list`, `tuple`, `str`, `int`, `float`, `bool` and `None` |
+| `json.loads(s, *, object_hook, parse_float, parse_int, parse_constant, object_pairs_hook, array_hook)` | the same, on `Json` | POOP values: a `dict`, `list`, `str`, `int`, `float`, `bool` or `None`; `s` is a `str`, `bytes` or `bytearray` |
+| `default=f`, `object_hook=f`, … | `default=lambda o: …`, `object_hook=lambda d: …`, … | a block that receives and answers POOP values |
+| `except json.JSONDecodeError` | `except_(Json.JSONDecodeError, …)` | a `ValueError`: `except_(ValueError, …)` catches it too |
+
+A wrong kind of argument is refused in POOP's words: `Json.dumps([1], indent=1.5)` answers `#dumps's indent must be none, an int or a str, got a float`. A value with no JSON form raises `json`'s own sentence, naming the POOP type: `Json.dumps({1, 2})` is `TypeError: Object of type set is not JSON serializable`. A malformed text raises `Json.JSONDecodeError` with `json`'s sentence; it is a `ValueError`, so `except_(ValueError, …)` catches it too, as in Python. A list that holds itself is refused with `Circular reference detected`, even with `check_circular=False`.
+
+`json.dump` and `json.load` have no POOP form: they read and write a file, and POOP has no file I/O. Nor do `JSONEncoder`, `JSONDecoder` and `cls=`: `Json` has no instances, and a program cannot subclass a class of it.
 ### `Decimal`
 
 Python's `decimal.Decimal`, whose class also carries the `decimal` module ([ADR 97](doc/adr/0097-decimal-is-the-decimal-type-and-carries-the-decimal-module.md)).

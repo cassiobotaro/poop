@@ -198,6 +198,21 @@ $ poop grades.py
 0.9772498680518208
 ```
 
+## Json
+
+Python's `json` module is `Json`, in scope with no import. `Json.loads` answers POOP values, and `Json.dumps` takes them back to text:
+
+```python
+order = Json.loads('{"item": "poop", "qty": 2, "tags": ["new"]}')
+order.at("qty").print()
+order.at("tags").append("gift")
+Json.dumps(order, sort_keys=True).print()
+```
+
+```console
+$ poop order.py
+2
+{"item": "poop", "qty": 2, "tags": ["new", "gift"]}
 ## Decimal
 
 Python's `Decimal` is `Decimal`, in scope with no import. It is the type, and its class holds the rest of `decimal`: the rounding constants, the contexts and the signals.
