@@ -14,4 +14,4 @@ Group 1 is one commit, `fix(types): a block answers block as its class name`.
 
 ## 2. Integration
 
-- [ ] 2.1 Run `openspec validate block-answers-block --strict`. Verify: exit 0.
+- [x] 2.1 Run `openspec validate block-answers-block --strict`. Verify: exit 0.
