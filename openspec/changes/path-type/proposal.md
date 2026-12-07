@@ -61,7 +61,7 @@ non-goal, so the change also decides how far a program may reach on disk.
 ## Impact
 
 - Supersedes the "no file I/O" stance in `AGENTS.md` and `MIGRATION.md` with
-  a new ADR (ADR 110, claimed with the concurrent module threads).
+  a new ADR (ADR 111, claimed with the concurrent module threads).
 - Shared files touched by concurrent module threads: `_registry.py`,
   `exceptions.py`, `no_import.py`, `README.md`, `MIGRATION.md`, `AGENTS.md`,
   `tests/test_namespace.py`.
