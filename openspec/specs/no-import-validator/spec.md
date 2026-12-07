@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -91,3 +91,15 @@ sentence that names `Decimal`.
 #### Scenario: from decimal import Decimal
 - **WHEN** a program contains `from decimal import Decimal, getcontext`
 - **THEN** validation fails with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`
+
+### Requirement: Importing textwrap names Textwrap
+The validator SHALL refuse an import of `textwrap`, or of a name from it,
+with a sentence that names `Textwrap`.
+
+#### Scenario: import textwrap
+- **WHEN** a program contains `import textwrap`
+- **THEN** validation fails with `import is forbidden — textwrap is already in scope as Textwrap, as in Textwrap.fill("some text", width=40)`
+
+#### Scenario: from textwrap import fill
+- **WHEN** a program contains `from textwrap import fill`
+- **THEN** validation fails with `import is forbidden — textwrap is already in scope as Textwrap, as in Textwrap.fill("some text", width=40)`
