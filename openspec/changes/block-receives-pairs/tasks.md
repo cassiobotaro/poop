@@ -16,8 +16,8 @@ Group 3 is one commit, `docs(examples): pairs are taken apart by the block`.
 
 ## 2. The hints
 
-- [ ] 2.1 Change the five rows of `SMALLTALK_SELECTORS` and the tests in `tests/test_types/test_does_not_understand.py` that quote them (design decision 2). Verify: the scenarios of `specs/does-not-understand/spec.md` pass.
-- [ ] 2.2 Run the gate and commit group 2.
+- [x] 2.1 Change the five rows of `SMALLTALK_SELECTORS` and the tests in `tests/test_types/test_does_not_understand.py` that quote them (design decision 2). Verify: the scenarios of `specs/does-not-understand/spec.md` pass.
+- [x] 2.2 Run the gate and commit group 2.
 
 ## 3. The examples
 

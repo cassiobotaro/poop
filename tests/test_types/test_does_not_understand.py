@@ -100,7 +100,11 @@ def test_smalltalk_selector_table_only_maps_to_messages_that_exist() -> None:
         ),
         (Int(3), "toDo", "Smalltalk's #toDo is range(a, b).do(lambda item: …) here"),
         (Dict(), "atIfAbsent", "Smalltalk's #atIfAbsent is #get here"),
-        (Dict(), "keysAndValuesDo", "Smalltalk's #keysAndValuesDo is #items here"),
+        (
+            Dict(),
+            "keysAndValuesDo",
+            "Smalltalk's #keysAndValuesDo is .items().do(lambda key, value: …) here",
+        ),
         (
             none,
             "ifNilIfNotNil",
@@ -137,12 +141,12 @@ _BY_PROTOCOL: list[tuple[object, str, str]] = [
     (
         List(Int(1)),
         "doWithIndex",
-        "Smalltalk's #doWithIndex is .enumerate().do(lambda item: …) here",
+        "Smalltalk's #doWithIndex is .enumerate().do(lambda index, item: …) here",
     ),
     (
         List(Int(1)),
         "withIndexDo",
-        "Smalltalk's #withIndexDo is .enumerate().do(lambda item: …) here",
+        "Smalltalk's #withIndexDo is .enumerate().do(lambda index, item: …) here",
     ),
     (
         List(Int(1)),
@@ -152,12 +156,12 @@ _BY_PROTOCOL: list[tuple[object, str, str]] = [
     (
         List(Int(1)),
         "withDo",
-        "Smalltalk's #withDo is .zip(other).do(lambda item: …) here",
+        "Smalltalk's #withDo is .zip(other).do(lambda a, b: …) here",
     ),
     (
         List(Int(1)),
         "withCollect",
-        "Smalltalk's #withCollect is .zip(other).map(lambda item: …) here",
+        "Smalltalk's #withCollect is .zip(other).map(lambda a, b: …) here",
     ),
     (
         List(Int(1)),

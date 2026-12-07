@@ -70,7 +70,7 @@ SMALLTALK_SELECTORS: dict[str, SelectorRow] = {
     "detectMin": (".min(key=lambda item: …)", "min"),
     "displayNl": "print",
     "displayString": ("str(...)", None),
-    "doWithIndex": (".enumerate().do(lambda item: …)", "enumerate"),
+    "doWithIndex": (".enumerate().do(lambda index, item: …)", "enumerate"),
     "endsWith": "endswith",
     "ensure": ("Try(block).finally_(lambda: …)", "while_true"),
     "first": (".at(0)", "at"),
@@ -94,7 +94,7 @@ SMALLTALK_SELECTORS: dict[str, SelectorRow] = {
     "isLowercase": "islower",
     "isNil": "is_none",
     "isUppercase": "isupper",
-    "keysAndValuesDo": "items",
+    "keysAndValuesDo": (".items().do(lambda key, value: …)", "items"),
     "keysDo": (".keys().do(lambda item: …)", "keys"),
     "last": (".at(-1)", "at"),
     "lines": "splitlines",
@@ -131,9 +131,9 @@ SMALLTALK_SELECTORS: dict[str, SelectorRow] = {
     "value": ("block(…)", "while_true"),
     "valueValue": ("block(…)", "while_true"),
     "valuesDo": (".values().do(lambda item: …)", "values"),
-    "withCollect": (".zip(other).map(lambda item: …)", "zip"),
-    "withDo": (".zip(other).do(lambda item: …)", "zip"),
-    "withIndexDo": (".enumerate().do(lambda item: …)", "enumerate"),
+    "withCollect": (".zip(other).map(lambda a, b: …)", "zip"),
+    "withDo": (".zip(other).do(lambda a, b: …)", "zip"),
+    "withIndexDo": (".enumerate().do(lambda index, item: …)", "enumerate"),
 }
 
 
