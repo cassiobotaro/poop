@@ -25,5 +25,9 @@ depends on group 1, since the hint names a `Math` function that must exist.
 
 ## 3. Integration
 
-- [ ] 3.1 Run every program in `examples/`. Verify: each exits as on `main`.
-- [ ] 3.2 Run `openspec validate math-messages --strict`. Verify: exit 0.
+- [x] 3.1 Run every program in `examples/`. Verify: each exits as on `main`.
+- [x] 3.2 Run `openspec validate math-messages --strict`. Verify: exit 0.
+
+## Result
+
+- 3.1: every example exits 0, except `examples/basics/greet.py` run with no input, which reads a line and fails with `EOFError`, as on `main`.
