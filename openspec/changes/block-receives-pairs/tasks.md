@@ -21,8 +21,8 @@ Group 3 is one commit, `docs(examples): pairs are taken apart by the block`.
 
 ## 3. The examples
 
-- [ ] 3.1 Rewrite the `pair.at(0)` / `pair.at(1)` reads in `examples/basics/grades.py`, `examples/idiomatic/pipeline.py` and `examples/idiomatic/roman_numerals.py` where the block can name the parts. Verify: each prints what it printed before (`uv run poop` on both trees, compared).
-- [ ] 3.2 Run the gate and commit group 3.
+- [x] 3.1 Rewrite the `pair.at(0)` / `pair.at(1)` reads in `examples/basics/grades.py`, `examples/idiomatic/pipeline.py` and `examples/idiomatic/roman_numerals.py` where the block can name the parts. Verify: each prints what it printed before (`uv run poop` on both trees, compared).
+- [x] 3.2 Run the gate and commit group 3.
 
 ## 4. Integration
 

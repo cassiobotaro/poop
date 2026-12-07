@@ -43,13 +43,13 @@ class RomanNumerals:
             (4, "IV"),
             (1, "I"),
         ]
-        pairs.do(lambda pair: self._absorb(pair))
+        pairs.do(lambda value, numeral: self._absorb(value, numeral))
         return self._result
 
-    def _absorb(self, pair):
-        count = self._remainder // pair.at(0)
-        self._remainder = self._remainder % pair.at(0)
-        self._result = self._result + pair.at(1) * count
+    def _absorb(self, value, numeral):
+        count = self._remainder // value
+        self._remainder = self._remainder % value
+        self._result = self._result + numeral * count
 
 
 RomanNumerals().convert(1).print()

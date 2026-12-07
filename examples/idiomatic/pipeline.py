@@ -33,9 +33,11 @@ class ProductCatalog:
             ("Cable", 30, False),
         ]
 
-        products.filter(lambda p: p.at(2)).filter_false(lambda p: p.at(1) > 1000).map(
-            lambda p: p.at(0) + " $" + p.at(1).repr()
-        ).do(lambda line: line.print())
+        products.filter(lambda name, price, stocked: stocked).filter_false(
+            lambda name, price, stocked: price > 1000
+        ).map(lambda name, price, stocked: name + " $" + price.repr()).do(
+            lambda line: line.print()
+        )
 
 
 ProductCatalog().run()

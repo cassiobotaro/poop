@@ -50,8 +50,8 @@ class GradeBook:
             ("Frank", 88),
         ]
 
-        students.filter(lambda s: s.at(1) >= 60).map(
-            lambda s: s.at(0) + ": " + self._letter(s.at(1))
+        students.filter(lambda name, score: score >= 60).map(
+            lambda name, score: name + ": " + self._letter(score)
         ).do(lambda line: line.print())
 
 
