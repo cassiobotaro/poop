@@ -14,7 +14,7 @@ so the functions live on `Textwrap` alone.
 ## What Changes
 
 - **`Textwrap` is injected into every program**, beside `Try`, `With`,
-  `Async`, `AsyncWith`, `Math`, `Random` and `Statistics`, and has no
+  `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json` and `Re`, and has no
   instances: `Textwrap()` answers `Textwrap has no instances — send its
   functions to the class, as in Textwrap.fill("some text", width=40)`.
 - **Every function of Python 3.15's `textwrap` is a message of `Textwrap`**,
@@ -33,7 +33,7 @@ so the functions live on `Textwrap` alone.
 - **New ADR 104** (97 to 103 are taken by the concurrent decimal, fractions,
   re, json, datetime, string and enum changes).
 - **Docs**: `README.md` (a *Textwrap* section), `MIGRATION.md` (the import
-  row, a `textwrap` section and a `Textwrap` reference), `AGENTS.md` (eight
+  row, a `textwrap` section and a `Textwrap` reference), `AGENTS.md` (ten
   user-facing names).
 
 ## Capabilities
