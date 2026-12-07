@@ -933,10 +933,11 @@ Python's `json` module, as a class with no instances ([ADR 100](doc/adr/0100-jso
 | `json.dumps(obj, *, skipkeys, ensure_ascii, check_circular, allow_nan, indent, separators, default, sort_keys)` | the same, on `Json` | a `str`; `obj` is made of `dict`, `frozendict`, `list`, `tuple`, `str`, `int`, `float`, `bool` and `None` |
 | `json.loads(s, *, object_hook, parse_float, parse_int, parse_constant, object_pairs_hook, array_hook)` | the same, on `Json` | POOP values: a `dict`, `list`, `str`, `int`, `float`, `bool` or `None`; `s` is a `str`, `bytes` or `bytearray` |
 | `default=f`, `object_hook=f`, … | `default=lambda o: …`, `object_hook=lambda d: …`, … | a block that receives and answers POOP values |
+| `except json.JSONDecodeError` | `except_(Json.JSONDecodeError, …)` | a `ValueError`: `except_(ValueError, …)` catches it too |
 
-A wrong kind of argument is refused in POOP's words: `Json.dumps([1], indent=1.5)` answers `#dumps's indent must be none, an int or a str, got a float`. A value with no JSON form raises `json`'s own sentence, naming the POOP type: `Json.dumps({1, 2})` is `TypeError: Object of type set is not JSON serializable`. A malformed text raises `ValueError` with `json`'s sentence, so `except_(ValueError, …)` catches it as `except ValueError` catches `JSONDecodeError` in Python. A list that holds itself is refused with `Circular reference detected`, even with `check_circular=False`.
+A wrong kind of argument is refused in POOP's words: `Json.dumps([1], indent=1.5)` answers `#dumps's indent must be none, an int or a str, got a float`. A value with no JSON form raises `json`'s own sentence, naming the POOP type: `Json.dumps({1, 2})` is `TypeError: Object of type set is not JSON serializable`. A malformed text raises `Json.JSONDecodeError` with `json`'s sentence; it is a `ValueError`, so `except_(ValueError, …)` catches it too, as in Python. A list that holds itself is refused with `Circular reference detected`, even with `check_circular=False`.
 
-`json.dump` and `json.load` have no POOP form: they read and write a file, and POOP has no file I/O. Nor do `JSONEncoder`, `JSONDecoder`, `cls=` and `JSONDecodeError`: `Json` has no instances, and a program cannot subclass or name a class of it.
+`json.dump` and `json.load` have no POOP form: they read and write a file, and POOP has no file I/O. Nor do `JSONEncoder`, `JSONDecoder` and `cls=`: `Json` has no instances, and a program cannot subclass a class of it.
 
 ### Builtins a program may call
 

@@ -64,15 +64,15 @@ answer `json.loads`'s value as POOP values.
 
 #### Scenario: A malformed text
 - **WHEN** a program runs `Json.loads("{")`
-- **THEN** a `ValueError` is raised with `json`'s sentence, `Expecting property name enclosed in double quotes: line 1 column 2 (char 1)`
+- **THEN** a `Json.JSONDecodeError` is raised with `json`'s sentence, `Expecting property name enclosed in double quotes: line 1 column 2 (char 1)`, and `except_(ValueError, …)` catches it
 
 #### Scenario: A wrong kind of text
 - **WHEN** a program runs `Json.loads(5)`
 - **THEN** a `TypeError` is raised reading `#loads expects a str, a bytes or a bytearray, got an int`
 
 ### Requirement: Json mirrors only what needs no file and no class
-`Json` SHALL answer `dumps` and `loads`, and SHALL NOT answer `dump`, `load`,
-`JSONEncoder`, `JSONDecoder` or `JSONDecodeError`.
+`Json` SHALL answer `dumps`, `loads` and the attribute `JSONDecodeError`, and
+SHALL NOT answer `dump`, `load`, `JSONEncoder` or `JSONDecoder`.
 
 #### Scenario: A file function
 - **WHEN** a program runs `Json.dump([1], f)`

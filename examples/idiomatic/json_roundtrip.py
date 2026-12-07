@@ -29,7 +29,7 @@ class Orders:
         ("Units: " + str(total)).print()
 
         Try(lambda: self.read("{")).except_(
-            ValueError, lambda e: "broken order".print()
+            Json.JSONDecodeError, lambda e: "broken order".print()
         ).run()
 
 
