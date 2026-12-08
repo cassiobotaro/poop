@@ -768,6 +768,24 @@ notes.parent.iterdir().map(lambda p: p.name).sorted().print()
 
 > `Path` is in scope in every program, with no import, and reaches the disk as Python's does, with no sandbox. Every method of Python's `Path` is a message under its name, and Python's properties are read-only attributes, as in Python: `p.name`, `p.suffix`, `p.parent`. `p.open()` answers a `File`, which `With` closes and which walks its lines as a collection. A failure on the disk is raised as Python's class, without the `[Errno N]` prefix: `FileNotFoundError: No such file or directory: 'nope.txt'`. `import pathlib` is refused with `import is forbidden — pathlib is already in scope as Path, as in Path("data.txt")`.
 
+## The `glob` module
+
+```python
+# Python
+import glob
+
+print(glob.glob("*.py"))
+print(glob.glob("**/*.txt", recursive=True))
+```
+
+```python
+# POOP
+Glob.glob("*.py").print()
+Glob.glob("**/*.txt", recursive=True).print()
+```
+
+> `Glob` is in scope in every program, with no import, and reads the disk as `Path` does, with no sandbox. Every `glob` function is a message of the class, under its name and with its parameters, except `dir_fd`. `import glob` is refused with `import is forbidden — glob is already in scope as Glob, as in Glob.glob("*.txt")`.
+
 ## The `collections` module
 
 ```python
@@ -861,8 +879,7 @@ A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
 
 The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
 
-A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
-## Coming from Smalltalk
+A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
 
@@ -893,7 +910,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors nineteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, and `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap` and `Csv`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, and `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap` and `Csv`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1592,6 +1609,20 @@ Python's `pathlib.Path`, with the rest of `pathlib` on its class side ([ADR 111]
 
 A failure on the disk raises the mirror of Python's class, `FileNotFoundError`, `FileExistsError`, `PermissionError`, `IsADirectoryError` or `NotADirectoryError`, all under `OSError`. A wrong kind of argument is refused in POOP's words: `Path(5)` answers `#Path expects a str or a path, got an int`.
 
+### `Glob`
+
+Python's `glob` module, as a class with no instances ([ADR 132](doc/adr/0132-glob-is-an-injected-class-mirroring-the-glob-module.md)). It reads the disk as `Path` does (ADR 111).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `glob.glob(pathname, *, root_dir=None, recursive=False, include_hidden=False)` | `Glob.glob(pathname, root_dir=…, recursive=True, include_hidden=True)` | a `list` of the matching names, `str` or `bytes` as the pattern is; `root_dir` is a `str`, a `bytes` or a `Path` |
+| `glob.iglob(pathname, …)` | `Glob.iglob(pathname, …)` | a one-shot iterator over the same names |
+| `glob.escape(pathname)` | `Glob.escape(pathname)` | the name with its pattern characters escaped |
+| `glob.translate(pat, *, recursive=False, include_hidden=False, seps=None)` | `Glob.translate(pat, …)` | a `str`, the `re` pattern `Re` takes |
+| `glob.glob(p, dir_fd=fd)` | none | POOP has no way to open a file descriptor |
+
+The pattern is a `str` or a `bytes`, as in Python, and never a `Path`, which Python's `glob` refuses too; `str(p)` is the pattern to write. A wrong kind of argument is refused in POOP's words: `Glob.glob("*", root_dir=1)` answers `#glob's root_dir must be a str, a bytes or a path, got an int`, and `Glob.translate(b"*")` answers `#translate's pattern must be a str, got a bytes`.
+
 ### `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`
 
 Python's `collections` module, as the six names a program imports from it ([ADR 114](doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md)). `UserDict`, `UserList` and `UserString` are left out: a program subclasses `dict`, `list` and `str` directly.
@@ -1692,8 +1723,7 @@ The transformers rewrite the source before it runs, so that no bare Python value
 | `sentinel` | `ast.Name` `sentinel` | `_poop_sentinel_cls` — the alias, for `x.is_instance(sentinel)` and `class Marker(sentinel)` |
 | `range` | `ast.Call` with `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | `_poop_range(...)` → `Range` |
 | `zip` | `ast.Call` with `zip(a, b, ...)` | `_poop_zip(...)`, a lazy `Zip` |
-| `enumerate` | `ast.Call` with `enumerate(col)` / `enumerate(col, start)` | `_poop_enumerate(...)`, a lazy `Enumerate` |
-### Builtins a program may call
+| `enumerate` | `ast.Call` with `enumerate(col)` / `enumerate(col, start)` | `_poop_enumerate(...)`, a lazy `Enumerate` |### Builtins a program may call
 
 | Allowed | Why |
 |---|---|
