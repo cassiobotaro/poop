@@ -46,6 +46,7 @@ from poop.transformers.email_ import NAMESPACE as _EMAIL_NAMESPACE
 from poop.transformers.enum_ import NAMESPACE as _ENUM_NAMESPACE
 from poop.transformers.enumerate import EnumerateTransformer
 from poop.transformers.exception import ExceptionTransformer
+from poop.transformers.filecmp_ import NAMESPACE as _FILECMP_NAMESPACE
 from poop.transformers.float import FloatTransformer
 from poop.transformers.fnmatch_ import NAMESPACE as _FNMATCH_NAMESPACE
 from poop.transformers.fraction import NAMESPACE as _FRACTION_NAMESPACE
@@ -167,7 +168,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib` and `Io`, the eighty-four names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io` and `Filecmp`, the eighty-five names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -243,6 +244,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _CONFIGPARSER_NAMESPACE,
     _CONTEXTLIB_NAMESPACE,
     _IO_NAMESPACE,
+    _FILECMP_NAMESPACE,
     _spread_namespace,
 ]
 

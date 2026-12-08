@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp) "
         "are already in scope"
     )
 
@@ -801,4 +801,15 @@ def test_importing_contextlib_names_contextlib(source: str) -> None:
 def test_importing_io_names_io(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — io is already in scope as Io, as in Io.StringIO()"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import filecmp", "from filecmp import x", "import os, filecmp"],
+)
+def test_importing_filecmp_names_filecmp(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — filecmp is already in scope as Filecmp, "
+        'as in Filecmp.cmp("a.txt", "b.txt")'
     )

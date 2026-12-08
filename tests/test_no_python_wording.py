@@ -120,6 +120,7 @@ from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.file import File
+from poop.types.filecmp_ import Filecmp, dircmp
 from poop.types.float import Float
 from poop.types.fnmatch_ import Fnmatch
 from poop.types.formatter import Formatter
@@ -725,6 +726,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
+    # And `Filecmp`'s.
+    'as in Filecmp.cmp("a.txt", "b.txt")',
     # And `Io`'s.
     "as in Io.StringIO()",
     # And `Cmath`'s.
@@ -1113,6 +1116,8 @@ def _receivers() -> dict[str, object]:
             # What `Io` answers.
             "StringIO": StringIO(Str("a\nb")),
             "BytesIO": BytesIO(Bytes(b"ab")),
+            # What `Filecmp.dircmp` answers.
+            "dircmp": dircmp(Str("."), Str(".")),
         }
     )
     return _SAMPLES
@@ -1347,6 +1352,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Tarfile,
         Configparser,
         Contextlib,
+        Filecmp,
         Io,
     }
 )

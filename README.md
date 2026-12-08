@@ -1741,6 +1741,29 @@ $ poop buffers.py
 'olá\n'
 ```
 
+## Filecmp
+
+Python's `filecmp` module is `Filecmp`, in scope with no import. `cmp` compares two files, `cmpfiles` a list of names in two directories, and a `dircmp` compares two directories, its findings read as attributes:
+
+```python
+Path("old").mkdir(exist_ok=True)
+Path("new").mkdir(exist_ok=True)
+Path("old/a.txt").write_text("same")
+Path("new/a.txt").write_text("same")
+Path("old/b.txt").write_text("before")
+Path("new/b.txt").write_text("after, longer")
+Filecmp.cmp("old/a.txt", "new/a.txt").print()
+Filecmp.cmpfiles("old", "new", ["a.txt", "b.txt"]).repr().print()
+Filecmp.dircmp("old", "new").diff_files.repr().print()
+```
+
+```console
+$ poop compare.py
+True
+(['a.txt'], ['b.txt'], [])
+['b.txt']
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
