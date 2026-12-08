@@ -638,6 +638,32 @@ $ poop people.py
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
+## Urllib
+
+Python's `urllib` package is `Urllib`, in scope with no import, and its `parse` module is the attribute `Urllib.parse`, as `urllib.parse` reads in Python. It splits, joins, quotes and builds URLs without touching the network; a parsed URL is a named tuple whose fields, `hostname` and `port` are attributes:
+
+```python
+url = Urllib.parse.urlparse("https://ana@example.com:8080/search?q=poop&page=2#top")
+url.hostname.print()
+url.port.print()
+Urllib.parse.parse_qs(url.query).print()
+url.replace(fragment="").geturl().print()
+Urllib.parse.urlencode({"q": "smalltalk python", "page": 3}).print()
+Urllib.parse.quote("café com leite").print()
+Urllib.parse.urljoin("https://example.com/docs/a.html", "b.html").print()
+```
+
+```console
+$ poop urls.py
+example.com
+8080
+{'q': ['poop'], 'page': ['2']}
+https://ana@example.com:8080/search?q=poop&page=2
+q=smalltalk+python&page=3
+caf%C3%A9%20com%20leite
+https://example.com/docs/b.html
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

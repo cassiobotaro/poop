@@ -90,6 +90,7 @@ from poop.types.textwrap_ import Textwrap
 from poop.types.timeout import Timeout
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
+from poop.types.urllib_ import Parse, Urllib
 from poop.types.with_ import With
 from poop.types.zlib_ import Zlib
 from tests._support import REPO_ROOT, SWEPT_PACKAGES
@@ -505,6 +506,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Csv.reader(["a,b", "1,2"])',
     # And `Glob`'s.
     'as in Glob.glob("*.txt")',
+    # And `Urllib`'s.
+    'as in Urllib.parse.quote("a b")',
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Secrets`'s.
@@ -724,6 +727,12 @@ def _receivers() -> dict[str, object]:
             "glob_iterator": GlobIterator(iter(())),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
+            "ParseResult": Parse.urlparse(Str("https://u:p@x.org:8/a;b?c=1#d")),
+            "SplitResult": Parse.urlsplit(Str("https://u:p@x.org:8/a?c=1#d")),
+            "DefragResult": Parse.urldefrag(Str("https://x.org/a#d")),
+            "ParseResultBytes": Parse.urlparse(Bytes(b"https://x.org/a")),
+            "SplitResultBytes": Parse.urlsplit(Bytes(b"https://x.org/a")),
+            "DefragResultBytes": Parse.urldefrag(Bytes(b"https://x.org/a#d")),
         }
     )
     return _SAMPLES
@@ -804,16 +813,18 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Glob`, `Fnmatch` and `Secrets` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Urllib` and `Urllib.parse` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py` and `test_secrets.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py`, `test_secrets.py` and `test_urllib.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
 # would walk forever; both are pinned in `test_itertools.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Urllib,
+        Parse,
         Csv,
         Zlib,
         Secrets,

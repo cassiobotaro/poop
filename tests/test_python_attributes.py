@@ -21,6 +21,7 @@ import re
 import statistics
 import string
 import textwrap
+import urllib.parse
 from types import FunctionType
 
 import pytest
@@ -58,6 +59,7 @@ from poop.types.slice import Slice
 from poop.types.statistics_ import LinearRegression
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
+from poop.types.urllib_ import DefragResult, ParseResultBytes, SplitResult
 
 
 class _Color(enum.Enum):
@@ -88,6 +90,9 @@ _MIRRORS: list[tuple[type, object]] = [
     (Match, _MATCH),
     (Template, string.Template("$a")),
     (TextWrapper, textwrap.TextWrapper()),
+    (ParseResultBytes, urllib.parse.urlparse(b"https://u@x.org:8/a")),
+    (SplitResult, urllib.parse.urlsplit("https://u@x.org:8/a")),
+    (DefragResult, urllib.parse.urldefrag("https://x.org/a#b")),
     (Enum, _Color.RED),
     (Date, datetime.date(2026, 12, 8)),
     (Time, datetime.time(1, 2)),
