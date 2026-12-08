@@ -530,6 +530,28 @@ my photo.jpg
 rm -v 'old notes.txt'
 ```
 
+## Graphlib
+
+Python's `graphlib` module is `Graphlib`, in scope with no import. `TopologicalSorter` and `CycleError` are attributes of it, and a sorter answers its methods as messages:
+
+```python
+recipe = Graphlib.TopologicalSorter(
+    {"pie": ["dough", "apples"], "dough": ["flour", "butter"]}
+)
+list(recipe.static_order()).repr().print()
+
+loop = Graphlib.TopologicalSorter({"egg": ["chicken"], "chicken": ["egg"]})
+Try(lambda: loop.prepare()).except_(
+    Graphlib.CycleError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop recipe.py
+['apples', 'flour', 'butter', 'dough', 'pie']
+nodes are in a cycle: ['egg', 'chicken', 'egg']
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

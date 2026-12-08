@@ -52,6 +52,7 @@ from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.graphlib_ import Graphlib, TopologicalSorter
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.html_ import Html
 from poop.types.int import Int
@@ -499,6 +500,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Html.escape("<b>")',
     # And `File`'s, which shows how a program gets one.
     'as in Path("a.txt").open()',
+    # And `Graphlib`'s.
+    'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     # And `Shlex`'s.
     "as in Shlex.split(\"cp 'my file' dest\")",
 )
@@ -671,6 +674,10 @@ def _receivers() -> dict[str, object]:
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
+            # What `Graphlib` answers: a sorter and the walk `static_order`
+            # hands out.
+            "TopologicalSorter": TopologicalSorter(),
+            "static_order": TopologicalSorter().static_order(),
             # Every iterator `Itertools` answers, and the two it hands out
             # inside its answers.
             **_itertools_samples(),
@@ -774,6 +781,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
     {
         Secrets,
         Html,
+        Graphlib,
         Shlex,
         Try,
         With,

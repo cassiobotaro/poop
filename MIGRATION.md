@@ -787,6 +787,33 @@ Shlex.join(["ls", "-l", "my dir"]).print()
 
 > `Shlex` is in scope in every program, with no import. `split`, `quote` and `join` are messages of the class, under their names and with their parameters. The `shlex.shlex` lexer class has no POOP form. `import shlex` is refused with `import is forbidden — shlex is already in scope as Shlex, as in Shlex.split("cp 'my file' dest")`.
 
+## The `graphlib` module
+
+```python
+# Python
+from graphlib import TopologicalSorter, CycleError
+
+ts = TopologicalSorter({"test": ["build"]})
+ts.add("deploy", "test", "build")
+print(list(ts.static_order()))
+try:
+    TopologicalSorter({"a": ["b"], "b": ["a"]}).prepare()
+except CycleError as err:
+    print(err.args[1])
+```
+
+```python
+# POOP
+ts = Graphlib.TopologicalSorter({"test": ["build"]})
+ts.add("deploy", "test", "build")
+list(ts.static_order()).repr().print()
+Try(lambda: Graphlib.TopologicalSorter({"a": ["b"], "b": ["a"]}).prepare()).except_(
+    Graphlib.CycleError, lambda e: e.message().print()
+).run()
+```
+
+> `Graphlib` is in scope in every program, with no import. `TopologicalSorter` and `CycleError` are attributes of it, as in Python's module. A node is the POOP object the program gave. The cycle a `CycleError` reports is in its message, since a caught error answers `message` and not `args`. `import graphlib` is refused with `import is forbidden — graphlib is already in scope as Graphlib, as in Graphlib.TopologicalSorter({"b": ["a"]})`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -818,7 +845,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors eighteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `html` as `Html`, and `shlex` as `Shlex`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Html` and `Shlex`. |
+| `import anything` | POOP is the language, not the library — it mirrors nineteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `html` as `Html`, `shlex` as `Shlex`, and `graphlib` as `Graphlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Html`, `Shlex` and `Graphlib`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1530,6 +1557,21 @@ Python's `shlex` module, as a class with no instances ([ADR 151](doc/adr/0151-sh
 A wrong kind of argument is refused in POOP's words: `Shlex.split(None)` answers `#split expects a str, got a NoneType`, `Shlex.split("a", comments=1)` answers `#split's comments must be a bool, got an int`, and `Shlex.join(["a", 1])` answers `#join's split_command must hold strs, got an int`. A text `split` cannot read keeps `shlex`'s sentence: `Shlex.split("a 'b")` is `ValueError: No closing quotation`.
 
 `shlex.shlex`, the lexer read token by token, has no POOP form.
+
+### `Graphlib`
+
+Python's `graphlib` module, as a class with no instances ([ADR 152](doc/adr/0152-graphlib-is-an-injected-class-mirroring-the-graphlib-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `TopologicalSorter(graph)`, `TopologicalSorter()` | `Graphlib.TopologicalSorter(graph)`, `Graphlib.TopologicalSorter()` | a `TopologicalSorter`; `graph` is a `dict` from a node to a collection of its predecessors |
+| `ts.add(node, *predecessors)`, `ts.prepare()`, `ts.done(*nodes)` | the same | `None` |
+| `ts.get_ready()` | the same | a `tuple` of the nodes whose predecessors are all done |
+| `ts.is_active()`, `bool(ts)` | `ts.is_active()` | a `bool` |
+| `ts.static_order()` | the same | a one-shot `static_order` iterator over every node, predecessors first |
+| `except CycleError as err` | `except_(Graphlib.CycleError, lambda e: …)` | a `ValueError`: `except_(ValueError, …)` catches it too; `e.message()` reads `nodes are in a cycle: ['a', 'b', 'a']` |
+
+A node is the POOP object the program gave, so `get_ready` answers the objects `add` was sent. `graphlib`'s refusals keep their sentence, with each method named as a POOP message: `Graphlib.TopologicalSorter().get_ready()` is `ValueError: #prepare must be sent first`. A graph that is not a `dict` is refused in POOP's words: `#TopologicalSorter's graph must be a dict, got a list`.
 
 ### Builtins a program may call
 
