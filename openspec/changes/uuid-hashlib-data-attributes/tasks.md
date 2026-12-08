@@ -6,4 +6,4 @@
 
 ## 2. Integration
 
-- [ ] 2.1 Run the full gate. Verify: `uv run pytest`, `uv run ruff check`, `uv run ruff format --check` and `uv run ty check poop/ tests/` exit 0.
+- [x] 2.1 Run the full gate. Verify: `uv run pytest`, `uv run ruff check`, `uv run ruff format --check` and `uv run ty check poop/ tests/` exit 0.
