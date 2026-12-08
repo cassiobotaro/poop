@@ -47,8 +47,38 @@ def test_an_attribute_decorator_is_refused() -> None:
 
 
 def test_a_decorated_class_is_refused_too() -> None:
-    with pytest.raises(ValidationError, match=r"decorator @twice is forbidden"):
+    with pytest.raises(
+        ValidationError,
+        match=r"decorator @twice is forbidden on a class — only @dataclass "
+        r"and @dataclass\(\.\.\.\) are allowed",
+    ):
         _validate("@twice\nclass Foo:\n    pass")
+
+
+@pytest.mark.parametrize(
+    "decorator", ["dataclass", "dataclass()", "dataclass(frozen=True, order=True)"]
+)
+def test_dataclass_is_the_decorator_a_class_takes(decorator: str) -> None:
+    # ADR 130: its arguments configure the class being defined, so the called
+    # form is definition too.
+    _validate(f"@{decorator}\nclass Foo:\n    x: int")
+
+
+@pytest.mark.parametrize("name", ALLOWED)
+def test_a_method_decorator_is_refused_on_a_class(name: str) -> None:
+    with pytest.raises(ValidationError, match="forbidden on a class"):
+        _validate(f"@{name}\nclass Foo:\n    pass")
+
+
+@pytest.mark.parametrize("decorator", ["dataclass", "dataclass(frozen=True)"])
+def test_dataclass_is_refused_on_a_method(decorator: str) -> None:
+    with pytest.raises(ValidationError, match=r"decorator @dataclass"):
+        _validate(f"class Foo:\n    @{decorator}\n    def bar():\n        pass")
+
+
+def test_an_attribute_dataclass_is_refused_on_a_class() -> None:
+    with pytest.raises(ValidationError, match=r"decorator @a\.dataclass"):
+        _validate("@a.dataclass\nclass Foo:\n    pass")
 
 
 def test_a_decorated_async_method_is_refused_on_the_way() -> None:

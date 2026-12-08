@@ -137,6 +137,39 @@ $ poop deadline.py
 late
 ```
 
+`Async` also holds what `asyncio` offers for tasks, synchronization and queues, under `asyncio`'s names: `create_task`, `wait_for`, `wait`, `shield`, `as_completed`, `current_task` and `all_tasks` are messages, and `Task`, `Future`, `Lock`, `Event`, `Condition`, `Semaphore`, `BoundedSemaphore`, `Barrier`, `Queue`, `LifoQueue` and `PriorityQueue` are attributes. A block cannot await, so a consumer is an async method that sends itself again:
+
+```python
+class Kitchen(Object):
+    async def cook(self, orders, done):
+        order = orders.get().await_()
+        orders.task_done()
+        return (
+            (order == None)
+            .if_true_if_false(
+                lambda: Async.sleep(0, done),
+                lambda: self.cook(orders, done + [order.upper()]),
+            )
+            .await_()
+        )
+
+    async def main(self):
+        orders = Async.Queue()
+        ["soup", "pie", None].do(lambda o: orders.put_nowait(o))
+        cook = Async.create_task(self.cook(orders, []), name="cook")
+        return Async.wait_for(cook, 1).await_()
+
+
+Async.run(Kitchen().main()).repr().print()
+```
+
+```console
+$ poop kitchen.py
+['SOUP', 'PIE']
+```
+
+A lock is entered with `AsyncWith`, as Python enters it with `async with`: `AsyncWith(lambda: self.lock).do(lambda _: self.add(n))`.
+
 ## Math
 
 Python's `math` module is `Math`, in scope with no import. Its constants are attributes and its functions are messages:
@@ -577,6 +610,67 @@ M
 blue
 ```
 
+## Base64
+
+Python's `base64` module is `Base64`, in scope with no import. Its functions take bytes and answer bytes:
+
+```python
+token = Base64.urlsafe_b64encode("olá, poop".encode(), padded=False)
+token.print()
+Base64.urlsafe_b64decode(token).decode().print()
+Base64.b16encode(b"\x00\xff").print()
+```
+
+```console
+$ poop token.py
+b'b2zDoSwgcG9vcA'
+olá, poop
+b'00FF'
+```
+
+## Hashlib
+
+Python's `hashlib` module is `Hashlib`, in scope with no import. A constructor answers a hash object with Python's methods:
+
+```python
+h = Hashlib.sha256("poop".encode())
+h.hexdigest().print()
+h.update(b" & more")
+h.hexdigest().slice(0, 12).print()
+Hashlib.blake2b(b"poop", digest_size=8).hexdigest().print()
+Hashlib.shake_128(b"poop").hexdigest(6).print()
+```
+
+```console
+$ poop digest.py
+12e90b8e74f20fc0a7274cff9fcbae14592db12292757f1ea0d7503d30799fd2
+8a8032d7f585
+9ad3469932de7b65
+ac96b0c122ba
+```
+
+## Uuid
+
+Python's `uuid` module is `Uuid`, in scope with no import. Its generators answer a `UUID` whose fields are attributes, as Python's are:
+
+```python
+key = Uuid.uuid5(Uuid.NAMESPACE_URL, "https://example.com/poop")
+key.print()
+key.version.print()
+key.urn.print()
+(Uuid.UUID(key.hex) == key).print()
+Uuid.uuid4().version.print()
+```
+
+```console
+$ poop keys.py
+8791dd00-c243-50e2-9a8f-ec4192fe5c30
+5
+urn:uuid:8791dd00-c243-50e2-9a8f-ec4192fe5c30
+True
+4
+```
+
 ## Zlib
 
 Python's `zlib` module is `Zlib`, in scope with no import. Its constants are attributes, its functions are messages of the class, and `compressobj` and `decompressobj` answer stream objects that take the data one piece at a time:
@@ -633,7 +727,34 @@ $ poop people.py
 "total",3
 30
 ['name', 'age']
-```## HTTPStatus and HTTPMethod
+```## Dataclasses
+
+Python's `dataclasses` module is in scope with no import. A class takes `@dataclass`, bare or with its options, and `field`, `KW_ONLY` and `InitVar` work in its body as in Python. The module's functions are messages of `Dataclasses`:
+
+```python
+@dataclass(order=True)
+class Card(Object):
+    rank: int
+    suit: str = "spades"
+    tags: list = field(default_factory=list, repr=False)
+
+
+ace = Card(14)
+ace.print()
+(Card(2) < ace).print()
+ace.replace(suit="hearts").print()
+Dataclasses.asdict(ace).print()
+```
+
+```console
+$ poop cards.py
+Card(rank=14, suit='spades')
+True
+Card(rank=14, suit='hearts')
+{'rank': 14, 'suit': 'spades', 'tags': []}
+```
+
+## HTTPStatus and HTTPMethod
 
 Python's `http` package is in scope as the two enums a program imports from it, `HTTPStatus` and `HTTPMethod`. A status is an `int` and a method a `str`, and what Python reads as an attribute stays one:
 
