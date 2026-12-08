@@ -2458,6 +2458,27 @@ S
 new
 ```
 
+## Wave
+
+Python's `wave` module is `Wave`, in scope with no import. `open` answers a reader or a writer for a WAV file, over a name, a `Path` or a `File` opened as bytes:
+
+```python
+w = Wave.open("tone.wav", "wb")
+w.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+w.writeframes(b"\x00\x10" * 8000)
+w.close()
+With(lambda: Wave.open("tone.wav")).do(lambda r: r.getparams().print())
+With(lambda: Wave.open("tone.wav")).do(
+    lambda r: (r.getnframes() / r.getframerate()).print()
+)
+```
+
+```console
+$ poop tone.py
+1 2 8000 8000 NONE not compressed
+1.0
+```
+
 ## Platform
 
 Python's `platform` module is `Platform`, in scope with no import. It answers what the program runs on, the system and the machine, and which Python runs it:
