@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Base64, Hashlib, Uuid) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Base64, Hashlib, Uuid) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Base64, Hashlib, Uuid) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Base64, Hashlib, Uuid) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -183,6 +183,18 @@ a sentence that names the five injected types.
 #### Scenario: from datetime import date
 - **WHEN** a program contains `from datetime import date`
 - **THEN** validation fails with `import is forbidden — datetime's types are already in scope as Date, Time, DateTime, TimeDelta and TimeZone, as in Date.today()`
+
+### Requirement: Importing secrets names Secrets
+The validator SHALL refuse an import of `secrets`, or of a name from it,
+with a sentence that names `Secrets`.
+
+#### Scenario: import secrets
+- **WHEN** a program contains `import secrets`
+- **THEN** validation fails with `import is forbidden — secrets is already in scope as Secrets, as in Secrets.token_hex(16)`
+
+#### Scenario: from secrets import token_hex
+- **WHEN** a program contains `from secrets import token_hex`
+- **THEN** validation fails with `import is forbidden — secrets is already in scope as Secrets, as in Secrets.token_hex(16)`
 
 ### Requirement: Importing base64 names Base64
 The validator SHALL refuse an import of `base64`, or of a name from it, with a
