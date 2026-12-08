@@ -295,3 +295,15 @@ with a sentence that names the five injected names.
 #### Scenario: from dataclasses import dataclass
 - **WHEN** a program contains `from dataclasses import dataclass, field`
 - **THEN** validation fails with `import is forbidden — dataclasses is already in scope as dataclass, field, KW_ONLY, InitVar and Dataclasses, as in @dataclass over class Point(Object)`
+
+### Requirement: Importing sqlite3 names Sqlite3
+The validator SHALL refuse an import of `sqlite3`, or of a name from it, with
+a sentence that names `Sqlite3`.
+
+#### Scenario: import sqlite3
+- **WHEN** a program contains `import sqlite3`
+- **THEN** validation fails with `import is forbidden — sqlite3 is already in scope as Sqlite3, as in Sqlite3.connect(":memory:")`
+
+#### Scenario: from sqlite3 import connect
+- **WHEN** a program contains `from sqlite3 import connect`
+- **THEN** validation fails with `import is forbidden — sqlite3 is already in scope as Sqlite3, as in Sqlite3.connect(":memory:")`
