@@ -20,6 +20,7 @@ import poop.types
 from poop import Interpreter
 from poop.errors import ExecutionError
 from poop.transformers import DEFAULT_NAMESPACE
+from poop.types.dataclasses_ import Field
 from poop.types.decimal_context import Context
 from poop.types.meta import PoopMeta
 
@@ -211,6 +212,9 @@ def test_no_public_member_is_a_property(index: int, cls: type) -> None:
     """
     for name, attr in vars(cls).items():
         if cls is Context and name in _CONTEXT_ATTRIBUTES:
+            continue
+        # A `Field`'s entries are attributes, as `dataclasses.Field`'s are.
+        if cls is Field:
             continue
         if not name.startswith("_"):
             assert not isinstance(attr, property), f"{cls.__qualname__}.{name}"

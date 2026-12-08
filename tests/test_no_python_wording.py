@@ -37,6 +37,7 @@ from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
+from poop.types.dataclasses_ import Dataclasses, Field
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
 from poop.types.dict import Dict
@@ -486,6 +487,8 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Dataclasses`'.
+    "as in Dataclasses.asdict(point)",
 )
 
 
@@ -730,7 +733,9 @@ def _closed_coroutine() -> Coroutine:
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
-# would walk forever; both are pinned in `test_itertools.py`.
+# would walk forever; both are pinned in `test_itertools.py`. `Dataclasses`
+# has no instances, and a `Field` is answered only by `Dataclasses.fields`;
+# both are pinned in `test_dataclasses.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         Try,
@@ -749,6 +754,8 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Itertools,
         Count,
         Bisect,
+        Dataclasses,
+        Field,
     }
 )
 
