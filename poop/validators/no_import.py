@@ -11,7 +11,7 @@ _MESSAGE = (
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
     "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
     "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib) "
+    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Http) "
     "are already in scope"
 )
 
@@ -99,8 +99,8 @@ _MIRRORED: dict[str, str] = {
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "pprint": "import is forbidden — pprint is already in scope as Pprint, "
     "as in Pprint.pprint(data, width=40)",
-    "http": "import is forbidden — http is already in scope as HTTPStatus and "
-    "HTTPMethod, as in HTTPStatus.NOT_FOUND",
+    "http": "import is forbidden — http is already in scope as Http, HTTPStatus and "
+    'HTTPMethod, as in Http.client.HTTPConnection("example.com")',
     "colorsys": "import is forbidden — colorsys is already in scope as Colorsys, "
     "as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)",
     "calendar": "import is forbidden — calendar is already in scope as Calendar, "

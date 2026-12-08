@@ -22,6 +22,8 @@ import enum
 import fractions
 import hashlib
 import http
+import http.client
+import http.cookies
 import inspect
 import io
 import logging
@@ -79,6 +81,8 @@ from poop.types.float import Float
 from poop.types.fraction import Fraction
 from poop.types.hashlib_ import HASH, HASHXOF, blake2b, blake2s
 from poop.types.http_ import HTTPMethod, HTTPStatus
+from poop.types.http_client import HTTPConnection
+from poop.types.http_cookies import BaseCookie, Morsel
 from poop.types.int import Int
 from poop.types.logging_ import (
     FileHandler,
@@ -147,6 +151,9 @@ _MIRRORS: list[tuple[type, object]] = [
     (Request, urllib.request.Request("http://x.org/a")),
     (HTTPResponse, native_http_response()),
     (RobotFileParser, urllib.robotparser.RobotFileParser()),
+    (HTTPConnection, http.client.HTTPConnection("127.0.0.1")),
+    (BaseCookie, http.cookies.SimpleCookie("a=1")),
+    (Morsel, http.cookies.SimpleCookie("a=1")["a"]),
     (Enum, _Color.RED),
     (HTTPStatus, http.HTTPStatus.OK),
     (HTTPMethod, http.HTTPMethod.GET),

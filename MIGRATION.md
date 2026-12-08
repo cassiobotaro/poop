@@ -1443,6 +1443,33 @@ Try(lambda: Urllib.request.urlopen("nope")).except_(
 
 > `Urllib.request`, `Urllib.error` and `Urllib.robotparser` reach the network with no sandbox, as Python's do. `urlopen` answers a response that `With` closes and that reads `bytes`; its `status`, `reason`, `headers` and `url` are attributes. An `HTTPError` caught by a handler is a response too. The opener machinery (`build_opener`, the handlers, the password managers) is not mirrored.
 
+## The `http.client` and `http.cookies` modules
+
+```python
+# Python
+import http.client
+from http.cookies import SimpleCookie
+
+conn = http.client.HTTPConnection("example.com", timeout=5)
+conn.request("GET", "/", headers={"Accept": "text/html"})
+print(conn.getresponse().status)
+jar = SimpleCookie("a=1")
+jar["a"]["path"] = "/"
+print(jar.output())
+```
+
+```python
+# POOP
+conn = Http.client.HTTPConnection("example.com", timeout=5)
+conn.request("GET", "/", headers={"Accept": "text/html"})
+conn.getresponse().status.print()
+jar = Http.cookies.SimpleCookie("a=1")
+jar.at("a").at_put("path", "/")
+jar.output().print()
+```
+
+> `Http` is in scope in every program, with no import, beside `HTTPStatus` and `HTTPMethod`. `Http.client` and `Http.cookies` are `http.client` and `http.cookies`: their classes and constants are attributes, and their methods are messages under their names and with their parameters. A connection reaches the network with no sandbox. `import http.client` is refused with `import is forbidden — http is already in scope as Http, HTTPStatus and HTTPMethod, as in Http.client.HTTPConnection("example.com")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1474,7 +1501,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors forty-four stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib` and `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib` and `Urllib`. |
+| `import anything` | POOP is the language, not the library — it mirrors forty-four stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client` and `cookies` as its attributes. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib` and `Http`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -2696,6 +2723,30 @@ A wrong kind of argument is refused in POOP's words: `Urllib.parse.urlparse(1)` 
 | `build_opener`, `install_opener`, `OpenerDirector`, the handlers and password managers | none | not mirrored |
 
 A wrong kind of argument is refused in POOP's words: `Urllib.request.urlopen("https://x.org", "a")` answers `#urlopen's data must be a bytes or none, got a str — encode a query first, as in Urllib.parse.urlencode(d).encode()`. A URL Python cannot open raises its own sentence: `Urllib.request.urlopen("nope")` is `ValueError: unknown url type: 'nope'`.
+
+### `Http.client` and `Http.cookies`
+
+Python's `http` package, as a class with no instances whose modules and enums are attributes ([ADR 173](doc/adr/0173-http-is-an-injected-class-holding-client-and-cookies.md)). `Http.HTTPStatus` and `Http.HTTPMethod` are `HTTPStatus` and `HTTPMethod`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `HTTPConnection(host, port, timeout, source_address, blocksize)` | `Http.client.HTTPConnection(...)` | a connection; nothing is sent until the first request. `host`, `port`, `timeout`, `debuglevel` and `default_port` are attributes |
+| `HTTPSConnection(host, port, *, timeout, source_address, context, blocksize)` | `Http.client.HTTPSConnection(...)` | the same over TLS; `context` takes none only, and the host is verified with the system's certificates |
+| `conn.request(method, url, body, headers)` | the same | none; `body` is a `str` or a `bytes`, `headers` a `dict` of `str` |
+| `conn.getresponse()` | the same | the `HTTPResponse` `Urllib.request.urlopen` answers |
+| `putrequest`, `putheader`, `endheaders`, `send`, `connect`, `close`, `set_tunnel`, `set_debuglevel`, `get_proxy_response_headers` | the same | none, or the tunnel's `HTTPMessage`; what goes on the socket is a `bytes` |
+| `http.client.responses`, `HTTP_PORT`, `HTTPS_PORT` | `Http.client.responses`, ... | a `dict` from code to phrase, `80`, `443` |
+| `except http.client.HTTPException` and its thirteen subclasses | `.except_(Http.client.HTTPException, ...)` | the mirrors, in Python's tree; `IncompleteRead` has `partial` and `expected`, `BadStatusLine` `line`. `RemoteDisconnected` is a `BadStatusLine` only: a mirror has one parent |
+| `SimpleCookie(input)`, `BaseCookie(input)` | `Http.cookies.SimpleCookie(input)`, ... | a jar; `input` is a header `str` or a `dict` |
+| `jar[key]`, `jar[key] = value`, `key in jar` | `jar.at(key)`, `jar.at_put(key, value)`, `jar.includes(key)` | a `Morsel`; `value` is a `str` or a `Morsel` |
+| `jar.load`, `output`, `value_decode`, `value_encode`, `keys`, `values`, `items`, `get`, `len(jar)` | the same, and `jar.len()` | as in Python |
+| `Morsel()`, `m.key`, `m.value`, `m.coded_value` | `Http.cookies.Morsel()`, the same | attributes |
+| `m["path"] = "/"`, `m["path"]` | `m.at_put("path", "/")`, `m.at("path")` | the attribute; a flag such as `secure` takes `True` |
+| `m.set`, `isReservedKey`, `output`, `OutputString`, `update`, `copy`, `keys`, `values`, `items`, `get` | the same | as in Python |
+| `js_output` | none | deprecated in Python 3.15, for removal in 3.19 |
+| `except CookieError` | `.except_(Http.cookies.CookieError, ...)` | under `Exception`: `Illegal key 'a b'` |
+
+A wrong kind of argument is refused in POOP's words: `Http.client.HTTPConnection("x.org").send("a")` answers `#send's data must be a bytes, got a str`. A value `http.client` refuses raises its own class and sentence: `Http.client.HTTPConnection("x.org:port")` is `InvalidURL: nonnumeric port: 'port'`.
 
 ### Builtins a program may call
 

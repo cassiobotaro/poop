@@ -97,7 +97,9 @@ from poop.types.gzip_ import Gzip
 from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.html_ import Html
-from poop.types.http_ import HTTPMethod, HTTPStatus
+from poop.types.http_ import Http, HTTPMethod, HTTPStatus
+from poop.types.http_client import ClientModule, HTTPConnection, HTTPSConnection
+from poop.types.http_cookies import BaseCookie, CookiesModule, SimpleCookie
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
@@ -592,6 +594,9 @@ _EXEMPT: tuple[str, ...] = (
     "as in Urllib.parse.urlencode(d).encode()",
     "as in Try(...).except_(Urllib.error.HTTPError, lambda e: e.code.print())",
     'as in Urllib.robotparser.RobotFileParser("https://example.com/robots.txt")',
+    # And `Http`'s.
+    'as in Http.client.HTTPConnection("example.com")',
+    'as in Http.cookies.SimpleCookie("a=1; b=2")',
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Secrets`'s.
@@ -941,6 +946,13 @@ def _receivers() -> dict[str, object]:
             "Request": Request(Str("http://x.org/a")),
             "RobotFileParser": RobotFileParser(),
             "RequestRate": RequestRate(Int(1), Int(2)),
+            # A connection is built without reaching the network: it
+            # connects on its first request.
+            "HTTPConnection": HTTPConnection(Str("127.0.0.1")),
+            "HTTPSConnection": HTTPSConnection(Str("127.0.0.1")),
+            "SimpleCookie": SimpleCookie(Str("a=1")),
+            "BaseCookie": BaseCookie(Str("a=1")),
+            "Morsel": SimpleCookie(Str("a=1")).at(Str("a")),
             # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
             # two BLAKE2 classes.
             "HASH": Hashlib.sha256(Bytes(b"a")),
@@ -1059,7 +1071,7 @@ def _closed_coroutine() -> Coroutine:
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
 # `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools`, `Sqlite3`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib` and its four modules have no
+# `Unicodedata`, `Difflib`, `Urllib` and its four modules, `Http` and its two have no
 # instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
@@ -1082,6 +1094,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         RobotParserModule,
         Urllib,
         Parse,
+        Http,
+        ClientModule,
+        CookiesModule,
         Html,
         Shlex,
         Graphlib,
