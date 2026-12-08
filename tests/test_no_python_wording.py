@@ -59,6 +59,7 @@ from poop.types.decimal_context import Context
 from poop.types.default_dict import DefaultDict
 from poop.types.deque import Deque
 from poop.types.dict import Dict
+from poop.types.elementtree_ import ElementTree
 from poop.types.ellipsis import ellipsis
 from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
 from poop.types.error import Error
@@ -531,6 +532,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Csv.reader(["a,b", "1,2"])',
     # And `Glob`'s.
     'as in Glob.glob("*.txt")',
+    # And `ElementTree`'s.
+    'as in ElementTree.fromstring("<a/>")',
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Secrets`'s.
@@ -785,6 +788,15 @@ def _receivers() -> dict[str, object]:
             "File": File._of(io.StringIO("a\n"), binary=False),
             "path_iterator": PathIterator(iter(())),
             "glob_iterator": GlobIterator(iter(())),
+            "Element": _sample_element(),
+            "element_iterator": _sample_element().iter(),
+            "Element.iterfind": _sample_element().iterfind(Str("b")),
+            "ElementTree.parse": ElementTree.parse(
+                File._of(io.StringIO("<a><b/></a>"), binary=False)
+            ),
+            "IterParseIterator": ElementTree.iterparse(
+                File._of(io.StringIO("<a><b/></a>"), binary=False)
+            ),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
             # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
@@ -800,6 +812,10 @@ def _receivers() -> dict[str, object]:
         }
     )
     return _SAMPLES
+
+
+def _sample_element() -> object:
+    return ElementTree.fromstring(Str('<a k="v">t<b/></a>'))
 
 
 def _member(base: type, name: str, members: str, which: str) -> object:
@@ -933,6 +949,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Itertools,
         Count,
         Bisect,
+        ElementTree,
         Glob,
         Base64,
         Hashlib,

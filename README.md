@@ -362,6 +362,40 @@ src/main.py
 report[[]2026].txt
 ```
 
+## ElementTree
+
+Python's `xml.etree.ElementTree`, the module a program imports as `ET`, is `ElementTree`, in scope with no import. An `Element` is a collection of its children, its `tag`, `text`, `tail` and `attrib` are attributes, and a document is read from and written to the disk by name, by `Path` or through an open file:
+
+```python
+root = ElementTree.fromstring(
+    '<inventory><item sku="A1">pen</item><item sku="B2">ink</item></inventory>'
+)
+root.findall("item").do(lambda item: (item.get("sku") + " " + item.text).print())
+item = ElementTree.SubElement(root, "item", sku="C3")
+item.text = "clip"
+root.at(0).attrib.at_put("sku", "A9")
+root.len().print()
+ElementTree.tostring(root.at(0), encoding="unicode").print()
+ElementTree.indent(root)
+ElementTree.ElementTree(root).write(Path("inventory.xml"), encoding="utf-8")
+ElementTree.parse(Path("inventory.xml")).find("item[@sku='C3']").text.print()
+Try(lambda: ElementTree.fromstring("<a>")).except_(
+    ElementTree.ParseError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop inventory.py
+A1 pen
+B2 ink
+3
+<item sku="A9">pen</item>
+clip
+no element found: line 1, column 3
+```
+
+Parsing is CPython's `expat`: an entity that expands past its amplification limit (the "billion laughs") is refused with `ParseError`, and an external entity is never fetched, so a document from elsewhere is as safe to parse as it is in Python.
+
 ## String
 
 Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
