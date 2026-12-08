@@ -36,11 +36,15 @@ from poop.types.block import Block
 from poop.types.boolean import true
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
+from poop.types.chain_map import ChainMap
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
+from poop.types.counter import Counter
 from poop.types.datetime_ import Date, DateTime, Time, TimeDelta, TimeZone
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
+from poop.types.default_dict import DefaultDict
+from poop.types.deque import Deque
 from poop.types.dict import Dict
 from poop.types.ellipsis import ellipsis
 from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
@@ -62,9 +66,11 @@ from poop.types.mapping_proxy import MappingProxy
 from poop.types.math_ import Math
 from poop.types.memory_view import MemoryView
 from poop.types.meta import PoopMeta
+from poop.types.named_tuple import namedtuple
 from poop.types.none import none
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
+from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.random_ import Random
 from poop.types.range import Range
@@ -492,12 +498,12 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Glob`'s.
+    'as in Glob.glob("*.txt")',
     # And `Secrets`'s.
     "as in Secrets.token_hex(16)",
     # And `File`'s, which shows how a program gets one.
     'as in Path("a.txt").open()',
-    # And `Glob`'s.
-    'as in Glob.glob("*.txt")',
 )
 
 
@@ -676,6 +682,13 @@ def _receivers() -> dict[str, object]:
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
             "Flag": _member(Flag, "Perm", "R W", "R"),
             "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
+            "Counter": Counter(Str("abca")),
+            "deque": Deque(xs, Int(5)),
+            "deque_iterator": Deque(xs).iter(),
+            "defaultdict": DefaultDict(List, mapping),
+            "OrderedDict": OrderedDict(mapping),
+            "ChainMap": ChainMap(mapping, Dict()),
+            "namedtuple": namedtuple(Str("Point"), Str("x y"))(Int(1), Int(2)),
             # A real file in a directory of its own: the sweep sends `unlink`,
             # `rename` and `chmod` to it, and runs from that directory, so a
             # relative target the wrong arguments name lands there too.
@@ -760,10 +773,10 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Secrets` and `Glob` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect`, `Glob` and `Secrets` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_secrets.py` and `test_glob.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py` and `test_secrets.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -771,7 +784,6 @@ def _closed_coroutine() -> Coroutine:
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         Secrets,
-        Glob,
         Try,
         With,
         AsyncWith,
@@ -788,6 +800,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Itertools,
         Count,
         Bisect,
+        Glob,
     }
 )
 

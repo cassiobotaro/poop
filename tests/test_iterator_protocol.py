@@ -19,6 +19,7 @@ import poop.types
 from poop.types._iterator_base import _IteratorBase
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
+from poop.types.deque import Deque
 from poop.types.dict import Dict
 from poop.types.enumerate import Enumerate
 from poop.types.file import File
@@ -127,6 +128,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Path.open", File._of(io.StringIO("a\n"), binary=False)),
     ("Path.iterdir", PathIterator(iter(()))),
     ("Glob.iglob", GlobIterator(iter(()))),
+    ("deque", Deque(List(Int(1))).iter()),
 ]
 
 
