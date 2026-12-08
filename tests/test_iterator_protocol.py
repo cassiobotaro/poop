@@ -23,7 +23,9 @@ from poop.types.dict import Dict
 from poop.types.enumerate import Enumerate
 from poop.types.filter import Filter
 from poop.types.frozen_set import FrozenSet
+from poop.types.heapq_ import Heapq
 from poop.types.int import Int
+from poop.types.itertools_ import Itertools
 from poop.types.list import List
 from poop.types.map import Map
 from poop.types.memory_view import MemoryView
@@ -89,6 +91,35 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("map", Map(List(Int(1)), lambda x: x)),
     ("filter", Filter(List(Int(1)), lambda x: x)),
     ("Re.finditer", Re.finditer(Str("a"), Str("a"))),
+    ("Heapq.merge", Heapq.merge(List(Int(1)))),
+    *(
+        (f"Itertools.{name}", iterator)
+        for name, iterator in {
+            "accumulate": Itertools.accumulate(List(Int(1))),
+            "batched": Itertools.batched(List(Int(1)), Int(1)),
+            "chain": Itertools.chain(List(Int(1))),
+            "combinations": Itertools.combinations(List(Int(1)), Int(1)),
+            "combinations_with_replacement": (
+                Itertools.combinations_with_replacement(List(Int(1)), Int(1))
+            ),
+            "compress": Itertools.compress(List(Int(1)), List(Int(1))),
+            "count": Itertools.count(),
+            "cycle": Itertools.cycle(List(Int(1))),
+            "dropwhile": Itertools.dropwhile(lambda x: x, List(Int(1))),
+            "filterfalse": Itertools.filterfalse(lambda x: x, List(Int(1))),
+            "groupby": Itertools.groupby(List(Int(1))),
+            "grouper": Itertools.groupby(List(Int(1))).next().at(Int(1)),
+            "islice": Itertools.islice(List(Int(1)), Int(1)),
+            "pairwise": Itertools.pairwise(List(Int(1))),
+            "permutations": Itertools.permutations(List(Int(1))),
+            "product": Itertools.product(List(Int(1))),
+            "repeat": Itertools.repeat(Int(1)),
+            "starmap": Itertools.starmap(lambda x: x, List(List(Int(1)))),
+            "takewhile": Itertools.takewhile(lambda x: x, List(Int(1))),
+            "tee": Itertools.tee(List(Int(1))).at(Int(0)),
+            "zip_longest": Itertools.zip_longest(List(Int(1))),
+        }.items()
+    ),
     ("Csv.reader", Csv.reader(List(Str("a,b")))),
     ("Csv.DictReader", Csv.DictReader(List(Str("a"), Str("1")))),
 ]

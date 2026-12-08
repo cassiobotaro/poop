@@ -357,6 +357,77 @@ Perm.R|W
 False
 ```
 
+## Heapq
+
+Python's `heapq` module is `Heapq`, in scope with no import. A heap is a plain `list`, and `Heapq`'s messages change it in place:
+
+```python
+tasks = []
+Heapq.heappush(tasks, (2, "write docs"))
+Heapq.heappush(tasks, (1, "fix bug"))
+Heapq.heappush(tasks, (3, "refactor"))
+Heapq.heappop(tasks).print()
+Heapq.nsmallest(2, [7, 3, 9, 1]).print()
+Heapq.nlargest(1, ["kiwi", "banana", "fig"], key=lambda s: s.len()).print()
+list(Heapq.merge([1, 4, 7], [2, 5, 8])).print()
+```
+
+```console
+$ poop tasks.py
+1 fix bug
+1 3
+banana
+1 2 4 5 7 8
+```
+
+## Itertools
+
+Python's `itertools` module is `Itertools`, in scope with no import. Each of its functions answers a lazy iterator, walked only as far as the program asks, so an infinite one prints without hanging:
+
+```python
+words = ["apple", "avocado", "banana", "blueberry", "cherry"]
+Itertools.groupby(words, key=lambda w: w.at(0)).do(
+    lambda letter, group: (letter, list(group)).print()
+)
+list(Itertools.pairwise([1, 4, 9])).print()
+list(Itertools.accumulate([3, 1, 4])).print()
+list(Itertools.islice(Itertools.count(10, 5), 3)).print()
+Itertools.count().print()
+```
+
+```console
+$ poop fruit.py
+a ['apple', 'avocado']
+b ['banana', 'blueberry']
+c ['cherry']
+(1, 4) (4, 9)
+3 4 8
+10 15 20
+<count>
+```
+
+## Bisect
+
+Python's `bisect` module is `Bisect`, in scope with no import. Its messages search a sorted `list` or `tuple`, and `insort` keeps a `list` sorted in place:
+
+```python
+scores = [60, 70, 80, 90]
+"FDCBA".at(Bisect.bisect(scores, 85)).print()
+ranking = [3, 8, 15]
+Bisect.insort(ranking, 10)
+ranking.print()
+Bisect.bisect_left(ranking, 8).print()
+people = [("ann", 20), ("bob", 31), ("cid", 45)]
+Bisect.bisect(people, 30, key=lambda p: p.at(1)).print()
+```
+
+```console
+$ poop grades.py
+B
+3 8 10 15
+1
+1
+
 ## Csv
 
 Python's `csv` module is `Csv`, in scope with no import. A reader reads any collection of lines, and a writer writes to any object that answers `write`:

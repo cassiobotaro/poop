@@ -15,6 +15,7 @@ from poop.transformers._collection import spread as _spread
 from poop.transformers.async_ import NAMESPACE as _ASYNC_NAMESPACE
 from poop.transformers.async_with import NAMESPACE as _ASYNC_WITH_NAMESPACE
 from poop.transformers.await_ import AwaitTransformer
+from poop.transformers.bisect_ import NAMESPACE as _BISECT_NAMESPACE
 from poop.transformers.block import BlockTransformer
 from poop.transformers.boolean import BooleanTransformer
 from poop.transformers.byte_array import ByteArrayTransformer
@@ -32,7 +33,9 @@ from poop.transformers.float import FloatTransformer
 from poop.transformers.fraction import NAMESPACE as _FRACTION_NAMESPACE
 from poop.transformers.frozen_dict import FrozenDictTransformer
 from poop.transformers.frozen_set import FrozenSetTransformer
+from poop.transformers.heapq_ import NAMESPACE as _HEAPQ_NAMESPACE
 from poop.transformers.int import IntTransformer
+from poop.transformers.itertools_ import NAMESPACE as _ITERTOOLS_NAMESPACE
 from poop.transformers.json_ import NAMESPACE as _JSON_NAMESPACE
 from poop.transformers.list import ListTransformer
 from poop.transformers.math_ import NAMESPACE as _MATH_NAMESPACE
@@ -113,7 +116,8 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
-# `Fraction`, the six enum names and `Csv`, the twenty names user code can spell,
+# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Csv` and the six enum names,
+# the twenty-three names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -139,6 +143,9 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _STRING_NAMESPACE,
     _FRACTION_NAMESPACE,
     _ENUM_NAMESPACE,
+    _HEAPQ_NAMESPACE,
+    _ITERTOOLS_NAMESPACE,
+    _BISECT_NAMESPACE,
     _CSV_NAMESPACE,
     _spread_namespace,
 ]

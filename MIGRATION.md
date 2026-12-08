@@ -610,6 +610,17 @@ Color.do(lambda color: color.print())
 
 > `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto` are in scope in every program, with no import, and an enum is declared as in Python. A member's `name` and `value` are messages, as every accessor in POOP is. The builtins and operators Python asks an enum with are messages of the class: `Color.len()`, `Color.do(…)`, `Color.at("GREEN")`, `Color.contains(x)`. `import enum` is refused with `import is forbidden — enum is already in scope as Enum, IntEnum, StrEnum, Flag, IntFlag and auto, as in class Color(Enum)`.
 
+## The `heapq` module
+
+```python
+# Python
+import heapq
+
+heap = [5, 1, 4]
+heapq.heapify(heap)
+heapq.heappush(heap, 2)
+print(heapq.heappop(heap), heapq.nlargest(2, heap))
+
 ## The `csv` module
 
 ```python
@@ -631,6 +642,54 @@ print(people.fieldnames)
 
 ```python
 # POOP
+heap = [5, 1, 4]
+Heapq.heapify(heap)
+Heapq.heappush(heap, 2)
+Heapq.heappop(heap).print()
+Heapq.nlargest(2, heap).print()
+```
+
+> `Heapq` is in scope in every program, with no import. Every `heapq` function is a message of the class, under its name and with its parameters. The heap is the program's own `list`, changed in place, as in Python. `import heapq` is refused with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`.
+
+## The `itertools` module
+
+```python
+# Python
+from itertools import cycle, islice, product
+
+print(*product("ab", [1, 2]))
+print(*islice(cycle("xy"), 5))
+```
+
+```python
+# POOP
+list(Itertools.product("ab", [1, 2])).print()
+list(Itertools.islice(Itertools.cycle("xy"), 5)).print()
+```
+
+> `Itertools` is in scope in every program, with no import. Every `itertools` name is reached through it, under its name and with its parameters, and answers a lazy, one-shot iterator. `import itertools` is refused with `import is forbidden — itertools is already in scope as Itertools, as in Itertools.count(1)`.
+
+## The `bisect` module
+
+```python
+# Python
+import bisect
+
+xs = [1, 3, 5]
+bisect.insort(xs, 4)
+print(xs, bisect.bisect_left(xs, 4))
+```
+
+```python
+# POOP
+xs = [1, 3, 5]
+Bisect.insort(xs, 4)
+xs.print()
+Bisect.bisect_left(xs, 4).print()
+```
+
+> `Bisect` is in scope in every program, with no import. Every `bisect` function is a message of the class, under its name and with its parameters; `key` is keyword-only, as in Python. `insort` changes the program's own `list` in place. `import bisect` is refused with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`.
+
 Csv.reader(["name,age", 'Ana,"3"']).do(lambda row: row.repr().print())
 
 
@@ -684,7 +743,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors eleven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `csv` as `Csv`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto` and `Csv`. |
+| `import anything` | POOP is the language, not the library — it mirrors fourteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect` and `Csv`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1265,6 +1324,54 @@ Python's `enum` module, as the six names a program imports from it ([ADR 103](do
 | `Perm.R in flags`, `len(flags)`, `for p in flags:`, `~flags` | `flags.contains(Perm.R)`, `flags.len()`, `flags.do(lambda p: …)`, `flags.bit_invert()` | the canonical members `flags` combines |
 | `Enum("Color", "RED GREEN")` | the same | an enum built from a `str`, a `list` of names or of `(name, value)` pairs, or a `dict` |
 | `@unique`, `@verify(…)`, `member(…)`, `nonmember(…)`, `class F(Flag, boundary=STRICT)` | none | `no_decorator` and `no_class_keyword` refuse them |
+
+### `Heapq`
+
+Python's `heapq` module, as a class with no instances ([ADR 106](doc/adr/0106-heapq-is-an-injected-class-mirroring-the-heapq-module.md)). Nothing is added to `list`, since Python's has no heap method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `heapq.heappush(heap, x)`, `heapq.heapify(xs)` | `Heapq.heappush(heap, x)`, `Heapq.heapify(xs)` | `None`; the `list` is changed in place |
+| `heapq.heappop(heap)`, `heapreplace(heap, x)`, `heappushpop(heap, x)` | the same, on `Heapq` | the element taken out of the `list` |
+| `heapq.heappush_max(heap, x)`, `heappop_max(heap)`, `heapify_max(xs)`, … | the same, on `Heapq` | the max-heap twins, as above |
+| `heapq.nlargest(n, xs, key=f)`, `nsmallest(n, xs, key=f)` | `Heapq.nlargest(n, xs, key=lambda x: …)`, … | a `list`; `xs` is any collection |
+| `heapq.merge(*xs, key=f, reverse=False)` | `Heapq.merge(*xs, key=lambda x: …, reverse=False)` | a lazy `merge` iterator; `list(…)` collects it |
+
+A wrong kind of argument is refused in POOP's words: `Heapq.heappush((1, 2), 3)` answers `#heappush expects a list, got a tuple`. An empty heap raises `heapq`'s own exception and sentence: `Heapq.heappop([])` is `IndexError: index out of range`. Elements that do not order among themselves are refused as `list.sort` refuses them: `Heapq.heapify([1, "a"])` is `TypeError: int does not understand #< with a str`.
+
+### `Itertools`
+
+Python's `itertools` module, as a class with no instances ([ADR 105](doc/adr/0105-itertools-is-an-injected-class-mirroring-the-itertools-module.md)). Each name but `tee` is a class, as in CPython, cloaked under CPython's name: `Itertools.count().class_name()` is `count`. What each answers is a lazy, one-shot iterator that answers `next`, `has_next` and the collection protocol, and prints as `<count>` without being walked. A tuple it yields is a POOP `tuple`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `count(10, 5)`, `cycle(xs)`, `repeat(x, 3)` | `Itertools.count(10, 5)`, `Itertools.cycle(xs)`, `Itertools.repeat(x, 3)` | an iterator; infinite unless `repeat` is given `times` |
+| `accumulate(xs, func, initial=…)` | `Itertools.accumulate(xs, lambda a, b: …, initial=…)` | running totals, or the block's running answers |
+| `chain(a, b)`, `chain.from_iterable(xss)` | `Itertools.chain(a, b)`, `Itertools.chain.from_iterable(xss)` | the elements of each in turn |
+| `islice(xs, stop)`, `islice(xs, start, stop, step)` | the same, on `Itertools` | the elements in that range; a bound may be `none` |
+| `takewhile(p, xs)`, `dropwhile(p, xs)`, `filterfalse(p, xs)`, `compress(xs, sel)` | the same, on `Itertools`, with a block for `p` | a filtered iterator; `filterfalse(None, xs)` keeps the falsy elements |
+| `groupby(xs, key=f)` | `Itertools.groupby(xs, key=lambda x: …)` | `(key, grouper)` pairs; a `grouper` is CPython's `_grouper` |
+| `starmap(f, rows)` | `Itertools.starmap(lambda a, b: …, rows)` | the block's answer for each row |
+| `pairwise(xs)`, `batched(xs, n, strict=False)` | the same, on `Itertools` | `tuple`s |
+| `product(*xss, repeat=1)`, `permutations(xs, r)`, `combinations(xs, r)`, `combinations_with_replacement(xs, r)` | the same, on `Itertools` | `tuple`s |
+| `zip_longest(*xss, fillvalue=None)` | the same, on `Itertools` | `tuple`s, padded with `fillvalue` |
+| `tee(xs, n=2)` | `Itertools.tee(xs, n)` | a `tuple` of `n` independent `tee` iterators |
+
+Three collection messages overlap these: `col.filter_false(block)` is `filterfalse`, `col.map(lambda a, b: …)` over pairs is `starmap`, and `col.zip(other)` stops where `zip_longest` pads. Both spellings work.
+
+A wrong kind of argument is refused in POOP's words: `Itertools.cycle(5)` answers `#cycle expects a collection, got an int`. A wrong value raises its mirror, in `itertools`'s sentence where that names no call: `Itertools.combinations(xs, -1)` is `ValueError: r cannot be negative`, and a short strict batch is `ValueError: batched is strict: the last batch is incomplete`. Materialising an infinite iterator never ends, as in Python.
+
+### `Bisect`
+
+Python's `bisect` module, as a class with no instances ([ADR 107](doc/adr/0107-bisect-is-an-injected-class-mirroring-the-bisect-module.md)). Nothing is added to `list` or `tuple`, since Python's have no bisect method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `bisect.bisect_left(a, x, lo=0, hi=None, *, key=f)` | `Bisect.bisect_left(a, x, lo=0, hi=None, key=lambda e: …)` | an `int`; `a` is a sorted `list` or `tuple` |
+| `bisect.bisect_right(a, x)`, `bisect.bisect(a, x)` | `Bisect.bisect_right(a, x)`, `Bisect.bisect(a, x)` | an `int`; `bisect` is `bisect_right`, as in Python |
+| `bisect.insort_left(a, x)`, `insort_right(a, x)`, `insort(a, x)` | the same, on `Bisect` | `None`; the `list` is changed in place |
+
+A wrong kind of argument is refused in POOP's words: `Bisect.bisect({1}, 1)` answers `#bisect expects a list or a tuple, got a set`, and `Bisect.insort((1,), 1)` answers `#insort expects a list, got a tuple`. A wrong value raises `bisect`'s own exception and sentence: `Bisect.bisect([1], 1, -1)` is `ValueError: lo cannot be negative`. Elements that do not order among themselves are refused as `list.sort` refuses them: `Bisect.bisect([1, 2], "a")` is `TypeError: str does not understand #< with an int`.
 
 ### `Csv`
 

@@ -9,11 +9,11 @@ _MESSAGE = (
     "import is forbidden — POOP is the language, not the library; "
     "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-    "StrEnum, Flag, IntFlag, auto, Csv) "
+    "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Csv) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 102, 103, 104 and 116), each with the sentence that tells
+# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 102, 103, 104, 105, 106, 107 and 116), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -37,6 +37,12 @@ _MIRRORED: dict[str, str] = {
     "Fraction, as in Fraction(3, 4)",
     "enum": "import is forbidden — enum is already in scope as Enum, IntEnum, "
     "StrEnum, Flag, IntFlag and auto, as in class Color(Enum)",
+    "heapq": "import is forbidden — heapq is already in scope as Heapq, "
+    "as in Heapq.nsmallest(2, [3, 1, 2])",
+    "itertools": "import is forbidden — itertools is already in scope as "
+    "Itertools, as in Itertools.count(1)",
+    "bisect": "import is forbidden — bisect is already in scope as Bisect, "
+    "as in Bisect.bisect([1, 3, 5], 4)",
     "csv": "import is forbidden — csv is already in scope as Csv, "
     'as in Csv.reader(["a,b", "1,2"])',
 }
