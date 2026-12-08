@@ -24,6 +24,7 @@ from poop.transformers.block import BlockTransformer
 from poop.transformers.boolean import BooleanTransformer
 from poop.transformers.byte_array import ByteArrayTransformer
 from poop.transformers.bytes import BytesTransformer
+from poop.transformers.bz2_ import NAMESPACE as _BZ2_NAMESPACE
 from poop.transformers.calendar_ import NAMESPACE as _CALENDAR_NAMESPACE
 from poop.transformers.class_ import ClassTransformer
 from poop.transformers.cmath_ import NAMESPACE as _CMATH_NAMESPACE
@@ -158,7 +159,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii` and `Mimetypes`, the seventy-five names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes` and `Bz2`, the seventy-six names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -225,6 +226,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _COPY_NAMESPACE,
     _BINASCII_NAMESPACE,
     _MIMETYPES_NAMESPACE,
+    _BZ2_NAMESPACE,
     _spread_namespace,
 ]
 

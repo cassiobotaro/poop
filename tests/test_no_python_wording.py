@@ -60,6 +60,7 @@ from poop.types.block import Block
 from poop.types.boolean import false, true
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
+from poop.types.bz2_ import Bz2, BZ2Compressor, BZ2Decompressor
 from poop.types.calendar_ import (
     BaseCalendar,
     Calendar,
@@ -676,6 +677,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Bz2`'s.
+    'as in Bz2.compress(b"data")',
     # And `Mimetypes`'s.
     'as in Mimetypes.guess_type("page.html")',
     # And `Binascii`'s.
@@ -1035,6 +1038,9 @@ def _receivers() -> dict[str, object]:
             # An array, and the iterator `iter` hands out.
             "array": Array(Str("i"), List(Int(1), Int(2))),
             "arrayiterator": Array(Str("i"), List(Int(1))).iter(),
+            # `Bz2`'s streaming compressor and decompressor.
+            "BZ2Compressor": BZ2Compressor(),
+            "BZ2Decompressor": BZ2Decompressor(),
         }
     )
     return _SAMPLES
@@ -1240,6 +1246,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Copy,
         Binascii,
         Mimetypes,
+        Bz2,
     }
 )
 

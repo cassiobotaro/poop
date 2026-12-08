@@ -1525,6 +1525,27 @@ $ poop types.py
 ('text/x-poop', None)
 ```
 
+## Bz2
+
+Python's `bz2` module is `Bz2`, in scope with no import. `compress` and `decompress` work on bytes in memory, `open` answers a `File` that reads and writes a `.bz2` file as any other, and `BZ2Compressor` takes its data one piece at a time:
+
+```python
+packed = Bz2.compress(b"poop " * 100)
+packed.len().print()
+Bz2.decompress(packed).len().print()
+With(lambda: Bz2.open(Path("notes.txt.bz2"), "wt")).do(lambda f: f.write("one\ntwo\n"))
+With(lambda: Bz2.open(Path("notes.txt.bz2"), "rt")).do(
+    lambda f: f.read().split().print()
+)
+```
+
+```console
+$ poop pack.py
+47
+500
+one two
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
