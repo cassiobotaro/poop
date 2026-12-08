@@ -71,6 +71,7 @@ from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.glob_ import Glob, GlobIterator
+from poop.types.gzip_ import Gzip
 from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.int import Int
@@ -543,6 +544,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Zlib.decompressobj()",
     # And `Dataclasses`'.
     "as in Dataclasses.asdict(point)",
+    # And `Gzip`'s,.
+    'as in Gzip.compress(b"data")',
 )
 
 
@@ -871,6 +874,7 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_tasks.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Gzip,
         Future,
         Task,
         Csv,

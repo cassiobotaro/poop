@@ -70,6 +70,7 @@ def test_default_namespace_exposes_only_the_forty_nine_injected_names() -> None:
         "Dataclasses",
         "Operator",
         "ZoneInfo",
+        "Gzip",
     }
 
 
