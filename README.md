@@ -607,6 +607,41 @@ America/Sao_Paulo
 True
 ```
 
+## Email
+
+Python's `email` package is `Email`, in scope with no import. Its functions are messages, and its submodules are attributes, as in Python: `Email.message.EmailMessage`, `Email.parser`, `Email.policy.default`, `Email.utils`, `Email.errors`. A message's headers are its collection (`msg.at("Subject")` is `msg["Subject"]`), and a file is read and written through `Path`. Nothing sends a message: `smtplib` is not mirrored.
+
+```python
+msg = Email.message.EmailMessage()
+msg.at_put("From", Email.utils.formataddr(("Ana", "ana@example.com")))
+msg.at_put("To", "bob@example.com")
+msg.at_put("Subject", "Relatório")
+msg.set_content("Segue o relatório.\n")
+msg.add_attachment(b"1,2\n", maintype="text", subtype="csv", filename="dados.csv")
+Path("out.eml").write_bytes(msg.as_bytes())
+back = Email.message_from_bytes(
+    Path("out.eml").read_bytes(), policy=Email.policy.default
+)
+back.at("Subject").print()
+Email.utils.parseaddr(back.at("From")).print()
+back.get_body(["plain"]).get_content().print(end="")
+back.iter_attachments().do(lambda part: part.get_filename().print())
+Try(lambda: msg.at_put("Cc", "x@y.com\nBcc: z@w.com")).except_(
+    ValueError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop mail.py
+Relatório
+Ana ana@example.com
+Segue o relatório.
+dados.csv
+Header values may not contain linefeed or carriage return characters
+```
+
+A header value with a line break is refused, as Python refuses it, so text from elsewhere cannot add a header of its own.
+
 ## Secrets
 
 Python's `secrets` module is `Secrets`, in scope with no import. Its functions are messages and draw from the operating system's source, so a token is safe to hand out where `Random`'s draws are not:
