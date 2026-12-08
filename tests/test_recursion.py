@@ -22,12 +22,12 @@ from poop.errors import ExecutionError
 from poop.executor import _RECURSION_LIMIT
 from poop.interpreter import Interpreter
 
-_COUNTER = """class Counter(Object):
+_COUNTER = """class Countdown(Object):
     def count(self, n):
         return (n <= 0).if_true_if_false(lambda: 0, lambda: self.count(n - 1) + 1)
 
 
-Counter().count({depth}).print()
+Countdown().count({depth}).print()
 """
 
 
@@ -64,11 +64,11 @@ def test_running_out_is_still_a_catchable_error() -> None:
 
 def test_a_program_can_catch_it_by_name() -> None:
     Interpreter().run_source(
-        "class Counter(Object):\n"
+        "class Countdown(Object):\n"
         "    def count(self, n):\n"
         "        return self.count(n + 1)\n"
         "\n"
-        "Try(lambda: Counter().count(0)).except_(\n"
+        "Try(lambda: Countdown().count(0)).except_(\n"
         '    RecursionError, lambda e: "caught".print()\n'
         ").run()\n"
     )
@@ -125,7 +125,7 @@ def test_execute_keeps_a_limit_a_caller_raised_higher() -> None:
         sys.setrecursionlimit(before)
 
 
-_ASYNC_COUNTER = """class Counter(Object):
+_ASYNC_COUNTER = """class Countdown(Object):
     async def zero(self):
         return 0
 
@@ -135,7 +135,7 @@ _ASYNC_COUNTER = """class Counter(Object):
         ).await_() + 1
 
 
-Async.run(Counter().count({depth})).print()
+Async.run(Countdown().count({depth})).print()
 """
 
 

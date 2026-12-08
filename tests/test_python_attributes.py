@@ -8,6 +8,7 @@ native instance of what it mirrors, so a field added as a message, or a method
 added as a property, fails here whichever side it is written on.
 """
 
+import collections
 import datetime
 import decimal
 import enum
@@ -26,10 +27,14 @@ from poop import Interpreter
 from poop.errors import ExecutionError
 from poop.types._descriptor import message
 from poop.types.boolean import Boolean
+from poop.types.chain_map import ChainMap
 from poop.types.complex import Complex
+from poop.types.counter import Counter
 from poop.types.datetime_ import Date, DateTime, Time, TimeDelta
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
+from poop.types.default_dict import DefaultDict
+from poop.types.deque import Deque
 from poop.types.dict_items import DictItems
 from poop.types.dict_keys import DictKeys
 from poop.types.dict_values import DictValues
@@ -41,6 +46,7 @@ from poop.types.int import Int
 from poop.types.memory_view import MemoryView
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
+from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PurePath, StatResult
 from poop.types.range import Range
 from poop.types.re_ import Match, Pattern
@@ -83,6 +89,11 @@ _MIRRORS: list[tuple[type, object]] = [
     (Time, datetime.time(1, 2)),
     (DateTime, datetime.datetime(2026, 12, 8, 1, 2)),
     (TimeDelta, datetime.timedelta(days=1)),
+    (Deque, collections.deque(maxlen=3)),
+    (DefaultDict, collections.defaultdict(list)),
+    (ChainMap, collections.ChainMap({})),
+    (Counter, collections.Counter()),
+    (OrderedDict, collections.OrderedDict()),
     (PurePath, pathlib.PurePath("a/b.txt")),
     (Path, pathlib.Path("a/b.txt")),
     (StatResult, pathlib.Path().stat()),

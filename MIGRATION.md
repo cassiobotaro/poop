@@ -748,6 +748,49 @@ notes.parent.iterdir().map(lambda p: p.name).sorted().print()
 
 > `Path` is in scope in every program, with no import, and reaches the disk as Python's does, with no sandbox. Every method of Python's `Path` is a message under its name, and Python's properties are read-only attributes, as in Python: `p.name`, `p.suffix`, `p.parent`. `p.open()` answers a `File`, which `With` closes and which walks its lines as a collection. A failure on the disk is raised as Python's class, without the `[Errno N]` prefix: `FileNotFoundError: No such file or directory: 'nope.txt'`. `import pathlib` is refused with `import is forbidden — pathlib is already in scope as Path, as in Path("data.txt")`.
 
+## The `collections` module
+
+```python
+# Python
+from collections import ChainMap, Counter, OrderedDict, defaultdict, deque, namedtuple
+
+c = Counter("banana")
+print(c.most_common(1), c["z"])
+d = deque([1, 2, 3], maxlen=3)
+d.appendleft(0)
+print(d)
+groups = defaultdict(list)
+groups["a"].append(1)
+print(groups)
+od = OrderedDict(a=1, b=2)
+od.move_to_end("a")
+print(od)
+Point = namedtuple("Point", "x y")
+print(Point(1, 2).x)
+print(ChainMap({"a": 1}, {"a": 2, "b": 3})["b"])
+```
+
+```python
+# POOP
+c = Counter("banana")
+c.most_common(1).print()
+c.at("z").print()
+d = deque([1, 2, 3], maxlen=3)
+d.appendleft(0)
+d.repr().print()
+groups = defaultdict(list)
+groups.at("a").append(1)
+groups.print()
+od = OrderedDict(a=1, b=2)
+od.move_to_end("a")
+od.print()
+Point = namedtuple("Point", "x y")
+Point(1, 2).x.print()
+ChainMap({"a": 1}, {"a": 2, "b": 3}).at("b").print()
+```
+
+> `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap` are in scope in every program, with no import, under Python's spelling. Each is a collection like `list` and `dict`, so `do`, `map`, `filter`, `sorted` and the rest work on it. What Python reads as an attribute stays one: a named tuple's fields (`p.x`), `d.maxlen`, `d.default_factory`, `cm.maps` and `cm.parents`. `import collections` is refused with `import is forbidden — collections is already in scope as Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, as in Counter("abracadabra")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -779,7 +822,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors sixteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, and `secrets` as `Secrets`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets` and `Path`. |
+| `import anything` | POOP is the language, not the library — it mirrors seventeen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, and `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1464,6 +1507,36 @@ Python's `pathlib.Path`, with the rest of `pathlib` on its class side ([ADR 111]
 | `PurePath`, `PurePosixPath`, `PureWindowsPath` | `Path.PurePath`, `Path.PurePosixPath`, `Path.PureWindowsPath` | a path that never touches the disk |
 
 A failure on the disk raises the mirror of Python's class, `FileNotFoundError`, `FileExistsError`, `PermissionError`, `IsADirectoryError` or `NotADirectoryError`, all under `OSError`. A wrong kind of argument is refused in POOP's words: `Path(5)` answers `#Path expects a str or a path, got an int`.
+
+### `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`
+
+Python's `collections` module, as the six names a program imports from it ([ADR 114](doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md)). `UserDict`, `UserList` and `UserString` are left out: a program subclasses `dict`, `list` and `str` directly.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `Counter("abca")`, `Counter(["a", "b"])`, `Counter({"a": 2})`, `Counter(a=2)` | the same | a `Counter`, a `dict` of counts, printed as `Counter({'a': 2, 'b': 1, 'c': 1})`, most common first |
+| `c["z"]` | `c.at("z")` | the count, `0` for a key the counter does not hold, which it does not store |
+| `c.most_common(n)`, `c.total()`, `c.elements()` | the same | a `list` of `(key, count)` tuples, the sum of the counts, and a `list_iterator` repeating each key by its count |
+| `c.update(x)`, `c.subtract(x)` | the same | add or take away the counts of a collection, a mapping or keywords |
+| `c + d`, `c - d`, `c \| d`, `c & d`, and the in-place forms | the same | a `Counter` of the positive counts; with anything but a `Counter`, a `TypeError` |
+| `c == d`, `c <= d`, `c < d` | the same | a missing count is zero; against any other mapping, `==` is the dict's |
+| `Counter.fromkeys(x)` | none | `NotImplementedError: Counter.fromkeys is undefined — use Counter(collection) instead` |
+| `deque(xs, maxlen=n)` | the same | a `deque`, printed as `deque([1, 2], maxlen=3)` |
+| `d.append`, `d.appendleft`, `d.pop`, `d.popleft`, `d.extend`, `d.extendleft`, `d.rotate(n)` | the same | as in Python; a pop from an empty deque is `IndexError: deque has no element to remove — it is empty` |
+| `d[i]`, `d[i] = x`, `len(d)`, `x in d`, `reversed(d)` | `d.at(i)`, `d.at_put(i, x)`, `d.len()`, `d.includes(x)`, `d.reversed()` | as on `list`; `reversed` answers a `deque` |
+| `d.maxlen` | the same | an attribute: the bound, or `None` |
+| `d.insert`, `d.remove`, `d.index`, `d.count`, `d.reverse`, `d.clear`, `d.copy`, `d + e`, `d * n`, `<` | the same | as in Python; a deque compares only with a deque |
+| `defaultdict(list)`, `defaultdict(lambda: 0, {"a": 1})` | the same | a `dict` that fills a missing key read with `at` by calling the factory, a class or a block; `get` and `includes` never call it |
+| `d.default_factory` | the same | an attribute: the factory, or `None` |
+| `OrderedDict(pairs)` | the same | a `dict` printed as `OrderedDict({'a': 1})` |
+| `od.move_to_end(k, last=False)`, `od.popitem(last=False)` | the same | as in Python; a missing key is `KeyError: OrderedDict has no key 'k'` |
+| `od1 == od2` | the same | order-sensitive between two `OrderedDict`s, order-blind against a `dict` |
+| `Point = namedtuple("Point", "x y", defaults=[0])` | the same | a new class, a `tuple`; Python's refusals for a bad name are kept |
+| `p.x` | the same | an attribute |
+| `Point._make(xs)`, `p._replace(x=1)`, `p._asdict()`, `Point._fields`, `Point._field_defaults` | `Point.make(xs)`, `p.replace(x=1)`, `p.asdict()`, `Point.fields`, `Point.field_defaults` | Python's helpers without the underscore, which makes a name unreachable; a field may not take one of their names, nor that of a message a tuple answers (`count`, `index`, …) |
+| `ChainMap(m1, m2)` | the same | a mapping reading every mapping in order and writing to the first; a change to any of them shows at once |
+| `cm[k]`, `cm[k] = v`, `cm.pop(k)`, `cm.update(...)`, `cm.setdefault(k, v)` | `cm.at(k)`, `cm.at_put(k, v)` and the rest | writes reach the first mapping, which must be a `dict`; a `frozendict` there is a `TypeError` |
+| `cm.maps`, `cm.parents`, `cm.new_child(m)` | the same | `maps` and `parents` are attributes; `maps` is the live `list` |
 
 ### Builtins a program may call
 
