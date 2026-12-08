@@ -22,6 +22,7 @@ from poop.errors import ExecutionError
 from poop.transformers import DEFAULT_NAMESPACE
 from poop.types.calendar_ import BaseCalendar, HTMLCalendar
 from poop.types.decimal_context import Context
+from poop.types.difflib_ import Differ, Match, SequenceMatcher
 from poop.types.meta import PoopMeta
 from poop.types.unicodedata_ import UCD, Segment
 
@@ -197,6 +198,22 @@ _PYTHON_ATTRIBUTES: dict[type, frozenset[str]] = {
     BaseCalendar: frozenset({"firstweekday"}),
     Segment: frozenset({"start", "end"}),
     UCD: frozenset({"unidata_version"}),
+    Match: frozenset({"a", "b", "size"}),
+    Differ: frozenset({"linejunk", "charjunk"}),
+    SequenceMatcher: frozenset(
+        {
+            "a",
+            "b",
+            "isjunk",
+            "autojunk",
+            "b2j",
+            "bjunk",
+            "bpopular",
+            "fullbcount",
+            "matching_blocks",
+            "opcodes",
+        }
+    ),
     HTMLCalendar: frozenset(
         {
             "cssclasses",

@@ -32,8 +32,8 @@ generator being a one-shot iterator named after the message.
 - **THEN** it prints `apple ape`
 
 #### Scenario: A unified diff
-- **WHEN** a program runs `list(Difflib.unified_diff(["a"], ["b"], lineterm="")).print()`
-- **THEN** it prints `--- +++ @@ -1 +1 @@ -a +b`
+- **WHEN** a program runs `list(Difflib.unified_diff(["a"], ["b"], lineterm="")).at(2).print()`
+- **THEN** it prints `@@ -1 +1 @@`
 
 #### Scenario: An iterator named after the message
 - **WHEN** a program runs `Difflib.ndiff(["a"], ["b"]).print()`

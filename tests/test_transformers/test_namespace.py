@@ -46,6 +46,7 @@ def test_default_namespace_exposes_only_the_twenty_two_injected_names() -> None:
         "Colorsys",
         "Calendar",
         "Unicodedata",
+        "Difflib",
     }
 
 

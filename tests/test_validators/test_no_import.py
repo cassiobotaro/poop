@@ -37,7 +37,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Colorsys, Calendar, Unicodedata) "
+        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Colorsys, Calendar, Unicodedata, Difflib) "
         "are already in scope"
     )
 
@@ -260,4 +260,15 @@ def test_importing_unicodedata_names_unicodedata(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — unicodedata is already in scope as Unicodedata, "
         'as in Unicodedata.name("é")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import difflib", "from difflib import ndiff", "import os, difflib"],
+)
+def test_importing_difflib_names_difflib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — difflib is already in scope as Difflib, "
+        'as in Difflib.get_close_matches("appel", ["apple", "ape"])'
     )

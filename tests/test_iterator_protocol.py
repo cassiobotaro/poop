@@ -20,6 +20,7 @@ from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.calendar_ import BaseCalendar
 from poop.types.dict import Dict
+from poop.types.difflib_ import Difflib
 from poop.types.enumerate import Enumerate
 from poop.types.filter import Filter
 from poop.types.frozen_set import FrozenSet
@@ -29,6 +30,7 @@ from poop.types.itertools_ import Itertools
 from poop.types.list import List
 from poop.types.map import Map
 from poop.types.memory_view import MemoryView
+from poop.types.none import none
 from poop.types.range import Range
 from poop.types.re_ import Re
 from poop.types.set import Set
@@ -95,6 +97,22 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Heapq.merge", Heapq.merge(List(Int(1)))),
     ("Calendar.iterweekdays", BaseCalendar().iterweekdays()),
     ("Unicodedata.iter_graphemes", Unicodedata.iter_graphemes(Str("ab"))),
+    *(
+        (f"Difflib.{name}", iterator)
+        for name, iterator in {
+            "ndiff": Difflib.ndiff(List(Str("a")), List(Str("b"))),
+            "restore": Difflib.restore(List(Str("  a")), Int(1)),
+            "unified_diff": Difflib.unified_diff(List(Str("a")), List(Str("b"))),
+            "context_diff": Difflib.context_diff(List(Str("a")), List(Str("b"))),
+            "diff_bytes": Difflib.diff_bytes(
+                Difflib.unified_diff, List(Bytes(b"a")), List(Bytes(b"b"))
+            ),
+            "compare": Difflib.Differ().compare(List(Str("a")), List(Str("b"))),
+            "get_grouped_opcodes": Difflib.SequenceMatcher(
+                none, Str("ab"), Str("ac")
+            ).get_grouped_opcodes(),
+        }.items()
+    ),
     *(
         (f"Calendar.{name}", getattr(BaseCalendar(), name)(Int(2026), Int(2)))
         for name in (

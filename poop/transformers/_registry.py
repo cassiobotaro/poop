@@ -26,6 +26,7 @@ from poop.transformers.colorsys_ import NAMESPACE as _COLORSYS_NAMESPACE
 from poop.transformers.complex import ComplexTransformer
 from poop.transformers.decimal_ import NAMESPACE as _DECIMAL_NAMESPACE
 from poop.transformers.dict import DictTransformer
+from poop.transformers.difflib_ import NAMESPACE as _DIFFLIB_NAMESPACE
 from poop.transformers.ellipsis import EllipsisTransformer
 from poop.transformers.enum_ import NAMESPACE as _ENUM_NAMESPACE
 from poop.transformers.enumerate import EnumerateTransformer
@@ -118,8 +119,8 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
-# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Colorsys`, `Calendar`, `Unicodedata` and the six enum
-# names, the twenty-five names user code can spell,
+# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib` and the six enum
+# names, the twenty-six names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -151,6 +152,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _COLORSYS_NAMESPACE,
     _CALENDAR_NAMESPACE,
     _UNICODEDATA_NAMESPACE,
+    _DIFFLIB_NAMESPACE,
     _spread_namespace,
 ]
 

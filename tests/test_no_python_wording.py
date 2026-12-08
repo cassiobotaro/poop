@@ -49,6 +49,7 @@ from poop.types.coroutine import Coroutine
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
 from poop.types.dict import Dict
+from poop.types.difflib_ import Difflib
 from poop.types.ellipsis import ellipsis
 from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
 from poop.types.error import Error
@@ -502,6 +503,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Calendar.isleap(2028)",
     # And `Unicodedata`'s.
     'as in Unicodedata.name("é")',
+    # And `Difflib`'s.
+    'as in Difflib.get_close_matches("appel", ["apple", "ape"])',
 )
 
 
@@ -680,6 +683,18 @@ def _receivers() -> dict[str, object]:
             "UCD": Unicodedata.ucd_3_2_0,
             "GraphemeBreakIterator": Unicodedata.iter_graphemes(Str("ab")),
             "Segment": Unicodedata.iter_graphemes(Str("ab")).next(),
+            # What `Difflib` holds and answers.
+            "SequenceMatcher": Difflib.SequenceMatcher(),
+            "Differ": Difflib.Differ(),
+            "HtmlDiff": Difflib.HtmlDiff(),
+            "difflib.Match": Difflib.Match(Int(0), Int(0), Int(0)),
+            "ndiff": Difflib.ndiff(List(), List()),
+            "restore": Difflib.restore(List(), Int(1)),
+            "unified_diff": Difflib.unified_diff(List(), List()),
+            "context_diff": Difflib.context_diff(List(), List()),
+            "diff_bytes": Difflib.diff_bytes(Difflib.unified_diff, List(), List()),
+            "compare": Difflib.Differ().compare(List(), List()),
+            "get_grouped_opcodes": Difflib.SequenceMatcher().get_grouped_opcodes(),
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
@@ -755,11 +770,11 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Colorsys`, `Calendar` and `Unicodedata` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect`, `Colorsys`, `Calendar`, `Unicodedata` and `Difflib` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_colorsys.py`, `test_calendar.py` and
-# `test_unicodedata.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_colorsys.py`, `test_calendar.py`,
+# `test_unicodedata.py` and `test_difflib.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -785,6 +800,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Colorsys,
         Calendar,
         Unicodedata,
+        Difflib,
     }
 )
 

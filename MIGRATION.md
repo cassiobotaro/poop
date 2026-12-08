@@ -733,6 +733,28 @@ Unicodedata.name("é").print()
 
 > `Unicodedata` is in scope in every program, with no import. Every `unicodedata` function is a message of the class, under its name and with its parameters; `unidata_version`, `ucd_3_2_0` and `UCD` are attributes. `Unicodedata.name("é")` is `unicodedata.name`, and `Unicodedata.name()`, with no argument, answers the class's name, as every class does. `import unicodedata` is refused with `import is forbidden — unicodedata is already in scope as Unicodedata, as in Unicodedata.name("é")`.
 
+## The `difflib` module
+
+```python
+# Python
+import difflib
+
+print(difflib.get_close_matches("appel", ["ape", "apple", "peach"]))
+sm = difflib.SequenceMatcher(None, "abcd", "bcde")
+match = sm.find_longest_match()
+print(sm.ratio(), match.a, match.size)
+```
+
+```python
+# POOP
+Difflib.get_close_matches("appel", ["ape", "apple", "peach"]).print()
+sm = Difflib.SequenceMatcher(None, "abcd", "bcde")
+match = sm.find_longest_match()
+(sm.ratio(), match.a, match.size).print()
+```
+
+> `Difflib` is in scope in every program, with no import. Every `difflib` function is a message of the class, under its name and with its parameters, and `SequenceMatcher`, `Differ`, `HtmlDiff` and `Match` are attributes. A junk filter is a block, and a function Python answers as a generator answers a one-shot iterator. A `SequenceMatcher`'s data attributes are read-only: `set_seqs` changes its sequences. `import difflib` is refused with `import is forbidden — difflib is already in scope as Difflib, as in Difflib.get_close_matches("appel", ["apple", "ape"])`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -764,7 +786,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors sixteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Colorsys`, `Calendar` and `Unicodedata`. |
+| `import anything` | POOP is the language, not the library — it mirrors seventeen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Colorsys`, `Calendar`, `Unicodedata` and `Difflib`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1448,6 +1470,30 @@ Python's `unicodedata` module, as a class with no instances ([ADR 122](doc/adr/0
 | `unicodedata.unidata_version`, `ucd_3_2_0`, `UCD` | the same, on `Unicodedata` | attributes; `ucd_3_2_0` answers the database functions for Unicode 3.2.0 and has `unidata_version` as an attribute |
 
 A character is a `str` of one character. A wrong kind of argument is refused in POOP's words: `Unicodedata.category("ab")` answers `#category expects a str of one character, got a str of length 2`. A wrong value raises `unicodedata`'s own exception and sentence: `Unicodedata.name("\x00")` is `ValueError: no such name`, and `Unicodedata.lookup("NOPE")` is `KeyError: undefined character name 'NOPE'`.
+
+### `Difflib`
+
+Python's `difflib` module, as a class with no instances ([ADR 123](doc/adr/0123-difflib-is-an-injected-class-mirroring-the-difflib-module.md)). Nothing is added to `str` or `list`, since Python's have no diff method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `difflib.get_close_matches(word, words, n, cutoff)` | the same, on `Difflib` | a `list` of the closest words |
+| `difflib.ndiff(a, b, linejunk, charjunk)` | `Difflib.ndiff(a, b, lambda line: …, lambda ch: …)` | an `ndiff` iterator of `str` |
+| `difflib.unified_diff(a, b, fromfile, tofile, …, n, lineterm, *, color)`, `context_diff(…)` | the same, on `Difflib` | a `unified_diff` or `context_diff` iterator of `str` |
+| `difflib.diff_bytes(difflib.unified_diff, a, b, …)` | `Difflib.diff_bytes(Difflib.unified_diff, a, b, …)` | a `diff_bytes` iterator of `bytes` |
+| `difflib.restore(delta, which)` | the same, on `Difflib` | a `restore` iterator of `str` |
+| `difflib.IS_CHARACTER_JUNK(ch)`, `IS_LINE_JUNK(line, pat)` | the same, on `Difflib`; `pat` is an `Re.compile(…)` pattern | a `bool` |
+| `difflib.SequenceMatcher(isjunk, a, b, autojunk)` | `Difflib.SequenceMatcher(lambda x: …, a, b, autojunk)` | a matcher; `a` and `b` are a `str`, a `list` or a `tuple` |
+| `sm.ratio()`, `quick_ratio()`, `real_quick_ratio()` | the same | a `float` |
+| `sm.find_longest_match(alo, ahi, blo, bhi)`, `get_matching_blocks()` | the same | a `Match`, a `list` of `Match`es |
+| `sm.get_opcodes()`, `get_grouped_opcodes(n)` | the same | a `list` of `(tag, i1, i2, j1, j2)` `tuple`s; an iterator of such `list`s |
+| `sm.set_seqs(a, b)`, `set_seq1(a)`, `set_seq2(b)` | the same | `None` |
+| `sm.a`, `sm.b`, `sm.b2j`, `sm.bjunk`, `sm.bpopular`, … | the same | read-only attributes |
+| `difflib.Match(a, b, size)`, `m.a`, `m.b`, `m.size` | `Difflib.Match(a, b, size)`, the same | a named `tuple`; its fields are read-only attributes |
+| `difflib.Differ(linejunk, charjunk).compare(a, b)` | the same, on `Difflib` | a `compare` iterator of `str`; `linejunk` and `charjunk` are attributes |
+| `difflib.HtmlDiff(…).make_file(a, b, …)`, `make_table(a, b, …)` | the same, on `Difflib` | a `str` of HTML |
+
+A wrong kind of argument is refused in POOP's words: `Difflib.ndiff("a", ["b"])` answers `#ndiff expects a as a list of str, got a str`. A wrong value raises `difflib`'s own exception and sentence: `Difflib.get_close_matches("a", ["a"], 0)` is `ValueError: n must be > 0: 0`.
 
 ### Builtins a program may call
 

@@ -500,6 +500,37 @@ Nd
 4
 ```
 
+## Difflib
+
+Python's `difflib` module is `Difflib`, in scope with no import. It finds the word a user meant, lays out what changed between two lists of lines, and measures how alike two sequences are:
+
+```python
+Difflib.get_close_matches("appel", ["ape", "apple", "peach"]).print()
+old = ["one\n", "two\n", "three\n"]
+new = ["one\n", "too\n", "three\n"]
+Difflib.unified_diff(old, new, "old.txt", "new.txt").do(lambda line: line.print(end=""))
+sm = Difflib.SequenceMatcher(None, "abcd", "bcde")
+sm.ratio().print()
+match = sm.find_longest_match()
+match.repr().print()
+(match.a, match.size).print()
+```
+
+```console
+$ poop changes.py
+apple ape
+--- old.txt
++++ new.txt
+@@ -1,3 +1,3 @@
+ one
+-two
++too
+ three
+0.75
+Match(a=1, b=0, size=3)
+1 3
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
