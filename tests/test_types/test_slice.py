@@ -36,19 +36,19 @@ def test_three_arg_construction() -> None:
 
 
 def test_start() -> None:
-    assert Slice(Int(1), Int(4)).start() == Int(1)
+    assert Slice(Int(1), Int(4)).start == Int(1)
 
 
 def test_stop() -> None:
-    assert Slice(Int(1), Int(4)).stop() == Int(4)
+    assert Slice(Int(1), Int(4)).stop == Int(4)
 
 
 def test_step_returns_none_when_not_set() -> None:
-    assert Slice(Int(0), Int(5)).step() is none
+    assert Slice(Int(0), Int(5)).step is none
 
 
 def test_step_returns_int_when_set() -> None:
-    assert Slice(Int(0), Int(10), Int(3)).step() == Int(3)
+    assert Slice(Int(0), Int(10), Int(3)).step == Int(3)
 
 
 # --- indices ---
@@ -238,8 +238,8 @@ def test_slice_accepts_poop_none() -> None:
 
 def test_slice_accessors_return_none_when_unset() -> None:
     s = Slice(None, Int(5))
-    assert s.start() is none
-    assert s.stop() == Int(5)
+    assert s.start is none
+    assert s.stop == Int(5)
 
 
 def test_slice_indices_with_none() -> None:

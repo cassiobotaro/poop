@@ -254,17 +254,21 @@ class Boolean(_NumericCompareMixin, Object, name="bool"):
     def is_integer(self) -> Boolean:
         return self._as_int().is_integer()
 
+    @property
     def real(self) -> Int:
-        return self._as_int().real()
+        return self._as_int().real
 
+    @property
     def imag(self) -> Int:
-        return self._as_int().imag()
+        return self._as_int().imag
 
+    @property
     def numerator(self) -> Int:
-        return self._as_int().numerator()
+        return self._as_int().numerator
 
+    @property
     def denominator(self) -> Int:
-        return self._as_int().denominator()
+        return self._as_int().denominator
 
     def conjugate(self) -> Int:
         return self._as_int().conjugate()

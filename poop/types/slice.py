@@ -29,12 +29,15 @@ class Slice(Object, name="slice"):
         self._stop: Index | None = _coerce(stop)
         self._step: Index | None = _coerce(step)
 
+    @property
     def start(self) -> Index | NoneClass:
         return self._start if self._start is not None else none
 
+    @property
     def stop(self) -> Index | NoneClass:
         return self._stop if self._stop is not None else none
 
+    @property
     def step(self) -> Index | NoneClass:
         return self._step if self._step is not None else none
 

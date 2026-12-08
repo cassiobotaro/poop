@@ -6,6 +6,8 @@ Date: 2026-12-07
 
 Accepted
 
+Amended by [115. A Python attribute is an attribute](0115-a-python-attribute-is-an-attribute.md)
+
 ## Context
 
 ADRs 94, 95, 96, 99 and 100 made `Math`, `Random`, `Statistics`, `Re` and `Json` injected classes mirroring Python's `math`, `random`, `statistics`, `re` and `json`; every other module is its own decision. A POOP program that wants to wrap a paragraph, shorten a line or indent a block of text writes it by hand, and `import textwrap` is refused (ADR 9).
