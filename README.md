@@ -774,6 +774,30 @@ Card(rank=14, suit='hearts')
 {'rank': 14, 'suit': 'spades', 'tags': []}
 ```
 
+## Gzip
+
+Python's `gzip` module is `Gzip`, in scope with no import. `Gzip.open` answers the same `File` that `Path.open` answers, so a compressed file is read and written like any other, and `compress` and `decompress` work on `bytes`:
+
+```python
+log = Path("app.log.gz")
+With(lambda: Gzip.open(log, "wt")).do(lambda f: f.write("started
+stopped
+"))
+With(lambda: Gzip.open(log, "rt")).do(lambda f: f.do(lambda line: line.strip().print()))
+packed = Gzip.compress(b"hello " * 100)
+packed.len().print()
+Gzip.decompress(packed).len().print()
+log.unlink()
+```
+
+```console
+$ poop logs.py
+started
+stopped
+32
+600
+```
+
 ## Colorsys
 
 Python's `colorsys` module is `Colorsys`, in scope with no import. Each message converts a colour between RGB and HSV, HLS or YIQ, three numbers in and a `tuple` of three out:
@@ -824,7 +848,7 @@ Su Mo Tu We Th Fr Sa
 Python's `unicodedata` module is `Unicodedata`, in scope with no import. Its functions read the Unicode database, so text that looks the same can be compared after normalizing it:
 
 ```python
-cafe = "cafe\u0301"
+cafe = "café"
 (cafe == "café").print()
 (Unicodedata.normalize("NFC", cafe) == "café").print()
 Unicodedata.name("é").print()

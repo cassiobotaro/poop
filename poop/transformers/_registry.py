@@ -42,6 +42,7 @@ from poop.transformers.fraction import NAMESPACE as _FRACTION_NAMESPACE
 from poop.transformers.frozen_dict import FrozenDictTransformer
 from poop.transformers.frozen_set import FrozenSetTransformer
 from poop.transformers.glob_ import NAMESPACE as _GLOB_NAMESPACE
+from poop.transformers.gzip_ import NAMESPACE as _GZIP_NAMESPACE
 from poop.transformers.hashlib_ import NAMESPACE as _HASHLIB_NAMESPACE
 from poop.transformers.heapq_ import NAMESPACE as _HEAPQ_NAMESPACE
 from poop.transformers.int import IntTransformer
@@ -133,10 +134,10 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
-# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Csv`, `Zlib`, `Glob`, `Fnmatch`, `Path`, `Secrets`, the six enum
+# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Gzip`, `Csv`, `Zlib`, `Glob`, `Fnmatch`, `Path`, `Secrets`, the six enum
 # names, the five datetime types, the six collections names, the five
-# dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Operator`, `Colorsys`,
-# `Calendar`, `Unicodedata` and `Difflib`, the fifty-three names
+# dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Operator`,
+# `Colorsys`, `Calendar`, `Unicodedata` and `Difflib`, the fifty-four names
 # user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
@@ -180,6 +181,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _HASHLIB_NAMESPACE,
     _UUID_NAMESPACE,
     _ZONEINFO_NAMESPACE,
+    _GZIP_NAMESPACE,
     _COLORSYS_NAMESPACE,
     _CALENDAR_NAMESPACE,
     _UNICODEDATA_NAMESPACE,
