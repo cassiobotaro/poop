@@ -42,18 +42,6 @@ def _classes() -> list[type]:
     return sorted(found.values(), key=lambda cls: (cls.__name__, id(cls)))
 
 
-# What `csv`'s objects hold as data attributes, attributes in POOP too
-# (`doc/adr/0116-csv-is-an-injected-class-mirroring-the-csv-module.md`).
-_CSV_ATTRIBUTES: dict[type, frozenset[str]] = {
-    Dialect: frozenset(SETTINGS),
-    Reader: frozenset({"line_num", "dialect"}),
-    Writer: frozenset({"dialect"}),
-    DictReader: frozenset({"fieldnames", "restkey", "restval", "line_num", "dialect"}),
-    DictWriter: frozenset({"fieldnames", "restval", "extrasaction"}),
-    Sniffer: frozenset({"preferred"}),
-}
-
-
 @pytest.mark.parametrize(
     ("index", "cls"),
     list(enumerate(_classes())),
@@ -200,6 +188,37 @@ def test_namespace_helpers_carry_no_reserved_prefix() -> None:
 # --- and the shape one step further out: an operation that is not a message ---
 
 
+# Python's data attributes of the five `datetime` types, attributes in POOP
+# too (`doc/adr/0101-datetime-types-are-injected-under-their-own-names.md`).
+_DATETIME_FIELDS = frozenset(
+    {
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second",
+        "microsecond",
+        "fold",
+        "tzinfo",
+        "days",
+        "seconds",
+        "microseconds",
+    }
+)
+
+# What `csv`'s objects hold as data attributes, attributes in POOP too
+# (`doc/adr/0116-csv-is-an-injected-class-mirroring-the-csv-module.md`).
+_CSV_ATTRIBUTES: dict[type, frozenset[str]] = {
+    Dialect: frozenset(SETTINGS),
+    Reader: frozenset({"line_num", "dialect"}),
+    Writer: frozenset({"dialect"}),
+    DictReader: frozenset({"fieldnames", "restkey", "restval", "line_num", "dialect"}),
+    DictWriter: frozenset({"fieldnames", "restval", "extrasaction"}),
+    Sniffer: frozenset({"preferred"}),
+}
+_DATETIME_TYPES = frozenset({"Date", "Time", "DateTime", "TimeDelta"})
+
 _CONTEXT_ATTRIBUTES = frozenset(
     {"prec", "rounding", "Emin", "Emax", "capitals", "clamp", "flags", "traps"}
 )
@@ -225,6 +244,8 @@ def test_no_public_member_is_a_property(index: int, cls: type) -> None:
     """
     for name, attr in vars(cls).items():
         if cls is Context and name in _CONTEXT_ATTRIBUTES:
+            continue
+        if cls.__name__ in _DATETIME_TYPES and name in _DATETIME_FIELDS:
             continue
         if name in _CSV_ATTRIBUTES.get(cls, frozenset()):
             continue

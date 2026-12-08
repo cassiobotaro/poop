@@ -457,6 +457,27 @@ $ poop people.py
 ['name', 'age']
 ```
 
+## Dates and times
+
+Python's `datetime` types are `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, in scope with no import. Calling one builds a value, and its methods are messages:
+
+```python
+start = Date(2026, 12, 7)
+(start + TimeDelta(days=30)).print()
+(Date(2027, 1, 1) - start).days.print()
+start.strftime("%d/%m/%Y").print()
+meeting = DateTime(2026, 12, 7, 9, 30, tzinfo=TimeZone(TimeDelta(hours=-3)))
+meeting.astimezone(TimeZone.utc).print()
+```
+
+```console
+$ poop dates.py
+2027-01-06
+25
+07/12/2026
+2026-12-07 12:30:00+00:00
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
