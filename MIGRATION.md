@@ -829,6 +829,24 @@ ChainMap({"a": 1}, {"a": 2, "b": 3}).at("b").print()
 
 > `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap` are in scope in every program, with no import, under Python's spelling. Each is a collection like `list` and `dict`, so `do`, `map`, `filter`, `sorted` and the rest work on it. What Python reads as an attribute stays one: a named tuple's fields (`p.x`), `d.maxlen`, `d.default_factory`, `cm.maps` and `cm.parents`. `import collections` is refused with `import is forbidden — collections is already in scope as Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, as in Counter("abracadabra")`.
 
+## The `http` module
+
+```python
+# Python
+from http import HTTPMethod, HTTPStatus
+
+print(HTTPStatus(404).phrase)
+print(HTTPStatus.OK.is_success, HTTPMethod.GET)
+```
+
+```python
+# POOP
+HTTPStatus(404).phrase.print()
+(HTTPStatus.OK.is_success, HTTPMethod.GET).print()
+```
+
+> `HTTPStatus` and `HTTPMethod` are in scope in every program, with no import, under Python's spelling. They are enums like any `IntEnum` and `StrEnum`, with every member Python's has; `phrase`, `description` and the five `is_*` checks are attributes, as in Python. `import http` is refused with `import is forbidden — http is already in scope as HTTPStatus and HTTPMethod, as in HTTPStatus.NOT_FOUND`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -860,7 +878,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors nineteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, and `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `http` as `HTTPStatus` and `HTTPMethod`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `HTTPStatus` and `HTTPMethod`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1602,6 +1620,19 @@ Python's `collections` module, as the six names a program imports from it ([ADR 
 | `ChainMap(m1, m2)` | the same | a mapping reading every mapping in order and writing to the first; a change to any of them shows at once |
 | `cm[k]`, `cm[k] = v`, `cm.pop(k)`, `cm.update(...)`, `cm.setdefault(k, v)` | `cm.at(k)`, `cm.at_put(k, v)` and the rest | writes reach the first mapping, which must be a `dict`; a `frozendict` there is a `TypeError` |
 | `cm.maps`, `cm.parents`, `cm.new_child(m)` | the same | `maps` and `parents` are attributes; `maps` is the live `list` |
+
+### `HTTPStatus` and `HTTPMethod`
+
+Python's `http` package, as the two enums a program imports from it ([ADR 170](doc/adr/0170-http-status-and-http-method-are-injected-under-their-own-names.md)). Their members are CPython's own, aliases included, and they answer every message of `IntEnum` and `StrEnum`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `HTTPStatus.OK`, `HTTPStatus(404)` | the same | a member, an `int`; a value no member holds is `ValueError: 999 is not a valid HTTPStatus` |
+| `s.phrase`, `s.description` | the same | attributes: the `str` CPython carries for the status |
+| `s.is_informational`, `s.is_success`, `s.is_redirection`, `s.is_client_error`, `s.is_server_error` | the same | attributes: a `bool` for the status's class |
+| `HTTPMethod.GET`, `HTTPMethod("POST")` | the same | a member, a `str` |
+| `m.description` | the same | an attribute: the `str` CPython carries for the method |
+| `len(HTTPStatus)`, `s in HTTPStatus` | `HTTPStatus.len()`, `HTTPStatus.contains(s)` | as on every enum |
 
 ### Builtins a program may call
 

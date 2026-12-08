@@ -13,6 +13,7 @@ import datetime
 import decimal
 import enum
 import fractions
+import http
 import inspect
 import pathlib
 import re
@@ -42,6 +43,7 @@ from poop.types.enum_ import Enum
 from poop.types.file import File
 from poop.types.float import Float
 from poop.types.fraction import Fraction
+from poop.types.http_ import HTTPMethod, HTTPStatus
 from poop.types.int import Int
 from poop.types.memory_view import MemoryView
 from poop.types.normal_dist import NormalDist
@@ -85,6 +87,8 @@ _MIRRORS: list[tuple[type, object]] = [
     (Template, string.Template("$a")),
     (TextWrapper, textwrap.TextWrapper()),
     (Enum, _Color.RED),
+    (HTTPStatus, http.HTTPStatus.OK),
+    (HTTPMethod, http.HTTPMethod.GET),
     (Date, datetime.date(2026, 12, 8)),
     (Time, datetime.time(1, 2)),
     (DateTime, datetime.datetime(2026, 12, 8, 1, 2)),

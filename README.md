@@ -577,6 +577,28 @@ M
 blue
 ```
 
+## HTTPStatus and HTTPMethod
+
+Python's `http` package is in scope as the two enums a program imports from it, `HTTPStatus` and `HTTPMethod`. A status is an `int` and a method a `str`, and what Python reads as an attribute stays one:
+
+```python
+status = HTTPStatus(404)
+status.name.print()
+status.phrase.print()
+status.is_client_error.print()
+(HTTPStatus.OK == 200).print()
+HTTPMethod.POST.description.print()
+```
+
+```console
+$ poop status.py
+NOT_FOUND
+Not Found
+True
+True
+Perform target-specific processing with the request payload.
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

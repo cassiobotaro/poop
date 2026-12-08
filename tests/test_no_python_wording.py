@@ -59,6 +59,7 @@ from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.glob_ import Glob, GlobIterator
 from poop.types.heapq_ import Heapq, Merge
+from poop.types.http_ import HTTPMethod, HTTPStatus
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
@@ -703,6 +704,8 @@ def _receivers() -> dict[str, object]:
             "glob_iterator": GlobIterator(iter(())),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
+            "HTTPStatus": HTTPStatus.NOT_FOUND,
+            "HTTPMethod": HTTPMethod.GET,
         }
     )
     return _SAMPLES

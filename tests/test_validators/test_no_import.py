@@ -38,7 +38,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
-        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob) "
+        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, HTTPStatus, HTTPMethod) "
         "are already in scope"
     )
 
@@ -297,4 +297,20 @@ def test_importing_glob_names_glob(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — glob is already in scope as Glob, "
         'as in Glob.glob("*.txt")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import http",
+        "from http import HTTPStatus",
+        "import http.client",
+        "import os, http",
+    ],
+)
+def test_importing_http_names_http_status(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — http is already in scope as HTTPStatus and "
+        "HTTPMethod, as in HTTPStatus.NOT_FOUND"
     )
