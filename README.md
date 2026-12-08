@@ -762,6 +762,24 @@ $ poop digest.py
 ac96b0c122ba
 ```
 
+## Hmac
+
+Python's `hmac` module is `Hmac`, in scope with no import. The digest is named by a `str` or by one of `Hashlib`'s constructors:
+
+```python
+key = b"secret"
+h = Hmac.new(key, b"poop", "sha256")
+h.hexdigest().print()
+tag = Hmac.digest(key, b"poop", Hashlib.sha256)
+Hmac.compare_digest(tag, h.digest()).print()
+```
+
+```console
+$ poop sign.py
+cfce555c8920da38ba5e65671c576098615f2b1214eda84fdd75f7b1682bd1f2
+True
+```
+
 ## Uuid
 
 Python's `uuid` module is `Uuid`, in scope with no import. Its generators answer a `UUID` whose fields are attributes, as Python's are:
