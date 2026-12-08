@@ -23,6 +23,8 @@ A one-line summary of the most common substitutions. The sections below walk thr
 | `x or y` | `x.or_(lambda: y)` |
 | `await x` | `x.await_()` |
 | `asyncio.run(main())` | `Async.run(obj.main())` |
+| `asyncio.create_task(c)` | `Async.create_task(obj.c())` |
+| `async with lock:` | `AsyncWith(lambda: lock).do(lambda _: obj.c())` |
 | `abs(-5)` | `(-5).abs()` |
 | `range(3).start`, `m.pos`, `Color.RED.name` | the same: a Python attribute is an attribute ([ADR 115](doc/adr/0115-a-python-attribute-is-an-attribute.md)) |
 
@@ -1067,7 +1069,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, and `zoneinfo` as `ZoneInfo`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid` and `ZoneInfo`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, and `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid` and `ZoneInfo`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1464,7 +1466,28 @@ The body must answer a coroutine; `With` is for a body that does not await. `__a
 | *(Python's `asyncio.gather`)* | `Async.gather(*coroutines)` | a coroutine that runs them concurrently and answers a `List` of their values, in order |
 | `[block] valueWithin: d onTimeout: [...]` | `Async.timeout(delay)` | a `Timeout`, entered with `AsyncWith`; fails a body that outlasts `delay` seconds with `TimeoutError`, raised from a `CancelledError`; the body receives the `Timeout`, which answers `expired()` |
 
-`Async` has no instances. Sending an async method answers a `coroutine`, which prints as `<coroutine>` and is awaited once with `.await_()`.
+| *(Python's `asyncio.create_task`)* | `Async.create_task(coroutine, *, name=None, eager_start=None)` | a `Task` running the coroutine on the running event loop |
+| *(Python's `asyncio.current_task`)* | `Async.current_task()` | the running `Task`, or `None` |
+| *(Python's `asyncio.all_tasks`)* | `Async.all_tasks()` | a `set` of the loop's unfinished `Task`s |
+| *(Python's `asyncio.wait_for`)* | `Async.wait_for(aw, timeout)` | a coroutine answering what `aw` answers, or failing with `TimeoutError` after `timeout` seconds (`None` waits forever) |
+| *(Python's `asyncio.wait`)* | `Async.wait(fs, *, timeout=None, return_when=Async.ALL_COMPLETED)` | a coroutine answering a `tuple` of two `set`s, the done and the pending tasks or futures; refuses a coroutine |
+| *(Python's `asyncio.shield`)* | `Async.shield(aw)` | a `Future` that a cancellation of the awaiting task does not pass on to `aw` |
+| *(Python's `asyncio.as_completed`)* | `Async.as_completed(fs, *, timeout=None)` | a one-shot `<as_completed>` iterator of coroutines, each answering the next value to finish |
+
+Attributes of `Async`, as in `asyncio`: the classes below; the constants `FIRST_COMPLETED`, `FIRST_EXCEPTION` and `ALL_COMPLETED`; and the exceptions `CancelledError`, `TimeoutError`, `InvalidStateError`, `QueueEmpty`, `QueueFull`, `QueueShutDown` and `BrokenBarrierError` (under `RuntimeError`), caught as `except_(Async.QueueEmpty, h)`.
+
+| Class | Built with | Messages and attributes |
+|---|---|---|
+| `Future` | `Async.Future()`, in a running loop | `result()`, `exception()` (an `Error` or `None`), `done()`, `cancelled()`, `cancel(msg=None)`, `set_result(v)`, `set_exception(e)` (an `Error`, an exception class or an instance), `add_done_callback(lambda future: …)`, `remove_done_callback(block)`; awaited with `.await_()` |
+| `Task` | `Async.create_task(c)` or `Async.Task(c)` | a `Future`'s, and `get_name()`, `set_name(v)`, `cancelling()`, `uncancel()` |
+| `Lock` | `Async.Lock()` | `acquire()` (a coroutine), `release()`, `locked()`; entered with `AsyncWith` |
+| `Event` | `Async.Event()` | `wait()` (a coroutine), `set()`, `clear()`, `is_set()` |
+| `Condition` | `Async.Condition(lock=None)` | a `Lock`'s, and `wait()` and `wait_for(lambda: …)` (coroutines), `notify(n=1)`, `notify_all()` |
+| `Semaphore`, `BoundedSemaphore` | `Async.Semaphore(value=1)` | a `Lock`'s; a `BoundedSemaphore` refuses a release past its value with `ValueError` |
+| `Barrier` | `Async.Barrier(parties)` | `wait()`, `reset()`, `abort()` (coroutines); attributes `parties`, `n_waiting`, `broken`; entered with `AsyncWith`, which hands the body the arrival index |
+| `Queue`, `LifoQueue`, `PriorityQueue` | `Async.Queue(maxsize=0)` | `put(x)`, `get()`, `join()` (coroutines), `put_nowait(x)`, `get_nowait()`, `task_done()`, `qsize()`, `empty()`, `full()`, `shutdown(immediate=False)`; attribute `maxsize` |
+
+`Async` has no instances. Sending an async method answers a `coroutine`, which prints as `<coroutine>` and is awaited once with `.await_()`. A block cannot await, so a loop of awaits, such as a consumer reading a queue, is an async method that sends itself again. `TaskGroup`, `timeout_at`, threads (`to_thread`), streams, servers, subprocesses and the event loop are not exposed ([ADR 140](doc/adr/0140-async-exposes-tasks-primitives-and-queues.md)).
 
 ### `Math`
 
