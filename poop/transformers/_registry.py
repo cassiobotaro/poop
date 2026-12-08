@@ -67,6 +67,7 @@ from poop.transformers.secrets_ import NAMESPACE as _SECRETS_NAMESPACE
 from poop.transformers.sentinel import SentinelTransformer
 from poop.transformers.set import SetTransformer
 from poop.transformers.slice import SliceTransformer
+from poop.transformers.sqlite3_ import NAMESPACE as _SQLITE3_NAMESPACE
 from poop.transformers.statistics_ import NAMESPACE as _STATISTICS_NAMESPACE
 from poop.transformers.string import StrTransformer
 from poop.transformers.string_ import NAMESPACE as _STRING_NAMESPACE
@@ -142,8 +143,8 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Tomllib`, `Gzip`, `Csv`, `Zlib`, `Glob`, `Fnmatch`, `Path`, `Secrets`, `ElementTree`, the six enum
 # names, the five datetime types, the six collections names, the five
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
-# `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Colorsys`, `Calendar`,
-# `Unicodedata` and `Difflib`, the fifty-six names user code can spell,
+# `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Colorsys`, `Calendar`,
+# `Unicodedata` and `Difflib`, the fifty-seven names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -192,6 +193,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _ELEMENTTREE_NAMESPACE,
     _EMAIL_NAMESPACE,
     _LOGGING_NAMESPACE,
+    _SQLITE3_NAMESPACE,
     _COLORSYS_NAMESPACE,
     _CALENDAR_NAMESPACE,
     _UNICODEDATA_NAMESPACE,

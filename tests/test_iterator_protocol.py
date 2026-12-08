@@ -43,6 +43,7 @@ from poop.types.path_ import PathIterator
 from poop.types.range import Range
 from poop.types.re_ import Re
 from poop.types.set import Set
+from poop.types.sqlite3_ import Sqlite3
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 from poop.types.unicodedata_ import Unicodedata
@@ -174,6 +175,8 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Csv.DictReader", Csv.DictReader(List(Str("a"), Str("1")))),
     # Empty: a real one needs a running event loop.
     ("as_completed", _AsCompleted._of(iter(()))),
+    ("Sqlite3 cursor", Sqlite3.connect(Str(":memory:")).execute(Str("SELECT 1"))),
+    ("Sqlite3 iterdump", Sqlite3.connect(Str(":memory:")).iterdump()),
 ]
 
 
