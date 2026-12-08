@@ -23,6 +23,7 @@ import fractions
 import hashlib
 import inspect
 import io
+import logging
 import pathlib
 import re
 import statistics
@@ -73,6 +74,15 @@ from poop.types.float import Float
 from poop.types.fraction import Fraction
 from poop.types.hashlib_ import HASH, HASHXOF, blake2b, blake2s
 from poop.types.int import Int
+from poop.types.logging_ import (
+    FileHandler,
+    Filter,
+    Handler,
+    Logger,
+    LogRecord,
+    StreamHandler,
+)
+from poop.types.logging_ import Formatter as LogFormatter
 from poop.types.memory_view import MemoryView
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
@@ -132,6 +142,13 @@ _MIRRORS: list[tuple[type, object]] = [
     (Path, pathlib.Path("a/b.txt")),
     (StatResult, pathlib.Path().stat()),
     (File, pathlib.Path(__file__).open(encoding="utf-8")),  # noqa: SIM115 — only its names are read
+    (Logger, logging.getLogger("poop.attributes")),
+    (Handler, logging.Handler()),
+    (StreamHandler, logging.StreamHandler()),
+    (FileHandler, logging.FileHandler(__file__, delay=True)),
+    (LogFormatter, logging.Formatter()),
+    (Filter, logging.Filter()),
+    (LogRecord, logging.makeLogRecord({})),
     (UUID, uuid.NAMESPACE_DNS),
     (HASH, hashlib.sha256()),
     (HASHXOF, hashlib.shake_128()),

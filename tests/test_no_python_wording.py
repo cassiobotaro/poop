@@ -99,6 +99,17 @@ from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
 from poop.types.list import List
+from poop.types.logging_ import (
+    FileHandler,
+    Filter,
+    Handler,
+    Logger,
+    Logging,
+    LogRecord,
+    NullHandler,
+    StreamHandler,
+)
+from poop.types.logging_ import Formatter as LogFormatter
 from poop.types.mapping_proxy import MappingProxy
 from poop.types.math_ import Math
 from poop.types.memory_view import MemoryView
@@ -557,6 +568,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Email.policy.default.clone(max_line_length=100)",
     # And `ElementTree`'s.
     'as in ElementTree.fromstring("<a/>")',
+    # And `Logging`'s.
+    'as in Logging.getLogger("app")',
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Secrets`'s.
@@ -864,6 +877,18 @@ def _receivers() -> dict[str, object]:
             ),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
+            # What `Logging` hands out. The logger is one of its own, so the
+            # handlers the sweep adds to it reach no other test.
+            "Logger": Logger(Str("sweep")),
+            "Handler": Handler(),
+            "StreamHandler": StreamHandler(),
+            "FileHandler": FileHandler(Str(str(_SWEEP_DIR / "sweep.log"))),
+            "NullHandler": NullHandler(),
+            "logging.Formatter": LogFormatter(),
+            "Filter": Filter(),
+            "LogRecord": LogRecord(
+                Str("sweep"), Int(20), Str("sweep.py"), Int(1), Str("hi"), none, none
+            ),
             # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
             # two BLAKE2 classes.
             "HASH": Hashlib.sha256(Bytes(b"a")),
@@ -1017,6 +1042,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Hashlib,
         Uuid,
         Fnmatch,
+        Logging,
         Dataclasses,
         Field,
         Operator,

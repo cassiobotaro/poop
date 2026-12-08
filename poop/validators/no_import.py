@@ -11,11 +11,11 @@ _MESSAGE = (
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
     "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
     "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Colorsys, Calendar, Unicodedata, Difflib) "
+    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Colorsys, Calendar, Unicodedata, Difflib) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 77 and 140 for asyncio, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130, 108, 109, 110, 147, 126, 127, 128, 129, 190, 191, 120, 121, 122 and 123), each with the sentence that tells
+# The modules POOP mirrors (ADRs 77 and 140 for asyncio, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130, 108, 109, 110, 147, 126, 127, 128, 129, 190, 191, 181, 120, 121, 122 and 123), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -87,6 +87,8 @@ _MIRRORED: dict[str, str] = {
     'ElementTree, as in ElementTree.fromstring("<a/>")',
     "email": "import is forbidden — email is already in scope as Email, "
     "as in Email.message_from_string(text)",
+    "logging": "import is forbidden — logging is already in scope as Logging, "
+    'as in Logging.getLogger("app")',
     "colorsys": "import is forbidden — colorsys is already in scope as Colorsys, "
     "as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)",
     "calendar": "import is forbidden — calendar is already in scope as Calendar, "
