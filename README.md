@@ -1546,6 +1546,27 @@ $ poop pack.py
 one two
 ```
 
+## Lzma
+
+Python's `lzma` module is `Lzma`, in scope with no import. It reads and writes `.xz` files and LZMA streams as `Bz2` does `.bz2` ones, with the presets, checks and filter chains `lzma` takes:
+
+```python
+packed = Lzma.compress(b"poop " * 100, preset=9 | Lzma.PRESET_EXTREME)
+packed.slice(0, 6).print()
+Lzma.decompress(packed).len().print()
+d = Lzma.LZMADecompressor()
+d.decompress(Lzma.compress(b"hi", check=Lzma.CHECK_SHA256)).print()
+d.check.print()
+```
+
+```console
+$ poop pack.py
+b'\xfd7zXZ\x00'
+500
+b'hi'
+10
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

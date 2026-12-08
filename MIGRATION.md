@@ -1715,6 +1715,25 @@ With(lambda: Bz2.open("notes.txt.bz2", "rt")).do(lambda f: f.read().print())
 
 > `Bz2` is in scope in every program, with no import. `compress`, `decompress` and `open` are messages of the class, under their names and with their parameters, and `BZ2Compressor` and `BZ2Decompressor` are its attributes. `import bz2` is refused with `import is forbidden — bz2 is already in scope as Bz2, as in Bz2.compress(b"data")`.
 
+## The `lzma` module
+
+```python
+# Python
+import lzma
+
+packed = lzma.compress(b"poop " * 100, preset=9)
+with lzma.open("notes.txt.xz", "rt") as f:
+    print(f.read())
+```
+
+```python
+# POOP
+packed = Lzma.compress(b"poop " * 100, preset=9)
+With(lambda: Lzma.open("notes.txt.xz", "rt")).do(lambda f: f.read().print())
+```
+
+> `Lzma` is in scope in every program, with no import. Its constants are attributes, `compress`, `decompress`, `open` and `is_check_supported` are messages of the class, under their names and with their parameters, and `LZMACompressor`, `LZMADecompressor` and `LZMAError` are its attributes. `import lzma` is refused with `import is forbidden — lzma is already in scope as Lzma, as in Lzma.compress(b"data")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1746,7 +1765,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors fifty-three stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes` and `Bz2`. |
+| `import anything` | POOP is the language, not the library — it mirrors fifty-four stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2` and `Lzma`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3151,6 +3170,23 @@ Python's `bz2` module, as a class with no instances ([ADR 214](doc/adr/0214-bz2-
 | `bz2.BZ2Decompressor()` | `Bz2.BZ2Decompressor()` | a `BZ2Decompressor`, answering `decompress(data, max_length=-1)` and the attributes `eof`, `unused_data` and `needs_input` |
 
 `filename` is a `str`, a `Path` or a `File` already open; the file is read and written with no sandbox, as `Path`'s are. `BZ2File` has no POOP form of its own: `open` answers its instances as a `File`. A wrong kind is refused in POOP's words: `Bz2.compress("x")` answers `#compress expects bytes, got a str`. A stream `bz2` cannot read keeps its sentence: `Bz2.decompress(b"hello")` is `OSError: Invalid data stream`.
+
+### `Lzma`
+
+Python's `lzma` module, as a class with no instances ([ADR 215](doc/adr/0215-lzma-is-an-injected-class-mirroring-the-lzma-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `lzma.compress(data, format, check, preset, filters)` | `Lzma.compress(...)`, with the same parameters | a `bytes` |
+| `lzma.decompress(data, format, memlimit, filters)` | `Lzma.decompress(...)`, with the same parameters | a `bytes` |
+| `lzma.open(filename, mode="rb", *, format, check, preset, filters, encoding, errors, newline)` | `Lzma.open(...)`, with the same parameters | a `File`, binary unless `mode` holds `t` |
+| `lzma.is_check_supported(check_id)` | `Lzma.is_check_supported(check_id)` | a `bool` |
+| `lzma.LZMACompressor(format, check, preset, filters)` | `Lzma.LZMACompressor(...)` | an `LZMACompressor`, answering `compress(data)` and `flush()` |
+| `lzma.LZMADecompressor(format, memlimit, filters)` | `Lzma.LZMADecompressor(...)` | an `LZMADecompressor`, answering `decompress(data, max_length=-1)` and the attributes `check`, `eof`, `unused_data` and `needs_input` |
+| `lzma.FORMAT_XZ`, `CHECK_SHA256`, `FILTER_LZMA2`, `PRESET_EXTREME` and the other constants | `Lzma.FORMAT_XZ`, and so on | an `int` |
+| `lzma.LZMAError` | `Lzma.LZMAError` | the class of `lzma`'s failures, an `Exception` |
+
+A filter chain is a `list` of `dict`s with `str` keys and `int` values, as in Python: `[{"id": Lzma.FILTER_LZMA2, "preset": 6}]`. `filename` is a `str`, a `Path` or a `File` already open; the file is read and written with no sandbox, as `Path`'s are. `LZMAFile` has no POOP form of its own: `open` answers its instances as a `File`. A wrong kind is refused in POOP's words: `Lzma.compress(b"x", filters=[5])` answers `#compress's filters must hold dicts, got an int`. A stream `lzma` cannot read keeps its sentence: `Lzma.decompress(b"nope!nope!nope!")` is `LZMAError: Input format not supported by decoder`.
 
 ### Builtins a program may call
 

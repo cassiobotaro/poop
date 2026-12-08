@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma) "
         "are already in scope"
     )
 
@@ -714,4 +714,15 @@ def test_importing_bz2_names_bz2(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — bz2 is already in scope as Bz2, "
         'as in Bz2.compress(b"data")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import lzma", "from lzma import x", "import os, lzma"],
+)
+def test_importing_lzma_names_lzma(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — lzma is already in scope as Lzma, "
+        'as in Lzma.compress(b"data")'
     )

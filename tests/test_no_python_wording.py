@@ -138,6 +138,7 @@ from poop.types.logging_ import (
     StreamHandler,
 )
 from poop.types.logging_ import Formatter as LogFormatter
+from poop.types.lzma_ import Lzma, LZMACompressor, LZMADecompressor
 from poop.types.mapping_proxy import MappingProxy
 from poop.types.math_ import Math
 from poop.types.memory_view import MemoryView
@@ -677,6 +678,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Lzma`'s.
+    'as in Lzma.compress(b"data")',
     # And `Bz2`'s.
     'as in Bz2.compress(b"data")',
     # And `Mimetypes`'s.
@@ -1041,6 +1044,9 @@ def _receivers() -> dict[str, object]:
             # `Bz2`'s streaming compressor and decompressor.
             "BZ2Compressor": BZ2Compressor(),
             "BZ2Decompressor": BZ2Decompressor(),
+            # And `Lzma`'s.
+            "LZMACompressor": LZMACompressor(),
+            "LZMADecompressor": LZMADecompressor(),
         }
     )
     return _SAMPLES
@@ -1247,6 +1253,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Binascii,
         Mimetypes,
         Bz2,
+        Lzma,
     }
 )
 
