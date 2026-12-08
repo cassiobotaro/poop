@@ -41,8 +41,8 @@ order. Subjects follow `type(scope): ...`, e.g. `feat(types): ...`,
 
 ## Names user code can reach
 
-- `DEFAULT_NAMESPACE` (`poop/transformers/_registry.py`) exposes exactly thirty-one
-  user-facing names, `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Base64`, `Hashlib` and `Uuid`. Everything else is
+- `DEFAULT_NAMESPACE` (`poop/transformers/_registry.py`) exposes exactly thirty-two
+  user-facing names, `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Base64`, `Hashlib` and `Uuid`. Everything else is
   a mangled `_poop_*` binding reached only through transformer rewrites.
 - Injected names keep Python's casing: `Try`, `With`, `Async`, `AsyncWith`,
   `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, the five enum bases and the five `datetime` types are classes, so PascalCase;
