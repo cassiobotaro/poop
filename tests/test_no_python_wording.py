@@ -124,6 +124,7 @@ from poop.types.email_ import (
     UtilsModule,
 )
 from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
+from poop.types.errno_ import Errno
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.file import File
@@ -814,6 +815,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Getpass.getuser()",
     # And `Xmlrpc`'s.
     'as in Xmlrpc.client.ServerProxy("http://localhost:8000")',
+    # And `Errno`'s.
+    "as in Errno.ENOENT",
     # And `Zstd`'s.
     'as in Zstd.compress(b"data")',
     # And `Xmlrpc.server`'s.
@@ -1584,6 +1587,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         BaseServer,
         Getpass,
         Xmlrpc,
+        Errno,
         Zstd,
         XmlrpcClientModule,
         XmlrpcServerModule,

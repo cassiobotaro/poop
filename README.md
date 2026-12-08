@@ -2311,6 +2311,21 @@ b'hi'
 10 31
 ```
 
+## Errno
+
+Python's `errno` module is `Errno`, in scope with no import. Each error code of the system is an `int` attribute, and `errorcode` maps a code back to its name:
+
+```python
+Errno.ENOENT.print()
+Errno.errorcode.at(Errno.EACCES).print()
+```
+
+```console
+$ poop codes.py
+2
+EACCES
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
