@@ -29,6 +29,7 @@ concrete because the dispatcher converts exactly those — a `Mapping` or a
 import datetime as dt
 import decimal
 import fractions
+import zoneinfo
 from functools import singledispatch
 from typing import Any, overload
 
@@ -258,7 +259,7 @@ def _(value: sentinel) -> Sentinel:
     return Sentinel(Str(repr(value)))
 
 
-# The five `datetime` values cross as their natives, and back as the wrappers
+# The five `datetime` values and a `ZoneInfo` cross as their natives, and back as the wrappers
 # `to_poop_temporal` picks, `datetime` before `date`.
 @to_python.register
 def _(obj: _Temporal) -> object:
@@ -269,5 +270,6 @@ def _(obj: _Temporal) -> object:
 @_to_poop.register(dt.time)
 @_to_poop.register(dt.timedelta)
 @_to_poop.register(dt.timezone)
+@_to_poop.register(zoneinfo.ZoneInfo)
 def _(value: object) -> object:
     return to_poop_temporal(value)
