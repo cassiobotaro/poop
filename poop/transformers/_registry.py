@@ -71,6 +71,7 @@ from poop.transformers.varargs import VarargsTransformer
 from poop.transformers.with_ import NAMESPACE as _WITH_NAMESPACE
 from poop.transformers.zip import ZipTransformer
 from poop.transformers.zlib_ import NAMESPACE as _ZLIB_NAMESPACE
+from poop.transformers.zoneinfo_ import NAMESPACE as _ZONEINFO_NAMESPACE
 from poop.types._cloak import cloak_callable
 
 if TYPE_CHECKING:
@@ -173,6 +174,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _BASE64_NAMESPACE,
     _HASHLIB_NAMESPACE,
     _UUID_NAMESPACE,
+    _ZONEINFO_NAMESPACE,
     _spread_namespace,
 ]
 
