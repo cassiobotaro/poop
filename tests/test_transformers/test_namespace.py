@@ -65,6 +65,7 @@ def test_default_namespace_exposes_only_the_forty_two_injected_names() -> None:
         "KW_ONLY",
         "InitVar",
         "Dataclasses",
+        "Operator",
         "Gzip",
     }
 

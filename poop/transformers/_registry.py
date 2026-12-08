@@ -38,6 +38,7 @@ from poop.transformers.fraction import NAMESPACE as _FRACTION_NAMESPACE
 from poop.transformers.frozen_dict import FrozenDictTransformer
 from poop.transformers.frozen_set import FrozenSetTransformer
 from poop.transformers.glob_ import NAMESPACE as _GLOB_NAMESPACE
+from poop.transformers.gzip_ import NAMESPACE as _GZIP_NAMESPACE
 from poop.transformers.heapq_ import NAMESPACE as _HEAPQ_NAMESPACE
 from poop.transformers.int import IntTransformer
 from poop.transformers.itertools_ import NAMESPACE as _ITERTOOLS_NAMESPACE
@@ -47,6 +48,7 @@ from poop.transformers.math_ import NAMESPACE as _MATH_NAMESPACE
 from poop.transformers.memory_view import MemoryViewTransformer
 from poop.transformers.none import NoneTransformer
 from poop.transformers.object import ObjectTransformer
+from poop.transformers.operator_ import NAMESPACE as _OPERATOR_NAMESPACE
 from poop.transformers.path_ import NAMESPACE as _PATH_NAMESPACE
 from poop.transformers.random_ import NAMESPACE as _RANDOM_NAMESPACE
 from poop.transformers.range import RangeTransformer
@@ -66,7 +68,6 @@ from poop.transformers.unpack import UnpackTransformer
 from poop.transformers.varargs import VarargsTransformer
 from poop.transformers.with_ import NAMESPACE as _WITH_NAMESPACE
 from poop.transformers.zip import ZipTransformer
-from poop.transformers.gzip_ import NAMESPACE as _GZIP_NAMESPACE
 from poop.transformers.zlib_ import NAMESPACE as _ZLIB_NAMESPACE
 from poop.types._cloak import cloak_callable
 
@@ -165,6 +166,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _ZLIB_NAMESPACE,
     _CSV_NAMESPACE,
     _DATACLASSES_NAMESPACE,
+    _OPERATOR_NAMESPACE,
     _GZIP_NAMESPACE,
     _spread_namespace,
 ]
