@@ -61,6 +61,7 @@ from poop.types.meta import PoopMeta
 from poop.types.none import none
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
+from poop.types.operator_ import Operator
 from poop.types.random_ import Random
 from poop.types.range import Range
 from poop.types.re_ import Re
@@ -486,6 +487,8 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Operator`'s.
+    "as in Operator.add(1, 2)",
 )
 
 
@@ -659,6 +662,9 @@ def _receivers() -> dict[str, object]:
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
             "Flag": _member(Flag, "Perm", "R W", "R"),
             "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
+            "attrgetter": Operator.attrgetter(Str("real")),
+            "itemgetter": Operator.itemgetter(Int(0)),
+            "methodcaller": Operator.methodcaller(Str("upper")),
         }
     )
     return _SAMPLES
@@ -723,10 +729,10 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq` and `Bisect` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect` and `Operator` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py` and `test_bisect.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py` and `test_operator.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -749,6 +755,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Itertools,
         Count,
         Bisect,
+        Operator,
     }
 )
 
