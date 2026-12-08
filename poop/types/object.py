@@ -1,4 +1,5 @@
 import builtins
+from dataclasses import FrozenInstanceError
 from typing import TYPE_CHECKING, Any, Self
 
 from poop.types._attr_guard import _checked_name
@@ -263,6 +264,10 @@ class Object(metaclass=PoopMeta):
         raw = _checked_name(name)
         try:
             builtins.setattr(self, raw, value)
+        except FrozenInstanceError:
+            # A frozen dataclass's own refusal, `cannot assign to field 'x'`,
+            # already names the field and is the class a program catches.
+            raise
         except AttributeError:
             # Two failures, two sentences, composed here as `del_attr`
             # composes its own, since `Object` defines no `__setattr__` to
@@ -282,6 +287,8 @@ class Object(metaclass=PoopMeta):
         raw = _checked_name(name)
         try:
             builtins.delattr(self, raw)
+        except FrozenInstanceError:
+            raise
         except AttributeError:
             # Two failures, two sentences. An object that *can* hold state
             # simply does not hold this name; one that cannot is a value, and
