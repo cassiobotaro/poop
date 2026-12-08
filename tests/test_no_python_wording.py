@@ -220,6 +220,7 @@ from poop.types.socketserver_ import (
     UnixStreamServer,
 )
 from poop.types.sqlite3_ import Connection, Row, Sqlite3
+from poop.types.stat_ import Stat
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
@@ -650,6 +651,8 @@ def test_the_sweep_would_catch_a_regression() -> None:
 # patterns above. Listed as fragments, so an exemption says which *phrase* is
 # sanctioned rather than blessing a whole message forever.
 _EXEMPT: tuple[str, ...] = (
+    # `Platform`\'s.
+    "as in Platform.system()",
     "obj.get_attr(...) / obj.at(...)",
     # `Slice` answers a message spelt `indices`; a refusal has to name it.
     "#indices's length",
@@ -794,8 +797,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Xmlrpc.client.ServerProxy("http://localhost:8000")',
     # And `Xmlrpc.server`'s.
     'as in Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))',
-    # And `Platform`'s.
-    "as in Platform.system()",
+    # And `Stat`'s.
+    'as in Stat.filemode(Path("a.txt").stat().st_mode)',
     # And `Shelve`'s.
     'as in Shelve.open("cache")',
     # And `Pickle`'s.
@@ -1540,6 +1543,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         DocXMLRPCRequestHandler,
         SimpleXMLRPCServer,
         DocXMLRPCServer,
+        Stat,
         Pickle,
         Codecs,
         Gettext,
