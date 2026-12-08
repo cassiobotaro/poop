@@ -23,11 +23,14 @@ from poop.types.bytes import Bytes
 from poop.types.csv_ import Csv
 from poop.types.deque import Deque
 from poop.types.dict import Dict
+from poop.types.elementtree_ import ElementIterator, ElementTree
+from poop.types.email_ import MessageIterator
 from poop.types.enumerate import Enumerate
 from poop.types.file import File
 from poop.types.filter import Filter
 from poop.types.frozen_set import FrozenSet
 from poop.types.glob_ import GlobIterator
+from poop.types.graphlib_ import TopologicalSorter
 from poop.types.heapq_ import Heapq
 from poop.types.int import Int
 from poop.types.itertools_ import Itertools
@@ -38,6 +41,7 @@ from poop.types.path_ import PathIterator
 from poop.types.range import Range
 from poop.types.re_ import Re
 from poop.types.set import Set
+from poop.types.sqlite3_ import Sqlite3
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 from poop.types.urllib_request import HTTPResponse, RequestModule
@@ -100,6 +104,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("filter", Filter(List(Int(1)), lambda x: x)),
     ("Re.finditer", Re.finditer(Str("a"), Str("a"))),
     ("Heapq.merge", Heapq.merge(List(Int(1)))),
+    ("TopologicalSorter.static_order", TopologicalSorter().static_order()),
     *(
         (f"Itertools.{name}", iterator)
         for name, iterator in {
@@ -132,11 +137,19 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Path.open", File._of(io.StringIO("a\n"), binary=False)),
     ("Path.iterdir", PathIterator(iter(()))),
     ("Glob.iglob", GlobIterator(iter(()))),
+    ("Message.walk", MessageIterator(iter(()))),
+    ("Element.iter", ElementIterator(iter(()))),
+    (
+        "ElementTree.iterparse",
+        ElementTree.iterparse(File._of(io.StringIO("<a/>"), binary=False)),
+    ),
     ("deque", Deque(List(Int(1))).iter()),
     ("Csv.reader", Csv.reader(List(Str("a,b")))),
     ("Csv.DictReader", Csv.DictReader(List(Str("a"), Str("1")))),
     # Empty: a real one needs a running event loop.
     ("as_completed", _AsCompleted._of(iter(()))),
+    ("Sqlite3 cursor", Sqlite3.connect(Str(":memory:")).execute(Str("SELECT 1"))),
+    ("Sqlite3 iterdump", Sqlite3.connect(Str(":memory:")).iterdump()),
     # A response read off memory, and one from a `data:` URL, which needs no
     # network.
     ("urlopen http", HTTPResponse._of(native_http_response())),
