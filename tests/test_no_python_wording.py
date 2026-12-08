@@ -180,6 +180,7 @@ from poop.types.memory_view import MemoryView
 from poop.types.meta import PoopMeta
 from poop.types.mimetypes_ import Mimetypes
 from poop.types.named_tuple import namedtuple
+from poop.types.netrc_ import Netrc, netrc
 from poop.types.none import none
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
@@ -827,6 +828,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Plistlib.loads(data)",
     # And `Reprlib`'s.
     "as in Reprlib.repr(xs)",
+    # And `Netrc`'s.
+    'as in Netrc.netrc().authenticators("example.com")',
     # And `Quopri`'s.
     'as in Quopri.encodestring(b"a=b")',
     # And `Filecmp`'s.
@@ -1248,6 +1251,8 @@ def _receivers() -> dict[str, object]:
             "BytesIO": BytesIO(Bytes(b"ab")),
             # What `Filecmp.dircmp` answers.
             "dircmp": dircmp(Str("."), Str(".")),
+            # What `Netrc.netrc` answers, over a file the sweep writes.
+            "netrc": _sample_netrc(),
             # What `Reprlib.Repr` answers.
             "Repr": Repr(),
             # What `Plistlib` answers.
@@ -1310,6 +1315,12 @@ def _sample_tar() -> TarFile:
 
 def _sample_text_file() -> File:
     return File._of(io.StringIO(), binary=False)
+
+
+def _sample_netrc() -> netrc:
+    path = pathlib.Path(tempfile.mkdtemp()) / "creds"
+    path.write_text("machine a login b password c\n", encoding="utf-8")
+    return netrc(Str(str(path)))
 
 
 def _sample_config() -> ConfigParser:
@@ -1574,6 +1585,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Dbm,
         Plistlib,
         Reprlib,
+        Netrc,
         Quopri,
         Filecmp,
         Io,

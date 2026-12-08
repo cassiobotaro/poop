@@ -79,6 +79,7 @@ from poop.transformers.lzma_ import NAMESPACE as _LZMA_NAMESPACE
 from poop.transformers.math_ import NAMESPACE as _MATH_NAMESPACE
 from poop.transformers.memory_view import MemoryViewTransformer
 from poop.transformers.mimetypes_ import NAMESPACE as _MIMETYPES_NAMESPACE
+from poop.transformers.netrc_ import NAMESPACE as _NETRC_NAMESPACE
 from poop.transformers.none import NoneTransformer
 from poop.transformers.object import ObjectTransformer
 from poop.transformers.operator_ import NAMESPACE as _OPERATOR_NAMESPACE
@@ -188,7 +189,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac` and `Platform`, the one hundred and five names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` and `Platform`, the one hundred and six names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -284,6 +285,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _GETPASS_NAMESPACE,
     _CONTEXTVARS_NAMESPACE,
     _HMAC_NAMESPACE,
+    _NETRC_NAMESPACE,
     _PLATFORM_NAMESPACE,
     _spread_namespace,
 ]
