@@ -40,6 +40,7 @@ from poop.types.io_ import BytesIO, StringIO
 from poop.types.ipaddress_ import AddressIterator
 from poop.types.itertools_ import Itertools
 from poop.types.list import List
+from poop.types.mailbox_ import MailboxIterator
 from poop.types.map import Map
 from poop.types.memory_view import MemoryView
 from poop.types.none import none
@@ -178,6 +179,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Glob.iglob", GlobIterator(iter(()))),
     ("Ipaddress hosts", AddressIterator(iter(()))),
     ("Message.walk", MessageIterator(iter(()))),
+    ("Mailbox.mbox.iterkeys", MailboxIterator(iter(()))),
     ("Element.iter", ElementIterator(iter(()))),
     (
         "ElementTree.iterparse",

@@ -2416,6 +2416,48 @@ an hour later
 
 `enter` and `enterabs` answer a `Sched.Event`, a `tuple` whose six fields are attributes, which `cancel` takes back.
 
+## Mailbox
+
+Python's `mailbox` module is `Mailbox`, in scope with no import: an mbox file, a Maildir, an MH folder or an MMDF file, each a POOP type read and written with `Dict`'s spelling. A mailbox is a collection of its messages, and each message is an `Email` message that also answers its format's flags:
+
+```python
+box = Mailbox.mbox("inbox")
+box.add("From: ana@example.com\nSubject: lunch?\n\nNoon at the usual place.\n")
+box.add("From: bia@example.com\nSubject: report\n\nAttached.\n")
+
+message = box.at(0)
+message.add_flag("R")
+box.at_put(0, message)
+box.close()
+
+box = Mailbox.mbox("inbox")
+box.do(lambda m: (m.at("Subject") + ":" + m.get_flags()).print())
+box.len().print()
+```
+
+```console
+$ poop inbox.py
+lunch?:R
+report:
+2
+```
+
+A message read from a mailbox is a copy: a changed one is written back with `at_put`. A `Maildir`'s keys are `str`, and its flags change by key:
+
+```python
+mail = Mailbox.Maildir("mail")
+key = mail.add("Subject: hi\n\nhello\n")
+mail.add_flag(key, "S")
+mail.get_flags(key).print()
+mail.at(key).get_subdir().print()
+```
+
+```console
+$ poop mail.py
+S
+new
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

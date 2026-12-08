@@ -185,6 +185,18 @@ from poop.types.logging_ import (
 )
 from poop.types.logging_ import Formatter as LogFormatter
 from poop.types.lzma_ import Lzma, LZMACompressor, LZMADecompressor
+from poop.types.mailbox_ import (
+    MH,
+    MMDF,
+    Mailbox,
+    MailboxMessage,
+    Maildir,
+    MaildirMessage,
+    Mbox,
+    MboxMessage,
+    MHMessage,
+    MMDFMessage,
+)
 from poop.types.mapping_proxy import MappingProxy
 from poop.types.math_ import Math
 from poop.types.memory_view import MemoryView
@@ -825,6 +837,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Socketserver.TCPServer(("127.0.0.1", 9000), MyHandler)',
     # And `Getpass`'s.
     "as in Getpass.getuser()",
+    # And `Mailbox`'s.
+    'as in Mailbox.mbox("inbox")',
     # And `Xmlrpc`'s.
     'as in Xmlrpc.client.ServerProxy("http://localhost:8000")',
     # And `Errno`'s.
@@ -1231,6 +1245,9 @@ def _receivers() -> dict[str, object]:
             "ThreadingHTTPServer": ThreadingHTTPServer(
                 Tuple(Str("127.0.0.1"), Int(0)), BaseHTTPRequestHandler, False
             ),
+            # What `Mailbox` opens, one mailbox of each format, and the
+            # messages each answers.
+            **_mailbox_samples(),
             # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
             # two BLAKE2 classes.
             "HASH": Hashlib.sha256(Bytes(b"a")),
@@ -1407,6 +1424,27 @@ def _sample_file() -> Path:
     native = _SWEEP_DIR / "sample.txt"
     native.write_text("a\n", encoding="utf-8")
     return Path(Str(str(native)))
+
+
+def _mailbox_samples() -> dict[str, object]:
+    def at(name: str) -> Str:
+        return Str(str(_SWEEP_DIR / name))
+
+    box = Mbox(at("mbox"))
+    box.add(Str("Subject: a\n\nb\n"))
+    text = Str("Subject: a\n\nb\n")
+    return {
+        "mbox": box,
+        "Maildir": Maildir(at("maildir")),
+        "MH": MH(at("mh")),
+        "MMDF": MMDF(at("mmdf")),
+        "mailbox_iterator": box.iterkeys(),
+        "mailbox.Message": MailboxMessage(text),
+        "MaildirMessage": MaildirMessage(text),
+        "mboxMessage": MboxMessage(text),
+        "MHMessage": MHMessage(text),
+        "MMDFMessage": MMDFMessage(text),
+    }
 
 
 def _itertools_samples() -> dict[str, object]:
@@ -1598,6 +1636,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Configparser,
         Contextlib,
         Shelve,
+        Mailbox,
         Poplib,
         POP3,
         POP3_SSL,
