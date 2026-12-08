@@ -49,6 +49,7 @@ from poop.transformers.int import IntTransformer
 from poop.transformers.itertools_ import NAMESPACE as _ITERTOOLS_NAMESPACE
 from poop.transformers.json_ import NAMESPACE as _JSON_NAMESPACE
 from poop.transformers.list import ListTransformer
+from poop.transformers.logging_ import NAMESPACE as _LOGGING_NAMESPACE
 from poop.transformers.math_ import NAMESPACE as _MATH_NAMESPACE
 from poop.transformers.memory_view import MemoryViewTransformer
 from poop.transformers.none import NoneTransformer
@@ -185,6 +186,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _FUNCTOOLS_NAMESPACE,
     _ELEMENTTREE_NAMESPACE,
     _EMAIL_NAMESPACE,
+    _LOGGING_NAMESPACE,
     _spread_namespace,
 ]
 

@@ -63,6 +63,7 @@ def test_default_namespace_exposes_only_the_fifty_one_injected_names() -> None:
         "Uuid",
         "Zlib",
         "Csv",
+        "Logging",
         "dataclass",
         "field",
         "KW_ONLY",
