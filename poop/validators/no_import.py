@@ -11,11 +11,11 @@ _MESSAGE = (
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
     "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
     "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, Colorsys, Calendar, Unicodedata, Difflib) "
+    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Colorsys, Calendar, Unicodedata, Difflib) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 77 and 140 for asyncio, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130, 108, 109, 110, 120, 121, 122 and 123), each with the sentence that tells
+# The modules POOP mirrors (ADRs 77 and 140 for asyncio, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130, 108, 109, 110, 147, 120, 121, 122 and 123), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -75,6 +75,8 @@ _MIRRORED: dict[str, str] = {
     "over class Point(Object)",
     "operator": "import is forbidden — operator is already in scope as Operator, "
     "as in Operator.add(1, 2)",
+    "zoneinfo": "import is forbidden — zoneinfo is already in scope as "
+    'ZoneInfo, as in ZoneInfo("America/Sao_Paulo")',
     "colorsys": "import is forbidden — colorsys is already in scope as Colorsys, "
     "as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)",
     "calendar": "import is forbidden — calendar is already in scope as Calendar, "

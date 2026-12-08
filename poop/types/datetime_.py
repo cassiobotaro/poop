@@ -15,6 +15,7 @@ native value in `_value`, hands natives to `datetime` and answers POOP values.
 import datetime as dt
 import operator
 import re
+import zoneinfo
 from typing import TYPE_CHECKING, Any, ClassVar, Self, cast, final
 
 from poop.types import mirrors
@@ -88,11 +89,12 @@ def _one[W: _Temporal](
     )
 
 
-def _zone(value: object, selector: str) -> dt.timezone | None:
-    """The native `tzinfo` behind `none` or a `TimeZone`, or POOP's refusal."""
+def _zone(value: object, selector: str) -> dt.tzinfo | None:
+    """The native `tzinfo` behind `none`, a `TimeZone` or a `ZoneInfo`, or POOP's refusal."""
     if _is_absent(value):
         return None
-    return _one(value, TimeZone, selector, "tzinfo", "a TimeZone or none")._value
+    zone = _one(value, _Zone, selector, "tzinfo", "a TimeZone, a ZoneInfo or none")
+    return zone._value
 
 
 def _kept[T](value: object, current: T, read: Callable[[object], T]) -> T:
@@ -122,21 +124,27 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
 
 
 # Python spells a value as the call that builds it under `datetime`'s names:
-# `datetime.date(2026, 12, 7)`. POOP's are the injected ones.
+# `datetime.date(2026, 12, 7)`, `zoneinfo.ZoneInfo(key='UTC')`. POOP's are the
+# injected ones, and a zone read from a file names the `File` it was read from.
 _NAMES = {
     "date": "Date",
     "time": "Time",
     "datetime": "DateTime",
     "timedelta": "TimeDelta",
     "timezone": "TimeZone",
+    "ZoneInfo": "ZoneInfo",
+    "_io.BufferedReader": "File",
 }
 _QUALIFIED = re.compile(
-    r"datetime\.(timezone\.utc|date|time|datetime|timedelta|timezone)\b"
+    r"(?:datetime|zoneinfo)\.(timezone\.utc|date|time|datetime|timedelta|timezone"
+    r"|ZoneInfo)\b|<(_io\.BufferedReader) name=(.*?)>"
 )
 
 
 def _poop_repr(native: object) -> str:
     def name(found: re.Match[str]) -> str:
+        if found[2]:
+            return f"<File name={found[3]} mode='rb'>"
         word = found[1]
         return "TimeZone.utc" if word == "timezone.utc" else _NAMES[word]
 
@@ -144,7 +152,12 @@ def _poop_repr(native: object) -> str:
 
 
 def to_poop_temporal(native: object) -> _Temporal:
-    """The POOP value for a native `date`, `time`, `datetime`, `timedelta` or `timezone`."""
+    """The POOP value for a native `date`, `time`, `datetime`, `timedelta` or zone."""
+    if isinstance(native, zoneinfo.ZoneInfo):
+        # circular: zoneinfo_ builds on this module's `_Zone`
+        from poop.types.zoneinfo_ import ZoneInfo  # noqa: PLC0415
+
+        return ZoneInfo._of(native)
     # `datetime` before `date`, as the natives nest.
     return next(w for raw, w in _WRAPPERS if isinstance(native, raw))._of(native)
 
@@ -365,9 +378,9 @@ class _Clock(_Temporal):
         return Int(self._value.fold)
 
     @property
-    def tzinfo(self) -> TimeZone | NoneClass:
+    def tzinfo(self) -> _Zone | NoneClass:
         zone = self._value.tzinfo
-        return none if zone is None else TimeZone._of(zone)
+        return none if zone is None else cast("_Zone", to_poop_temporal(zone))
 
     def utcoffset(self) -> TimeDelta | NoneClass:
         offset = self._value.utcoffset()
@@ -444,7 +457,7 @@ class Time(_Clock, Object, name="Time"):
         minute: Int | int = 0,
         second: Int | int = 0,
         microsecond: Int | int = 0,
-        tzinfo: TimeZone | NoneClass | None = None,
+        tzinfo: _Zone | NoneClass | None = None,
         *,
         fold: Int | int = 0,
     ) -> None:
@@ -479,7 +492,7 @@ class Time(_Clock, Object, name="Time"):
         minute: Int | MISSING = MISSING,
         second: Int | MISSING = MISSING,
         microsecond: Int | MISSING = MISSING,
-        tzinfo: TimeZone | NoneClass | MISSING = MISSING,
+        tzinfo: _Zone | NoneClass | MISSING = MISSING,
         *,
         fold: Int | MISSING = MISSING,
     ) -> Time:
@@ -528,7 +541,7 @@ class DateTime(_Clock, Date, name="DateTime"):
         minute: Int | int = 0,
         second: Int | int = 0,
         microsecond: Int | int = 0,
-        tzinfo: TimeZone | NoneClass | None = None,
+        tzinfo: _Zone | NoneClass | None = None,
         *,
         fold: Int | int = 0,
     ) -> None:
@@ -546,12 +559,12 @@ class DateTime(_Clock, Date, name="DateTime"):
         )
 
     @classmethod
-    def now(cls, tz: TimeZone | NoneClass | None = None) -> Self:
+    def now(cls, tz: _Zone | NoneClass | None = None) -> Self:
         return cls._of(dt.datetime.now(_zone(tz, "now")))
 
     @classmethod
     def fromtimestamp(
-        cls, timestamp: Int | Float, tz: TimeZone | NoneClass | None = None
+        cls, timestamp: Int | Float, tz: _Zone | NoneClass | None = None
     ) -> Self:
         ts = _real(timestamp, "fromtimestamp", "timestamp")
         return cls._of(
@@ -563,7 +576,7 @@ class DateTime(_Clock, Date, name="DateTime"):
         cls,
         date: Date,
         time: Time,
-        tzinfo: TimeZone | NoneClass | MISSING = MISSING,
+        tzinfo: _Zone | NoneClass | MISSING = MISSING,
     ) -> Self:
         day = _one(date, Date, "combine", "date", "a Date")._value
         clock = _one(time, Time, "combine", "time", "a Time")._value
@@ -582,7 +595,7 @@ class DateTime(_Clock, Date, name="DateTime"):
     def timestamp(self) -> Float:
         return Float(_answer(self._value.timestamp))
 
-    def astimezone(self, tz: TimeZone | NoneClass | None = None) -> DateTime:
+    def astimezone(self, tz: _Zone | NoneClass | None = None) -> DateTime:
         return DateTime._of(_answer(self._value.astimezone, _zone(tz, "astimezone")))
 
     def replace(  # noqa: PLR0913, PLR0917 — Python's own eight parameters
@@ -594,7 +607,7 @@ class DateTime(_Clock, Date, name="DateTime"):
         minute: Int | MISSING = MISSING,
         second: Int | MISSING = MISSING,
         microsecond: Int | MISSING = MISSING,
-        tzinfo: TimeZone | NoneClass | MISSING = MISSING,
+        tzinfo: _Zone | NoneClass | MISSING = MISSING,
         *,
         fold: Int | MISSING = MISSING,
     ) -> DateTime:
@@ -717,8 +730,52 @@ class TimeDelta(_Temporal, Object, name="TimeDelta"):
         return bool(self._value)
 
 
+class _Zone(_Temporal):
+    """The messages `timezone` and `ZoneInfo` share: Python's `tzinfo` protocol."""
+
+    __slots__ = ()
+
+    def _moment(self, value: object, selector: str) -> dt.datetime | None:
+        if _is_absent(value):
+            return None
+        return _one(value, DateTime, selector, "dt", "a DateTime or none")._value
+
+    def utcoffset(self, dt: DateTime | NoneClass) -> TimeDelta | NoneClass:
+        offset = self._value.utcoffset(self._moment(dt, "utcoffset"))
+        return none if offset is None else TimeDelta._of(offset)
+
+    def dst(self, dt: DateTime | NoneClass) -> TimeDelta | NoneClass:
+        offset = self._value.dst(self._moment(dt, "dst"))
+        return none if offset is None else TimeDelta._of(offset)
+
+    def tzname(self, dt: DateTime | NoneClass) -> Str | NoneClass:
+        name = self._value.tzname(self._moment(dt, "tzname"))
+        return none if name is None else Str(name)
+
+    def fromutc(self, dt: DateTime) -> DateTime:
+        moment = _one(dt, DateTime, "fromutc", "dt", "a DateTime")._value
+        if moment.tzinfo is not self._value:
+            # CPython: `fromutc: dt.tzinfo is not self`.
+            raise mirrors.ValueError(
+                f"#fromutc's dt must have this {type(self).__name__} as tzinfo"
+            )
+        return DateTime._of(self._value.fromutc(moment))
+
+    def _order(
+        self,
+        other: object,  # noqa: ARG002 — the shared signature
+        op: _Op,  # noqa: ARG002
+    ) -> NotImplementedType:
+        # A zone has no order in Python.
+        return NotImplemented
+
+    def _operand(self, other: object) -> object:  # noqa: ARG002 — the shared signature
+        # Nothing adds to or subtracts from a zone in Python.
+        return NOT_NUMERIC
+
+
 @final
-class TimeZone(_Temporal, Object, name="TimeZone"):
+class TimeZone(_Zone, Object, name="TimeZone"):
     """Python's `datetime.timezone`: `TimeZone(TimeDelta(hours=-3), "BRT")`."""
 
     __slots__ = ("_value",)
@@ -737,40 +794,6 @@ class TimeZone(_Temporal, Object, name="TimeZone"):
             self._value = dt.timezone(delta)
         else:
             self._value = dt.timezone(delta, _text(name, "TimeZone", "name"))
-
-    def _moment(self, value: object, selector: str) -> dt.datetime | None:
-        if _is_absent(value):
-            return None
-        return _one(value, DateTime, selector, "dt", "a DateTime or none")._value
-
-    def utcoffset(self, dt: DateTime | NoneClass) -> TimeDelta:
-        return TimeDelta._of(self._value.utcoffset(self._moment(dt, "utcoffset")))
-
-    def dst(self, dt: DateTime | NoneClass) -> NoneClass:
-        self._moment(dt, "dst")
-        return none
-
-    def tzname(self, dt: DateTime | NoneClass) -> Str:
-        return Str(self._value.tzname(self._moment(dt, "tzname")))
-
-    def fromutc(self, dt: DateTime) -> DateTime:
-        moment = _one(dt, DateTime, "fromutc", "dt", "a DateTime")._value
-        if moment.tzinfo is not self._value:
-            # CPython: `fromutc: dt.tzinfo is not self`.
-            raise mirrors.ValueError("#fromutc's dt must have this TimeZone as tzinfo")
-        return DateTime._of(self._value.fromutc(moment))
-
-    def _order(
-        self,
-        other: object,  # noqa: ARG002 — the shared signature
-        op: _Op,  # noqa: ARG002
-    ) -> NotImplementedType:
-        # `timezone` has no order in Python.
-        return NotImplemented
-
-    def _operand(self, other: object) -> object:  # noqa: ARG002 — the shared signature
-        # Nothing adds to or subtracts from a `timezone` in Python.
-        return NOT_NUMERIC
 
 
 _WRAPPERS: tuple[tuple[type, type[_Temporal]], ...] = (
