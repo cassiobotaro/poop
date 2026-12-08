@@ -38,6 +38,7 @@ from poop.transformers.fnmatch_ import NAMESPACE as _FNMATCH_NAMESPACE
 from poop.transformers.fraction import NAMESPACE as _FRACTION_NAMESPACE
 from poop.transformers.frozen_dict import FrozenDictTransformer
 from poop.transformers.frozen_set import FrozenSetTransformer
+from poop.transformers.functools_ import NAMESPACE as _FUNCTOOLS_NAMESPACE
 from poop.transformers.glob_ import NAMESPACE as _GLOB_NAMESPACE
 from poop.transformers.gzip_ import NAMESPACE as _GZIP_NAMESPACE
 from poop.transformers.hashlib_ import NAMESPACE as _HASHLIB_NAMESPACE
@@ -133,8 +134,8 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
 # `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Tomllib`, `Gzip`, `Csv`, `Zlib`, `Glob`, `Fnmatch`, `Path`, `Secrets`, the six enum
 # names, the five datetime types, the six collections names, the five
-# dataclasses names, `Base64`, `Hashlib`, `Uuid` and `Operator`, the fifty names
-# user code can spell,
+# dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Operator` and
+# `Functools`, the fifty-two names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -179,6 +180,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _ZONEINFO_NAMESPACE,
     _GZIP_NAMESPACE,
     _TOMLLIB_NAMESPACE,
+    _FUNCTOOLS_NAMESPACE,
     _spread_namespace,
 ]
 
