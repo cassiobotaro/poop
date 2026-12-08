@@ -88,6 +88,7 @@ from poop.types.timeout import Timeout
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.with_ import With
+from poop.types.zoneinfo_ import ZoneInfo
 from tests._support import REPO_ROOT, SWEPT_PACKAGES
 
 # Each pattern names a construct POOP does not have. `indices` and `index out
@@ -685,6 +686,7 @@ def _receivers() -> dict[str, object]:
             "defaultdict": DefaultDict(List, mapping),
             "OrderedDict": OrderedDict(mapping),
             "ChainMap": ChainMap(mapping, Dict()),
+            "ZoneInfo": ZoneInfo(Str("UTC")),
             "namedtuple": namedtuple(Str("Point"), Str("x y"))(Int(1), Int(2)),
             # A real file in a directory of its own: the sweep sends `unlink`,
             # `rename` and `chmod` to it, and runs from that directory, so a

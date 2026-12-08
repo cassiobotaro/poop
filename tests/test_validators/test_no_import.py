@@ -38,7 +38,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
-        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap) "
+        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, ZoneInfo) "
         "are already in scope"
     )
 
@@ -275,4 +275,15 @@ def test_importing_collections_names_the_collections_names(source: str) -> None:
         "import is forbidden — collections is already in scope as Counter, "
         "deque, defaultdict, OrderedDict, namedtuple and ChainMap, "
         'as in Counter("abracadabra")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import zoneinfo", "from zoneinfo import ZoneInfo", "import zoneinfo as zi"],
+)
+def test_importing_zoneinfo_names_zoneinfo(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — zoneinfo is already in scope as ZoneInfo, "
+        'as in ZoneInfo("America/Sao_Paulo")'
     )

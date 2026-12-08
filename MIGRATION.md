@@ -695,6 +695,28 @@ start.strftime("%d/%m/%Y").print()
 
 > `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone` are `datetime`'s `date`, `time`, `datetime`, `timedelta` and `timezone`, in scope in every program with no import. Calling one builds a value. Every method is a message under its name and with its parameters; a field is an attribute, `start.year`, and so is a class constant, `Date.min`, `TimeZone.utc`. `import datetime` is refused with `import is forbidden — datetime's types are already in scope as Date, Time, DateTime, TimeDelta and TimeZone, as in Date.today()`.
 
+## The `zoneinfo` module
+
+```python
+# Python
+from datetime import datetime
+from zoneinfo import ZoneInfo, available_timezones
+
+sp = ZoneInfo("America/Sao_Paulo")
+print(datetime(2018, 1, 15, 12, tzinfo=sp).tzname(), sp.key)
+print("Europe/Lisbon" in available_timezones())
+```
+
+```python
+# POOP
+sp = ZoneInfo("America/Sao_Paulo")
+DateTime(2018, 1, 15, 12, tzinfo=sp).tzname().print()
+sp.key.print()
+ZoneInfo.available_timezones().includes("Europe/Lisbon").print()
+```
+
+> `ZoneInfo` is `zoneinfo`'s `ZoneInfo`, in scope in every program with no import, and a `tzinfo` wherever a `TimeZone` is one. It also holds the rest of the module: `ZoneInfo.available_timezones()`, `ZoneInfo.reset_tzpath(to)`, `ZoneInfo.TZPATH` and `ZoneInfo.ZoneInfoNotFoundError`. `import zoneinfo` is refused with `import is forbidden — zoneinfo is already in scope as ZoneInfo, as in ZoneInfo("America/Sao_Paulo")`.
+
 ## The `secrets` module
 
 ```python
@@ -822,7 +844,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors seventeen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, and `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. |
+| `import anything` | POOP is the language, not the library — it mirrors eighteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zoneinfo` as `ZoneInfo`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap` and `ZoneInfo`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1460,7 +1482,7 @@ Python's `datetime` types, each injected under its own name ([ADR 101](doc/adr/0
 |---|---|---|
 | `date(y, m, d)`, `time(h, m, s, us, tz, fold=0)`, `datetime(y, m, d, h, …)` | `Date(y, m, d)`, `Time(h, m, s, us, tz, fold=0)`, `DateTime(y, m, d, h, …)` | the value, with Python's parameters and defaults |
 | `timedelta(days, seconds, …, weeks)`, `timezone(offset, name)` | `TimeDelta(days, seconds, …, weeks)`, `TimeZone(offset, name)` | a duration; a fixed-offset zone |
-| `d.year`, `t.hour`, `td.days`, `dt.tzinfo`, `dt.fold` | the same, read-only attributes | an `int`; a `TimeZone` or `None` |
+| `d.year`, `t.hour`, `td.days`, `dt.tzinfo`, `dt.fold` | the same, read-only attributes | an `int`; a `TimeZone`, a `ZoneInfo` or `None` |
 | `date.today()`, `datetime.now(tz)`, `date.fromisoformat(s)`, `datetime.strptime(s, f)`, `datetime.combine(d, t)`, … | `Date.today()`, `DateTime.now(tz)`, `Date.fromisoformat(s)`, `DateTime.strptime(s, f)`, `DateTime.combine(d, t)`, … | every class method, class-side |
 | `d.weekday()`, `d.isoformat()`, `d.strftime(f)`, `dt.astimezone(tz)`, `td.total_seconds()`, … | the same | every method but the four below |
 | `date.min`, `date.max`, `date.resolution`, `timezone.utc` | `Date.min`, `Date.max`, `Date.resolution`, `TimeZone.utc` | attributes, as in Python |
@@ -1468,9 +1490,28 @@ Python's `datetime` types, each injected under its own name ([ADR 101](doc/adr/0
 | `d + td`, `d - d`, `td * 2`, `td / td`, `td // 7`, `td % td`, `d < d` | the same | as in Python; `-td` is `td.negated()`, `abs(td)` is `td.abs()`, `divmod(td, td)` is `td.divmod(td)` |
 | `repr(date(2026, 12, 7))` | `Date(2026, 12, 7).repr()` | `Date(2026, 12, 7)`, the POOP expression that builds it |
 
-`timetuple` and `utctimetuple` have no POOP form, since they answer the `time` module's `struct_time`, and neither do `utcnow` and `utcfromtimestamp`, deprecated since Python 3.12: write `DateTime.now(TimeZone.utc)` and `DateTime.fromtimestamp(ts, TimeZone.utc)`. `tzinfo` and `zoneinfo` are not mirrored, so a zone is a fixed offset.
+`timetuple` and `utctimetuple` have no POOP form, since they answer the `time` module's `struct_time`, and neither do `utcnow` and `utcfromtimestamp`, deprecated since Python 3.12: write `DateTime.now(TimeZone.utc)` and `DateTime.fromtimestamp(ts, TimeZone.utc)`. `tzinfo` is not mirrored, so a zone is a `TimeZone`, a fixed offset, or a `ZoneInfo` (below).
 
 A wrong kind of argument is refused in POOP's words: `Date("2026", 1, 1)` answers `Date's year must be an int, got a str`. A wrong value raises `datetime`'s own exception and sentence: `Date(2026, 13, 1)` is `ValueError: month must be in 1..12, not 13`. An operation Python has not is POOP's binary refusal: `Date(2026, 1, 1) + 1` is `TypeError: Date does not understand #+ with an int`.
+
+### `ZoneInfo`
+
+Python's `zoneinfo.ZoneInfo`, a zone from the tz database with its daylight saving rules, injected under its own name; the module's functions and constant are class-side ([ADR 147](doc/adr/0147-zoneinfo-is-the-zoneinfo-type-and-carries-the-zoneinfo-module.md)). It is a `tzinfo` wherever a `TimeZone` is one: `DateTime(…, tzinfo=z)`, `DateTime.now(z)`, `dt.astimezone(z)`, `dt.replace(tzinfo=z)`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `ZoneInfo(key)`, `ZoneInfo.no_cache(key)` | the same | the zone; `ZoneInfo(key)` answers the same zone for the same key |
+| `ZoneInfo.from_file(f, /, key=None)` | `ZoneInfo.from_file(Path(p).open("rb"), key=None)` | the zone read from a `File` opened in binary mode |
+| `z.key` | the same, a read-only attribute | a `str`, or `None` for a zone read from a file with no key |
+| `z.utcoffset(dt)`, `z.dst(dt)`, `z.tzname(dt)`, `z.fromutc(dt)` | the same | as in Python, `dt` a `DateTime` or `None` |
+| `ZoneInfo.clear_cache(*, only_keys=None)` | the same | `None` |
+| `zoneinfo.available_timezones()` | `ZoneInfo.available_timezones()` | a `set` of `str` |
+| `zoneinfo.reset_tzpath(to=None)` | `ZoneInfo.reset_tzpath(to=None)` | `None`; `to` is a `list` or `tuple` of `str` or `Path`, and `ZoneInfo.TZPATH` follows |
+| `zoneinfo.TZPATH` | `ZoneInfo.TZPATH` | a `tuple` of `str`, an attribute |
+| `zoneinfo.ZoneInfoNotFoundError` | `ZoneInfo.ZoneInfoNotFoundError` | a `KeyError`, as in Python |
+| `repr(ZoneInfo("UTC"))` | `ZoneInfo("UTC").repr()` | `ZoneInfo(key='UTC')` |
+
+`InvalidTZPathWarning` has no POOP form: POOP has no warnings. A key the tz database lacks raises `ZoneInfoNotFoundError: No time zone found with key Nope/Zone`, which `except_(KeyError, …)` catches. A wrong kind is refused in POOP's words: `ZoneInfo(5)` answers `ZoneInfo's key must be a str, got an int`.
 
 ### `Secrets`
 

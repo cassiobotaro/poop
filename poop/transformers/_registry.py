@@ -62,6 +62,7 @@ from poop.transformers.unpack import UnpackTransformer
 from poop.transformers.varargs import VarargsTransformer
 from poop.transformers.with_ import NAMESPACE as _WITH_NAMESPACE
 from poop.transformers.zip import ZipTransformer
+from poop.transformers.zoneinfo_ import NAMESPACE as _ZONEINFO_NAMESPACE
 from poop.types._cloak import cloak_callable
 
 if TYPE_CHECKING:
@@ -120,8 +121,8 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
 # `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Path`, `Secrets`, the six enum
-# names, the five datetime types and the six collections names, the
-# thirty-five names user code can spell,
+# names, the five datetime types, the six collections names and ZoneInfo, the
+# thirty-six names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -154,6 +155,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _SECRETS_NAMESPACE,
     _PATH_NAMESPACE,
     _COLLECTIONS_NAMESPACE,
+    _ZONEINFO_NAMESPACE,
     _spread_namespace,
 ]
 
