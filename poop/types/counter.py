@@ -1,0 +1,197 @@
+"""`Counter`, injected under its own name from Python's `collections`.
+
+A `Dict` of POOP keys and POOP counts. Every counting message crosses the
+counts to natives, lets a `collections.Counter` do the arithmetic, and writes
+the answer back: a POOP `Int` does not add to a native `int`, which is what
+`collections.Counter` would ask of it, so the native one never holds a POOP
+count. The keys never cross; they are hashed and compared as they are.
+"""
+
+import collections
+from reprlib import recursive_repr
+from typing import TYPE_CHECKING, Never, Self, cast
+
+from poop.types import mirrors
+from poop.types._argument import a_collection, an_int
+from poop.types._bridge import to_poop, to_python
+from poop.types._unwrap import _is_absent
+from poop.types.boolean import to_boolean
+from poop.types.dict import Dict
+from poop.types.list import List
+from poop.types.list_iterator import ListIterator
+from poop.types.mapping_proxy import _mapping_data
+from poop.types.none import none
+from poop.types.string import Str
+from poop.types.tuple import Tuple
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Mapping
+
+    from poop.types.boolean import Boolean
+    from poop.types.int import Int
+    from poop.types.none import NoneClass
+    from poop.types.object import Object
+
+
+type _Native = collections.Counter[Object]
+
+
+def _counts(data: Mapping[Object, Object]) -> _Native:
+    return collections.Counter({k: to_python(v) for k, v in data.items()})
+
+
+class Counter(Dict, name="Counter"):
+    __slots__ = ()
+
+    def __init__(
+        self, other: Object | NoneClass | None = None, /, **pairs: Object
+    ) -> None:
+        self._data = {}
+        self.update(other, **pairs)
+
+    @classmethod
+    def _of(cls, native: Mapping[Object, object]) -> Self:
+        counter = cls()
+        counter._load(native)
+        return counter
+
+    def _native(self) -> _Native:
+        return _counts(self._data)
+
+    def _load(self, native: Mapping[Object, object]) -> None:
+        # In place, so a view or an alias of this counter sees the change.
+        fresh = cast("dict[Object, Object]", {k: to_poop(v) for k, v in native.items()})
+        self._data.clear()
+        self._data.update(fresh)
+
+    def _counted(
+        self,
+        selector: str,
+        other: Object | NoneClass | None,
+        pairs: dict[str, Object],
+        apply: Callable[[_Native, Mapping[Object, object] | Iterable[Object]], None],
+    ) -> None:
+        native = self._native()
+        other_data = _mapping_data(other)
+        if other_data is not None:
+            apply(native, _counts(other_data))
+        elif not _is_absent(other):
+            apply(native, list(a_collection(other, selector)))
+        if pairs:
+            apply(native, _counts({Str(k): v for k, v in pairs.items()}))
+        self._load(native)
+
+    def update(
+        self, other: Object | NoneClass | None = None, /, **pairs: Object
+    ) -> NoneClass:
+        self._counted("update", other, pairs, collections.Counter.update)
+        return none
+
+    def subtract(
+        self, other: Object | NoneClass | None = None, /, **pairs: Object
+    ) -> NoneClass:
+        self._counted("subtract", other, pairs, collections.Counter.subtract)
+        return none
+
+    def at(self, key: Object) -> Object:
+        # Python's `c[k]` answers 0 for a missing key and stores nothing.
+        return self._data.get(key, to_poop(0))
+
+    def total(self) -> Object:
+        return to_poop(self._native().total())
+
+    def most_common(self, n: Int | NoneClass | None = None) -> List:
+        count = an_int(n, "most_common", "n", None)
+        return List(
+            *(Tuple(k, to_poop(v)) for k, v in self._native().most_common(count))
+        )
+
+    def elements(self) -> ListIterator:
+        return ListIterator(list(self._native().elements()))
+
+    @classmethod
+    def fromkeys(cls, keys: object, value: object = None) -> Never:  # noqa: ARG003 — refuses whatever it is handed
+        raise mirrors.NotImplementedError(
+            "Counter.fromkeys is undefined — use Counter(collection) instead"
+        )
+
+    def copy(self) -> Self:
+        return type(self)._of(self._native())
+
+    # The multiset operators: each answers a new Counter of positive counts.
+
+    def _with(
+        self, other: object, op: Callable[[_Native, _Native], _Native]
+    ) -> Counter:
+        if not isinstance(other, Counter):
+            return NotImplemented
+        return Counter._of(op(self._native(), other._native()))
+
+    def __add__(self, other: object) -> Counter:
+        return self._with(other, collections.Counter.__add__)
+
+    def __sub__(self, other: object) -> Counter:
+        return self._with(other, collections.Counter.__sub__)
+
+    def __or__(self, other: object) -> Counter:
+        return self._with(other, collections.Counter.__or__)
+
+    def __and__(self, other: object) -> Counter:
+        return self._with(other, collections.Counter.__and__)
+
+    def _in_place(
+        self, other: object, op: Callable[[_Native, _Native], _Native]
+    ) -> Self:
+        if not isinstance(other, Counter):
+            return NotImplemented
+        self._load(op(self._native(), other._native()))
+        return self
+
+    def __iadd__(self, other: object) -> Self:
+        return self._in_place(other, collections.Counter.__add__)
+
+    def __isub__(self, other: object) -> Self:
+        return self._in_place(other, collections.Counter.__sub__)
+
+    def __ior__(self, other: object) -> Self:
+        return self._in_place(other, collections.Counter.__or__)
+
+    def __iand__(self, other: object) -> Self:
+        return self._in_place(other, collections.Counter.__and__)
+
+    # Equality and inclusion treat a missing count as zero, as Python's do;
+    # against any other mapping, equality is the dict's.
+
+    def __eq__(self, other: object) -> Boolean:
+        if isinstance(other, Counter):
+            return to_boolean(self._native() == other._native())
+        return super().__eq__(other)
+
+    __hash__ = None
+
+    def _compare(
+        self, other: object, op: Callable[[_Native, _Native], bool]
+    ) -> Boolean:
+        if not isinstance(other, Counter):
+            return NotImplemented
+        return to_boolean(op(self._native(), other._native()))
+
+    def __le__(self, other: object) -> Boolean:
+        return self._compare(other, collections.Counter.__le__)
+
+    def __lt__(self, other: object) -> Boolean:
+        return self._compare(other, collections.Counter.__lt__)
+
+    def __ge__(self, other: object) -> Boolean:
+        return self._compare(other, collections.Counter.__ge__)
+
+    def __gt__(self, other: object) -> Boolean:
+        return self._compare(other, collections.Counter.__gt__)
+
+    @recursive_repr(fillvalue="...")
+    def __str__(self) -> str:
+        if not self._data:
+            return "Counter()"
+        order = [k for k, _ in self._native().most_common()]
+        body = ", ".join(f"{k!r}: {self._data[k]!r}" for k in order)
+        return "Counter({" + body + "})"

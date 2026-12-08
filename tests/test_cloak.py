@@ -76,6 +76,11 @@ _PYTHON_ATTRIBUTES: dict[str, frozenset[str]] = {
             "st_ctime_ns",
         }
     ),
+    # The `collections` types' data attributes
+    # (`doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md`).
+    "deque": frozenset({"maxlen"}),
+    "defaultdict": frozenset({"default_factory"}),
+    "ChainMap": frozenset({"maps", "parents"}),
 }
 
 

@@ -20,6 +20,7 @@ from poop.types._iterator_base import _IteratorBase
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.csv_ import Csv
+from poop.types.deque import Deque
 from poop.types.dict import Dict
 from poop.types.enumerate import Enumerate
 from poop.types.file import File
@@ -126,6 +127,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     # A file opened on memory: what `Path.open` answers, with no disk.
     ("Path.open", File._of(io.StringIO("a\n"), binary=False)),
     ("Path.iterdir", PathIterator(iter(()))),
+    ("deque", Deque(List(Int(1))).iter()),
     ("Csv.reader", Csv.reader(List(Str("a,b")))),
     ("Csv.DictReader", Csv.DictReader(List(Str("a"), Str("1")))),
 ]

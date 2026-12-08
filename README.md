@@ -450,34 +450,6 @@ B
 3 8 10 15
 1
 1
-
-## Csv
-
-Python's `csv` module is `Csv`, in scope with no import. A reader reads any collection of lines, and a writer writes to any object that answers `write`:
-
-```python
-Csv.reader(["name,city", 'Ana,"Rio, RJ"']).do(lambda row: row.repr().print())
-
-
-class Out(Object):
-    def write(self, line):
-        line.print(end="")
-
-
-out = Csv.writer(Out(), quoting=Csv.QUOTE_NONNUMERIC, lineterminator="\n")
-out.writerow(["total", 3])
-people = Csv.DictReader(["name,age", "Ana,30"])
-people.do(lambda person: person.at("age").print())
-people.fieldnames.repr().print()
-```
-
-```console
-$ poop people.py
-['name', 'city']
-['Ana', 'Rio, RJ']
-"total",3
-30
-['name', 'age']
 ```
 
 ## Dates and times
@@ -521,6 +493,71 @@ True
 True
 ```
 
+## Collections
+
+Python's `collections` module is in scope with no import, as the six names a program imports from it: `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. Each one is a collection like any other, and a named tuple's fields are attributes, as in Python:
+
+```python
+words = "the cat and the hat and the bat".split()
+Counter(words).most_common(2).print()
+
+by_letter = defaultdict(list)
+words.do(lambda w: by_letter.at(w.at(0)).append(w))
+by_letter.at("h").print()
+
+recent = deque(maxlen=3)
+range(5).do(lambda n: recent.append(n))
+recent.print()
+
+Point = namedtuple("Point", "x y")
+p = Point(3, 4)
+(p.x * p.y).print()
+p.replace(y=0).repr().print()
+
+settings = ChainMap({"color": "blue"}, {"color": "red", "size": "M"})
+settings.at("size").print()
+settings.at("color").print()
+```
+
+```console
+$ poop words.py
+('the', 3) ('and', 2)
+hat
+2 3 4
+12
+Point(x=3, y=0)
+M
+blue
+```
+
+## Csv
+
+Python's `csv` module is `Csv`, in scope with no import. A reader reads any collection of lines, and a writer writes to any object that answers `write`:
+
+```python
+Csv.reader(["name,city", 'Ana,"Rio, RJ"']).do(lambda row: row.repr().print())
+
+
+class Out(Object):
+    def write(self, line):
+        line.print(end="")
+
+
+out = Csv.writer(Out(), quoting=Csv.QUOTE_NONNUMERIC, lineterminator="\n")
+out.writerow(["total", 3])
+people = Csv.DictReader(["name,age", "Ana,30"])
+people.do(lambda person: person.at("age").print())
+people.fieldnames.repr().print()
+```
+
+```console
+$ poop people.py
+['name', 'city']
+['Ana', 'Rio, RJ']
+"total",3
+30
+['name', 'age']
+```
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
