@@ -1015,51 +1015,76 @@ key.version.print()
 
 > `Uuid` is in scope in every program, with no import. `uuid3`, `uuid4`, `uuid5`, `uuid7` and `uuid8` are messages of the class, its constants are attributes, and a `UUID`'s fields are read-only attributes, as `key.version`. `uuid1`, `uuid6` and `getnode` read the host's hardware address and have no POOP form. `import uuid` is refused with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`.
 
-## Coming from Smalltalk
+## The `gzip` module
 
-POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
+```python
+# Python
+import gzip
 
-| Smalltalk | POOP |
-|---|---|
-| `x := 1` | `x = 1` |
-| `^ x` in a method | `return x` |
-| `lambda: ^ x`, a caret in a block | `lambda: x`, since a block answers its expression |
-| `[ :x \| x + 1 ]` | `lambda x: x + 1` |
-| `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
-| `$a` | `'a'`, a string of one character |
-| `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
-| `x print` | `x.print()` |
-| `x at: 0 put: 3` | `x.at_put(0, 3)`, the parts of a keyword selector joined by `_` |
-| `x > 3 ifTrue: [ 'big' print ]` | `(x > 3).if_true(lambda: "big".print())` |
-| `xs size`, `xs collect: [ :e \| e * 2 ]` | `xs.len()`, `xs.map(lambda e: e * 2)`, Python's names, which the hint proposes |
+with gzip.open("notes.txt.gz", "wt") as f:
+    f.write("hello
+")
+with gzip.open("notes.txt.gz", "rt") as f:
+    print(f.read())
+print(gzip.decompress(gzip.compress(b"data")))
+```
 
-A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
+```python
+# POOP
+With(lambda: Gzip.open("notes.txt.gz", "wt")).do(lambda f: f.write("hello
+"))
+With(lambda: Gzip.open("notes.txt.gz", "rt")).do(lambda f: f.read().print())
+Gzip.decompress(Gzip.compress(b"data")).print()
+```
 
-The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
+> `Gzip` is in scope in every program, with no import. `Gzip.open` takes a `str`, a `Path` or an open binary `File`, and answers a `File`, which `With` closes. `import gzip` is refused with `import is forbidden — gzip is already in scope as Gzip, as in Gzip.compress(b"data")`.
 
-A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.## Coming from Smalltalk
 
-POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
+## The `tomllib` module
 
-| Smalltalk | POOP |
-|---|---|
-| `x := 1` | `x = 1` |
-| `^ x` in a method | `return x` |
-| `lambda: ^ x`, a caret in a block | `lambda: x`, since a block answers its expression |
-| `[ :x \| x + 1 ]` | `lambda x: x + 1` |
-| `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
-| `$a` | `'a'`, a string of one character |
-| `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
-| `x print` | `x.print()` |
-| `x at: 0 put: 3` | `x.at_put(0, 3)`, the parts of a keyword selector joined by `_` |
-| `x > 3 ifTrue: [ 'big' print ]` | `(x > 3).if_true(lambda: "big".print())` |
-| `xs size`, `xs collect: [ :e \| e * 2 ]` | `xs.len()`, `xs.map(lambda e: e * 2)`, Python's names, which the hint proposes |
+```python
+# Python
+import tomllib
 
-A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
+config = tomllib.loads('name = "poop"
+version = 1')
+print(config["name"])
+with open("app.toml", "rb") as f:
+    print(tomllib.load(f)["debug"])
+```
 
-The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
+```python
+# POOP
+config = Tomllib.loads('name = "poop"
+version = 1')
+config.at("name").print()
+With(lambda: Path("app.toml").open("rb")).do(lambda f: Tomllib.load(f).at("debug").print())
+```
 
-A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
+> `Tomllib` is in scope in every program, with no import. `Tomllib.load` takes a `File` opened in binary mode, as `tomllib.load` does. `import tomllib` is refused with `import is forbidden — tomllib is already in scope as Tomllib, as in Tomllib.loads('a = 1')`.
+
+
+## The `operator` module
+
+```python
+# Python
+import operator
+from functools import reduce
+
+xs = [("b", 2), ("a", 1)]
+print(sorted(xs, key=operator.itemgetter(1)))
+print(reduce(operator.add, [1, 2, 3], 0))
+```
+
+```python
+# POOP
+xs = [("b", 2), ("a", 1)]
+xs.sorted(key=Operator.itemgetter(1)).print()
+[1, 2, 3].reduce(0, Operator.add).print()
+```
+
+> `Operator` is in scope in every program, with no import. Every name in `operator.__all__` is reachable on it, with its parameters; `attrgetter`, `itemgetter` and `methodcaller` are classes, as in Python. A function whose operator POOP replaced sends the message that replaced it: `Operator.neg(x)` is `x.negated()`, `Operator.getitem(xs, 0)` is `xs.at(0)`. `import operator` is refused with `import is forbidden — operator is already in scope as Operator, as in Operator.add(1, 2)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1091,7 +1116,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, and `zoneinfo` as `ZoneInfo`, and `xml.etree.ElementTree` as `ElementTree`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo` and `ElementTree`. |
+| `import anything` | POOP is the language, not the library — it mirrors thirty stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator` and `ElementTree`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1999,113 +2024,48 @@ A wrong kind of argument is refused in POOP's words: `Uuid.uuid5("ns", "x")` ans
 
 `uuid.uuid1`, `uuid.uuid6` and `uuid.getnode` have no POOP form: without a `node` they read the host's network hardware address, and a POOP program does not reach the machine it runs on. `uuid7` gives a time-ordered UUID without it. Nor do `SafeUUID` and `u.is_safe`, which only `uuid1` sets.
 
-### Builtins a program may call
+### `Gzip`
 
-| Allowed | Why |
-|---|---|
-| `__build_class__` | what the `class` statement itself calls |
-| `__name__` | read while creating a class |
-| `super` | already the documented allowance — without it inheritance breaks entirely |
-| `classmethod` / `staticmethod` / `property` | class-definition machinery with no message-passing substitute, by the same argument as `super`; `examples/patterns/` uses the first two |
+Python's `gzip` module, as a class with no instances ([ADR 126](doc/adr/0126-gzip-is-an-injected-class-mirroring-the-gzip-module.md)). Nothing is added to `bytes` or `File`, since Python's have no gzip method.
 
-## Rewrites
-
-The transformers rewrite the source before it runs, so that no bare Python value reaches the program.
-
-| Python | AST node | Replacement |
+| Python | POOP | Answers |
 |---|---|---|
-| `int` | `ast.Constant(value=int)` (except `bool`) | `_poop_int(n)` |
-| `int` | `ast.UnaryOp(USub, Constant(int))` | `_poop_int(-n)` — collapsed negative literal |
-| `int` | `ast.Call` with `int(x)` or `int(s, base)` | `_poop_int_from(x)` / `_poop_int_from(s, base)` |
-| `float` | `ast.Constant(value=float)` | `_poop_float(n)` |
-| `float` | `ast.UnaryOp(USub, Constant(float))` | `_poop_float(-n)` — collapsed negative literal |
-| `float` | `ast.Call` with `float(x)` | `_poop_float_from(x)` |
-| `Ellipsis` | `ast.Constant(value=Ellipsis)` | `_poop_ellipsis` |
-| `Ellipsis` | `ast.Name(id="Ellipsis")` | `_poop_ellipsis` |
-| `bool` | `ast.Constant(value=True)` | `_poop_true` |
-| `bool` | `ast.Constant(value=False)` | `_poop_false` |
-| `bool` | `ast.Call` with `bool(x)` | `_poop_bool_from(x)` |
-| `None` | `ast.Constant(value=None)` | `_poop_none` |
-| `str` | `ast.Constant(value=str)` | `_poop_str(s)` |
-| `str` | the docstring of a class or function | left as it is — CPython stores it as `__doc__`; wrapped, it was an expression statement built on every call |
-| `str` | `ast.Call` with `str(...)` | `_poop_str_from(...)`, whatever the arity |
-| `bytes` | `ast.Constant(value=bytes)` | `_poop_bytes(b)` |
-| `bytes` | `ast.Call` with `bytes(x)` or `bytes(s, enc)` | `_poop_bytes_from(x)` / `_poop_bytes_from(s, enc)` |
-| `list` | `ast.List` (Load context) | `_poop_list(*elts)` |
-| `list` | `ast.Call` with `list(...)` | `_poop_list_from(x)` |
-| `tuple` | `ast.Tuple` (Load context) | `_poop_tuple(*elts)` |
-| `tuple` | `ast.Call` with `tuple(...)` | `_poop_tuple_from(x)` |
-| `set` | `ast.Set` | `_poop_set(*elts)` |
-| `set` | `ast.Call` with `set(...)` | `_poop_set_from(x)` |
-| `dict` | `ast.Dict` (no unpacking) | `_poop_dict_from_pairs(k1, v1, k2, v2, …)` |
-| `dict` | `ast.Call` with `dict(...)` | `_poop_dict_from(x)` — `x` must be `Dict` or iterable of 2-element `Tuple`/`List` pairs |
-| `dict` | `ast.Dict` with `**x` | `_poop_dict_merge(…)` — each run of pairs a `_poop_dict_from_pairs`, each `**x` itself |
-| `complex` | `ast.Constant(value=complex)` | `_poop_complex(v)` |
-| `complex` | `ast.BinOp` combining real + imaginary literal | collapsed into `_poop_complex(r+ij)` |
-| `complex` | `ast.Call` with `complex(r, i)` | `_poop_complex_from(r, i)` |
-| `bytearray` | `ast.Call` with `bytearray(...)` | `_poop_bytearray_from(x)` |
-| `memoryview` | `ast.Call` with `memoryview(...)` | `_poop_memoryview_from(x)` |
-| `frozenset` | `ast.Call` with `frozenset(...)` | `_poop_frozenset_from(x)` |
-| `frozendict` | `ast.Call` with `frozendict(...)` | `_poop_frozendict_from(x)` |
-| `frozendict` | `ast.Call` with `frozendict(a, **b)` | `_poop_frozendict_from(_poop_dict_merge(...))` — the dict's fold, frozen |
-| `sentinel` | `ast.Call` with `sentinel(name, repr=...)` | `_poop_sentinel_from(name, repr=...)` |
-| `sentinel` | `ast.Name` `sentinel` | `_poop_sentinel_cls` — the alias, for `x.is_instance(sentinel)` and `class Marker(sentinel)` |
-| `range` | `ast.Call` with `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | `_poop_range(...)` → `Range` |
-| `zip` | `ast.Call` with `zip(a, b, ...)` | `_poop_zip(...)`, a lazy `Zip` |
-| `enumerate` | `ast.Call` with `enumerate(col)` / `enumerate(col, start)` | `_poop_enumerate(...)`, a lazy `Enumerate` |### Builtins a program may call
+| `gzip.compress(data, compresslevel=6, *, mtime=0)` | `Gzip.compress(data, compresslevel, mtime=0)` | `bytes`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `gzip.decompress(data)` | `Gzip.decompress(data)` | `bytes` |
+| `gzip.open(filename, mode="rb", compresslevel=6, encoding, errors, newline)` | `Gzip.open(filename, mode, compresslevel, encoding, errors, newline)` | a `File`: `bytes` in binary mode, `str` in text mode (`"rt"`, `"wt"`); `filename` is a `str`, a `Path` or an open binary `File` |
+| `except gzip.BadGzipFile` | `except_(Gzip.BadGzipFile, …)` | the class of a stream that is not gzip, under `OSError` |
 
-| Allowed | Why |
-|---|---|
-| `__build_class__` | what the `class` statement itself calls |
-| `__name__` | read while creating a class |
-| `super` | already the documented allowance — without it inheritance breaks entirely |
-| `classmethod` / `staticmethod` / `property` | class-definition machinery with no message-passing substitute, by the same argument as `super`; `examples/patterns/` uses the first two |
+`gzip.GzipFile` has no POOP form: `Gzip.open` answers its instances as a `File`. A wrong kind of argument is refused in POOP's words: `Gzip.compress("text")` answers `#compress expects bytes, got a str`. A failure raises `gzip`'s own exception and sentence: `Gzip.decompress(b"hello")` is `BadGzipFile: Not a gzipped file (b'he')`, a stream cut short is `EOFError`, and a corrupt deflate stream is `Zlib.error`.
 
-## Rewrites
 
-The transformers rewrite the source before it runs, so that no bare Python value reaches the program.
+### `Tomllib`
 
-| Python | AST node | Replacement |
+Python's `tomllib` module, as a class with no instances ([ADR 127](doc/adr/0127-tomllib-is-an-injected-class-mirroring-the-tomllib-module.md)). Nothing is added to `str` or `File`, since Python's have no TOML method.
+
+| Python | POOP | Answers |
 |---|---|---|
-| `int` | `ast.Constant(value=int)` (except `bool`) | `_poop_int(n)` |
-| `int` | `ast.UnaryOp(USub, Constant(int))` | `_poop_int(-n)` — collapsed negative literal |
-| `int` | `ast.Call` with `int(x)` or `int(s, base)` | `_poop_int_from(x)` / `_poop_int_from(s, base)` |
-| `float` | `ast.Constant(value=float)` | `_poop_float(n)` |
-| `float` | `ast.UnaryOp(USub, Constant(float))` | `_poop_float(-n)` — collapsed negative literal |
-| `float` | `ast.Call` with `float(x)` | `_poop_float_from(x)` |
-| `Ellipsis` | `ast.Constant(value=Ellipsis)` | `_poop_ellipsis` |
-| `Ellipsis` | `ast.Name(id="Ellipsis")` | `_poop_ellipsis` |
-| `bool` | `ast.Constant(value=True)` | `_poop_true` |
-| `bool` | `ast.Constant(value=False)` | `_poop_false` |
-| `bool` | `ast.Call` with `bool(x)` | `_poop_bool_from(x)` |
-| `None` | `ast.Constant(value=None)` | `_poop_none` |
-| `str` | `ast.Constant(value=str)` | `_poop_str(s)` |
-| `str` | the docstring of a class or function | left as it is — CPython stores it as `__doc__`; wrapped, it was an expression statement built on every call |
-| `str` | `ast.Call` with `str(...)` | `_poop_str_from(...)`, whatever the arity |
-| `bytes` | `ast.Constant(value=bytes)` | `_poop_bytes(b)` |
-| `bytes` | `ast.Call` with `bytes(x)` or `bytes(s, enc)` | `_poop_bytes_from(x)` / `_poop_bytes_from(s, enc)` |
-| `list` | `ast.List` (Load context) | `_poop_list(*elts)` |
-| `list` | `ast.Call` with `list(...)` | `_poop_list_from(x)` |
-| `tuple` | `ast.Tuple` (Load context) | `_poop_tuple(*elts)` |
-| `tuple` | `ast.Call` with `tuple(...)` | `_poop_tuple_from(x)` |
-| `set` | `ast.Set` | `_poop_set(*elts)` |
-| `set` | `ast.Call` with `set(...)` | `_poop_set_from(x)` |
-| `dict` | `ast.Dict` (no unpacking) | `_poop_dict_from_pairs(k1, v1, k2, v2, …)` |
-| `dict` | `ast.Call` with `dict(...)` | `_poop_dict_from(x)` — `x` must be `Dict` or iterable of 2-element `Tuple`/`List` pairs |
-| `dict` | `ast.Dict` with `**x` | `_poop_dict_merge(…)` — each run of pairs a `_poop_dict_from_pairs`, each `**x` itself |
-| `complex` | `ast.Constant(value=complex)` | `_poop_complex(v)` |
-| `complex` | `ast.BinOp` combining real + imaginary literal | collapsed into `_poop_complex(r+ij)` |
-| `complex` | `ast.Call` with `complex(r, i)` | `_poop_complex_from(r, i)` |
-| `bytearray` | `ast.Call` with `bytearray(...)` | `_poop_bytearray_from(x)` |
-| `memoryview` | `ast.Call` with `memoryview(...)` | `_poop_memoryview_from(x)` |
-| `frozenset` | `ast.Call` with `frozenset(...)` | `_poop_frozenset_from(x)` |
-| `frozendict` | `ast.Call` with `frozendict(...)` | `_poop_frozendict_from(x)` |
-| `frozendict` | `ast.Call` with `frozendict(a, **b)` | `_poop_frozendict_from(_poop_dict_merge(...))` — the dict's fold, frozen |
-| `sentinel` | `ast.Call` with `sentinel(name, repr=...)` | `_poop_sentinel_from(name, repr=...)` |
-| `sentinel` | `ast.Name` `sentinel` | `_poop_sentinel_cls` — the alias, for `x.is_instance(sentinel)` and `class Marker(sentinel)` |
-| `range` | `ast.Call` with `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | `_poop_range(...)` → `Range` |
-| `zip` | `ast.Call` with `zip(a, b, ...)` | `_poop_zip(...)`, a lazy `Zip` |
-| `enumerate` | `ast.Call` with `enumerate(col)` / `enumerate(col, start)` | `_poop_enumerate(...)`, a lazy `Enumerate` |
+| `tomllib.loads(s, /, *, parse_float=float)` | `Tomllib.loads(s, parse_float=lambda text: …)` | a `dict`; `s` is a `str` |
+| `tomllib.load(fp, /, *, parse_float=float)` | `Tomllib.load(f, parse_float=lambda text: …)` | a `dict`; `f` is a `File` opened with `"rb"` |
+| `except tomllib.TOMLDecodeError` | `except_(Tomllib.TOMLDecodeError, …)` | the class of a document that is not TOML, under `ValueError` |
+
+A TOML table answers as a `dict`, an array as a `list`, a string as a `str`, an integer as an `int`, a float as a `float` (or what `parse_float` answers for its text), a boolean as a `bool`, and a date, a time or a date-time as a `Date`, a `Time` or a `DateTime`. A wrong kind of argument is refused in POOP's words: `Tomllib.load(Path("a.toml").open())` answers `#load expects a file opened in binary mode, as in Path("config.toml").open("rb"), got a text file`. A document that is not TOML raises `tomllib`'s own sentence: `Tomllib.loads("a b")` is `TOMLDecodeError: Expected '=' after a key in a key/value pair (at line 1, column 3)`.
+
+
+### `Operator`
+
+Python's `operator` module, as a class with no instances ([ADR 128](doc/adr/0128-operator-is-an-injected-class-mirroring-the-operator-module.md)). Nothing is added to the types, since Python's have no method that takes both operands.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `operator.add(a, b)`, `sub`, `mul`, `lt`, `eq`, … | `Operator.add(a, b)`, … | what `a + b`, `a < b`, … answer |
+| `operator.iadd(a, b)`, `isub`, … | `Operator.iadd(a, b)`, … | what `a += b` leaves in `a`; a `list` is extended in place |
+| `operator.neg(a)`, `invert(a)`, `abs(a)`, `not_(a)` | `Operator.neg(a)`, … | `a.negated()`, `a.bit_invert()`, `a.abs()`, `a.not_()` |
+| `operator.getitem(a, k)`, `setitem(a, k, v)`, `delitem(a, k)` | `Operator.getitem(a, k)`, … | `a.at(k)`; `a.at_put(k, v)` and `a.pop(k)`, answering `None` |
+| `operator.contains(a, b)`, `is_(a, b)`, `is_none(a)` | `Operator.contains(a, b)`, … | `a.includes(b)`, `a.is_identical(b)`, `a.is_none()` |
+| `operator.itemgetter(1)`, `attrgetter("x")`, `methodcaller("m", 1)` | the same, on `Operator` | a callable that sends `at`, `get_attr` or the message, usable as `key=` |
+
+A wrong kind of argument is refused in POOP's words: `Operator.concat(1, 2)` answers `#concat expects a sequence, got an int`. A receiver that lacks the replacing message is refused as any send is: `Operator.neg([1])` answers `list does not understand #negated`. The dunder aliases (`operator.__add__`) are not mirrored.
+
 ### Builtins a program may call
 
 | Allowed | Why |
