@@ -2,7 +2,9 @@
 
 ## Purpose
 
-TBD - created by archiving change http-enums. Update Purpose after archive.
+`HTTPStatus` and `HTTPMethod`, the two enums of Python's `http` package
+injected under their own names: their members, which are CPython's, and the
+attributes each member answers.
 
 ## Requirements
 
