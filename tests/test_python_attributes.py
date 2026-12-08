@@ -9,11 +9,13 @@ added as a property, fails here whichever side it is written on.
 """
 
 import collections
+import csv
 import datetime
 import decimal
 import enum
 import fractions
 import inspect
+import io
 import pathlib
 import re
 import statistics
@@ -31,6 +33,8 @@ from poop.types.boolean import Boolean
 from poop.types.chain_map import ChainMap
 from poop.types.complex import Complex
 from poop.types.counter import Counter
+from poop.types.csv_dialect import Dialect, Sniffer, excel
+from poop.types.csv_rows import DictReader, DictWriter, Reader, Writer
 from poop.types.datetime_ import Date, DateTime, Time, TimeDelta
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
@@ -100,6 +104,13 @@ _MIRRORS: list[tuple[type, object]] = [
     (Path, pathlib.Path("a/b.txt")),
     (StatResult, pathlib.Path().stat()),
     (File, pathlib.Path(__file__).open(encoding="utf-8")),  # noqa: SIM115 — only its names are read
+    (Dialect, csv.get_dialect("excel")),
+    (excel, csv.excel()),
+    (Sniffer, csv.Sniffer()),
+    (Reader, csv.reader([])),
+    (Writer, csv.writer(io.StringIO())),
+    (DictReader, csv.DictReader([])),
+    (DictWriter, csv.DictWriter(io.StringIO(), ["a"])),
     (Struct, struct.Struct(">I")),
 ]
 
@@ -149,6 +160,8 @@ def test_a_python_attribute_is_not_a_message(cls: type, native: object) -> None:
         ('Re.search("b", "abc").string.print()', "abc"),
         ('String.Template("$who").template.print()', "$who"),
         ("Textwrap.TextWrapper(width=30).width.print()", "30"),
+        ('Csv.excel(delimiter=";").delimiter.print()', ";"),
+        ('Csv.DictReader(["a,b"]).fieldnames.repr().print()', "['a', 'b']"),
     ],
 )
 def test_an_attribute_is_read_without_a_call(

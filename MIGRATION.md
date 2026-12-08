@@ -849,6 +849,79 @@ Zlib.Z_BEST_COMPRESSION.print()
 > `Zlib` is in scope in every program, with no import. Every `zlib` constant is an attribute of the class and every function a message, under its name and with its parameters. `import zlib` is refused with `import is forbidden — zlib is already in scope as Zlib, as in Zlib.compress(b"data")`.
 
 
+## The `csv` module
+
+```python
+# Python
+import csv
+import io
+
+for row in csv.reader(["name,age", 'Ana,"3"']):
+    print(row)
+out = io.StringIO()
+writer = csv.writer(out, delimiter=";")
+writer.writerow(["a", 1])
+print(repr(out.getvalue()))
+people = csv.DictReader(["name,age", "Ana,30"])
+for person in people:
+    print(person["age"])
+print(people.fieldnames)
+```
+
+```python
+# POOP
+heap = [5, 1, 4]
+Heapq.heapify(heap)
+Heapq.heappush(heap, 2)
+Heapq.heappop(heap).print()
+Heapq.nlargest(2, heap).print()
+```
+
+> `Heapq` is in scope in every program, with no import. Every `heapq` function is a message of the class, under its name and with its parameters. The heap is the program's own `list`, changed in place, as in Python. `import heapq` is refused with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`.## Coming from Smalltalk
+
+POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
+
+| Smalltalk | POOP |
+|---|---|
+| `x := 1` | `x = 1` |
+| `^ x` in a method | `return x` |
+| `lambda: ^ x`, a caret in a block | `lambda: x`, since a block answers its expression |
+| `[ :x \| x + 1 ]` | `lambda x: x + 1` |
+| `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
+| `$a` | `'a'`, a string of one character |
+| `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
+| `x print` | `x.print()` |
+| `x at: 0 put: 3` | `x.at_put(0, 3)`, the parts of a keyword selector joined by `_` |
+| `x > 3 ifTrue: [ 'big' print ]` | `(x > 3).if_true(lambda: "big".print())` |
+| `xs size`, `xs collect: [ :e \| e * 2 ]` | `xs.len()`, `xs.map(lambda e: e * 2)`, Python's names, which the hint proposes |
+
+A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
+
+The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
+
+A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.## Coming from Smalltalk
+
+POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
+
+| Smalltalk | POOP |
+|---|---|
+| `x := 1` | `x = 1` |
+| `^ x` in a method | `return x` |
+| `lambda: ^ x`, a caret in a block | `lambda: x`, since a block answers its expression |
+| `[ :x \| x + 1 ]` | `lambda x: x + 1` |
+| `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
+| `$a` | `'a'`, a string of one character |
+| `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
+| `x print` | `x.print()` |
+| `x at: 0 put: 3` | `x.at_put(0, 3)`, the parts of a keyword selector joined by `_` |
+| `x > 3 ifTrue: [ 'big' print ]` | `(x > 3).if_true(lambda: "big".print())` |
+| `xs size`, `xs collect: [ :e \| e * 2 ]` | `xs.len()`, `xs.map(lambda e: e * 2)`, Python's names, which the hint proposes |
+
+A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
+
+The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
+
+A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
 ## The `struct` module
 
 ```python
@@ -909,7 +982,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-one stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zlib` as `Zlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib` and `Struct`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-two stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zlib` as `Zlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv` and `Struct`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1670,6 +1743,130 @@ Python's `zlib` module, as a class with no instances ([ADR 125](doc/adr/0125-zli
 A wrong kind of argument is refused in POOP's words: `Zlib.compress("text")` answers `#compress expects bytes, got a str`. A stream `zlib` cannot read raises `Zlib.error` with `zlib`'s own sentence: `Zlib.decompress(b"xx")` is `error: Error -3 while decompressing data: incorrect header check`.
 
 
+### `Csv`
+
+Python's `csv` module, as a class with no instances ([ADR 116](doc/adr/0116-csv-is-an-injected-class-mirroring-the-csv-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `csv.QUOTE_ALL`, `csv.QUOTE_NONNUMERIC`, … | `Csv.QUOTE_ALL`, `Csv.QUOTE_NONNUMERIC`, … | an `int` attribute |
+| `csv.reader(f, delimiter=";")` | `Csv.reader(f, delimiter=";")` | a `reader`: an iterator of `list`s of `str`; `f` is any collection of `str` lines; `r.line_num` and `r.dialect` are read-only attributes |
+| `w = csv.writer(f)`, `w.writerow(row)`, `w.writerows(rows)` | `w = Csv.writer(f)`, `w.writerow(row)`, `w.writerows(rows)` | a `writer`; `f` is anything that answers `write`, which receives each line as a `str`; `writerow` answers what `write` answered |
+| `csv.DictReader(f, fieldnames=None, restkey=None, restval=None)` | `Csv.DictReader(f, fieldnames=None, restkey=None, restval=None)` | an iterator of `dict`s; `fieldnames`, `restkey`, `restval` are attributes, `line_num` read-only |
+| `csv.DictWriter(f, ["a", "b"], restval="", extrasaction="raise")` | `Csv.DictWriter(f, ["a", "b"], restval="", extrasaction="raise")` | `writeheader`, `writerow(dict)`, `writerows`; `fieldnames`, `restval`, `extrasaction` are attributes |
+| `class D(csv.excel): delimiter = ";"` | `Csv.excel(delimiter=";")` | a dialect; `excel`, `excel_tab` and `unix_dialect` carry Python's defaults, `Csv.Dialect(...)` takes every setting; the eight settings are read-only attributes, `d.delimiter` |
+| `csv.register_dialect("pipes", delimiter="\|")`, `get_dialect`, `unregister_dialect`, `list_dialects()` | `Csv.register_dialect("pipes", delimiter="\|")`, … | `None`, a `Dialect`, `None`, a `list` of `str`s |
+| `csv.field_size_limit()`, `csv.field_size_limit(10)` | `Csv.field_size_limit()`, `Csv.field_size_limit(10)` | the old limit, an `int` |
+| `csv.Sniffer().sniff(sample)`, `.has_header(sample)` | `Csv.Sniffer().sniff(sample)`, `.has_header(sample)` | a `Dialect`, a `bool`; `preferred` is an attribute |
+| `except csv.Error` | `.except_(Csv.Error, …)` | the mirror of `csv.Error` |
+
+A wrong kind of argument is refused in POOP's words: `Csv.reader(5)` answers `#reader reads a collection of str lines, got an int`, a `bytes` line answers `#reader reads lines of str, got a bytes — open the file in text mode`, and `Csv.reader(lines, delimit=",")` answers `#reader has no setting named delimit`. A wrong value raises `csv`'s own sentence, as `Csv.Error` where `csv` raises `csv.Error`: `unexpected end of data`, `unknown dialect`.### Builtins a program may call
+
+| Allowed | Why |
+|---|---|
+| `__build_class__` | what the `class` statement itself calls |
+| `__name__` | read while creating a class |
+| `super` | already the documented allowance — without it inheritance breaks entirely |
+| `classmethod` / `staticmethod` / `property` | class-definition machinery with no message-passing substitute, by the same argument as `super`; `examples/patterns/` uses the first two |
+
+## Rewrites
+
+The transformers rewrite the source before it runs, so that no bare Python value reaches the program.
+
+| Python | AST node | Replacement |
+|---|---|---|
+| `int` | `ast.Constant(value=int)` (except `bool`) | `_poop_int(n)` |
+| `int` | `ast.UnaryOp(USub, Constant(int))` | `_poop_int(-n)` — collapsed negative literal |
+| `int` | `ast.Call` with `int(x)` or `int(s, base)` | `_poop_int_from(x)` / `_poop_int_from(s, base)` |
+| `float` | `ast.Constant(value=float)` | `_poop_float(n)` |
+| `float` | `ast.UnaryOp(USub, Constant(float))` | `_poop_float(-n)` — collapsed negative literal |
+| `float` | `ast.Call` with `float(x)` | `_poop_float_from(x)` |
+| `Ellipsis` | `ast.Constant(value=Ellipsis)` | `_poop_ellipsis` |
+| `Ellipsis` | `ast.Name(id="Ellipsis")` | `_poop_ellipsis` |
+| `bool` | `ast.Constant(value=True)` | `_poop_true` |
+| `bool` | `ast.Constant(value=False)` | `_poop_false` |
+| `bool` | `ast.Call` with `bool(x)` | `_poop_bool_from(x)` |
+| `None` | `ast.Constant(value=None)` | `_poop_none` |
+| `str` | `ast.Constant(value=str)` | `_poop_str(s)` |
+| `str` | the docstring of a class or function | left as it is — CPython stores it as `__doc__`; wrapped, it was an expression statement built on every call |
+| `str` | `ast.Call` with `str(...)` | `_poop_str_from(...)`, whatever the arity |
+| `bytes` | `ast.Constant(value=bytes)` | `_poop_bytes(b)` |
+| `bytes` | `ast.Call` with `bytes(x)` or `bytes(s, enc)` | `_poop_bytes_from(x)` / `_poop_bytes_from(s, enc)` |
+| `list` | `ast.List` (Load context) | `_poop_list(*elts)` |
+| `list` | `ast.Call` with `list(...)` | `_poop_list_from(x)` |
+| `tuple` | `ast.Tuple` (Load context) | `_poop_tuple(*elts)` |
+| `tuple` | `ast.Call` with `tuple(...)` | `_poop_tuple_from(x)` |
+| `set` | `ast.Set` | `_poop_set(*elts)` |
+| `set` | `ast.Call` with `set(...)` | `_poop_set_from(x)` |
+| `dict` | `ast.Dict` (no unpacking) | `_poop_dict_from_pairs(k1, v1, k2, v2, …)` |
+| `dict` | `ast.Call` with `dict(...)` | `_poop_dict_from(x)` — `x` must be `Dict` or iterable of 2-element `Tuple`/`List` pairs |
+| `dict` | `ast.Dict` with `**x` | `_poop_dict_merge(…)` — each run of pairs a `_poop_dict_from_pairs`, each `**x` itself |
+| `complex` | `ast.Constant(value=complex)` | `_poop_complex(v)` |
+| `complex` | `ast.BinOp` combining real + imaginary literal | collapsed into `_poop_complex(r+ij)` |
+| `complex` | `ast.Call` with `complex(r, i)` | `_poop_complex_from(r, i)` |
+| `bytearray` | `ast.Call` with `bytearray(...)` | `_poop_bytearray_from(x)` |
+| `memoryview` | `ast.Call` with `memoryview(...)` | `_poop_memoryview_from(x)` |
+| `frozenset` | `ast.Call` with `frozenset(...)` | `_poop_frozenset_from(x)` |
+| `frozendict` | `ast.Call` with `frozendict(...)` | `_poop_frozendict_from(x)` |
+| `frozendict` | `ast.Call` with `frozendict(a, **b)` | `_poop_frozendict_from(_poop_dict_merge(...))` — the dict's fold, frozen |
+| `sentinel` | `ast.Call` with `sentinel(name, repr=...)` | `_poop_sentinel_from(name, repr=...)` |
+| `sentinel` | `ast.Name` `sentinel` | `_poop_sentinel_cls` — the alias, for `x.is_instance(sentinel)` and `class Marker(sentinel)` |
+| `range` | `ast.Call` with `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | `_poop_range(...)` → `Range` |
+| `zip` | `ast.Call` with `zip(a, b, ...)` | `_poop_zip(...)`, a lazy `Zip` |
+| `enumerate` | `ast.Call` with `enumerate(col)` / `enumerate(col, start)` | `_poop_enumerate(...)`, a lazy `Enumerate` |### Builtins a program may call
+
+| Allowed | Why |
+|---|---|
+| `__build_class__` | what the `class` statement itself calls |
+| `__name__` | read while creating a class |
+| `super` | already the documented allowance — without it inheritance breaks entirely |
+| `classmethod` / `staticmethod` / `property` | class-definition machinery with no message-passing substitute, by the same argument as `super`; `examples/patterns/` uses the first two |
+
+## Rewrites
+
+The transformers rewrite the source before it runs, so that no bare Python value reaches the program.
+
+| Python | AST node | Replacement |
+|---|---|---|
+| `int` | `ast.Constant(value=int)` (except `bool`) | `_poop_int(n)` |
+| `int` | `ast.UnaryOp(USub, Constant(int))` | `_poop_int(-n)` — collapsed negative literal |
+| `int` | `ast.Call` with `int(x)` or `int(s, base)` | `_poop_int_from(x)` / `_poop_int_from(s, base)` |
+| `float` | `ast.Constant(value=float)` | `_poop_float(n)` |
+| `float` | `ast.UnaryOp(USub, Constant(float))` | `_poop_float(-n)` — collapsed negative literal |
+| `float` | `ast.Call` with `float(x)` | `_poop_float_from(x)` |
+| `Ellipsis` | `ast.Constant(value=Ellipsis)` | `_poop_ellipsis` |
+| `Ellipsis` | `ast.Name(id="Ellipsis")` | `_poop_ellipsis` |
+| `bool` | `ast.Constant(value=True)` | `_poop_true` |
+| `bool` | `ast.Constant(value=False)` | `_poop_false` |
+| `bool` | `ast.Call` with `bool(x)` | `_poop_bool_from(x)` |
+| `None` | `ast.Constant(value=None)` | `_poop_none` |
+| `str` | `ast.Constant(value=str)` | `_poop_str(s)` |
+| `str` | the docstring of a class or function | left as it is — CPython stores it as `__doc__`; wrapped, it was an expression statement built on every call |
+| `str` | `ast.Call` with `str(...)` | `_poop_str_from(...)`, whatever the arity |
+| `bytes` | `ast.Constant(value=bytes)` | `_poop_bytes(b)` |
+| `bytes` | `ast.Call` with `bytes(x)` or `bytes(s, enc)` | `_poop_bytes_from(x)` / `_poop_bytes_from(s, enc)` |
+| `list` | `ast.List` (Load context) | `_poop_list(*elts)` |
+| `list` | `ast.Call` with `list(...)` | `_poop_list_from(x)` |
+| `tuple` | `ast.Tuple` (Load context) | `_poop_tuple(*elts)` |
+| `tuple` | `ast.Call` with `tuple(...)` | `_poop_tuple_from(x)` |
+| `set` | `ast.Set` | `_poop_set(*elts)` |
+| `set` | `ast.Call` with `set(...)` | `_poop_set_from(x)` |
+| `dict` | `ast.Dict` (no unpacking) | `_poop_dict_from_pairs(k1, v1, k2, v2, …)` |
+| `dict` | `ast.Call` with `dict(...)` | `_poop_dict_from(x)` — `x` must be `Dict` or iterable of 2-element `Tuple`/`List` pairs |
+| `dict` | `ast.Dict` with `**x` | `_poop_dict_merge(…)` — each run of pairs a `_poop_dict_from_pairs`, each `**x` itself |
+| `complex` | `ast.Constant(value=complex)` | `_poop_complex(v)` |
+| `complex` | `ast.BinOp` combining real + imaginary literal | collapsed into `_poop_complex(r+ij)` |
+| `complex` | `ast.Call` with `complex(r, i)` | `_poop_complex_from(r, i)` |
+| `bytearray` | `ast.Call` with `bytearray(...)` | `_poop_bytearray_from(x)` |
+| `memoryview` | `ast.Call` with `memoryview(...)` | `_poop_memoryview_from(x)` |
+| `frozenset` | `ast.Call` with `frozenset(...)` | `_poop_frozenset_from(x)` |
+| `frozendict` | `ast.Call` with `frozendict(...)` | `_poop_frozendict_from(x)` |
+| `frozendict` | `ast.Call` with `frozendict(a, **b)` | `_poop_frozendict_from(_poop_dict_merge(...))` — the dict's fold, frozen |
+| `sentinel` | `ast.Call` with `sentinel(name, repr=...)` | `_poop_sentinel_from(name, repr=...)` |
+| `sentinel` | `ast.Name` `sentinel` | `_poop_sentinel_cls` — the alias, for `x.is_instance(sentinel)` and `class Marker(sentinel)` |
+| `range` | `ast.Call` with `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | `_poop_range(...)` → `Range` |
+| `zip` | `ast.Call` with `zip(a, b, ...)` | `_poop_zip(...)`, a lazy `Zip` |
+| `enumerate` | `ast.Call` with `enumerate(col)` / `enumerate(col, start)` | `_poop_enumerate(...)`, a lazy `Enumerate` |
 ### `Struct`
 
 Python's `struct.Struct`, with the rest of `struct` on its class side ([ADR 145](doc/adr/0145-struct-is-the-struct-type-and-carries-the-struct-module.md)).
