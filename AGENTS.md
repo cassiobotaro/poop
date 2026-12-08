@@ -31,7 +31,7 @@ order. Subjects follow `type(scope): ...`, e.g. `feat(types): ...`,
 - New features must be transparent to the end user: lambda transformers,
   `__call__` or syntactic sugar, never an internal name like `Block()`.
 - POOP is the language, not the library. No stdlib mirrors but `Math`,
-  `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Itertools`, `Bisect`, the six enum names, `datetime`'s five types, `Secrets`, the six collections names and the five dataclasses names (ADRs 94, 95, 96, 100, 99, 97, 104, 102, 98, 106, 105, 107, 103, 101, 112, 114, 130) and no file I/O; async methods run through `Async` alone, and no other part of `asyncio` is
+  `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Fnmatch`, the six enum names, `datetime`'s five types, `Secrets`, the six collections names and the five dataclasses names (ADRs 94, 95, 96, 100, 99, 97, 104, 102, 98, 106, 105, 107, 103, 101, 112, 114, 131, 130) and no file I/O; async methods run through `Async` alone, and no other part of `asyncio` is
   exposed. Builtins outside `_ALLOWED_BUILTINS` (`poop/executor.py`) answering
   `NameError` is intended. Do not add any of these back without discussion.
 - How to add a validator, transformer or type, including why validators
@@ -41,11 +41,11 @@ order. Subjects follow `type(scope): ...`, e.g. `feat(types): ...`,
 
 ## Names user code can reach
 
-- `DEFAULT_NAMESPACE` (`poop/transformers/_registry.py`) exposes exactly forty
-  user-facing names, `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. Everything else is
+- `DEFAULT_NAMESPACE` (`poop/transformers/_registry.py`) exposes exactly forty-one
+  user-facing names, `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. Everything else is
   a mangled `_poop_*` binding reached only through transformer rewrites.
 - Injected names keep Python's casing: `Try`, `With`, `Async`, `AsyncWith`,
-  `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Secrets`, `Path`, `Dataclasses`, the five enum bases and the five `datetime` types are classes, so PascalCase;
+  `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Fnmatch`, `Secrets`, `Path`, `Dataclasses`, the five enum bases and the five `datetime` types are classes, so PascalCase;
   `String` is the `string` module, never the `str` type, and `auto`, `deque`, `defaultdict`, `namedtuple`, `dataclass` and `field` keep Python's lower case, as `Counter`, `OrderedDict` and `ChainMap` keep its PascalCase and `KW_ONLY` its upper case. Wrapper names like `Int` or `List` are never reachable.
 - The root class is spelled `object` or `Object`; both rewrite to
   `_poop_object` and both answer `object` to `.name()`.
