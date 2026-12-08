@@ -24,6 +24,7 @@ from poop.types.enumerate import Enumerate
 from poop.types.file import File
 from poop.types.filter import Filter
 from poop.types.frozen_set import FrozenSet
+from poop.types.glob_ import GlobIterator
 from poop.types.heapq_ import Heapq
 from poop.types.int import Int
 from poop.types.itertools_ import Itertools
@@ -125,6 +126,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     # A file opened on memory: what `Path.open` answers, with no disk.
     ("Path.open", File._of(io.StringIO("a\n"), binary=False)),
     ("Path.iterdir", PathIterator(iter(()))),
+    ("Glob.iglob", GlobIterator(iter(()))),
 ]
 
 

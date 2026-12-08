@@ -9,11 +9,11 @@ _MESSAGE = (
     "import is forbidden — POOP is the language, not the library; "
     "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-    "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path) "
+    "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Glob) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111 and 112), each with the sentence that tells
+# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112 and 132), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -49,6 +49,8 @@ _MIRRORED: dict[str, str] = {
     "as in Secrets.token_hex(16)",
     "pathlib": "import is forbidden — pathlib is already in scope as Path, "
     'as in Path("data.txt")',
+    "glob": "import is forbidden — glob is already in scope as Glob, "
+    'as in Glob.glob("*.txt")',
 }
 
 

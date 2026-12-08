@@ -52,6 +52,7 @@ from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.glob_ import Glob, GlobIterator
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
@@ -495,6 +496,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Secrets.token_hex(16)",
     # And `File`'s, which shows how a program gets one.
     'as in Path("a.txt").open()',
+    # And `Glob`'s.
+    'as in Glob.glob("*.txt")',
 )
 
 
@@ -681,6 +684,7 @@ def _receivers() -> dict[str, object]:
             "PureWindowsPath": PureWindowsPath(Str("C:/a/b.txt")),
             "File": File._of(io.StringIO("a\n"), binary=False),
             "path_iterator": PathIterator(iter(())),
+            "glob_iterator": GlobIterator(iter(())),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
         }
@@ -756,10 +760,10 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect` and `Secrets` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect`, `Secrets` and `Glob` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py` and `test_secrets.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_secrets.py` and `test_glob.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -767,6 +771,7 @@ def _closed_coroutine() -> Coroutine:
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         Secrets,
+        Glob,
         Try,
         With,
         AsyncWith,

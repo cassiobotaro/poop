@@ -37,7 +37,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path) "
+        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Glob) "
         "are already in scope"
     )
 
@@ -258,4 +258,15 @@ def test_importing_secrets_names_secrets(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — secrets is already in scope as Secrets, "
         "as in Secrets.token_hex(16)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import glob", "from glob import glob", "import os, glob"],
+)
+def test_importing_glob_names_glob(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — glob is already in scope as Glob, "
+        'as in Glob.glob("*.txt")'
     )
