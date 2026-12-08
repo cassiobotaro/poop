@@ -14,5 +14,5 @@ Group 1 is one commit, `feat(types): Unicodedata mirrors the unicodedata module`
 
 ## 2. Integration
 
-- [ ] 2.1 Run every program in `examples/`. Verify: each exits as before.
-- [ ] 2.2 Run `openspec validate unicodedata-module --strict`. Verify: exit 0.
+- [x] 2.1 Run every program in `examples/`. Verify: each exits as before.
+- [x] 2.2 Run `openspec validate unicodedata-module --strict`. Verify: exit 0.
