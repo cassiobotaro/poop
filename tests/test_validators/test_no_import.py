@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, Argparse) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Argparse) "
         "are already in scope"
     )
 
@@ -369,6 +369,50 @@ def test_importing_operator_names_operator(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
+    ["import colorsys", "from colorsys import rgb_to_hsv", "import os, colorsys"],
+)
+def test_importing_colorsys_names_colorsys(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — colorsys is already in scope as Colorsys, "
+        "as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import calendar", "from calendar import isleap", "import os, calendar"],
+)
+def test_importing_calendar_names_calendar(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — calendar is already in scope as Calendar, "
+        "as in Calendar.isleap(2028)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import unicodedata", "from unicodedata import name", "import os, unicodedata"],
+)
+def test_importing_unicodedata_names_unicodedata(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — unicodedata is already in scope as Unicodedata, "
+        'as in Unicodedata.name("é")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import difflib", "from difflib import ndiff", "import os, difflib"],
+)
+def test_importing_difflib_names_difflib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — difflib is already in scope as Difflib, "
+        'as in Difflib.get_close_matches("appel", ["apple", "ape"])'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
     ["import asyncio", "from asyncio import Queue"],
 )
 def test_importing_asyncio_names_async(source: str) -> None:
@@ -533,6 +577,22 @@ def test_importing_pprint_names_pprint(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — pprint is already in scope as Pprint, "
         "as in Pprint.pprint(data, width=40)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import http",
+        "from http import HTTPStatus",
+        "import http.client",
+        "import os, http",
+    ],
+)
+def test_importing_http_names_http_status(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — http is already in scope as HTTPStatus and "
+        "HTTPMethod, as in HTTPStatus.NOT_FOUND"
     )
 
 
