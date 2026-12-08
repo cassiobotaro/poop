@@ -786,26 +786,6 @@ Glob.glob("**/*.txt", recursive=True).print()
 
 > `Glob` is in scope in every program, with no import, and reads the disk as `Path` does, with no sandbox. Every `glob` function is a message of the class, under its name and with its parameters, except `dir_fd`. `import glob` is refused with `import is forbidden — glob is already in scope as Glob, as in Glob.glob("*.txt")`.
 
-## The `logging` module
-
-```python
-# Python
-import logging
-
-logging.basicConfig(level=logging.INFO)
-log = logging.getLogger("app")
-log.info("starting with %d workers", 4)
-```
-
-```python
-# POOP
-Logging.basicConfig(level=Logging.INFO)
-log = Logging.getLogger("app")
-log.info("starting with %d workers", 4)
-```
-
-> `Logging` is in scope in every program, with no import. Its functions are messages of the class, its levels and its classes are attributes, and a program subclasses `Logging.Handler`, `Logging.Formatter` or `Logging.Filter` as in Python. `import logging` is refused with `import is forbidden — logging is already in scope as Logging, as in Logging.getLogger("app")`.
-
 ## The `collections` module
 
 ```python
@@ -897,7 +877,119 @@ Heapq.heappop(heap).print()
 Heapq.nlargest(2, heap).print()
 ```
 
-> `Heapq` is in scope in every program, with no import. Every `heapq` function is a message of the class, under its name and with its parameters. The heap is the program's own `list`, changed in place, as in Python. `import heapq` is refused with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`.## Coming from Smalltalk
+> `Heapq` is in scope in every program, with no import. Every `heapq` function is a message of the class, under its name and with its parameters. The heap is the program's own `list`, changed in place, as in Python. `import heapq` is refused with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`.## The `dataclasses` module
+
+```python
+# Python
+from dataclasses import dataclass, replace, astuple
+
+
+@dataclass(frozen=True)
+class Point:
+    x: int
+    y: int = 0
+
+
+p = Point(1)
+print(p, replace(p, y=2), astuple(p))
+```
+
+```python
+# POOP
+@dataclass(frozen=True)
+class Point(Object):
+    x: int
+    y: int = 0
+
+
+p = Point(1)
+p.print()
+Dataclasses.replace(p, y=2).print()
+Dataclasses.astuple(p).repr().print()
+```
+
+> `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses` are in scope in every program, with no import. `@dataclass` is the one decorator a class takes, bare or called with its options. A field is an attribute, `p.x`. `import dataclasses` is refused with `import is forbidden — dataclasses is already in scope as dataclass, field, KW_ONLY, InitVar and Dataclasses, as in @dataclass over class Point(Object)`.
+
+## The `logging` module
+
+```python
+# Python
+import logging
+
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("app")
+log.info("starting with %d workers", 4)
+```
+
+```python
+# POOP
+Logging.basicConfig(level=Logging.INFO)
+log = Logging.getLogger("app")
+log.info("starting with %d workers", 4)
+```
+
+> `Logging` is in scope in every program, with no import. Its functions are messages of the class, its levels and its classes are attributes, and a program subclasses `Logging.Handler`, `Logging.Formatter` or `Logging.Filter` as in Python. `import logging` is refused with `import is forbidden — logging is already in scope as Logging, as in Logging.getLogger("app")`.
+
+## The `base64` module
+
+```python
+# Python
+import base64
+
+token = base64.urlsafe_b64encode(b"hi", padded=False)
+print(base64.urlsafe_b64decode(token))
+```
+
+```python
+# POOP
+token = Base64.urlsafe_b64encode(b"hi", padded=False)
+Base64.urlsafe_b64decode(token).print()
+```
+
+> `Base64` is in scope in every program, with no import. Every `base64` function is a message of the class, under its name and with its parameters, and answers a `bytes`. `import base64` is refused with `import is forbidden — base64 is already in scope as Base64, as in Base64.b64encode(b"hi")`.
+
+## The `hashlib` module
+
+```python
+# Python
+import hashlib
+
+h = hashlib.sha256("poop".encode())
+h.update(b" & more")
+print(h.hexdigest(), h.digest_size)
+```
+
+```python
+# POOP
+h = Hashlib.sha256("poop".encode())
+h.update(b" & more")
+h.hexdigest().print()
+h.digest_size.print()
+```
+
+> `Hashlib` is in scope in every program, with no import. Every `hashlib` constructor and function is a message of the class, under its name and with its parameters, and a hash object answers Python's methods; its data attributes are read-only attributes, as `h.digest_size`. `import hashlib` is refused with `import is forbidden — hashlib is already in scope as Hashlib, as in Hashlib.sha256(b"poop")`.
+
+## The `uuid` module
+
+```python
+# Python
+import uuid
+
+key = uuid.uuid5(uuid.NAMESPACE_DNS, "python.org")
+print(key, key.version, uuid.UUID(key.hex) == key)
+```
+
+```python
+# POOP
+key = Uuid.uuid5(Uuid.NAMESPACE_DNS, "python.org")
+key.print()
+key.version.print()
+(Uuid.UUID(key.hex) == key).print()
+```
+
+> `Uuid` is in scope in every program, with no import. `uuid3`, `uuid4`, `uuid5`, `uuid7` and `uuid8` are messages of the class, its constants are attributes, and a `UUID`'s fields are read-only attributes, as `key.version`. `uuid1`, `uuid6` and `getnode` read the host's hardware address and have no POOP form. `import uuid` is refused with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`.
+
+## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
 
@@ -973,7 +1065,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-two stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib` and `logging` as `Logging`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv` and `Logging`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid` and `Logging`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1018,7 +1110,8 @@ This table lists every construct a validator refuses and what to write instead. 
 | `ast.Yield` | `col.do(block)`, `col.map(block)` | `no_yield` |
 | `ast.YieldFrom` | `col.do(block)`, `col.map(block)` | `no_yield` |
 | `ast.NamedExpr` | `:=` combines assignment and expression — use separate assignment | `no_walrus` |
-| a `decorator_list` entry on `ast.FunctionDef` / `ast.AsyncFunctionDef` / `ast.ClassDef` (not a bare `ast.Name` among `staticmethod`, `classmethod`, `property`) | send the message | `no_decorator` |
+| a `decorator_list` entry on `ast.FunctionDef` / `ast.AsyncFunctionDef` (not a bare `ast.Name` among `staticmethod`, `classmethod`, `property`) | send the message | `no_decorator` |
+| a `decorator_list` entry on `ast.ClassDef` (not `dataclass` or a call of it) | `@dataclass` or `@dataclass(...)` | `no_decorator` |
 | `ast.Name` `staticmethod` / `classmethod` / `property` (not a `decorator_list` entry) | use it as a decorator | `no_class_machinery` |
 | `ast.Name` `super` (not the callee of an `ast.Call`) | `super().method(...)` | `no_class_machinery` |
 | `super()` (the nearest enclosing function is a `lambda`) | send it from the method and hand the block its answer | `no_class_machinery` |
@@ -1686,31 +1779,6 @@ Python's `glob` module, as a class with no instances ([ADR 132](doc/adr/0132-glo
 
 The pattern is a `str` or a `bytes`, as in Python, and never a `Path`, which Python's `glob` refuses too; `str(p)` is the pattern to write. A wrong kind of argument is refused in POOP's words: `Glob.glob("*", root_dir=1)` answers `#glob's root_dir must be a str, a bytes or a path, got an int`, and `Glob.translate(b"*")` answers `#translate's pattern must be a str, got a bytes`.
 
-### `Logging`
-
-Python's `logging` module, as a class with no instances ([ADR 181](doc/adr/0181-logging-is-an-injected-class-mirroring-the-logging-module.md)).
-
-| Python | POOP | Notes |
-|---|---|---|
-| `logging.getLogger(name)` | `Logging.getLogger(name)` | the same `Logger` for the same name; `Logging.root` is the root |
-| `logging.basicConfig(**kw)` | `Logging.basicConfig(**kw)` | `filename` takes a `str` or a `Path`, `stream` a `File`, `handlers` a list of handlers |
-| `logging.debug(…)` … `logging.critical(…)`, `fatal`, `exception`, `log` | the same on `Logging` | through the root logger |
-| `logging.DEBUG` … `logging.CRITICAL`, `NOTSET`, `WARN`, `FATAL`, `BASIC_FORMAT` | the same on `Logging` | attributes |
-| `logging.disable`, `getLevelName`, `getLevelNamesMapping`, `addLevelName`, `makeLogRecord`, `getHandlerByName`, `getHandlerNames`, `shutdown` | the same on `Logging` | |
-| `logger.info(msg, *args, exc_info=…, stack_info=…, stacklevel=…, extra=…)` and the other levels | the same | `exc_info` is a flag or a caught `Error`; the record names the program's line, and a block's frame is `<block>` |
-| `logger.setLevel`, `getEffectiveLevel`, `isEnabledFor`, `addHandler`, `removeHandler`, `hasHandlers`, `addFilter`, `removeFilter`, `getChild`, `getChildren`, `handle`, `filter` | the same | a filter is a `Logging.Filter` or a block |
-| `logger.name`, `level`, `parent`, `handlers`, `filters`, `root` | the same | read-only attributes |
-| `logger.propagate`, `logger.disabled` | the same | assignable, as in Python |
-| `logging.Handler`, `StreamHandler(stream)`, `FileHandler(filename, mode, encoding, delay, errors)`, `NullHandler` | `Logging.Handler`, … | `stream` is a `File` or absent for standard error; a subclass defines `emit` |
-| `handler.setLevel`, `setFormatter`, `format`, `emit`, `handle`, `filter`, `flush`, `close`, `get_name`, `set_name` | the same | `name` and `terminator` are assignable attributes, `level` and `formatter` read-only |
-| `logging.Formatter(fmt, datefmt, style, validate, *, defaults)` | `Logging.Formatter(…)` | `format`, `formatTime`, `formatMessage`, `formatStack`, `usesTime`; `datefmt`, `default_time_format` and `default_msec_format` are assignable |
-| `logging.Filter(name)` | `Logging.Filter(name)` | `filter(record)` answers a `bool`; `name` and `nlen` are attributes |
-| `logging.LogRecord(…)` | `Logging.LogRecord(…)` | `getMessage()`; every field is an attribute, and an `extra` key reads as one |
-| `LoggerAdapter`, `BufferingFormatter` | none | left for a later change |
-| `setLoggerClass`, `getLoggerClass`, `setLogRecordFactory`, `getLogRecordFactory`, `raiseExceptions`, `lastResort`, `captureWarnings`, `warn` | none | they replace `logging`'s own machinery, capture a module POOP does not have, or are deprecated |
-
-A logged exception prints the program's own frames and the failure in POOP's words, as an uncaught one is reported. A wrong kind of argument is refused in POOP's words: `log.setLevel([1])` answers `#setLevel's level must be an int or a level name, got a list`; a wrong value in `logging`'s: `log.setLevel("LOUD")` answers `ValueError: Unknown level: 'LOUD'`.
-
 ### `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`
 
 Python's `collections` module, as the six names a program imports from it ([ADR 114](doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md)). `UserDict`, `UserList` and `UserString` are left out: a program subclasses `dict`, `list` and `str` directly.
@@ -1776,7 +1844,101 @@ Python's `csv` module, as a class with no instances ([ADR 116](doc/adr/0116-csv-
 | `csv.Sniffer().sniff(sample)`, `.has_header(sample)` | `Csv.Sniffer().sniff(sample)`, `.has_header(sample)` | a `Dialect`, a `bool`; `preferred` is an attribute |
 | `except csv.Error` | `.except_(Csv.Error, …)` | the mirror of `csv.Error` |
 
-A wrong kind of argument is refused in POOP's words: `Csv.reader(5)` answers `#reader reads a collection of str lines, got an int`, a `bytes` line answers `#reader reads lines of str, got a bytes — open the file in text mode`, and `Csv.reader(lines, delimit=",")` answers `#reader has no setting named delimit`. A wrong value raises `csv`'s own sentence, as `Csv.Error` where `csv` raises `csv.Error`: `unexpected end of data`, `unknown dialect`.### Builtins a program may call
+A wrong kind of argument is refused in POOP's words: `Csv.reader(5)` answers `#reader reads a collection of str lines, got an int`, a `bytes` line answers `#reader reads lines of str, got a bytes — open the file in text mode`, and `Csv.reader(lines, delimit=",")` answers `#reader has no setting named delimit`. A wrong value raises `csv`'s own sentence, as `Csv.Error` where `csv` raises `csv.Error`: `unexpected end of data`, `unknown dialect`.### Dataclasses
+
+Python's `dataclasses` module ([ADR 130](doc/adr/0130-dataclass-is-the-one-decorator-a-class-takes.md)). The names a class body uses are injected; the module's functions are messages of `Dataclasses`, a class with no instances.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `@dataclass`, `@dataclass(frozen=True, order=True, …)` | the same, over a class | the class, with `__init__`, `repr`, `==`, the orderings and `hash` as Python generates them |
+| `field(default=…, default_factory=…, repr=False, …)`, `x: KW_ONLY`, `y: InitVar` | the same, in the class body | |
+| `p.x`, `p.x = 1` | the same | a field is an attribute |
+| `dataclasses.replace(p, x=1)`, `copy.replace(p, x=1)` | `Dataclasses.replace(p, x=1)`, `p.replace(x=1)` | a new instance |
+| `fields(p)`, `asdict(p)`, `astuple(p)`, `is_dataclass(p)` | `Dataclasses.fields(p)`, `Dataclasses.asdict(p)`, … | a `tuple` of `Field`s, a `dict`, a `tuple`, a `bool` |
+| `make_dataclass("P", ["x", ("y", int)])` | `Dataclasses.make_dataclass("P", ["x", ("y", int)])` | a class built on `Object` |
+| `FrozenInstanceError`, `MISSING`, `Field` | `Dataclasses.FrozenInstanceError`, `Dataclasses.MISSING`, `Dataclasses.Field` | |
+
+A generated comparison answers a POOP `bool`, and a dataclass prints as its `repr` unless the class defines `__str__`, as in Python. Assigning to a field of a frozen instance raises `Dataclasses.FrozenInstanceError`, an `AttributeError`, with `dataclasses`' sentence: `cannot assign to field 'x'`. `InitVar[int]` is refused by `no_subscript`; write `InitVar` bare, as Python also accepts.
+
+### `Logging`
+
+Python's `logging` module, as a class with no instances ([ADR 181](doc/adr/0181-logging-is-an-injected-class-mirroring-the-logging-module.md)).
+
+| Python | POOP | Notes |
+|---|---|---|
+| `logging.getLogger(name)` | `Logging.getLogger(name)` | the same `Logger` for the same name; `Logging.root` is the root |
+| `logging.basicConfig(**kw)` | `Logging.basicConfig(**kw)` | `filename` takes a `str` or a `Path`, `stream` a `File`, `handlers` a list of handlers |
+| `logging.debug(…)` … `logging.critical(…)`, `fatal`, `exception`, `log` | the same on `Logging` | through the root logger |
+| `logging.DEBUG` … `logging.CRITICAL`, `NOTSET`, `WARN`, `FATAL`, `BASIC_FORMAT` | the same on `Logging` | attributes |
+| `logging.disable`, `getLevelName`, `getLevelNamesMapping`, `addLevelName`, `makeLogRecord`, `getHandlerByName`, `getHandlerNames`, `shutdown` | the same on `Logging` | |
+| `logger.info(msg, *args, exc_info=…, stack_info=…, stacklevel=…, extra=…)` and the other levels | the same | `exc_info` is a flag or a caught `Error`; the record names the program's line, and a block's frame is `<block>` |
+| `logger.setLevel`, `getEffectiveLevel`, `isEnabledFor`, `addHandler`, `removeHandler`, `hasHandlers`, `addFilter`, `removeFilter`, `getChild`, `getChildren`, `handle`, `filter` | the same | a filter is a `Logging.Filter` or a block |
+| `logger.name`, `level`, `parent`, `handlers`, `filters`, `root` | the same | read-only attributes |
+| `logger.propagate`, `logger.disabled` | the same | assignable, as in Python |
+| `logging.Handler`, `StreamHandler(stream)`, `FileHandler(filename, mode, encoding, delay, errors)`, `NullHandler` | `Logging.Handler`, … | `stream` is a `File` or absent for standard error; a subclass defines `emit` |
+| `handler.setLevel`, `setFormatter`, `format`, `emit`, `handle`, `filter`, `flush`, `close`, `get_name`, `set_name` | the same | `name` and `terminator` are assignable attributes, `level` and `formatter` read-only |
+| `logging.Formatter(fmt, datefmt, style, validate, *, defaults)` | `Logging.Formatter(…)` | `format`, `formatTime`, `formatMessage`, `formatStack`, `usesTime`; `datefmt`, `default_time_format` and `default_msec_format` are assignable |
+| `logging.Filter(name)` | `Logging.Filter(name)` | `filter(record)` answers a `bool`; `name` and `nlen` are attributes |
+| `logging.LogRecord(…)` | `Logging.LogRecord(…)` | `getMessage()`; every field is an attribute, and an `extra` key reads as one |
+| `LoggerAdapter`, `BufferingFormatter` | none | left for a later change |
+| `setLoggerClass`, `getLoggerClass`, `setLogRecordFactory`, `getLogRecordFactory`, `raiseExceptions`, `lastResort`, `captureWarnings`, `warn` | none | they replace `logging`'s own machinery, capture a module POOP does not have, or are deprecated |
+
+A logged exception prints the program's own frames and the failure in POOP's words, as an uncaught one is reported. A wrong kind of argument is refused in POOP's words: `log.setLevel([1])` answers `#setLevel's level must be an int or a level name, got a list`; a wrong value in `logging`'s: `log.setLevel("LOUD")` answers `ValueError: Unknown level: 'LOUD'`.
+
+### `Base64`
+
+Python's `base64` module, as a class with no instances ([ADR 110](doc/adr/0110-base64-is-an-injected-class-mirroring-the-base64-module.md)). Nothing is added to `bytes`, since Python's has no Base64 method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `base64.b64encode(s, altchars=None, *, padded=True, wrapcol=0)` | the same, on `Base64` | a `bytes`; `s` is a `bytes`, `bytearray` or `memoryview` |
+| `base64.b64decode(s, altchars=None, validate=…, *, padded=True, ignorechars=…, canonical=False)` | the same, on `Base64` | a `bytes`; `s` may also be an ASCII `str` |
+| `standard_b64*`, `urlsafe_b64*`, `b32*`, `b32hex*`, `b16*`, `b85*`, `a85*`, `z85*`, `encodebytes`, `decodebytes` | the same, on `Base64` | a `bytes`; every parameter as in Python |
+| `base64.MAXLINESIZE`, `base64.MAXBINSIZE` | `Base64.MAXLINESIZE`, `Base64.MAXBINSIZE` | an `int` attribute |
+| `except binascii.Error` | `except_(ValueError, …)` | a malformed encoding; `base64` exports no name for it |
+
+A wrong kind of argument is refused in POOP's words: `Base64.b64encode("hi")` answers `#b64encode's s must be a bytes-like object, got a str`, and a flag such as `padded` must be a `bool`. A wrong value raises `base64`'s sentence: `Base64.b64decode("abc")` is `Error: Incorrect padding`.
+
+`base64.encode` and `base64.decode` have no POOP form: they read and write a file, and POOP has no file I/O.
+
+### `Hashlib`
+
+Python's `hashlib` module, as a class with no instances ([ADR 109](doc/adr/0109-hashlib-is-an-injected-class-mirroring-the-hashlib-module.md)). What it answers are POOP types named and behaving as Python's hash objects. Nothing is added to `bytes`, since Python's has no digest method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `hashlib.sha256(data=b"", *, usedforsecurity=True)`, and `md5`, `sha1`, `sha224`, `sha384`, `sha512`, `sha3_*` | the same, on `Hashlib` | a `HASH`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `hashlib.shake_128(data)`, `hashlib.shake_256(data)` | the same, on `Hashlib` | a `HASHXOF`, whose `digest(length)` and `hexdigest(length)` take the length |
+| `hashlib.blake2b(data, *, digest_size, key, salt, person, …)`, `blake2s` | the same, on `Hashlib` | a `blake2b` or `blake2s`; `Hashlib.blake2b.SALT_SIZE` and the other size constants are attributes |
+| `hashlib.new(name, data=b"", **kwargs)` | `Hashlib.new(name, data)` | the hash object of that algorithm; keywords only for BLAKE2 |
+| `h.update(data)`, `h.digest()`, `h.hexdigest()`, `h.copy()` | the same | `None`; a `bytes`; a `str`; a new hash object |
+| `h.name`, `h.digest_size`, `h.block_size` | the same | a read-only attribute, as in Python |
+| `hashlib.pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None)`, `hashlib.scrypt(password, *, salt, n, r, p, maxmem=0, dklen=64)` | the same, on `Hashlib` | a `bytes` |
+| `hashlib.algorithms_guaranteed`, `hashlib.algorithms_available` | `Hashlib.algorithms_guaranteed`, `Hashlib.algorithms_available` | a `frozenset` of `str`, where Python has a `set` |
+
+A wrong kind of argument is refused in POOP's words: `Hashlib.sha256("poop")` answers `#sha256's data must be a bytes-like object, got a str`. A wrong value raises `hashlib`'s sentence: `Hashlib.new("nope")` is `ValueError: unsupported hash algorithm nope`.
+
+`hashlib.file_digest` has no POOP form: it reads a file, and POOP has no file I/O. Nor does the constructors' `string` keyword, a deprecated alias of `data`.
+
+### `Uuid`
+
+Python's `uuid` module, as a class with no instances ([ADR 108](doc/adr/0108-uuid-is-an-injected-class-mirroring-the-uuid-module.md)). What it answers is a POOP `UUID` with the fields of Python's `uuid.UUID`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `uuid.uuid4()`, `uuid.uuid7()`, `uuid.uuid8(a, b, c)` | the same, on `Uuid` | a `UUID` |
+| `uuid.uuid3(namespace, name)`, `uuid.uuid5(namespace, name)` | the same, on `Uuid` | a `UUID`; `name` is a `str` or a `bytes` |
+| `uuid.NAMESPACE_DNS`, `NAMESPACE_URL`, `NAMESPACE_OID`, `NAMESPACE_X500`, `NIL`, `MAX` | the same, on `Uuid` | a `UUID` attribute |
+| `uuid.RFC_4122`, `RESERVED_NCS`, `RESERVED_MICROSOFT`, `RESERVED_FUTURE` | the same, on `Uuid` | a `str` attribute |
+| `uuid.UUID(hex)`, `UUID(bytes=…)`, `UUID(bytes_le=…)`, `UUID(fields=…)`, `UUID(int=…, version=…)` | `Uuid.UUID(…)`, the same keywords | a `UUID` |
+| `u.hex`, `u.int`, `u.bytes`, `u.urn`, `u.version`, `u.variant`, `u.fields`, `u.node`, `u.time`, … | the same | a read-only attribute, as in Python; `u.version` is `None` for `NIL` and `MAX` |
+| `str(u)`, `int(u)`, `u == v`, `u < v`, `{u: …}` | the same | as in Python: the canonical text, the 128-bit value, comparison and hashing by value |
+
+A wrong kind of argument is refused in POOP's words: `Uuid.uuid5("ns", "x")` answers `#uuid5's namespace must be a UUID, got a str`. A wrong value raises `uuid`'s sentence: `Uuid.UUID("nope")` is `ValueError: badly formed hexadecimal UUID string`.
+
+`uuid.uuid1`, `uuid.uuid6` and `uuid.getnode` have no POOP form: without a `node` they read the host's network hardware address, and a POOP program does not reach the machine it runs on. `uuid7` gives a time-ordered UUID without it. Nor do `SafeUUID` and `u.is_safe`, which only `uuid1` sets.
+
+### Builtins a program may call
 
 | Allowed | Why |
 |---|---|

@@ -10,18 +10,21 @@ added as a property, fails here whichever side it is written on.
 
 import collections
 import csv
+import dataclasses
 import datetime
 import decimal
 import enum
 import fractions
+import hashlib
 import inspect
-import logging
 import io
+import logging
 import pathlib
 import re
 import statistics
 import string
 import textwrap
+import uuid
 from types import FunctionType
 
 import pytest
@@ -35,6 +38,7 @@ from poop.types.complex import Complex
 from poop.types.counter import Counter
 from poop.types.csv_dialect import Dialect, Sniffer, excel
 from poop.types.csv_rows import DictReader, DictWriter, Reader, Writer
+from poop.types.dataclasses_ import Field
 from poop.types.datetime_ import Date, DateTime, Time, TimeDelta
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
@@ -47,6 +51,7 @@ from poop.types.enum_ import Enum
 from poop.types.file import File
 from poop.types.float import Float
 from poop.types.fraction import Fraction
+from poop.types.hashlib_ import HASH, HASHXOF, blake2b, blake2s
 from poop.types.int import Int
 from poop.types.logging_ import (
     FileHandler,
@@ -68,6 +73,7 @@ from poop.types.slice import Slice
 from poop.types.statistics_ import LinearRegression
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
+from poop.types.uuid_ import UUID
 
 
 class _Color(enum.Enum):
@@ -111,14 +117,19 @@ _MIRRORS: list[tuple[type, object]] = [
     (PurePath, pathlib.PurePath("a/b.txt")),
     (Path, pathlib.Path("a/b.txt")),
     (StatResult, pathlib.Path().stat()),
-    (File, pathlib.Path(__file__).open(encoding="utf-8")),
+    (File, pathlib.Path(__file__).open(encoding="utf-8")),  # noqa: SIM115 — only its names are read
     (Logger, logging.getLogger("poop.attributes")),
     (Handler, logging.Handler()),
     (StreamHandler, logging.StreamHandler()),
     (FileHandler, logging.FileHandler(__file__, delay=True)),
     (LogFormatter, logging.Formatter()),
     (Filter, logging.Filter()),
-    (LogRecord, logging.makeLogRecord({})),  # noqa: SIM115 — only its names are read
+    (LogRecord, logging.makeLogRecord({})),
+    (UUID, uuid.NAMESPACE_DNS),
+    (HASH, hashlib.sha256()),
+    (HASHXOF, hashlib.shake_128()),
+    (blake2b, hashlib.blake2b()),
+    (blake2s, hashlib.blake2s()),
     (Dialect, csv.get_dialect("excel")),
     (excel, csv.excel()),
     (Sniffer, csv.Sniffer()),
@@ -126,6 +137,7 @@ _MIRRORS: list[tuple[type, object]] = [
     (Writer, csv.writer(io.StringIO())),
     (DictReader, csv.DictReader([])),
     (DictWriter, csv.DictWriter(io.StringIO(), ["a"])),
+    (Field, dataclasses.field()),
 ]
 
 

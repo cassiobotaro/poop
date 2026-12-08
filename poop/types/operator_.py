@@ -1,0 +1,422 @@
+"""`Operator`, the injected class that mirrors Python's `operator` module.
+
+Built as `Itertools` is
+(`doc/adr/0128-operator-is-an-injected-class-mirroring-the-operator-module.md`):
+every name in `operator.__all__` is reachable on the class under that name
+and with its parameters. `attrgetter`, `itemgetter` and `methodcaller` are
+classes in CPython, and are attributes holding POOP classes here; the rest
+are messages.
+
+Each function does what its operator does in a POOP program. The binary
+operators POOP keeps (ADR 27) run through `operator` itself, so they answer
+what `a + b` answers. Where POOP replaced the operator with a message
+(`-a` with `a.negated()`, `a[k]` with `a.at(k)`, `b in a` with
+`a.includes(b)`), the function sends that message.
+"""
+
+import operator
+from typing import TYPE_CHECKING, Any, Never, final
+
+from poop.types import mirrors
+from poop.types._argument import a_block, a_collection, an_int
+from poop.types._bridge import to_poop, to_python
+from poop.types._message import article
+from poop.types.boolean import Boolean, to_boolean
+from poop.types.byte_array import ByteArray
+from poop.types.bytes import Bytes
+from poop.types.complex import Complex
+from poop.types.decimal_ import Decimal
+from poop.types.float import Float
+from poop.types.fraction import Fraction
+from poop.types.int import Int
+from poop.types.list import List
+from poop.types.meta import PoopMeta, class_side
+from poop.types.none import none
+from poop.types.object import Object
+from poop.types.string import Str
+from poop.types.tuple import Tuple
+
+if TYPE_CHECKING:
+    from poop.types.none import NoneClass
+
+
+# Gradual on purpose, as `_sorted`'s kwargs are: the operands are whatever the
+# program sends, and the answer is whatever their own operator answers.
+_op: Any = operator
+
+# What `operator.concat` calls a sequence. CPython asks for `__getitem__`,
+# which POOP's collections do not define (`at` replaces it).
+_SEQUENCES = (Str, Bytes, ByteArray, List, Tuple)
+_NUMBERS = (Int, Float, Complex, Fraction, Decimal, Boolean)
+
+
+def _send(receiver: object, selector: str, *args: object) -> Any:  # noqa: ANN401 — the answer is the receiver's
+    """`receiver.selector(*args)`, refused as any send is when not understood."""
+    return getattr(receiver, selector)(*args)
+
+
+def _a_sequence(value: object, selector: str) -> object:
+    if isinstance(value, _SEQUENCES):
+        return value
+    raise mirrors.TypeError(
+        f"#{selector} expects a sequence, got {article(type(value).__name__)}"
+    )
+
+
+def _a_name(value: object, selector: str) -> str:
+    if isinstance(value, Str):
+        return value._value
+    raise mirrors.TypeError(
+        f"#{selector} expects a str, got {article(type(value).__name__)}"
+    )
+
+
+def _one_argument(
+    name: str, args: tuple[object, ...], kwargs: dict[str, object]
+) -> object:
+    # CPython's own sentence for a getter called with the wrong count.
+    if kwargs:
+        raise mirrors.TypeError(f"{name} takes no keyword arguments")
+    if len(args) != 1:
+        raise mirrors.TypeError(f"{name} expected 1 argument, got {len(args)}")
+    return args[0]
+
+
+def _dotted(receiver: Any, path: str) -> Object:  # noqa: ANN401 — any value a program holds
+    for part in path.split("."):
+        receiver = _send(receiver, "get_attr", Str(part))
+    return receiver
+
+
+@final
+class Attrgetter(Object, name="attrgetter"):
+    """`attrgetter("name")`: a callable that reads the attribute it was built with."""
+
+    __slots__ = ("_paths",)
+
+    def __init__(self, attr: object, /, *attrs: object) -> None:
+        self._paths = tuple(_a_name(each, "attrgetter") for each in (attr, *attrs))
+
+    def __call__(self, *args: object, **kwargs: object) -> object:
+        receiver = _one_argument("attrgetter", args, kwargs)
+        found = [_dotted(receiver, path) for path in self._paths]
+        return found[0] if len(found) == 1 else Tuple(*found)
+
+    def __str__(self) -> str:
+        return "<attrgetter>"
+
+
+@final
+class Itemgetter(Object, name="itemgetter"):
+    """`itemgetter(1)`: a callable that sends `at` with the key it was built with."""
+
+    __slots__ = ("_keys",)
+
+    def __init__(self, item: object, /, *items: object) -> None:
+        self._keys = (item, *items)
+
+    def __call__(self, *args: object, **kwargs: object) -> object:
+        receiver = _one_argument("itemgetter", args, kwargs)
+        found = [_send(receiver, "at", key) for key in self._keys]
+        return found[0] if len(found) == 1 else Tuple(*found)
+
+    def __str__(self) -> str:
+        return "<itemgetter>"
+
+
+@final
+class Methodcaller(Object, name="methodcaller"):
+    """`methodcaller("replace", "a", "b")`: a callable that sends that message."""
+
+    __slots__ = ("_args", "_kwargs", "_name")
+
+    def __init__(self, name: object, /, *args: object, **kwargs: object) -> None:
+        self._name = Str(_a_name(name, "methodcaller"))
+        self._args = args
+        self._kwargs = kwargs
+
+    def __call__(self, *args: object, **kwargs: object) -> object:
+        receiver = _one_argument("methodcaller", args, kwargs)
+        return _send(receiver, "get_attr", self._name)(*self._args, **self._kwargs)
+
+    def __str__(self) -> str:
+        return "<methodcaller>"
+
+
+class _OperatorMeta(PoopMeta):
+    """`Operator`'s metaclass: `is_none` and `not_` are its functions.
+
+    Every class answers `is_none()` and `not_()` about itself, class-side
+    (ADR 37), and a class-side message is found before the class's own
+    entry. `operator.is_none(a)` and `operator.not_(a)` take an operand, so
+    on `Operator` these two answer about it instead.
+    """
+
+    @class_side
+    def is_none(cls, a: Object, /) -> Boolean:  # noqa: N805  # ty: ignore[incompatible-attribute-override] — takes the operand, as `operator`'s does
+        return _send(a, "is_none")
+
+    @class_side
+    def not_(cls, a: Object, /) -> Boolean:  # noqa: N805  # ty: ignore[incompatible-attribute-override] — takes the operand, as `operator`'s does
+        return _send(a, "not_")
+
+
+@final
+class Operator(Object, metaclass=_OperatorMeta, name="Operator"):
+    """Python's `operator`, as a class: `xs.reduce(0, Operator.add)`.
+
+    Every name in Python 3.15's `operator.__all__`.
+    `tests/test_types/test_operator.py` holds the class to it, so a function a
+    later Python adds fails the suite instead of going unmirrored. The dunder
+    aliases (`operator.__add__`) are left out, as every dunder is (ADR 15).
+    """
+
+    __slots__ = ()
+
+    attrgetter = Attrgetter
+    itemgetter = Itemgetter
+    methodcaller = Methodcaller
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "Operator has no instances — send its functions to the class, "
+            "as in Operator.add(1, 2)"
+        )
+
+    # --- The binary operators POOP keeps, through `operator` itself ---
+
+    @staticmethod
+    def add(a: Object, b: Object, /) -> Object:
+        return _op.add(a, b)
+
+    @staticmethod
+    def sub(a: Object, b: Object, /) -> Object:
+        return _op.sub(a, b)
+
+    @staticmethod
+    def mul(a: Object, b: Object, /) -> Object:
+        return _op.mul(a, b)
+
+    @staticmethod
+    def matmul(a: Object, b: Object, /) -> Object:
+        return _op.matmul(a, b)
+
+    @staticmethod
+    def truediv(a: Object, b: Object, /) -> Object:
+        return _op.truediv(a, b)
+
+    @staticmethod
+    def floordiv(a: Object, b: Object, /) -> Object:
+        return _op.floordiv(a, b)
+
+    @staticmethod
+    def mod(a: Object, b: Object, /) -> Object:
+        return _op.mod(a, b)
+
+    @staticmethod
+    def pow(a: Object, b: Object, /) -> Object:
+        return _op.pow(a, b)
+
+    @staticmethod
+    def lshift(a: Object, b: Object, /) -> Object:
+        return _op.lshift(a, b)
+
+    @staticmethod
+    def rshift(a: Object, b: Object, /) -> Object:
+        return _op.rshift(a, b)
+
+    @staticmethod
+    def and_(a: Object, b: Object, /) -> Object:
+        return _op.and_(a, b)
+
+    @staticmethod
+    def or_(a: Object, b: Object, /) -> Object:
+        return _op.or_(a, b)
+
+    @staticmethod
+    def xor(a: Object, b: Object, /) -> Object:
+        return _op.xor(a, b)
+
+    @staticmethod
+    def lt(a: Object, b: Object, /) -> Object:
+        return _op.lt(a, b)
+
+    @staticmethod
+    def le(a: Object, b: Object, /) -> Object:
+        return _op.le(a, b)
+
+    @staticmethod
+    def eq(a: Object, b: Object, /) -> Object:
+        return _op.eq(a, b)
+
+    @staticmethod
+    def ne(a: Object, b: Object, /) -> Object:
+        return _op.ne(a, b)
+
+    @staticmethod
+    def ge(a: Object, b: Object, /) -> Object:
+        return _op.ge(a, b)
+
+    @staticmethod
+    def gt(a: Object, b: Object, /) -> Object:
+        return _op.gt(a, b)
+
+    # --- The in-place operators: `a += b` changes a list, rebinds a number ---
+
+    @staticmethod
+    def iadd(a: Object, b: Object, /) -> Object:
+        return _op.iadd(a, b)
+
+    @staticmethod
+    def isub(a: Object, b: Object, /) -> Object:
+        return _op.isub(a, b)
+
+    @staticmethod
+    def imul(a: Object, b: Object, /) -> Object:
+        return _op.imul(a, b)
+
+    @staticmethod
+    def imatmul(a: Object, b: Object, /) -> Object:
+        return _op.imatmul(a, b)
+
+    @staticmethod
+    def itruediv(a: Object, b: Object, /) -> Object:
+        return _op.itruediv(a, b)
+
+    @staticmethod
+    def ifloordiv(a: Object, b: Object, /) -> Object:
+        return _op.ifloordiv(a, b)
+
+    @staticmethod
+    def imod(a: Object, b: Object, /) -> Object:
+        return _op.imod(a, b)
+
+    @staticmethod
+    def ipow(a: Object, b: Object, /) -> Object:
+        return _op.ipow(a, b)
+
+    @staticmethod
+    def ilshift(a: Object, b: Object, /) -> Object:
+        return _op.ilshift(a, b)
+
+    @staticmethod
+    def irshift(a: Object, b: Object, /) -> Object:
+        return _op.irshift(a, b)
+
+    @staticmethod
+    def iand(a: Object, b: Object, /) -> Object:
+        return _op.iand(a, b)
+
+    @staticmethod
+    def ior(a: Object, b: Object, /) -> Object:
+        return _op.ior(a, b)
+
+    @staticmethod
+    def ixor(a: Object, b: Object, /) -> Object:
+        return _op.ixor(a, b)
+
+    @staticmethod
+    def concat(a: Object, b: Object, /) -> Object:
+        return _op.add(_a_sequence(a, "concat"), b)
+
+    @staticmethod
+    def iconcat(a: Object, b: Object, /) -> Object:
+        return _op.iadd(_a_sequence(a, "iconcat"), b)
+
+    # --- The operators POOP replaced with a message send that message ---
+
+    @staticmethod
+    def neg(a: Object, /) -> Object:
+        return _send(a, "negated")
+
+    @staticmethod
+    def pos(a: Object, /) -> Object:
+        # `+a` has no message: `no_unary_plus` says to write the value. Only
+        # a number answers it, and `Decimal` rounds to its context, as in
+        # Python.
+        if isinstance(a, _NUMBERS):
+            native: Any = to_python(a)
+            return to_poop(+native)
+        raise mirrors.TypeError(
+            f"#pos expects a number, got {article(type(a).__name__)}"
+        )
+
+    @staticmethod
+    def abs(a: Object, /) -> Object:
+        return _send(a, "abs")
+
+    @staticmethod
+    def invert(a: Object, /) -> Object:
+        return _send(a, "bit_invert")
+
+    @staticmethod
+    def inv(a: Object, /) -> Object:
+        return _send(a, "bit_invert")
+
+    @staticmethod
+    def truth(a: Object, /) -> Boolean:
+        return to_boolean(a)
+
+    @staticmethod
+    def is_(a: Object, b: Object, /) -> Boolean:
+        return _send(a, "is_identical", b)
+
+    @staticmethod
+    def is_not(a: Object, b: Object, /) -> Boolean:
+        return _send(a, "not_identical", b)
+
+    @staticmethod
+    def is_not_none(a: Object, /) -> Boolean:
+        return _send(a, "not_none")
+
+    @staticmethod
+    def contains(a: Object, b: Object, /) -> Boolean:
+        return _send(a, "includes", b)
+
+    @staticmethod
+    def getitem(a: Object, b: Object, /) -> Object:
+        return _send(a, "at", b)
+
+    @staticmethod
+    def setitem(a: Object, b: Object, c: Object, /) -> NoneClass:
+        _send(a, "at_put", b, c)
+        return none
+
+    @staticmethod
+    def delitem(a: Object, b: Object, /) -> NoneClass:
+        # `del a[b]` has no message (`no_del`); `pop` removes the same entry.
+        _send(a, "pop", b)
+        return none
+
+    @staticmethod
+    def index(a: Object, /) -> Int:
+        if isinstance(a, (Int, Boolean)):
+            return Int(_op.index(to_python(a)))
+        raise mirrors.TypeError(
+            f"#index expects an int, got {article(type(a).__name__)}"
+        )
+
+    @staticmethod
+    def countOf(a: Object, b: Object, /) -> Int:
+        return Int(
+            sum(1 for item in a_collection(a, "countOf") if item is b or item == b)
+        )
+
+    @staticmethod
+    def indexOf(a: Object, b: Object, /) -> Int:
+        for position, item in enumerate(a_collection(a, "indexOf")):
+            if item is b or item == b:
+                return Int(position)
+        raise mirrors.ValueError("indexOf: the value is not in the collection")
+
+    @staticmethod
+    def length_hint(obj: Object, default: Int | int = 0, /) -> Int:
+        fallback = an_int(default, "length_hint", "default")
+        try:
+            return Int(_op.length_hint(obj, fallback))
+        except ValueError as exc:
+            raise mirrors.ValueError(str(exc)) from None
+
+    @staticmethod
+    def call(obj: Object, /, *args: object, **kwargs: object) -> object:
+        return a_block(obj, "call")(*args, **kwargs)
