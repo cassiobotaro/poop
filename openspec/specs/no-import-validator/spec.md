@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Path) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Path) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Path) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Path) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -147,6 +147,18 @@ sentence that names `Heapq`.
 #### Scenario: from heapq import heappush
 - **WHEN** a program contains `from heapq import heappush`
 - **THEN** validation fails with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`
+
+### Requirement: Importing itertools names Itertools
+The validator SHALL refuse an import of `itertools`, or of a name from it,
+with a sentence that names `Itertools`.
+
+#### Scenario: import itertools
+- **WHEN** a program contains `import itertools`
+- **THEN** validation fails with `import is forbidden — itertools is already in scope as Itertools, as in Itertools.count(1)`
+
+#### Scenario: from itertools import chain
+- **WHEN** a program contains `from itertools import chain`
+- **THEN** validation fails with `import is forbidden — itertools is already in scope as Itertools, as in Itertools.count(1)`
 
 ### Requirement: Importing pathlib names Path
 The validator SHALL refuse an import of `pathlib`, or of a name from it, with
