@@ -48,6 +48,7 @@ def test_default_namespace_exposes_only_the_twenty_eight_injected_names() -> Non
         "DateTime",
         "TimeDelta",
         "TimeZone",
+        "Secrets",
         "Path",
     }
 
