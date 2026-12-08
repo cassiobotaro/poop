@@ -14,17 +14,22 @@ import csv
 import dataclasses
 import datetime
 import decimal
+import email.message
+import email.parser
+import email.policy
 import enum
 import fractions
 import hashlib
 import inspect
 import io
+import logging
 import pathlib
 import re
 import statistics
 import string
 import textwrap
 import uuid
+import xml.etree.ElementTree as ET
 import zoneinfo
 from types import FunctionType
 
@@ -49,12 +54,31 @@ from poop.types.deque import Deque
 from poop.types.dict_items import DictItems
 from poop.types.dict_keys import DictKeys
 from poop.types.dict_values import DictValues
+from poop.types.elementtree_ import Element, Tree
+from poop.types.email_ import (
+    BytesParser,
+    Compat32,
+    EmailMessage,
+    EmailPolicy,
+    Message,
+    MIMEPart,
+    Parser,
+)
 from poop.types.enum_ import Enum
 from poop.types.file import File
 from poop.types.float import Float
 from poop.types.fraction import Fraction
 from poop.types.hashlib_ import HASH, HASHXOF, blake2b, blake2s
 from poop.types.int import Int
+from poop.types.logging_ import (
+    FileHandler,
+    Filter,
+    Handler,
+    Logger,
+    LogRecord,
+    StreamHandler,
+)
+from poop.types.logging_ import Formatter as LogFormatter
 from poop.types.memory_view import MemoryView
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
@@ -116,6 +140,13 @@ _MIRRORS: list[tuple[type, object]] = [
     (ArgumentParser, argparse.ArgumentParser()),
     (Action, argparse.ArgumentParser().add_argument("--x")),
     (ArgumentGroup, argparse.ArgumentParser().add_argument_group("g")),
+    (Logger, logging.getLogger("poop.attributes")),
+    (Handler, logging.Handler()),
+    (StreamHandler, logging.StreamHandler()),
+    (FileHandler, logging.FileHandler(__file__, delay=True)),
+    (LogFormatter, logging.Formatter()),
+    (Filter, logging.Filter()),
+    (LogRecord, logging.makeLogRecord({})),
     (UUID, uuid.NAMESPACE_DNS),
     (HASH, hashlib.sha256()),
     (HASHXOF, hashlib.shake_128()),
@@ -129,6 +160,15 @@ _MIRRORS: list[tuple[type, object]] = [
     (DictReader, csv.DictReader([])),
     (DictWriter, csv.DictWriter(io.StringIO(), ["a"])),
     (Field, dataclasses.field()),
+    (Element, ET.Element("a")),
+    (Tree, ET.ElementTree(ET.Element("a"))),
+    (Message, email.message.Message()),
+    (MIMEPart, email.message.MIMEPart()),
+    (EmailMessage, email.message.EmailMessage()),
+    (EmailPolicy, email.policy.default),
+    (Compat32, email.policy.compat32),
+    (Parser, email.parser.Parser()),
+    (BytesParser, email.parser.BytesParser()),
 ]
 
 
