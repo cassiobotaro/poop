@@ -2265,6 +2265,52 @@ dict_keys(['ftp.example.com', 'default'])
 
 `hosts` and `macros` are `dict`s the program may change. A malformed file raises `Netrc.NetrcParseError`, whose `msg`, `filename` and `lineno` are attributes.
 
+## Zstd
+
+Python's `compression.zstd` module is `Zstd`, in scope with no import. It reads and writes Zstandard streams and `.zst` files as `Bz2` and `Lzma` do theirs, with zstd's levels, its parameters as enums and its trained dictionaries:
+
+```python
+packed = Zstd.compress(b"poop " * 100, level=19)
+packed.slice(0, 4).print()
+Zstd.decompress(packed).len().print()
+Zstd.get_frame_info(packed).decompressed_size.print()
+fast = {Zstd.CompressionParameter.strategy: Zstd.Strategy.fast}
+Zstd.decompress(Zstd.compress(b"hi", options=fast)).print()
+Zstd.CompressionParameter.window_log.bounds().print()
+```
+
+```console
+$ poop pack.py
+b'(\xb5/\xfd'
+500
+500
+b'hi'
+10 31
+```
+
+## Zstd
+
+Python's `compression.zstd` module is `Zstd`, in scope with no import. It reads and writes Zstandard streams and `.zst` files as `Bz2` and `Lzma` do theirs, with zstd's levels, its parameters as enums and its trained dictionaries:
+
+```python
+packed = Zstd.compress(b"poop " * 100, level=19)
+packed.slice(0, 4).print()
+Zstd.decompress(packed).len().print()
+Zstd.get_frame_info(packed).decompressed_size.print()
+fast = {Zstd.CompressionParameter.strategy: Zstd.Strategy.fast}
+Zstd.decompress(Zstd.compress(b"hi", options=fast)).print()
+Zstd.CompressionParameter.window_log.bounds().print()
+```
+
+```console
+$ poop pack.py
+b'(\xb5/\xfd'
+500
+500
+b'hi'
+10 31
+```
+
 ## Keyword
 
 Python's `keyword` module is `Keyword`, in scope with no import. It tells a word of Python's grammar from a name a program may use, which is what a program that writes POOP or Python source asks before it names something:

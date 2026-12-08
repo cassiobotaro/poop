@@ -273,6 +273,15 @@ from poop.types.xmlrpc_server import ServerModule as XmlrpcServerModule
 from poop.types.zipfile_ import ZipFile, Zipfile, ZipInfo
 from poop.types.zlib_ import Zlib
 from poop.types.zoneinfo_ import ZoneInfo
+from poop.types.zstd_ import (
+    CompressionParameter,
+    DecompressionParameter,
+    Strategy,
+    Zstd,
+    ZstdCompressor,
+    ZstdDecompressor,
+    ZstdDict,
+)
 from tests._support import REPO_ROOT, SWEPT_PACKAGES, native_http_response
 
 # Each pattern names a construct POOP does not have. `indices` and `index out
@@ -806,6 +815,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Getpass.getuser()",
     # And `Xmlrpc`'s.
     'as in Xmlrpc.client.ServerProxy("http://localhost:8000")',
+    # And `Zstd`'s.
+    'as in Zstd.compress(b"data")',
     # And `Xmlrpc.server`'s.
     'as in Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))',
     # And `Stat`'s.
@@ -1285,6 +1296,15 @@ def _receivers() -> dict[str, object]:
             # XML-RPC's own values, which `Xmlrpc.client` builds and answers.
             "xmlrpc Binary": Binary(Bytes(b"ab")),
             "xmlrpc DateTime": XmlrpcDateTime(Str("20260101T10:00:00")),
+            # `Zstd`'s streaming compressor and decompressor, a dictionary
+            # and what `get_frame_info` answers.
+            "ZstdCompressor": ZstdCompressor(),
+            "ZstdDecompressor": ZstdDecompressor(),
+            "ZstdDict": ZstdDict(Bytes(b"0123456789abcdef"), is_raw=True),
+            "FrameInfo": Zstd.get_frame_info(Zstd.compress(Bytes(b"x"))),
+            "CompressionParameter": CompressionParameter.window_log,
+            "DecompressionParameter": DecompressionParameter.window_log_max,
+            "Strategy": Strategy.fast,
             # What `Shelve.open` answers, here over a `dict` in memory.
             "Shelf": Shelf._of(
                 shelve.Shelf({}, serializer=dumped, deserializer=loaded)
@@ -1567,6 +1587,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         BaseServer,
         Getpass,
         Xmlrpc,
+        Zstd,
         XmlrpcClientModule,
         XmlrpcServerModule,
         ServerProxy,
