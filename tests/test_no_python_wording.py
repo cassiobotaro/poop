@@ -82,9 +82,11 @@ from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.functools_ import Functools
 from poop.types.glob_ import Glob, GlobIterator
+from poop.types.graphlib_ import Graphlib, TopologicalSorter
 from poop.types.gzip_ import Gzip
 from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
+from poop.types.html_ import Html
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
@@ -111,12 +113,14 @@ from poop.types.object import Object
 from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
+from poop.types.pprint_ import Pprint, PrettyPrinter
 from poop.types.random_ import Random
 from poop.types.range import Range
 from poop.types.re_ import Re
 from poop.types.secrets_ import Secrets
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
+from poop.types.shlex_ import Shlex
 from poop.types.slice import Slice
 from poop.types.sqlite3_ import Connection, Row, Sqlite3
 from poop.types.statistics_ import LinearRegression, Statistics
@@ -586,6 +590,11 @@ _EXEMPT: tuple[str, ...] = (
     'as in Sqlite3.connect(":memory:")',
     "as in conn.cursor()",
     'as in conn.blobopen("t", "data", 1)',
+    # And `Html`'s, `Shlex`'s, `Graphlib`'s and `Pprint`'s.
+    'as in Html.escape("<b>")',
+    "as in Shlex.split(\"cp 'my file' dest\")",
+    'as in Graphlib.TopologicalSorter({"b": ["a"]})',
+    "as in Pprint.pprint(data, width=40)",
 )
 
 
@@ -770,6 +779,11 @@ def _receivers() -> dict[str, object]:
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
+            # What `Graphlib` answers: a sorter and the walk `static_order`
+            # hands out; and `Pprint`'s printer.
+            "TopologicalSorter": TopologicalSorter(),
+            "static_order": TopologicalSorter().static_order(),
+            "PrettyPrinter": PrettyPrinter(),
             # Every iterator `Itertools` answers, and the two it hands out
             # inside its answers.
             **_itertools_samples(),
@@ -980,6 +994,10 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_tasks.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Html,
+        Shlex,
+        Graphlib,
+        Pprint,
         Tomllib,
         Gzip,
         Future,
