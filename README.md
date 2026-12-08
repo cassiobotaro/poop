@@ -577,6 +577,35 @@ M
 blue
 ```
 
+## Zlib
+
+Python's `zlib` module is `Zlib`, in scope with no import. Its constants are attributes, its functions are messages of the class, and `compressobj` and `decompressobj` answer stream objects that take the data one piece at a time:
+
+```python
+text = b"to be or not to be " * 20
+packed = Zlib.compress(text, 9)
+packed.len().print()
+(Zlib.decompress(packed) == text).print()
+Zlib.crc32(b"hello").print()
+stream = Zlib.compressobj()
+data = stream.compress(b"one ") + stream.compress(b"two") + stream.flush()
+unpacker = Zlib.decompressobj()
+unpacker.decompress(data + b"extra").print()
+unpacker.eof.print()
+unpacker.unused_data.print()
+```
+
+```console
+$ poop pack.py
+29
+True
+907060870
+b'one two'
+True
+b'extra'
+```
+
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
