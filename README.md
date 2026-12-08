@@ -606,7 +606,34 @@ b'extra'
 ```
 
 
-## Dataclasses
+## Csv
+
+Python's `csv` module is `Csv`, in scope with no import. A reader reads any collection of lines, and a writer writes to any object that answers `write`:
+
+```python
+Csv.reader(["name,city", 'Ana,"Rio, RJ"']).do(lambda row: row.repr().print())
+
+
+class Out(Object):
+    def write(self, line):
+        line.print(end="")
+
+
+out = Csv.writer(Out(), quoting=Csv.QUOTE_NONNUMERIC, lineterminator="\n")
+out.writerow(["total", 3])
+people = Csv.DictReader(["name,age", "Ana,30"])
+people.do(lambda person: person.at("age").print())
+people.fieldnames.repr().print()
+```
+
+```console
+$ poop people.py
+['name', 'city']
+['Ana', 'Rio, RJ']
+"total",3
+30
+['name', 'age']
+```## Dataclasses
 
 Python's `dataclasses` module is in scope with no import. A class takes `@dataclass`, bare or with its options, and `field`, `KW_ONLY` and `InitVar` work in its body as in Python. The module's functions are messages of `Dataclasses`:
 
@@ -633,6 +660,11 @@ Card(rank=14, suit='hearts')
 {'rank': 14, 'suit': 'spades', 'tags': []}
 ```
 
+## Learn by example
+
+[`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.## Learn by example
+
+[`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

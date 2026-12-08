@@ -23,6 +23,7 @@ from poop.transformers.bytes import BytesTransformer
 from poop.transformers.class_ import ClassTransformer
 from poop.transformers.collections_ import NAMESPACE as _COLLECTIONS_NAMESPACE
 from poop.transformers.complex import ComplexTransformer
+from poop.transformers.csv_ import NAMESPACE as _CSV_NAMESPACE
 from poop.transformers.dataclasses_ import NAMESPACE as _DATACLASSES_NAMESPACE
 from poop.transformers.datetime_ import NAMESPACE as _DATETIME_NAMESPACE
 from poop.transformers.decimal_ import NAMESPACE as _DECIMAL_NAMESPACE
@@ -161,6 +162,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _FNMATCH_NAMESPACE,
     _GLOB_NAMESPACE,
     _ZLIB_NAMESPACE,
+    _CSV_NAMESPACE,
     _DATACLASSES_NAMESPACE,
     _spread_namespace,
 ]
