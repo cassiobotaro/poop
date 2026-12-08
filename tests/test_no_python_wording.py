@@ -103,6 +103,7 @@ from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
 from poop.types.timeout import Timeout
+from poop.types.tomllib_ import Tomllib
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.uuid_ import UUID, Uuid
@@ -546,6 +547,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Dataclasses.asdict(point)",
     # And `Gzip`'s,.
     'as in Gzip.compress(b"data")',
+    # And `Tomllib`'s.
+    "as in Tomllib.loads('a = 1')",
 )
 
 
@@ -874,6 +877,7 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_tasks.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Tomllib,
         Gzip,
         Future,
         Task,
