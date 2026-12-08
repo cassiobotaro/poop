@@ -221,6 +221,7 @@ from poop.types.socketserver_ import (
     UnixStreamServer,
 )
 from poop.types.sqlite3_ import Connection, Row, Sqlite3
+from poop.types.stat_ import Stat
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
@@ -799,6 +800,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Xmlrpc.client.ServerProxy("http://localhost:8000")',
     # And `Xmlrpc.server`'s.
     'as in Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))',
+    # And `Stat`'s.
+    'as in Stat.filemode(Path("a.txt").stat().st_mode)',
     # And `Shelve`'s.
     'as in Shelve.open("cache")',
     # And `Pickle`'s.
@@ -1549,6 +1552,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         DocXMLRPCRequestHandler,
         SimpleXMLRPCServer,
         DocXMLRPCServer,
+        Stat,
         Pickle,
         Codecs,
         Gettext,
