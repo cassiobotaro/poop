@@ -2093,6 +2093,30 @@ db.close()
 
 > `Shelve` is in scope in every program, with no import. `open` answers a `Shelf`, read and written with `Dict`'s spelling (`at`, `at_put`, `includes`, `get`, `pop`, `keys`, `len`) and closed by `close` or by `With`. Its keys are `str`, and its values are written and read through `Pickle`, so a shelf keeps POOP's values and the program's own classes and their instances, and refuses to load any other class with `Pickle.UnpicklingError`. `Shelf`'s constructor over a mapping, `BsdDbShelf` and `DbfilenameShelf` have no POOP form, nor do `serializer` and `deserializer`. `import shelve` is refused with `import is forbidden — shelve is already in scope as Shelve, as in Shelve.open("cache")`.
 
+## The `poplib` module
+
+```python
+# Python
+import poplib
+
+pop = poplib.POP3("mail.example.com")
+pop.user("ana")
+pop.pass_("secret")
+print(pop.stat()[0])
+pop.quit()
+```
+
+```python
+# POOP
+pop = Poplib.POP3("mail.example.com")
+pop.user("ana")
+pop.pass_("secret")
+pop.stat().at(0).print()
+pop.quit()
+```
+
+> `Poplib` is in scope in every program, with no import. `POP3` and `POP3_SSL` connect as Python's do, and every command is a message under its name; replies are `bytes`. `POP3_SSL` and `stls` take no `ssl` context: the server is verified with the system's certificates. `import poplib` is refused with `import is forbidden — poplib is already in scope as Poplib, as in Poplib.POP3("mail.example.com")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -2124,7 +2148,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
-| `import anything` | POOP is the language, not the library — it mirrors seventy-one stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle` and `Shelve`. |
+| `import anything` | POOP is the language, not the library — it mirrors seventy-two stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve` and `Poplib`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3836,6 +3860,25 @@ Python's `shelve` module, as a class with no instances, over `Pickle`'s restrict
 | `shelve.ShelveError` | `Shelve.ShelveError` | the exception |
 
 A key is a `str`, and a value anything `Pickle.dumps` writes: POOP's values and the program's own classes and their instances. Loading refuses any other class the shelf names, as `Pickle.loads` does. A missing key is a `KeyError`, `Shelf has no key 'z'`; a closed shelf refuses with `invalid operation on closed shelf`; and the database's own failures are `Dbm.error`, as `Dbm`'s are. `Shelf`'s constructor over a mapping, `BsdDbShelf` and `DbfilenameShelf` have no POOP form, nor do `serializer` and `deserializer`, which would replace the restricted reader.
+
+### `Poplib`
+
+Python's `poplib` module, as a class with no instances ([ADR 251](doc/adr/0251-poplib-is-an-injected-class-mirroring-the-poplib-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `poplib.POP3(host, port=110, timeout=...)` | `Poplib.POP3(...)` | a session, connected |
+| `poplib.POP3_SSL(host, port=995, *, timeout=..., context=None)` | `Poplib.POP3_SSL(...)`; `context` none only | a session over TLS |
+| `pop.user(u)`, `pop.pass_(p)`, `pop.apop(u, p)`, `pop.rpop(u)` | the same | the reply, a `bytes` |
+| `pop.stat()` | the same | a `(count, size)` tuple of `int`s |
+| `pop.list(which=None)`, `pop.uidl(which=None)`, `pop.retr(which)`, `pop.top(which, howmuch)` | the same | a `(reply, lines, octets)` tuple, or the reply alone for one message |
+| `pop.dele(which)`, `pop.noop()`, `pop.rset()`, `pop.utf8()`, `pop.stls(context=None)`, `pop.quit()` | the same | the reply |
+| `pop.capa()` | the same | a `dict` of `str` to a `list` of `str` |
+| `pop.getwelcome()`, `pop.welcome`, `pop.host`, `pop.port` | the same | the greeting; the address |
+| `pop.set_debuglevel(level)`, `pop.close()` | the same | `None` |
+| `poplib.error_proto`, `POP3_PORT`, `POP3_SSL_PORT` | `Poplib.error_proto`, `Poplib.POP3_PORT`, `Poplib.POP3_SSL_PORT` | the exception; `110`; `995` |
+
+A reply that starts with `-ERR` is raised as `Poplib.error_proto`, its message the reply; a failure of the connection is an `OSError`, as `Urllib.request` raises it. A wrong kind is refused in POOP's words: `pop.retr("x")` answers `#retr's which must be an int, got a str`.
 
 ### Builtins a program may call
 

@@ -80,6 +80,7 @@ from poop.transformers.operator_ import NAMESPACE as _OPERATOR_NAMESPACE
 from poop.transformers.path_ import NAMESPACE as _PATH_NAMESPACE
 from poop.transformers.pickle_ import NAMESPACE as _PICKLE_NAMESPACE
 from poop.transformers.plistlib_ import NAMESPACE as _PLISTLIB_NAMESPACE
+from poop.transformers.poplib_ import NAMESPACE as _POPLIB_NAMESPACE
 from poop.transformers.pprint_ import NAMESPACE as _PPRINT_NAMESPACE
 from poop.transformers.quopri_ import NAMESPACE as _QUOPRI_NAMESPACE
 from poop.transformers.random_ import NAMESPACE as _RANDOM_NAMESPACE
@@ -177,7 +178,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle` and `Shelve`, the ninety-four names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve` and `Poplib`, the ninety-five names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -263,6 +264,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _CODECS_NAMESPACE,
     _PICKLE_NAMESPACE,
     _SHELVE_NAMESPACE,
+    _POPLIB_NAMESPACE,
     _spread_namespace,
 ]
 

@@ -1999,6 +1999,29 @@ True
 t1
 ```
 
+## Poplib
+
+Python's `poplib` module is `Poplib`, in scope with no import. A `POP3` session connects as it is built, and every POP3 command is a message under Python's name, `pass_` included. The server's replies are `bytes`, as in Python:
+
+```python
+pop = Poplib.POP3("mail.example.com")
+pop.user("ana")
+pop.pass_("secret")
+count, size = pop.stat()
+count.print()
+response, lines, octets = pop.retr(1)
+lines.at(0).decode("utf-8").print()
+pop.quit()
+```
+
+```console
+$ poop inbox.py
+2
+Subject: hi
+```
+
+`POP3_SSL` and `stls` speak TLS, verified with the system's certificates; they take no `ssl` context, which POOP does not mirror.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

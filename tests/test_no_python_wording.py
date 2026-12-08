@@ -183,6 +183,7 @@ from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.pickle_ import Pickle, Pickler, Unpickler, dumped, loaded
 from poop.types.plistlib_ import UID, Plistlib
 from poop.types.plistlib_ import Plistlib as _Plistlib
+from poop.types.poplib_ import POP3, POP3_SSL, Poplib
 from poop.types.pprint_ import Pprint, PrettyPrinter
 from poop.types.quopri_ import Quopri
 from poop.types.random_ import Random
@@ -739,6 +740,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
+    # And `Poplib`'s.
+    'as in Poplib.POP3("mail.example.com")',
     # And `Shelve`'s.
     'as in Shelve.open("cache")',
     # And `Pickle`'s.
@@ -1335,7 +1338,9 @@ def _closed_coroutine() -> Coroutine:
 # only inside a running event loop; their refusals are pinned in
 # `test_async_tasks.py`.
 # A request handler is built only by a server, one per request; its
-# refusals are pinned in `test_http_server.py`.
+# refusals are pinned in `test_http_server.py`. A mail session connects as it
+# is built, so it is sampled only against a server; its refusals are pinned in
+# `test_poplib.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         RequestModule,
@@ -1420,6 +1425,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Configparser,
         Contextlib,
         Shelve,
+        Poplib,
+        POP3,
+        POP3_SSL,
         Pickle,
         Codecs,
         Gettext,
