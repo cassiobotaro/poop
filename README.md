@@ -1663,6 +1663,32 @@ b'<p>hi</p>\n'
 <p>hi</p>
 ```
 
+## Configparser
+
+Python's `configparser` module is `Configparser`, in scope with no import. A `ConfigParser` reads `.ini` text from a string, a `Dict`, a `File` or files named by a `str` or a `Path`; a section is a mapping read with `at`, and `%(name)s` is interpolated as Python's is:
+
+```python
+Path("app.ini").write_text(
+    "[DEFAULT]\nhost = localhost\n\n[db]\nport = 5432\nurl = %(host)s:%(port)s\n"
+)
+config = Configparser.ConfigParser()
+config.read("app.ini")
+config.sections().repr().print()
+config.at("db").at("url").print()
+config.getint("db", "port").print()
+config.get("db", "user", fallback="poop").print()
+config.set("db", "port", "6543")
+With(lambda: Path("app.ini").open("w")).do(lambda f: config.write(f))
+```
+
+```console
+$ poop settings.py
+['db']
+localhost:5432
+5432
+poop
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

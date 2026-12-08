@@ -1821,6 +1821,28 @@ With(lambda: Tarfile.open("site.tar.gz")).do(
 
 > `Tarfile` is in scope in every program, with no import. `open` and `is_tarfile` are messages of the class; `TarFile` and `TarInfo` are its attributes and answer Python's methods, and a `TarInfo`'s fields are assigned as Python's are. Its constants, exceptions and the three extraction filters are attributes. `import tarfile` is refused with `import is forbidden — tarfile is already in scope as Tarfile, as in Tarfile.open("a.tar.gz")`.
 
+## The `configparser` module
+
+```python
+# Python
+import configparser
+
+config = configparser.ConfigParser()
+config.read("app.ini")
+port = config.getint("db", "port")
+print(config["db"]["url"])
+```
+
+```python
+# POOP
+config = Configparser.ConfigParser()
+config.read("app.ini")
+port = config.getint("db", "port")
+config.at("db").at("url").print()
+```
+
+> `Configparser` is in scope in every program, with no import. `ConfigParser`, `RawConfigParser`, `SectionProxy` and the three interpolations are its attributes and answer Python's methods; a parser and a section are read with `at` and written with `at_put`, as a `Dict` is. `optionxform` and `BOOLEAN_STATES` are assigned as Python's are, `optionxform` to a block. Its constants and exceptions are attributes. `converters` and `ConverterMapping` have no POOP form. `import configparser` is refused with `import is forbidden — configparser is already in scope as Configparser, as in Configparser.ConfigParser()`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1852,7 +1874,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors fifty-eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile` and `Tarfile`. |
+| `import anything` | POOP is the language, not the library — it mirrors fifty-nine stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile` and `Configparser`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3356,6 +3378,28 @@ Python's `tarfile` module, as a class with no instances ([ADR 219](doc/adr/0219-
 | `tarfile.TarError` and its subclasses, `FilterError` and its six | `Tarfile.TarError`, and so on | the classes of `tarfile`'s failures |
 
 An archive is a `str` or a `Path`, or a `File` already open passed as `fileobj`. The disk is reached with no sandbox, as `Path` reaches it. A wrong kind is refused in POOP's words: `Tarfile.open(fileobj=5)` answers `#open expects a str, a path or a file, got an int`. `tarfile`'s own failures keep their sentences: `Tarfile.open("x.tar", "w:nope")` is `CompressionError: unknown compression type 'nope'`. `Tarfile.TarFile` refuses a compressed mode, which `Tarfile.open` takes. A `ZipInfo`'s fields and a `ZipFile`'s `comment` are assigned as Python's are, from the same ADR.
+
+### `Configparser`
+
+Python's `configparser` module, as a class with no instances ([ADR 220](doc/adr/0220-configparser-is-an-injected-class-mirroring-the-configparser-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `configparser.ConfigParser(defaults, allow_no_value, *, delimiters, comment_prefixes, inline_comment_prefixes, strict, empty_lines_in_values, default_section, interpolation, allow_unnamed_section)` | `Configparser.ConfigParser(...)`, with the same parameters; also `RawConfigParser` | a parser |
+| `c.read(filenames, encoding)`, `c.read_file(f, source)`, `c.read_string(string, source)`, `c.read_dict(dictionary, source)` | the same; `filenames` is a `str`, a `Path` or a `list` of them, `f` a `File` opened as text | a `list` of the names read; `None` |
+| `c.sections()`, `c.options(section)`, `c.defaults()`, `c.has_section(section)`, `c.has_option(section, option)` | the same | a `list` of `str`s, a `Dict`, a `bool` |
+| `c.get(section, option, *, raw, vars, fallback)`, `getint`, `getfloat`, `getboolean` | the same | a `str` (or `None` for an option with no value), an `int`, a `float`, a `bool`; the `fallback` as passed |
+| `c.items(section, raw, vars)`, `c.items()` | the same | a `list` of `(name, value)` tuples; of `(name, SectionProxy)` tuples |
+| `c.add_section(section)`, `c.set(section, option, value)`, `c.remove_option(...)`, `c.remove_section(...)` | the same | `None`; a `bool` for the removals |
+| `c.write(fileobject, space_around_delimiters)` | the same, to a `File` opened as text | `None` |
+| `c["db"]`, `c["db"] = {...}`, `"db" in c`, `list(c)`, `len(c)` | `c.at("db")`, `c.at_put("db", {...})`, `c.includes("db")`, `c.keys()`, `c.len()` | a `SectionProxy`, and so on |
+| `c.optionxform = str`, `c.BOOLEAN_STATES = {...}` | `c.optionxform = lambda option: option`, `c.BOOLEAN_STATES = {...}` | |
+| `s["port"]`, `s["port"] = "1"`, `s.get(option, fallback, *, raw, vars)`, `s.getint(...)`, `s.name`, `s.parser` | `s.at("port")`, `s.at_put("port", "1")`, the same messages, and `includes`, `keys`, `values`, `items`, `len` | |
+| `configparser.Interpolation()`, `BasicInterpolation()`, `ExtendedInterpolation()` | `Configparser.BasicInterpolation()`, and so on | a parser's `interpolation`; `None` interpolates nothing |
+| `configparser.DEFAULTSECT`, `MAX_INTERPOLATION_DEPTH`, `UNNAMED_SECTION` | `Configparser.DEFAULTSECT`, and so on | a `str`, an `int`, the marker of the section before the first header |
+| `configparser.Error` and its subclasses | `Configparser.Error`, `Configparser.NoSectionError`, and so on | the classes of `configparser`'s failures |
+
+Files are read and written with no sandbox, as `Path` reaches them. A wrong kind is refused in POOP's words: `c.set("db", "port", 5)` answers `#set's value must be a str, got an int`. `configparser`'s own failures keep their sentences: `c.get("nope", "x")` is `NoSectionError: No section: 'nope'`, and a value that is no number is `#getint cannot read 'abc' as an int`. `converters`, which adds a `get` message per converter, and `ConverterMapping` have no POOP form, nor have the hooks a Python subclass of `Interpolation` overrides, or `dict_type`.
 
 ### Builtins a program may call
 

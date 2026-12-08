@@ -75,6 +75,14 @@ from poop.types.chain_map import ChainMap
 from poop.types.cmath_ import Cmath
 from poop.types.colorsys_ import Colorsys
 from poop.types.complex import Complex
+from poop.types.configparser_ import (
+    BasicInterpolation,
+    ConfigParser,
+    Configparser,
+    ExtendedInterpolation,
+    Interpolation,
+    RawConfigParser,
+)
 from poop.types.copy_ import Copy
 from poop.types.coroutine import Coroutine, discard
 from poop.types.counter import Counter
@@ -684,6 +692,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Configparser`'s.
+    "as in Configparser.ConfigParser()",
     # And `Tarfile`'s.
     'as in Tarfile.open("a.tar.gz")',
     # And `Zipfile`'s.
@@ -1070,6 +1080,13 @@ def _receivers() -> dict[str, object]:
             # What `Tarfile` answers, over an archive in memory.
             "TarFile": _sample_tar(),
             "TarInfo": TarInfo(Str("a.txt")),
+            # What `Configparser` answers.
+            "ConfigParser": _sample_config(),
+            "RawConfigParser": RawConfigParser(),
+            "SectionProxy": _sample_config().at(Str("a")),
+            "Interpolation": Interpolation(),
+            "BasicInterpolation": BasicInterpolation(),
+            "ExtendedInterpolation": ExtendedInterpolation(),
         }
     )
     return _SAMPLES
@@ -1084,6 +1101,12 @@ def _sample_zip() -> ZipFile:
 
 def _sample_tar() -> TarFile:
     return TarFile._of(tarfile.open(fileobj=io.BytesIO(), mode="w"))
+
+
+def _sample_config() -> ConfigParser:
+    config = ConfigParser()
+    config.read_string(Str("[a]\nk = v\nn = 1\n"))
+    return config
 
 
 def _sample_element() -> object:
@@ -1292,6 +1315,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Shutil,
         Zipfile,
         Tarfile,
+        Configparser,
     }
 )
 
