@@ -9,11 +9,12 @@ _MESSAGE = (
     "import is forbidden — POOP is the language, not the library; "
     "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-    "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Base64, Hashlib, Uuid) "
+    "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
+    "OrderedDict, namedtuple, ChainMap, Base64, Hashlib, Uuid) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111 and 112), each with the sentence that tells
+# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112 and 114), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -49,6 +50,9 @@ _MIRRORED: dict[str, str] = {
     "as in Secrets.token_hex(16)",
     "pathlib": "import is forbidden — pathlib is already in scope as Path, "
     'as in Path("data.txt")',
+    "collections": "import is forbidden — collections is already in scope as "
+    "Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, "
+    'as in Counter("abracadabra")',
     "base64": "import is forbidden — base64 is already in scope as Base64, "
     'as in Base64.b64encode(b"hi")',
     "hashlib": "import is forbidden — hashlib is already in scope as Hashlib, "
