@@ -17,6 +17,7 @@ import decimal
 import difflib
 import enum
 import fractions
+import hashlib
 import inspect
 import io
 import pathlib
@@ -25,6 +26,7 @@ import statistics
 import string
 import textwrap
 import unicodedata
+import uuid
 from types import FunctionType
 
 import pytest
@@ -54,6 +56,7 @@ from poop.types.enum_ import Enum
 from poop.types.file import File
 from poop.types.float import Float
 from poop.types.fraction import Fraction
+from poop.types.hashlib_ import HASH, HASHXOF, blake2b, blake2s
 from poop.types.int import Int
 from poop.types.memory_view import MemoryView
 from poop.types.normal_dist import NormalDist
@@ -67,6 +70,7 @@ from poop.types.statistics_ import LinearRegression
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.unicodedata_ import UCD, Segment
+from poop.types.uuid_ import UUID
 
 
 class _Color(enum.Enum):
@@ -111,6 +115,11 @@ _MIRRORS: list[tuple[type, object]] = [
     (Path, pathlib.Path("a/b.txt")),
     (StatResult, pathlib.Path().stat()),
     (File, pathlib.Path(__file__).open(encoding="utf-8")),  # noqa: SIM115 — only its names are read
+    (UUID, uuid.NAMESPACE_DNS),
+    (HASH, hashlib.sha256()),
+    (HASHXOF, hashlib.shake_128()),
+    (blake2b, hashlib.blake2b()),
+    (blake2s, hashlib.blake2s()),
     (Dialect, csv.get_dialect("excel")),
     (excel, csv.excel()),
     (Sniffer, csv.Sniffer()),
