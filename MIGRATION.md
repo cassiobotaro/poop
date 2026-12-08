@@ -672,6 +672,124 @@ Bisect.bisect_left(xs, 4).print()
 
 > `Bisect` is in scope in every program, with no import. Every `bisect` function is a message of the class, under its name and with its parameters; `key` is keyword-only, as in Python. `insort` changes the program's own `list` in place. `import bisect` is refused with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`.
 
+## The `datetime` module
+
+```python
+# Python
+from datetime import date, datetime, timedelta, timezone
+
+start = date(2026, 12, 7)
+print(start + timedelta(days=30), start.year, start.strftime("%d/%m/%Y"))
+print(datetime.now(timezone.utc).date() >= date.min)
+```
+
+```python
+# POOP
+start = Date(2026, 12, 7)
+(start + TimeDelta(days=30)).print()
+start.year.print()
+start.strftime("%d/%m/%Y").print()
+(DateTime.now(TimeZone.utc).date() >= Date.min).print()
+```
+
+> `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone` are `datetime`'s `date`, `time`, `datetime`, `timedelta` and `timezone`, in scope in every program with no import. Calling one builds a value. Every method is a message under its name and with its parameters; a field is an attribute, `start.year`, and so is a class constant, `Date.min`, `TimeZone.utc`. `import datetime` is refused with `import is forbidden — datetime's types are already in scope as Date, Time, DateTime, TimeDelta and TimeZone, as in Date.today()`.
+
+## The `secrets` module
+
+```python
+# Python
+import secrets
+
+token = secrets.token_hex(16)
+print(secrets.token_urlsafe())
+print(secrets.choice(["rock", "paper", "scissors"]))
+print(secrets.randbelow(100))
+print(secrets.compare_digest(token, token))
+```
+
+```python
+# POOP
+token = Secrets.token_hex(16)
+Secrets.token_urlsafe().print()
+Secrets.choice(["rock", "paper", "scissors"]).print()
+Secrets.randbelow(100).print()
+Secrets.compare_digest(token, token).print()
+```
+
+> `Secrets` is in scope in every program, with no import. Every `secrets` function is a message of the class, under its name and with its parameters, and `Secrets.DEFAULT_ENTROPY` is an `int` attribute. `import secrets` is refused with `import is forbidden — secrets is already in scope as Secrets, as in Secrets.token_hex(16)`.
+
+## The `pathlib` module
+
+```python
+# Python
+from pathlib import Path
+
+notes = Path("notes") / "today.txt"
+notes.parent.mkdir(exist_ok=True)
+notes.write_text("one\ntwo\n")
+print(notes.suffix, notes.stem)
+with notes.open() as f:
+    for line in f:
+        print(line.strip())
+print(sorted(p.name for p in notes.parent.iterdir()))
+```
+
+```python
+# POOP
+notes = Path("notes") / "today.txt"
+notes.parent.mkdir(exist_ok=True)
+notes.write_text("one\ntwo\n")
+notes.suffix.print(end=" ")
+notes.stem.print()
+With(lambda: notes.open()).do(lambda f: f.do(lambda line: line.strip().print()))
+notes.parent.iterdir().map(lambda p: p.name).sorted().print()
+```
+
+> `Path` is in scope in every program, with no import, and reaches the disk as Python's does, with no sandbox. Every method of Python's `Path` is a message under its name, and Python's properties are read-only attributes, as in Python: `p.name`, `p.suffix`, `p.parent`. `p.open()` answers a `File`, which `With` closes and which walks its lines as a collection. A failure on the disk is raised as Python's class, without the `[Errno N]` prefix: `FileNotFoundError: No such file or directory: 'nope.txt'`. `import pathlib` is refused with `import is forbidden — pathlib is already in scope as Path, as in Path("data.txt")`.
+
+## The `collections` module
+
+```python
+# Python
+from collections import ChainMap, Counter, OrderedDict, defaultdict, deque, namedtuple
+
+c = Counter("banana")
+print(c.most_common(1), c["z"])
+d = deque([1, 2, 3], maxlen=3)
+d.appendleft(0)
+print(d)
+groups = defaultdict(list)
+groups["a"].append(1)
+print(groups)
+od = OrderedDict(a=1, b=2)
+od.move_to_end("a")
+print(od)
+Point = namedtuple("Point", "x y")
+print(Point(1, 2).x)
+print(ChainMap({"a": 1}, {"a": 2, "b": 3})["b"])
+```
+
+```python
+# POOP
+c = Counter("banana")
+c.most_common(1).print()
+c.at("z").print()
+d = deque([1, 2, 3], maxlen=3)
+d.appendleft(0)
+d.repr().print()
+groups = defaultdict(list)
+groups.at("a").append(1)
+groups.print()
+od = OrderedDict(a=1, b=2)
+od.move_to_end("a")
+od.print()
+Point = namedtuple("Point", "x y")
+Point(1, 2).x.print()
+ChainMap({"a": 1}, {"a": 2, "b": 3}).at("b").print()
+```
+
+> `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap` are in scope in every program, with no import, under Python's spelling. Each is a collection like `list` and `dict`, so `do`, `map`, `filter`, `sorted` and the rest work on it. What Python reads as an attribute stays one: a named tuple's fields (`p.x`), `d.maxlen`, `d.default_factory`, `cm.maps` and `cm.parents`. `import collections` is refused with `import is forbidden — collections is already in scope as Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, as in Counter("abracadabra")`.
+
 ## The `dataclasses` module
 
 ```python
@@ -735,8 +853,8 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 
 | Python | Why there is no POOP form |
 |---|---|
-| `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors fourteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. |
+| `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
+| `import anything` | POOP is the language, not the library — it mirrors eighteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, and `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -859,7 +977,7 @@ This table lists every construct a validator refuses and what to write instead. 
 | `breakpoint()` | Python-specific debugging — POOP offers no substitute | `no_breakpoint` |
 | `help(obj)` | interactive escape hatch (opens the Python pager) exposing wrapper internals — POOP offers no substitute | `no_help` |
 | `input(prompt)` | `prompt.input()` (`poop/types/string.py`) | `no_input` |
-| `open(path, ...)` | POOP offers no substitute; it has no file I/O | `no_open` |
+| `open(path, ...)` | `Path(path).open(...)` (`poop/types/path_.py`) | `no_open` |
 | `ast.Delete` | objects have no explicit destruction — simply do not delete | `no_del` |
 | `ast.Import` | POOP is the language, not the library — there is no stdlib surface to import, and an import would bind raw CPython values that answer to no POOP message | `no_import` |
 | `ast.ImportFrom` | `from os import getcwd` would leak a raw Python callable returning a raw `str` | `no_import` |
@@ -1207,7 +1325,7 @@ Python's `json` module, as a class with no instances ([ADR 100](doc/adr/0100-jso
 
 A wrong kind of argument is refused in POOP's words: `Json.dumps([1], indent=1.5)` answers `#dumps's indent must be none, an int or a str, got a float`. A value with no JSON form raises `json`'s own sentence, naming the POOP type: `Json.dumps({1, 2})` is `TypeError: Object of type set is not JSON serializable`. A malformed text raises `Json.JSONDecodeError` with `json`'s sentence; it is a `ValueError`, so `except_(ValueError, …)` catches it too, as in Python. A list that holds itself is refused with `Circular reference detected`, even with `check_circular=False`.
 
-`json.dump` and `json.load` have no POOP form: they read and write a file, and POOP has no file I/O. Nor do `JSONEncoder`, `JSONDecoder` and `cls=`: `Json` has no instances, and a program cannot subclass a class of it.
+`json.dump` and `json.load` have no POOP form: a program writes `p.write_text(Json.dumps(x))` and reads `Json.loads(p.read_text())` with a `Path`. Nor do `JSONEncoder`, `JSONDecoder` and `cls=`: `Json` has no instances, and a program cannot subclass a class of it.
 
 ### `Re`
 
@@ -1366,6 +1484,92 @@ Python's `bisect` module, as a class with no instances ([ADR 107](doc/adr/0107-b
 | `bisect.insort_left(a, x)`, `insort_right(a, x)`, `insort(a, x)` | the same, on `Bisect` | `None`; the `list` is changed in place |
 
 A wrong kind of argument is refused in POOP's words: `Bisect.bisect({1}, 1)` answers `#bisect expects a list or a tuple, got a set`, and `Bisect.insort((1,), 1)` answers `#insort expects a list, got a tuple`. A wrong value raises `bisect`'s own exception and sentence: `Bisect.bisect([1], 1, -1)` is `ValueError: lo cannot be negative`. Elements that do not order among themselves are refused as `list.sort` refuses them: `Bisect.bisect([1, 2], "a")` is `TypeError: str does not understand #< with an int`.
+
+### `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`
+
+Python's `datetime` types, each injected under its own name ([ADR 101](doc/adr/0101-datetime-types-are-injected-under-their-own-names.md)). `DateTime` is a `Date`, as in Python.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `date(y, m, d)`, `time(h, m, s, us, tz, fold=0)`, `datetime(y, m, d, h, …)` | `Date(y, m, d)`, `Time(h, m, s, us, tz, fold=0)`, `DateTime(y, m, d, h, …)` | the value, with Python's parameters and defaults |
+| `timedelta(days, seconds, …, weeks)`, `timezone(offset, name)` | `TimeDelta(days, seconds, …, weeks)`, `TimeZone(offset, name)` | a duration; a fixed-offset zone |
+| `d.year`, `t.hour`, `td.days`, `dt.tzinfo`, `dt.fold` | the same, read-only attributes | an `int`; a `TimeZone` or `None` |
+| `date.today()`, `datetime.now(tz)`, `date.fromisoformat(s)`, `datetime.strptime(s, f)`, `datetime.combine(d, t)`, … | `Date.today()`, `DateTime.now(tz)`, `Date.fromisoformat(s)`, `DateTime.strptime(s, f)`, `DateTime.combine(d, t)`, … | every class method, class-side |
+| `d.weekday()`, `d.isoformat()`, `d.strftime(f)`, `dt.astimezone(tz)`, `td.total_seconds()`, … | the same | every method but the four below |
+| `date.min`, `date.max`, `date.resolution`, `timezone.utc` | `Date.min`, `Date.max`, `Date.resolution`, `TimeZone.utc` | attributes, as in Python |
+| `MINYEAR`, `MAXYEAR`, `UTC` | `Date.min.year`, `Date.max.year`, `TimeZone.utc` | |
+| `d + td`, `d - d`, `td * 2`, `td / td`, `td // 7`, `td % td`, `d < d` | the same | as in Python; `-td` is `td.negated()`, `abs(td)` is `td.abs()`, `divmod(td, td)` is `td.divmod(td)` |
+| `repr(date(2026, 12, 7))` | `Date(2026, 12, 7).repr()` | `Date(2026, 12, 7)`, the POOP expression that builds it |
+
+`timetuple` and `utctimetuple` have no POOP form, since they answer the `time` module's `struct_time`, and neither do `utcnow` and `utcfromtimestamp`, deprecated since Python 3.12: write `DateTime.now(TimeZone.utc)` and `DateTime.fromtimestamp(ts, TimeZone.utc)`. `tzinfo` and `zoneinfo` are not mirrored, so a zone is a fixed offset.
+
+A wrong kind of argument is refused in POOP's words: `Date("2026", 1, 1)` answers `Date's year must be an int, got a str`. A wrong value raises `datetime`'s own exception and sentence: `Date(2026, 13, 1)` is `ValueError: month must be in 1..12, not 13`. An operation Python has not is POOP's binary refusal: `Date(2026, 1, 1) + 1` is `TypeError: Date does not understand #+ with an int`.
+
+### `Secrets`
+
+Python's `secrets` module, as a class with no instances ([ADR 112](doc/adr/0112-secrets-is-an-injected-class-mirroring-the-secrets-module.md)). Every draw comes from the operating system's source, as Python's does; `Random.seed` never touches it.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `secrets.token_bytes(n)`, `secrets.token_bytes()` | `Secrets.token_bytes(n)`, `Secrets.token_bytes()` | a `bytes` of `n` bytes, `Secrets.DEFAULT_ENTROPY` (32) when `n` is absent |
+| `secrets.token_hex(n)`, `secrets.token_urlsafe(n)` | `Secrets.token_hex(n)`, `Secrets.token_urlsafe(n)` | a `str`: `n` random bytes as hex digits, or as URL-safe Base64 |
+| `secrets.randbelow(n)`, `secrets.randbits(k)` | `Secrets.randbelow(n)`, `Secrets.randbits(k)` | an `int` in `range(n)`, or of `k` random bits |
+| `secrets.choice(seq)` | `Secrets.choice(seq)` | an element of a `list`, `tuple`, `str`, `bytes`, `bytearray` or `range`, as `Random.choice` takes |
+| `secrets.compare_digest(a, b)` | `Secrets.compare_digest(a, b)` | a `bool`, compared in constant time; two `str`s of ASCII or two bytes-like values |
+| `secrets.DEFAULT_ENTROPY` | `Secrets.DEFAULT_ENTROPY` | an `int` attribute |
+
+A wrong kind of argument is refused in POOP's words: `Secrets.token_hex("16")` answers `#token_hex's nbytes must be an int, got a str`, and `Secrets.compare_digest("a", b"a")` answers `#compare_digest expects two strs or two bytes, got a str and a bytes`. A wrong value is worded by POOP, since CPython's sentence names no message: `Secrets.randbelow(0)` is `ValueError: #randbelow's exclusive_upper_bound must be positive, got 0`. `Secrets.choice([])` keeps `random`'s `IndexError: Cannot choose from an empty sequence`.
+
+`secrets.SystemRandom()` has no POOP form: it is `random`'s generator class, which `Random` leaves out too.
+
+### `Path`
+
+Python's `pathlib.Path`, with the rest of `pathlib` on its class side ([ADR 111](doc/adr/0111-path-is-pathlib-s-path-and-reaches-the-disk-as-python-does.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `Path("a") / "b"`, `"a" / Path("b")`, `p.joinpath("b", "c")` | the same | a `Path` |
+| `p.name`, `p.suffix`, `p.stem`, `p.parent`, `p.anchor`, `p.drive`, `p.root` | the same, read-only attributes | a `str`, or a `Path` for `parent` |
+| `p.parts`, `p.parents`, `p.suffixes` | the same | a `tuple` of `str`, a `tuple` of `Path`, a `list` of `str` |
+| `Path.cwd()`, `Path.home()`, `Path.from_uri(uri)` | the same | a `Path` |
+| `p.read_text()`, `p.write_text(s)`, `p.read_bytes()`, `p.write_bytes(b)` | the same, with Python's parameters | a `str`, an `int`, a `bytes`, an `int` |
+| `with p.open("w") as f: f.write(s)` | `With(lambda: p.open("w")).do(lambda f: f.write(s))` | a `File`: `read`, `readline`, `readlines`, `write`, `writelines`, `seek`, `tell`, `truncate`, `flush`, `close`, the attributes `name`, `mode`, `encoding` and `closed`, and every collection message over its lines |
+| `p.iterdir()`, `p.glob("*.py")`, `p.rglob("*.py")`, `p.walk()` | the same | a one-shot iterator; `walk` answers `(dirpath, dirnames, filenames)` tuples, pruned top-down through `dirnames` |
+| `p.stat().st_size` | the same | a `stat_result`, whose fields are read-only attributes |
+| `p.mkdir(parents=True)`, `p.touch()`, `p.unlink()`, `p.rmdir()`, `p.rename(t)`, `p.copy(t)`, `p.move(t)` | the same | what Python's answer, as POOP values |
+| `PurePath`, `PurePosixPath`, `PureWindowsPath` | `Path.PurePath`, `Path.PurePosixPath`, `Path.PureWindowsPath` | a path that never touches the disk |
+
+A failure on the disk raises the mirror of Python's class, `FileNotFoundError`, `FileExistsError`, `PermissionError`, `IsADirectoryError` or `NotADirectoryError`, all under `OSError`. A wrong kind of argument is refused in POOP's words: `Path(5)` answers `#Path expects a str or a path, got an int`.
+
+### `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`
+
+Python's `collections` module, as the six names a program imports from it ([ADR 114](doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md)). `UserDict`, `UserList` and `UserString` are left out: a program subclasses `dict`, `list` and `str` directly.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `Counter("abca")`, `Counter(["a", "b"])`, `Counter({"a": 2})`, `Counter(a=2)` | the same | a `Counter`, a `dict` of counts, printed as `Counter({'a': 2, 'b': 1, 'c': 1})`, most common first |
+| `c["z"]` | `c.at("z")` | the count, `0` for a key the counter does not hold, which it does not store |
+| `c.most_common(n)`, `c.total()`, `c.elements()` | the same | a `list` of `(key, count)` tuples, the sum of the counts, and a `list_iterator` repeating each key by its count |
+| `c.update(x)`, `c.subtract(x)` | the same | add or take away the counts of a collection, a mapping or keywords |
+| `c + d`, `c - d`, `c \| d`, `c & d`, and the in-place forms | the same | a `Counter` of the positive counts; with anything but a `Counter`, a `TypeError` |
+| `c == d`, `c <= d`, `c < d` | the same | a missing count is zero; against any other mapping, `==` is the dict's |
+| `Counter.fromkeys(x)` | none | `NotImplementedError: Counter.fromkeys is undefined — use Counter(collection) instead` |
+| `deque(xs, maxlen=n)` | the same | a `deque`, printed as `deque([1, 2], maxlen=3)` |
+| `d.append`, `d.appendleft`, `d.pop`, `d.popleft`, `d.extend`, `d.extendleft`, `d.rotate(n)` | the same | as in Python; a pop from an empty deque is `IndexError: deque has no element to remove — it is empty` |
+| `d[i]`, `d[i] = x`, `len(d)`, `x in d`, `reversed(d)` | `d.at(i)`, `d.at_put(i, x)`, `d.len()`, `d.includes(x)`, `d.reversed()` | as on `list`; `reversed` answers a `deque` |
+| `d.maxlen` | the same | an attribute: the bound, or `None` |
+| `d.insert`, `d.remove`, `d.index`, `d.count`, `d.reverse`, `d.clear`, `d.copy`, `d + e`, `d * n`, `<` | the same | as in Python; a deque compares only with a deque |
+| `defaultdict(list)`, `defaultdict(lambda: 0, {"a": 1})` | the same | a `dict` that fills a missing key read with `at` by calling the factory, a class or a block; `get` and `includes` never call it |
+| `d.default_factory` | the same | an attribute: the factory, or `None` |
+| `OrderedDict(pairs)` | the same | a `dict` printed as `OrderedDict({'a': 1})` |
+| `od.move_to_end(k, last=False)`, `od.popitem(last=False)` | the same | as in Python; a missing key is `KeyError: OrderedDict has no key 'k'` |
+| `od1 == od2` | the same | order-sensitive between two `OrderedDict`s, order-blind against a `dict` |
+| `Point = namedtuple("Point", "x y", defaults=[0])` | the same | a new class, a `tuple`; Python's refusals for a bad name are kept |
+| `p.x` | the same | an attribute |
+| `Point._make(xs)`, `p._replace(x=1)`, `p._asdict()`, `Point._fields`, `Point._field_defaults` | `Point.make(xs)`, `p.replace(x=1)`, `p.asdict()`, `Point.fields`, `Point.field_defaults` | Python's helpers without the underscore, which makes a name unreachable; a field may not take one of their names, nor that of a message a tuple answers (`count`, `index`, …) |
+| `ChainMap(m1, m2)` | the same | a mapping reading every mapping in order and writing to the first; a change to any of them shows at once |
+| `cm[k]`, `cm[k] = v`, `cm.pop(k)`, `cm.update(...)`, `cm.setdefault(k, v)` | `cm.at(k)`, `cm.at_put(k, v)` and the rest | writes reach the first mapping, which must be a `dict`; a `frozendict` there is a `TypeError` |
+| `cm.maps`, `cm.parents`, `cm.new_child(m)` | the same | `maps` and `parents` are attributes; `maps` is the live `list` |
 
 ### Dataclasses
 

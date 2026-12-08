@@ -281,6 +281,29 @@ POOP is a Python interpreter where [...]
 
 ```
 
+## Path
+
+Python's `pathlib.Path` is `Path`, in scope with no import. It reads and writes files as Python does, with no sandbox. Python's properties are attributes, as in Python (`p.suffix`), and `open` answers a file that `With` closes:
+
+```python
+notes = Path("notes.txt")
+notes.write_text("one\ntwo\n")
+notes.suffix.print()
+With(lambda: notes.open()).do(lambda f: f.do(lambda line: line.strip().print()))
+Try(lambda: Path("nope.txt").read_text()).except_(
+    FileNotFoundError, lambda e: e.message().print()
+).run()
+notes.unlink()
+```
+
+```console
+$ poop files.py
+.txt
+one
+two
+No such file or directory: 'nope.txt'
+```
+
 ## String
 
 Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
@@ -427,6 +450,84 @@ B
 3 8 10 15
 1
 1
+```
+
+## Dates and times
+
+Python's `datetime` types are `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, in scope with no import. Calling one builds a value, and its methods are messages:
+
+```python
+start = Date(2026, 12, 7)
+(start + TimeDelta(days=30)).print()
+(Date(2027, 1, 1) - start).days.print()
+start.strftime("%d/%m/%Y").print()
+meeting = DateTime(2026, 12, 7, 9, 30, tzinfo=TimeZone(TimeDelta(hours=-3)))
+meeting.astimezone(TimeZone.utc).print()
+```
+
+```console
+$ poop dates.py
+2027-01-06
+25
+07/12/2026
+2026-12-07 12:30:00+00:00
+```
+
+## Secrets
+
+Python's `secrets` module is `Secrets`, in scope with no import. Its functions are messages and draw from the operating system's source, so a token is safe to hand out where `Random`'s draws are not:
+
+```python
+token = Secrets.token_urlsafe(16)
+token.len().print()
+Secrets.token_hex(4).len().print()
+(Secrets.randbelow(6) < 6).print()
+Secrets.compare_digest(token, token).print()
+```
+
+```console
+$ poop tokens.py
+22
+8
+True
+True
+```
+
+## Collections
+
+Python's `collections` module is in scope with no import, as the six names a program imports from it: `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. Each one is a collection like any other, and a named tuple's fields are attributes, as in Python:
+
+```python
+words = "the cat and the hat and the bat".split()
+Counter(words).most_common(2).print()
+
+by_letter = defaultdict(list)
+words.do(lambda w: by_letter.at(w.at(0)).append(w))
+by_letter.at("h").print()
+
+recent = deque(maxlen=3)
+range(5).do(lambda n: recent.append(n))
+recent.print()
+
+Point = namedtuple("Point", "x y")
+p = Point(3, 4)
+(p.x * p.y).print()
+p.replace(y=0).repr().print()
+
+settings = ChainMap({"color": "blue"}, {"color": "red", "size": "M"})
+settings.at("size").print()
+settings.at("color").print()
+```
+
+```console
+$ poop words.py
+('the', 3) ('and', 2)
+hat
+2 3 4
+12
+Point(x=3, y=0)
+M
+blue
 ```
 
 ## Dataclasses

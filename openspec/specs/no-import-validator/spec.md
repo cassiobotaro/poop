@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, dataclass, field, KW_ONLY, InitVar, Dataclasses) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, dataclass, field, KW_ONLY, InitVar, Dataclasses) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, dataclass, field, KW_ONLY, InitVar, Dataclasses) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, dataclass, field, KW_ONLY, InitVar, Dataclasses) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -171,6 +171,54 @@ sentence that names `Bisect`.
 #### Scenario: from bisect import insort
 - **WHEN** a program contains `from bisect import insort`
 - **THEN** validation fails with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`
+
+### Requirement: Importing datetime names its types
+The validator SHALL refuse an import of `datetime`, or of a name from it, with
+a sentence that names the five injected types.
+
+#### Scenario: import datetime
+- **WHEN** a program contains `import datetime`
+- **THEN** validation fails with `import is forbidden — datetime's types are already in scope as Date, Time, DateTime, TimeDelta and TimeZone, as in Date.today()`
+
+#### Scenario: from datetime import date
+- **WHEN** a program contains `from datetime import date`
+- **THEN** validation fails with `import is forbidden — datetime's types are already in scope as Date, Time, DateTime, TimeDelta and TimeZone, as in Date.today()`
+
+### Requirement: Importing secrets names Secrets
+The validator SHALL refuse an import of `secrets`, or of a name from it,
+with a sentence that names `Secrets`.
+
+#### Scenario: import secrets
+- **WHEN** a program contains `import secrets`
+- **THEN** validation fails with `import is forbidden — secrets is already in scope as Secrets, as in Secrets.token_hex(16)`
+
+#### Scenario: from secrets import token_hex
+- **WHEN** a program contains `from secrets import token_hex`
+- **THEN** validation fails with `import is forbidden — secrets is already in scope as Secrets, as in Secrets.token_hex(16)`
+
+### Requirement: Importing pathlib names Path
+The validator SHALL refuse an import of `pathlib`, or of a name from it, with
+a sentence that names `Path`.
+
+#### Scenario: import pathlib
+- **WHEN** a program contains `import pathlib`
+- **THEN** validation fails with `import is forbidden — pathlib is already in scope as Path, as in Path("data.txt")`
+
+#### Scenario: from pathlib import Path
+- **WHEN** a program contains `from pathlib import Path`
+- **THEN** validation fails with `import is forbidden — pathlib is already in scope as Path, as in Path("data.txt")`
+
+### Requirement: Importing collections names the collections names
+The validator SHALL refuse an import of `collections`, of a submodule of it,
+or of a name from it, with a sentence that names the six injected names.
+
+#### Scenario: import collections
+- **WHEN** a program contains `import collections`
+- **THEN** validation fails with `import is forbidden — collections is already in scope as Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, as in Counter("abracadabra")`
+
+#### Scenario: from collections import Counter
+- **WHEN** a program contains `from collections import Counter`
+- **THEN** validation fails with `import is forbidden — collections is already in scope as Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, as in Counter("abracadabra")`
 
 ### Requirement: Importing dataclasses names its injected names
 The validator SHALL refuse an import of `dataclasses`, or of a name from it,

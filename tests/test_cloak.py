@@ -20,7 +20,6 @@ import poop.types
 from poop import Interpreter
 from poop.errors import ExecutionError
 from poop.transformers import DEFAULT_NAMESPACE
-from poop.types.dataclasses_ import Field
 from poop.types.decimal_context import Context
 from poop.types.meta import PoopMeta
 
@@ -39,6 +38,65 @@ def _classes() -> list[type]:
             if isinstance(cls, PoopMeta):
                 found[id(cls)] = cls
     return sorted(found.values(), key=lambda cls: (cls.__name__, id(cls)))
+
+
+_PATH_FIELDS = frozenset(
+    {
+        "name",
+        "suffix",
+        "suffixes",
+        "stem",
+        "parent",
+        "parents",
+        "parts",
+        "anchor",
+        "drive",
+        "root",
+    }
+)
+_PYTHON_ATTRIBUTES: dict[str, frozenset[str]] = {
+    "PurePath": _PATH_FIELDS,
+    "File": frozenset({"closed", "name", "mode", "encoding"}),
+    "stat_result": frozenset(
+        {
+            "st_mode",
+            "st_ino",
+            "st_dev",
+            "st_nlink",
+            "st_uid",
+            "st_gid",
+            "st_size",
+            "st_atime",
+            "st_mtime",
+            "st_ctime",
+            "st_atime_ns",
+            "st_mtime_ns",
+            "st_ctime_ns",
+        }
+    ),
+    # The `collections` types' data attributes
+    # (`doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md`).
+    "deque": frozenset({"maxlen"}),
+    "defaultdict": frozenset({"default_factory"}),
+    "ChainMap": frozenset({"maps", "parents"}),
+    # A dataclass `Field`'s entries
+    # (`doc/adr/0130-dataclass-is-the-one-decorator-a-class-takes.md`).
+    "Field": frozenset(
+        {
+            "name",
+            "type",
+            "default",
+            "default_factory",
+            "init",
+            "repr",
+            "hash",
+            "compare",
+            "metadata",
+            "kw_only",
+            "doc",
+        }
+    ),
+}
 
 
 @pytest.mark.parametrize(
@@ -187,6 +245,27 @@ def test_namespace_helpers_carry_no_reserved_prefix() -> None:
 # --- and the shape one step further out: an operation that is not a message ---
 
 
+# Python's data attributes of the five `datetime` types, attributes in POOP
+# too (`doc/adr/0101-datetime-types-are-injected-under-their-own-names.md`).
+_DATETIME_FIELDS = frozenset(
+    {
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second",
+        "microsecond",
+        "fold",
+        "tzinfo",
+        "days",
+        "seconds",
+        "microseconds",
+    }
+)
+
+_DATETIME_TYPES = frozenset({"Date", "Time", "DateTime", "TimeDelta"})
+
 _CONTEXT_ATTRIBUTES = frozenset(
     {"prec", "rounding", "Emin", "Emax", "capitals", "clamp", "flags", "traps"}
 )
@@ -213,8 +292,14 @@ def test_no_public_member_is_a_property(index: int, cls: type) -> None:
     for name, attr in vars(cls).items():
         if cls is Context and name in _CONTEXT_ATTRIBUTES:
             continue
-        # A `Field`'s entries are attributes, as `dataclasses.Field`'s are.
-        if cls is Field:
+        if cls.__name__ in _DATETIME_TYPES and name in _DATETIME_FIELDS:
+            continue
+        # Python's data attributes are attributes, as in Python; the rule
+        # that replaces this test lands in its own change.
+        if (
+            cls.__name__ in _PYTHON_ATTRIBUTES
+            and name in _PYTHON_ATTRIBUTES[cls.__name__]
+        ):
             continue
         if not name.startswith("_"):
             assert not isinstance(attr, property), f"{cls.__qualname__}.{name}"
