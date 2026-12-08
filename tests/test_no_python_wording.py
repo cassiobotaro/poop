@@ -165,6 +165,7 @@ from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
 from poop.types.struct_ import Struct
+from poop.types.tempfile_ import Tempfile, TemporaryDirectory
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
@@ -678,6 +679,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Tempfile`'s.
+    "as in Tempfile.TemporaryFile()",
     # And `Lzma`'s.
     'as in Lzma.compress(b"data")',
     # And `Bz2`'s.
@@ -1047,6 +1050,9 @@ def _receivers() -> dict[str, object]:
             # And `Lzma`'s.
             "LZMACompressor": LZMACompressor(),
             "LZMADecompressor": LZMADecompressor(),
+            # What `Tempfile.TemporaryDirectory` answers, removed when the
+            # sweep's process ends.
+            "TemporaryDirectory": TemporaryDirectory(),
         }
     )
     return _SAMPLES
@@ -1254,6 +1260,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Mimetypes,
         Bz2,
         Lzma,
+        Tempfile,
     }
 )
 

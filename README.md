@@ -1567,6 +1567,27 @@ b'hi'
 10
 ```
 
+## Tempfile
+
+Python's `tempfile` module is `Tempfile`, in scope with no import. A temporary file is a `File` that is removed when it is closed, and a temporary directory is removed, with all it holds, when the `With` body that uses it ends:
+
+```python
+With(lambda: Tempfile.TemporaryFile("w+")).do(
+    lambda f: [f.write("draft"), f.seek(0), f.read().print()]
+)
+With(lambda: Tempfile.TemporaryDirectory(prefix="poop-")).do(
+    lambda name: Path(name).joinpath("a.txt").write_text("hi").print()
+)
+Tempfile.gettempdir().print()
+```
+
+```console
+$ poop scratch.py
+draft
+2
+/tmp
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
