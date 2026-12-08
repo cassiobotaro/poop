@@ -2311,6 +2311,21 @@ b'hi'
 10 31
 ```
 
+## Errno
+
+Python's `errno` module is `Errno`, in scope with no import. Each error code of the system is an `int` attribute, and `errorcode` maps a code back to its name:
+
+```python
+Errno.ENOENT.print()
+Errno.errorcode.at(Errno.EACCES).print()
+```
+
+```console
+$ poop codes.py
+2
+EACCES
+```
+
 ## Keyword
 
 Python's `keyword` module is `Keyword`, in scope with no import. It tells a word of Python's grammar from a name a program may use, which is what a program that writes POOP or Python source asks before it names something:
