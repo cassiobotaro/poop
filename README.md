@@ -1805,6 +1805,25 @@ $ poop short.py
 [1, 2, 3, 4, …]
 ```
 
+## Plistlib
+
+Python's `plistlib` module is `Plistlib`, in scope with no import. It reads and writes the property lists macOS and iOS keep settings in, XML or binary, as POOP's own values: a `Dict`, a `list`, a `str`, an `int`, a `float`, a `bool`, a `bytes` and a `DateTime`:
+
+```python
+data = Plistlib.dumps({"name": "poop", "version": 2, "tags": ["a", "b"]})
+data.decode("utf-8").splitlines().at(4).strip().print()
+Plistlib.loads(data).at("tags").print()
+binary = Plistlib.dumps({"ok": True}, fmt=Plistlib.FMT_BINARY)
+Plistlib.loads(binary).at("ok").print()
+```
+
+```console
+$ poop settings.py
+<key>name</key>
+a b
+True
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

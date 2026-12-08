@@ -173,6 +173,8 @@ from poop.types.object import Object
 from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
+from poop.types.plistlib_ import UID, Plistlib
+from poop.types.plistlib_ import Plistlib as _Plistlib
 from poop.types.pprint_ import Pprint, PrettyPrinter
 from poop.types.quopri_ import Quopri
 from poop.types.random_ import Random
@@ -728,6 +730,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
+    # And `Plistlib`'s.
+    "as in Plistlib.loads(data)",
     # And `Reprlib`'s.
     "as in Reprlib.repr(xs)",
     # And `Quopri`'s.
@@ -1126,6 +1130,9 @@ def _receivers() -> dict[str, object]:
             "dircmp": dircmp(Str("."), Str(".")),
             # What `Reprlib.Repr` answers.
             "Repr": Repr(),
+            # What `Plistlib` answers.
+            "UID": UID(Int(1)),
+            "PlistFormat": _Plistlib.FMT_XML,
         }
     )
     return _SAMPLES
@@ -1360,6 +1367,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Tarfile,
         Configparser,
         Contextlib,
+        Plistlib,
         Reprlib,
         Quopri,
         Filecmp,
