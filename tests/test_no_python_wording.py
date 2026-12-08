@@ -37,6 +37,7 @@ from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
+from poop.types.datetime_ import Date, DateTime, Time, TimeDelta, TimeZone
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
 from poop.types.dict import Dict
@@ -635,6 +636,11 @@ def _receivers() -> dict[str, object]:
             "coroutine": _closed_coroutine(),
             # Not entered: entering needs a running event loop.
             "Timeout": Timeout._of(1.0),
+            "Date": Date(Int(2026), Int(12), Int(7)),
+            "Time": Time(Int(9), Int(30)),
+            "DateTime": DateTime(Int(2026), Int(12), Int(7), Int(9), Int(30)),
+            "TimeDelta": TimeDelta(days=Int(1)),
+            "TimeZone": TimeZone(TimeDelta(hours=Int(-3)), Str("BRT")),
             "Decimal": Decimal(Str("1.5")),
             "Context": Context(),
             "SignalDict": Context().traps,

@@ -22,6 +22,7 @@ from poop.transformers.byte_array import ByteArrayTransformer
 from poop.transformers.bytes import BytesTransformer
 from poop.transformers.class_ import ClassTransformer
 from poop.transformers.complex import ComplexTransformer
+from poop.transformers.datetime_ import NAMESPACE as _DATETIME_NAMESPACE
 from poop.transformers.decimal_ import NAMESPACE as _DECIMAL_NAMESPACE
 from poop.transformers.dict import DictTransformer
 from poop.transformers.ellipsis import EllipsisTransformer
@@ -145,6 +146,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _HEAPQ_NAMESPACE,
     _ITERTOOLS_NAMESPACE,
     _BISECT_NAMESPACE,
+    _DATETIME_NAMESPACE,
     _spread_namespace,
 ]
 
