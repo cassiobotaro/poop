@@ -42,6 +42,43 @@ def _classes() -> list[type]:
     return sorted(found.values(), key=lambda cls: (cls.__name__, id(cls)))
 
 
+_PATH_FIELDS = frozenset(
+    {
+        "name",
+        "suffix",
+        "suffixes",
+        "stem",
+        "parent",
+        "parents",
+        "parts",
+        "anchor",
+        "drive",
+        "root",
+    }
+)
+_PYTHON_ATTRIBUTES: dict[str, frozenset[str]] = {
+    "PurePath": _PATH_FIELDS,
+    "File": frozenset({"closed", "name", "mode", "encoding"}),
+    "stat_result": frozenset(
+        {
+            "st_mode",
+            "st_ino",
+            "st_dev",
+            "st_nlink",
+            "st_uid",
+            "st_gid",
+            "st_size",
+            "st_atime",
+            "st_mtime",
+            "st_ctime",
+            "st_atime_ns",
+            "st_mtime_ns",
+            "st_ctime_ns",
+        }
+    ),
+}
+
+
 @pytest.mark.parametrize(
     ("index", "cls"),
     list(enumerate(_classes())),
@@ -207,6 +244,8 @@ _DATETIME_FIELDS = frozenset(
     }
 )
 
+_DATETIME_TYPES = frozenset({"Date", "Time", "DateTime", "TimeDelta"})
+
 # What `csv`'s objects hold as data attributes, attributes in POOP too
 # (`doc/adr/0116-csv-is-an-injected-class-mirroring-the-csv-module.md`).
 _CSV_ATTRIBUTES: dict[type, frozenset[str]] = {
@@ -217,7 +256,6 @@ _CSV_ATTRIBUTES: dict[type, frozenset[str]] = {
     DictWriter: frozenset({"fieldnames", "restval", "extrasaction"}),
     Sniffer: frozenset({"preferred"}),
 }
-_DATETIME_TYPES = frozenset({"Date", "Time", "DateTime", "TimeDelta"})
 
 _CONTEXT_ATTRIBUTES = frozenset(
     {"prec", "rounding", "Emin", "Emax", "capitals", "clamp", "flags", "traps"}
@@ -245,9 +283,16 @@ def test_no_public_member_is_a_property(index: int, cls: type) -> None:
     for name, attr in vars(cls).items():
         if cls is Context and name in _CONTEXT_ATTRIBUTES:
             continue
+        if name in _CSV_ATTRIBUTES.get(cls, frozenset()):
+            continue
         if cls.__name__ in _DATETIME_TYPES and name in _DATETIME_FIELDS:
             continue
-        if name in _CSV_ATTRIBUTES.get(cls, frozenset()):
+        # Python's data attributes are attributes, as in Python; the rule
+        # that replaces this test lands in its own change.
+        if (
+            cls.__name__ in _PYTHON_ATTRIBUTES
+            and name in _PYTHON_ATTRIBUTES[cls.__name__]
+        ):
             continue
         if not name.startswith("_"):
             assert not isinstance(attr, property), f"{cls.__qualname__}.{name}"

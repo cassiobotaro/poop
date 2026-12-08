@@ -736,6 +736,35 @@ Secrets.compare_digest(token, token).print()
 
 > `Secrets` is in scope in every program, with no import. Every `secrets` function is a message of the class, under its name and with its parameters, and `Secrets.DEFAULT_ENTROPY` is an `int` attribute. `import secrets` is refused with `import is forbidden — secrets is already in scope as Secrets, as in Secrets.token_hex(16)`.
 
+## The `pathlib` module
+
+```python
+# Python
+from pathlib import Path
+
+notes = Path("notes") / "today.txt"
+notes.parent.mkdir(exist_ok=True)
+notes.write_text("one\ntwo\n")
+print(notes.suffix, notes.stem)
+with notes.open() as f:
+    for line in f:
+        print(line.strip())
+print(sorted(p.name for p in notes.parent.iterdir()))
+```
+
+```python
+# POOP
+notes = Path("notes") / "today.txt"
+notes.parent.mkdir(exist_ok=True)
+notes.write_text("one\ntwo\n")
+notes.suffix.print(end=" ")
+notes.stem.print()
+With(lambda: notes.open()).do(lambda f: f.do(lambda line: line.strip().print()))
+notes.parent.iterdir().map(lambda p: p.name).sorted().print()
+```
+
+> `Path` is in scope in every program, with no import, and reaches the disk as Python's does, with no sandbox. Every method of Python's `Path` is a message under its name, and Python's properties are read-only attributes, as in Python: `p.name`, `p.suffix`, `p.parent`. `p.open()` answers a `File`, which `With` closes and which walks its lines as a collection. A failure on the disk is raised as Python's class, without the `[Errno N]` prefix: `FileNotFoundError: No such file or directory: 'nope.txt'`. `import pathlib` is refused with `import is forbidden — pathlib is already in scope as Path, as in Path("data.txt")`.
+
 Csv.reader(["name,age", 'Ana,"3"']).do(lambda row: row.repr().print())
 
 
@@ -788,8 +817,8 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 
 | Python | Why there is no POOP form |
 |---|---|
-| `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors sixteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, and `secrets` as `Secrets`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets` and `Csv`. |
+| `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
+| `import anything` | POOP is the language, not the library — it mirrors seventeen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, and `secrets` as `Secrets`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path` and `Csv`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -911,7 +940,7 @@ This table lists every construct a validator refuses and what to write instead. 
 | `breakpoint()` | Python-specific debugging — POOP offers no substitute | `no_breakpoint` |
 | `help(obj)` | interactive escape hatch (opens the Python pager) exposing wrapper internals — POOP offers no substitute | `no_help` |
 | `input(prompt)` | `prompt.input()` (`poop/types/string.py`) | `no_input` |
-| `open(path, ...)` | POOP offers no substitute; it has no file I/O | `no_open` |
+| `open(path, ...)` | `Path(path).open(...)` (`poop/types/path_.py`) | `no_open` |
 | `ast.Delete` | objects have no explicit destruction — simply do not delete | `no_del` |
 | `ast.Import` | POOP is the language, not the library — there is no stdlib surface to import, and an import would bind raw CPython values that answer to no POOP message | `no_import` |
 | `ast.ImportFrom` | `from os import getcwd` would leak a raw Python callable returning a raw `str` | `no_import` |
@@ -1259,7 +1288,7 @@ Python's `json` module, as a class with no instances ([ADR 100](doc/adr/0100-jso
 
 A wrong kind of argument is refused in POOP's words: `Json.dumps([1], indent=1.5)` answers `#dumps's indent must be none, an int or a str, got a float`. A value with no JSON form raises `json`'s own sentence, naming the POOP type: `Json.dumps({1, 2})` is `TypeError: Object of type set is not JSON serializable`. A malformed text raises `Json.JSONDecodeError` with `json`'s sentence; it is a `ValueError`, so `except_(ValueError, …)` catches it too, as in Python. A list that holds itself is refused with `Circular reference detected`, even with `check_circular=False`.
 
-`json.dump` and `json.load` have no POOP form: they read and write a file, and POOP has no file I/O. Nor do `JSONEncoder`, `JSONDecoder` and `cls=`: `Json` has no instances, and a program cannot subclass a class of it.
+`json.dump` and `json.load` have no POOP form: a program writes `p.write_text(Json.dumps(x))` and reads `Json.loads(p.read_text())` with a `Path`. Nor do `JSONEncoder`, `JSONDecoder` and `cls=`: `Json` has no instances, and a program cannot subclass a class of it.
 
 ### `Re`
 
@@ -1455,6 +1484,25 @@ Python's `secrets` module, as a class with no instances ([ADR 112](doc/adr/0112-
 A wrong kind of argument is refused in POOP's words: `Secrets.token_hex("16")` answers `#token_hex's nbytes must be an int, got a str`, and `Secrets.compare_digest("a", b"a")` answers `#compare_digest expects two strs or two bytes, got a str and a bytes`. A wrong value is worded by POOP, since CPython's sentence names no message: `Secrets.randbelow(0)` is `ValueError: #randbelow's exclusive_upper_bound must be positive, got 0`. `Secrets.choice([])` keeps `random`'s `IndexError: Cannot choose from an empty sequence`.
 
 `secrets.SystemRandom()` has no POOP form: it is `random`'s generator class, which `Random` leaves out too.
+
+### `Path`
+
+Python's `pathlib.Path`, with the rest of `pathlib` on its class side ([ADR 111](doc/adr/0111-path-is-pathlib-s-path-and-reaches-the-disk-as-python-does.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `Path("a") / "b"`, `"a" / Path("b")`, `p.joinpath("b", "c")` | the same | a `Path` |
+| `p.name`, `p.suffix`, `p.stem`, `p.parent`, `p.anchor`, `p.drive`, `p.root` | the same, read-only attributes | a `str`, or a `Path` for `parent` |
+| `p.parts`, `p.parents`, `p.suffixes` | the same | a `tuple` of `str`, a `tuple` of `Path`, a `list` of `str` |
+| `Path.cwd()`, `Path.home()`, `Path.from_uri(uri)` | the same | a `Path` |
+| `p.read_text()`, `p.write_text(s)`, `p.read_bytes()`, `p.write_bytes(b)` | the same, with Python's parameters | a `str`, an `int`, a `bytes`, an `int` |
+| `with p.open("w") as f: f.write(s)` | `With(lambda: p.open("w")).do(lambda f: f.write(s))` | a `File`: `read`, `readline`, `readlines`, `write`, `writelines`, `seek`, `tell`, `truncate`, `flush`, `close`, the attributes `name`, `mode`, `encoding` and `closed`, and every collection message over its lines |
+| `p.iterdir()`, `p.glob("*.py")`, `p.rglob("*.py")`, `p.walk()` | the same | a one-shot iterator; `walk` answers `(dirpath, dirnames, filenames)` tuples, pruned top-down through `dirnames` |
+| `p.stat().st_size` | the same | a `stat_result`, whose fields are read-only attributes |
+| `p.mkdir(parents=True)`, `p.touch()`, `p.unlink()`, `p.rmdir()`, `p.rename(t)`, `p.copy(t)`, `p.move(t)` | the same | what Python's answer, as POOP values |
+| `PurePath`, `PurePosixPath`, `PureWindowsPath` | `Path.PurePath`, `Path.PurePosixPath`, `Path.PureWindowsPath` | a path that never touches the disk |
+
+A failure on the disk raises the mirror of Python's class, `FileNotFoundError`, `FileExistsError`, `PermissionError`, `IsADirectoryError` or `NotADirectoryError`, all under `OSError`. A wrong kind of argument is refused in POOP's words: `Path(5)` answers `#Path expects a str or a path, got an int`.
 
 ### `Csv`
 
