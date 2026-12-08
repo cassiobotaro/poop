@@ -362,6 +362,40 @@ src/main.py
 report[[]2026].txt
 ```
 
+## ElementTree
+
+Python's `xml.etree.ElementTree`, the module a program imports as `ET`, is `ElementTree`, in scope with no import. An `Element` is a collection of its children, its `tag`, `text`, `tail` and `attrib` are attributes, and a document is read from and written to the disk by name, by `Path` or through an open file:
+
+```python
+root = ElementTree.fromstring(
+    '<inventory><item sku="A1">pen</item><item sku="B2">ink</item></inventory>'
+)
+root.findall("item").do(lambda item: (item.get("sku") + " " + item.text).print())
+item = ElementTree.SubElement(root, "item", sku="C3")
+item.text = "clip"
+root.at(0).attrib.at_put("sku", "A9")
+root.len().print()
+ElementTree.tostring(root.at(0), encoding="unicode").print()
+ElementTree.indent(root)
+ElementTree.ElementTree(root).write(Path("inventory.xml"), encoding="utf-8")
+ElementTree.parse(Path("inventory.xml")).find("item[@sku='C3']").text.print()
+Try(lambda: ElementTree.fromstring("<a>")).except_(
+    ElementTree.ParseError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop inventory.py
+A1 pen
+B2 ink
+3
+<item sku="A9">pen</item>
+clip
+no element found: line 1, column 3
+```
+
+Parsing is CPython's `expat`: an entity that expands past its amplification limit (the "billion laughs") is refused with `ParseError`, and an external entity is never fetched, so a document from elsewhere is as safe to parse as it is in Python.
+
 ## String
 
 Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
@@ -572,6 +606,41 @@ $ poop zones.py
 America/Sao_Paulo
 True
 ```
+
+## Email
+
+Python's `email` package is `Email`, in scope with no import. Its functions are messages, and its submodules are attributes, as in Python: `Email.message.EmailMessage`, `Email.parser`, `Email.policy.default`, `Email.utils`, `Email.errors`. A message's headers are its collection (`msg.at("Subject")` is `msg["Subject"]`), and a file is read and written through `Path`. Nothing sends a message: `smtplib` is not mirrored.
+
+```python
+msg = Email.message.EmailMessage()
+msg.at_put("From", Email.utils.formataddr(("Ana", "ana@example.com")))
+msg.at_put("To", "bob@example.com")
+msg.at_put("Subject", "Relatório")
+msg.set_content("Segue o relatório.\n")
+msg.add_attachment(b"1,2\n", maintype="text", subtype="csv", filename="dados.csv")
+Path("out.eml").write_bytes(msg.as_bytes())
+back = Email.message_from_bytes(
+    Path("out.eml").read_bytes(), policy=Email.policy.default
+)
+back.at("Subject").print()
+Email.utils.parseaddr(back.at("From")).print()
+back.get_body(["plain"]).get_content().print(end="")
+back.iter_attachments().do(lambda part: part.get_filename().print())
+Try(lambda: msg.at_put("Cc", "x@y.com\nBcc: z@w.com")).except_(
+    ValueError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop mail.py
+Relatório
+Ana ana@example.com
+Segue o relatório.
+dados.csv
+Header values may not contain linefeed or carriage return characters
+```
+
+A header value with a line break is refused, as Python refuses it, so text from elsewhere cannot add a header of its own.
 
 ## Secrets
 
@@ -796,6 +865,85 @@ started
 stopped
 32
 600
+```
+
+## Tomllib
+
+Python's `tomllib` module is `Tomllib`, in scope with no import. `loads` reads a TOML `str` and `load` reads a file opened in binary mode; tables answer as `dict`s, arrays as `list`s, and dates and times as `Date`, `Time` and `DateTime`:
+
+```python
+config = Tomllib.loads("""
+title = "POOP"
+[owner]
+name = "Ada"
+born = 1815-12-10
+[server]
+ports = [8000, 8001]
+""")
+config.at("title").print()
+config.at("owner").at("born").class_name().print()
+config.at("server").at("ports").print()
+Path("app.toml").write_text('debug = true
+')
+With(lambda: Path("app.toml").open("rb")).do(lambda f: Tomllib.load(f).print())
+Path("app.toml").unlink()
+```
+
+```console
+$ poop config.py
+POOP
+Date
+8000 8001
+{'debug': True}
+```
+
+## Operator
+
+Python's `operator` module is `Operator`, in scope with no import. Its functions are blocks, ready for any message that takes one:
+
+```python
+[1, 2, 3, 4].reduce(1, Operator.mul).print()
+rows = [("ann", 31), ("bob", 20)]
+rows.sorted(key=Operator.itemgetter(1)).print()
+["b", "A", "c"].sorted(key=Operator.methodcaller("lower")).print()
+Operator.neg(5).print()
+Operator.contains([1, 2], 2).print()
+```
+
+```console
+$ poop operators.py
+24
+('bob', 20) ('ann', 31)
+A b c
+-5
+True
+```
+
+## Functools
+
+Python's `functools` module is `Functools`, in scope with no import. Its decorators are called on a block, as Python can call them too:
+
+```python
+Functools.reduce(lambda a, b: a * b, [1, 2, 3, 4]).print()
+half = Functools.partial(lambda a, b: a / b, Functools.Placeholder, 2)
+half(9).print()
+["bb", "c", "aaa"].sorted(
+    key=Functools.cmp_to_key(lambda a, b: a.len() - b.len())
+).print()
+fib = Functools.cache(
+    lambda n: (n < 2).if_true_if_false(lambda: n, lambda: fib(n - 1) + fib(n - 2))
+)
+fib(80).print()
+fib.cache_info().hits.print()
+```
+
+```console
+$ poop functions.py
+24
+4.5
+c bb aaa
+23416728348467685
+78
 ```
 
 ## Colorsys

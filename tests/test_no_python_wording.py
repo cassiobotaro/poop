@@ -69,7 +69,17 @@ from poop.types.default_dict import DefaultDict
 from poop.types.deque import Deque
 from poop.types.dict import Dict
 from poop.types.difflib_ import Difflib
+from poop.types.elementtree_ import ElementTree
 from poop.types.ellipsis import ellipsis
+from poop.types.email_ import (
+    Email,
+    EmailMessage,
+    ErrorsModule,
+    MessageModule,
+    ParserModule,
+    PolicyModule,
+    UtilsModule,
+)
 from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
@@ -80,6 +90,7 @@ from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.functools_ import Functools
 from poop.types.glob_ import Glob, GlobIterator
 from poop.types.gzip_ import Gzip
 from poop.types.hashlib_ import Hashlib
@@ -113,6 +124,7 @@ from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
 from poop.types.timeout import Timeout
+from poop.types.tomllib_ import Tomllib
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.unicodedata_ import Unicodedata
@@ -531,12 +543,20 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Functools`'s.
+    "as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])",
     # And `Operator`'s.
     "as in Operator.add(1, 2)",
     # And `Csv`'s.
     'as in Csv.reader(["a,b", "1,2"])',
     # And `Glob`'s.
     'as in Glob.glob("*.txt")',
+    # And `Email`'s, and its submodules'.
+    "as in Email.message_from_string(text)",
+    'as in Email.utils.parseaddr("Ana <ana@example.com>")',
+    "as in Email.policy.default.clone(max_line_length=100)",
+    # And `ElementTree`'s.
+    'as in ElementTree.fromstring("<a/>")',
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Secrets`'s.
@@ -557,6 +577,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Dataclasses.asdict(point)",
     # And `Gzip`'s,.
     'as in Gzip.compress(b"data")',
+    # And `Tomllib`'s.
+    "as in Tomllib.loads('a = 1')",
     # And `Colorsys`'s.
     "as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)",
     # And `Calendar`'s.
@@ -785,6 +807,12 @@ def _receivers() -> dict[str, object]:
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
             "Flag": _member(Flag, "Perm", "R W", "R"),
             "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
+            "partial": Functools.partial(Block(lambda x: x)),
+            "PlaceholderType": Functools.Placeholder,
+            "KeyWrapper": Functools.cmp_to_key(Block(lambda a, b: Int(0)))(Int(1)),
+            "lru_cache_wrapper": Functools.cache(Block(lambda x: x)),
+            "CacheInfo": Functools.cache(Block(lambda x: x)).cache_info(),
+            "singledispatch": Functools.singledispatch(Block(lambda x: x)),
             "attrgetter": Operator.attrgetter(Str("real")),
             "itemgetter": Operator.itemgetter(Int(0)),
             "methodcaller": Operator.methodcaller(Str("upper")),
@@ -815,6 +843,25 @@ def _receivers() -> dict[str, object]:
             "File": File._of(io.StringIO("a\n"), binary=False),
             "path_iterator": PathIterator(iter(())),
             "glob_iterator": GlobIterator(iter(())),
+            "Message": Email.message_from_string(Str("Subject: a\n\nb")),
+            "EmailMessage": _sample_email(),
+            "MIMEPart": MessageModule.MIMEPart(),
+            "message_iterator": _sample_email().walk(),
+            "EmailPolicy": PolicyModule.default,
+            "Compat32": PolicyModule.compat32,
+            "Parser": ParserModule.Parser(),
+            "HeaderParser": ParserModule.HeaderParser(),
+            "BytesParser": ParserModule.BytesParser(),
+            "BytesHeaderParser": ParserModule.BytesHeaderParser(),
+            "Element": _sample_element(),
+            "element_iterator": _sample_element().iter(),
+            "Element.iterfind": _sample_element().iterfind(Str("b")),
+            "ElementTree.parse": ElementTree.parse(
+                File._of(io.StringIO("<a><b/></a>"), binary=False)
+            ),
+            "IterParseIterator": ElementTree.iterparse(
+                File._of(io.StringIO("<a><b/></a>"), binary=False)
+            ),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
             # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
@@ -828,6 +875,17 @@ def _receivers() -> dict[str, object]:
         }
     )
     return _SAMPLES
+
+
+def _sample_element() -> object:
+    return ElementTree.fromstring(Str('<a k="v">t<b/></a>'))
+
+
+def _sample_email() -> EmailMessage:
+    message = EmailMessage()
+    message.at_put(Str("Subject"), Str("a"))
+    message.set_content(Str("b"))
+    return message
 
 
 def _member(base: type, name: str, members: str, which: str) -> object:
@@ -905,13 +963,13 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`,
-# `Colorsys`, `Calendar`, `Unicodedata` and `Difflib` have no instances at all:
-# their messages are read off the class, and their
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools`, `Colorsys`, `Calendar`, `Unicodedata`
+# and `Difflib` have no
+# instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
 # `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py`,
-# `test_secrets.py`, `test_base64.py`, `test_hashlib.py`, `test_uuid.py`,
+# `test_secrets.py`, `test_base64.py`, `test_hashlib.py`, `test_uuid.py`, `test_functools.py`,
 # `test_colorsys.py`, `test_calendar.py`, `test_unicodedata.py` and
 # `test_difflib.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
@@ -924,6 +982,7 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_tasks.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Tomllib,
         Gzip,
         Future,
         Task,
@@ -946,6 +1005,13 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Itertools,
         Count,
         Bisect,
+        ElementTree,
+        Email,
+        MessageModule,
+        ParserModule,
+        PolicyModule,
+        UtilsModule,
+        ErrorsModule,
         Glob,
         Base64,
         Hashlib,
@@ -954,6 +1020,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Dataclasses,
         Field,
         Operator,
+        Functools,
         Colorsys,
         Calendar,
         Unicodedata,

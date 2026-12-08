@@ -15,6 +15,9 @@ import dataclasses
 import datetime
 import decimal
 import difflib
+import email.message
+import email.parser
+import email.policy
 import enum
 import fractions
 import hashlib
@@ -27,6 +30,7 @@ import string
 import textwrap
 import unicodedata
 import uuid
+import xml.etree.ElementTree as ET
 import zoneinfo
 from types import FunctionType
 
@@ -53,6 +57,16 @@ from poop.types.dict_keys import DictKeys
 from poop.types.dict_values import DictValues
 from poop.types.difflib_ import Differ, HtmlDiff, SequenceMatcher
 from poop.types.difflib_ import Match as DiffMatch
+from poop.types.elementtree_ import Element, Tree
+from poop.types.email_ import (
+    BytesParser,
+    Compat32,
+    EmailMessage,
+    EmailPolicy,
+    Message,
+    MIMEPart,
+    Parser,
+)
 from poop.types.enum_ import Enum
 from poop.types.file import File
 from poop.types.float import Float
@@ -131,6 +145,15 @@ _MIRRORS: list[tuple[type, object]] = [
     (DictReader, csv.DictReader([])),
     (DictWriter, csv.DictWriter(io.StringIO(), ["a"])),
     (Field, dataclasses.field()),
+    (Element, ET.Element("a")),
+    (Tree, ET.ElementTree(ET.Element("a"))),
+    (Message, email.message.Message()),
+    (MIMEPart, email.message.MIMEPart()),
+    (EmailMessage, email.message.EmailMessage()),
+    (EmailPolicy, email.policy.default),
+    (Compat32, email.policy.compat32),
+    (Parser, email.parser.Parser()),
+    (BytesParser, email.parser.BytesParser()),
     (BaseCalendar, calendar.Calendar()),
     (TextCalendar, calendar.TextCalendar()),
     (HTMLCalendar, calendar.HTMLCalendar()),

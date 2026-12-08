@@ -810,6 +810,28 @@ Glob.glob("**/*.txt", recursive=True).print()
 
 > `Glob` is in scope in every program, with no import, and reads the disk as `Path` does, with no sandbox. Every `glob` function is a message of the class, under its name and with its parameters, except `dir_fd`. `import glob` is refused with `import is forbidden — glob is already in scope as Glob, as in Glob.glob("*.txt")`.
 
+## The `xml.etree.ElementTree` module
+
+```python
+# Python
+import xml.etree.ElementTree as ET
+
+root = ET.fromstring('<a><b id="1">x</b></a>')
+print(root.find("b").get("id"), root[0].text, len(root))
+ET.SubElement(root, "c").text = "y"
+print(ET.tostring(root, encoding="unicode"))
+```
+
+```python
+# POOP
+root = ElementTree.fromstring('<a><b id="1">x</b></a>')
+(root.find("b").get("id"), root.at(0).text, root.len()).print()
+ElementTree.SubElement(root, "c").text = "y"
+ElementTree.tostring(root, encoding="unicode").print()
+```
+
+> `ElementTree` is in scope in every program, with no import, under the name of the module, which Python programs import as `ET`. `root[0]` is `root.at(0)`, `len(root)` is `root.len()`, and `for child in root` is `root.do(...)`. `QName` and the parser and builder classes (`XMLParser`, `XMLPullParser`, `TreeBuilder`, `C14NWriterTarget`) are not mirrored, nor `xml.dom.minidom` and `xml.sax`. `import xml.etree.ElementTree` is refused with `import is forbidden — xml.etree.ElementTree is already in scope as ElementTree, as in ElementTree.fromstring("<a/>")`.
+
 ## The `collections` module
 
 ```python
@@ -852,6 +874,35 @@ ChainMap({"a": 1}, {"a": 2, "b": 3}).at("b").print()
 ```
 
 > `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap` are in scope in every program, with no import, under Python's spelling. Each is a collection like `list` and `dict`, so `do`, `map`, `filter`, `sorted` and the rest work on it. What Python reads as an attribute stays one: a named tuple's fields (`p.x`), `d.maxlen`, `d.default_factory`, `cm.maps` and `cm.parents`. `import collections` is refused with `import is forbidden — collections is already in scope as Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, as in Counter("abracadabra")`.
+
+## The `email` package
+
+```python
+# Python
+from email.message import EmailMessage
+from email import policy
+from email.utils import parseaddr
+import email
+
+msg = EmailMessage()
+msg["To"] = "bob@example.com"
+msg["Subject"] = "Oi"
+msg.set_content("Corpo.\n")
+back = email.message_from_bytes(msg.as_bytes(), policy=policy.default)
+print(back["Subject"], parseaddr(back["To"]))
+```
+
+```python
+# POOP
+msg = Email.message.EmailMessage()
+msg.at_put("To", "bob@example.com")
+msg.at_put("Subject", "Oi")
+msg.set_content("Corpo.\n")
+back = Email.message_from_bytes(msg.as_bytes(), policy=Email.policy.default)
+(back.at("Subject"), Email.utils.parseaddr(back.at("To"))).print()
+```
+
+> `Email` is in scope in every program, with no import. `email.message`, `email.parser`, `email.policy`, `email.utils` and `email.errors` are its attributes. `msg[name]` is `msg.at(name)`, `msg[name] = value` is `msg.at_put(name, value)`, and `del msg[name]` has no POOP form. `import email`, and every import from it, is refused with `import is forbidden — email is already in scope as Email, as in Email.message_from_string(text)`.
 
 ## The `zlib` module
 
@@ -1018,6 +1069,93 @@ Gzip.decompress(Gzip.compress(b"data")).print()
 > `Gzip` is in scope in every program, with no import. `Gzip.open` takes a `str`, a `Path` or an open binary `File`, and answers a `File`, which `With` closes. `import gzip` is refused with `import is forbidden — gzip is already in scope as Gzip, as in Gzip.compress(b"data")`.
 
 
+## The `tomllib` module
+
+```python
+# Python
+import tomllib
+
+config = tomllib.loads('name = "poop"
+version = 1')
+print(config["name"])
+with open("app.toml", "rb") as f:
+    print(tomllib.load(f)["debug"])
+```
+
+```python
+# POOP
+config = Tomllib.loads('name = "poop"
+version = 1')
+config.at("name").print()
+With(lambda: Path("app.toml").open("rb")).do(lambda f: Tomllib.load(f).at("debug").print())
+```
+
+> `Tomllib` is in scope in every program, with no import. `Tomllib.load` takes a `File` opened in binary mode, as `tomllib.load` does. `import tomllib` is refused with `import is forbidden — tomllib is already in scope as Tomllib, as in Tomllib.loads('a = 1')`.
+
+
+## The `operator` module
+
+```python
+# Python
+import operator
+from functools import reduce
+
+xs = [("b", 2), ("a", 1)]
+print(sorted(xs, key=operator.itemgetter(1)))
+print(reduce(operator.add, [1, 2, 3], 0))
+```
+
+```python
+# POOP
+xs = [("b", 2), ("a", 1)]
+xs.sorted(key=Operator.itemgetter(1)).print()
+[1, 2, 3].reduce(0, Operator.add).print()
+```
+
+> `Operator` is in scope in every program, with no import. Every name in `operator.__all__` is reachable on it, with its parameters; `attrgetter`, `itemgetter` and `methodcaller` are classes, as in Python. A function whose operator POOP replaced sends the message that replaced it: `Operator.neg(x)` is `x.negated()`, `Operator.getitem(xs, 0)` is `xs.at(0)`. `import operator` is refused with `import is forbidden — operator is already in scope as Operator, as in Operator.add(1, 2)`.
+
+## The `functools` module
+
+```python
+# Python
+from functools import cache, partial, reduce, singledispatch
+
+
+@cache
+def fib(n):
+    return n if n < 2 else fib(n - 1) + fib(n - 2)
+
+
+@singledispatch
+def describe(x):
+    return "something"
+
+
+@describe.register
+def _(x: int):
+    return "an int"
+
+
+print(
+    reduce(lambda a, b: a * b, [1, 2, 3, 4]), partial(pow, 2)(10), fib(80), describe(1)
+)
+```
+
+```python
+# POOP
+fib = Functools.cache(
+    lambda n: (n < 2).if_true_if_false(lambda: n, lambda: fib(n - 1) + fib(n - 2))
+)
+describe = Functools.singledispatch(lambda x: "something")
+describe.register(int, lambda x: "an int")
+Functools.reduce(lambda a, b: a * b, [1, 2, 3, 4]).print()
+Functools.partial(lambda a, b: a**b, 2)(10).print()
+fib(80).print()
+describe(1).print()
+```
+
+> `Functools` is in scope in every program, with no import. `reduce`, `cmp_to_key`, `cache`, `lru_cache` and `singledispatch` are messages of the class, and `partial` and `Placeholder` are attributes, as in Python. A decorator is called on a block, since `@` takes only `property`, `classmethod` and `staticmethod`. `cached_property`, `partialmethod`, `singledispatchmethod`, `total_ordering`, `wraps` and `update_wrapper` have no POOP form. `import functools` is refused with `import is forbidden — functools is already in scope as Functools, as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])`.
+
 ## The `colorsys` module
 
 ```python
@@ -1132,7 +1270,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors thirty-one stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata` and `difflib` as `Difflib`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Colorsys`, `Calendar`, `Unicodedata` and `Difflib`. |
+| `import anything` | POOP is the language, not the library — it mirrors thirty-six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, and `email` as `Email`, and `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata` and `difflib` as `Difflib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Colorsys`, `Calendar`, `Unicodedata` and `Difflib`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1886,6 +2024,26 @@ Python's `glob` module, as a class with no instances ([ADR 132](doc/adr/0132-glo
 
 The pattern is a `str` or a `bytes`, as in Python, and never a `Path`, which Python's `glob` refuses too; `str(p)` is the pattern to write. A wrong kind of argument is refused in POOP's words: `Glob.glob("*", root_dir=1)` answers `#glob's root_dir must be a str, a bytes or a path, got an int`, and `Glob.translate(b"*")` answers `#translate's pattern must be a str, got a bytes`.
 
+### `ElementTree`
+
+Python's `xml.etree.ElementTree`, as a class with no instances ([ADR 190](doc/adr/0190-elementtree-is-an-injected-class-mirroring-xml-etree-elementtree.md)). It reads and writes the disk as `Path` does (ADR 111).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `ET.fromstring(text)`, `ET.XML(text)`, `ET.fromstringlist(parts)` | `ElementTree.fromstring(text)`, … | an `Element`; `text` is a `str` or a `bytes` |
+| `ET.parse(source)`, `ET.ElementTree(root)`, `ET.ElementTree(file=…)` | `ElementTree.parse(source)`, `ElementTree.ElementTree(root)`, … | an `ElementTree`: `getroot`, `find`, `findall`, `findtext`, `iter`, `iterfind`, `parse`, `write`; `source` and `write`'s `file` are a name, a `Path` or an open `File` |
+| `ET.Element(tag, attrib, **extra)`, `ET.SubElement(parent, tag, …)`, `ET.Comment(text)`, `ET.PI(target, text)` | `ElementTree.Element(tag, attrib, …)`, … | an `Element` |
+| `e.tag`, `e.text`, `e.tail`, `e.attrib` | the same | attributes, assigned as in Python; `e.attrib` is a live `dict` |
+| `len(e)`, `e[0]`, `e[0] = c`, `for c in e` | `e.len()`, `e.at(0)`, `e.at_put(0, c)`, `e.do(…)` | the children, as a collection |
+| `e.find(path)`, `e.findall(path)`, `e.findtext(path, default)`, `e.iterfind(path)`, `e.iter(tag)`, `e.itertext()` | the same | an `Element` or `None`, a `list`, a `str`, iterators |
+| `e.get(k, default)`, `e.set(k, v)`, `e.keys()`, `e.items()`, `e.append`, `e.extend`, `e.insert`, `e.remove`, `e.clear`, `e.makeelement` | the same | |
+| `ET.tostring(e, encoding=…)`, `ET.tostringlist(…)`, `ET.indent(tree)`, `ET.dump(e)`, `ET.iselement(x)` | `ElementTree.tostring(e, encoding=…)`, … | a `bytes`, or a `str` with `encoding="unicode"` |
+| `ET.iterparse(source, events)` | `ElementTree.iterparse(source, events)` | an iterator of `(event, element)` tuples; `root` once read |
+| `ET.XMLID(text)`, `ET.canonicalize(…)`, `ET.register_namespace(p, uri)` | `ElementTree.XMLID(text)`, … | a `tuple`, a `str`, `None` |
+| `except ET.ParseError` | `.except_(ElementTree.ParseError, …)` | the mirror of `ParseError`, an `Exception` (Python's is a `SyntaxError`) |
+
+`e.find` is Python's, which takes a path; the collection message `find`, which takes a block, is not an `Element`'s. A wrong kind of argument is refused in POOP's words: `ElementTree.fromstring(1)` answers `#fromstring's text must be a str or a bytes, got an int`.
+
 ### `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`
 
 Python's `collections` module, as the six names a program imports from it ([ADR 114](doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md)). `UserDict`, `UserList` and `UserString` are left out: a program subclasses `dict`, `list` and `str` directly.
@@ -1915,6 +2073,25 @@ Python's `collections` module, as the six names a program imports from it ([ADR 
 | `ChainMap(m1, m2)` | the same | a mapping reading every mapping in order and writing to the first; a change to any of them shows at once |
 | `cm[k]`, `cm[k] = v`, `cm.pop(k)`, `cm.update(...)`, `cm.setdefault(k, v)` | `cm.at(k)`, `cm.at_put(k, v)` and the rest | writes reach the first mapping, which must be a `dict`; a `frozendict` there is a `TypeError` |
 | `cm.maps`, `cm.parents`, `cm.new_child(m)` | the same | `maps` and `parents` are attributes; `maps` is the live `list` |
+
+### `Email`
+
+Python's `email` package, as a class with no instances ([ADR 191](doc/adr/0191-email-is-an-injected-class-mirroring-the-email-package.md)). Its submodules are attributes; files go through `Path` and `File`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `email.message_from_string(s, policy=…)`, `message_from_bytes`, `message_from_file(fp)`, `message_from_binary_file(fp)` | `Email.message_from_string(s, policy=…)`, … | a `Message` under `compat32`, the default, or an `EmailMessage` under `Email.policy.default` |
+| `EmailMessage()`, `MIMEPart()`, `Message()` | `Email.message.EmailMessage()`, … | a message |
+| `msg["To"]`, `msg["To"] = v`, `len(msg)`, `"To" in msg` | `msg.at("To")`, `msg.at_put("To", v)`, `msg.len()`, `msg.includes("To")` | the header's text, or `None` |
+| `get`, `get_all`, `keys`, `values`, `items`, `add_header`, `replace_header`, `get_content_type`, `get_param`, `set_param`, `get_filename`, `walk`, `get_payload`, `as_string`, `as_bytes`, … | the same | Python's answers, as POOP values |
+| `set_content`, `get_content`, `add_attachment`, `add_alternative`, `add_related`, `get_body`, `iter_attachments`, `iter_parts`, `make_mixed`, … | the same, on an `EmailMessage` or `MIMEPart` | |
+| `msg.policy`, `msg.preamble`, `msg.epilogue`, `msg.defects` | the same | attributes; `defects` is read-only |
+| `policy.default`, `SMTP`, `SMTPUTF8`, `HTTP`, `strict`, `compat32` | `Email.policy.default`, … | a policy; its settings (`max_line_length`, `linesep`, `utf8`, …) are read-only attributes, `clone(**changes)` answers a copy |
+| `email.parser.Parser(policy=…)`, `BytesParser`, `HeaderParser`, `BytesHeaderParser` | `Email.parser.Parser(policy=…)`, … | `parse(fp)`, `parsestr(text)`, `parsebytes(data)` |
+| `email.utils.formataddr`, `parseaddr`, `getaddresses`, `formatdate`, `format_datetime`, `parsedate_to_datetime`, `make_msgid`, `localtime`, … | `Email.utils.formataddr`, … | a `str`, a `tuple`, a `list`, a `DateTime` |
+| `except email.errors.MessageError` | `.except_(Email.errors.MessageError, …)` | the mirrors of `email.errors`' exceptions; every defect a `strict` policy raises is `Email.errors.MessageDefect` |
+
+A header object is answered as its text: `msg.at("To").addresses` has no POOP form; `Email.utils.getaddresses([msg.at("To")])` answers the pairs. `Charset`, `Header`, the generators, the `FeedParser`s and `email.mime` are not mirrored.
 
 ### `Zlib`
 
@@ -2033,6 +2210,49 @@ Python's `gzip` module, as a class with no instances ([ADR 126](doc/adr/0126-gzi
 
 `gzip.GzipFile` has no POOP form: `Gzip.open` answers its instances as a `File`. A wrong kind of argument is refused in POOP's words: `Gzip.compress("text")` answers `#compress expects bytes, got a str`. A failure raises `gzip`'s own exception and sentence: `Gzip.decompress(b"hello")` is `BadGzipFile: Not a gzipped file (b'he')`, a stream cut short is `EOFError`, and a corrupt deflate stream is `Zlib.error`.
 
+
+### `Tomllib`
+
+Python's `tomllib` module, as a class with no instances ([ADR 127](doc/adr/0127-tomllib-is-an-injected-class-mirroring-the-tomllib-module.md)). Nothing is added to `str` or `File`, since Python's have no TOML method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `tomllib.loads(s, /, *, parse_float=float)` | `Tomllib.loads(s, parse_float=lambda text: …)` | a `dict`; `s` is a `str` |
+| `tomllib.load(fp, /, *, parse_float=float)` | `Tomllib.load(f, parse_float=lambda text: …)` | a `dict`; `f` is a `File` opened with `"rb"` |
+| `except tomllib.TOMLDecodeError` | `except_(Tomllib.TOMLDecodeError, …)` | the class of a document that is not TOML, under `ValueError` |
+
+A TOML table answers as a `dict`, an array as a `list`, a string as a `str`, an integer as an `int`, a float as a `float` (or what `parse_float` answers for its text), a boolean as a `bool`, and a date, a time or a date-time as a `Date`, a `Time` or a `DateTime`. A wrong kind of argument is refused in POOP's words: `Tomllib.load(Path("a.toml").open())` answers `#load expects a file opened in binary mode, as in Path("config.toml").open("rb"), got a text file`. A document that is not TOML raises `tomllib`'s own sentence: `Tomllib.loads("a b")` is `TOMLDecodeError: Expected '=' after a key in a key/value pair (at line 1, column 3)`.
+
+
+### `Operator`
+
+Python's `operator` module, as a class with no instances ([ADR 128](doc/adr/0128-operator-is-an-injected-class-mirroring-the-operator-module.md)). Nothing is added to the types, since Python's have no method that takes both operands.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `operator.add(a, b)`, `sub`, `mul`, `lt`, `eq`, … | `Operator.add(a, b)`, … | what `a + b`, `a < b`, … answer |
+| `operator.iadd(a, b)`, `isub`, … | `Operator.iadd(a, b)`, … | what `a += b` leaves in `a`; a `list` is extended in place |
+| `operator.neg(a)`, `invert(a)`, `abs(a)`, `not_(a)` | `Operator.neg(a)`, … | `a.negated()`, `a.bit_invert()`, `a.abs()`, `a.not_()` |
+| `operator.getitem(a, k)`, `setitem(a, k, v)`, `delitem(a, k)` | `Operator.getitem(a, k)`, … | `a.at(k)`; `a.at_put(k, v)` and `a.pop(k)`, answering `None` |
+| `operator.contains(a, b)`, `is_(a, b)`, `is_none(a)` | `Operator.contains(a, b)`, … | `a.includes(b)`, `a.is_identical(b)`, `a.is_none()` |
+| `operator.itemgetter(1)`, `attrgetter("x")`, `methodcaller("m", 1)` | the same, on `Operator` | a callable that sends `at`, `get_attr` or the message, usable as `key=` |
+
+A wrong kind of argument is refused in POOP's words: `Operator.concat(1, 2)` answers `#concat expects a sequence, got an int`. A receiver that lacks the replacing message is refused as any send is: `Operator.neg([1])` answers `list does not understand #negated`. The dunder aliases (`operator.__add__`) are not mirrored.
+
+### `Functools`
+
+Python's `functools` module, as a class with no instances ([ADR 129](doc/adr/0129-functools-is-an-injected-class-mirroring-the-functools-module.md)). The collections keep `xs.reduce(start, block)`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `functools.reduce(f, xs, initial)` | `Functools.reduce(block, xs, initial)` | the fold; `initial` may be left out |
+| `functools.partial(f, 1, k=2)`, `functools.Placeholder` | `Functools.partial(block, 1, k=2)`, `Functools.Placeholder` | a `partial`, with `func`, `args` and `keywords` as attributes |
+| `functools.cmp_to_key(cmp)` | `Functools.cmp_to_key(block)` | a block for `key=`; it wraps an element in a `KeyWrapper` |
+| `@functools.cache`, `@functools.lru_cache(maxsize=32)` | `Functools.cache(block)`, `Functools.lru_cache(maxsize=32)(block)` | a `lru_cache_wrapper`, with `cache_info()`, `cache_clear()` and `cache_parameters()` |
+| `@functools.singledispatch`, `@f.register` | `Functools.singledispatch(block)`, `f.register(int, block)` | a `singledispatch`, with `register`, `dispatch` and the attribute `registry` |
+| `cached_property`, `partialmethod`, `singledispatchmethod`, `total_ordering`, `wraps`, `update_wrapper` | none | they need a decorator inside a class body, or a function's dunders |
+
+A wrong kind of argument is refused in POOP's words: `Functools.cache(1)` answers `#cache expects a block, got an int`, and `Functools.reduce(lambda a, b: a, [])` answers `#reduce of an empty collection needs an initial value`.
 
 ### `Colorsys`
 
