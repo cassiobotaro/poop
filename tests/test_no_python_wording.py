@@ -19,6 +19,7 @@ import pathlib
 import pkgutil
 import re
 import tempfile
+import zipfile
 from typing import Any, cast
 
 import pytest
@@ -189,6 +190,7 @@ from poop.types.urllib_request import (
 )
 from poop.types.uuid_ import UUID, Uuid
 from poop.types.with_ import With
+from poop.types.zipfile_ import ZipFile, Zipfile, ZipInfo
 from poop.types.zlib_ import Zlib
 from poop.types.zoneinfo_ import ZoneInfo
 from tests._support import REPO_ROOT, SWEPT_PACKAGES, native_http_response
@@ -680,6 +682,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Zipfile`'s.
+    'as in Zipfile.ZipFile("a.zip")',
     # And `Shutil`'s.
     'as in Shutil.copy("a.txt", "b.txt")',
     # And `Tempfile`'s.
@@ -1056,9 +1060,19 @@ def _receivers() -> dict[str, object]:
             # What `Tempfile.TemporaryDirectory` answers, removed when the
             # sweep's process ends.
             "TemporaryDirectory": TemporaryDirectory(),
+            # What `Zipfile` answers, over an archive in memory.
+            "ZipFile": _sample_zip(),
+            "ZipInfo": ZipInfo(Str("a.txt")),
         }
     )
     return _SAMPLES
+
+
+def _sample_zip() -> ZipFile:
+    archive = object.__new__(ZipFile)
+    archive._native = zipfile.ZipFile(io.BytesIO(), "w")
+    archive._native.writestr("a.txt", "a")
+    return archive
 
 
 def _sample_element() -> object:
@@ -1265,6 +1279,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Lzma,
         Tempfile,
         Shutil,
+        Zipfile,
     }
 )
 

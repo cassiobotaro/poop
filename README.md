@@ -1613,6 +1613,32 @@ True
 /usr/bin/sh
 ```
 
+## Zipfile
+
+Python's `zipfile` module is `Zipfile`, in scope with no import. `Zipfile.ZipFile` opens an archive to read, write or append to, and `With` closes it; a member read as a stream is a `File`:
+
+```python
+Path("notes.txt").write_text("one\ntwo\n")
+With(lambda: Zipfile.ZipFile("notes.zip", "w", Zipfile.ZIP_DEFLATED)).do(
+    lambda z: [z.write("notes.txt"), z.writestr("readme.txt", "hello")]
+)
+z = Zipfile.ZipFile("notes.zip")
+z.namelist().print()
+z.read("readme.txt").print()
+z.getinfo("notes.txt").file_size.print()
+With(lambda: z.open("notes.txt")).do(lambda f: f.do(lambda line: line.strip().print()))
+z.extractall("unpacked")
+```
+
+```console
+$ poop pack.py
+notes.txt readme.txt
+b'hello'
+8
+b'one'
+b'two'
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
