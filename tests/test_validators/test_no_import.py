@@ -38,7 +38,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
-        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Zlib) "
+        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib) "
         "are already in scope"
     )
 
@@ -286,6 +286,17 @@ def test_importing_fnmatch_names_fnmatch(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — fnmatch is already in scope as Fnmatch, "
         'as in Fnmatch.fnmatch("poop.py", "*.py")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import glob", "from glob import glob", "import os, glob"],
+)
+def test_importing_glob_names_glob(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — glob is already in scope as Glob, "
+        'as in Glob.glob("*.txt")'
     )
 
 
