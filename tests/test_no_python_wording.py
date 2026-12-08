@@ -161,6 +161,7 @@ from poop.types.int import Int
 from poop.types.io_ import BytesIO, Io, StringIO
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
+from poop.types.keyword_ import Keyword
 from poop.types.list import List
 from poop.types.locale_ import Locale
 from poop.types.logging_ import (
@@ -843,6 +844,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Netrc.netrc().authenticators("example.com")',
     # And `Quopri`'s.
     'as in Quopri.encodestring(b"a=b")',
+    # And `Keyword`'s.
+    'as in Keyword.iskeyword("class")',
     # And `Filecmp`'s.
     'as in Filecmp.cmp("a.txt", "b.txt")',
     # And `Io`'s.
@@ -1608,6 +1611,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Reprlib,
         Netrc,
         Quopri,
+        Keyword,
         Filecmp,
         Io,
     }

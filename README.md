@@ -2326,6 +2326,27 @@ $ poop codes.py
 EACCES
 ```
 
+## Keyword
+
+Python's `keyword` module is `Keyword`, in scope with no import. It tells a word of Python's grammar from a name a program may use, which is what a program that writes POOP or Python source asks before it names something:
+
+```python
+Keyword.iskeyword("class").print()
+Keyword.iskeyword("print").print()
+Keyword.issoftkeyword("match").print()
+Keyword.softkwlist.print()
+```
+
+```console
+$ poop words.py
+True
+False
+True
+_ case lazy match type
+```
+
+`Keyword.kwlist` holds the keywords and `Keyword.softkwlist` the soft keywords, each a `list` of `str`s.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
