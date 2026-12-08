@@ -54,6 +54,7 @@ from poop.types.async_sync import (
 )
 from poop.types.async_with import AsyncWith
 from poop.types.base64_ import Base64
+from poop.types.binascii_ import Binascii
 from poop.types.bisect_ import Bisect
 from poop.types.block import Block
 from poop.types.boolean import false, true
@@ -674,6 +675,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Binascii`'s.
+    'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
     # And `Cmath`'s.
@@ -1232,6 +1235,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Difflib,
         Cmath,
         Copy,
+        Binascii,
     }
 )
 

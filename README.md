@@ -1485,6 +1485,26 @@ $ poop board.py
 2027-12-08
 ```
 
+## Binascii
+
+Python's `binascii` module is `Binascii`, in scope with no import. It turns bytes into hexadecimal, base 64, base 32, base 85, uuencode or quoted-printable text and back, and answers the CRC checksums:
+
+```python
+digest = Hashlib.sha256(b"poop").digest()
+Binascii.hexlify(digest.slice(0, 4), ":").print()
+Binascii.unhexlify("706f6f70").print()
+Binascii.b2a_base64(b"poop", newline=False).print()
+Binascii.crc32(b"poop").print()
+```
+
+```console
+$ poop hex.py
+b'12:e9:0b:8e'
+b'poop'
+b'cG9vcA=='
+3146839497
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
