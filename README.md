@@ -552,6 +552,30 @@ $ poop recipe.py
 nodes are in a cycle: ['egg', 'chicken', 'egg']
 ```
 
+## Pprint
+
+Python's `pprint` module is `Pprint`, in scope with no import. It lays a value out over lines, showing each element as `repr` does, and `PrettyPrinter` is a class on it:
+
+```python
+config = {
+    "name": "poop",
+    "deps": ["smalltalk", "python"],
+    "limits": {"depth": 6000, "width": 80},
+}
+Pprint.pprint(config, width=40)
+Pprint.pformat([1, 2, 3], width=5).print()
+```
+
+```console
+$ poop config.py
+{'deps': ['smalltalk', 'python'],
+ 'limits': {'depth': 6000, 'width': 80},
+ 'name': 'poop'}
+[1,
+ 2,
+ 3]
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

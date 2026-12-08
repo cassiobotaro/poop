@@ -67,6 +67,7 @@ from poop.types.none import none
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
+from poop.types.pprint_ import Pprint, PrettyPrinter
 from poop.types.random_ import Random
 from poop.types.range import Range
 from poop.types.re_ import Re
@@ -500,6 +501,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Html.escape("<b>")',
     # And `File`'s, which shows how a program gets one.
     'as in Path("a.txt").open()',
+    # And `Pprint`'s.
+    "as in Pprint.pprint(data, width=40)",
     # And `Graphlib`'s.
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     # And `Shlex`'s.
@@ -678,6 +681,8 @@ def _receivers() -> dict[str, object]:
             # hands out.
             "TopologicalSorter": TopologicalSorter(),
             "static_order": TopologicalSorter().static_order(),
+            # And `Pprint`'s printer.
+            "PrettyPrinter": PrettyPrinter(),
             # Every iterator `Itertools` answers, and the two it hands out
             # inside its answers.
             **_itertools_samples(),
@@ -781,6 +786,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
     {
         Secrets,
         Html,
+        Pprint,
         Graphlib,
         Shlex,
         Try,

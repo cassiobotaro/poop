@@ -814,6 +814,32 @@ Try(lambda: Graphlib.TopologicalSorter({"a": ["b"], "b": ["a"]}).prepare()).exce
 
 > `Graphlib` is in scope in every program, with no import. `TopologicalSorter` and `CycleError` are attributes of it, as in Python's module. A node is the POOP object the program gave. The cycle a `CycleError` reports is in its message, since a caught error answers `message` and not `args`. `import graphlib` is refused with `import is forbidden — graphlib is already in scope as Graphlib, as in Graphlib.TopologicalSorter({"b": ["a"]})`.
 
+## The `pprint` module
+
+```python
+# Python
+import pprint
+
+data = {"b": [1, 2, 3] * 10, "a": {"nested": True}}
+pprint.pprint(data, width=40)
+pprint.pp(data, compact=True)
+text = pprint.pformat(data, depth=1)
+printer = pprint.PrettyPrinter(indent=4)
+printer.pprint(data)
+```
+
+```python
+# POOP
+data = {"b": [1, 2, 3] * 10, "a": {"nested": True}}
+Pprint.pprint(data, width=40)
+Pprint.pp(data, compact=True)
+text = Pprint.pformat(data, depth=1)
+printer = Pprint.PrettyPrinter(indent=4)
+printer.pprint(data)
+```
+
+> `Pprint` is in scope in every program, with no import. Every `pprint` function is a message of the class, under its name and with its parameters, and `PrettyPrinter` is an attribute. Each element is shown as `x.repr()` shows it. It prints to the console only, so `stream` must be absent. `import pprint` is refused with `import is forbidden — pprint is already in scope as Pprint, as in Pprint.pprint(data, width=40)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -845,7 +871,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors nineteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `html` as `Html`, `shlex` as `Shlex`, and `graphlib` as `Graphlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Html`, `Shlex` and `Graphlib`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Html`, `Shlex`, `Graphlib` and `Pprint`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1572,6 +1598,22 @@ Python's `graphlib` module, as a class with no instances ([ADR 152](doc/adr/0152
 | `except CycleError as err` | `except_(Graphlib.CycleError, lambda e: …)` | a `ValueError`: `except_(ValueError, …)` catches it too; `e.message()` reads `nodes are in a cycle: ['a', 'b', 'a']` |
 
 A node is the POOP object the program gave, so `get_ready` answers the objects `add` was sent. `graphlib`'s refusals keep their sentence, with each method named as a POOP message: `Graphlib.TopologicalSorter().get_ready()` is `ValueError: #prepare must be sent first`. A graph that is not a `dict` is refused in POOP's words: `#TopologicalSorter's graph must be a dict, got a list`.
+
+### `Pprint`
+
+Python's `pprint` module, as a class with no instances ([ADR 153](doc/adr/0153-pprint-is-an-injected-class-mirroring-the-pprint-module.md)). A value is laid out with each element shown as `x.repr()` shows it, and a container that holds itself as `[...]` or `{...}`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `pprint.pprint(obj, indent=1, width=80, depth=None, *, compact, expand, sort_dicts, underscore_numbers)` | `Pprint.pprint(obj, …)` | `None`, after printing to the console |
+| `pprint.pp(obj, …)` | `Pprint.pp(obj, …)` | the same, with `sort_dicts=False` |
+| `pprint.pformat(obj, …)` | `Pprint.pformat(obj, …)` | the `str` `pprint` would print |
+| `pprint.saferepr(obj)` | `Pprint.saferepr(obj)` | a `str` on one line |
+| `pprint.isreadable(obj)`, `pprint.isrecursive(obj)` | `Pprint.isreadable(obj)`, `Pprint.isrecursive(obj)` | a `bool` |
+| `pprint.PrettyPrinter(indent=4, width=40)` | `Pprint.PrettyPrinter(indent=4, width=40)` | a `PrettyPrinter`, answering `pprint`, `pformat`, `isreadable` and `isrecursive` |
+| `pprint.pprint(obj, stream=f)`, `printer.format(…)` | none | POOP prints to the console only; `format` is `object`'s message |
+
+A wrong kind of setting is refused in POOP's words: `Pprint.pformat(1, width="x")` answers `#pformat's width must be an int, got a str`, and `Pprint.pprint(1, compact=1)` answers `#pprint's compact must be a bool, got an int`. A wrong value keeps `pprint`'s sentence with the message in front: `Pprint.pformat(1, indent=-1)` is `ValueError: #pformat's indent must be >= 0`.
 
 ### Builtins a program may call
 

@@ -9,11 +9,11 @@ _MESSAGE = (
     "import is forbidden — POOP is the language, not the library; "
     "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-    "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Html, Shlex, Graphlib) "
+    "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Html, Shlex, Graphlib, Pprint) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 150, 151 and 152), each with the sentence that tells
+# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 150, 151, 152 and 153), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -55,6 +55,8 @@ _MIRRORED: dict[str, str] = {
     "as in Shlex.split(\"cp 'my file' dest\")",
     "graphlib": "import is forbidden — graphlib is already in scope as Graphlib, "
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
+    "pprint": "import is forbidden — pprint is already in scope as Pprint, "
+    "as in Pprint.pprint(data, width=40)",
 }
 
 

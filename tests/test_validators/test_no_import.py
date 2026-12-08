@@ -37,7 +37,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Html, Shlex, Graphlib) "
+        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Html, Shlex, Graphlib, Pprint) "
         "are already in scope"
     )
 
@@ -303,4 +303,19 @@ def test_importing_graphlib_names_graphlib(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — graphlib is already in scope as Graphlib, "
         'as in Graphlib.TopologicalSorter({"b": ["a"]})'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import pprint",
+        "from pprint import pformat",
+        "import os, pprint",
+    ],
+)
+def test_importing_pprint_names_pprint(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — pprint is already in scope as Pprint, "
+        "as in Pprint.pprint(data, width=40)"
     )

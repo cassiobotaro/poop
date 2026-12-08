@@ -1,0 +1,312 @@
+"""`Pprint`, the injected class that mirrors Python's `pprint` module.
+
+Built as `Textwrap` is
+(`doc/adr/0153-pprint-is-an-injected-class-mirroring-the-pprint-module.md`):
+its functions are messages of the class, under `pprint`'s names and with
+`pprint`'s parameters, and its class, `PrettyPrinter`, is an attribute.
+
+POOP's values do not subclass the natives, so `pprint` would show every one
+of them as an opaque object. Each call therefore hands `pprint` the natives
+behind the program's values, built by `_native`: a container as the native
+container, with the same sharing and the same cycles, a number, a text or
+`None` as itself, and anything else as the POOP object it is, which `pprint`
+shows through its POOP `repr`. What a program sees is what `x.repr()` shows,
+laid out over lines.
+"""
+
+import pprint
+import re
+from typing import TYPE_CHECKING, Any, Never, cast, final
+
+from poop.types import mirrors
+from poop.types._argument import an_int
+from poop.types._message import article
+from poop.types._unwrap import _is_absent
+from poop.types.boolean import Boolean, to_boolean
+from poop.types.byte_array import ByteArray
+from poop.types.bytes import Bytes
+from poop.types.complex import Complex
+from poop.types.decimal_ import Decimal
+from poop.types.dict import Dict
+from poop.types.float import Float
+from poop.types.fraction import Fraction
+from poop.types.frozen_dict import FrozenDict
+from poop.types.frozen_set import FrozenSet
+from poop.types.int import Int
+from poop.types.list import List
+from poop.types.none import NoneClass, none
+from poop.types.object import Object
+from poop.types.set import Set
+from poop.types.string import Str
+from poop.types.tuple import Tuple
+
+if TYPE_CHECKING:
+    type Flag = Boolean | bool
+
+
+def _native(value: object, memo: dict[int, object]) -> object:
+    """The native `pprint` lays out for `value`.
+
+    `memo` maps a container already crossed to its native, so a list that
+    holds itself crosses as a list that holds itself, which `pprint` shows as
+    `<Recursion on list …>` and `isrecursive` answers for. A tuple, a set or a
+    frozen mapping cannot hold itself without a list or a dict on the way, so
+    only `List` and `Dict` are entered in the memo before their elements.
+    """
+    match value:
+        case NoneClass():
+            return None
+        case Boolean():
+            return bool(value)
+        case ByteArray():
+            return bytearray(value._value)
+        case Int() | Float() | Complex() | Decimal() | Fraction() | Str() | Bytes():
+            return value._value
+        case List() | Dict() | Tuple() | Set() | FrozenSet() | FrozenDict():
+            return _container(value, memo)
+        case _:
+            return value
+
+
+def _container(
+    value: List | Dict | Tuple | Set | FrozenSet | FrozenDict, memo: dict[int, object]
+) -> object:
+    if id(value) in memo:
+        return memo[id(value)]
+    match value:
+        case List():
+            items: list[object] = []
+            memo[id(value)] = items
+            items.extend(_native(item, memo) for item in value._items)
+            return items
+        case Dict():
+            entries: dict[object, object] = {}
+            memo[id(value)] = entries
+            for k, v in value._data.items():
+                entries[_native(k, memo)] = _native(v, memo)
+            return entries
+        case Tuple():
+            native: object = tuple(_native(item, memo) for item in value._items)
+        case Set():
+            native = {_native(item, memo) for item in value._data}
+        case FrozenSet():
+            native = frozenset(_native(item, memo) for item in value._data)
+        case FrozenDict():
+            native = frozendict(
+                {_native(k, memo): _native(v, memo) for k, v in value._data.items()}
+            )
+    memo[id(value)] = native
+    return native
+
+
+def _crossed(value: object) -> object:
+    return _native(value, {})
+
+
+# `pprint` shows a container met again inside itself as `<Recursion on list
+# with id=140…>`, an address POOP never shows a program; `x.repr()` shows the
+# ellipsis CPython's own `repr` prints, and so does `Pprint`.
+_RECURSION = re.compile(r"<Recursion on (list|dict) with id=\d+>")
+_ELLIPSIS = {"list": "[...]", "dict": "{...}"}
+
+
+def _shown(text: str) -> Str:
+    return Str(_RECURSION.sub(lambda found: _ELLIPSIS[found[1]], text))
+
+
+def _flag(value: object, selector: str, role: str) -> bool:
+    # CPython takes any value as a truth value; POOP has no truthiness.
+    if isinstance(value, (bool, Boolean)):
+        return bool(value)
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be a bool, got {article(type(value).__name__)}"
+    )
+
+
+def _stream(value: object, selector: str) -> None:
+    # A program's only channel out is the console (`x.print()`), so `pprint`
+    # prints there, and `stream` can only be absent.
+    if not _is_absent(value):
+        raise mirrors.TypeError(
+            f"#{selector}'s stream must be none, got {article(type(value).__name__)}"
+            " — it prints to the console, as print does"
+        )
+
+
+def _printer(  # noqa: PLR0913 — PrettyPrinter's own settings
+    selector: str,
+    indent: object,
+    width: object,
+    depth: object,
+    *,
+    compact: object,
+    expand: object,
+    sort_dicts: object,
+    underscore_numbers: object,
+) -> pprint.PrettyPrinter:
+    """A native printer with every setting guarded in POOP's words.
+
+    CPython's own refusal of a value, `indent must be >= 0`, names no
+    message, so it is prefixed with the one the program sent.
+    """
+    try:
+        return pprint.PrettyPrinter(
+            indent=an_int(indent, selector, "indent"),
+            width=an_int(width, selector, "width"),
+            depth=an_int(depth, selector, "depth", None),
+            compact=_flag(compact, selector, "compact"),
+            expand=_flag(expand, selector, "expand"),
+            sort_dicts=_flag(sort_dicts, selector, "sort_dicts"),
+            underscore_numbers=_flag(
+                underscore_numbers, selector, "underscore_numbers"
+            ),
+        )
+    except ValueError as exc:
+        raise mirrors.ValueError(f"#{selector}'s {exc}") from None
+
+
+@final
+class PrettyPrinter(Object, name="PrettyPrinter"):
+    """A printer with its settings fixed: `Pprint.PrettyPrinter(width=40)`.
+
+    `pformat`, `pprint`, `isreadable` and `isrecursive` are its messages.
+    `format`, the hook a Python subclass overrides to change how one object
+    is shown, is left out: `format` is `object`'s substitute for the builtin
+    on every POOP value, and a POOP class cannot hand `pprint` a native
+    override.
+    """
+
+    __slots__ = ("_printer",)
+
+    def __init__(  # noqa: PLR0913 — PrettyPrinter's own parameters
+        self,
+        indent: object = 1,
+        width: object = 80,
+        depth: object = None,
+        stream: object = None,
+        *,
+        compact: Flag = False,
+        expand: Flag = False,
+        sort_dicts: Flag = True,
+        underscore_numbers: Flag = False,
+    ) -> None:
+        _stream(stream, "PrettyPrinter")
+        self._printer = _printer(
+            "PrettyPrinter",
+            indent,
+            width,
+            depth,
+            compact=compact,
+            expand=expand,
+            sort_dicts=sort_dicts,
+            underscore_numbers=underscore_numbers,
+        )
+
+    def pformat(self, object: object) -> Str:  # noqa: A002 — pprint's name
+        return _shown(self._printer.pformat(_crossed(object)))
+
+    def pprint(self, object: object) -> NoneClass:  # noqa: A002 — pprint's name
+        # The native printer keeps the `sys.stdout` it was built with; the
+        # console of the call is the one a program prints to.
+        print(_shown(self._printer.pformat(_crossed(object))))  # noqa: T201
+        return none
+
+    def isreadable(self, object: object) -> Boolean:  # noqa: A002 — pprint's name
+        return to_boolean(self._printer.isreadable(_crossed(object)))
+
+    def isrecursive(self, object: object) -> Boolean:  # noqa: A002 — pprint's name
+        return to_boolean(self._printer.isrecursive(_crossed(object)))
+
+
+@final
+class Pprint(Object, name="Pprint"):
+    """Python's `pprint`, as a class: `Pprint.pprint(data, width=40)`.
+
+    Every name in Python 3.15's `pprint.__all__`.
+    `tests/test_types/test_pprint.py` holds the class to it, so a function a
+    later Python adds fails the suite instead of going unmirrored.
+    """
+
+    __slots__ = ()
+
+    PrettyPrinter = PrettyPrinter
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "Pprint has no instances — send its functions to the class, "
+            "as in Pprint.pprint(data, width=40)"
+        )
+
+    @staticmethod
+    def pprint(  # noqa: PLR0913 — pprint's own parameters
+        object: object,  # noqa: A002 — pprint's name
+        stream: object = None,
+        indent: object = 1,
+        width: object = 80,
+        depth: object = None,
+        *,
+        compact: Flag = False,
+        expand: Flag = False,
+        sort_dicts: Flag = True,
+        underscore_numbers: Flag = False,
+    ) -> NoneClass:
+        _stream(stream, "pprint")
+        printer = _printer(
+            "pprint",
+            indent,
+            width,
+            depth,
+            compact=compact,
+            expand=expand,
+            sort_dicts=sort_dicts,
+            underscore_numbers=underscore_numbers,
+        )
+        print(_shown(printer.pformat(_crossed(object))))  # noqa: T201
+        return none
+
+    @staticmethod
+    def pformat(  # noqa: PLR0913 — pprint's own parameters
+        object: object,  # noqa: A002 — pprint's name
+        indent: object = 1,
+        width: object = 80,
+        depth: object = None,
+        *,
+        compact: Flag = False,
+        expand: Flag = False,
+        sort_dicts: Flag = True,
+        underscore_numbers: Flag = False,
+    ) -> Str:
+        printer = _printer(
+            "pformat",
+            indent,
+            width,
+            depth,
+            compact=compact,
+            expand=expand,
+            sort_dicts=sort_dicts,
+            underscore_numbers=underscore_numbers,
+        )
+        return _shown(printer.pformat(_crossed(object)))
+
+    @staticmethod
+    def pp(
+        object: object,  # noqa: A002 — pprint's name
+        *args: object,
+        sort_dicts: Flag = False,
+        **kwargs: object,
+    ) -> NoneClass:
+        # `pprint`'s own keywords, each guarded by `_printer` as it arrives.
+        settings = cast("dict[str, Any]", kwargs)
+        return Pprint.pprint(object, *args, sort_dicts=sort_dicts, **settings)
+
+    @staticmethod
+    def isreadable(object: object) -> Boolean:  # noqa: A002 — pprint's name
+        return to_boolean(pprint.isreadable(_crossed(object)))
+
+    @staticmethod
+    def isrecursive(object: object) -> Boolean:  # noqa: A002 — pprint's name
+        return to_boolean(pprint.isrecursive(_crossed(object)))
+
+    @staticmethod
+    def saferepr(object: object) -> Str:  # noqa: A002 — pprint's name
+        return _shown(pprint.saferepr(_crossed(object)))

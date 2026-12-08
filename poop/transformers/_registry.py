@@ -45,6 +45,7 @@ from poop.transformers.memory_view import MemoryViewTransformer
 from poop.transformers.none import NoneTransformer
 from poop.transformers.object import ObjectTransformer
 from poop.transformers.path_ import NAMESPACE as _PATH_NAMESPACE
+from poop.transformers.pprint_ import NAMESPACE as _PPRINT_NAMESPACE
 from poop.transformers.random_ import NAMESPACE as _RANDOM_NAMESPACE
 from poop.transformers.range import RangeTransformer
 from poop.transformers.re_ import NAMESPACE as _RE_NAMESPACE
@@ -122,7 +123,8 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
 # `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Path`, `Secrets`, `Html`, `Shlex`,
-# `Graphlib`, the six enum names and the five datetime types, the thirty-two names user code can spell,
+# `Graphlib`, `Pprint`, the six enum names and the five datetime types, the
+# thirty-three names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -157,6 +159,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _HTML_NAMESPACE,
     _SHLEX_NAMESPACE,
     _GRAPHLIB_NAMESPACE,
+    _PPRINT_NAMESPACE,
     _spread_namespace,
 ]
 
