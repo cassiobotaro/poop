@@ -38,7 +38,8 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
-        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, ZoneInfo) "
+        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, ZoneInfo) "
         "are already in scope"
     )
 
@@ -308,6 +309,18 @@ def test_importing_zlib_names_zlib(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — zlib is already in scope as Zlib, "
         'as in Zlib.compress(b"data")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import dataclasses", "from dataclasses import dataclass, field"],
+)
+def test_importing_dataclasses_names_dataclass(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — dataclasses is already in scope as dataclass, "
+        "field, KW_ONLY, InitVar and Dataclasses, as in @dataclass over "
+        "class Point(Object)"
     )
 
 

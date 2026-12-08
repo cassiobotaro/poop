@@ -653,7 +653,34 @@ $ poop people.py
 "total",3
 30
 ['name', 'age']
-```## Learn by example
+```## Dataclasses
+
+Python's `dataclasses` module is in scope with no import. A class takes `@dataclass`, bare or with its options, and `field`, `KW_ONLY` and `InitVar` work in its body as in Python. The module's functions are messages of `Dataclasses`:
+
+```python
+@dataclass(order=True)
+class Card(Object):
+    rank: int
+    suit: str = "spades"
+    tags: list = field(default_factory=list, repr=False)
+
+
+ace = Card(14)
+ace.print()
+(Card(2) < ace).print()
+ace.replace(suit="hearts").print()
+Dataclasses.asdict(ace).print()
+```
+
+```console
+$ poop cards.py
+Card(rank=14, suit='spades')
+True
+Card(rank=14, suit='hearts')
+{'rank': 14, 'suit': 'spades', 'tags': []}
+```
+
+## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.## Learn by example
 
