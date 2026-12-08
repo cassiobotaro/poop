@@ -37,7 +37,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-        "StrEnum, Flag, IntFlag, auto, Heapq) "
+        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets) "
         "are already in scope"
     )
 
@@ -205,4 +205,57 @@ def test_importing_heapq_names_heapq(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — heapq is already in scope as Heapq, "
         "as in Heapq.nsmallest(2, [3, 1, 2])"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import itertools", "from itertools import chain"],
+)
+def test_importing_itertools_names_itertools(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — itertools is already in scope as Itertools, "
+        "as in Itertools.count(1)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import bisect", "from bisect import insort", "import os, bisect"],
+)
+def test_importing_bisect_names_bisect(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — bisect is already in scope as Bisect, "
+        "as in Bisect.bisect([1, 3, 5], 4)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import datetime",
+        "from datetime import date",
+        "from datetime import datetime, timedelta",
+        "import datetime as dt",
+    ],
+)
+def test_importing_datetime_names_its_types(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — datetime's types are already in scope as Date, "
+        "Time, DateTime, TimeDelta and TimeZone, as in Date.today()"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import secrets",
+        "from secrets import token_hex",
+        "import os, secrets",
+    ],
+)
+def test_importing_secrets_names_secrets(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — secrets is already in scope as Secrets, "
+        "as in Secrets.token_hex(16)"
     )

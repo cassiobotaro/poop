@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -147,3 +147,51 @@ sentence that names `Heapq`.
 #### Scenario: from heapq import heappush
 - **WHEN** a program contains `from heapq import heappush`
 - **THEN** validation fails with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`
+
+### Requirement: Importing itertools names Itertools
+The validator SHALL refuse an import of `itertools`, or of a name from it,
+with a sentence that names `Itertools`.
+
+#### Scenario: import itertools
+- **WHEN** a program contains `import itertools`
+- **THEN** validation fails with `import is forbidden — itertools is already in scope as Itertools, as in Itertools.count(1)`
+
+#### Scenario: from itertools import chain
+- **WHEN** a program contains `from itertools import chain`
+- **THEN** validation fails with `import is forbidden — itertools is already in scope as Itertools, as in Itertools.count(1)`
+
+### Requirement: Importing bisect names Bisect
+The validator SHALL refuse an import of `bisect`, or of a name from it, with a
+sentence that names `Bisect`.
+
+#### Scenario: import bisect
+- **WHEN** a program contains `import bisect`
+- **THEN** validation fails with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`
+
+#### Scenario: from bisect import insort
+- **WHEN** a program contains `from bisect import insort`
+- **THEN** validation fails with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`
+
+### Requirement: Importing datetime names its types
+The validator SHALL refuse an import of `datetime`, or of a name from it, with
+a sentence that names the five injected types.
+
+#### Scenario: import datetime
+- **WHEN** a program contains `import datetime`
+- **THEN** validation fails with `import is forbidden — datetime's types are already in scope as Date, Time, DateTime, TimeDelta and TimeZone, as in Date.today()`
+
+#### Scenario: from datetime import date
+- **WHEN** a program contains `from datetime import date`
+- **THEN** validation fails with `import is forbidden — datetime's types are already in scope as Date, Time, DateTime, TimeDelta and TimeZone, as in Date.today()`
+
+### Requirement: Importing secrets names Secrets
+The validator SHALL refuse an import of `secrets`, or of a name from it,
+with a sentence that names `Secrets`.
+
+#### Scenario: import secrets
+- **WHEN** a program contains `import secrets`
+- **THEN** validation fails with `import is forbidden — secrets is already in scope as Secrets, as in Secrets.token_hex(16)`
+
+#### Scenario: from secrets import token_hex
+- **WHEN** a program contains `from secrets import token_hex`
+- **THEN** validation fails with `import is forbidden — secrets is already in scope as Secrets, as in Secrets.token_hex(16)`

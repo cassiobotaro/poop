@@ -380,6 +380,96 @@ banana
 1 2 4 5 7 8
 ```
 
+## Itertools
+
+Python's `itertools` module is `Itertools`, in scope with no import. Each of its functions answers a lazy iterator, walked only as far as the program asks, so an infinite one prints without hanging:
+
+```python
+words = ["apple", "avocado", "banana", "blueberry", "cherry"]
+Itertools.groupby(words, key=lambda w: w.at(0)).do(
+    lambda letter, group: (letter, list(group)).print()
+)
+list(Itertools.pairwise([1, 4, 9])).print()
+list(Itertools.accumulate([3, 1, 4])).print()
+list(Itertools.islice(Itertools.count(10, 5), 3)).print()
+Itertools.count().print()
+```
+
+```console
+$ poop fruit.py
+a ['apple', 'avocado']
+b ['banana', 'blueberry']
+c ['cherry']
+(1, 4) (4, 9)
+3 4 8
+10 15 20
+<count>
+```
+
+## Bisect
+
+Python's `bisect` module is `Bisect`, in scope with no import. Its messages search a sorted `list` or `tuple`, and `insort` keeps a `list` sorted in place:
+
+```python
+scores = [60, 70, 80, 90]
+"FDCBA".at(Bisect.bisect(scores, 85)).print()
+ranking = [3, 8, 15]
+Bisect.insort(ranking, 10)
+ranking.print()
+Bisect.bisect_left(ranking, 8).print()
+people = [("ann", 20), ("bob", 31), ("cid", 45)]
+Bisect.bisect(people, 30, key=lambda p: p.at(1)).print()
+```
+
+```console
+$ poop grades.py
+B
+3 8 10 15
+1
+1
+```
+
+## Dates and times
+
+Python's `datetime` types are `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, in scope with no import. Calling one builds a value, and its methods are messages:
+
+```python
+start = Date(2026, 12, 7)
+(start + TimeDelta(days=30)).print()
+(Date(2027, 1, 1) - start).days.print()
+start.strftime("%d/%m/%Y").print()
+meeting = DateTime(2026, 12, 7, 9, 30, tzinfo=TimeZone(TimeDelta(hours=-3)))
+meeting.astimezone(TimeZone.utc).print()
+```
+
+```console
+$ poop dates.py
+2027-01-06
+25
+07/12/2026
+2026-12-07 12:30:00+00:00
+```
+
+## Secrets
+
+Python's `secrets` module is `Secrets`, in scope with no import. Its functions are messages and draw from the operating system's source, so a token is safe to hand out where `Random`'s draws are not:
+
+```python
+token = Secrets.token_urlsafe(16)
+token.len().print()
+Secrets.token_hex(4).len().print()
+(Secrets.randbelow(6) < 6).print()
+Secrets.compare_digest(token, token).print()
+```
+
+```console
+$ poop tokens.py
+22
+8
+True
+True
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

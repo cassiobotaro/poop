@@ -634,6 +634,91 @@ Heapq.nlargest(2, heap).print()
 
 > `Heapq` is in scope in every program, with no import. Every `heapq` function is a message of the class, under its name and with its parameters. The heap is the program's own `list`, changed in place, as in Python. `import heapq` is refused with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`.
 
+## The `itertools` module
+
+```python
+# Python
+from itertools import cycle, islice, product
+
+print(*product("ab", [1, 2]))
+print(*islice(cycle("xy"), 5))
+```
+
+```python
+# POOP
+list(Itertools.product("ab", [1, 2])).print()
+list(Itertools.islice(Itertools.cycle("xy"), 5)).print()
+```
+
+> `Itertools` is in scope in every program, with no import. Every `itertools` name is reached through it, under its name and with its parameters, and answers a lazy, one-shot iterator. `import itertools` is refused with `import is forbidden — itertools is already in scope as Itertools, as in Itertools.count(1)`.
+
+## The `bisect` module
+
+```python
+# Python
+import bisect
+
+xs = [1, 3, 5]
+bisect.insort(xs, 4)
+print(xs, bisect.bisect_left(xs, 4))
+```
+
+```python
+# POOP
+xs = [1, 3, 5]
+Bisect.insort(xs, 4)
+xs.print()
+Bisect.bisect_left(xs, 4).print()
+```
+
+> `Bisect` is in scope in every program, with no import. Every `bisect` function is a message of the class, under its name and with its parameters; `key` is keyword-only, as in Python. `insort` changes the program's own `list` in place. `import bisect` is refused with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`.
+
+## The `datetime` module
+
+```python
+# Python
+from datetime import date, datetime, timedelta, timezone
+
+start = date(2026, 12, 7)
+print(start + timedelta(days=30), start.year, start.strftime("%d/%m/%Y"))
+print(datetime.now(timezone.utc).date() >= date.min)
+```
+
+```python
+# POOP
+start = Date(2026, 12, 7)
+(start + TimeDelta(days=30)).print()
+start.year.print()
+start.strftime("%d/%m/%Y").print()
+(DateTime.now(TimeZone.utc).date() >= Date.min).print()
+```
+
+> `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone` are `datetime`'s `date`, `time`, `datetime`, `timedelta` and `timezone`, in scope in every program with no import. Calling one builds a value. Every method is a message under its name and with its parameters; a field is an attribute, `start.year`, and so is a class constant, `Date.min`, `TimeZone.utc`. `import datetime` is refused with `import is forbidden — datetime's types are already in scope as Date, Time, DateTime, TimeDelta and TimeZone, as in Date.today()`.
+
+## The `secrets` module
+
+```python
+# Python
+import secrets
+
+token = secrets.token_hex(16)
+print(secrets.token_urlsafe())
+print(secrets.choice(["rock", "paper", "scissors"]))
+print(secrets.randbelow(100))
+print(secrets.compare_digest(token, token))
+```
+
+```python
+# POOP
+token = Secrets.token_hex(16)
+Secrets.token_urlsafe().print()
+Secrets.choice(["rock", "paper", "scissors"]).print()
+Secrets.randbelow(100).print()
+Secrets.compare_digest(token, token).print()
+```
+
+> `Secrets` is in scope in every program, with no import. Every `secrets` function is a message of the class, under its name and with its parameters, and `Secrets.DEFAULT_ENTROPY` is an `int` attribute. `import secrets` is refused with `import is forbidden — secrets is already in scope as Secrets, as in Secrets.token_hex(16)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -665,7 +750,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors eleven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. |
+| `import anything` | POOP is the language, not the library — it mirrors fifteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, and `secrets` as `Secrets`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone` and `Secrets`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1260,6 +1345,77 @@ Python's `heapq` module, as a class with no instances ([ADR 106](doc/adr/0106-he
 | `heapq.merge(*xs, key=f, reverse=False)` | `Heapq.merge(*xs, key=lambda x: …, reverse=False)` | a lazy `merge` iterator; `list(…)` collects it |
 
 A wrong kind of argument is refused in POOP's words: `Heapq.heappush((1, 2), 3)` answers `#heappush expects a list, got a tuple`. An empty heap raises `heapq`'s own exception and sentence: `Heapq.heappop([])` is `IndexError: index out of range`. Elements that do not order among themselves are refused as `list.sort` refuses them: `Heapq.heapify([1, "a"])` is `TypeError: int does not understand #< with a str`.
+
+### `Itertools`
+
+Python's `itertools` module, as a class with no instances ([ADR 105](doc/adr/0105-itertools-is-an-injected-class-mirroring-the-itertools-module.md)). Each name but `tee` is a class, as in CPython, cloaked under CPython's name: `Itertools.count().class_name()` is `count`. What each answers is a lazy, one-shot iterator that answers `next`, `has_next` and the collection protocol, and prints as `<count>` without being walked. A tuple it yields is a POOP `tuple`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `count(10, 5)`, `cycle(xs)`, `repeat(x, 3)` | `Itertools.count(10, 5)`, `Itertools.cycle(xs)`, `Itertools.repeat(x, 3)` | an iterator; infinite unless `repeat` is given `times` |
+| `accumulate(xs, func, initial=…)` | `Itertools.accumulate(xs, lambda a, b: …, initial=…)` | running totals, or the block's running answers |
+| `chain(a, b)`, `chain.from_iterable(xss)` | `Itertools.chain(a, b)`, `Itertools.chain.from_iterable(xss)` | the elements of each in turn |
+| `islice(xs, stop)`, `islice(xs, start, stop, step)` | the same, on `Itertools` | the elements in that range; a bound may be `none` |
+| `takewhile(p, xs)`, `dropwhile(p, xs)`, `filterfalse(p, xs)`, `compress(xs, sel)` | the same, on `Itertools`, with a block for `p` | a filtered iterator; `filterfalse(None, xs)` keeps the falsy elements |
+| `groupby(xs, key=f)` | `Itertools.groupby(xs, key=lambda x: …)` | `(key, grouper)` pairs; a `grouper` is CPython's `_grouper` |
+| `starmap(f, rows)` | `Itertools.starmap(lambda a, b: …, rows)` | the block's answer for each row |
+| `pairwise(xs)`, `batched(xs, n, strict=False)` | the same, on `Itertools` | `tuple`s |
+| `product(*xss, repeat=1)`, `permutations(xs, r)`, `combinations(xs, r)`, `combinations_with_replacement(xs, r)` | the same, on `Itertools` | `tuple`s |
+| `zip_longest(*xss, fillvalue=None)` | the same, on `Itertools` | `tuple`s, padded with `fillvalue` |
+| `tee(xs, n=2)` | `Itertools.tee(xs, n)` | a `tuple` of `n` independent `tee` iterators |
+
+Three collection messages overlap these: `col.filter_false(block)` is `filterfalse`, `col.map(lambda a, b: …)` over pairs is `starmap`, and `col.zip(other)` stops where `zip_longest` pads. Both spellings work.
+
+A wrong kind of argument is refused in POOP's words: `Itertools.cycle(5)` answers `#cycle expects a collection, got an int`. A wrong value raises its mirror, in `itertools`'s sentence where that names no call: `Itertools.combinations(xs, -1)` is `ValueError: r cannot be negative`, and a short strict batch is `ValueError: batched is strict: the last batch is incomplete`. Materialising an infinite iterator never ends, as in Python.
+
+### `Bisect`
+
+Python's `bisect` module, as a class with no instances ([ADR 107](doc/adr/0107-bisect-is-an-injected-class-mirroring-the-bisect-module.md)). Nothing is added to `list` or `tuple`, since Python's have no bisect method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `bisect.bisect_left(a, x, lo=0, hi=None, *, key=f)` | `Bisect.bisect_left(a, x, lo=0, hi=None, key=lambda e: …)` | an `int`; `a` is a sorted `list` or `tuple` |
+| `bisect.bisect_right(a, x)`, `bisect.bisect(a, x)` | `Bisect.bisect_right(a, x)`, `Bisect.bisect(a, x)` | an `int`; `bisect` is `bisect_right`, as in Python |
+| `bisect.insort_left(a, x)`, `insort_right(a, x)`, `insort(a, x)` | the same, on `Bisect` | `None`; the `list` is changed in place |
+
+A wrong kind of argument is refused in POOP's words: `Bisect.bisect({1}, 1)` answers `#bisect expects a list or a tuple, got a set`, and `Bisect.insort((1,), 1)` answers `#insort expects a list, got a tuple`. A wrong value raises `bisect`'s own exception and sentence: `Bisect.bisect([1], 1, -1)` is `ValueError: lo cannot be negative`. Elements that do not order among themselves are refused as `list.sort` refuses them: `Bisect.bisect([1, 2], "a")` is `TypeError: str does not understand #< with an int`.
+
+### `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`
+
+Python's `datetime` types, each injected under its own name ([ADR 101](doc/adr/0101-datetime-types-are-injected-under-their-own-names.md)). `DateTime` is a `Date`, as in Python.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `date(y, m, d)`, `time(h, m, s, us, tz, fold=0)`, `datetime(y, m, d, h, …)` | `Date(y, m, d)`, `Time(h, m, s, us, tz, fold=0)`, `DateTime(y, m, d, h, …)` | the value, with Python's parameters and defaults |
+| `timedelta(days, seconds, …, weeks)`, `timezone(offset, name)` | `TimeDelta(days, seconds, …, weeks)`, `TimeZone(offset, name)` | a duration; a fixed-offset zone |
+| `d.year`, `t.hour`, `td.days`, `dt.tzinfo`, `dt.fold` | the same, read-only attributes | an `int`; a `TimeZone` or `None` |
+| `date.today()`, `datetime.now(tz)`, `date.fromisoformat(s)`, `datetime.strptime(s, f)`, `datetime.combine(d, t)`, … | `Date.today()`, `DateTime.now(tz)`, `Date.fromisoformat(s)`, `DateTime.strptime(s, f)`, `DateTime.combine(d, t)`, … | every class method, class-side |
+| `d.weekday()`, `d.isoformat()`, `d.strftime(f)`, `dt.astimezone(tz)`, `td.total_seconds()`, … | the same | every method but the four below |
+| `date.min`, `date.max`, `date.resolution`, `timezone.utc` | `Date.min`, `Date.max`, `Date.resolution`, `TimeZone.utc` | attributes, as in Python |
+| `MINYEAR`, `MAXYEAR`, `UTC` | `Date.min.year`, `Date.max.year`, `TimeZone.utc` | |
+| `d + td`, `d - d`, `td * 2`, `td / td`, `td // 7`, `td % td`, `d < d` | the same | as in Python; `-td` is `td.negated()`, `abs(td)` is `td.abs()`, `divmod(td, td)` is `td.divmod(td)` |
+| `repr(date(2026, 12, 7))` | `Date(2026, 12, 7).repr()` | `Date(2026, 12, 7)`, the POOP expression that builds it |
+
+`timetuple` and `utctimetuple` have no POOP form, since they answer the `time` module's `struct_time`, and neither do `utcnow` and `utcfromtimestamp`, deprecated since Python 3.12: write `DateTime.now(TimeZone.utc)` and `DateTime.fromtimestamp(ts, TimeZone.utc)`. `tzinfo` and `zoneinfo` are not mirrored, so a zone is a fixed offset.
+
+A wrong kind of argument is refused in POOP's words: `Date("2026", 1, 1)` answers `Date's year must be an int, got a str`. A wrong value raises `datetime`'s own exception and sentence: `Date(2026, 13, 1)` is `ValueError: month must be in 1..12, not 13`. An operation Python has not is POOP's binary refusal: `Date(2026, 1, 1) + 1` is `TypeError: Date does not understand #+ with an int`.
+
+### `Secrets`
+
+Python's `secrets` module, as a class with no instances ([ADR 112](doc/adr/0112-secrets-is-an-injected-class-mirroring-the-secrets-module.md)). Every draw comes from the operating system's source, as Python's does; `Random.seed` never touches it.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `secrets.token_bytes(n)`, `secrets.token_bytes()` | `Secrets.token_bytes(n)`, `Secrets.token_bytes()` | a `bytes` of `n` bytes, `Secrets.DEFAULT_ENTROPY` (32) when `n` is absent |
+| `secrets.token_hex(n)`, `secrets.token_urlsafe(n)` | `Secrets.token_hex(n)`, `Secrets.token_urlsafe(n)` | a `str`: `n` random bytes as hex digits, or as URL-safe Base64 |
+| `secrets.randbelow(n)`, `secrets.randbits(k)` | `Secrets.randbelow(n)`, `Secrets.randbits(k)` | an `int` in `range(n)`, or of `k` random bits |
+| `secrets.choice(seq)` | `Secrets.choice(seq)` | an element of a `list`, `tuple`, `str`, `bytes`, `bytearray` or `range`, as `Random.choice` takes |
+| `secrets.compare_digest(a, b)` | `Secrets.compare_digest(a, b)` | a `bool`, compared in constant time; two `str`s of ASCII or two bytes-like values |
+| `secrets.DEFAULT_ENTROPY` | `Secrets.DEFAULT_ENTROPY` | an `int` attribute |
+
+A wrong kind of argument is refused in POOP's words: `Secrets.token_hex("16")` answers `#token_hex's nbytes must be an int, got a str`, and `Secrets.compare_digest("a", b"a")` answers `#compare_digest expects two strs or two bytes, got a str and a bytes`. A wrong value is worded by POOP, since CPython's sentence names no message: `Secrets.randbelow(0)` is `ValueError: #randbelow's exclusive_upper_bound must be positive, got 0`. `Secrets.choice([])` keeps `random`'s `IndexError: Cannot choose from an empty sequence`.
+
+`secrets.SystemRandom()` has no POOP form: it is `random`'s generator class, which `Random` leaves out too.
 
 ### Builtins a program may call
 

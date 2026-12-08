@@ -8,6 +8,7 @@ native instance of what it mirrors, so a field added as a message, or a method
 added as a property, fails here whichever side it is written on.
 """
 
+import datetime
 import decimal
 import enum
 import fractions
@@ -25,6 +26,7 @@ from poop.errors import ExecutionError
 from poop.types._descriptor import message
 from poop.types.boolean import Boolean
 from poop.types.complex import Complex
+from poop.types.datetime_ import Date, DateTime, Time, TimeDelta
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
 from poop.types.dict_items import DictItems
@@ -74,6 +76,10 @@ _MIRRORS: list[tuple[type, object]] = [
     (Template, string.Template("$a")),
     (TextWrapper, textwrap.TextWrapper()),
     (Enum, _Color.RED),
+    (Date, datetime.date(2026, 12, 8)),
+    (Time, datetime.time(1, 2)),
+    (DateTime, datetime.datetime(2026, 12, 8, 1, 2)),
+    (TimeDelta, datetime.timedelta(days=1)),
 ]
 
 
