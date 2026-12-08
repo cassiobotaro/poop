@@ -1764,6 +1764,26 @@ True
 ['b.txt']
 ```
 
+## Quopri
+
+Python's `quopri` module is `Quopri`, in scope with no import. It encodes bytes as quoted-printable, the encoding of mail bodies that are mostly ASCII, and decodes them back; `encode` and `decode` read one `File` opened as bytes and write another:
+
+```python
+encoded = Quopri.encodestring("Olá, mundo".encode("utf-8"))
+encoded.print()
+Quopri.decodestring(encoded).decode("utf-8").print()
+out = Io.BytesIO()
+Quopri.encode(Io.BytesIO(b"tab\there"), out, True)
+out.getvalue().print()
+```
+
+```console
+$ poop mail.py
+b'Ol=C3=A1, mundo'
+Olá, mundo
+b'tab=09here'
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

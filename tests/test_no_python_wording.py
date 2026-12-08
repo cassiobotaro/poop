@@ -174,6 +174,7 @@ from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.pprint_ import Pprint, PrettyPrinter
+from poop.types.quopri_ import Quopri
 from poop.types.random_ import Random
 from poop.types.range import Range
 from poop.types.re_ import Re
@@ -726,6 +727,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
+    # And `Quopri`'s.
+    'as in Quopri.encodestring(b"a=b")',
     # And `Filecmp`'s.
     'as in Filecmp.cmp("a.txt", "b.txt")',
     # And `Io`'s.
@@ -1352,6 +1355,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Tarfile,
         Configparser,
         Contextlib,
+        Quopri,
         Filecmp,
         Io,
     }
