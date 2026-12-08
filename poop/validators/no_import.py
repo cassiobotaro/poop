@@ -11,11 +11,11 @@ _MESSAGE = (
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
     "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
     "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Tomllib) "
+    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130 and 127), each with the sentence that tells
+# The modules POOP mirrors (ADRs 77 and 140 for asyncio, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130, 108, 109, 110, 147, 126 and 127), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -51,9 +51,17 @@ _MIRRORED: dict[str, str] = {
     "as in Secrets.token_hex(16)",
     "pathlib": "import is forbidden — pathlib is already in scope as Path, "
     'as in Path("data.txt")',
+    "asyncio": "import is forbidden — asyncio is already in scope as Async, "
+    "as in Async.run(obj.main())",
     "collections": "import is forbidden — collections is already in scope as "
     "Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, "
     'as in Counter("abracadabra")',
+    "base64": "import is forbidden — base64 is already in scope as Base64, "
+    'as in Base64.b64encode(b"hi")',
+    "hashlib": "import is forbidden — hashlib is already in scope as Hashlib, "
+    'as in Hashlib.sha256(b"poop")',
+    "uuid": "import is forbidden — uuid is already in scope as Uuid, "
+    "as in Uuid.uuid4()",
     "fnmatch": "import is forbidden — fnmatch is already in scope as Fnmatch, "
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     "glob": "import is forbidden — glob is already in scope as Glob, "
@@ -67,6 +75,10 @@ _MIRRORED: dict[str, str] = {
     "over class Point(Object)",
     "operator": "import is forbidden — operator is already in scope as Operator, "
     "as in Operator.add(1, 2)",
+    "zoneinfo": "import is forbidden — zoneinfo is already in scope as "
+    'ZoneInfo, as in ZoneInfo("America/Sao_Paulo")',
+    "gzip": "import is forbidden — gzip is already in scope as Gzip, "
+    'as in Gzip.compress(b"data")',
     "tomllib": "import is forbidden — tomllib is already in scope as Tomllib, "
     "as in Tomllib.loads('a = 1')",
 }

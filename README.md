@@ -137,6 +137,39 @@ $ poop deadline.py
 late
 ```
 
+`Async` also holds what `asyncio` offers for tasks, synchronization and queues, under `asyncio`'s names: `create_task`, `wait_for`, `wait`, `shield`, `as_completed`, `current_task` and `all_tasks` are messages, and `Task`, `Future`, `Lock`, `Event`, `Condition`, `Semaphore`, `BoundedSemaphore`, `Barrier`, `Queue`, `LifoQueue` and `PriorityQueue` are attributes. A block cannot await, so a consumer is an async method that sends itself again:
+
+```python
+class Kitchen(Object):
+    async def cook(self, orders, done):
+        order = orders.get().await_()
+        orders.task_done()
+        return (
+            (order == None)
+            .if_true_if_false(
+                lambda: Async.sleep(0, done),
+                lambda: self.cook(orders, done + [order.upper()]),
+            )
+            .await_()
+        )
+
+    async def main(self):
+        orders = Async.Queue()
+        ["soup", "pie", None].do(lambda o: orders.put_nowait(o))
+        cook = Async.create_task(self.cook(orders, []), name="cook")
+        return Async.wait_for(cook, 1).await_()
+
+
+Async.run(Kitchen().main()).repr().print()
+```
+
+```console
+$ poop kitchen.py
+['SOUP', 'PIE']
+```
+
+A lock is entered with `AsyncWith`, as Python enters it with `async with`: `AsyncWith(lambda: self.lock).do(lambda _: self.add(n))`.
+
 ## Math
 
 Python's `math` module is `Math`, in scope with no import. Its constants are attributes and its functions are messages:
@@ -520,6 +553,26 @@ $ poop dates.py
 2026-12-07 12:30:00+00:00
 ```
 
+A `TimeZone` is one fixed offset. A zone with daylight saving time is a `ZoneInfo`, Python's `zoneinfo`, read from the machine's tz database:
+
+```python
+sp = ZoneInfo("America/Sao_Paulo")
+DateTime(2018, 1, 15, 12, tzinfo=sp).tzname().print()
+DateTime(2018, 7, 15, 12, tzinfo=sp).tzname().print()
+DateTime(2026, 12, 7, 12, tzinfo=TimeZone.utc).astimezone(sp).print()
+sp.key.print()
+ZoneInfo.available_timezones().includes("Europe/Lisbon").print()
+```
+
+```console
+$ poop zones.py
+-02
+-03
+2026-12-07 09:00:00-03:00
+America/Sao_Paulo
+True
+```
+
 ## Secrets
 
 Python's `secrets` module is `Secrets`, in scope with no import. Its functions are messages and draw from the operating system's source, so a token is safe to hand out where `Random`'s draws are not:
@@ -575,6 +628,67 @@ hat
 Point(x=3, y=0)
 M
 blue
+```
+
+## Base64
+
+Python's `base64` module is `Base64`, in scope with no import. Its functions take bytes and answer bytes:
+
+```python
+token = Base64.urlsafe_b64encode("olá, poop".encode(), padded=False)
+token.print()
+Base64.urlsafe_b64decode(token).decode().print()
+Base64.b16encode(b"\x00\xff").print()
+```
+
+```console
+$ poop token.py
+b'b2zDoSwgcG9vcA'
+olá, poop
+b'00FF'
+```
+
+## Hashlib
+
+Python's `hashlib` module is `Hashlib`, in scope with no import. A constructor answers a hash object with Python's methods:
+
+```python
+h = Hashlib.sha256("poop".encode())
+h.hexdigest().print()
+h.update(b" & more")
+h.hexdigest().slice(0, 12).print()
+Hashlib.blake2b(b"poop", digest_size=8).hexdigest().print()
+Hashlib.shake_128(b"poop").hexdigest(6).print()
+```
+
+```console
+$ poop digest.py
+12e90b8e74f20fc0a7274cff9fcbae14592db12292757f1ea0d7503d30799fd2
+8a8032d7f585
+9ad3469932de7b65
+ac96b0c122ba
+```
+
+## Uuid
+
+Python's `uuid` module is `Uuid`, in scope with no import. Its generators answer a `UUID` whose fields are attributes, as Python's are:
+
+```python
+key = Uuid.uuid5(Uuid.NAMESPACE_URL, "https://example.com/poop")
+key.print()
+key.version.print()
+key.urn.print()
+(Uuid.UUID(key.hex) == key).print()
+Uuid.uuid4().version.print()
+```
+
+```console
+$ poop keys.py
+8791dd00-c243-50e2-9a8f-ec4192fe5c30
+5
+urn:uuid:8791dd00-c243-50e2-9a8f-ec4192fe5c30
+True
+4
 ```
 
 ## Zlib
@@ -658,6 +772,30 @@ Card(rank=14, suit='spades')
 True
 Card(rank=14, suit='hearts')
 {'rank': 14, 'suit': 'spades', 'tags': []}
+```
+
+## Gzip
+
+Python's `gzip` module is `Gzip`, in scope with no import. `Gzip.open` answers the same `File` that `Path.open` answers, so a compressed file is read and written like any other, and `compress` and `decompress` work on `bytes`:
+
+```python
+log = Path("app.log.gz")
+With(lambda: Gzip.open(log, "wt")).do(lambda f: f.write("started
+stopped
+"))
+With(lambda: Gzip.open(log, "rt")).do(lambda f: f.do(lambda line: line.strip().print()))
+packed = Gzip.compress(b"hello " * 100)
+packed.len().print()
+Gzip.decompress(packed).len().print()
+log.unlink()
+```
+
+```console
+$ poop logs.py
+started
+stopped
+32
+600
 ```
 
 ## Tomllib

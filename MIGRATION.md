@@ -23,6 +23,8 @@ A one-line summary of the most common substitutions. The sections below walk thr
 | `x or y` | `x.or_(lambda: y)` |
 | `await x` | `x.await_()` |
 | `asyncio.run(main())` | `Async.run(obj.main())` |
+| `asyncio.create_task(c)` | `Async.create_task(obj.c())` |
+| `async with lock:` | `AsyncWith(lambda: lock).do(lambda _: obj.c())` |
 | `abs(-5)` | `(-5).abs()` |
 | `range(3).start`, `m.pos`, `Color.RED.name` | the same: a Python attribute is an attribute ([ADR 115](doc/adr/0115-a-python-attribute-is-an-attribute.md)) |
 
@@ -715,6 +717,28 @@ start.strftime("%d/%m/%Y").print()
 
 > `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone` are `datetime`'s `date`, `time`, `datetime`, `timedelta` and `timezone`, in scope in every program with no import. Calling one builds a value. Every method is a message under its name and with its parameters; a field is an attribute, `start.year`, and so is a class constant, `Date.min`, `TimeZone.utc`. `import datetime` is refused with `import is forbidden — datetime's types are already in scope as Date, Time, DateTime, TimeDelta and TimeZone, as in Date.today()`.
 
+## The `zoneinfo` module
+
+```python
+# Python
+from datetime import datetime
+from zoneinfo import ZoneInfo, available_timezones
+
+sp = ZoneInfo("America/Sao_Paulo")
+print(datetime(2018, 1, 15, 12, tzinfo=sp).tzname(), sp.key)
+print("Europe/Lisbon" in available_timezones())
+```
+
+```python
+# POOP
+sp = ZoneInfo("America/Sao_Paulo")
+DateTime(2018, 1, 15, 12, tzinfo=sp).tzname().print()
+sp.key.print()
+ZoneInfo.available_timezones().includes("Europe/Lisbon").print()
+```
+
+> `ZoneInfo` is `zoneinfo`'s `ZoneInfo`, in scope in every program with no import, and a `tzinfo` wherever a `TimeZone` is one. It also holds the rest of the module: `ZoneInfo.available_timezones()`, `ZoneInfo.reset_tzpath(to)`, `ZoneInfo.TZPATH` and `ZoneInfo.ZoneInfoNotFoundError`. `import zoneinfo` is refused with `import is forbidden — zoneinfo is already in scope as ZoneInfo, as in ZoneInfo("America/Sao_Paulo")`.
+
 ## The `secrets` module
 
 ```python
@@ -910,6 +934,90 @@ Dataclasses.astuple(p).repr().print()
 
 > `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses` are in scope in every program, with no import. `@dataclass` is the one decorator a class takes, bare or called with its options. A field is an attribute, `p.x`. `import dataclasses` is refused with `import is forbidden — dataclasses is already in scope as dataclass, field, KW_ONLY, InitVar and Dataclasses, as in @dataclass over class Point(Object)`.
 
+## The `base64` module
+
+```python
+# Python
+import base64
+
+token = base64.urlsafe_b64encode(b"hi", padded=False)
+print(base64.urlsafe_b64decode(token))
+```
+
+```python
+# POOP
+token = Base64.urlsafe_b64encode(b"hi", padded=False)
+Base64.urlsafe_b64decode(token).print()
+```
+
+> `Base64` is in scope in every program, with no import. Every `base64` function is a message of the class, under its name and with its parameters, and answers a `bytes`. `import base64` is refused with `import is forbidden — base64 is already in scope as Base64, as in Base64.b64encode(b"hi")`.
+
+## The `hashlib` module
+
+```python
+# Python
+import hashlib
+
+h = hashlib.sha256("poop".encode())
+h.update(b" & more")
+print(h.hexdigest(), h.digest_size)
+```
+
+```python
+# POOP
+h = Hashlib.sha256("poop".encode())
+h.update(b" & more")
+h.hexdigest().print()
+h.digest_size.print()
+```
+
+> `Hashlib` is in scope in every program, with no import. Every `hashlib` constructor and function is a message of the class, under its name and with its parameters, and a hash object answers Python's methods; its data attributes are read-only attributes, as `h.digest_size`. `import hashlib` is refused with `import is forbidden — hashlib is already in scope as Hashlib, as in Hashlib.sha256(b"poop")`.
+
+## The `uuid` module
+
+```python
+# Python
+import uuid
+
+key = uuid.uuid5(uuid.NAMESPACE_DNS, "python.org")
+print(key, key.version, uuid.UUID(key.hex) == key)
+```
+
+```python
+# POOP
+key = Uuid.uuid5(Uuid.NAMESPACE_DNS, "python.org")
+key.print()
+key.version.print()
+(Uuid.UUID(key.hex) == key).print()
+```
+
+> `Uuid` is in scope in every program, with no import. `uuid3`, `uuid4`, `uuid5`, `uuid7` and `uuid8` are messages of the class, its constants are attributes, and a `UUID`'s fields are read-only attributes, as `key.version`. `uuid1`, `uuid6` and `getnode` read the host's hardware address and have no POOP form. `import uuid` is refused with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`.
+
+## The `gzip` module
+
+```python
+# Python
+import gzip
+
+with gzip.open("notes.txt.gz", "wt") as f:
+    f.write("hello
+")
+with gzip.open("notes.txt.gz", "rt") as f:
+    print(f.read())
+print(gzip.decompress(gzip.compress(b"data")))
+```
+
+```python
+# POOP
+With(lambda: Gzip.open("notes.txt.gz", "wt")).do(lambda f: f.write("hello
+"))
+With(lambda: Gzip.open("notes.txt.gz", "rt")).do(lambda f: f.read().print())
+Gzip.decompress(Gzip.compress(b"data")).print()
+```
+
+> `Gzip` is in scope in every program, with no import. `Gzip.open` takes a `str`, a `Path` or an open binary `File`, and answers a `File`, which `With` closes. `import gzip` is refused with `import is forbidden — gzip is already in scope as Gzip, as in Gzip.compress(b"data")`.
+
+
 ## The `tomllib` module
 
 ```python
@@ -1010,7 +1118,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-three stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, and `tomllib` as `Tomllib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses` and `Tomllib`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip` and `Tomllib`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1407,7 +1515,28 @@ The body must answer a coroutine; `With` is for a body that does not await. `__a
 | *(Python's `asyncio.gather`)* | `Async.gather(*coroutines)` | a coroutine that runs them concurrently and answers a `List` of their values, in order |
 | `[block] valueWithin: d onTimeout: [...]` | `Async.timeout(delay)` | a `Timeout`, entered with `AsyncWith`; fails a body that outlasts `delay` seconds with `TimeoutError`, raised from a `CancelledError`; the body receives the `Timeout`, which answers `expired()` |
 
-`Async` has no instances. Sending an async method answers a `coroutine`, which prints as `<coroutine>` and is awaited once with `.await_()`.
+| *(Python's `asyncio.create_task`)* | `Async.create_task(coroutine, *, name=None, eager_start=None)` | a `Task` running the coroutine on the running event loop |
+| *(Python's `asyncio.current_task`)* | `Async.current_task()` | the running `Task`, or `None` |
+| *(Python's `asyncio.all_tasks`)* | `Async.all_tasks()` | a `set` of the loop's unfinished `Task`s |
+| *(Python's `asyncio.wait_for`)* | `Async.wait_for(aw, timeout)` | a coroutine answering what `aw` answers, or failing with `TimeoutError` after `timeout` seconds (`None` waits forever) |
+| *(Python's `asyncio.wait`)* | `Async.wait(fs, *, timeout=None, return_when=Async.ALL_COMPLETED)` | a coroutine answering a `tuple` of two `set`s, the done and the pending tasks or futures; refuses a coroutine |
+| *(Python's `asyncio.shield`)* | `Async.shield(aw)` | a `Future` that a cancellation of the awaiting task does not pass on to `aw` |
+| *(Python's `asyncio.as_completed`)* | `Async.as_completed(fs, *, timeout=None)` | a one-shot `<as_completed>` iterator of coroutines, each answering the next value to finish |
+
+Attributes of `Async`, as in `asyncio`: the classes below; the constants `FIRST_COMPLETED`, `FIRST_EXCEPTION` and `ALL_COMPLETED`; and the exceptions `CancelledError`, `TimeoutError`, `InvalidStateError`, `QueueEmpty`, `QueueFull`, `QueueShutDown` and `BrokenBarrierError` (under `RuntimeError`), caught as `except_(Async.QueueEmpty, h)`.
+
+| Class | Built with | Messages and attributes |
+|---|---|---|
+| `Future` | `Async.Future()`, in a running loop | `result()`, `exception()` (an `Error` or `None`), `done()`, `cancelled()`, `cancel(msg=None)`, `set_result(v)`, `set_exception(e)` (an `Error`, an exception class or an instance), `add_done_callback(lambda future: …)`, `remove_done_callback(block)`; awaited with `.await_()` |
+| `Task` | `Async.create_task(c)` or `Async.Task(c)` | a `Future`'s, and `get_name()`, `set_name(v)`, `cancelling()`, `uncancel()` |
+| `Lock` | `Async.Lock()` | `acquire()` (a coroutine), `release()`, `locked()`; entered with `AsyncWith` |
+| `Event` | `Async.Event()` | `wait()` (a coroutine), `set()`, `clear()`, `is_set()` |
+| `Condition` | `Async.Condition(lock=None)` | a `Lock`'s, and `wait()` and `wait_for(lambda: …)` (coroutines), `notify(n=1)`, `notify_all()` |
+| `Semaphore`, `BoundedSemaphore` | `Async.Semaphore(value=1)` | a `Lock`'s; a `BoundedSemaphore` refuses a release past its value with `ValueError` |
+| `Barrier` | `Async.Barrier(parties)` | `wait()`, `reset()`, `abort()` (coroutines); attributes `parties`, `n_waiting`, `broken`; entered with `AsyncWith`, which hands the body the arrival index |
+| `Queue`, `LifoQueue`, `PriorityQueue` | `Async.Queue(maxsize=0)` | `put(x)`, `get()`, `join()` (coroutines), `put_nowait(x)`, `get_nowait()`, `task_done()`, `qsize()`, `empty()`, `full()`, `shutdown(immediate=False)`; attribute `maxsize` |
+
+`Async` has no instances. Sending an async method answers a `coroutine`, which prints as `<coroutine>` and is awaited once with `.await_()`. A block cannot await, so a loop of awaits, such as a consumer reading a queue, is an async method that sends itself again. `TaskGroup`, `timeout_at`, threads (`to_thread`), streams, servers, subprocesses and the event loop are not exposed ([ADR 140](doc/adr/0140-async-exposes-tasks-primitives-and-queues.md)).
 
 ### `Math`
 
@@ -1662,7 +1791,7 @@ Python's `datetime` types, each injected under its own name ([ADR 101](doc/adr/0
 |---|---|---|
 | `date(y, m, d)`, `time(h, m, s, us, tz, fold=0)`, `datetime(y, m, d, h, …)` | `Date(y, m, d)`, `Time(h, m, s, us, tz, fold=0)`, `DateTime(y, m, d, h, …)` | the value, with Python's parameters and defaults |
 | `timedelta(days, seconds, …, weeks)`, `timezone(offset, name)` | `TimeDelta(days, seconds, …, weeks)`, `TimeZone(offset, name)` | a duration; a fixed-offset zone |
-| `d.year`, `t.hour`, `td.days`, `dt.tzinfo`, `dt.fold` | the same, read-only attributes | an `int`; a `TimeZone` or `None` |
+| `d.year`, `t.hour`, `td.days`, `dt.tzinfo`, `dt.fold` | the same, read-only attributes | an `int`; a `TimeZone`, a `ZoneInfo` or `None` |
 | `date.today()`, `datetime.now(tz)`, `date.fromisoformat(s)`, `datetime.strptime(s, f)`, `datetime.combine(d, t)`, … | `Date.today()`, `DateTime.now(tz)`, `Date.fromisoformat(s)`, `DateTime.strptime(s, f)`, `DateTime.combine(d, t)`, … | every class method, class-side |
 | `d.weekday()`, `d.isoformat()`, `d.strftime(f)`, `dt.astimezone(tz)`, `td.total_seconds()`, … | the same | every method but the four below |
 | `date.min`, `date.max`, `date.resolution`, `timezone.utc` | `Date.min`, `Date.max`, `Date.resolution`, `TimeZone.utc` | attributes, as in Python |
@@ -1670,9 +1799,28 @@ Python's `datetime` types, each injected under its own name ([ADR 101](doc/adr/0
 | `d + td`, `d - d`, `td * 2`, `td / td`, `td // 7`, `td % td`, `d < d` | the same | as in Python; `-td` is `td.negated()`, `abs(td)` is `td.abs()`, `divmod(td, td)` is `td.divmod(td)` |
 | `repr(date(2026, 12, 7))` | `Date(2026, 12, 7).repr()` | `Date(2026, 12, 7)`, the POOP expression that builds it |
 
-`timetuple` and `utctimetuple` have no POOP form, since they answer the `time` module's `struct_time`, and neither do `utcnow` and `utcfromtimestamp`, deprecated since Python 3.12: write `DateTime.now(TimeZone.utc)` and `DateTime.fromtimestamp(ts, TimeZone.utc)`. `tzinfo` and `zoneinfo` are not mirrored, so a zone is a fixed offset.
+`timetuple` and `utctimetuple` have no POOP form, since they answer the `time` module's `struct_time`, and neither do `utcnow` and `utcfromtimestamp`, deprecated since Python 3.12: write `DateTime.now(TimeZone.utc)` and `DateTime.fromtimestamp(ts, TimeZone.utc)`. `tzinfo` is not mirrored, so a zone is a `TimeZone`, a fixed offset, or a `ZoneInfo` (below).
 
 A wrong kind of argument is refused in POOP's words: `Date("2026", 1, 1)` answers `Date's year must be an int, got a str`. A wrong value raises `datetime`'s own exception and sentence: `Date(2026, 13, 1)` is `ValueError: month must be in 1..12, not 13`. An operation Python has not is POOP's binary refusal: `Date(2026, 1, 1) + 1` is `TypeError: Date does not understand #+ with an int`.
+
+### `ZoneInfo`
+
+Python's `zoneinfo.ZoneInfo`, a zone from the tz database with its daylight saving rules, injected under its own name; the module's functions and constant are class-side ([ADR 147](doc/adr/0147-zoneinfo-is-the-zoneinfo-type-and-carries-the-zoneinfo-module.md)). It is a `tzinfo` wherever a `TimeZone` is one: `DateTime(…, tzinfo=z)`, `DateTime.now(z)`, `dt.astimezone(z)`, `dt.replace(tzinfo=z)`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `ZoneInfo(key)`, `ZoneInfo.no_cache(key)` | the same | the zone; `ZoneInfo(key)` answers the same zone for the same key |
+| `ZoneInfo.from_file(f, /, key=None)` | `ZoneInfo.from_file(Path(p).open("rb"), key=None)` | the zone read from a `File` opened in binary mode |
+| `z.key` | the same, a read-only attribute | a `str`, or `None` for a zone read from a file with no key |
+| `z.utcoffset(dt)`, `z.dst(dt)`, `z.tzname(dt)`, `z.fromutc(dt)` | the same | as in Python, `dt` a `DateTime` or `None` |
+| `ZoneInfo.clear_cache(*, only_keys=None)` | the same | `None` |
+| `zoneinfo.available_timezones()` | `ZoneInfo.available_timezones()` | a `set` of `str` |
+| `zoneinfo.reset_tzpath(to=None)` | `ZoneInfo.reset_tzpath(to=None)` | `None`; `to` is a `list` or `tuple` of `str` or `Path`, and `ZoneInfo.TZPATH` follows |
+| `zoneinfo.TZPATH` | `ZoneInfo.TZPATH` | a `tuple` of `str`, an attribute |
+| `zoneinfo.ZoneInfoNotFoundError` | `ZoneInfo.ZoneInfoNotFoundError` | a `KeyError`, as in Python |
+| `repr(ZoneInfo("UTC"))` | `ZoneInfo("UTC").repr()` | `ZoneInfo(key='UTC')` |
+
+`InvalidTZPathWarning` has no POOP form: POOP has no warnings. A key the tz database lacks raises `ZoneInfoNotFoundError: No time zone found with key Nope/Zone`, which `except_(KeyError, …)` catches. A wrong kind is refused in POOP's words: `ZoneInfo(5)` answers `ZoneInfo's key must be a str, got an int`.
 
 ### `Secrets`
 
@@ -1804,6 +1952,73 @@ Python's `dataclasses` module ([ADR 130](doc/adr/0130-dataclass-is-the-one-decor
 | `FrozenInstanceError`, `MISSING`, `Field` | `Dataclasses.FrozenInstanceError`, `Dataclasses.MISSING`, `Dataclasses.Field` | |
 
 A generated comparison answers a POOP `bool`, and a dataclass prints as its `repr` unless the class defines `__str__`, as in Python. Assigning to a field of a frozen instance raises `Dataclasses.FrozenInstanceError`, an `AttributeError`, with `dataclasses`' sentence: `cannot assign to field 'x'`. `InitVar[int]` is refused by `no_subscript`; write `InitVar` bare, as Python also accepts.
+
+### `Base64`
+
+Python's `base64` module, as a class with no instances ([ADR 110](doc/adr/0110-base64-is-an-injected-class-mirroring-the-base64-module.md)). Nothing is added to `bytes`, since Python's has no Base64 method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `base64.b64encode(s, altchars=None, *, padded=True, wrapcol=0)` | the same, on `Base64` | a `bytes`; `s` is a `bytes`, `bytearray` or `memoryview` |
+| `base64.b64decode(s, altchars=None, validate=…, *, padded=True, ignorechars=…, canonical=False)` | the same, on `Base64` | a `bytes`; `s` may also be an ASCII `str` |
+| `standard_b64*`, `urlsafe_b64*`, `b32*`, `b32hex*`, `b16*`, `b85*`, `a85*`, `z85*`, `encodebytes`, `decodebytes` | the same, on `Base64` | a `bytes`; every parameter as in Python |
+| `base64.MAXLINESIZE`, `base64.MAXBINSIZE` | `Base64.MAXLINESIZE`, `Base64.MAXBINSIZE` | an `int` attribute |
+| `except binascii.Error` | `except_(ValueError, …)` | a malformed encoding; `base64` exports no name for it |
+
+A wrong kind of argument is refused in POOP's words: `Base64.b64encode("hi")` answers `#b64encode's s must be a bytes-like object, got a str`, and a flag such as `padded` must be a `bool`. A wrong value raises `base64`'s sentence: `Base64.b64decode("abc")` is `Error: Incorrect padding`.
+
+`base64.encode` and `base64.decode` have no POOP form: they read and write a file, and POOP has no file I/O.
+
+### `Hashlib`
+
+Python's `hashlib` module, as a class with no instances ([ADR 109](doc/adr/0109-hashlib-is-an-injected-class-mirroring-the-hashlib-module.md)). What it answers are POOP types named and behaving as Python's hash objects. Nothing is added to `bytes`, since Python's has no digest method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `hashlib.sha256(data=b"", *, usedforsecurity=True)`, and `md5`, `sha1`, `sha224`, `sha384`, `sha512`, `sha3_*` | the same, on `Hashlib` | a `HASH`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `hashlib.shake_128(data)`, `hashlib.shake_256(data)` | the same, on `Hashlib` | a `HASHXOF`, whose `digest(length)` and `hexdigest(length)` take the length |
+| `hashlib.blake2b(data, *, digest_size, key, salt, person, …)`, `blake2s` | the same, on `Hashlib` | a `blake2b` or `blake2s`; `Hashlib.blake2b.SALT_SIZE` and the other size constants are attributes |
+| `hashlib.new(name, data=b"", **kwargs)` | `Hashlib.new(name, data)` | the hash object of that algorithm; keywords only for BLAKE2 |
+| `h.update(data)`, `h.digest()`, `h.hexdigest()`, `h.copy()` | the same | `None`; a `bytes`; a `str`; a new hash object |
+| `h.name`, `h.digest_size`, `h.block_size` | the same | a read-only attribute, as in Python |
+| `hashlib.pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None)`, `hashlib.scrypt(password, *, salt, n, r, p, maxmem=0, dklen=64)` | the same, on `Hashlib` | a `bytes` |
+| `hashlib.algorithms_guaranteed`, `hashlib.algorithms_available` | `Hashlib.algorithms_guaranteed`, `Hashlib.algorithms_available` | a `frozenset` of `str`, where Python has a `set` |
+
+A wrong kind of argument is refused in POOP's words: `Hashlib.sha256("poop")` answers `#sha256's data must be a bytes-like object, got a str`. A wrong value raises `hashlib`'s sentence: `Hashlib.new("nope")` is `ValueError: unsupported hash algorithm nope`.
+
+`hashlib.file_digest` has no POOP form: it reads a file, and POOP has no file I/O. Nor does the constructors' `string` keyword, a deprecated alias of `data`.
+
+### `Uuid`
+
+Python's `uuid` module, as a class with no instances ([ADR 108](doc/adr/0108-uuid-is-an-injected-class-mirroring-the-uuid-module.md)). What it answers is a POOP `UUID` with the fields of Python's `uuid.UUID`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `uuid.uuid4()`, `uuid.uuid7()`, `uuid.uuid8(a, b, c)` | the same, on `Uuid` | a `UUID` |
+| `uuid.uuid3(namespace, name)`, `uuid.uuid5(namespace, name)` | the same, on `Uuid` | a `UUID`; `name` is a `str` or a `bytes` |
+| `uuid.NAMESPACE_DNS`, `NAMESPACE_URL`, `NAMESPACE_OID`, `NAMESPACE_X500`, `NIL`, `MAX` | the same, on `Uuid` | a `UUID` attribute |
+| `uuid.RFC_4122`, `RESERVED_NCS`, `RESERVED_MICROSOFT`, `RESERVED_FUTURE` | the same, on `Uuid` | a `str` attribute |
+| `uuid.UUID(hex)`, `UUID(bytes=…)`, `UUID(bytes_le=…)`, `UUID(fields=…)`, `UUID(int=…, version=…)` | `Uuid.UUID(…)`, the same keywords | a `UUID` |
+| `u.hex`, `u.int`, `u.bytes`, `u.urn`, `u.version`, `u.variant`, `u.fields`, `u.node`, `u.time`, … | the same | a read-only attribute, as in Python; `u.version` is `None` for `NIL` and `MAX` |
+| `str(u)`, `int(u)`, `u == v`, `u < v`, `{u: …}` | the same | as in Python: the canonical text, the 128-bit value, comparison and hashing by value |
+
+A wrong kind of argument is refused in POOP's words: `Uuid.uuid5("ns", "x")` answers `#uuid5's namespace must be a UUID, got a str`. A wrong value raises `uuid`'s sentence: `Uuid.UUID("nope")` is `ValueError: badly formed hexadecimal UUID string`.
+
+`uuid.uuid1`, `uuid.uuid6` and `uuid.getnode` have no POOP form: without a `node` they read the host's network hardware address, and a POOP program does not reach the machine it runs on. `uuid7` gives a time-ordered UUID without it. Nor do `SafeUUID` and `u.is_safe`, which only `uuid1` sets.
+
+### `Gzip`
+
+Python's `gzip` module, as a class with no instances ([ADR 126](doc/adr/0126-gzip-is-an-injected-class-mirroring-the-gzip-module.md)). Nothing is added to `bytes` or `File`, since Python's have no gzip method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `gzip.compress(data, compresslevel=6, *, mtime=0)` | `Gzip.compress(data, compresslevel, mtime=0)` | `bytes`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `gzip.decompress(data)` | `Gzip.decompress(data)` | `bytes` |
+| `gzip.open(filename, mode="rb", compresslevel=6, encoding, errors, newline)` | `Gzip.open(filename, mode, compresslevel, encoding, errors, newline)` | a `File`: `bytes` in binary mode, `str` in text mode (`"rt"`, `"wt"`); `filename` is a `str`, a `Path` or an open binary `File` |
+| `except gzip.BadGzipFile` | `except_(Gzip.BadGzipFile, …)` | the class of a stream that is not gzip, under `OSError` |
+
+`gzip.GzipFile` has no POOP form: `Gzip.open` answers its instances as a `File`. A wrong kind of argument is refused in POOP's words: `Gzip.compress("text")` answers `#compress expects bytes, got a str`. A failure raises `gzip`'s own exception and sentence: `Gzip.decompress(b"hello")` is `BadGzipFile: Not a gzipped file (b'he')`, a stream cut short is `EOFError`, and a corrupt deflate stream is `Zlib.error`.
+
 
 ### `Tomllib`
 
