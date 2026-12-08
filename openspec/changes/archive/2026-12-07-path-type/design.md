@@ -4,9 +4,9 @@
 
 As `Decimal` (ADR 97): `NAMESPACE = {"Path": Path}`, where `Path` wraps a
 native `pathlib.Path`. `PurePath`, `PurePosixPath`, `PureWindowsPath` and
-`UnsupportedOperation` are class attributes. Python's properties become
-messages under ADR 39; the owner's rule that constants are attributes does not
-apply, since `pathlib` has no constants.
+`UnsupportedOperation` are class attributes. Python's properties are
+read-only `@property` attributes, under the owner's rule that a data attribute
+in Python is an attribute in POOP; real methods stay messages.
 
 ## 2. No confinement
 

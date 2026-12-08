@@ -29,17 +29,17 @@ to `name()`, and SHALL build a path from `str`s and paths, joined with `/` or
 - **WHEN** a program contains `Path = 1`
 - **THEN** validation fails as it does for `Math = 1`
 
-### Requirement: Python's properties are messages
-A path SHALL answer `name`, `suffix`, `suffixes`, `stem`, `parent`, `parents`,
-`parts`, `anchor`, `drive` and `root` as messages, with the values Python's
-properties hold, as POOP values.
+### Requirement: Python's properties are attributes
+A path SHALL hold `name`, `suffix`, `suffixes`, `stem`, `parent`, `parents`,
+`parts`, `anchor`, `drive` and `root` as read-only attributes, with the values
+Python's properties hold, as POOP values.
 
 #### Scenario: The suffix
-- **WHEN** a program runs `Path("a/b.tar.gz").suffix().print()`
+- **WHEN** a program runs `Path("a/b.tar.gz").suffix.print()`
 - **THEN** it prints `.gz`
 
 #### Scenario: The parent
-- **WHEN** a program runs `Path("a/b.txt").parent().print()`
+- **WHEN** a program runs `Path("a/b.txt").parent.print()`
 - **THEN** it prints `a`
 
 ### Requirement: A path reaches the disk as Python's does
@@ -52,7 +52,7 @@ SHALL reach the disk with no restriction.
 - **THEN** it prints `2` and then `hi`
 
 #### Scenario: Listing a directory
-- **WHEN** a directory `d` holds `a.txt` and a program runs `Path("d").iterdir().map(lambda p: p.name()).sorted().print()`
+- **WHEN** a directory `d` holds `a.txt` and a program runs `Path("d").iterdir().map(lambda p: p.name).sorted().print()`
 - **THEN** it prints `a.txt`
 
 #### Scenario: Outside the current directory
@@ -90,5 +90,5 @@ paths that never touch the disk, and `Path.UnsupportedOperation` SHALL be a
 mirror under `NotImplementedError`.
 
 #### Scenario: A Windows path on any system
-- **WHEN** a program runs `Path.PureWindowsPath("C:/a/b").drive().print()`
+- **WHEN** a program runs `Path.PureWindowsPath("C:/a/b").drive.print()`
 - **THEN** it prints `C:`

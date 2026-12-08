@@ -66,14 +66,14 @@ def test_open_names_path_open() -> None:
         ('(Path("data") / "in.txt")', "data/in.txt"),
         ('("data" / Path("in.txt"))', "data/in.txt"),
         ('Path("a").joinpath("b", Path("c"))', "a/b/c"),
-        ('Path("a/b.tar.gz").suffix()', ".gz"),
-        ('Path("a/b.tar.gz").suffixes()', ".tar .gz"),
-        ('Path("a/b.tar.gz").stem()', "b.tar"),
-        ('Path("a/b.txt").name()', "b.txt"),
-        ('Path("a/b.txt").parent()', "a"),
-        ('Path("/a/b").parts()', "/ a b"),
-        ('Path("/a/b").anchor()', "/"),
-        ('Path("a/b").parents().len()', "2"),
+        ('Path("a/b.tar.gz").suffix', ".gz"),
+        ('Path("a/b.tar.gz").suffixes', ".tar .gz"),
+        ('Path("a/b.tar.gz").stem', "b.tar"),
+        ('Path("a/b.txt").name', "b.txt"),
+        ('Path("a/b.txt").parent', "a"),
+        ('Path("/a/b").parts', "/ a b"),
+        ('Path("/a/b").anchor', "/"),
+        ('Path("a/b").parents.len()', "2"),
         ('Path("a/b.txt").with_suffix(".md")', "a/b.md"),
         ('Path("a/b.txt").with_name("c.txt")', "a/c.txt"),
         ('Path("a/b.txt").with_stem("c")', "a/c.txt"),
@@ -82,7 +82,7 @@ def test_open_names_path_open() -> None:
         ('Path("a/b.py").full_match("a/*.py")', "True"),
         ('Path("a/b.py").match("*.py")', "True"),
         ('Path("a").is_absolute()', "False"),
-        ('Path.PureWindowsPath("C:/a/b").drive()', "C:"),
+        ('Path.PureWindowsPath("C:/a/b").drive', "C:"),
         ('Path.PurePosixPath("a") == Path.PurePosixPath("a")', "True"),
         ('Path("a") < Path("b")', "True"),
         ('Path("a").repr()', "Path('a')"),
@@ -102,7 +102,7 @@ def test_a_file_is_written_and_read_back(capsys: pytest.CaptureFixture[str]) -> 
         "p.read_text().print(end='')\n"
         "p.exists().print()\n"
         "p.is_file().print()\n"
-        "p.stat().st_size().print()\n"
+        "p.stat().st_size.print()\n"
     )
     assert _printed(source, capsys) == "8\none\ntwo\nTrue\nTrue\n8\n"
 
@@ -125,7 +125,7 @@ def test_an_open_file_walks_its_lines_and_closes_under_with(
         "f.seek(0).print()\n"
         "f.readlines().len().print()\n"
         "f.close()\n"
-        "f.closed().print()\n"
+        "f.closed.print()\n"
     )
     assert _printed(source, capsys) == "a\nb\na\n2\n0\n2\nTrue\n"
 
@@ -158,9 +158,9 @@ def test_directories_are_made_listed_walked_and_removed(
         "(d / 'sub').mkdir(parents=True)\n"
         "(d / 'a.txt').touch()\n"
         "(d / 'sub' / 'b.txt').touch()\n"
-        "d.iterdir().map(lambda p: p.name()).sorted().print()\n"
-        "d.glob('*.txt').map(lambda p: p.name()).sorted().print()\n"
-        "d.rglob('*.txt').map(lambda p: p.name()).sorted().print()\n"
+        "d.iterdir().map(lambda p: p.name).sorted().print()\n"
+        "d.glob('*.txt').map(lambda p: p.name).sorted().print()\n"
+        "d.rglob('*.txt').map(lambda p: p.name).sorted().print()\n"
         "d.walk().map(lambda t: t.at(2).len()).sorted().print()\n"
         "(d / 'sub' / 'b.txt').unlink()\n"
         "(d / 'sub').rmdir()\n"
@@ -178,7 +178,7 @@ def test_a_top_down_walk_is_pruned_through_its_dirnames(
         "Path('w/skip/x').touch()\n"
         "visit = lambda t: [\n"
         "    t.at(1).includes('skip').if_true(lambda: t.at(1).remove('skip')),\n"
-        "    t.at(0).name(),\n"
+        "    t.at(0).name,\n"
         "].at(1)\n"
         "Path('w').walk().map(visit).sorted().print()\n"
     )
@@ -204,7 +204,7 @@ def test_files_are_copied_moved_renamed_and_linked(
         'Path("h.txt").hardlink_to("a.txt")\n'
         'Path("h.txt").samefile("a.txt").print()\n'
         "a.chmod(0o600)\n"
-        "a.stat().st_mode().format('o').print()\n"
+        "a.stat().st_mode.format('o').print()\n"
     )
     assert _printed(source, capsys) == (
         "x\nd/b.txt\nc.txt\ne.txt\nf.txt\nd/f.txt\nTrue\na.txt\nTrue\n100600\n"
@@ -321,9 +321,9 @@ def test_the_kind_questions_answer_as_python_s(
         "p.touch()\n"
         "[p.is_dir(), p.is_junction(), p.is_mount(), p.is_socket(), p.is_fifo(),\n"
         " p.is_block_device(), p.is_char_device()].print()\n"
-        "p.lstat().st_nlink().print()\n"
+        "p.lstat().st_nlink.print()\n"
         "(p.owner() == p.group()).class_().name().print()\n"
-        "p.stat().st_mtime().class_().name().print()\n"
+        "p.stat().st_mtime.class_().name().print()\n"
     )
     assert _printed(source, capsys) == (
         "False False False False False False False\n1\nbool\nfloat\n"
@@ -334,9 +334,9 @@ def test_a_file_answers_its_state(capsys: pytest.CaptureFixture[str]) -> None:
     source = (
         'f = Path("s.txt").open("w+", encoding="utf-8")\n'
         "[f.readable(), f.writable(), f.seekable(), f.isatty()].print()\n"
-        "f.name().print()\n"
-        "f.mode().print()\n"
-        "f.encoding().print()\n"
+        "f.name.print()\n"
+        "f.mode.print()\n"
+        "f.encoding.print()\n"
         'f.write("abc")\n'
         "f.truncate(1).print()\n"
         "f.flush()\n"
@@ -344,3 +344,10 @@ def test_a_file_answers_its_state(capsys: pytest.CaptureFixture[str]) -> None:
         'Path("s.txt").read_text().print()\n'
     )
     assert _printed(source, capsys) == "True True True False\ns.txt\nw+\nutf-8\n1\na\n"
+
+
+def test_a_field_is_a_read_only_attribute(capsys: pytest.CaptureFixture[str]) -> None:
+    assert _printed('Path("a/b.txt").parent.name.print()', capsys) == "a\n"
+    assert "Path computes #suffix — it cannot be assigned" in _refusal(
+        'p = Path("a.txt")\np.suffix = ".md"'
+    )

@@ -20,13 +20,13 @@ How far a program may reach was weighed next: confined to the directory it start
 
 `Path` is injected into every program beside the other injected names. It is the class of concrete paths, as `from pathlib import Path` makes it in Python: `Path("data") / "in.txt"`, `Path.cwd()`, `Path.home()`, `Path.from_uri(uri)`.
 
-A path answers every public method of Python's `Path` under its name and parameters, except `with_segments`, the hook a subclass overrides, and `parser`, a module. Python's properties are messages, as every field of a POOP value is (ADR 39): `p.name()`, `p.suffix()`, `p.suffixes()`, `p.stem()`, `p.parent()`, `p.parents()`, `p.parts()`, `p.anchor()`, `p.drive()`, `p.root()`. `pathlib` has no constants, so no attribute holds a value.
+A path answers every public method of Python's `Path` under its name and parameters, except `with_segments`, the hook a subclass overrides, and `parser`, a module. Python's properties are read-only attributes, as in Python: `p.name`, `p.suffix`, `p.suffixes`, `p.stem`, `p.parent`, `p.parents`, `p.parts`, `p.anchor`, `p.drive`, `p.root`. That follows the owner's rule that a data attribute or property in Python is an attribute in POOP too, which replaces the last bullet of ADR 39.
 
 A path reaches the disk as Python's does. Nothing confines it: a program reads, writes and deletes what the user running it can.
 
-`p.open(mode, buffering, encoding, errors, newline)` answers a `File`, which reads and writes `str` in text mode and `bytes` in binary mode, walks its lines with every collection message, and is a context manager for `With`, which closes it. The builtin `open` stays refused, and `no_open` names `Path("data.txt").open()`.
+`p.open(mode, buffering, encoding, errors, newline)` answers a `File`, which reads and writes `str` in text mode and `bytes` in binary mode, walks its lines with every collection message, has `name`, `mode`, `encoding` and `closed` as attributes, and is a context manager for `With`, which closes it. The builtin `open` stays refused, and `no_open` names `Path("data.txt").open()`.
 
-`iterdir`, `glob`, `rglob` and `walk` answer a one-shot iterator. `walk` answers `(dirpath, dirnames, filenames)` tuples. Top-down, a program prunes the walk by removing names from `dirnames`, as in Python. `stat` answers a `stat_result` whose fields are messages (`st.st_size()`), and `info` answers a `PathInfo`.
+`iterdir`, `glob`, `rglob` and `walk` answer a one-shot iterator. `walk` answers `(dirpath, dirnames, filenames)` tuples. Top-down, a program prunes the walk by removing names from `dirnames`, as in Python. `stat` answers a `stat_result` whose fields are read-only attributes (`st.st_size`), and `info` answers a `PathInfo`.
 
 `PurePath`, `PurePosixPath` and `PureWindowsPath` are attributes of `Path`. They answer the methods that never touch the disk. `as_uri` is a message of `Path` alone, since Python 3.15 deprecates it on the pure paths.
 

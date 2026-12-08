@@ -137,6 +137,7 @@ class File(_IteratorBase[Any], name="File"):
         _answer(self._file.close)
         return none
 
+    @property
     def closed(self) -> Boolean:
         return to_boolean(self._file.closed)
 
@@ -152,12 +153,15 @@ class File(_IteratorBase[Any], name="File"):
     def isatty(self) -> Boolean:
         return to_boolean(_answer(self._file.isatty))
 
+    @property
     def name(self) -> Str:
         return Str(str(getattr(self._file, "name", "")))
 
+    @property
     def mode(self) -> Str:
         return Str(str(getattr(self._file, "mode", "")))
 
+    @property
     def encoding(self) -> Str | NoneClass:
         encoding = getattr(self._file, "encoding", None)
         return none if encoding is None else Str(encoding)
@@ -173,4 +177,4 @@ class File(_IteratorBase[Any], name="File"):
         self._file.close()
 
     def __str__(self) -> str:
-        return f"<File name={self.name()._value!r} mode={self.mode()._value!r}>"
+        return f"<File name={self.name._value!r} mode={self.mode._value!r}>"

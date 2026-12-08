@@ -7,8 +7,8 @@ with no sandbox: a program reads, writes and deletes what the user running it
 can. `PurePath`, `PurePosixPath`, `PureWindowsPath` and `UnsupportedOperation`
 are attributes of `Path`.
 
-Python's properties (`name`, `suffix`, `parent`, …) are messages, as every
-field of a POOP value is (ADR 39): `p.suffix()`. A failure on the disk is
+Python's properties (`name`, `suffix`, `parent`, …) are read-only
+attributes, as in Python: `p.suffix`. A failure on the disk is
 raised as the mirror of the `OSError` CPython raised, worded without the
 `[Errno N]` prefix.
 """
@@ -137,35 +137,45 @@ class PurePath(Object, name="PurePath"):
     def _again(self, native: pathlib.PurePath) -> Any:  # noqa: ANN401 — the receiver's own class
         return type(self)._of(native)
 
-    # --- Python's properties, as messages ---
+    # --- Python's properties, as read-only attributes ---
 
+    @property
     def name(self) -> Str:
         return Str(self._native.name)
 
+    @property
     def suffix(self) -> Str:
         return Str(self._native.suffix)
 
+    @property
     def suffixes(self) -> List:
         return _texts(self._native.suffixes)
 
+    @property
     def stem(self) -> Str:
         return Str(self._native.stem)
 
+    @property
     def parent(self) -> Any:  # noqa: ANN401 — the receiver's own class
         return self._again(self._native.parent)
 
+    @property
     def parents(self) -> Tuple:
         return Tuple(*(self._again(p) for p in self._native.parents))
 
+    @property
     def parts(self) -> Tuple:
         return Tuple(*(Str(p) for p in self._native.parts))
 
+    @property
     def anchor(self) -> Str:
         return Str(self._native.anchor)
 
+    @property
     def drive(self) -> Str:
         return Str(self._native.drive)
 
+    @property
     def root(self) -> Str:
         return Str(self._native.root)
 
@@ -304,7 +314,7 @@ class PathIterator(_IteratorBase[Any], name="path_iterator"):
 
 @final
 class StatResult(Object, name="stat_result"):
-    """What `stat` and `lstat` answer: Python's fields, each a message."""
+    """What `stat` and `lstat` answer: Python's fields, each a read-only attribute."""
 
     __slots__ = ("_native",)
 
@@ -321,42 +331,55 @@ class StatResult(Object, name="stat_result"):
         result._native = native
         return result
 
+    @property
     def st_mode(self) -> Int:
         return Int(self._native.st_mode)
 
+    @property
     def st_ino(self) -> Int:
         return Int(self._native.st_ino)
 
+    @property
     def st_dev(self) -> Int:
         return Int(self._native.st_dev)
 
+    @property
     def st_nlink(self) -> Int:
         return Int(self._native.st_nlink)
 
+    @property
     def st_uid(self) -> Int:
         return Int(self._native.st_uid)
 
+    @property
     def st_gid(self) -> Int:
         return Int(self._native.st_gid)
 
+    @property
     def st_size(self) -> Int:
         return Int(self._native.st_size)
 
+    @property
     def st_atime(self) -> object:
         return _float(self._native.st_atime)
 
+    @property
     def st_mtime(self) -> object:
         return _float(self._native.st_mtime)
 
+    @property
     def st_ctime(self) -> object:
         return _float(self._native.st_ctime)
 
+    @property
     def st_atime_ns(self) -> Int:
         return Int(self._native.st_atime_ns)
 
+    @property
     def st_mtime_ns(self) -> Int:
         return Int(self._native.st_mtime_ns)
 
+    @property
     def st_ctime_ns(self) -> Int:
         return Int(self._native.st_ctime_ns)
 

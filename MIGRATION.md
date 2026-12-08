@@ -670,15 +670,15 @@ print(sorted(p.name for p in notes.parent.iterdir()))
 ```python
 # POOP
 notes = Path("notes") / "today.txt"
-notes.parent().mkdir(exist_ok=True)
+notes.parent.mkdir(exist_ok=True)
 notes.write_text("one\ntwo\n")
-notes.suffix().print(end=" ")
-notes.stem().print()
+notes.suffix.print(end=" ")
+notes.stem.print()
 With(lambda: notes.open()).do(lambda f: f.do(lambda line: line.strip().print()))
-notes.parent().iterdir().map(lambda p: p.name()).sorted().print()
+notes.parent.iterdir().map(lambda p: p.name).sorted().print()
 ```
 
-> `Path` is in scope in every program, with no import, and reaches the disk as Python's does, with no sandbox. Every method of Python's `Path` is a message under its name, and Python's properties are messages too: `p.name()`, `p.suffix()`, `p.parent()`. `p.open()` answers a `File`, which `With` closes and which walks its lines as a collection. A failure on the disk is raised as Python's class, without the `[Errno N]` prefix: `FileNotFoundError: No such file or directory: 'nope.txt'`. `import pathlib` is refused with `import is forbidden — pathlib is already in scope as Path, as in Path("data.txt")`.
+> `Path` is in scope in every program, with no import, and reaches the disk as Python's does, with no sandbox. Every method of Python's `Path` is a message under its name, and Python's properties are read-only attributes, as in Python: `p.name`, `p.suffix`, `p.parent`. `p.open()` answers a `File`, which `With` closes and which walks its lines as a collection. A failure on the disk is raised as Python's class, without the `[Errno N]` prefix: `FileNotFoundError: No such file or directory: 'nope.txt'`. `import pathlib` is refused with `import is forbidden — pathlib is already in scope as Path, as in Path("data.txt")`.
 
 ## Coming from Smalltalk
 
@@ -1336,13 +1336,13 @@ Python's `pathlib.Path`, with the rest of `pathlib` on its class side ([ADR 111]
 | Python | POOP | Answers |
 |---|---|---|
 | `Path("a") / "b"`, `"a" / Path("b")`, `p.joinpath("b", "c")` | the same | a `Path` |
-| `p.name`, `p.suffix`, `p.stem`, `p.parent`, `p.anchor`, `p.drive`, `p.root` | `p.name()`, `p.suffix()`, `p.stem()`, `p.parent()`, `p.anchor()`, `p.drive()`, `p.root()` | a `str`, or a `Path` for `parent()` |
-| `p.parts`, `p.parents`, `p.suffixes` | `p.parts()`, `p.parents()`, `p.suffixes()` | a `tuple` of `str`, a `tuple` of `Path`, a `list` of `str` |
+| `p.name`, `p.suffix`, `p.stem`, `p.parent`, `p.anchor`, `p.drive`, `p.root` | the same, read-only attributes | a `str`, or a `Path` for `parent` |
+| `p.parts`, `p.parents`, `p.suffixes` | the same | a `tuple` of `str`, a `tuple` of `Path`, a `list` of `str` |
 | `Path.cwd()`, `Path.home()`, `Path.from_uri(uri)` | the same | a `Path` |
 | `p.read_text()`, `p.write_text(s)`, `p.read_bytes()`, `p.write_bytes(b)` | the same, with Python's parameters | a `str`, an `int`, a `bytes`, an `int` |
-| `with p.open("w") as f: f.write(s)` | `With(lambda: p.open("w")).do(lambda f: f.write(s))` | a `File`: `read`, `readline`, `readlines`, `write`, `writelines`, `seek`, `tell`, `truncate`, `flush`, `close`, and every collection message over its lines |
+| `with p.open("w") as f: f.write(s)` | `With(lambda: p.open("w")).do(lambda f: f.write(s))` | a `File`: `read`, `readline`, `readlines`, `write`, `writelines`, `seek`, `tell`, `truncate`, `flush`, `close`, the attributes `name`, `mode`, `encoding` and `closed`, and every collection message over its lines |
 | `p.iterdir()`, `p.glob("*.py")`, `p.rglob("*.py")`, `p.walk()` | the same | a one-shot iterator; `walk` answers `(dirpath, dirnames, filenames)` tuples, pruned top-down through `dirnames` |
-| `p.stat().st_size` | `p.stat().st_size()` | a `stat_result`, whose fields are messages |
+| `p.stat().st_size` | the same | a `stat_result`, whose fields are read-only attributes |
 | `p.mkdir(parents=True)`, `p.touch()`, `p.unlink()`, `p.rmdir()`, `p.rename(t)`, `p.copy(t)`, `p.move(t)` | the same | what Python's answer, as POOP values |
 | `PurePath`, `PurePosixPath`, `PureWindowsPath` | `Path.PurePath`, `Path.PurePosixPath`, `Path.PureWindowsPath` | a path that never touches the disk |
 

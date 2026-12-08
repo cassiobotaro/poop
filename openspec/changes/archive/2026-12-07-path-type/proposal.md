@@ -25,9 +25,9 @@ non-goal, so the change also decides how far a program may reach on disk.
   `read_bytes`, `write_bytes`, `open`, `iterdir`, `glob`, `rglob`, `walk`,
   `mkdir`, `touch`, `unlink`, `rmdir`, `rename`, `replace`, `copy`, `move`,
   `resolve`, `absolute`, `samefile`, …).
-- **Python's properties are messages** (ADR 39): `p.name()`, `p.suffix()`,
-  `p.stem()`, `p.parent()`, `p.parents()`, `p.parts()`, `p.anchor()`,
-  `p.suffixes()`.
+- **Python's properties are read-only attributes**, as in Python: `p.name`,
+  `p.suffix`, `p.stem`, `p.parent`, `p.parents`, `p.parts`, `p.anchor`,
+  `p.suffixes` (the owner's later rule, replacing ADR 39's last bullet).
 - **`p.open(...)` answers a file object**, a new wrapper type entered with
   `With` and answering `read`, `readline`, `readlines`, `write`,
   `writelines`, `seek`, `tell`, `flush`, `close` and iteration (`do:`).
