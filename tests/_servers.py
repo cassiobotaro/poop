@@ -42,14 +42,16 @@ class LineServer:
 
         class Handler(socketserver.StreamRequestHandler):
             def handle(self) -> None:
+                # Urgent data stays in the stream, as `ftplib`'s `abort` sends it.
+                self.request.setsockopt(socket.SOL_SOCKET, socket.SO_OOBINLINE, 1)
                 session = Session(self)
                 self.wfile.write(greeting)
                 while True:
                     line = self.rfile.readline()
                     if not line:
                         return
-                    reply = script(line.decode("utf-8").rstrip("\r\n"), session)
-                    outer.lines.append(line.decode("utf-8").rstrip("\r\n"))
+                    reply = script(line.decode("latin-1").rstrip("\r\n"), session)
+                    outer.lines.append(line.decode("latin-1").rstrip("\r\n"))
                     if reply is None:
                         return
                     for chunk in reply if isinstance(reply, list) else [reply]:

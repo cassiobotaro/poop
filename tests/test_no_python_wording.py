@@ -132,6 +132,7 @@ from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.ftplib_ import FTP, FTP_TLS, Ftplib
 from poop.types.functools_ import Functools
 from poop.types.gettext_ import Gettext, GNUTranslations, NullTranslations
 from poop.types.glob_ import Glob, GlobIterator
@@ -748,6 +749,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Smtplib.SMTP("mail.example.com")',
     # And `Imaplib`'s.
     'as in Imaplib.IMAP4("mail.example.com")',
+    # And `Ftplib`'s.
+    'as in Ftplib.FTP("ftp.example.com")',
     # And `Shelve`'s.
     'as in Shelve.open("cache")',
     # And `Pickle`'s.
@@ -1344,10 +1347,10 @@ def _closed_coroutine() -> Coroutine:
 # only inside a running event loop; their refusals are pinned in
 # `test_async_tasks.py`.
 # A request handler is built only by a server, one per request; its
-# refusals are pinned in `test_http_server.py`. A mail session reaches a
+# refusals are pinned in `test_http_server.py`. A mail or file session reaches a
 # server as it is built or connected, so it is sampled only against a scripted
 # one; its refusals are pinned in
-# `test_poplib.py`, `test_smtplib.py` and `test_imaplib.py`.
+# `test_poplib.py`, `test_smtplib.py`, `test_imaplib.py` and `test_ftplib.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         RequestModule,
@@ -1441,6 +1444,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Imaplib,
         IMAP4,
         IMAP4_SSL,
+        Ftplib,
+        FTP,
+        FTP_TLS,
         Pickle,
         Codecs,
         Gettext,

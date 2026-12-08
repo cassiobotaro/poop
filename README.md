@@ -2073,6 +2073,27 @@ b'hello world'
 
 `IMAP4_SSL` and `starttls` speak TLS, verified with the system's certificates, and take no `ssl` context. `IMAP4_stream` has no POOP form: it runs a command.
 
+## Ftplib
+
+Python's `ftplib` module is `Ftplib`, in scope with no import. An `FTP` session answers every FTP command under Python's name. A transfer sends each line or block to a block, and stores what a `File` opened as binary holds:
+
+```python
+ftp = Ftplib.FTP("ftp.example.com", "ana", "secret")
+ftp.nlst().print()
+ftp.retrlines("RETR a.txt", lambda line: line.upper().print())
+ftp.storbinary("STOR up.bin", Io.BytesIO(b"abc"))
+ftp.quit()
+```
+
+```console
+$ poop transfer.py
+a.txt b.bin
+ONE
+TWO
+```
+
+`Ftplib.all_errors` is the tuple of classes Python's is, so `Try(...).except_(Ftplib.all_errors, ...)` catches every failure of a session. `FTP_TLS` takes no `ssl` context, and the methods that hand out a socket have no POOP form.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
