@@ -20,6 +20,8 @@ import poop.types
 from poop import Interpreter
 from poop.errors import ExecutionError
 from poop.transformers import DEFAULT_NAMESPACE
+from poop.types.csv_dialect import SETTINGS, Dialect, Sniffer
+from poop.types.csv_rows import DictReader, DictWriter, Reader, Writer
 from poop.types.decimal_context import Context
 from poop.types.meta import PoopMeta
 
@@ -38,6 +40,18 @@ def _classes() -> list[type]:
             if isinstance(cls, PoopMeta):
                 found[id(cls)] = cls
     return sorted(found.values(), key=lambda cls: (cls.__name__, id(cls)))
+
+
+# What `csv`'s objects hold as data attributes, attributes in POOP too
+# (`doc/adr/0116-csv-is-an-injected-class-mirroring-the-csv-module.md`).
+_CSV_ATTRIBUTES: dict[type, frozenset[str]] = {
+    Dialect: frozenset(SETTINGS),
+    Reader: frozenset({"line_num", "dialect"}),
+    Writer: frozenset({"dialect"}),
+    DictReader: frozenset({"fieldnames", "restkey", "restval", "line_num", "dialect"}),
+    DictWriter: frozenset({"fieldnames", "restval", "extrasaction"}),
+    Sniffer: frozenset({"preferred"}),
+}
 
 
 @pytest.mark.parametrize(
@@ -211,6 +225,8 @@ def test_no_public_member_is_a_property(index: int, cls: type) -> None:
     """
     for name, attr in vars(cls).items():
         if cls is Context and name in _CONTEXT_ATTRIBUTES:
+            continue
+        if name in _CSV_ATTRIBUTES.get(cls, frozenset()):
             continue
         if not name.startswith("_"):
             assert not isinstance(attr, property), f"{cls.__qualname__}.{name}"

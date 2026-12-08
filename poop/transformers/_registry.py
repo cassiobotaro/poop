@@ -21,6 +21,7 @@ from poop.transformers.byte_array import ByteArrayTransformer
 from poop.transformers.bytes import BytesTransformer
 from poop.transformers.class_ import ClassTransformer
 from poop.transformers.complex import ComplexTransformer
+from poop.transformers.csv_ import NAMESPACE as _CSV_NAMESPACE
 from poop.transformers.decimal_ import NAMESPACE as _DECIMAL_NAMESPACE
 from poop.transformers.dict import DictTransformer
 from poop.transformers.ellipsis import EllipsisTransformer
@@ -112,7 +113,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
-# `Fraction` and the six enum names, the nineteen names user code can spell,
+# `Fraction`, the six enum names and `Csv`, the twenty names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -138,6 +139,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _STRING_NAMESPACE,
     _FRACTION_NAMESPACE,
     _ENUM_NAMESPACE,
+    _CSV_NAMESPACE,
     _spread_namespace,
 ]
 

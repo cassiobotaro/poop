@@ -36,6 +36,7 @@ from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
+from poop.types.csv_ import Csv
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
 from poop.types.dict import Dict
@@ -476,6 +477,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Textwrap.fill("some text", width=40)',
     # And `String`'s.
     'as in String.capwords("hello world")',
+    # And `Csv`'s.
+    'as in Csv.reader(["a,b", "1,2"])',
 )
 
 
@@ -644,6 +647,16 @@ def _receivers() -> dict[str, object]:
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
             "Flag": _member(Flag, "Perm", "R W", "R"),
             "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
+            # What `Csv` builds and answers.
+            "Dialect": Csv.get_dialect(Str("excel")),
+            "excel": Csv.excel(),
+            "excel_tab": Csv.excel_tab(),
+            "unix_dialect": Csv.unix_dialect(),
+            "Sniffer": Csv.Sniffer(),
+            "reader": Csv.reader(List(Str("a,b"))),
+            "DictReader": Csv.DictReader(List(Str("a"), Str("1"))),
+            "writer": Csv.writer(_Sink()),
+            "DictWriter": Csv.DictWriter(_Sink(), List(Str("a"))),
         }
     )
     return _SAMPLES
@@ -652,6 +665,13 @@ def _receivers() -> dict[str, object]:
 def _member(base: type, name: str, members: str, which: str) -> object:
     """A member of an enum built from `base` through the functional API."""
     return cast("Any", base)(Str(name), Str(members)).at(Str(which))
+
+
+class _Sink:
+    """What a `Csv` writer writes to: anything that answers `write`."""
+
+    def write(self, line: object) -> object:
+        return line
 
 
 async def _nothing() -> None:
@@ -674,11 +694,11 @@ def _closed_coroutine() -> Coroutine:
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
-# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap` and `String` have
+# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String` and `Csv` have
 # no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py` and
-# `test_string_module.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py` and `test_csv.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
@@ -694,6 +714,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Re,
         Textwrap,
         String,
+        Csv,
         auto,
     }
 )

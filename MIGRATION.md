@@ -610,6 +610,49 @@ Color.do(lambda color: color.print())
 
 > `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto` are in scope in every program, with no import, and an enum is declared as in Python. A member's `name` and `value` are messages, as every accessor in POOP is. The builtins and operators Python asks an enum with are messages of the class: `Color.len()`, `Color.do(…)`, `Color.at("GREEN")`, `Color.contains(x)`. `import enum` is refused with `import is forbidden — enum is already in scope as Enum, IntEnum, StrEnum, Flag, IntFlag and auto, as in class Color(Enum)`.
 
+## The `csv` module
+
+```python
+# Python
+import csv
+import io
+
+for row in csv.reader(["name,age", 'Ana,"3"']):
+    print(row)
+out = io.StringIO()
+writer = csv.writer(out, delimiter=";")
+writer.writerow(["a", 1])
+print(repr(out.getvalue()))
+people = csv.DictReader(["name,age", "Ana,30"])
+for person in people:
+    print(person["age"])
+print(people.fieldnames)
+```
+
+```python
+# POOP
+Csv.reader(["name,age", 'Ana,"3"']).do(lambda row: row.repr().print())
+
+
+class Out(Object):
+    def __init__(self):
+        self.text = ""
+
+    def write(self, line):
+        self.text = self.text + line
+
+
+out = Out()
+writer = Csv.writer(out, delimiter=";")
+writer.writerow(["a", 1])
+out.text.repr().print()
+people = Csv.DictReader(["name,age", "Ana,30"])
+people.do(lambda person: person.at("age").print())
+people.fieldnames.repr().print()
+```
+
+> `Csv` is in scope in every program, with no import. Every `csv` function is a message of the class, under its name and with its parameters, its constants are attributes (`Csv.QUOTE_ALL`), and `DictReader`, `DictWriter`, `Sniffer`, `Dialect`, `excel`, `excel_tab`, `unix_dialect` and `Error` are on it. A reader reads any collection of `str` lines and a writer writes to anything that answers `write`, a file or an object of the program's own class. `import csv` is refused with `import is forbidden — csv is already in scope as Csv, as in Csv.reader(["a,b", "1,2"])`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -641,7 +684,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors ten stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. |
+| `import anything` | POOP is the language, not the library — it mirrors eleven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `csv` as `Csv`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto` and `Csv`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1222,6 +1265,25 @@ Python's `enum` module, as the six names a program imports from it ([ADR 103](do
 | `Perm.R in flags`, `len(flags)`, `for p in flags:`, `~flags` | `flags.contains(Perm.R)`, `flags.len()`, `flags.do(lambda p: …)`, `flags.bit_invert()` | the canonical members `flags` combines |
 | `Enum("Color", "RED GREEN")` | the same | an enum built from a `str`, a `list` of names or of `(name, value)` pairs, or a `dict` |
 | `@unique`, `@verify(…)`, `member(…)`, `nonmember(…)`, `class F(Flag, boundary=STRICT)` | none | `no_decorator` and `no_class_keyword` refuse them |
+
+### `Csv`
+
+Python's `csv` module, as a class with no instances ([ADR 116](doc/adr/0116-csv-is-an-injected-class-mirroring-the-csv-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `csv.QUOTE_ALL`, `csv.QUOTE_NONNUMERIC`, … | `Csv.QUOTE_ALL`, `Csv.QUOTE_NONNUMERIC`, … | an `int` attribute |
+| `csv.reader(f, delimiter=";")` | `Csv.reader(f, delimiter=";")` | a `reader`: an iterator of `list`s of `str`; `f` is any collection of `str` lines; `r.line_num` and `r.dialect` are read-only attributes |
+| `w = csv.writer(f)`, `w.writerow(row)`, `w.writerows(rows)` | `w = Csv.writer(f)`, `w.writerow(row)`, `w.writerows(rows)` | a `writer`; `f` is anything that answers `write`, which receives each line as a `str`; `writerow` answers what `write` answered |
+| `csv.DictReader(f, fieldnames=None, restkey=None, restval=None)` | `Csv.DictReader(f, fieldnames=None, restkey=None, restval=None)` | an iterator of `dict`s; `fieldnames`, `restkey`, `restval` are attributes, `line_num` read-only |
+| `csv.DictWriter(f, ["a", "b"], restval="", extrasaction="raise")` | `Csv.DictWriter(f, ["a", "b"], restval="", extrasaction="raise")` | `writeheader`, `writerow(dict)`, `writerows`; `fieldnames`, `restval`, `extrasaction` are attributes |
+| `class D(csv.excel): delimiter = ";"` | `Csv.excel(delimiter=";")` | a dialect; `excel`, `excel_tab` and `unix_dialect` carry Python's defaults, `Csv.Dialect(...)` takes every setting; the eight settings are read-only attributes, `d.delimiter` |
+| `csv.register_dialect("pipes", delimiter="\|")`, `get_dialect`, `unregister_dialect`, `list_dialects()` | `Csv.register_dialect("pipes", delimiter="\|")`, … | `None`, a `Dialect`, `None`, a `list` of `str`s |
+| `csv.field_size_limit()`, `csv.field_size_limit(10)` | `Csv.field_size_limit()`, `Csv.field_size_limit(10)` | the old limit, an `int` |
+| `csv.Sniffer().sniff(sample)`, `.has_header(sample)` | `Csv.Sniffer().sniff(sample)`, `.has_header(sample)` | a `Dialect`, a `bool`; `preferred` is an attribute |
+| `except csv.Error` | `.except_(Csv.Error, …)` | the mirror of `csv.Error` |
+
+A wrong kind of argument is refused in POOP's words: `Csv.reader(5)` answers `#reader reads a collection of str lines, got an int`, a `bytes` line answers `#reader reads lines of str, got a bytes — open the file in text mode`, and `Csv.reader(lines, delimit=",")` answers `#reader has no setting named delimit`. A wrong value raises `csv`'s own sentence, as `Csv.Error` where `csv` raises `csv.Error`: `unexpected end of data`, `unknown dialect`.
 
 ### Builtins a program may call
 
