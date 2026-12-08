@@ -93,6 +93,7 @@ from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.uuid_ import UUID, Uuid
 from poop.types.with_ import With
+from poop.types.zlib_ import Zlib
 from tests._support import REPO_ROOT, SWEPT_PACKAGES
 
 # Each pattern names a construct POOP does not have. `indices` and `index out
@@ -516,6 +517,10 @@ _EXEMPT: tuple[str, ...] = (
     'as in Hashlib.sha256(b"poop")',
     # And `Uuid`'s.
     "as in Uuid.uuid4()",
+    # And `Zlib`'s, and the refusals of the two objects it answers.
+    'as in Zlib.compress(b"data")',
+    "as in Zlib.compressobj()",
+    "as in Zlib.decompressobj()",
 )
 
 
@@ -683,6 +688,9 @@ def _receivers() -> dict[str, object]:
             "callable_iterator": Re.finditer(Str("a"), Str("aa")),
             # What `Heapq.merge` answers.
             "merge": Merge(iter(())),
+            # What `Zlib.compressobj` and `Zlib.decompressobj` answer.
+            "Compress": Zlib.compressobj(),
+            "Decompress": Zlib.decompressobj(),
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
@@ -805,6 +813,7 @@ def _closed_coroutine() -> Coroutine:
 # would walk forever; both are pinned in `test_itertools.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Zlib,
         Secrets,
         Try,
         With,

@@ -829,6 +829,26 @@ ChainMap({"a": 1}, {"a": 2, "b": 3}).at("b").print()
 
 > `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap` are in scope in every program, with no import, under Python's spelling. Each is a collection like `list` and `dict`, so `do`, `map`, `filter`, `sorted` and the rest work on it. What Python reads as an attribute stays one: a named tuple's fields (`p.x`), `d.maxlen`, `d.default_factory`, `cm.maps` and `cm.parents`. `import collections` is refused with `import is forbidden — collections is already in scope as Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, as in Counter("abracadabra")`.
 
+## The `zlib` module
+
+```python
+# Python
+import zlib
+
+packed = zlib.compress(b"hello " * 10)
+print(zlib.decompress(packed), zlib.Z_BEST_COMPRESSION)
+```
+
+```python
+# POOP
+packed = Zlib.compress(b"hello " * 10)
+Zlib.decompress(packed).print()
+Zlib.Z_BEST_COMPRESSION.print()
+```
+
+> `Zlib` is in scope in every program, with no import. Every `zlib` constant is an attribute of the class and every function a message, under its name and with its parameters. `import zlib` is refused with `import is forbidden — zlib is already in scope as Zlib, as in Zlib.compress(b"data")`.
+
+
 ## The `base64` module
 
 ```python
@@ -919,7 +939,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-two stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, and `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Base64`, `Hashlib` and `Uuid`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-three stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib` and `uuid` as `Uuid`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Base64`, `Hashlib` and `Uuid`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1661,6 +1681,24 @@ Python's `collections` module, as the six names a program imports from it ([ADR 
 | `ChainMap(m1, m2)` | the same | a mapping reading every mapping in order and writing to the first; a change to any of them shows at once |
 | `cm[k]`, `cm[k] = v`, `cm.pop(k)`, `cm.update(...)`, `cm.setdefault(k, v)` | `cm.at(k)`, `cm.at_put(k, v)` and the rest | writes reach the first mapping, which must be a `dict`; a `frozendict` there is a `TypeError` |
 | `cm.maps`, `cm.parents`, `cm.new_child(m)` | the same | `maps` and `parents` are attributes; `maps` is the live `list` |
+
+### `Zlib`
+
+Python's `zlib` module, as a class with no instances ([ADR 125](doc/adr/0125-zlib-is-an-injected-class-mirroring-the-zlib-module.md)). Nothing is added to `bytes`, since Python's has no compression method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `zlib.MAX_WBITS`, `zlib.Z_BEST_COMPRESSION`, `zlib.ZLIB_VERSION`, … | `Zlib.MAX_WBITS`, `Zlib.Z_BEST_COMPRESSION`, `Zlib.ZLIB_VERSION`, … | attributes: an `int`, or a `str` for the two versions |
+| `zlib.compress(data, /, level=-1, wbits=15)` | `Zlib.compress(data, level, wbits)` | `bytes`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `zlib.decompress(data, /, wbits=15, bufsize=16384)` | `Zlib.decompress(data, wbits, bufsize)` | `bytes` |
+| `zlib.crc32(data, value=0, /)`, `zlib.adler32(data, value=1, /)` | `Zlib.crc32(data, value)`, `Zlib.adler32(data, value)` | an `int` |
+| `zlib.crc32_combine(c1, c2, len2)`, `zlib.adler32_combine(a1, a2, len2)` | the same, on `Zlib` | an `int` |
+| `zlib.compressobj(level, method, wbits, memLevel, strategy, zdict)` | the same, on `Zlib` | a `Compress`: `compress(data)`, `flush(mode)`, `copy()` |
+| `zlib.decompressobj(wbits, zdict)` | the same, on `Zlib` | a `Decompress`: `decompress(data, max_length)`, `flush(length)`, `copy()`, and the attributes `eof`, `unused_data` and `unconsumed_tail` |
+| `except zlib.error` | `except_(Zlib.error, …)` | the class of every failure `zlib` reports, under `Exception` |
+
+A wrong kind of argument is refused in POOP's words: `Zlib.compress("text")` answers `#compress expects bytes, got a str`. A stream `zlib` cannot read raises `Zlib.error` with `zlib`'s own sentence: `Zlib.decompress(b"xx")` is `error: Error -3 while decompressing data: incorrect header check`.
+
 
 ### `Base64`
 
