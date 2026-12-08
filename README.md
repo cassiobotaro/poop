@@ -798,6 +798,85 @@ stopped
 600
 ```
 
+## Tomllib
+
+Python's `tomllib` module is `Tomllib`, in scope with no import. `loads` reads a TOML `str` and `load` reads a file opened in binary mode; tables answer as `dict`s, arrays as `list`s, and dates and times as `Date`, `Time` and `DateTime`:
+
+```python
+config = Tomllib.loads("""
+title = "POOP"
+[owner]
+name = "Ada"
+born = 1815-12-10
+[server]
+ports = [8000, 8001]
+""")
+config.at("title").print()
+config.at("owner").at("born").class_name().print()
+config.at("server").at("ports").print()
+Path("app.toml").write_text('debug = true
+')
+With(lambda: Path("app.toml").open("rb")).do(lambda f: Tomllib.load(f).print())
+Path("app.toml").unlink()
+```
+
+```console
+$ poop config.py
+POOP
+Date
+8000 8001
+{'debug': True}
+```
+
+## Operator
+
+Python's `operator` module is `Operator`, in scope with no import. Its functions are blocks, ready for any message that takes one:
+
+```python
+[1, 2, 3, 4].reduce(1, Operator.mul).print()
+rows = [("ann", 31), ("bob", 20)]
+rows.sorted(key=Operator.itemgetter(1)).print()
+["b", "A", "c"].sorted(key=Operator.methodcaller("lower")).print()
+Operator.neg(5).print()
+Operator.contains([1, 2], 2).print()
+```
+
+```console
+$ poop operators.py
+24
+('bob', 20) ('ann', 31)
+A b c
+-5
+True
+```
+
+## Functools
+
+Python's `functools` module is `Functools`, in scope with no import. Its decorators are called on a block, as Python can call them too:
+
+```python
+Functools.reduce(lambda a, b: a * b, [1, 2, 3, 4]).print()
+half = Functools.partial(lambda a, b: a / b, Functools.Placeholder, 2)
+half(9).print()
+["bb", "c", "aaa"].sorted(
+    key=Functools.cmp_to_key(lambda a, b: a.len() - b.len())
+).print()
+fib = Functools.cache(
+    lambda n: (n < 2).if_true_if_false(lambda: n, lambda: fib(n - 1) + fib(n - 2))
+)
+fib(80).print()
+fib.cache_info().hits.print()
+```
+
+```console
+$ poop functions.py
+24
+4.5
+c bb aaa
+23416728348467685
+78
+```
+
 ## Struct
 
 Python's `struct` module is `Struct`, in scope with no import. `Struct(">IH")` compiles a format, whose `pack` answers a `bytes` and whose `unpack` answers a `tuple`; the class answers the module's functions under the same names, with the format first:
@@ -821,11 +900,6 @@ b'\x00\x00\x00\x01\x00\x02'
 16
 ```
 
-## Learn by example
-
-[`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.## Learn by example
-
-[`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
