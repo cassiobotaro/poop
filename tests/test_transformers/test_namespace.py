@@ -18,7 +18,7 @@ def test_merge_bindings_rejects_a_duplicate_key_across_sources() -> None:
         _merge_bindings([{"a": 1}, {"a": 2}])
 
 
-def test_default_namespace_exposes_only_the_forty_six_injected_names() -> None:
+def test_default_namespace_exposes_only_the_forty_nine_injected_names() -> None:
     user_facing = {k for k in DEFAULT_NAMESPACE if not k.startswith("_poop_")}
     assert user_facing == {
         "Try",
@@ -58,6 +58,9 @@ def test_default_namespace_exposes_only_the_forty_six_injected_names() -> None:
         "OrderedDict",
         "namedtuple",
         "ChainMap",
+        "Base64",
+        "Hashlib",
+        "Uuid",
         "Zlib",
         "Csv",
         "dataclass",
