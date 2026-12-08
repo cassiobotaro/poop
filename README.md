@@ -510,6 +510,26 @@ $ poop page.py
 <p>café & crème</p>
 ```
 
+## Shlex
+
+Python's `shlex` module is `Shlex`, in scope with no import. `split` reads a command line as a shell does, keeping a quoted name whole, and `quote` and `join` write one back:
+
+```python
+words = Shlex.split("convert 'my photo.jpg' -resize 50% \"out dir/small.jpg\"")
+words.len().print()
+words.at(1).print()
+Shlex.quote("it's mine").print()
+Shlex.join(["rm", "-v", "old notes.txt"]).print()
+```
+
+```console
+$ poop command.py
+5
+my photo.jpg
+'it'"'"'s mine'
+rm -v 'old notes.txt'
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

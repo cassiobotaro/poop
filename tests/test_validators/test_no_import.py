@@ -37,7 +37,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Html) "
+        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Html, Shlex) "
         "are already in scope"
     )
 
@@ -273,4 +273,19 @@ def test_importing_html_names_html(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — html is already in scope as Html, "
         'as in Html.escape("<b>")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import shlex",
+        "from shlex import split",
+        "import os, shlex",
+    ],
+)
+def test_importing_shlex_names_shlex(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — shlex is already in scope as Shlex, "
+        "as in Shlex.split(\"cp 'my file' dest\")"
     )

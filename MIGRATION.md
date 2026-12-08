@@ -767,6 +767,26 @@ Html.unescape("&lt;b&gt;").print()
 
 > `Html` is in scope in every program, with no import. `escape` and `unescape` are messages of the class, under their names and with their parameters. `html.parser` and `html.entities` have no POOP form. `import html` is refused with `import is forbidden — html is already in scope as Html, as in Html.escape("<b>")`.
 
+## The `shlex` module
+
+```python
+# Python
+import shlex
+
+print(shlex.split("cp 'my file.txt' backup/"))
+print(shlex.quote("my file"))
+print(shlex.join(["ls", "-l", "my dir"]))
+```
+
+```python
+# POOP
+Shlex.split("cp 'my file.txt' backup/").repr().print()
+Shlex.quote("my file").print()
+Shlex.join(["ls", "-l", "my dir"]).print()
+```
+
+> `Shlex` is in scope in every program, with no import. `split`, `quote` and `join` are messages of the class, under their names and with their parameters. The `shlex.shlex` lexer class has no POOP form. `import shlex` is refused with `import is forbidden — shlex is already in scope as Shlex, as in Shlex.split("cp 'my file' dest")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -798,7 +818,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors seventeen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, and `html` as `Html`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path` and `Html`. |
+| `import anything` | POOP is the language, not the library — it mirrors eighteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `html` as `Html`, and `shlex` as `Shlex`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Html` and `Shlex`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1496,6 +1516,20 @@ Python's `html` module, as a class with no instances ([ADR 150](doc/adr/0150-htm
 A wrong kind of argument is refused in POOP's words: `Html.escape(5)` answers `#escape expects a str, got an int`, and `Html.escape("<", quote=1)` answers `#escape's quote must be a bool, got an int`, since POOP has no truthiness.
 
 `html.parser.HTMLParser` and the tables of `html.entities` have no POOP form.
+
+### `Shlex`
+
+Python's `shlex` module, as a class with no instances ([ADR 151](doc/adr/0151-shlex-is-an-injected-class-mirroring-the-shlex-module.md)). Nothing in it runs a command.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `shlex.split(s, comments=False, posix=True)` | `Shlex.split(s, comments=False, posix=True)` | a `list` of `str`s, the words of `s` as a shell reads them |
+| `shlex.quote(s)` | `Shlex.quote(s)` | a `str` a shell reads back as the one word `s` |
+| `shlex.join(words)` | `Shlex.join(words)` | a `str`, each `str` of the collection quoted and joined by spaces |
+
+A wrong kind of argument is refused in POOP's words: `Shlex.split(None)` answers `#split expects a str, got a NoneType`, `Shlex.split("a", comments=1)` answers `#split's comments must be a bool, got an int`, and `Shlex.join(["a", 1])` answers `#join's split_command must hold strs, got an int`. A text `split` cannot read keeps `shlex`'s sentence: `Shlex.split("a 'b")` is `ValueError: No closing quotation`.
+
+`shlex.shlex`, the lexer read token by token, has no POOP form.
 
 ### Builtins a program may call
 
