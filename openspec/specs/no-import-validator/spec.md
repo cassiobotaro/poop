@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, HTTPStatus, HTTPMethod) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, HTTPStatus, HTTPMethod) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -283,6 +283,54 @@ sentence that names `Csv`.
 #### Scenario: from csv import reader
 - **WHEN** a program contains `from csv import reader`
 - **THEN** validation fails with `import is forbidden — csv is already in scope as Csv, as in Csv.reader(["a,b", "1,2"])`
+
+### Requirement: Importing colorsys names Colorsys
+The validator SHALL refuse an import of `colorsys`, or of a name from it, with
+a sentence that names `Colorsys`.
+
+#### Scenario: import colorsys
+- **WHEN** a program contains `import colorsys`
+- **THEN** validation fails with `import is forbidden — colorsys is already in scope as Colorsys, as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)`
+
+#### Scenario: from colorsys import rgb_to_hsv
+- **WHEN** a program contains `from colorsys import rgb_to_hsv`
+- **THEN** validation fails with `import is forbidden — colorsys is already in scope as Colorsys, as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)`
+
+### Requirement: Importing calendar names Calendar
+The validator SHALL refuse an import of `calendar`, or of a name from it, with
+a sentence that names `Calendar`.
+
+#### Scenario: import calendar
+- **WHEN** a program contains `import calendar`
+- **THEN** validation fails with `import is forbidden — calendar is already in scope as Calendar, as in Calendar.isleap(2028)`
+
+#### Scenario: from calendar import isleap
+- **WHEN** a program contains `from calendar import isleap`
+- **THEN** validation fails with `import is forbidden — calendar is already in scope as Calendar, as in Calendar.isleap(2028)`
+
+### Requirement: Importing unicodedata names Unicodedata
+The validator SHALL refuse an import of `unicodedata`, or of a name from it,
+with a sentence that names `Unicodedata`.
+
+#### Scenario: import unicodedata
+- **WHEN** a program contains `import unicodedata`
+- **THEN** validation fails with `import is forbidden — unicodedata is already in scope as Unicodedata, as in Unicodedata.name("é")`
+
+#### Scenario: from unicodedata import name
+- **WHEN** a program contains `from unicodedata import name`
+- **THEN** validation fails with `import is forbidden — unicodedata is already in scope as Unicodedata, as in Unicodedata.name("é")`
+
+### Requirement: Importing difflib names Difflib
+The validator SHALL refuse an import of `difflib`, or of a name from it, with
+a sentence that names `Difflib`.
+
+#### Scenario: import difflib
+- **WHEN** a program contains `import difflib`
+- **THEN** validation fails with `import is forbidden — difflib is already in scope as Difflib, as in Difflib.get_close_matches("appel", ["apple", "ape"])`
+
+#### Scenario: from difflib import ndiff
+- **WHEN** a program contains `from difflib import ndiff`
+- **THEN** validation fails with `import is forbidden — difflib is already in scope as Difflib, as in Difflib.get_close_matches("appel", ["apple", "ape"])`
 
 ### Requirement: Importing dataclasses names its injected names
 The validator SHALL refuse an import of `dataclasses`, or of a name from it,

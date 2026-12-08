@@ -47,7 +47,16 @@ from poop.types.block import Block
 from poop.types.boolean import true
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
+from poop.types.calendar_ import (
+    BaseCalendar,
+    Calendar,
+    Day,
+    HTMLCalendar,
+    Month,
+    TextCalendar,
+)
 from poop.types.chain_map import ChainMap
+from poop.types.colorsys_ import Colorsys
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine, discard
 from poop.types.counter import Counter
@@ -59,6 +68,7 @@ from poop.types.decimal_context import Context
 from poop.types.default_dict import DefaultDict
 from poop.types.deque import Deque
 from poop.types.dict import Dict
+from poop.types.difflib_ import Difflib
 from poop.types.elementtree_ import ElementTree
 from poop.types.ellipsis import ellipsis
 from poop.types.email_ import (
@@ -134,6 +144,7 @@ from poop.types.timeout import Timeout
 from poop.types.tomllib_ import Tomllib
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
+from poop.types.unicodedata_ import Unicodedata
 from poop.types.uuid_ import UUID, Uuid
 from poop.types.with_ import With
 from poop.types.zlib_ import Zlib
@@ -591,6 +602,14 @@ _EXEMPT: tuple[str, ...] = (
     'as in Sqlite3.connect(":memory:")',
     "as in conn.cursor()",
     'as in conn.blobopen("t", "data", 1)',
+    # And `Colorsys`'s.
+    "as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)",
+    # And `Calendar`'s.
+    "as in Calendar.isleap(2028)",
+    # And `Unicodedata`'s.
+    'as in Unicodedata.name("é")',
+    # And `Difflib`'s.
+    'as in Difflib.get_close_matches("appel", ["apple", "ape"])',
     # And `Html`'s, `Shlex`'s, `Graphlib`'s and `Pprint`'s.
     'as in Html.escape("<b>")',
     "as in Shlex.split(\"cp 'my file' dest\")",
@@ -777,6 +796,34 @@ def _receivers() -> dict[str, object]:
             # What `Zlib.compressobj` and `Zlib.decompressobj` answer.
             "Compress": Zlib.compressobj(),
             "Decompress": Zlib.decompressobj(),
+            # What `Calendar` holds and answers: its calendar classes, the
+            # iterators they hand out, and its two enums' members.
+            "Calendar": BaseCalendar(),
+            "TextCalendar": TextCalendar(),
+            "HTMLCalendar": HTMLCalendar(),
+            "iterweekdays": BaseCalendar().iterweekdays(),
+            "itermonthdays": BaseCalendar().itermonthdays(Int(2026), Int(2)),
+            "itermonthdays2": BaseCalendar().itermonthdays2(Int(2026), Int(2)),
+            "itermonthdays3": BaseCalendar().itermonthdays3(Int(2026), Int(2)),
+            "itermonthdays4": BaseCalendar().itermonthdays4(Int(2026), Int(2)),
+            "Day": Day.MONDAY,
+            "Month": Month.JANUARY,
+            # What `Unicodedata` holds and answers.
+            "UCD": Unicodedata.ucd_3_2_0,
+            "GraphemeBreakIterator": Unicodedata.iter_graphemes(Str("ab")),
+            "Segment": Unicodedata.iter_graphemes(Str("ab")).next(),
+            # What `Difflib` holds and answers.
+            "SequenceMatcher": Difflib.SequenceMatcher(),
+            "Differ": Difflib.Differ(),
+            "HtmlDiff": Difflib.HtmlDiff(),
+            "difflib.Match": Difflib.Match(Int(0), Int(0), Int(0)),
+            "ndiff": Difflib.ndiff(List(), List()),
+            "restore": Difflib.restore(List(), Int(1)),
+            "unified_diff": Difflib.unified_diff(List(), List()),
+            "context_diff": Difflib.context_diff(List(), List()),
+            "diff_bytes": Difflib.diff_bytes(Difflib.unified_diff, List(), List()),
+            "compare": Difflib.Differ().compare(List(), List()),
+            "get_grouped_opcodes": Difflib.SequenceMatcher().get_grouped_opcodes(),
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
@@ -981,12 +1028,15 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools` and `Sqlite3` have no
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools`, `Sqlite3`, `Colorsys`, `Calendar`,
+# `Unicodedata` and `Difflib` have no
 # instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
 # `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py`,
-# `test_secrets.py`, `test_base64.py`, `test_hashlib.py`, `test_uuid.py`, `test_functools.py` and `test_sqlite3.py`. An `auto` lives only in a class body, where `enum`
+# `test_secrets.py`, `test_base64.py`, `test_hashlib.py`, `test_uuid.py`, `test_functools.py`, `test_sqlite3.py`,
+# `test_colorsys.py`, `test_calendar.py`, `test_unicodedata.py` and
+# `test_difflib.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -1042,6 +1092,10 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Field,
         Operator,
         Functools,
+        Colorsys,
+        Calendar,
+        Unicodedata,
+        Difflib,
     }
 )
 
