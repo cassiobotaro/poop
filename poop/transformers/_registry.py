@@ -12,6 +12,7 @@ from types import FunctionType, MappingProxyType
 from typing import TYPE_CHECKING
 
 from poop.transformers._collection import spread as _spread
+from poop.transformers.argparse_ import NAMESPACE as _ARGPARSE_NAMESPACE
 from poop.transformers.async_ import NAMESPACE as _ASYNC_NAMESPACE
 from poop.transformers.async_with import NAMESPACE as _ASYNC_WITH_NAMESPACE
 from poop.transformers.await_ import AwaitTransformer
@@ -83,6 +84,7 @@ from poop.transformers.try_ import NAMESPACE as _TRY_NAMESPACE
 from poop.transformers.tuple import TupleTransformer
 from poop.transformers.unicodedata_ import NAMESPACE as _UNICODEDATA_NAMESPACE
 from poop.transformers.unpack import UnpackTransformer
+from poop.transformers.urllib_ import NAMESPACE as _URLLIB_NAMESPACE
 from poop.transformers.uuid_ import NAMESPACE as _UUID_NAMESPACE
 from poop.transformers.varargs import VarargsTransformer
 from poop.transformers.with_ import NAMESPACE as _WITH_NAMESPACE
@@ -151,7 +153,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata` and `Difflib`, the sixty-seven names user code can spell,
+# `Unicodedata`, `Difflib` and `Urllib`, the sixty-nine names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -210,6 +212,8 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _CALENDAR_NAMESPACE,
     _UNICODEDATA_NAMESPACE,
     _DIFFLIB_NAMESPACE,
+    _URLLIB_NAMESPACE,
+    _ARGPARSE_NAMESPACE,
     _STRUCT_NAMESPACE,
     _spread_namespace,
 ]

@@ -985,6 +985,31 @@ Dataclasses.astuple(p).repr().print()
 
 > `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses` are in scope in every program, with no import. `@dataclass` is the one decorator a class takes, bare or called with its options. A field is an attribute, `p.x`. `import dataclasses` is refused with `import is forbidden — dataclasses is already in scope as dataclass, field, KW_ONLY, InitVar and Dataclasses, as in @dataclass over class Point(Object)`.
 
+## The `argparse` module
+
+```python
+# Python
+import argparse
+
+parser = argparse.ArgumentParser(description="Greets people.")
+parser.add_argument("name")
+parser.add_argument("-n", "--times", type=int, default=1)
+args = parser.parse_args()
+print(args.name, args.times)
+```
+
+```python
+# POOP
+parser = Argparse.ArgumentParser(description="Greets people.")
+parser.add_argument("name")
+parser.add_argument("-n", "--times", type=int, default=1)
+args = parser.parse_args()
+args.name.print()
+args.times.print()
+```
+
+> `Argparse` is in scope in every program, with no import. `poop app.py a b` hands the program `a b`, as `python3 app.py a b` does, and `parse_args()` reads them; an option `poop` also has (`-c`, `--version`, `--help`, `--format`) goes after `--`. A usage error and `--help` end the program with status 2 and 0. `import argparse` is refused with `import is forbidden — argparse is already in scope as Argparse, as in Argparse.ArgumentParser(prog="app")`.
+
 ## The `logging` module
 
 ```python
@@ -1396,6 +1421,28 @@ match = sm.find_longest_match()
 
 > `Difflib` is in scope in every program, with no import. Every `difflib` function is a message of the class, under its name and with its parameters, and `SequenceMatcher`, `Differ`, `HtmlDiff` and `Match` are attributes. A junk filter is a block, and a function Python answers as a generator answers a one-shot iterator. A `SequenceMatcher`'s data attributes are read-only: `set_seqs` changes its sequences. `import difflib` is refused with `import is forbidden — difflib is already in scope as Difflib, as in Difflib.get_close_matches("appel", ["apple", "ape"])`.
 
+## The `urllib.parse` module
+
+```python
+# Python
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+url = urlsplit("https://x.org/a?b=1")
+print(url.hostname)
+print(parse_qs(url.query))
+print(urlencode({"q": "a b"}))
+```
+
+```python
+# POOP
+url = Urllib.parse.urlsplit("https://x.org/a?b=1")
+url.hostname.print()
+Urllib.parse.parse_qs(url.query).print()
+Urllib.parse.urlencode({"q": "a b"}).print()
+```
+
+> `Urllib` is in scope in every program, with no import, and `Urllib.parse` is `urllib.parse`. Every name in `urllib.parse.__all__` is a message or an attribute of `Urllib.parse`, under its name and with its parameters. A result's fields, `username`, `password`, `hostname` and `port` are attributes, as in Python, and `_replace` is `replace`, as on every named tuple. `import urllib` and `from urllib.parse import ...` are refused with `import is forbidden — urllib is already in scope as Urllib, as in Urllib.parse.quote("a b")`.
+
 ## The `struct` module
 
 ```python
@@ -1456,7 +1503,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors forty-four stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata` and `difflib` as `Difflib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib` and `Struct`. |
+| `import anything` | POOP is the language, not the library — it mirrors forty-six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib` and `urllib.parse` as `Urllib.parse`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse` and `Struct`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -2330,6 +2377,29 @@ Python's `dataclasses` module ([ADR 130](doc/adr/0130-dataclass-is-the-one-decor
 
 A generated comparison answers a POOP `bool`, and a dataclass prints as its `repr` unless the class defines `__str__`, as in Python. Assigning to a field of a frozen instance raises `Dataclasses.FrozenInstanceError`, an `AttributeError`, with `dataclasses`' sentence: `cannot assign to field 'x'`. `InitVar[int]` is refused by `no_subscript`; write `InitVar` bare, as Python also accepts.
 
+### `Argparse`
+
+Python's `argparse` module, as a class with no instances ([ADR 182](doc/adr/0182-argparse-is-an-injected-class-mirroring-the-argparse-module.md)).
+
+| Python | POOP | Notes |
+|---|---|---|
+| `argparse.ArgumentParser(prog, usage, description, epilog, parents, formatter_class, …, exit_on_error, *, suggest_on_error, color)` | `Argparse.ArgumentParser(…)` | `prog` defaults to the program's file name; `parents` is a list of parsers; `formatter_class` is one of the five on `Argparse` |
+| `p.add_argument(*names, action=, nargs=, const=, default=, type=, choices=, required=, help=, metavar=, dest=, version=, deprecated=)` | the same | answers an `Action` whose settings are attributes; `type` is a block or a class called with the `str`; `action` is a name or `Argparse.BooleanOptionalAction` |
+| `p.parse_args(args=None, namespace=None)` | the same | a `Namespace`; with no `args`, the words after the program's file |
+| `p.parse_known_args`, `parse_intermixed_args`, `parse_known_intermixed_args` | the same | the known ones answer a `(namespace, rest)` tuple |
+| `p.add_argument_group`, `add_mutually_exclusive_group`, `add_subparsers` → `add_parser` | the same | `ArgumentGroup`, `MutuallyExclusiveGroup`, `SubParsersAction` |
+| `p.set_defaults(**kw)`, `p.get_default(dest)` | the same | |
+| `p.format_usage()`, `format_help()`, `print_usage(file)`, `print_help(file)` | the same | `file` is a `File`, or standard output |
+| `p.error(message)` | the same | prints the usage and ends the program with status 2 |
+| `args.name` | the same | an attribute, assignable; `Argparse.Namespace(**kw)` builds one |
+| `argparse.ArgumentError`, `ArgumentTypeError` | `Argparse.ArgumentError`, `Argparse.ArgumentTypeError` | under `Exception`; a `type` raises the second to word its refusal |
+| `argparse.SUPPRESS`, `OPTIONAL`, `ZERO_OR_MORE`, `ONE_OR_MORE`, `PARSER`, `REMAINDER` | the same on `Argparse` | attributes |
+| `p.exit(status, message)` | none | it only ends the program, as `exit` would |
+| `argparse.Action` subclasses, `p.register`, `convert_arg_line_to_args` | none | a program's own action is left for a later change |
+| `argparse.FileType` | none | deprecated; take a `Path` as the `type` and open it |
+
+A usage error or `--help` ends the program as it ends a Python one: `argparse` prints the message, and the program stops with status 2 or 0, past any `Try`. With `exit_on_error=False` a parse error is raised as `Argparse.ArgumentError` instead. A wrong kind of argument is refused in POOP's words: `add_argument("x", type=5)` answers `#add_argument's type must be a block or a class, got an int`.
+
 ### `Logging`
 
 Python's `logging` module, as a class with no instances ([ADR 181](doc/adr/0181-logging-is-an-injected-class-mirroring-the-logging-module.md)).
@@ -2639,6 +2709,23 @@ Python's `difflib` module, as a class with no instances ([ADR 123](doc/adr/0123-
 | `difflib.HtmlDiff(…).make_file(a, b, …)`, `make_table(a, b, …)` | the same, on `Difflib` | a `str` of HTML |
 
 A wrong kind of argument is refused in POOP's words: `Difflib.ndiff("a", ["b"])` answers `#ndiff expects a as a list of str, got a str`. A wrong value raises `difflib`'s own exception and sentence: `Difflib.get_close_matches("a", ["a"], 0)` is `ValueError: n must be > 0: 0`.
+
+### `Urllib`
+
+Python's `urllib` package, as a class with no instances whose modules are attributes ([ADR 171](doc/adr/0171-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md)). Only `Urllib.parse` is mirrored; `request`, `error` and `robotparser` reach the network and are a decision of their own. Nothing is added to `str`, since Python's has none of these methods.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `urllib.parse.urlparse(url, scheme, allow_fragments)`, `urlsplit(...)` | `Urllib.parse.urlparse(...)`, `Urllib.parse.urlsplit(...)` | a `ParseResult` or `SplitResult`, a named tuple; from a `bytes` URL, the `...Bytes` twin |
+| `r.scheme`, `r.netloc`, `r.path`, `r.query`, ..., `r.username`, `r.password`, `r.hostname`, `r.port` | the same | attributes; `port` raises `ValueError: Port out of range 0-65535` as in Python |
+| `r.geturl()`, `r.encode()`, `r.decode()`, `r._replace(...)` | `r.geturl()`, `r.encode()`, `r.decode()`, `r.replace(...)` | the URL again, the `bytes` or `str` twin, a changed copy |
+| `urlunparse(parts)`, `urlunsplit(parts)`, `urljoin(base, url)`, `urldefrag(url)` | the same, on `Urllib.parse` | a `str` or `bytes` URL; `urldefrag` a `DefragResult` |
+| `urlencode(query, doseq, safe, encoding, errors, quote_via)` | the same | a `str`; `query` is a `dict` or a collection of pairs, `quote_via` a block of four arguments |
+| `parse_qs(qs, ...)`, `parse_qsl(qs, ...)` | the same | a `dict` of `list`s, a `list` of pairs |
+| `quote`, `quote_plus`, `quote_from_bytes`, `unquote`, `unquote_plus`, `unquote_to_bytes` | the same | a `str`, or a `bytes` from `unquote_to_bytes` |
+| `urllib.parse.ParseResult` and the five other result classes | `Urllib.parse.ParseResult`, ... | attributes: the classes themselves |
+
+A wrong kind of argument is refused in POOP's words: `Urllib.parse.urlparse(1)` answers `#urlparse's url must be a str or a bytes, got an int`. A value `urllib.parse` refuses raises its own exception and sentence: `Urllib.parse.parse_qs("a", strict_parsing=True)` is `ValueError: bad query field: 'a'`, and `Urllib.parse.urljoin("a", b"b")` is `TypeError: Cannot mix str and non-str arguments`.
 
 ### `Struct`
 

@@ -29,6 +29,17 @@ from poop.errors import PoopError
 from poop.types import mirrors
 from poop.types._message import poop_message
 from poop.types._selectors import is_message
+from poop.types.argparse_ import (
+    Argparse,
+    ArgumentDefaultsHelpFormatter,
+    ArgumentParser,
+    BooleanOptionalAction,
+    HelpFormatter,
+    MetavarTypeHelpFormatter,
+    Namespace,
+    RawDescriptionHelpFormatter,
+    RawTextHelpFormatter,
+)
 from poop.types.async_ import Async, _AsCompleted
 from poop.types.async_future import Future, Task
 from poop.types.async_queue import LifoQueue, PriorityQueue, Queue
@@ -44,7 +55,7 @@ from poop.types.async_with import AsyncWith
 from poop.types.base64_ import Base64
 from poop.types.bisect_ import Bisect
 from poop.types.block import Block
-from poop.types.boolean import true
+from poop.types.boolean import false, true
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.calendar_ import (
@@ -146,6 +157,7 @@ from poop.types.tomllib_ import Tomllib
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.unicodedata_ import Unicodedata
+from poop.types.urllib_ import Parse, Urllib
 from poop.types.uuid_ import UUID, Uuid
 from poop.types.with_ import With
 from poop.types.zlib_ import Zlib
@@ -569,6 +581,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Csv.reader(["a,b", "1,2"])',
     # And `Glob`'s.
     'as in Glob.glob("*.txt")',
+    # And `Urllib`'s.
+    'as in Urllib.parse.quote("a b")',
     # And `Email`'s, and its submodules'.
     "as in Email.message_from_string(text)",
     'as in Email.utils.parseaddr("Ana <ana@example.com>")',
@@ -577,6 +591,12 @@ _EXEMPT: tuple[str, ...] = (
     'as in ElementTree.fromstring("<a/>")',
     # And `Logging`'s.
     'as in Logging.getLogger("app")',
+    # And `Argparse`'s, which show how a program gets each of its objects.
+    'as in Argparse.ArgumentParser(prog="app")',
+    'as in p.add_argument("--name")',
+    'as in p.add_argument_group("output")',
+    "as in p.add_mutually_exclusive_group()",
+    "as in p.add_subparsers()",
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Secrets`'s.
@@ -900,6 +920,21 @@ def _receivers() -> dict[str, object]:
             ),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
+            # What `Argparse` hands out. `parse_args` and `error` end the
+            # program on a usage error, so the parser never raises on parsing:
+            # `exit_on_error` is off.
+            "ArgumentParser": _sample_parser(),
+            "Action": _sample_parser().add_argument(Str("--x")),
+            "ArgumentGroup": _sample_parser().add_argument_group(Str("g")),
+            "MutuallyExclusiveGroup": _sample_parser().add_mutually_exclusive_group(),
+            "SubParsersAction": _sample_parser().add_subparsers(),
+            "Namespace": Namespace(x=Int(1)),
+            "ParseResult": Parse.urlparse(Str("https://u:p@x.org:8/a;b?c=1#d")),
+            "SplitResult": Parse.urlsplit(Str("https://u:p@x.org:8/a?c=1#d")),
+            "DefragResult": Parse.urldefrag(Str("https://x.org/a#d")),
+            "ParseResultBytes": Parse.urlparse(Bytes(b"https://x.org/a")),
+            "SplitResultBytes": Parse.urlsplit(Bytes(b"https://x.org/a")),
+            "DefragResultBytes": Parse.urldefrag(Bytes(b"https://x.org/a#d")),
             "HTTPStatus": HTTPStatus.NOT_FOUND,
             "HTTPMethod": HTTPMethod.GET,
             # What `Logging` hands out. The logger is one of its own, so the
@@ -941,6 +976,10 @@ def _sample_email() -> EmailMessage:
     message.at_put(Str("Subject"), Str("a"))
     message.set_content(Str("b"))
     return message
+
+
+def _sample_parser() -> ArgumentParser:
+    return ArgumentParser(exit_on_error=false)
 
 
 def _member(base: type, name: str, members: str, which: str) -> object:
@@ -1035,7 +1074,7 @@ def _closed_coroutine() -> Coroutine:
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
 # `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools`, `Sqlite3`, `Colorsys`, `Calendar`,
-# `Unicodedata` and `Difflib` have no
+# `Unicodedata`, `Difflib`, `Urllib` and `Urllib.parse` have no
 # instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
@@ -1053,6 +1092,8 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_tasks.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Urllib,
+        Parse,
         Html,
         Shlex,
         Graphlib,
@@ -1093,6 +1134,15 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Hashlib,
         Uuid,
         Fnmatch,
+        # `Argparse` has no instances, and the classes a program passes it by
+        # name have none either.
+        Argparse,
+        BooleanOptionalAction,
+        HelpFormatter,
+        RawDescriptionHelpFormatter,
+        RawTextHelpFormatter,
+        ArgumentDefaultsHelpFormatter,
+        MetavarTypeHelpFormatter,
         Logging,
         Dataclasses,
         Field,

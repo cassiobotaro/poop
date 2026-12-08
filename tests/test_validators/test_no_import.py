@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Struct) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct) "
         "are already in scope"
     )
 
@@ -593,6 +593,33 @@ def test_importing_http_names_http_status(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — http is already in scope as HTTPStatus and "
         "HTTPMethod, as in HTTPStatus.NOT_FOUND"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import urllib",
+        "import urllib.parse",
+        "from urllib.parse import urlparse",
+        "import os, urllib",
+    ],
+)
+def test_importing_urllib_names_urllib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — urllib is already in scope as Urllib, "
+        'as in Urllib.parse.quote("a b")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import argparse", "from argparse import ArgumentParser", "import os, argparse"],
+)
+def test_importing_argparse_names_argparse(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — argparse is already in scope as Argparse, "
+        'as in Argparse.ArgumentParser(prog="app")'
     )
 
 
