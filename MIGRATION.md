@@ -1295,6 +1295,24 @@ printer.pprint(data)
 
 > `Pprint` is in scope in every program, with no import. Every `pprint` function is a message of the class, under its name and with its parameters, and `PrettyPrinter` is an attribute. Each element is shown as `x.repr()` shows it. It prints to the console only, so `stream` must be absent. `import pprint` is refused with `import is forbidden — pprint is already in scope as Pprint, as in Pprint.pprint(data, width=40)`.
 
+## The `http` module
+
+```python
+# Python
+from http import HTTPMethod, HTTPStatus
+
+print(HTTPStatus(404).phrase)
+print(HTTPStatus.OK.is_success, HTTPMethod.GET)
+```
+
+```python
+# POOP
+HTTPStatus(404).phrase.print()
+(HTTPStatus.OK.is_success, HTTPMethod.GET).print()
+```
+
+> `HTTPStatus` and `HTTPMethod` are in scope in every program, with no import, under Python's spelling. They are enums like any `IntEnum` and `StrEnum`, with every member Python's has; `phrase`, `description` and the five `is_*` checks are attributes, as in Python. `import http` is refused with `import is forbidden — http is already in scope as HTTPStatus and HTTPMethod, as in HTTPStatus.NOT_FOUND`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1326,7 +1344,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors thirty-eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib` and `Pprint`. |
+| `import anything` | POOP is the language, not the library — it mirrors thirty-nine stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, and `http` as `HTTPStatus` and `HTTPMethod`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus` and `HTTPMethod`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -2420,6 +2438,19 @@ Python's `pprint` module, as a class with no instances ([ADR 153](doc/adr/0153-p
 | `pprint.pprint(obj, stream=f)`, `printer.format(…)` | none | POOP prints to the console only; `format` is `object`'s message |
 
 A wrong kind of setting is refused in POOP's words: `Pprint.pformat(1, width="x")` answers `#pformat's width must be an int, got a str`, and `Pprint.pprint(1, compact=1)` answers `#pprint's compact must be a bool, got an int`. A wrong value keeps `pprint`'s sentence with the message in front: `Pprint.pformat(1, indent=-1)` is `ValueError: #pformat's indent must be >= 0`.
+
+### `HTTPStatus` and `HTTPMethod`
+
+Python's `http` package, as the two enums a program imports from it ([ADR 170](doc/adr/0170-http-status-and-http-method-are-injected-under-their-own-names.md)). Their members are CPython's own, aliases included, and they answer every message of `IntEnum` and `StrEnum`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `HTTPStatus.OK`, `HTTPStatus(404)` | the same | a member, an `int`; a value no member holds is `ValueError: 999 is not a valid HTTPStatus` |
+| `s.phrase`, `s.description` | the same | attributes: the `str` CPython carries for the status |
+| `s.is_informational`, `s.is_success`, `s.is_redirection`, `s.is_client_error`, `s.is_server_error` | the same | attributes: a `bool` for the status's class |
+| `HTTPMethod.GET`, `HTTPMethod("POST")` | the same | a member, a `str` |
+| `m.description` | the same | an attribute: the `str` CPython carries for the method |
+| `len(HTTPStatus)`, `s in HTTPStatus` | `HTTPStatus.len()`, `HTTPStatus.contains(s)` | as on every enum |
 
 ### Builtins a program may call
 

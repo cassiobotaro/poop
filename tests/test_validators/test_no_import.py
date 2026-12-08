@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod) "
         "are already in scope"
     )
 
@@ -533,4 +533,20 @@ def test_importing_pprint_names_pprint(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — pprint is already in scope as Pprint, "
         "as in Pprint.pprint(data, width=40)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import http",
+        "from http import HTTPStatus",
+        "import http.client",
+        "import os, http",
+    ],
+)
+def test_importing_http_names_http_status(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — http is already in scope as HTTPStatus and "
+        "HTTPMethod, as in HTTPStatus.NOT_FOUND"
     )

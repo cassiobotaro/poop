@@ -19,6 +19,7 @@ import email.policy
 import enum
 import fractions
 import hashlib
+import http
 import inspect
 import io
 import logging
@@ -68,6 +69,7 @@ from poop.types.file import File
 from poop.types.float import Float
 from poop.types.fraction import Fraction
 from poop.types.hashlib_ import HASH, HASHXOF, blake2b, blake2s
+from poop.types.http_ import HTTPMethod, HTTPStatus
 from poop.types.int import Int
 from poop.types.logging_ import (
     FileHandler,
@@ -127,6 +129,8 @@ _MIRRORS: list[tuple[type, object]] = [
     (Template, string.Template("$a")),
     (TextWrapper, textwrap.TextWrapper()),
     (Enum, _Color.RED),
+    (HTTPStatus, http.HTTPStatus.OK),
+    (HTTPMethod, http.HTTPMethod.GET),
     (Date, datetime.date(2026, 12, 8)),
     (Time, datetime.time(1, 2)),
     (DateTime, datetime.datetime(2026, 12, 8, 1, 2)),

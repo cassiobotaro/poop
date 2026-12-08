@@ -47,6 +47,7 @@ from poop.transformers.gzip_ import NAMESPACE as _GZIP_NAMESPACE
 from poop.transformers.hashlib_ import NAMESPACE as _HASHLIB_NAMESPACE
 from poop.transformers.heapq_ import NAMESPACE as _HEAPQ_NAMESPACE
 from poop.transformers.html_ import NAMESPACE as _HTML_NAMESPACE
+from poop.transformers.http_ import NAMESPACE as _HTTP_NAMESPACE
 from poop.transformers.int import IntTransformer
 from poop.transformers.itertools_ import NAMESPACE as _ITERTOOLS_NAMESPACE
 from poop.transformers.json_ import NAMESPACE as _JSON_NAMESPACE
@@ -143,7 +144,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Tomllib`, `Gzip`, `Csv`, `Zlib`, `Glob`, `Fnmatch`, `Path`, `Secrets`, `ElementTree`, the six enum
 # names, the five datetime types, the six collections names, the five
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Operator`,
-# `Functools`, `Html`, `Shlex`, `Graphlib` and `Pprint`, the sixty names user
+# `Functools`, `Html`, `Shlex`, `Graphlib` and `Pprint`, the sixty-two names user
 # code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
@@ -198,6 +199,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _SHLEX_NAMESPACE,
     _GRAPHLIB_NAMESPACE,
     _PPRINT_NAMESPACE,
+    _HTTP_NAMESPACE,
     _spread_namespace,
 ]
 

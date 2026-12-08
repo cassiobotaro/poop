@@ -87,6 +87,7 @@ from poop.types.gzip_ import Gzip
 from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.html_ import Html
+from poop.types.http_ import HTTPMethod, HTTPStatus
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
@@ -849,6 +850,8 @@ def _receivers() -> dict[str, object]:
             ),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
+            "HTTPStatus": HTTPStatus.NOT_FOUND,
+            "HTTPMethod": HTTPMethod.GET,
             # What `Logging` hands out. The logger is one of its own, so the
             # handlers the sweep adds to it reach no other test.
             "Logger": Logger(Str("sweep")),
