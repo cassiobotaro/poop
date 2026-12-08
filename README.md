@@ -1464,6 +1464,27 @@ $ poop roots.py
 True
 ```
 
+## Copy
+
+Python's `copy` module is `Copy`, in scope with no import. `copy` answers a new object that shares what the original holds, `deepcopy` one that copies it too, and `replace` a copy of a dataclass, a named tuple or a date with some fields changed:
+
+```python
+board = [["x", "o"], ["o", "x"]]
+shallow = Copy.copy(board)
+deep = Copy.deepcopy(board)
+board.at(0).append("x")
+shallow.at(0).len().print()
+deep.at(0).len().print()
+Copy.replace(Date(2026, 12, 8), year=2027).print()
+```
+
+```console
+$ poop board.py
+3
+2
+2027-12-08
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

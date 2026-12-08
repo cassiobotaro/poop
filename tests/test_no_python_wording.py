@@ -71,6 +71,7 @@ from poop.types.chain_map import ChainMap
 from poop.types.cmath_ import Cmath
 from poop.types.colorsys_ import Colorsys
 from poop.types.complex import Complex
+from poop.types.copy_ import Copy
 from poop.types.coroutine import Coroutine, discard
 from poop.types.counter import Counter
 from poop.types.csv_ import Csv
@@ -673,6 +674,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Copy`'s.
+    "as in Copy.deepcopy(xs)",
     # And `Cmath`'s.
     "as in Cmath.sqrt(-1)",
 )
@@ -1228,6 +1231,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Unicodedata,
         Difflib,
         Cmath,
+        Copy,
     }
 )
 

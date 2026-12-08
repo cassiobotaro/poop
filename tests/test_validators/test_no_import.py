@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy) "
         "are already in scope"
     )
 
@@ -669,6 +669,16 @@ def test_importing_array_names_array(source: str) -> None:
 )
 def test_importing_cmath_names_cmath(source: str) -> None:
     assert _refusal(source) == (
-        "import is forbidden — cmath is already in scope as Cmath, "
-        "as in Cmath.sqrt(-1)"
+        "import is forbidden — cmath is already in scope as Cmath, as in Cmath.sqrt(-1)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import copy", "from copy import x", "import os, copy"],
+)
+def test_importing_copy_names_copy(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — copy is already in scope as Copy, "
+        "as in Copy.deepcopy(xs)"
     )
