@@ -74,7 +74,7 @@ def test_isdisjoint() -> None:
 
 def test_mapping() -> None:
     items = DictItems(_make())
-    mp = items.mapping()
+    mp = items.mapping
     assert isinstance(mp, MappingProxy)
 
 

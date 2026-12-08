@@ -196,10 +196,12 @@ class _MemberMixin(_Mixin):
 
     __slots__ = ()
 
+    @property
     def name(self) -> Str | NoneClass:
         name = cast("enum.Enum", self)._name_
         return none if name is None else Str(name)
 
+    @property
     def value(self) -> object:
         return _answer(cast("enum.Enum", self)._value_)
 
@@ -209,8 +211,8 @@ class _MemberMixin(_Mixin):
         return [*object.__dir__(self)]
 
 
-# `name` and `value` are messages, where `enum` declares them as properties
-# (ADR 94: a POOP accessor is a message).
+# `name` and `value` are read-only attributes, as `enum` declares them
+# (ADR 115: a Python attribute is an attribute).
 class Enum(_MemberMixin, Object, enum.Enum, metaclass=EnumType, name="Enum"):  # ty: ignore[incompatible-property-override]
     """Python's `Enum`: `class Color(Enum): RED = auto()`."""
 

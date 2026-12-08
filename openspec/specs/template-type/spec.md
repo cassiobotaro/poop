@@ -8,9 +8,10 @@ its class attributes, and how a subclass changes them.
 ## Requirements
 
 ### Requirement: A Template substitutes as Python's does
-`String.Template` SHALL answer `substitute`, `safe_substitute`, `is_valid`,
-`get_identifiers` and `template` as Python's `Template` answers them, taking
-an optional mapping and keywords, the keywords winning.
+`String.Template` SHALL answer `substitute`, `safe_substitute`, `is_valid` and
+`get_identifiers` as Python's `Template` answers them, taking an optional
+mapping and keywords, the keywords winning, and SHALL answer its `template`
+as an attribute.
 
 #### Scenario: Keywords
 - **WHEN** a program runs `String.Template("$who likes ${what}").substitute(who="tim", what="tea").print()`
@@ -28,8 +29,8 @@ an optional mapping and keywords, the keywords winning.
 - **WHEN** a program runs `String.Template("$a ${b}").get_identifiers().repr().print()`
 - **THEN** it prints `['a', 'b']`
 
-#### Scenario: The template is a message
-- **WHEN** a program runs `String.Template("$a").template().print()`
+#### Scenario: The template is an attribute
+- **WHEN** a program runs `String.Template("$a").template.print()`
 - **THEN** it prints `$a`
 
 ### Requirement: A missing placeholder names what was given

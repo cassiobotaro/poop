@@ -1,0 +1,167 @@
+"""What Python reads as an attribute, POOP reads as an attribute.
+
+`doc/adr/0115-a-python-attribute-is-an-attribute.md`: a data attribute or a
+property of the Python object a POOP type mirrors is an attribute of the POOP
+type (a `property`, or a plain value on the class), and a Python method is a
+message. The sweep compares each type with a
+native instance of what it mirrors, so a field added as a message, or a method
+added as a property, fails here whichever side it is written on.
+"""
+
+import collections
+import datetime
+import decimal
+import enum
+import fractions
+import inspect
+import pathlib
+import re
+import statistics
+import string
+import textwrap
+from types import FunctionType
+
+import pytest
+
+from poop import Interpreter
+from poop.errors import ExecutionError
+from poop.types._descriptor import message
+from poop.types.boolean import Boolean
+from poop.types.chain_map import ChainMap
+from poop.types.complex import Complex
+from poop.types.counter import Counter
+from poop.types.datetime_ import Date, DateTime, Time, TimeDelta
+from poop.types.decimal_ import Decimal
+from poop.types.decimal_context import Context
+from poop.types.default_dict import DefaultDict
+from poop.types.deque import Deque
+from poop.types.dict_items import DictItems
+from poop.types.dict_keys import DictKeys
+from poop.types.dict_values import DictValues
+from poop.types.enum_ import Enum
+from poop.types.file import File
+from poop.types.float import Float
+from poop.types.fraction import Fraction
+from poop.types.int import Int
+from poop.types.memory_view import MemoryView
+from poop.types.normal_dist import NormalDist
+from poop.types.object import Object
+from poop.types.ordered_dict import OrderedDict
+from poop.types.path_ import Path, PurePath, StatResult
+from poop.types.range import Range
+from poop.types.re_ import Match, Pattern
+from poop.types.slice import Slice
+from poop.types.statistics_ import LinearRegression
+from poop.types.template import Template
+from poop.types.text_wrapper import TextWrapper
+
+
+class _Color(enum.Enum):
+    RED = 1
+
+
+_MATCH = re.search(r"(?P<x>a)", "a")
+assert _MATCH is not None
+
+# Each POOP type beside a native instance of what it mirrors.
+_MIRRORS: list[tuple[type, object]] = [
+    (Int, 5),
+    (Float, 1.5),
+    (Complex, 1 + 2j),
+    (Boolean, True),
+    (Fraction, fractions.Fraction(1, 2)),
+    (Decimal, decimal.Decimal("1.5")),
+    (Context, decimal.Context()),
+    (Range, range(3)),
+    (Slice, slice(1, 2)),
+    (MemoryView, memoryview(b"ab")),
+    (DictKeys, {}.keys()),
+    (DictValues, {}.values()),
+    (DictItems, {}.items()),
+    (NormalDist, statistics.NormalDist()),
+    (LinearRegression, statistics.linear_regression([1, 2], [1, 2])),
+    (Pattern, re.compile("a")),
+    (Match, _MATCH),
+    (Template, string.Template("$a")),
+    (TextWrapper, textwrap.TextWrapper()),
+    (Enum, _Color.RED),
+    (Date, datetime.date(2026, 12, 8)),
+    (Time, datetime.time(1, 2)),
+    (DateTime, datetime.datetime(2026, 12, 8, 1, 2)),
+    (TimeDelta, datetime.timedelta(days=1)),
+    (Deque, collections.deque(maxlen=3)),
+    (DefaultDict, collections.defaultdict(list)),
+    (ChainMap, collections.ChainMap({})),
+    (Counter, collections.Counter()),
+    (OrderedDict, collections.OrderedDict()),
+    (PurePath, pathlib.PurePath("a/b.txt")),
+    (Path, pathlib.Path("a/b.txt")),
+    (StatResult, pathlib.Path().stat()),
+    (File, pathlib.Path(__file__).open(encoding="utf-8")),  # noqa: SIM115 — only its names are read
+]
+
+
+def _public_names(cls: type) -> set[str]:
+    """The names `cls` answers beyond what every object answers.
+
+    `Object`'s own messages are the substitutes for builtins and keep their
+    spelling on every receiver: `format` is the `format()` builtin, even on a
+    `memoryview`, whose Python `format` is an attribute.
+    """
+    return {name for name in dir(cls) if not name.startswith("_")} - set(dir(Object))
+
+
+@pytest.mark.parametrize(
+    ("cls", "native"), _MIRRORS, ids=[cls.__name__ for cls, _ in _MIRRORS]
+)
+def test_a_python_attribute_is_not_a_message(cls: type, native: object) -> None:
+    for name in sorted(_public_names(cls) & set(dir(native))):
+        native_is_attribute = not callable(getattr(native, name))
+        entry = inspect.getattr_static(cls, name)
+        is_message = isinstance(
+            entry, (message, FunctionType, classmethod, staticmethod)
+        )
+        assert is_message is not native_is_attribute, (
+            f"{cls.__name__}.{name}: Python's is "
+            f"{'an attribute' if native_is_attribute else 'a method'}"
+        )
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("range(1, 7, 2).start.print()", "1"),
+        ("range(1, 7, 2).stop.print()", "7"),
+        ("range(1, 7, 2).step.print()", "2"),
+        ("(1.5).real.print()", "1.5"),
+        ("(5).denominator.print()", "1"),
+        ("True.numerator.print()", "1"),
+        ("complex(1, 2).imag.print()", "2.0"),
+        ("slice(1, None).stop.print()", "None"),
+        ('memoryview(b"ab").readonly.print()', "True"),
+        ("Fraction(3, 4).numerator.print()", "3"),
+        ("Statistics.NormalDist(100, 15).stdev.print()", "15.0"),
+        ("Statistics.linear_regression([1, 2, 3], [2, 4, 6]).slope.print()", "2.0"),
+        ('Re.compile("(a)(b)").groups.print()', "2"),
+        ('Re.search("b", "abc").string.print()', "abc"),
+        ('String.Template("$who").template.print()', "$who"),
+        ("Textwrap.TextWrapper(width=30).width.print()", "30"),
+    ],
+)
+def test_an_attribute_is_read_without_a_call(
+    source: str, expected: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == f"{expected}\n"
+
+
+def test_a_read_only_attribute_refuses_an_assignment() -> None:
+    with pytest.raises(ExecutionError, match=r"range computes #start"):
+        Interpreter().run_source("r = range(3)\nr.start = 1")
+
+
+def test_calling_an_attribute_calls_its_value() -> None:
+    with pytest.raises(
+        ExecutionError, match="an int cannot be called — it is not a block"
+    ):
+        Interpreter().run_source("range(3).start()")

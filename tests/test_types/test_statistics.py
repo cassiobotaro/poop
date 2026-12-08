@@ -103,8 +103,8 @@ def test_linear_regression_answers_a_named_pair(
     source = """
 fit = Statistics.linear_regression([1, 2, 3], [3, 5, 7])
 fit.repr().print()
-fit.slope().print()
-fit.intercept().print()
+fit.slope.print()
+fit.intercept.print()
 fit.class_name().print()
 slope, intercept = fit
 (slope * 4 + intercept).print()
