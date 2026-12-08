@@ -256,6 +256,7 @@ from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
 from poop.types.struct_ import Struct
+from poop.types.subprocess_ import CompletedProcess, Subprocess
 from poop.types.tarfile_ import TarFile, Tarfile, TarInfo
 from poop.types.tempfile_ import Tempfile, TemporaryDirectory
 from poop.types.template import Template
@@ -694,6 +695,8 @@ def test_the_sweep_would_catch_a_regression() -> None:
 _EXEMPT: tuple[str, ...] = (
     # `Platform`\'s.
     "as in Platform.system()",
+    # And `Subprocess`'s.
+    'as in Subprocess.run(["ls", "-l"])',
     "obj.get_attr(...) / obj.at(...)",
     # `Slice` answers a message spelt `indices`; a refusal has to name it.
     "#indices's length",
@@ -1107,6 +1110,8 @@ def _receivers() -> dict[str, object]:
             "PrettyPrinter": PrettyPrinter(),
             # What `Sched` answers: a scheduler and the events it queues.
             "scheduler": Scheduler(),
+            # What `Subprocess.run` answers.
+            "CompletedProcess": CompletedProcess(List(Str("true")), Int(0)),
             "Sched.Event": SchedEvent(
                 Int(1), Int(1), Int(0), Block(lambda: none), Tuple(), Dict()
             ),
@@ -1677,6 +1682,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Getpass,
         Xmlrpc,
         Platform,
+        Subprocess,
         Ipaddress,
         Errno,
         Zstd,
