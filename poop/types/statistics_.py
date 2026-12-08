@@ -117,19 +117,21 @@ class LinearRegression(Tuple, name="LinearRegression"):
 
     `statistics.LinearRegression` is a named tuple, so it is a `tuple` here
     too — `slope, intercept = Statistics.linear_regression(x, y)` takes it
-    apart — and its fields are messages, as `range`'s `start` is.
+    apart — and its fields are attributes, as a named tuple's are.
     """
 
     __slots__ = ()
 
+    @property
     def slope(self) -> Object:
         return self._items[0]
 
+    @property
     def intercept(self) -> Object:
         return self._items[1]
 
     def __str__(self) -> str:
-        return f"LinearRegression(slope={self.slope()}, intercept={self.intercept()})"
+        return f"LinearRegression(slope={self.slope}, intercept={self.intercept})"
 
     def __repr__(self) -> str:
         return str(self)

@@ -6,6 +6,8 @@ Date: 2026-12-07
 
 Accepted
 
+Amended by [115. A Python attribute is an attribute](0115-a-python-attribute-is-an-attribute.md)
+
 ## Context
 
 A POOP program could not name a fixed set of values. `import enum` is refused (ADR 9), and a class of constants (`RED = 1`) has no lookup by value, no iteration, no aliases and no `auto()`. The project owner asked for Python's `enum` module.

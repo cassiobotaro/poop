@@ -2,10 +2,9 @@
 
 Reached as `Statistics.NormalDist`
 (`doc/adr/0096-statistics-is-an-injected-class-mirroring-the-statistics-module.md`).
-It wraps the native distribution and answers its methods as messages. The
+It wraps the native distribution and answers its methods as messages. Its
 five read-only properties, `mean`, `median`, `mode`, `stdev` and `variance`,
-are messages too, as `range`'s `start` is: a module's constants are
-attributes, a value's fields are messages.
+are read-only attributes, as in Python (`doc/adr/0115-a-python-attribute-is-an-attribute.md`).
 """
 
 import operator
@@ -80,18 +79,23 @@ class NormalDist(Object, name="NormalDist"):
         made._dist = _answer(statistics.NormalDist.from_samples, samples)
         return made
 
+    @property
     def mean(self) -> Float:
         return Float(self._dist.mean)
 
+    @property
     def median(self) -> Float:
         return Float(self._dist.median)
 
+    @property
     def mode(self) -> Float:
         return Float(self._dist.mode)
 
+    @property
     def stdev(self) -> Float:
         return Float(self._dist.stdev)
 
+    @property
     def variance(self) -> Float:
         return Float(self._dist.variance)
 

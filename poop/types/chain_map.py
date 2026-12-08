@@ -1,0 +1,165 @@
+"""`ChainMap`, injected under its own name from Python's `collections`.
+
+A view over the mappings it is built from, held in `maps`, a `list` the
+program can change, as Python's is. The read side is `_MappingMixin`'s, over a
+native `collections.ChainMap` of the mappings' payloads built on each read, so
+a change to any of them shows at once; the writes reach the first mapping
+only, as Python's do.
+"""
+
+import collections
+from reprlib import recursive_repr
+from typing import TYPE_CHECKING, ClassVar, Self, cast
+
+from poop.types import mirrors
+from poop.types._at import no_key
+from poop.types._mapping import _MappingMixin
+from poop.types._message import article
+from poop.types._sentinel import MISSING
+from poop.types._unwrap import _is_absent
+from poop.types.dict import Dict
+from poop.types.list import List
+from poop.types.mapping_proxy import _mapping_data
+from poop.types.none import none
+from poop.types.tuple import Tuple
+
+if TYPE_CHECKING:
+    from collections.abc import MutableMapping
+
+    from poop.types.none import NoneClass
+    from poop.types.object import Object
+
+
+def _a_mapping(value: object) -> _MappingMixin:
+    if isinstance(value, _MappingMixin):
+        return value
+    raise mirrors.TypeError(
+        f"ChainMap expects mappings, got {article(type(value).__name__)}"
+    )
+
+
+class ChainMap(_MappingMixin, name="ChainMap"):
+    __slots__ = ("_maps",)
+    __hash__ = None
+    _reflects_or: ClassVar[bool] = True
+
+    def __init__(self, *maps: Object) -> None:
+        self._maps = List(*(_a_mapping(m) for m in maps)) if maps else List(Dict())
+
+    @property
+    def maps(self) -> List:
+        """An attribute, as Python's is: `cm.maps`, the live list."""
+        return self._maps
+
+    @property
+    def _data(self) -> collections.ChainMap[Object, Object]:  # ty: ignore[incompatible-property-override] — the mixin reads it as a mapping
+        return collections.ChainMap(*(_a_mapping(m)._data for m in self._maps))
+
+    def _first(self) -> MutableMapping[Object, Object]:
+        if not len(self._maps):
+            raise mirrors.KeyError("ChainMap has no mapping to write to")
+        first = _a_mapping(self._maps._items[0])
+        if not isinstance(first, (Dict, ChainMap)):
+            raise mirrors.TypeError(
+                f"ChainMap's first mapping is {article(type(first).__name__)}, "
+                "which cannot change"
+            )
+        return first._data
+
+    @classmethod
+    def _wrapping(cls, data: dict[Object, Object]) -> Self:
+        return cls(Dict._wrapping(data))
+
+    def at_put(self, key: Object, val: Object) -> Self:
+        self._first()[key] = val
+        return self
+
+    def setdefault(self, key: Object, default: Object = none) -> Object:
+        # Read through every mapping, written to the first, as Python's is.
+        data = self._data
+        if key in data:
+            return data[key]
+        self._first()[key] = default
+        return default
+
+    def update(
+        self, other: Object | NoneClass | None = None, **pairs: Object
+    ) -> NoneClass:
+        # The first mapping's own `update`, so every shape `dict.update`
+        # takes is taken here.
+        first = _a_mapping(self._maps._items[0]) if len(self._maps) else None
+        if not isinstance(first, (Dict, ChainMap)):
+            self._first()
+        cast("Dict", first).update(other, **pairs)
+        return none
+
+    def pop(self, key: Object, default: object = MISSING) -> Object:
+        first = self._first()
+        if key in first:
+            return first.pop(key)
+        if default is MISSING:
+            raise no_key(self, key)
+        return cast("Object", default)
+
+    def popitem(self) -> Tuple:
+        try:
+            k, v = self._first().popitem()
+        except KeyError:
+            raise mirrors.KeyError(
+                "ChainMap has no element to remove — its first mapping is empty"
+            ) from None
+        return Tuple(k, v)
+
+    def clear(self) -> NoneClass:
+        self._first().clear()
+        return none
+
+    def copy(self) -> Self:
+        first, *rest = self._maps._items
+        return type(self)(_a_mapping(first).copy(), *rest)
+
+    def new_child(self, m: Object | NoneClass | None = None, **pairs: Object) -> Self:
+        # Python's own order: the keywords become the child, or update the
+        # mapping handed in.
+        child = Dict() if _is_absent(m) else _a_mapping(m)
+        if pairs:
+            if not isinstance(child, Dict):
+                raise mirrors.TypeError(
+                    f"#new_child cannot add keywords to "
+                    f"{article(type(child).__name__)}, which cannot change"
+                )
+            child.update(**pairs)
+        return type(self)(child, *self._maps._items)
+
+    @property
+    def parents(self) -> Self:
+        """An attribute, as Python's is: every mapping but the first."""
+        return type(self)(*self._maps._items[1:])
+
+    def __or__(self, other: object) -> Self:
+        other_data = _mapping_data(other)
+        if other_data is None:
+            return NotImplemented
+        fresh = self.copy()
+        fresh._first().update(other_data)
+        return fresh
+
+    def __ror__(self, other: object) -> Self:
+        other_data = _mapping_data(other)
+        if other_data is None:
+            return NotImplemented
+        merged = dict(other_data)
+        for mapping in reversed(self._maps._items):
+            merged.update(_a_mapping(mapping)._data)
+        return type(self)(Dict._wrapping(merged))
+
+    def __ior__(self, other: object) -> Self:
+        other_data = _mapping_data(other)
+        if other_data is None:
+            return NotImplemented
+        self._first().update(other_data)
+        return self
+
+    @recursive_repr(fillvalue="...")
+    def __str__(self) -> str:
+        return f"ChainMap({', '.join(repr(m) for m in self._maps)})"

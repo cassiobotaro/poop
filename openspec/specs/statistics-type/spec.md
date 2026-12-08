@@ -52,11 +52,11 @@ value `statistics` answers as a POOP value, and `NormalDist` and
 
 ### Requirement: linear_regression answers a named pair
 `Statistics.linear_regression` SHALL answer a `LinearRegression`, a `tuple`
-of two `float`s that answers `slope()` and `intercept()` and prints as Python
+of two `float`s that answers the attributes `slope` and `intercept` and prints as Python
 prints it.
 
 #### Scenario: Its fields
-- **WHEN** a program runs `Statistics.linear_regression([1, 2, 3], [3, 5, 7]).slope().print()`
+- **WHEN** a program runs `Statistics.linear_regression([1, 2, 3], [3, 5, 7]).slope.print()`
 - **THEN** it prints `2.0`
 
 #### Scenario: Taken apart

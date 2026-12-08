@@ -18,6 +18,7 @@ import io
 import pathlib
 import pkgutil
 import re
+import tempfile
 from typing import Any, cast
 
 import pytest
@@ -43,22 +44,30 @@ from poop.types.calendar_ import (
     Month,
     TextCalendar,
 )
+from poop.types.chain_map import ChainMap
 from poop.types.colorsys_ import Colorsys
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
+from poop.types.counter import Counter
+from poop.types.datetime_ import Date, DateTime, Time, TimeDelta, TimeZone
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
+from poop.types.default_dict import DefaultDict
+from poop.types.deque import Deque
 from poop.types.dict import Dict
 from poop.types.difflib_ import Difflib
 from poop.types.ellipsis import ellipsis
 from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
+from poop.types.file import File
 from poop.types.float import Float
+from poop.types.fnmatch_ import Fnmatch
 from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.glob_ import Glob, GlobIterator
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
@@ -68,12 +77,16 @@ from poop.types.mapping_proxy import MappingProxy
 from poop.types.math_ import Math
 from poop.types.memory_view import MemoryView
 from poop.types.meta import PoopMeta
+from poop.types.named_tuple import namedtuple
 from poop.types.none import none
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
+from poop.types.ordered_dict import OrderedDict
+from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.random_ import Random
 from poop.types.range import Range
 from poop.types.re_ import Re
+from poop.types.secrets_ import Secrets
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
 from poop.types.slice import Slice
@@ -88,6 +101,7 @@ from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.unicodedata_ import Unicodedata
 from poop.types.with_ import With
+from poop.types.zlib_ import Zlib
 from tests._support import REPO_ROOT, SWEPT_PACKAGES
 
 # Each pattern names a construct POOP does not have. `indices` and `index out
@@ -497,6 +511,18 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Glob`'s.
+    'as in Glob.glob("*.txt")',
+    # And `Fnmatch`'s.
+    'as in Fnmatch.fnmatch("poop.py", "*.py")',
+    # And `Secrets`'s.
+    "as in Secrets.token_hex(16)",
+    # And `File`'s, which shows how a program gets one.
+    'as in Path("a.txt").open()',
+    # And `Zlib`'s, and the refusals of the two objects it answers.
+    'as in Zlib.compress(b"data")',
+    "as in Zlib.compressobj()",
+    "as in Zlib.decompressobj()",
     # And `Colorsys`'s.
     "as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)",
     # And `Calendar`'s.
@@ -654,6 +680,11 @@ def _receivers() -> dict[str, object]:
             "coroutine": _closed_coroutine(),
             # Not entered: entering needs a running event loop.
             "Timeout": Timeout._of(1.0),
+            "Date": Date(Int(2026), Int(12), Int(7)),
+            "Time": Time(Int(9), Int(30)),
+            "DateTime": DateTime(Int(2026), Int(12), Int(7), Int(9), Int(30)),
+            "TimeDelta": TimeDelta(days=Int(1)),
+            "TimeZone": TimeZone(TimeDelta(hours=Int(-3)), Str("BRT")),
             "Decimal": Decimal(Str("1.5")),
             "Context": Context(),
             "SignalDict": Context().traps,
@@ -667,6 +698,9 @@ def _receivers() -> dict[str, object]:
             "callable_iterator": Re.finditer(Str("a"), Str("aa")),
             # What `Heapq.merge` answers.
             "merge": Merge(iter(())),
+            # What `Zlib.compressobj` and `Zlib.decompressobj` answer.
+            "Compress": Zlib.compressobj(),
+            "Decompress": Zlib.decompressobj(),
             # What `Calendar` holds and answers: its calendar classes, the
             # iterators they hand out, and its two enums' members.
             "Calendar": BaseCalendar(),
@@ -706,6 +740,24 @@ def _receivers() -> dict[str, object]:
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
             "Flag": _member(Flag, "Perm", "R W", "R"),
             "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
+            "Counter": Counter(Str("abca")),
+            "deque": Deque(xs, Int(5)),
+            "deque_iterator": Deque(xs).iter(),
+            "defaultdict": DefaultDict(List, mapping),
+            "OrderedDict": OrderedDict(mapping),
+            "ChainMap": ChainMap(mapping, Dict()),
+            "namedtuple": namedtuple(Str("Point"), Str("x y"))(Int(1), Int(2)),
+            # A real file in a directory of its own: the sweep sends `unlink`,
+            # `rename` and `chmod` to it, and runs from that directory, so a
+            # relative target the wrong arguments name lands there too.
+            "Path": _sample_file(),
+            "PurePosixPath": PurePosixPath(Str("a/b.txt")),
+            "PureWindowsPath": PureWindowsPath(Str("C:/a/b.txt")),
+            "File": File._of(io.StringIO("a\n"), binary=False),
+            "path_iterator": PathIterator(iter(())),
+            "glob_iterator": GlobIterator(iter(())),
+            "stat_result": _sample_file().stat(),
+            "PathInfo": _sample_file().info(),
         }
     )
     return _SAMPLES
@@ -714,6 +766,15 @@ def _receivers() -> dict[str, object]:
 def _member(base: type, name: str, members: str, which: str) -> object:
     """A member of an enum built from `base` through the functional API."""
     return cast("Any", base)(Str(name), Str(members)).at(Str(which))
+
+
+_SWEEP_DIR = pathlib.Path(tempfile.mkdtemp(prefix="poop-sweep-"))
+
+
+def _sample_file() -> Path:
+    native = _SWEEP_DIR / "sample.txt"
+    native.write_text("a\n", encoding="utf-8")
+    return Path(Str(str(native)))
 
 
 def _itertools_samples() -> dict[str, object]:
@@ -770,17 +831,21 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Colorsys`, `Calendar`, `Unicodedata` and `Difflib` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Colorsys`, `Calendar`, `Unicodedata` and
+# `Difflib` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_colorsys.py`, `test_calendar.py`,
-# `test_unicodedata.py` and `test_difflib.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py`,
+# `test_secrets.py`, `test_colorsys.py`, `test_calendar.py`, `test_unicodedata.py` and
+# `test_difflib.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
 # would walk forever; both are pinned in `test_itertools.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Zlib,
+        Secrets,
         Try,
         With,
         AsyncWith,
@@ -797,6 +862,8 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Itertools,
         Count,
         Bisect,
+        Glob,
+        Fnmatch,
         Colorsys,
         Calendar,
         Unicodedata,
@@ -913,11 +980,16 @@ def _misnamed(receiver: object, name: str, text: str) -> str | None:
 
 def _sweep_failures() -> list[tuple[str, str, str]]:
     """(receiver, message, text) for every leak the wrong-argument sweep finds."""
-    found: dict[tuple[str, str], tuple[str, str, str]] = {}
     # A class is a receiver too — `A.format(5)` and `A.del_attr(...)` answered
     # CPython where the instance side answered POOP — but only here: the
     # samples are shared with sweeps that read instance-side descriptors.
     receivers = {**_receivers(), "class": Int}
+    with contextlib.chdir(_SWEEP_DIR):
+        return _sweep(receivers)
+
+
+def _sweep(receivers: dict[str, object]) -> list[tuple[str, str, str]]:
+    found: dict[tuple[str, str], tuple[str, str, str]] = {}
     for label, receiver in receivers.items():
         for name in sorted(dir(receiver)):
             if not is_message(name) or name in _UNSENDABLE:

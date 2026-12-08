@@ -164,12 +164,12 @@ def test_comparison_spans_the_real_numbers(
 @pytest.mark.parametrize(
     ("source", "printed"),
     [
-        ("Fraction(3, 4).numerator()", "3"),
-        ("Fraction(3, 4).denominator()", "4"),
+        ("Fraction(3, 4).numerator", "3"),
+        ("Fraction(3, 4).denominator", "4"),
         ("Fraction(3, 4).as_integer_ratio()", "3 4"),
         ("Fraction(3, 4).conjugate()", "3/4"),
-        ("Fraction(3, 4).real()", "3/4"),
-        ("Fraction(3, 4).imag()", "0"),
+        ("Fraction(3, 4).real", "3/4"),
+        ("Fraction(3, 4).imag", "0"),
         ("Fraction(4, 2).is_integer()", "True"),
         ("Fraction.from_float(0.1).limit_denominator(100)", "1/10"),
         ("Fraction(355, 113).limit_denominator()", "355/113"),

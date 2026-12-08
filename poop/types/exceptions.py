@@ -3,10 +3,10 @@
 `Try.except_(ValueError, handler)` and `ValueError.raise_("msg")` take a POOP
 class, not a native CPython one, so POOP's own substitutes for two forbidden
 constructs hand a program no raw primitive. Python 3.15 has 72 builtin
-exceptions, and a language with no files and no modules cannot reach the
-`OSError` subtree, save `TimeoutError`, which `Async.timeout` raises and
-which brings `OSError` along as its parent, nor `ImportCycleError`, the one
-3.15 added under `ImportError`. What it can reach is the table below
+exceptions. A language with no modules cannot reach `ImportCycleError`, the
+one 3.15 added under `ImportError`, and of the `OSError` subtree it reaches
+`TimeoutError`, which `Async.timeout` raises, and the five a file operation of
+`Path` raises. What it can reach is the table below
 (`doc/adr/0034-only-the-exceptions-poop-can-reach-are-mirrored.md`).
 
 The `Unicode*` family is reachable — `encode`/`decode` can fail on the text
@@ -114,6 +114,11 @@ type MirrorName = Literal[
     "EOFError",
     "OSError",
     "TimeoutError",
+    "FileNotFoundError",
+    "FileExistsError",
+    "PermissionError",
+    "IsADirectoryError",
+    "NotADirectoryError",
     "CancelledError",
 ]
 MIRROR_NAMES: tuple[MirrorName, ...] = get_args(MirrorName.__value__)
@@ -145,12 +150,17 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     # program can write, and `except_(Exception, …)` would report the kind as
     # `Exception`.
     (EOFError, "Exception"),
-    # Mirrored only as `TimeoutError`'s parent, so `except_(OSError, …)`
-    # catches a timeout as CPython's tree says it does. Nothing else in POOP
-    # raises an `OSError`
-    # (`doc/adr/0079-timeout-error-is-mirrored-under-an-os-error-kept-only-as-its-parent.md`).
+    # `TimeoutError`'s parent, which `Async.timeout` raises, and the parent of
+    # what a file operation of `Path` raises. Of the `OSError` subtree only the
+    # five a program meets on a file are mirrored
+    # (`doc/adr/0111-path-is-pathlib-s-path-and-reaches-the-disk-as-python-does.md`).
     (OSError, "Exception"),
     (TimeoutError, "OSError"),
+    (FileNotFoundError, "OSError"),
+    (FileExistsError, "OSError"),
+    (PermissionError, "OSError"),
+    (IsADirectoryError, "OSError"),
+    (NotADirectoryError, "OSError"),
     # The second root: CPython derives it from `BaseException`, not
     # `Exception`, so `except_(Exception, …)` does not catch a cancellation.
     # `Async.timeout` raises its `TimeoutError` from one, which is how it

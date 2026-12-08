@@ -281,6 +281,54 @@ POOP is a Python interpreter where [...]
 
 ```
 
+## Path
+
+Python's `pathlib.Path` is `Path`, in scope with no import. It reads and writes files as Python does, with no sandbox. Python's properties are attributes, as in Python (`p.suffix`), and `open` answers a file that `With` closes:
+
+```python
+notes = Path("notes.txt")
+notes.write_text("one\ntwo\n")
+notes.suffix.print()
+With(lambda: notes.open()).do(lambda f: f.do(lambda line: line.strip().print()))
+Try(lambda: Path("nope.txt").read_text()).except_(
+    FileNotFoundError, lambda e: e.message().print()
+).run()
+notes.unlink()
+```
+
+```console
+$ poop files.py
+.txt
+one
+two
+No such file or directory: 'nope.txt'
+```
+
+## Glob
+
+Python's `glob` module is `Glob`, in scope with no import. It finds the names on the disk that match a shell-style pattern, as `Path` reads the disk, with no sandbox; `**` walks subdirectories when `recursive` is true:
+
+```python
+Path("src/pkg").mkdir(parents=True)
+Path("src/main.py").touch()
+Path("src/pkg/util.py").touch()
+Path("notes.txt").touch()
+Glob.glob("*.txt").print()
+Glob.glob("**/*.py", recursive=True).sorted().print()
+Glob.glob("*.py", root_dir=Path("src")).print()
+Glob.iglob("src/*.py").do(lambda name: name.print())
+Glob.escape("report[2026].txt").print()
+```
+
+```console
+$ poop tree.py
+notes.txt
+src/main.py src/pkg/util.py
+main.py
+src/main.py
+report[[]2026].txt
+```
+
 ## String
 
 Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
@@ -312,7 +360,7 @@ third = Fraction("1/3")
 (half * 3).print()
 (half + 0.25).print()
 Fraction.from_float(0.1).limit_denominator(10).print()
-(half + third).numerator().print()
+(half + third).numerator.print()
 ```
 
 ```console
@@ -341,8 +389,8 @@ class Perm(Flag):
 
 
 Color.RED.print()
-Color(2).name().print()
-Color.do(lambda c: c.value().print())
+Color(2).name.print()
+Color.do(lambda c: c.value.print())
 (Perm.R | Perm.W).print()
 (Perm.R | Perm.W).contains(Perm.X).print()
 ```
@@ -429,6 +477,135 @@ B
 1
 ```
 
+## Fnmatch
+
+Python's `fnmatch` module is `Fnmatch`, in scope with no import. Its messages match names against shell-style patterns (`*`, `?`, `[seq]`, `[!seq]`), and `translate` answers the `re` pattern a program can hand to `Re`:
+
+```python
+files = ["poop.py", "notes.txt", "test_poop.py", "README.md"]
+Fnmatch.filter(files, "*.py").print()
+Fnmatch.filterfalse(files, "*.py").print()
+Fnmatch.fnmatch("test_poop.py", "test_*").print()
+Fnmatch.fnmatchcase("README.md", "*.MD").print()
+Re.match(Fnmatch.translate("test_*.py"), "test_poop.py").is_none().print()
+```
+
+```console
+$ poop patterns.py
+poop.py test_poop.py
+notes.txt README.md
+True
+False
+False
+```
+
+## Dates and times
+
+Python's `datetime` types are `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, in scope with no import. Calling one builds a value, and its methods are messages:
+
+```python
+start = Date(2026, 12, 7)
+(start + TimeDelta(days=30)).print()
+(Date(2027, 1, 1) - start).days.print()
+start.strftime("%d/%m/%Y").print()
+meeting = DateTime(2026, 12, 7, 9, 30, tzinfo=TimeZone(TimeDelta(hours=-3)))
+meeting.astimezone(TimeZone.utc).print()
+```
+
+```console
+$ poop dates.py
+2027-01-06
+25
+07/12/2026
+2026-12-07 12:30:00+00:00
+```
+
+## Secrets
+
+Python's `secrets` module is `Secrets`, in scope with no import. Its functions are messages and draw from the operating system's source, so a token is safe to hand out where `Random`'s draws are not:
+
+```python
+token = Secrets.token_urlsafe(16)
+token.len().print()
+Secrets.token_hex(4).len().print()
+(Secrets.randbelow(6) < 6).print()
+Secrets.compare_digest(token, token).print()
+```
+
+```console
+$ poop tokens.py
+22
+8
+True
+True
+```
+
+## Collections
+
+Python's `collections` module is in scope with no import, as the six names a program imports from it: `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. Each one is a collection like any other, and a named tuple's fields are attributes, as in Python:
+
+```python
+words = "the cat and the hat and the bat".split()
+Counter(words).most_common(2).print()
+
+by_letter = defaultdict(list)
+words.do(lambda w: by_letter.at(w.at(0)).append(w))
+by_letter.at("h").print()
+
+recent = deque(maxlen=3)
+range(5).do(lambda n: recent.append(n))
+recent.print()
+
+Point = namedtuple("Point", "x y")
+p = Point(3, 4)
+(p.x * p.y).print()
+p.replace(y=0).repr().print()
+
+settings = ChainMap({"color": "blue"}, {"color": "red", "size": "M"})
+settings.at("size").print()
+settings.at("color").print()
+```
+
+```console
+$ poop words.py
+('the', 3) ('and', 2)
+hat
+2 3 4
+12
+Point(x=3, y=0)
+M
+blue
+```
+
+## Zlib
+
+Python's `zlib` module is `Zlib`, in scope with no import. Its constants are attributes, its functions are messages of the class, and `compressobj` and `decompressobj` answer stream objects that take the data one piece at a time:
+
+```python
+text = b"to be or not to be " * 20
+packed = Zlib.compress(text, 9)
+packed.len().print()
+(Zlib.decompress(packed) == text).print()
+Zlib.crc32(b"hello").print()
+stream = Zlib.compressobj()
+data = stream.compress(b"one ") + stream.compress(b"two") + stream.flush()
+unpacker = Zlib.decompressobj()
+unpacker.decompress(data + b"extra").print()
+unpacker.eof.print()
+unpacker.unused_data.print()
+```
+
+```console
+$ poop pack.py
+29
+True
+907060870
+b'one two'
+True
+b'extra'
+```
+
+
 ## Colorsys
 
 Python's `colorsys` module is `Colorsys`, in scope with no import. Each message converts a colour between RGB and HSV, HLS or YIQ, three numbers in and a `tuple` of three out:
@@ -479,7 +656,7 @@ Su Mo Tu We Th Fr Sa
 Python's `unicodedata` module is `Unicodedata`, in scope with no import. Its functions read the Unicode database, so text that looks the same can be compared after normalizing it:
 
 ```python
-cafe = "café"
+cafe = "cafe\u0301"
 (cafe == "café").print()
 (Unicodedata.normalize("NFC", cafe) == "café").print()
 Unicodedata.name("é").print()

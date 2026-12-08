@@ -6,6 +6,8 @@ Date: 2026-12-07
 
 Accepted
 
+Amended by [115. A Python attribute is an attribute](0115-a-python-attribute-is-an-attribute.md)
+
 ## Context
 
 ADR 94 made `Math` an injected class mirroring Python's `math` module, and ADR 95 did the same for `random` as `Random`; every other module is its own decision. A POOP program that wants a mean, a median or a standard deviation writes it by hand (`examples/idiomatic/statistics.py` did, and answered the upper middle element as the median), and `import statistics` is refused (ADR 9).
