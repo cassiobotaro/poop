@@ -516,6 +516,26 @@ h.digest_size().print()
 
 > `Hashlib` is in scope in every program, with no import. Every `hashlib` constructor and function is a message of the class, under its name and with its parameters, and a hash object answers Python's methods; its attributes are messages, as `h.digest_size()`. `import hashlib` is refused with `import is forbidden — hashlib is already in scope as Hashlib, as in Hashlib.sha256(b"poop")`.
 
+## The `uuid` module
+
+```python
+# Python
+import uuid
+
+key = uuid.uuid5(uuid.NAMESPACE_DNS, "python.org")
+print(key, key.version, uuid.UUID(key.hex) == key)
+```
+
+```python
+# POOP
+key = Uuid.uuid5(Uuid.NAMESPACE_DNS, "python.org")
+key.print()
+key.version().print()
+(Uuid.UUID(key.hex()) == key).print()
+```
+
+> `Uuid` is in scope in every program, with no import. `uuid3`, `uuid4`, `uuid5`, `uuid7` and `uuid8` are messages of the class, its constants are attributes, and a `UUID`'s attributes are messages, as `key.version()`. `uuid1`, `uuid6` and `getnode` read the host's hardware address and have no POOP form. `import uuid` is refused with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -547,7 +567,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `base64` as `Base64` and `hashlib` as `Hashlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Base64` and `Hashlib`. |
+| `import anything` | POOP is the language, not the library — it mirrors nine stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `base64` as `Base64`, `hashlib` as `Hashlib` and `uuid` as `Uuid`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Base64`, `Hashlib` and `Uuid`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1094,6 +1114,24 @@ Python's `hashlib` module, as a class with no instances ([ADR 109](doc/adr/0109-
 A wrong kind of argument is refused in POOP's words: `Hashlib.sha256("poop")` answers `#sha256's data must be a bytes-like object, got a str`. A wrong value raises `hashlib`'s sentence: `Hashlib.new("nope")` is `ValueError: unsupported hash algorithm nope`.
 
 `hashlib.file_digest` has no POOP form: it reads a file, and POOP has no file I/O. Nor does the constructors' `string` keyword, a deprecated alias of `data`.
+
+### `Uuid`
+
+Python's `uuid` module, as a class with no instances ([ADR 108](doc/adr/0108-uuid-is-an-injected-class-mirroring-the-uuid-module.md)). What it answers is a POOP `UUID` with the fields of Python's `uuid.UUID`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `uuid.uuid4()`, `uuid.uuid7()`, `uuid.uuid8(a, b, c)` | the same, on `Uuid` | a `UUID` |
+| `uuid.uuid3(namespace, name)`, `uuid.uuid5(namespace, name)` | the same, on `Uuid` | a `UUID`; `name` is a `str` or a `bytes` |
+| `uuid.NAMESPACE_DNS`, `NAMESPACE_URL`, `NAMESPACE_OID`, `NAMESPACE_X500`, `NIL`, `MAX` | the same, on `Uuid` | a `UUID` attribute |
+| `uuid.RFC_4122`, `RESERVED_NCS`, `RESERVED_MICROSOFT`, `RESERVED_FUTURE` | the same, on `Uuid` | a `str` attribute |
+| `uuid.UUID(hex)`, `UUID(bytes=…)`, `UUID(bytes_le=…)`, `UUID(fields=…)`, `UUID(int=…, version=…)` | `Uuid.UUID(…)`, the same keywords | a `UUID` |
+| `u.hex`, `u.int`, `u.bytes`, `u.urn`, `u.version`, `u.variant`, `u.fields`, `u.node`, `u.time`, … | `u.hex()`, `u.int()`, `u.bytes()`, `u.urn()`, `u.version()`, … | a message, where CPython has an attribute |
+| `str(u)`, `int(u)`, `u == v`, `u < v`, `{u: …}` | the same | as in Python: the canonical text, the 128-bit value, comparison and hashing by value |
+
+A wrong kind of argument is refused in POOP's words: `Uuid.uuid5("ns", "x")` answers `#uuid5's namespace must be a UUID, got a str`. A wrong value raises `uuid`'s sentence: `Uuid.UUID("nope")` is `ValueError: badly formed hexadecimal UUID string`.
+
+`uuid.uuid1`, `uuid.uuid6` and `uuid.getnode` have no POOP form: without a `node` they read the host's network hardware address, and a POOP program does not reach the machine it runs on. `uuid7` gives a time-ordered UUID without it. Nor do `SafeUUID` and `u.is_safe`, which only `uuid1` sets.
 
 ### Builtins a program may call
 

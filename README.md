@@ -294,6 +294,28 @@ $ poop digest.py
 ac96b0c122ba
 ```
 
+## Uuid
+
+Python's `uuid` module is `Uuid`, in scope with no import. Its generators answer a `UUID` with the fields of Python's:
+
+```python
+key = Uuid.uuid5(Uuid.NAMESPACE_URL, "https://example.com/poop")
+key.print()
+key.version().print()
+key.urn().print()
+(Uuid.UUID(key.hex()) == key).print()
+Uuid.uuid4().version().print()
+```
+
+```console
+$ poop keys.py
+8791dd00-c243-50e2-9a8f-ec4192fe5c30
+5
+urn:uuid:8791dd00-c243-50e2-9a8f-ec4192fe5c30
+True
+4
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

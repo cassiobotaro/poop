@@ -67,6 +67,7 @@ from poop.types.string import Str
 from poop.types.timeout import Timeout
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
+from poop.types.uuid_ import UUID, Uuid
 from poop.types.with_ import With
 from tests._support import REPO_ROOT, SWEPT_PACKAGES
 
@@ -470,6 +471,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Base64.b64encode(b"hi")',
     # And `Hashlib`'s.
     'as in Hashlib.sha256(b"poop")',
+    # And `Uuid`'s.
+    "as in Uuid.uuid4()",
 )
 
 
@@ -635,6 +638,8 @@ def _receivers() -> dict[str, object]:
             "HASHXOF": Hashlib.shake_128(Bytes(b"a")),
             "blake2b": Hashlib.blake2b(Bytes(b"a")),
             "blake2s": Hashlib.blake2s(Bytes(b"a")),
+            # What `Uuid` answers.
+            "UUID": UUID(Str("12345678-1234-5678-1234-567812345678")),
         }
     )
     return _SAMPLES
@@ -660,13 +665,27 @@ def _closed_coroutine() -> Coroutine:
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
-# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Base64` and `Hashlib` have no
+# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Base64`, `Hashlib` and `Uuid` have no
 # instances at all:
 # their messages are read off the class, and their refusals are pinned in
 # `test_async.py`, `test_math.py`, `test_random.py`, `test_statistics.py`,
-# `test_json.py`, `test_re.py`, `test_base64.py` and `test_hashlib.py`.
+# `test_json.py`, `test_re.py`, `test_base64.py`, `test_hashlib.py`
+# and `test_uuid.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
-    {Try, With, AsyncWith, Async, Math, Random, Statistics, Json, Re, Base64, Hashlib}
+    {
+        Try,
+        With,
+        AsyncWith,
+        Async,
+        Math,
+        Random,
+        Statistics,
+        Json,
+        Re,
+        Base64,
+        Hashlib,
+        Uuid,
+    }
 )
 
 

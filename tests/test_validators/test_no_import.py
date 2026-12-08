@@ -36,7 +36,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
-        "Statistics, Json, Re, Decimal, Base64, Hashlib) "
+        "Statistics, Json, Re, Decimal, Base64, Hashlib, Uuid) "
         "are already in scope"
     )
 
@@ -160,4 +160,14 @@ def test_importing_hashlib_names_hashlib(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — hashlib is already in scope as Hashlib, "
         'as in Hashlib.sha256(b"poop")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import uuid", "from uuid import uuid4", "import uuid as u"],
+)
+def test_importing_uuid_names_uuid(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()"
     )
