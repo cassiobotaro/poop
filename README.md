@@ -380,6 +380,32 @@ banana
 1 2 4 5 7 8
 ```
 
+## Itertools
+
+Python's `itertools` module is `Itertools`, in scope with no import. Each of its functions answers a lazy iterator, walked only as far as the program asks, so an infinite one prints without hanging:
+
+```python
+words = ["apple", "avocado", "banana", "blueberry", "cherry"]
+Itertools.groupby(words, key=lambda w: w.at(0)).do(
+    lambda letter, group: (letter, list(group)).print()
+)
+list(Itertools.pairwise([1, 4, 9])).print()
+list(Itertools.accumulate([3, 1, 4])).print()
+list(Itertools.islice(Itertools.count(10, 5), 3)).print()
+Itertools.count().print()
+```
+
+```console
+$ poop fruit.py
+a ['apple', 'avocado']
+b ['banana', 'blueberry']
+c ['cherry']
+(1, 4) (4, 9)
+3 4 8
+10 15 20
+<count>
+```
+
 ## Bisect
 
 Python's `bisect` module is `Bisect`, in scope with no import. Its messages search a sorted `list` or `tuple`, and `insort` keeps a `list` sorted in place:
