@@ -1689,6 +1689,39 @@ localhost:5432
 poop
 ```
 
+## Contextlib
+
+Python's `contextlib` module is `Contextlib`, in scope with no import. Its managers are entered with `With`: `suppress` drops the failures it names, `chdir` moves the working directory for the body, `redirect_stdout` sends what the body prints to a `File`, and an `ExitStack` unwinds managers and blocks together, last in first out:
+
+```python
+With(lambda: Contextlib.suppress(KeyError)).do(lambda _: {}.at("missing"))
+Path("logs").mkdir()
+With(lambda: Contextlib.chdir("logs")).do(lambda _: Path.cwd().name.print())
+With(lambda: Path("out.txt").open("w")).do(
+    lambda out: With(lambda: Contextlib.redirect_stdout(out)).do(
+        lambda _: "captured".print()
+    )
+)
+Path("out.txt").read_text().strip().print()
+With(lambda: Contextlib.ExitStack()).do(
+    lambda stack: [
+        stack.callback(lambda: "cleaned up".print()),
+        stack.enter_context(Path("a.txt").open("w")).write("hi"),
+        "working".print(),
+    ]
+)
+```
+
+```console
+$ poop tidy.py
+logs
+captured
+working
+cleaned up
+```
+
+`contextmanager`, `asynccontextmanager` and `ContextDecorator` have no POOP form: they turn a generator into a manager or decorate a function, and POOP has neither `yield` nor decorators a program writes.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

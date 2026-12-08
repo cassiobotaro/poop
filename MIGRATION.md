@@ -1843,6 +1843,31 @@ config.at("db").at("url").print()
 
 > `Configparser` is in scope in every program, with no import. `ConfigParser`, `RawConfigParser`, `SectionProxy` and the three interpolations are its attributes and answer Python's methods; a parser and a section are read with `at` and written with `at_put`, as a `Dict` is. `optionxform` and `BOOLEAN_STATES` are assigned as Python's are, `optionxform` to a block. Its constants and exceptions are attributes. `converters` and `ConverterMapping` have no POOP form. `import configparser` is refused with `import is forbidden — configparser is already in scope as Configparser, as in Configparser.ConfigParser()`.
 
+## The `contextlib` module
+
+```python
+# Python
+from contextlib import suppress, ExitStack
+
+with suppress(KeyError):
+    del settings["debug"]
+with ExitStack() as stack:
+    for name in names:
+        print(stack.enter_context(open(name)).read())
+```
+
+```python
+# POOP
+With(lambda: Contextlib.suppress(KeyError)).do(lambda _: settings.pop("debug"))
+With(lambda: Contextlib.ExitStack()).do(
+    lambda stack: names.do(
+        lambda name: stack.enter_context(Path(name).open()).read().print()
+    )
+)
+```
+
+> `Contextlib` is in scope in every program, with no import. `suppress`, `closing`, `nullcontext`, `chdir`, `redirect_stdout`, `redirect_stderr` and `ExitStack` are its attributes, built by calling them and entered with `With`. `contextmanager`, `asynccontextmanager`, `ContextDecorator`, `aclosing`, `AsyncExitStack` and the two abstract bases have no POOP form. `import contextlib` is refused with `import is forbidden — contextlib is already in scope as Contextlib, as in Contextlib.suppress(KeyError)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1874,7 +1899,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors fifty-nine stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile` and `Configparser`. |
+| `import anything` | POOP is the language, not the library — it mirrors sixty stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser` and `Contextlib`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3400,6 +3425,22 @@ Python's `configparser` module, as a class with no instances ([ADR 220](doc/adr/
 | `configparser.Error` and its subclasses | `Configparser.Error`, `Configparser.NoSectionError`, and so on | the classes of `configparser`'s failures |
 
 Files are read and written with no sandbox, as `Path` reaches them. A wrong kind is refused in POOP's words: `c.set("db", "port", 5)` answers `#set's value must be a str, got an int`. `configparser`'s own failures keep their sentences: `c.get("nope", "x")` is `NoSectionError: No section: 'nope'`, and a value that is no number is `#getint cannot read 'abc' as an int`. `converters`, which adds a `get` message per converter, and `ConverterMapping` have no POOP form, nor have the hooks a Python subclass of `Interpolation` overrides, or `dict_type`.
+
+### `Contextlib`
+
+Python's `contextlib` module, as a class with no instances ([ADR 221](doc/adr/0221-contextlib-is-an-injected-class-mirroring-part-of-the-contextlib-module.md)). Each manager is entered with `With`.
+
+| Python | POOP | The body is handed |
+|---|---|---|
+| `with suppress(*exceptions):` | `With(lambda: Contextlib.suppress(KeyError)).do(...)` | `None`; a failure of a class named is dropped, and `do` answers `None` |
+| `with closing(thing) as t:` | `With(lambda: Contextlib.closing(thing)).do(lambda t: ...)` | `thing`, sent `close` when the body ends |
+| `with nullcontext(enter_result) as v:` | `With(lambda: Contextlib.nullcontext(5)).do(lambda v: ...)` | `enter_result`, or `None` |
+| `with chdir(path):` | `With(lambda: Contextlib.chdir("sub")).do(...)` | `None`; `path` is a `str` or a `Path` |
+| `with redirect_stdout(f):`, `with redirect_stderr(f):` | `With(lambda: Contextlib.redirect_stdout(f)).do(...)` | `f`, a `File` opened as text |
+| `with ExitStack() as stack:` | `With(lambda: Contextlib.ExitStack()).do(lambda stack: ...)` | the stack |
+| `stack.enter_context(cm)`, `stack.push(exit)`, `stack.callback(fn, *args, **kwds)`, `stack.pop_all()`, `stack.close()` | the same; `push` takes a manager or a block over `kind, error, trace`, which answers whether the failure is dropped | what `cm`'s entry answers; `exit`; `fn`; a new `ExitStack`; `None` |
+
+A pushed block is handed what `Try` hands a handler: the failure's class, the error, and `None` for the trace, or three `None`s when the body succeeded. A wrong kind is refused in POOP's words: `Contextlib.suppress(5)` answers `#suppress expects exception classes, got an int`. `contextmanager`, `asynccontextmanager` and `ContextDecorator` need `yield` or a decorator, which POOP bans; `aclosing` closes an async generator, which POOP has no way to write; `AsyncExitStack`, `AbstractContextManager` and `AbstractAsyncContextManager` have no POOP form either.
 
 ### Builtins a program may call
 

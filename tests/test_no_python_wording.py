@@ -83,6 +83,16 @@ from poop.types.configparser_ import (
     Interpolation,
     RawConfigParser,
 )
+from poop.types.contextlib_ import (
+    Contextlib,
+    ExitStack,
+    chdir,
+    closing,
+    nullcontext,
+    redirect_stderr,
+    redirect_stdout,
+    suppress,
+)
 from poop.types.copy_ import Copy
 from poop.types.coroutine import Coroutine, discard
 from poop.types.counter import Counter
@@ -692,6 +702,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Contextlib`'s.
+    "as in Contextlib.suppress(KeyError)",
     # And `Configparser`'s.
     "as in Configparser.ConfigParser()",
     # And `Tarfile`'s.
@@ -1087,6 +1099,14 @@ def _receivers() -> dict[str, object]:
             "Interpolation": Interpolation(),
             "BasicInterpolation": BasicInterpolation(),
             "ExtendedInterpolation": ExtendedInterpolation(),
+            # What `Contextlib` answers.
+            "ExitStack": ExitStack(),
+            "suppress": suppress(),
+            "closing": closing(Str("a")),
+            "nullcontext": nullcontext(),
+            "chdir": chdir(Str(".")),
+            "redirect_stdout": redirect_stdout(_sample_text_file()),
+            "redirect_stderr": redirect_stderr(_sample_text_file()),
         }
     )
     return _SAMPLES
@@ -1101,6 +1121,10 @@ def _sample_zip() -> ZipFile:
 
 def _sample_tar() -> TarFile:
     return TarFile._of(tarfile.open(fileobj=io.BytesIO(), mode="w"))
+
+
+def _sample_text_file() -> File:
+    return File._of(io.StringIO(), binary=False)
 
 
 def _sample_config() -> ConfigParser:
@@ -1316,6 +1340,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Zipfile,
         Tarfile,
         Configparser,
+        Contextlib,
     }
 )
 
