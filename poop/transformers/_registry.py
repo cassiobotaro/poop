@@ -35,6 +35,7 @@ from poop.transformers.fnmatch_ import NAMESPACE as _FNMATCH_NAMESPACE
 from poop.transformers.fraction import NAMESPACE as _FRACTION_NAMESPACE
 from poop.transformers.frozen_dict import FrozenDictTransformer
 from poop.transformers.frozen_set import FrozenSetTransformer
+from poop.transformers.glob_ import NAMESPACE as _GLOB_NAMESPACE
 from poop.transformers.heapq_ import NAMESPACE as _HEAPQ_NAMESPACE
 from poop.transformers.int import IntTransformer
 from poop.transformers.itertools_ import NAMESPACE as _ITERTOOLS_NAMESPACE
@@ -121,9 +122,9 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
-# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Fnmatch`, `Path`, `Secrets`, `Operator`, the six
-# enum names, the five datetime types and the six collections names, the
-# thirty-seven names user code can spell,
+# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Path`, `Secrets`, `Operator`, the six enum
+# names, the five datetime types and the six collections names, the
+# thirty-eight names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -157,6 +158,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _PATH_NAMESPACE,
     _COLLECTIONS_NAMESPACE,
     _FNMATCH_NAMESPACE,
+    _GLOB_NAMESPACE,
     _OPERATOR_NAMESPACE,
     _spread_namespace,
 ]

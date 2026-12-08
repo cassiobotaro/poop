@@ -10,11 +10,11 @@ _MESSAGE = (
     "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
     "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
-    "OrderedDict, namedtuple, ChainMap, Fnmatch, Operator) "
+    "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Operator) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 128 and 131), each with the sentence that tells
+# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 128, 131 and 132), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -55,6 +55,8 @@ _MIRRORED: dict[str, str] = {
     'as in Counter("abracadabra")',
     "fnmatch": "import is forbidden — fnmatch is already in scope as Fnmatch, "
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
+    "glob": "import is forbidden — glob is already in scope as Glob, "
+    'as in Glob.glob("*.txt")',
     "operator": "import is forbidden — operator is already in scope as Operator, "
     "as in Operator.add(1, 2)",
 }

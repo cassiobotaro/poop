@@ -304,6 +304,31 @@ two
 No such file or directory: 'nope.txt'
 ```
 
+## Glob
+
+Python's `glob` module is `Glob`, in scope with no import. It finds the names on the disk that match a shell-style pattern, as `Path` reads the disk, with no sandbox; `**` walks subdirectories when `recursive` is true:
+
+```python
+Path("src/pkg").mkdir(parents=True)
+Path("src/main.py").touch()
+Path("src/pkg/util.py").touch()
+Path("notes.txt").touch()
+Glob.glob("*.txt").print()
+Glob.glob("**/*.py", recursive=True).sorted().print()
+Glob.glob("*.py", root_dir=Path("src")).print()
+Glob.iglob("src/*.py").do(lambda name: name.print())
+Glob.escape("report[2026].txt").print()
+```
+
+```console
+$ poop tree.py
+notes.txt
+src/main.py src/pkg/util.py
+main.py
+src/main.py
+report[[]2026].txt
+```
+
 ## String
 
 Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
@@ -550,6 +575,28 @@ hat
 Point(x=3, y=0)
 M
 blue
+```
+
+## Operator
+
+Python's `operator` module is `Operator`, in scope with no import. Its functions are blocks, ready for any message that takes one:
+
+```python
+[1, 2, 3, 4].reduce(1, Operator.mul).print()
+rows = [("ann", 31), ("bob", 20)]
+rows.sorted(key=Operator.itemgetter(1)).print()
+["b", "A", "c"].sorted(key=Operator.methodcaller("lower")).print()
+Operator.neg(5).print()
+Operator.contains([1, 2], 2).print()
+```
+
+```console
+$ poop operators.py
+24
+('bob', 20) ('ann', 31)
+A b c
+-5
+True
 ```
 
 ## Operator
