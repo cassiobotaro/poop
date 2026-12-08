@@ -2436,6 +2436,31 @@ net.includes(Ipaddress.ip_address("10.0.0.1")).print()
 
 > `Ipaddress` is in scope in every program, with no import. Its factories and six classes answer what Python's do, and every attribute is an attribute. A network is a collection of its addresses: `address in net` is `net.includes(address)` and `net[i]` is `net.at(i)`. `IPv4Interface` has no `ipv6_mapped`, which raises in Python. `import ipaddress` is refused with `import is forbidden — ipaddress is already in scope as Ipaddress, as in Ipaddress.ip_address("192.0.2.1")`.
 
+## The `sched` module
+
+```python
+# Python
+import sched
+import time
+
+s = sched.scheduler(time.monotonic, time.sleep)
+event = s.enter(1, 1, print, ("hello ada",))
+s.enter(2, 1, lambda: print("bye"))
+s.cancel(event)
+s.run()
+```
+
+```python
+# POOP
+s = Sched.scheduler()
+event = s.enter(1, 1, lambda name: ("hello " + name).print(), ("ada",))
+s.enter(2, 1, lambda: "bye".print())
+s.cancel(event)
+s.run()
+```
+
+> `Sched` is in scope in every program, with no import, and holds `scheduler` and `Event`. An action is a block; the clock and the wait are blocks too, `Time.monotonic` and `Time.sleep` unless the program passes its own. Times, delays and priorities are numbers. An event is a `tuple` whose fields are attributes. `import sched` is refused with `import is forbidden — sched is already in scope as Sched, as in Sched.scheduler()`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -2467,7 +2492,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
-| `import anything` | POOP is the language, not the library — it mirrors eighty-six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword` and `Ipaddress`. |
+| `import anything` | POOP is the language, not the library — it mirrors eighty-seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress` and `Sched`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -4433,6 +4458,22 @@ Python's `ipaddress` module, as a class with no instances ([ADR 261](doc/adr/026
 | `AddressValueError`, `NetmaskValueError`, `IPV4LENGTH`, `IPV6LENGTH` | `Ipaddress.AddressValueError`, and so on | `ValueError`s; `32` and `128` |
 
 A wrong kind is refused in POOP's words: `net.includes("10.0.0.1")` answers `#includes's address must be an address or a network, got a str`. `IPv4Interface.ipv6_mapped` has no POOP form.
+
+### `Sched`
+
+Python's `sched` module, as a class with no instances ([ADR 263](doc/adr/0263-sched-is-an-injected-class-mirroring-the-sched-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `sched.scheduler(timefunc=time.monotonic, delayfunc=time.sleep)` | `Sched.scheduler()`, `Sched.scheduler(lambda: …, lambda seconds: …)` | a `scheduler` |
+| `s.enter(delay, priority, action, argument=(), kwargs={})`, `s.enterabs(time, …)` | the same; `action` a block | a `Sched.Event` |
+| `s.cancel(event)` | the same | `None` |
+| `s.empty()` | the same | a `bool` |
+| `s.run(blocking=True)` | the same | `None`; without blocking, the wait until the next event, or `None` |
+| `s.queue`, `s.timefunc`, `s.delayfunc` | the same | a `list` of events in run order; the clock and the wait, as blocks |
+| `sched.Event(time, priority, sequence, action, argument, kwargs)` | `Sched.Event(...)` | a `tuple`; `time`, `priority`, `sequence`, `action`, `argument` and `kwargs` are attributes |
+
+A time, a delay or a priority that is not a number is refused in POOP's words, as is a clock that answers something else: `#enter's delay must be a number, got a str`. Cancelling an event that has run or was cancelled is `ValueError: #cancel's event is not in the queue`. An error in an action reaches the program from `run`, and the event is gone from the queue, as in Python.
 
 ### Builtins a program may call
 

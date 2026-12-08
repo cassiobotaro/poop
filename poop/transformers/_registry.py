@@ -97,6 +97,7 @@ from poop.transformers.range import RangeTransformer
 from poop.transformers.re_ import NAMESPACE as _RE_NAMESPACE
 from poop.transformers.reprlib_ import NAMESPACE as _REPRLIB_NAMESPACE
 from poop.transformers.return_ import ReturnTransformer
+from poop.transformers.sched_ import NAMESPACE as _SCHED_NAMESPACE
 from poop.transformers.secrets_ import NAMESPACE as _SECRETS_NAMESPACE
 from poop.transformers.sentinel import SentinelTransformer
 from poop.transformers.set import SetTransformer
@@ -192,7 +193,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword` and `Ipaddress`, the one hundred and nine names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress` and `Sched`, the one hundred and ten names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -293,6 +294,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _ERRNO_NAMESPACE,
     _KEYWORD_NAMESPACE,
     _IPADDRESS_NAMESPACE,
+    _SCHED_NAMESPACE,
     _spread_namespace,
 ]
 

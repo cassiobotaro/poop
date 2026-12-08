@@ -208,6 +208,8 @@ from poop.types.random_ import Random
 from poop.types.range import Range
 from poop.types.re_ import Re
 from poop.types.reprlib_ import Repr, Reprlib
+from poop.types.sched_ import Event as SchedEvent
+from poop.types.sched_ import Sched, Scheduler
 from poop.types.secrets_ import Secrets
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
@@ -863,6 +865,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Io.StringIO()",
     # And `Cmath`'s.
     "as in Cmath.sqrt(-1)",
+    # And `Sched`'s.
+    "as in Sched.scheduler()",
 )
 
 
@@ -1080,6 +1084,11 @@ def _receivers() -> dict[str, object]:
             "TopologicalSorter": TopologicalSorter(),
             "static_order": TopologicalSorter().static_order(),
             "PrettyPrinter": PrettyPrinter(),
+            # What `Sched` answers: a scheduler and the events it queues.
+            "scheduler": Scheduler(),
+            "Sched.Event": SchedEvent(
+                Int(1), Int(1), Int(0), Block(lambda: none), Tuple(), Dict()
+            ),
             # Every iterator `Itertools` answers, and the two it hands out
             # inside its answers.
             **_itertools_samples(),
@@ -1518,6 +1527,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Html,
         Shlex,
         Graphlib,
+        Sched,
         Pprint,
         Tomllib,
         Gzip,
