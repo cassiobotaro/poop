@@ -31,6 +31,7 @@ from poop.types._message import poop_message
 from poop.types._selectors import is_message
 from poop.types.async_ import Async
 from poop.types.async_with import AsyncWith
+from poop.types.base64_ import Base64
 from poop.types.bisect_ import Bisect
 from poop.types.block import Block
 from poop.types.boolean import true
@@ -61,6 +62,7 @@ from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.glob_ import Glob, GlobIterator
 from poop.types.gzip_ import Gzip
+from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
@@ -93,6 +95,7 @@ from poop.types.textwrap_ import Textwrap
 from poop.types.timeout import Timeout
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
+from poop.types.uuid_ import UUID, Uuid
 from poop.types.with_ import With
 from poop.types.zlib_ import Zlib
 from tests._support import REPO_ROOT, SWEPT_PACKAGES
@@ -516,6 +519,12 @@ _EXEMPT: tuple[str, ...] = (
     "as in Secrets.token_hex(16)",
     # And `File`'s, which shows how a program gets one.
     'as in Path("a.txt").open()',
+    # And `Base64`'s.
+    'as in Base64.b64encode(b"hi")',
+    # And `Hashlib`'s.
+    'as in Hashlib.sha256(b"poop")',
+    # And `Uuid`'s.
+    "as in Uuid.uuid4()",
     # And `Zlib`'s, and the refusals of the two objects it answers.
     'as in Zlib.compress(b"data")',
     "as in Zlib.compressobj()",
@@ -736,6 +745,14 @@ def _receivers() -> dict[str, object]:
             "glob_iterator": GlobIterator(iter(())),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
+            # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
+            # two BLAKE2 classes.
+            "HASH": Hashlib.sha256(Bytes(b"a")),
+            "HASHXOF": Hashlib.shake_128(Bytes(b"a")),
+            "blake2b": Hashlib.blake2b(Bytes(b"a")),
+            "blake2s": Hashlib.blake2s(Bytes(b"a")),
+            # What `Uuid` answers.
+            "UUID": UUID(Str("12345678-1234-5678-1234-567812345678")),
         }
     )
     return _SAMPLES
@@ -816,10 +833,12 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Glob`, `Fnmatch` and `Secrets` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib` and `Uuid` have no
+# instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py` and `test_secrets.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py`,
+# `test_secrets.py`, `test_base64.py`, `test_hashlib.py` and `test_uuid.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -849,6 +868,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Count,
         Bisect,
         Glob,
+        Base64,
+        Hashlib,
+        Uuid,
         Fnmatch,
         Dataclasses,
         Field,

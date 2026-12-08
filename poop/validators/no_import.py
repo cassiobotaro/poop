@@ -11,11 +11,11 @@ _MESSAGE = (
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
     "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
     "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Gzip) "
+    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, Gzip) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130 and 126), each with the sentence that tells
+# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130, 108, 109, 110 and 126), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -54,6 +54,12 @@ _MIRRORED: dict[str, str] = {
     "collections": "import is forbidden — collections is already in scope as "
     "Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, "
     'as in Counter("abracadabra")',
+    "base64": "import is forbidden — base64 is already in scope as Base64, "
+    'as in Base64.b64encode(b"hi")',
+    "hashlib": "import is forbidden — hashlib is already in scope as Hashlib, "
+    'as in Hashlib.sha256(b"poop")',
+    "uuid": "import is forbidden — uuid is already in scope as Uuid, "
+    "as in Uuid.uuid4()",
     "fnmatch": "import is forbidden — fnmatch is already in scope as Fnmatch, "
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     "glob": "import is forbidden — glob is already in scope as Glob, "
