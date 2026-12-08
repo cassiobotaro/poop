@@ -112,6 +112,13 @@ from poop.types.html_ import Html
 from poop.types.http_ import Http, HTTPMethod, HTTPStatus
 from poop.types.http_client import ClientModule, HTTPConnection, HTTPSConnection
 from poop.types.http_cookies import BaseCookie, CookiesModule, SimpleCookie
+from poop.types.http_server import (
+    BaseHTTPRequestHandler,
+    HTTPServer,
+    ServerModule,
+    SimpleHTTPRequestHandler,
+    ThreadingHTTPServer,
+)
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
@@ -616,6 +623,8 @@ _EXEMPT: tuple[str, ...] = (
     # And `Http`'s.
     'as in Http.client.HTTPConnection("example.com")',
     'as in Http.cookies.SimpleCookie("a=1; b=2")',
+    'as in Http.server.HTTPServer(("127.0.0.1", 8000), MyHandler)',
+    "as in class Hello(Http.server.BaseHTTPRequestHandler)",
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Array`'s.
@@ -985,6 +994,13 @@ def _receivers() -> dict[str, object]:
             "SimpleCookie": SimpleCookie(Str("a=1")),
             "BaseCookie": BaseCookie(Str("a=1")),
             "Morsel": SimpleCookie(Str("a=1")).at(Str("a")),
+            # Built but never bound: the sweep opens no port.
+            "HTTPServer": HTTPServer(
+                Tuple(Str("127.0.0.1"), Int(0)), BaseHTTPRequestHandler, False
+            ),
+            "ThreadingHTTPServer": ThreadingHTTPServer(
+                Tuple(Str("127.0.0.1"), Int(0)), BaseHTTPRequestHandler, False
+            ),
             # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
             # two BLAKE2 classes.
             "HASH": Hashlib.sha256(Bytes(b"a")),
@@ -1113,7 +1129,7 @@ def _closed_coroutine() -> Coroutine:
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
 # `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools`, `Sqlite3`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib` and its four modules, `Http` and its two have no
+# `Unicodedata`, `Difflib`, `Urllib` and its four modules, `Http` and its three have no
 # instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
@@ -1129,6 +1145,8 @@ def _closed_coroutine() -> Coroutine:
 # both are pinned in `test_dataclasses.py`. A `Future` and a `Task` are built
 # only inside a running event loop; their refusals are pinned in
 # `test_async_tasks.py`.
+# A request handler is built only by a server, one per request; its
+# refusals are pinned in `test_http_server.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         RequestModule,
@@ -1139,6 +1157,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Http,
         ClientModule,
         CookiesModule,
+        ServerModule,
+        BaseHTTPRequestHandler,
+        SimpleHTTPRequestHandler,
         Html,
         Shlex,
         Graphlib,
@@ -1265,8 +1286,12 @@ _ARITY = re.compile(
 # Messages that must not be *sent* by the sweep: they block, exit, or mutate
 # the shared sample in a way later cases would read. `print` is sent, with
 # stdout redirected: listing it here hid `end must be None or a string, not
-# int` on the most-sent message in the language.
-_UNSENDABLE = frozenset({"input", "does_not_understand", "while_true", "while_false"})
+# int` on the most-sent message in the language. `serve_forever` serves until
+# another thread shuts the server down; its refusals are pinned in
+# `test_http_server.py`.
+_UNSENDABLE = frozenset(
+    {"input", "does_not_understand", "while_true", "while_false", "serve_forever"}
+)
 
 _CALLEE = re.compile(r"^(?:(?P<cls>[\w.]+)\.)?(?P<name>\w+)\(\) ")
 

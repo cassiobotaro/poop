@@ -26,6 +26,7 @@ import hashlib
 import http
 import http.client
 import http.cookies
+import http.server
 import inspect
 import io
 import logging
@@ -88,6 +89,7 @@ from poop.types.hashlib_ import HASH, HASHXOF, blake2b, blake2s
 from poop.types.http_ import HTTPMethod, HTTPStatus
 from poop.types.http_client import HTTPConnection
 from poop.types.http_cookies import BaseCookie, Morsel
+from poop.types.http_server import HTTPServer
 from poop.types.int import Int
 from poop.types.logging_ import (
     FileHandler,
@@ -160,6 +162,12 @@ _MIRRORS: list[tuple[type, object]] = [
     (HTTPConnection, http.client.HTTPConnection("127.0.0.1")),
     (BaseCookie, http.cookies.SimpleCookie("a=1")),
     (Morsel, http.cookies.SimpleCookie("a=1")["a"]),
+    (
+        HTTPServer,
+        http.server.HTTPServer(
+            ("127.0.0.1", 0), http.server.BaseHTTPRequestHandler, False
+        ),
+    ),
     (Enum, _Color.RED),
     (HTTPStatus, http.HTTPStatus.OK),
     (HTTPMethod, http.HTTPMethod.GET),
