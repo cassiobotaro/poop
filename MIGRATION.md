@@ -2143,6 +2143,34 @@ With(lambda: Smtplib.SMTP("mail.example.com")).do(
 
 > `Smtplib` is in scope in every program, with no import. `SMTP` and `SMTP_SSL` connect as Python's do, and every command is a message under its name; a reply is a `(code, bytes)` tuple. `send_message` takes a `Message` built by `Email`, and `auth` a block over the server's challenge. `SMTP_SSL` and `starttls` take no `ssl` context. `import smtplib` is refused with `import is forbidden — smtplib is already in scope as Smtplib, as in Smtplib.SMTP("mail.example.com")`.
 
+## The `imaplib` module
+
+```python
+# Python
+import imaplib
+
+with imaplib.IMAP4("mail.example.com") as imap:
+    imap.login("ana", "secret")
+    imap.select("INBOX")
+    typ, data = imap.search(None, "ALL")
+    print(len(data[0].split()))
+```
+
+```python
+# POOP
+class Inbox(object):
+    def count(self, imap):
+        imap.login("ana", "secret")
+        imap.select("INBOX")
+        typ, data = imap.search(None, "ALL")
+        data.at(0).split().len().print()
+
+
+With(lambda: Imaplib.IMAP4("mail.example.com")).do(lambda imap: Inbox().count(imap))
+```
+
+> `Imaplib` is in scope in every program, with no import. `IMAP4` and `IMAP4_SSL` connect as Python's do, every command is a message under its name, and each answers a `(typ, data)` tuple of a `str` and a `list` of `bytes`. `authenticate` takes a block over the server's challenge. `IMAP4_stream` runs a command and has no POOP form, nor has `idle`. `import imaplib` is refused with `import is forbidden — imaplib is already in scope as Imaplib, as in Imaplib.IMAP4("mail.example.com")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -2174,7 +2202,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
-| `import anything` | POOP is the language, not the library — it mirrors seventy-three stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib` and `Smtplib`. |
+| `import anything` | POOP is the language, not the library — it mirrors seventy-four stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib` and `Imaplib`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3924,6 +3952,25 @@ Python's `smtplib` module, as a class with no instances ([ADR 252](doc/adr/0252-
 | `smtplib.SMTPException` and its nine subclasses, `SMTP_PORT`, `SMTP_SSL_PORT` | `Smtplib.SMTPException`, and so on | the exceptions; `25`; `465` |
 
 `SMTPException` is an `OSError`, as in Python, and its subclasses keep their fields as attributes: `smtp_code` and `smtp_error`, `sender`, `recipients`. A wrong kind is refused in POOP's words: `smtp.sendmail("a", "b", 1)` answers `#sendmail's msg must be a str or a bytes, got an int`.
+
+### `Imaplib`
+
+Python's `imaplib` module, as a class with no instances ([ADR 253](doc/adr/0253-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `imaplib.IMAP4(host="", port=143, timeout=None)` | `Imaplib.IMAP4(...)`; `With` logs out at the end | a session, connected |
+| `imaplib.IMAP4_SSL(host="", port=993, *, ssl_context=None, timeout=None)` | `Imaplib.IMAP4_SSL(...)`; `ssl_context` none only | a session over TLS |
+| `imap.login(user, password)`, `imap.select(mailbox, readonly)`, `imap.search(charset, *criteria)`, `imap.fetch(set, parts)`, `imap.store(set, command, flags)`, `imap.list()`, `imap.status(mailbox, names)`, `imap.logout()`, and the other commands | the same | a `(typ, data)` tuple |
+| `imap.append(mailbox, flags, date_time, message)` | the same; `message` a `bytes` | a `(typ, data)` tuple |
+| `imap.authenticate(mechanism, authobject)` | `imap.authenticate("PLAIN", lambda challenge: ...)` | a `(typ, data)` tuple |
+| `imap.uid(command, *args)`, `imap.response(code)`, `imap.starttls()` | the same | a `(typ, data)` tuple |
+| `imap.read(size)`, `imap.readline()`, `imap.send(data)`, `imap.shutdown()` | the same | a `bytes`; `None` |
+| `imap.host`, `imap.port`, `imap.state`, `imap.welcome`, `imap.capabilities`, `imap.PROTOCOL_VERSION`, `imap.utf8_enabled` | the same | attributes |
+| `IMAP4.error`, `IMAP4.abort`, `IMAP4.readonly` | `Imaplib.IMAP4.error`, and so on | the exceptions |
+| `Internaldate2tuple(resp)`, `Int2AP(num)`, `ParseFlags(resp)`, `Time2Internaldate(date_time)` | `Imaplib.Internaldate2tuple(...)`, and so on | a `struct_time` or `None`; a `bytes`; a `tuple` of `bytes`; a `str` |
+
+A `NO` or `BAD` reply is raised as `Imaplib.IMAP4.error`, and a lost connection as `IMAP4.abort`. A wrong kind is refused in POOP's words: `imap.append("INBOX", None, None, "x")` answers `#append's message must be a bytes, got a str`. `IMAP4_stream`, `idle`, `open`, `socket`, `file` and `print_log` have no POOP form.
 
 ### Builtins a program may call
 

@@ -2045,6 +2045,34 @@ $ poop send.py
 
 A refusal is raised as the mirror of its class, with its fields as attributes: `Smtplib.SMTPAuthenticationError`'s `smtp_code` is the server's code. `SMTP_SSL` and `starttls` speak TLS, verified with the system's certificates; they take no `ssl` context.
 
+## Imaplib
+
+Python's `imaplib` module is `Imaplib`, in scope with no import. An `IMAP4` session connects as it is built, every IMAP command is a message under Python's name, and each answers Python's `(typ, data)` tuple. `With` logs out when the body ends:
+
+```python
+class Inbox(object):
+    def read(self, imap):
+        imap.login("ana", "secret")
+        imap.select("INBOX")
+        typ, data = imap.search(None, "ALL")
+        data.at(0).split().len().print()
+        typ, data = imap.fetch("1", "(RFC822)")
+        return data.at(0).at(1)
+
+
+With(lambda: Imaplib.IMAP4("mail.example.com")).do(
+    lambda imap: Inbox().read(imap)
+).print()
+```
+
+```console
+$ poop inbox.py
+2
+b'hello world'
+```
+
+`IMAP4_SSL` and `starttls` speak TLS, verified with the system's certificates, and take no `ssl` context. `IMAP4_stream` has no POOP form: it runs a command.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

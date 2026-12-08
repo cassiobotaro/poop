@@ -150,6 +150,7 @@ from poop.types.http_server import (
     SimpleHTTPRequestHandler,
     ThreadingHTTPServer,
 )
+from poop.types.imaplib_ import IMAP4, IMAP4_SSL, Imaplib
 from poop.types.int import Int
 from poop.types.io_ import BytesIO, Io, StringIO
 from poop.types.itertools_ import Count, Itertools
@@ -745,6 +746,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Poplib.POP3("mail.example.com")',
     # And `Smtplib`'s.
     'as in Smtplib.SMTP("mail.example.com")',
+    # And `Imaplib`'s.
+    'as in Imaplib.IMAP4("mail.example.com")',
     # And `Shelve`'s.
     'as in Shelve.open("cache")',
     # And `Pickle`'s.
@@ -1344,7 +1347,7 @@ def _closed_coroutine() -> Coroutine:
 # refusals are pinned in `test_http_server.py`. A mail session reaches a
 # server as it is built or connected, so it is sampled only against a scripted
 # one; its refusals are pinned in
-# `test_poplib.py` and `test_smtplib.py`.
+# `test_poplib.py`, `test_smtplib.py` and `test_imaplib.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         RequestModule,
@@ -1435,6 +1438,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Smtplib,
         SMTP,
         SMTP_SSL,
+        Imaplib,
+        IMAP4,
+        IMAP4_SSL,
         Pickle,
         Codecs,
         Gettext,

@@ -101,14 +101,14 @@ def a_flag(value: object, selector: str, role: str) -> bool:
     raise mirrors.TypeError(f"#{selector}'s {role} must be a bool, got {_kind(value)}")
 
 
-def no_context(value: object, selector: str) -> None:
+def no_context(value: object, selector: str, role: str = "context") -> None:
     """POOP has no `ssl` contexts: TLS is verified with the system's certificates.
 
     As `Http.client.HTTPSConnection` takes it (ADR 173).
     """
     if not _is_absent(value):
         raise mirrors.TypeError(
-            f"#{selector}'s context must be none — POOP has no ssl contexts; "
+            f"#{selector}'s {role} must be none — POOP has no ssl contexts; "
             "the host is verified with the system's certificates"
         )
 
