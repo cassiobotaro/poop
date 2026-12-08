@@ -11,6 +11,7 @@ added as a property, fails here whichever side it is written on.
 import calendar
 import collections
 import csv
+import dataclasses
 import datetime
 import decimal
 import difflib
@@ -38,6 +39,7 @@ from poop.types.complex import Complex
 from poop.types.counter import Counter
 from poop.types.csv_dialect import Dialect, Sniffer, excel
 from poop.types.csv_rows import DictReader, DictWriter, Reader, Writer
+from poop.types.dataclasses_ import Field
 from poop.types.datetime_ import Date, DateTime, Time, TimeDelta
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
@@ -116,6 +118,7 @@ _MIRRORS: list[tuple[type, object]] = [
     (Writer, csv.writer(io.StringIO())),
     (DictReader, csv.DictReader([])),
     (DictWriter, csv.DictWriter(io.StringIO(), ["a"])),
+    (Field, dataclasses.field()),
     (BaseCalendar, calendar.Calendar()),
     (TextCalendar, calendar.TextCalendar()),
     (HTMLCalendar, calendar.HTMLCalendar()),

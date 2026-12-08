@@ -50,6 +50,7 @@ from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
 from poop.types.counter import Counter
 from poop.types.csv_ import Csv
+from poop.types.dataclasses_ import Dataclasses, Field
 from poop.types.datetime_ import Date, DateTime, Time, TimeDelta, TimeZone
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
@@ -82,6 +83,7 @@ from poop.types.named_tuple import namedtuple
 from poop.types.none import none
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
+from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.random_ import Random
@@ -512,6 +514,8 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Operator`'s.
+    "as in Operator.add(1, 2)",
     # And `Csv`'s.
     'as in Csv.reader(["a,b", "1,2"])',
     # And `Glob`'s.
@@ -526,6 +530,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Zlib.compress(b"data")',
     "as in Zlib.compressobj()",
     "as in Zlib.decompressobj()",
+    # And `Dataclasses`'.
+    "as in Dataclasses.asdict(point)",
     # And `Colorsys`'s.
     "as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)",
     # And `Calendar`'s.
@@ -743,6 +749,9 @@ def _receivers() -> dict[str, object]:
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
             "Flag": _member(Flag, "Perm", "R W", "R"),
             "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
+            "attrgetter": Operator.attrgetter(Str("real")),
+            "itemgetter": Operator.itemgetter(Int(0)),
+            "methodcaller": Operator.methodcaller(Str("upper")),
             # What `Csv` builds and answers.
             "Dialect": Csv.get_dialect(Str("excel")),
             "excel": Csv.excel(),
@@ -861,7 +870,9 @@ def _closed_coroutine() -> Coroutine:
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
-# would walk forever; both are pinned in `test_itertools.py`.
+# would walk forever; both are pinned in `test_itertools.py`. `Dataclasses`
+# has no instances, and a `Field` is answered only by `Dataclasses.fields`;
+# both are pinned in `test_dataclasses.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         Csv,
@@ -885,6 +896,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Bisect,
         Glob,
         Fnmatch,
+        Dataclasses,
+        Field,
+        Operator,
         Colorsys,
         Calendar,
         Unicodedata,
