@@ -2,7 +2,8 @@
 
 ## Purpose
 
-TBD - created by archiving change fnmatch-module. Update Purpose after archive.
+`Fnmatch`, the injected class that mirrors Python's `fnmatch` module: its
+functions as class-side messages, what each answers, and what each refuses.
 
 ## Requirements
 
