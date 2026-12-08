@@ -2347,6 +2347,30 @@ _ case lazy match type
 
 `Keyword.kwlist` holds the keywords and `Keyword.softkwlist` the soft keywords, each a `list` of `str`s.
 
+## Ipaddress
+
+Python's `ipaddress` module is `Ipaddress`, in scope with no import. An address adds an `int` and compares as Python's does, and a network is a collection of its addresses: it answers `do`, `map`, `includes` and `at`, as a `range` does.
+
+```python
+net = Ipaddress.ip_network("192.0.2.0/29")
+net.num_addresses.print()
+net.includes(Ipaddress.ip_address("192.0.2.5")).print()
+net.hosts().map(lambda host: str(host)).sorted().print()
+(Ipaddress.ip_address("192.0.2.1") + 3).print()
+net.subnets(new_prefix=30).sorted().print()
+```
+
+```console
+$ poop networks.py
+8
+True
+192.0.2.1 192.0.2.2 192.0.2.3 192.0.2.4 192.0.2.5 192.0.2.6
+192.0.2.4
+192.0.2.0/30 192.0.2.4/30
+```
+
+A bad address raises `Ipaddress.AddressValueError` or `Ipaddress.NetmaskValueError`, both a `ValueError` as in Python, and `int(address)` is its integer.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
