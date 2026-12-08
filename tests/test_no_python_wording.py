@@ -50,6 +50,15 @@ from poop.types.default_dict import DefaultDict
 from poop.types.deque import Deque
 from poop.types.dict import Dict
 from poop.types.ellipsis import ellipsis
+from poop.types.email_ import (
+    Email,
+    EmailMessage,
+    ErrorsModule,
+    MessageModule,
+    ParserModule,
+    PolicyModule,
+    UtilsModule,
+)
 from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
@@ -512,6 +521,10 @@ _EXEMPT: tuple[str, ...] = (
     'as in Csv.reader(["a,b", "1,2"])',
     # And `Glob`'s.
     'as in Glob.glob("*.txt")',
+    # And `Email`'s, and its submodules'.
+    "as in Email.message_from_string(text)",
+    'as in Email.utils.parseaddr("Ana <ana@example.com>")',
+    "as in Email.policy.default.clone(max_line_length=100)",
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Secrets`'s.
@@ -740,6 +753,16 @@ def _receivers() -> dict[str, object]:
             "File": File._of(io.StringIO("a\n"), binary=False),
             "path_iterator": PathIterator(iter(())),
             "glob_iterator": GlobIterator(iter(())),
+            "Message": Email.message_from_string(Str("Subject: a\n\nb")),
+            "EmailMessage": _sample_email(),
+            "MIMEPart": MessageModule.MIMEPart(),
+            "message_iterator": _sample_email().walk(),
+            "EmailPolicy": PolicyModule.default,
+            "Compat32": PolicyModule.compat32,
+            "Parser": ParserModule.Parser(),
+            "HeaderParser": ParserModule.HeaderParser(),
+            "BytesParser": ParserModule.BytesParser(),
+            "BytesHeaderParser": ParserModule.BytesHeaderParser(),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
             # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
@@ -753,6 +776,13 @@ def _receivers() -> dict[str, object]:
         }
     )
     return _SAMPLES
+
+
+def _sample_email() -> EmailMessage:
+    message = EmailMessage()
+    message.at_put(Str("Subject"), Str("a"))
+    message.set_content(Str("b"))
+    return message
 
 
 def _member(base: type, name: str, members: str, which: str) -> object:
@@ -863,6 +893,12 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Itertools,
         Count,
         Bisect,
+        Email,
+        MessageModule,
+        ParserModule,
+        PolicyModule,
+        UtilsModule,
+        ErrorsModule,
         Glob,
         Base64,
         Hashlib,

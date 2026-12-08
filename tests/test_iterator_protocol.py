@@ -22,6 +22,7 @@ from poop.types.bytes import Bytes
 from poop.types.csv_ import Csv
 from poop.types.deque import Deque
 from poop.types.dict import Dict
+from poop.types.email_ import MessageIterator
 from poop.types.enumerate import Enumerate
 from poop.types.file import File
 from poop.types.filter import Filter
@@ -129,6 +130,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Path.open", File._of(io.StringIO("a\n"), binary=False)),
     ("Path.iterdir", PathIterator(iter(()))),
     ("Glob.iglob", GlobIterator(iter(()))),
+    ("Message.walk", MessageIterator(iter(()))),
     ("deque", Deque(List(Int(1))).iter()),
     ("Csv.reader", Csv.reader(List(Str("a,b")))),
     ("Csv.DictReader", Csv.DictReader(List(Str("a"), Str("1")))),

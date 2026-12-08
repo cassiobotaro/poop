@@ -829,6 +829,35 @@ ChainMap({"a": 1}, {"a": 2, "b": 3}).at("b").print()
 
 > `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap` are in scope in every program, with no import, under Python's spelling. Each is a collection like `list` and `dict`, so `do`, `map`, `filter`, `sorted` and the rest work on it. What Python reads as an attribute stays one: a named tuple's fields (`p.x`), `d.maxlen`, `d.default_factory`, `cm.maps` and `cm.parents`. `import collections` is refused with `import is forbidden — collections is already in scope as Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, as in Counter("abracadabra")`.
 
+## The `email` package
+
+```python
+# Python
+from email.message import EmailMessage
+from email import policy
+from email.utils import parseaddr
+import email
+
+msg = EmailMessage()
+msg["To"] = "bob@example.com"
+msg["Subject"] = "Oi"
+msg.set_content("Corpo.\n")
+back = email.message_from_bytes(msg.as_bytes(), policy=policy.default)
+print(back["Subject"], parseaddr(back["To"]))
+```
+
+```python
+# POOP
+msg = Email.message.EmailMessage()
+msg.at_put("To", "bob@example.com")
+msg.at_put("Subject", "Oi")
+msg.set_content("Corpo.\n")
+back = Email.message_from_bytes(msg.as_bytes(), policy=Email.policy.default)
+(back.at("Subject"), Email.utils.parseaddr(back.at("To"))).print()
+```
+
+> `Email` is in scope in every program, with no import. `email.message`, `email.parser`, `email.policy`, `email.utils` and `email.errors` are its attributes. `msg[name]` is `msg.at(name)`, `msg[name] = value` is `msg.at_put(name, value)`, and `del msg[name]` has no POOP form. `import email`, and every import from it, is refused with `import is forbidden — email is already in scope as Email, as in Email.message_from_string(text)`.
+
 ## The `zlib` module
 
 ```python
@@ -1045,7 +1074,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-five stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib` and `Uuid`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, and `email` as `Email`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid` and `Email`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1788,6 +1817,25 @@ Python's `collections` module, as the six names a program imports from it ([ADR 
 | `ChainMap(m1, m2)` | the same | a mapping reading every mapping in order and writing to the first; a change to any of them shows at once |
 | `cm[k]`, `cm[k] = v`, `cm.pop(k)`, `cm.update(...)`, `cm.setdefault(k, v)` | `cm.at(k)`, `cm.at_put(k, v)` and the rest | writes reach the first mapping, which must be a `dict`; a `frozendict` there is a `TypeError` |
 | `cm.maps`, `cm.parents`, `cm.new_child(m)` | the same | `maps` and `parents` are attributes; `maps` is the live `list` |
+
+### `Email`
+
+Python's `email` package, as a class with no instances ([ADR 191](doc/adr/0191-email-is-an-injected-class-mirroring-the-email-package.md)). Its submodules are attributes; files go through `Path` and `File`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `email.message_from_string(s, policy=…)`, `message_from_bytes`, `message_from_file(fp)`, `message_from_binary_file(fp)` | `Email.message_from_string(s, policy=…)`, … | a `Message` under `compat32`, the default, or an `EmailMessage` under `Email.policy.default` |
+| `EmailMessage()`, `MIMEPart()`, `Message()` | `Email.message.EmailMessage()`, … | a message |
+| `msg["To"]`, `msg["To"] = v`, `len(msg)`, `"To" in msg` | `msg.at("To")`, `msg.at_put("To", v)`, `msg.len()`, `msg.includes("To")` | the header's text, or `None` |
+| `get`, `get_all`, `keys`, `values`, `items`, `add_header`, `replace_header`, `get_content_type`, `get_param`, `set_param`, `get_filename`, `walk`, `get_payload`, `as_string`, `as_bytes`, … | the same | Python's answers, as POOP values |
+| `set_content`, `get_content`, `add_attachment`, `add_alternative`, `add_related`, `get_body`, `iter_attachments`, `iter_parts`, `make_mixed`, … | the same, on an `EmailMessage` or `MIMEPart` | |
+| `msg.policy`, `msg.preamble`, `msg.epilogue`, `msg.defects` | the same | attributes; `defects` is read-only |
+| `policy.default`, `SMTP`, `SMTPUTF8`, `HTTP`, `strict`, `compat32` | `Email.policy.default`, … | a policy; its settings (`max_line_length`, `linesep`, `utf8`, …) are read-only attributes, `clone(**changes)` answers a copy |
+| `email.parser.Parser(policy=…)`, `BytesParser`, `HeaderParser`, `BytesHeaderParser` | `Email.parser.Parser(policy=…)`, … | `parse(fp)`, `parsestr(text)`, `parsebytes(data)` |
+| `email.utils.formataddr`, `parseaddr`, `getaddresses`, `formatdate`, `format_datetime`, `parsedate_to_datetime`, `make_msgid`, `localtime`, … | `Email.utils.formataddr`, … | a `str`, a `tuple`, a `list`, a `DateTime` |
+| `except email.errors.MessageError` | `.except_(Email.errors.MessageError, …)` | the mirrors of `email.errors`' exceptions; every defect a `strict` policy raises is `Email.errors.MessageDefect` |
+
+A header object is answered as its text: `msg.at("To").addresses` has no POOP form; `Email.utils.getaddresses([msg.at("To")])` answers the pairs. `Charset`, `Header`, the generators, the `FeedParser`s and `email.mime` are not mirrored.
 
 ### `Zlib`
 

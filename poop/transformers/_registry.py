@@ -30,6 +30,7 @@ from poop.transformers.datetime_ import NAMESPACE as _DATETIME_NAMESPACE
 from poop.transformers.decimal_ import NAMESPACE as _DECIMAL_NAMESPACE
 from poop.transformers.dict import DictTransformer
 from poop.transformers.ellipsis import EllipsisTransformer
+from poop.transformers.email_ import NAMESPACE as _EMAIL_NAMESPACE
 from poop.transformers.enum_ import NAMESPACE as _ENUM_NAMESPACE
 from poop.transformers.enumerate import EnumerateTransformer
 from poop.transformers.exception import ExceptionTransformer
@@ -128,9 +129,9 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
-# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Csv`, `Zlib`, `Glob`, `Fnmatch`, `Path`, `Secrets`, the six enum
+# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Csv`, `Zlib`, `Glob`, `Fnmatch`, `Path`, `Secrets`, `Email`, the six enum
 # names, the five datetime types, the six collections names, the five
-# dataclasses names, `Base64`, `Hashlib`, `Uuid` and `Operator`, the forty-eight names
+# dataclasses names, `Base64`, `Hashlib`, `Uuid` and `Operator`, the forty-nine names
 # user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
@@ -173,6 +174,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _BASE64_NAMESPACE,
     _HASHLIB_NAMESPACE,
     _UUID_NAMESPACE,
+    _EMAIL_NAMESPACE,
     _spread_namespace,
 ]
 
