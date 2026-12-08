@@ -143,6 +143,7 @@ from poop.types.graphlib_ import Graphlib, TopologicalSorter
 from poop.types.gzip_ import Gzip
 from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
+from poop.types.hmac_ import Hmac
 from poop.types.html_ import Html
 from poop.types.http_ import Http, HTTPMethod, HTTPStatus
 from poop.types.http_client import ClientModule, HTTPConnection, HTTPSConnection
@@ -731,6 +732,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Base64.b64encode(b"hi")',
     # And `Hashlib`'s.
     'as in Hashlib.sha256(b"poop")',
+    # And `Hmac`'s.
+    'as in Hmac.new(b"key", b"msg", "sha256")',
     # And `Uuid`'s.
     "as in Uuid.uuid4()",
     # And `Zlib`'s, and the refusals of the two objects it answers.
@@ -1197,6 +1200,8 @@ def _receivers() -> dict[str, object]:
             "HASHXOF": Hashlib.shake_128(Bytes(b"a")),
             "blake2b": Hashlib.blake2b(Bytes(b"a")),
             "blake2s": Hashlib.blake2s(Bytes(b"a")),
+            # What `Hmac` answers.
+            "HMAC": Hmac.new(Bytes(b"k"), Bytes(b"a"), Str("sha256")),
             # What `Uuid` answers.
             "UUID": UUID(Str("12345678-1234-5678-1234-567812345678")),
             # What `Sqlite3` answers, over a database in memory.
@@ -1495,6 +1500,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Glob,
         Base64,
         Hashlib,
+        Hmac,
         Uuid,
         Fnmatch,
         # `Argparse` has no instances, and the classes a program passes it by
