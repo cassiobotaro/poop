@@ -186,6 +186,27 @@ def test_namespace_helpers_carry_no_reserved_prefix() -> None:
 # --- and the shape one step further out: an operation that is not a message ---
 
 
+# Python's data attributes of the five `datetime` types, attributes in POOP
+# too (`doc/adr/0101-datetime-types-are-injected-under-their-own-names.md`).
+_DATETIME_FIELDS = frozenset(
+    {
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second",
+        "microsecond",
+        "fold",
+        "tzinfo",
+        "days",
+        "seconds",
+        "microseconds",
+    }
+)
+
+_DATETIME_TYPES = frozenset({"Date", "Time", "DateTime", "TimeDelta"})
+
 _CONTEXT_ATTRIBUTES = frozenset(
     {"prec", "rounding", "Emin", "Emax", "capitals", "clamp", "flags", "traps"}
 )
@@ -219,6 +240,8 @@ def test_no_public_member_is_a_property(index: int, cls: type) -> None:
         if cls is Context and name in _CONTEXT_ATTRIBUTES:
             continue
         if name in _PYTHON_ATTRIBUTES.get(cls.__name__, frozenset()):
+            continue
+        if cls.__name__ in _DATETIME_TYPES and name in _DATETIME_FIELDS:
             continue
         if not name.startswith("_"):
             assert not isinstance(attr, property), f"{cls.__qualname__}.{name}"

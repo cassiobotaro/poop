@@ -429,6 +429,47 @@ B
 1
 ```
 
+## Dates and times
+
+Python's `datetime` types are `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, in scope with no import. Calling one builds a value, and its methods are messages:
+
+```python
+start = Date(2026, 12, 7)
+(start + TimeDelta(days=30)).print()
+(Date(2027, 1, 1) - start).days.print()
+start.strftime("%d/%m/%Y").print()
+meeting = DateTime(2026, 12, 7, 9, 30, tzinfo=TimeZone(TimeDelta(hours=-3)))
+meeting.astimezone(TimeZone.utc).print()
+```
+
+```console
+$ poop dates.py
+2027-01-06
+25
+07/12/2026
+2026-12-07 12:30:00+00:00
+```
+
+## Secrets
+
+Python's `secrets` module is `Secrets`, in scope with no import. Its functions are messages and draw from the operating system's source, so a token is safe to hand out where `Random`'s draws are not:
+
+```python
+token = Secrets.token_urlsafe(16)
+token.len().print()
+Secrets.token_hex(4).len().print()
+(Secrets.randbelow(6) < 6).print()
+Secrets.compare_digest(token, token).print()
+```
+
+```console
+$ poop tokens.py
+22
+8
+True
+True
+```
+
 ## Zlib
 
 Python's `zlib` module is `Zlib`, in scope with no import. Its constants are attributes, its functions are messages of the class, and `compressobj` and `decompressobj` answer stream objects that take the data one piece at a time:
@@ -456,6 +497,7 @@ b'one two'
 True
 b'extra'
 ```
+
 
 ## Learn by example
 

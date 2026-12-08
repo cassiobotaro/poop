@@ -22,6 +22,7 @@ from poop.transformers.byte_array import ByteArrayTransformer
 from poop.transformers.bytes import BytesTransformer
 from poop.transformers.class_ import ClassTransformer
 from poop.transformers.complex import ComplexTransformer
+from poop.transformers.datetime_ import NAMESPACE as _DATETIME_NAMESPACE
 from poop.transformers.decimal_ import NAMESPACE as _DECIMAL_NAMESPACE
 from poop.transformers.dict import DictTransformer
 from poop.transformers.ellipsis import EllipsisTransformer
@@ -45,6 +46,7 @@ from poop.transformers.random_ import NAMESPACE as _RANDOM_NAMESPACE
 from poop.transformers.range import RangeTransformer
 from poop.transformers.re_ import NAMESPACE as _RE_NAMESPACE
 from poop.transformers.return_ import ReturnTransformer
+from poop.transformers.secrets_ import NAMESPACE as _SECRETS_NAMESPACE
 from poop.transformers.sentinel import SentinelTransformer
 from poop.transformers.set import SetTransformer
 from poop.transformers.slice import SliceTransformer
@@ -116,8 +118,8 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
-# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Zlib` and the six enum names, the
-# twenty-three names user code can spell,
+# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Zlib`, the six enum names and `Secrets`, the
+# twenty-four names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -146,6 +148,8 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _HEAPQ_NAMESPACE,
     _ITERTOOLS_NAMESPACE,
     _BISECT_NAMESPACE,
+    _DATETIME_NAMESPACE,
+    _SECRETS_NAMESPACE,
     _ZLIB_NAMESPACE,
     _spread_namespace,
 ]

@@ -37,6 +37,7 @@ from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
+from poop.types.datetime_ import Date, DateTime, Time, TimeDelta, TimeZone
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
 from poop.types.dict import Dict
@@ -64,6 +65,7 @@ from poop.types.object import Object
 from poop.types.random_ import Random
 from poop.types.range import Range
 from poop.types.re_ import Re
+from poop.types.secrets_ import Secrets
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
 from poop.types.slice import Slice
@@ -487,6 +489,8 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Secrets`'s.
+    "as in Secrets.token_hex(16)",
     # And `Zlib`'s, and the refusals of the two objects it answers.
     'as in Zlib.compress(b"data")',
     "as in Zlib.compressobj()",
@@ -640,6 +644,11 @@ def _receivers() -> dict[str, object]:
             "coroutine": _closed_coroutine(),
             # Not entered: entering needs a running event loop.
             "Timeout": Timeout._of(1.0),
+            "Date": Date(Int(2026), Int(12), Int(7)),
+            "Time": Time(Int(9), Int(30)),
+            "DateTime": DateTime(Int(2026), Int(12), Int(7), Int(9), Int(30)),
+            "TimeDelta": TimeDelta(days=Int(1)),
+            "TimeZone": TimeZone(TimeDelta(hours=Int(-3)), Str("BRT")),
             "Decimal": Decimal(Str("1.5")),
             "Context": Context(),
             "SignalDict": Context().traps,
@@ -731,16 +740,18 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect` and `Zlib` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect` and `Secrets` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py` and `test_zlib.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py` and `test_secrets.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
 # would walk forever; both are pinned in `test_itertools.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Zlib,
+        Secrets,
         Try,
         With,
         AsyncWith,
@@ -757,7 +768,6 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Itertools,
         Count,
         Bisect,
-        Zlib,
     }
 )
 

@@ -43,6 +43,12 @@ def test_default_namespace_exposes_only_the_twenty_two_injected_names() -> None:
         "Heapq",
         "Itertools",
         "Bisect",
+        "Date",
+        "Time",
+        "DateTime",
+        "TimeDelta",
+        "TimeZone",
+        "Secrets",
         "Zlib",
     }
 
