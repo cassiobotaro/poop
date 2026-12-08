@@ -18,6 +18,7 @@ import poop.types
 from poop.types._iterator_base import _IteratorBase
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
+from poop.types.deque import Deque
 from poop.types.dict import Dict
 from poop.types.enumerate import Enumerate
 from poop.types.filter import Filter
@@ -88,6 +89,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("map", Map(List(Int(1)), lambda x: x)),
     ("filter", Filter(List(Int(1)), lambda x: x)),
     ("Re.finditer", Re.finditer(Str("a"), Str("a"))),
+    ("deque", Deque(List(Int(1))).iter()),
 ]
 
 

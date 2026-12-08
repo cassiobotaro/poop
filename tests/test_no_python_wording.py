@@ -34,10 +34,14 @@ from poop.types.block import Block
 from poop.types.boolean import true
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
+from poop.types.chain_map import ChainMap
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
+from poop.types.counter import Counter
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
+from poop.types.default_dict import DefaultDict
+from poop.types.deque import Deque
 from poop.types.dict import Dict
 from poop.types.ellipsis import ellipsis
 from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
@@ -55,9 +59,11 @@ from poop.types.mapping_proxy import MappingProxy
 from poop.types.math_ import Math
 from poop.types.memory_view import MemoryView
 from poop.types.meta import PoopMeta
+from poop.types.named_tuple import namedtuple
 from poop.types.none import none
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
+from poop.types.ordered_dict import OrderedDict
 from poop.types.random_ import Random
 from poop.types.range import Range
 from poop.types.re_ import Re
@@ -644,6 +650,13 @@ def _receivers() -> dict[str, object]:
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
             "Flag": _member(Flag, "Perm", "R W", "R"),
             "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
+            "Counter": Counter(Str("abca")),
+            "deque": Deque(xs, Int(5)),
+            "deque_iterator": Deque(xs).iter(),
+            "defaultdict": DefaultDict(List, mapping),
+            "OrderedDict": OrderedDict(mapping),
+            "ChainMap": ChainMap(mapping, Dict()),
+            "namedtuple": namedtuple(Str("Point"), Str("x y"))(Int(1), Int(2)),
         }
     )
     return _SAMPLES

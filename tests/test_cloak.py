@@ -190,6 +190,14 @@ _CONTEXT_ATTRIBUTES = frozenset(
     {"prec", "rounding", "Emin", "Emax", "capitals", "clamp", "flags", "traps"}
 )
 
+# The data attributes of the `collections` types, attributes as Python's are
+# (`doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md`).
+_COLLECTIONS_ATTRIBUTES: dict[str, frozenset[str]] = {
+    "deque": frozenset({"maxlen"}),
+    "defaultdict": frozenset({"default_factory"}),
+    "ChainMap": frozenset({"maps", "parents"}),
+}
+
 
 @pytest.mark.parametrize(
     ("index", "cls"),
@@ -211,6 +219,8 @@ def test_no_public_member_is_a_property(index: int, cls: type) -> None:
     """
     for name, attr in vars(cls).items():
         if cls is Context and name in _CONTEXT_ATTRIBUTES:
+            continue
+        if name in _COLLECTIONS_ATTRIBUTES.get(cls.__name__, frozenset()):
             continue
         if not name.startswith("_"):
             assert not isinstance(attr, property), f"{cls.__qualname__}.{name}"
