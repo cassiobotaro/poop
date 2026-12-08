@@ -717,6 +717,28 @@ start.strftime("%d/%m/%Y").print()
 
 > `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone` are `datetime`'s `date`, `time`, `datetime`, `timedelta` and `timezone`, in scope in every program with no import. Calling one builds a value. Every method is a message under its name and with its parameters; a field is an attribute, `start.year`, and so is a class constant, `Date.min`, `TimeZone.utc`. `import datetime` is refused with `import is forbidden — datetime's types are already in scope as Date, Time, DateTime, TimeDelta and TimeZone, as in Date.today()`.
 
+## The `zoneinfo` module
+
+```python
+# Python
+from datetime import datetime
+from zoneinfo import ZoneInfo, available_timezones
+
+sp = ZoneInfo("America/Sao_Paulo")
+print(datetime(2018, 1, 15, 12, tzinfo=sp).tzname(), sp.key)
+print("Europe/Lisbon" in available_timezones())
+```
+
+```python
+# POOP
+sp = ZoneInfo("America/Sao_Paulo")
+DateTime(2018, 1, 15, 12, tzinfo=sp).tzname().print()
+sp.key.print()
+ZoneInfo.available_timezones().includes("Europe/Lisbon").print()
+```
+
+> `ZoneInfo` is `zoneinfo`'s `ZoneInfo`, in scope in every program with no import, and a `tzinfo` wherever a `TimeZone` is one. It also holds the rest of the module: `ZoneInfo.available_timezones()`, `ZoneInfo.reset_tzpath(to)`, `ZoneInfo.TZPATH` and `ZoneInfo.ZoneInfoNotFoundError`. `import zoneinfo` is refused with `import is forbidden — zoneinfo is already in scope as ZoneInfo, as in ZoneInfo("America/Sao_Paulo")`.
+
 ## The `secrets` module
 
 ```python
@@ -971,6 +993,55 @@ key.version.print()
 
 > `Uuid` is in scope in every program, with no import. `uuid3`, `uuid4`, `uuid5`, `uuid7` and `uuid8` are messages of the class, its constants are attributes, and a `UUID`'s fields are read-only attributes, as `key.version`. `uuid1`, `uuid6` and `getnode` read the host's hardware address and have no POOP form. `import uuid` is refused with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`.
 
+## The `gzip` module
+
+```python
+# Python
+import gzip
+
+with gzip.open("notes.txt.gz", "wt") as f:
+    f.write("hello
+")
+with gzip.open("notes.txt.gz", "rt") as f:
+    print(f.read())
+print(gzip.decompress(gzip.compress(b"data")))
+```
+
+```python
+# POOP
+With(lambda: Gzip.open("notes.txt.gz", "wt")).do(lambda f: f.write("hello
+"))
+With(lambda: Gzip.open("notes.txt.gz", "rt")).do(lambda f: f.read().print())
+Gzip.decompress(Gzip.compress(b"data")).print()
+```
+
+> `Gzip` is in scope in every program, with no import. `Gzip.open` takes a `str`, a `Path` or an open binary `File`, and answers a `File`, which `With` closes. `import gzip` is refused with `import is forbidden — gzip is already in scope as Gzip, as in Gzip.compress(b"data")`.
+
+
+## The `tomllib` module
+
+```python
+# Python
+import tomllib
+
+config = tomllib.loads('name = "poop"
+version = 1')
+print(config["name"])
+with open("app.toml", "rb") as f:
+    print(tomllib.load(f)["debug"])
+```
+
+```python
+# POOP
+config = Tomllib.loads('name = "poop"
+version = 1')
+config.at("name").print()
+With(lambda: Path("app.toml").open("rb")).do(lambda f: Tomllib.load(f).at("debug").print())
+```
+
+> `Tomllib` is in scope in every program, with no import. `Tomllib.load` takes a `File` opened in binary mode, as `tomllib.load` does. `import tomllib` is refused with `import is forbidden — tomllib is already in scope as Tomllib, as in Tomllib.loads('a = 1')`.
+
+
 ## The `operator` module
 
 ```python
@@ -1065,7 +1136,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `Operator` and `Functools`. |
+| `import anything` | POOP is the language, not the library — it mirrors thirty stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator` and `Functools`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1738,7 +1809,7 @@ Python's `datetime` types, each injected under its own name ([ADR 101](doc/adr/0
 |---|---|---|
 | `date(y, m, d)`, `time(h, m, s, us, tz, fold=0)`, `datetime(y, m, d, h, …)` | `Date(y, m, d)`, `Time(h, m, s, us, tz, fold=0)`, `DateTime(y, m, d, h, …)` | the value, with Python's parameters and defaults |
 | `timedelta(days, seconds, …, weeks)`, `timezone(offset, name)` | `TimeDelta(days, seconds, …, weeks)`, `TimeZone(offset, name)` | a duration; a fixed-offset zone |
-| `d.year`, `t.hour`, `td.days`, `dt.tzinfo`, `dt.fold` | the same, read-only attributes | an `int`; a `TimeZone` or `None` |
+| `d.year`, `t.hour`, `td.days`, `dt.tzinfo`, `dt.fold` | the same, read-only attributes | an `int`; a `TimeZone`, a `ZoneInfo` or `None` |
 | `date.today()`, `datetime.now(tz)`, `date.fromisoformat(s)`, `datetime.strptime(s, f)`, `datetime.combine(d, t)`, … | `Date.today()`, `DateTime.now(tz)`, `Date.fromisoformat(s)`, `DateTime.strptime(s, f)`, `DateTime.combine(d, t)`, … | every class method, class-side |
 | `d.weekday()`, `d.isoformat()`, `d.strftime(f)`, `dt.astimezone(tz)`, `td.total_seconds()`, … | the same | every method but the four below |
 | `date.min`, `date.max`, `date.resolution`, `timezone.utc` | `Date.min`, `Date.max`, `Date.resolution`, `TimeZone.utc` | attributes, as in Python |
@@ -1746,9 +1817,28 @@ Python's `datetime` types, each injected under its own name ([ADR 101](doc/adr/0
 | `d + td`, `d - d`, `td * 2`, `td / td`, `td // 7`, `td % td`, `d < d` | the same | as in Python; `-td` is `td.negated()`, `abs(td)` is `td.abs()`, `divmod(td, td)` is `td.divmod(td)` |
 | `repr(date(2026, 12, 7))` | `Date(2026, 12, 7).repr()` | `Date(2026, 12, 7)`, the POOP expression that builds it |
 
-`timetuple` and `utctimetuple` have no POOP form, since they answer the `time` module's `struct_time`, and neither do `utcnow` and `utcfromtimestamp`, deprecated since Python 3.12: write `DateTime.now(TimeZone.utc)` and `DateTime.fromtimestamp(ts, TimeZone.utc)`. `tzinfo` and `zoneinfo` are not mirrored, so a zone is a fixed offset.
+`timetuple` and `utctimetuple` have no POOP form, since they answer the `time` module's `struct_time`, and neither do `utcnow` and `utcfromtimestamp`, deprecated since Python 3.12: write `DateTime.now(TimeZone.utc)` and `DateTime.fromtimestamp(ts, TimeZone.utc)`. `tzinfo` is not mirrored, so a zone is a `TimeZone`, a fixed offset, or a `ZoneInfo` (below).
 
 A wrong kind of argument is refused in POOP's words: `Date("2026", 1, 1)` answers `Date's year must be an int, got a str`. A wrong value raises `datetime`'s own exception and sentence: `Date(2026, 13, 1)` is `ValueError: month must be in 1..12, not 13`. An operation Python has not is POOP's binary refusal: `Date(2026, 1, 1) + 1` is `TypeError: Date does not understand #+ with an int`.
+
+### `ZoneInfo`
+
+Python's `zoneinfo.ZoneInfo`, a zone from the tz database with its daylight saving rules, injected under its own name; the module's functions and constant are class-side ([ADR 147](doc/adr/0147-zoneinfo-is-the-zoneinfo-type-and-carries-the-zoneinfo-module.md)). It is a `tzinfo` wherever a `TimeZone` is one: `DateTime(…, tzinfo=z)`, `DateTime.now(z)`, `dt.astimezone(z)`, `dt.replace(tzinfo=z)`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `ZoneInfo(key)`, `ZoneInfo.no_cache(key)` | the same | the zone; `ZoneInfo(key)` answers the same zone for the same key |
+| `ZoneInfo.from_file(f, /, key=None)` | `ZoneInfo.from_file(Path(p).open("rb"), key=None)` | the zone read from a `File` opened in binary mode |
+| `z.key` | the same, a read-only attribute | a `str`, or `None` for a zone read from a file with no key |
+| `z.utcoffset(dt)`, `z.dst(dt)`, `z.tzname(dt)`, `z.fromutc(dt)` | the same | as in Python, `dt` a `DateTime` or `None` |
+| `ZoneInfo.clear_cache(*, only_keys=None)` | the same | `None` |
+| `zoneinfo.available_timezones()` | `ZoneInfo.available_timezones()` | a `set` of `str` |
+| `zoneinfo.reset_tzpath(to=None)` | `ZoneInfo.reset_tzpath(to=None)` | `None`; `to` is a `list` or `tuple` of `str` or `Path`, and `ZoneInfo.TZPATH` follows |
+| `zoneinfo.TZPATH` | `ZoneInfo.TZPATH` | a `tuple` of `str`, an attribute |
+| `zoneinfo.ZoneInfoNotFoundError` | `ZoneInfo.ZoneInfoNotFoundError` | a `KeyError`, as in Python |
+| `repr(ZoneInfo("UTC"))` | `ZoneInfo("UTC").repr()` | `ZoneInfo(key='UTC')` |
+
+`InvalidTZPathWarning` has no POOP form: POOP has no warnings. A key the tz database lacks raises `ZoneInfoNotFoundError: No time zone found with key Nope/Zone`, which `except_(KeyError, …)` catches. A wrong kind is refused in POOP's words: `ZoneInfo(5)` answers `ZoneInfo's key must be a str, got an int`.
 
 ### `Secrets`
 
@@ -1933,6 +2023,33 @@ Python's `uuid` module, as a class with no instances ([ADR 108](doc/adr/0108-uui
 A wrong kind of argument is refused in POOP's words: `Uuid.uuid5("ns", "x")` answers `#uuid5's namespace must be a UUID, got a str`. A wrong value raises `uuid`'s sentence: `Uuid.UUID("nope")` is `ValueError: badly formed hexadecimal UUID string`.
 
 `uuid.uuid1`, `uuid.uuid6` and `uuid.getnode` have no POOP form: without a `node` they read the host's network hardware address, and a POOP program does not reach the machine it runs on. `uuid7` gives a time-ordered UUID without it. Nor do `SafeUUID` and `u.is_safe`, which only `uuid1` sets.
+
+### `Gzip`
+
+Python's `gzip` module, as a class with no instances ([ADR 126](doc/adr/0126-gzip-is-an-injected-class-mirroring-the-gzip-module.md)). Nothing is added to `bytes` or `File`, since Python's have no gzip method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `gzip.compress(data, compresslevel=6, *, mtime=0)` | `Gzip.compress(data, compresslevel, mtime=0)` | `bytes`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `gzip.decompress(data)` | `Gzip.decompress(data)` | `bytes` |
+| `gzip.open(filename, mode="rb", compresslevel=6, encoding, errors, newline)` | `Gzip.open(filename, mode, compresslevel, encoding, errors, newline)` | a `File`: `bytes` in binary mode, `str` in text mode (`"rt"`, `"wt"`); `filename` is a `str`, a `Path` or an open binary `File` |
+| `except gzip.BadGzipFile` | `except_(Gzip.BadGzipFile, …)` | the class of a stream that is not gzip, under `OSError` |
+
+`gzip.GzipFile` has no POOP form: `Gzip.open` answers its instances as a `File`. A wrong kind of argument is refused in POOP's words: `Gzip.compress("text")` answers `#compress expects bytes, got a str`. A failure raises `gzip`'s own exception and sentence: `Gzip.decompress(b"hello")` is `BadGzipFile: Not a gzipped file (b'he')`, a stream cut short is `EOFError`, and a corrupt deflate stream is `Zlib.error`.
+
+
+### `Tomllib`
+
+Python's `tomllib` module, as a class with no instances ([ADR 127](doc/adr/0127-tomllib-is-an-injected-class-mirroring-the-tomllib-module.md)). Nothing is added to `str` or `File`, since Python's have no TOML method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `tomllib.loads(s, /, *, parse_float=float)` | `Tomllib.loads(s, parse_float=lambda text: …)` | a `dict`; `s` is a `str` |
+| `tomllib.load(fp, /, *, parse_float=float)` | `Tomllib.load(f, parse_float=lambda text: …)` | a `dict`; `f` is a `File` opened with `"rb"` |
+| `except tomllib.TOMLDecodeError` | `except_(Tomllib.TOMLDecodeError, …)` | the class of a document that is not TOML, under `ValueError` |
+
+A TOML table answers as a `dict`, an array as a `list`, a string as a `str`, an integer as an `int`, a float as a `float` (or what `parse_float` answers for its text), a boolean as a `bool`, and a date, a time or a date-time as a `Date`, a `Time` or a `DateTime`. A wrong kind of argument is refused in POOP's words: `Tomllib.load(Path("a.toml").open())` answers `#load expects a file opened in binary mode, as in Path("config.toml").open("rb"), got a text file`. A document that is not TOML raises `tomllib`'s own sentence: `Tomllib.loads("a b")` is `TOMLDecodeError: Expected '=' after a key in a key/value pair (at line 1, column 3)`.
+
 
 ### `Operator`
 
