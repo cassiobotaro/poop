@@ -150,6 +150,7 @@ from poop.types.io_ import BytesIO, Io, StringIO
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
 from poop.types.list import List
+from poop.types.locale_ import Locale
 from poop.types.logging_ import (
     FileHandler,
     Filter,
@@ -731,6 +732,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
+    # And `Locale`'s.
+    'as in Locale.setlocale(Locale.LC_ALL, "")',
     # And `Dbm`'s.
     'as in Dbm.open("cache", "c")',
     # And `Plistlib`'s.
@@ -1380,6 +1383,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Tarfile,
         Configparser,
         Contextlib,
+        Locale,
         Dbm,
         Plistlib,
         Reprlib,

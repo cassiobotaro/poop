@@ -1849,6 +1849,27 @@ True
 b'none'
 ```
 
+## Locale
+
+Python's `locale` module is `Locale`, in scope with no import. `setlocale` chooses the conventions numbers, money and sorting follow, for the whole program as in Python, and the other messages read them:
+
+```python
+Locale.setlocale(Locale.LC_ALL, "C").print()
+Locale.localeconv().at("decimal_point").print()
+Locale.format_string("%.2f", 1234.5, grouping=True).print()
+Locale.atof("3.25").print()
+["b", "a", "c"].sorted(key=Locale.strxfrm).print()
+```
+
+```console
+$ poop numbers.py
+C
+.
+1234.50
+3.25
+a b c
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

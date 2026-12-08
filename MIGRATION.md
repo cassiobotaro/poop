@@ -1987,6 +1987,26 @@ With(lambda: Dbm.open("cache", "c")).do(
 
 > `Dbm` is in scope in every program, with no import. `open` and `whichdb` are messages of the class and `error` is its attribute; a database is read with `at` and written with `at_put`, as a `Dict` is, and `del db[key]` is `db.pop(key)`. The backends' own modules, `dbm.sqlite3`, `dbm.gnu`, `dbm.ndbm` and `dbm.dumb`, have no POOP form. `import dbm` is refused with `import is forbidden — dbm is already in scope as Dbm, as in Dbm.open("cache", "c")`.
 
+## The `locale` module
+
+```python
+# Python
+import locale
+
+locale.setlocale(locale.LC_ALL, "")
+print(locale.currency(1234.5, grouping=True))
+names.sort(key=locale.strxfrm)
+```
+
+```python
+# POOP
+Locale.setlocale(Locale.LC_ALL, "")
+Locale.currency(1234.5, grouping=True).print()
+names.sort(key=Locale.strxfrm)
+```
+
+> `Locale` is in scope in every program, with no import. Every function of `locale` is a message of the class, the categories and `CHAR_MAX` are attributes, and `Error` is the class of its failures. `import locale` is refused with `import is forbidden — locale is already in scope as Locale, as in Locale.setlocale(Locale.LC_ALL, "")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -2018,7 +2038,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
-| `import anything` | POOP is the language, not the library — it mirrors sixty-six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib` and `Dbm`. |
+| `import anything` | POOP is the language, not the library — it mirrors sixty-seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm` and `Locale`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3649,6 +3669,24 @@ Python's `dbm` module, as a class with no instances ([ADR 235](doc/adr/0235-dbm-
 | `dbm.error` | `Dbm.error` | the class of `dbm`'s failures |
 
 A key or a value is a `str` or a `bytes`, a `str` stored as its UTF-8 bytes, and is read back as a `bytes`, as in Python. The disk is reached with no sandbox, as `Path` reaches it. `dbm`'s own failures keep their sentences, and a backend's failure is raised as `Dbm.error` too: `Dbm.open("nope")` is `error: db file doesn't exist; use 'c' or 'n' flag to create a new db`, and writing a database opened to read is `error: attempt to write a readonly database`. A missing key is `KeyError: Database has no key b'x'`. A wrong kind is refused in POOP's words: `db.at(5)` answers `#at's key must be a str or bytes, got an int`.
+
+### `Locale`
+
+Python's `locale` module, as a class with no instances ([ADR 236](doc/adr/0236-locale-is-an-injected-class-mirroring-the-locale-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `locale.setlocale(category, locale)` | `Locale.setlocale(...)`; `locale` a `str`, a `(language, encoding)` tuple or `None` | the setting, a `str` |
+| `locale.getlocale(category)`, `locale.getdefaultlocale(envvars)` | the same | a `(language, encoding)` tuple, `None` where unknown |
+| `locale.getencoding()`, `locale.getpreferredencoding(do_setlocale)`, `locale.normalize(localename)` | the same | a `str` |
+| `locale.localeconv()` | `Locale.localeconv()` | a `Dict` |
+| `locale.strcoll(os1, os2)`, `locale.strxfrm(string)` | the same | an `int`; a `str` |
+| `locale.str(val)`, `locale.atof(string)`, `locale.atoi(string)` | the same | a `str`; a `float`; an `int` |
+| `locale.format_string(f, val, grouping, monetary)`, `locale.currency(val, symbol, grouping, international)` | the same; `val` a number, a `str`, a `tuple` or a `Dict` | a `str` |
+| `locale.LC_CTYPE`, `LC_COLLATE`, `LC_TIME`, `LC_MONETARY`, `LC_NUMERIC`, `LC_ALL`, `LC_MESSAGES`, `CHAR_MAX` | `Locale.LC_CTYPE`, and so on | an `int` |
+| `locale.Error` | `Locale.Error` | the class of `locale`'s failures |
+
+`setlocale` changes the locale of the whole process, as Python's does; the locales a program can choose are those installed on the machine. `locale`'s own failures keep their sentences: `Locale.setlocale(Locale.LC_ALL, "xx")` is `Error: unsupported locale setting`, and `Locale.currency(5)` under the `C` locale is `ValueError: Currency formatting is not possible using the 'C' locale.` `getdefaultlocale` answers without the warning Python prints for it. A wrong kind is refused in POOP's words: `Locale.atof(5)` answers `#atof's string must be a str, got an int`.
 
 ### Builtins a program may call
 
