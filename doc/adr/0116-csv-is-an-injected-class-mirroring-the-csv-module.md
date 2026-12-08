@@ -14,7 +14,7 @@ The project owner asked for `csv` under the rules set for `Math`: the module is 
 
 `csv` reads from any iterable of lines and writes to any object with a `write` method. Python programs hand it a file; POOP had no files when this change began, and a `Path` type with a `File` that `open` answers was being added beside it.
 
-The project owner also ruled, while this change was open, that what Python holds as a data attribute or a property is an attribute in POOP too, not a message.
+The project owner also ruled, while this change was open, that what Python holds as a data attribute or a property is an attribute in POOP too, not a message (ADR 115).
 
 ## Decision
 
