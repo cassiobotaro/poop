@@ -305,7 +305,10 @@ def test_ftp_tls_asks_for_tls(
         ("Ftplib.FTP(5)", "#FTP's host must be a str, got an int"),
         ('Ftplib.FTP("", 1)', "#FTP's user must be a str, got an int"),
         ("Ftplib.FTP(encoding=1)", "#FTP's encoding must be a str, got an int"),
-        ("Ftplib.FTP_TLS(context=1)", "#FTP_TLS's context must be none"),
+        (
+            "Ftplib.FTP_TLS(context=1)",
+            "#FTP_TLS's context must be an SSLContext or none, got an int",
+        ),
         ('Ftplib.FTP().connect("h", "x")', "#connect's port must be an int"),
     ],
 )

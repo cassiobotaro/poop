@@ -300,7 +300,7 @@ def test_a_mirror_keeps_python_s_fields() -> None:
         ),
         (
             'Http.client.HTTPSConnection("x.org", context=1)',
-            "#HTTPSConnection's context must be none",
+            "#HTTPSConnection's context must be an SSLContext or none, got an int",
         ),
     ],
 )
