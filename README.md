@@ -2187,6 +2187,45 @@ Token:
 
 Without a terminal, as when standard input is a pipe, `getpass` reads standard input and writes `Warning: Password input may be echoed.` before its prompt. The prompt goes to the terminal, or to the `File` passed as `stream`. `echo_char="*"` shows a star for each character typed.
 
+## Contextvars
+
+Python's `contextvars` module is `Contextvars`, in scope with no import. A `ContextVar` holds one value per context: `set` answers a `Token`, which `reset` takes to put back the old value, and `With` resets it when the body ends. Each task `Async` starts runs in a copy of the context it was started from, so a value set in one task stays in that task:
+
+```python
+user = Contextvars.ContextVar("user", default="nobody")
+With(lambda: user.set("ana")).do(lambda _: user.get().print())
+user.get().print()
+
+
+class Server(object):
+    async def handle(self, name):
+        user.set(name)
+        Async.sleep(0).await_()
+        ("handled " + user.get()).print()
+
+    async def main(self):
+        Async.gather(self.handle("ana"), self.handle("bia")).await_()
+
+
+Async.run(Server().main())
+ctx = Contextvars.copy_context()
+ctx.run(lambda: user.set("caio"))
+ctx.at(user).print()
+user.get().print()
+```
+
+```console
+$ poop users.py
+ana
+nobody
+handled ana
+handled bia
+caio
+nobody
+```
+
+A `Context` is read with `Dict`'s spelling (`at`, `get`, `includes`, `keys`, `len`) and lists only the variables the program built.
+
 ## Keyword
 
 Python's `keyword` module is `Keyword`, in scope with no import. It tells a word of Python's grammar from a name a program may use, which is what a program that writes POOP or Python source asks before it names something:
