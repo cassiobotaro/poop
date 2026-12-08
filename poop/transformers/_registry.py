@@ -42,9 +42,12 @@ from poop.transformers.frozen_dict import FrozenDictTransformer
 from poop.transformers.frozen_set import FrozenSetTransformer
 from poop.transformers.functools_ import NAMESPACE as _FUNCTOOLS_NAMESPACE
 from poop.transformers.glob_ import NAMESPACE as _GLOB_NAMESPACE
+from poop.transformers.graphlib_ import NAMESPACE as _GRAPHLIB_NAMESPACE
 from poop.transformers.gzip_ import NAMESPACE as _GZIP_NAMESPACE
 from poop.transformers.hashlib_ import NAMESPACE as _HASHLIB_NAMESPACE
 from poop.transformers.heapq_ import NAMESPACE as _HEAPQ_NAMESPACE
+from poop.transformers.html_ import NAMESPACE as _HTML_NAMESPACE
+from poop.transformers.http_ import NAMESPACE as _HTTP_NAMESPACE
 from poop.transformers.int import IntTransformer
 from poop.transformers.itertools_ import NAMESPACE as _ITERTOOLS_NAMESPACE
 from poop.transformers.json_ import NAMESPACE as _JSON_NAMESPACE
@@ -56,6 +59,7 @@ from poop.transformers.none import NoneTransformer
 from poop.transformers.object import ObjectTransformer
 from poop.transformers.operator_ import NAMESPACE as _OPERATOR_NAMESPACE
 from poop.transformers.path_ import NAMESPACE as _PATH_NAMESPACE
+from poop.transformers.pprint_ import NAMESPACE as _PPRINT_NAMESPACE
 from poop.transformers.random_ import NAMESPACE as _RANDOM_NAMESPACE
 from poop.transformers.range import RangeTransformer
 from poop.transformers.re_ import NAMESPACE as _RE_NAMESPACE
@@ -63,7 +67,9 @@ from poop.transformers.return_ import ReturnTransformer
 from poop.transformers.secrets_ import NAMESPACE as _SECRETS_NAMESPACE
 from poop.transformers.sentinel import SentinelTransformer
 from poop.transformers.set import SetTransformer
+from poop.transformers.shlex_ import NAMESPACE as _SHLEX_NAMESPACE
 from poop.transformers.slice import SliceTransformer
+from poop.transformers.sqlite3_ import NAMESPACE as _SQLITE3_NAMESPACE
 from poop.transformers.statistics_ import NAMESPACE as _STATISTICS_NAMESPACE
 from poop.transformers.string import StrTransformer
 from poop.transformers.string_ import NAMESPACE as _STRING_NAMESPACE
@@ -138,8 +144,9 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
 # `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Tomllib`, `Gzip`, `Csv`, `Zlib`, `Glob`, `Fnmatch`, `Path`, `Secrets`, `ElementTree`, the six enum
 # names, the five datetime types, the six collections names, the five
-# dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Operator` and
-# `Functools`, the fifty-five names user code can spell,
+# dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Operator`,
+# `Functools`, `Html`, `Shlex`, `Graphlib` and `Pprint`, the sixty-three names user
+# code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -188,6 +195,12 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _ELEMENTTREE_NAMESPACE,
     _EMAIL_NAMESPACE,
     _LOGGING_NAMESPACE,
+    _SQLITE3_NAMESPACE,
+    _HTML_NAMESPACE,
+    _SHLEX_NAMESPACE,
+    _GRAPHLIB_NAMESPACE,
+    _PPRINT_NAMESPACE,
+    _HTTP_NAMESPACE,
     _URLLIB_NAMESPACE,
     _spread_namespace,
 ]

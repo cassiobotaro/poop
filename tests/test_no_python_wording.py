@@ -82,9 +82,12 @@ from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.functools_ import Functools
 from poop.types.glob_ import Glob, GlobIterator
+from poop.types.graphlib_ import Graphlib, TopologicalSorter
 from poop.types.gzip_ import Gzip
 from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
+from poop.types.html_ import Html
+from poop.types.http_ import HTTPMethod, HTTPStatus
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
@@ -111,13 +114,16 @@ from poop.types.object import Object
 from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
+from poop.types.pprint_ import Pprint, PrettyPrinter
 from poop.types.random_ import Random
 from poop.types.range import Range
 from poop.types.re_ import Re
 from poop.types.secrets_ import Secrets
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
+from poop.types.shlex_ import Shlex
 from poop.types.slice import Slice
+from poop.types.sqlite3_ import Connection, Row, Sqlite3
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
@@ -584,6 +590,15 @@ _EXEMPT: tuple[str, ...] = (
     'as in Gzip.compress(b"data")',
     # And `Tomllib`'s.
     "as in Tomllib.loads('a = 1')",
+    # And `Sqlite3`'s, and the refusals of the objects it answers.
+    'as in Sqlite3.connect(":memory:")',
+    "as in conn.cursor()",
+    'as in conn.blobopen("t", "data", 1)',
+    # And `Html`'s, `Shlex`'s, `Graphlib`'s and `Pprint`'s.
+    'as in Html.escape("<b>")',
+    "as in Shlex.split(\"cp 'my file' dest\")",
+    'as in Graphlib.TopologicalSorter({"b": ["a"]})',
+    "as in Pprint.pprint(data, width=40)",
 )
 
 
@@ -768,6 +783,11 @@ def _receivers() -> dict[str, object]:
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
+            # What `Graphlib` answers: a sorter and the walk `static_order`
+            # hands out; and `Pprint`'s printer.
+            "TopologicalSorter": TopologicalSorter(),
+            "static_order": TopologicalSorter().static_order(),
+            "PrettyPrinter": PrettyPrinter(),
             # Every iterator `Itertools` answers, and the two it hands out
             # inside its answers.
             **_itertools_samples(),
@@ -839,6 +859,8 @@ def _receivers() -> dict[str, object]:
             "ParseResultBytes": Parse.urlparse(Bytes(b"https://x.org/a")),
             "SplitResultBytes": Parse.urlsplit(Bytes(b"https://x.org/a")),
             "DefragResultBytes": Parse.urldefrag(Bytes(b"https://x.org/a#d")),
+            "HTTPStatus": HTTPStatus.NOT_FOUND,
+            "HTTPMethod": HTTPMethod.GET,
             # What `Logging` hands out. The logger is one of its own, so the
             # handlers the sweep adds to it reach no other test.
             "Logger": Logger(Str("sweep")),
@@ -859,6 +881,8 @@ def _receivers() -> dict[str, object]:
             "blake2s": Hashlib.blake2s(Bytes(b"a")),
             # What `Uuid` answers.
             "UUID": UUID(Str("12345678-1234-5678-1234-567812345678")),
+            # What `Sqlite3` answers, over a database in memory.
+            **_sqlite3_samples(),
         }
     )
     return _SAMPLES
@@ -922,6 +946,22 @@ def _itertools_samples() -> dict[str, object]:
     }
 
 
+def _sqlite3_samples() -> dict[str, object]:
+    conn: Connection = Sqlite3.connect(Str(":memory:"))
+    conn.execute(Str("CREATE TABLE t (data BLOB)"))
+    conn.execute(Str("INSERT INTO t VALUES (x'0102')"))
+    conn.row_factory = Row
+    row = conn.execute(Str("SELECT * FROM t")).fetchone()
+    conn.row_factory = None
+    return {
+        "Connection": conn,
+        "Cursor": conn.execute(Str("SELECT * FROM t")),
+        "Row": row,
+        "Blob": conn.blobopen(Str("t"), Str("data"), Int(1)),
+        "dump_iterator": conn.iterdump(),
+    }
+
+
 class _Sink:
     """What a `Csv` writer writes to: anything that answers `write`."""
 
@@ -950,12 +990,12 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools`, `Urllib` and `Urllib.parse` have no
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools`, `Sqlite3`, `Urllib` and `Urllib.parse` have no
 # instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
 # `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py`,
-# `test_secrets.py`, `test_base64.py`, `test_hashlib.py`, `test_uuid.py` and `test_functools.py`. An `auto` lives only in a class body, where `enum`
+# `test_secrets.py`, `test_base64.py`, `test_hashlib.py`, `test_uuid.py`, `test_functools.py` and `test_sqlite3.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -968,12 +1008,17 @@ _UNSAMPLED: frozenset[type] = frozenset(
     {
         Urllib,
         Parse,
+        Html,
+        Shlex,
+        Graphlib,
+        Pprint,
         Tomllib,
         Gzip,
         Future,
         Task,
         Csv,
         Zlib,
+        Sqlite3,
         Secrets,
         Try,
         With,

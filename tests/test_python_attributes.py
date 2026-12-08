@@ -19,11 +19,13 @@ import email.policy
 import enum
 import fractions
 import hashlib
+import http
 import inspect
 import io
 import logging
 import pathlib
 import re
+import sqlite3
 import statistics
 import string
 import textwrap
@@ -68,6 +70,7 @@ from poop.types.file import File
 from poop.types.float import Float
 from poop.types.fraction import Fraction
 from poop.types.hashlib_ import HASH, HASHXOF, blake2b, blake2s
+from poop.types.http_ import HTTPMethod, HTTPStatus
 from poop.types.int import Int
 from poop.types.logging_ import (
     FileHandler,
@@ -86,6 +89,7 @@ from poop.types.path_ import Path, PurePath, StatResult
 from poop.types.range import Range
 from poop.types.re_ import Match, Pattern
 from poop.types.slice import Slice
+from poop.types.sqlite3_ import Blob, Connection, Cursor, Row
 from poop.types.statistics_ import LinearRegression
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
@@ -97,6 +101,10 @@ from poop.types.zoneinfo_ import ZoneInfo
 class _Color(enum.Enum):
     RED = 1
 
+
+_DB = sqlite3.connect(":memory:")
+_DB.execute("CREATE TABLE t (data BLOB)")
+_DB.execute("INSERT INTO t VALUES (x'01')")
 
 _MATCH = re.search(r"(?P<x>a)", "a")
 assert _MATCH is not None
@@ -126,6 +134,8 @@ _MIRRORS: list[tuple[type, object]] = [
     (SplitResult, urllib.parse.urlsplit("https://u@x.org:8/a")),
     (DefragResult, urllib.parse.urldefrag("https://x.org/a#b")),
     (Enum, _Color.RED),
+    (HTTPStatus, http.HTTPStatus.OK),
+    (HTTPMethod, http.HTTPMethod.GET),
     (Date, datetime.date(2026, 12, 8)),
     (Time, datetime.time(1, 2)),
     (DateTime, datetime.datetime(2026, 12, 8, 1, 2)),
@@ -139,6 +149,10 @@ _MIRRORS: list[tuple[type, object]] = [
     (PurePath, pathlib.PurePath("a/b.txt")),
     (Path, pathlib.Path("a/b.txt")),
     (StatResult, pathlib.Path().stat()),
+    (Connection, _DB),
+    (Cursor, _DB.cursor()),
+    (Row, sqlite3.Row(_DB.execute("SELECT 1 AS a"), (1,))),
+    (Blob, _DB.blobopen("t", "data", 1)),
     (File, pathlib.Path(__file__).open(encoding="utf-8")),  # noqa: SIM115 — only its names are read
     (Logger, logging.getLogger("poop.attributes")),
     (Handler, logging.Handler()),
@@ -187,6 +201,10 @@ def _public_names(cls: type) -> set[str]:
 )
 def test_a_python_attribute_is_not_a_message(cls: type, native: object) -> None:
     for name in sorted(_public_names(cls) & set(dir(native))):
+        # A class Python reaches through the object (`conn.Error`) is the
+        # mirror class itself, neither a field nor a method.
+        if isinstance(getattr(native, name), type):
+            continue
         native_is_attribute = not callable(getattr(native, name))
         entry = inspect.getattr_static(cls, name)
         is_message = isinstance(
