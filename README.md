@@ -2168,6 +2168,25 @@ drwxr-x---
 True
 ```
 
+## Getpass
+
+Python's `getpass` module is `Getpass`, in scope with no import. `getpass` reads a line from the terminal without echoing it, where `input` echoes every character, and `getuser` answers the login name:
+
+```python
+Getpass.getuser().print()
+token = Getpass.getpass("Token: ")
+token.len().print()
+```
+
+```console
+$ poop login.py
+ana
+Token:
+7
+```
+
+Without a terminal, as when standard input is a pipe, `getpass` reads standard input and writes `Warning: Password input may be echoed.` before its prompt. The prompt goes to the terminal, or to the `File` passed as `stream`. `echo_char="*"` shows a star for each character typed.
+
 ## Platform
 
 Python's `platform` module is `Platform`, in scope with no import. It answers what the program runs on, the system and the machine, and which Python runs it:
