@@ -673,6 +673,26 @@ Bisect.bisect_left(xs, 4).print()
 
 > `Bisect` is in scope in every program, with no import. Every `bisect` function is a message of the class, under its name and with its parameters; `key` is keyword-only, as in Python. `insort` changes the program's own `list` in place. `import bisect` is refused with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`.
 
+## The `fnmatch` module
+
+```python
+# Python
+import fnmatch
+
+names = ["a.py", "b.txt"]
+print(fnmatch.filter(names, "*.py"))
+print(fnmatch.fnmatch("a.py", "*.py"))
+```
+
+```python
+# POOP
+names = ["a.py", "b.txt"]
+Fnmatch.filter(names, "*.py").print()
+Fnmatch.fnmatch("a.py", "*.py").print()
+```
+
+> `Fnmatch` is in scope in every program, with no import. Every `fnmatch` function is a message of the class, under its name and with its parameters. `import fnmatch` is refused with `import is forbidden — fnmatch is already in scope as Fnmatch, as in Fnmatch.fnmatch("poop.py", "*.py")`.
+
 ## The `datetime` module
 
 ```python
@@ -842,6 +862,29 @@ A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
 The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
 
 A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
+## Coming from Smalltalk
+
+POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
+
+| Smalltalk | POOP |
+|---|---|
+| `x := 1` | `x = 1` |
+| `^ x` in a method | `return x` |
+| `lambda: ^ x`, a caret in a block | `lambda: x`, since a block answers its expression |
+| `[ :x \| x + 1 ]` | `lambda x: x + 1` |
+| `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
+| `$a` | `'a'`, a string of one character |
+| `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
+| `x print` | `x.print()` |
+| `x at: 0 put: 3` | `x.at_put(0, 3)`, the parts of a keyword selector joined by `_` |
+| `x > 3 ifTrue: [ 'big' print ]` | `(x > 3).if_true(lambda: "big".print())` |
+| `xs size`, `xs collect: [ :e \| e * 2 ]` | `xs.len()`, `xs.map(lambda e: e * 2)`, Python's names, which the hint proposes |
+
+A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
+
+The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
+
+A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
 
 ## What has no recipe
 
@@ -850,7 +893,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors eighteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, and `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap` and `Csv`. |
+| `import anything` | POOP is the language, not the library — it mirrors nineteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, and `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap` and `Csv`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1480,6 +1523,19 @@ Python's `bisect` module, as a class with no instances ([ADR 107](doc/adr/0107-b
 
 A wrong kind of argument is refused in POOP's words: `Bisect.bisect({1}, 1)` answers `#bisect expects a list or a tuple, got a set`, and `Bisect.insort((1,), 1)` answers `#insort expects a list, got a tuple`. A wrong value raises `bisect`'s own exception and sentence: `Bisect.bisect([1], 1, -1)` is `ValueError: lo cannot be negative`. Elements that do not order among themselves are refused as `list.sort` refuses them: `Bisect.bisect([1, 2], "a")` is `TypeError: str does not understand #< with an int`.
 
+### `Fnmatch`
+
+Python's `fnmatch` module, as a class with no instances ([ADR 131](doc/adr/0131-fnmatch-is-an-injected-class-mirroring-the-fnmatch-module.md)). Nothing is added to `str`, since Python's has no `fnmatch` method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `fnmatch.fnmatch(name, pat)` | `Fnmatch.fnmatch(name, pat)` | a `bool`; case follows the platform, as in Python |
+| `fnmatch.fnmatchcase(name, pat)` | `Fnmatch.fnmatchcase(name, pat)` | a `bool`; case always counts |
+| `fnmatch.filter(names, pat)`, `fnmatch.filterfalse(names, pat)` | the same, on `Fnmatch` | a `list` of the names that match, or that do not |
+| `fnmatch.translate(pat)` | `Fnmatch.translate(pat)` | a `str`, the `re` pattern `Re` takes |
+
+Names and patterns are `str` or `bytes`, as in Python; `translate` takes a `str` only. A wrong kind of argument is refused in POOP's words: `Fnmatch.fnmatch(1, "*")` answers `#fnmatch's name must be a str or a bytes, got an int`, and `Fnmatch.translate(b"*")` answers `#translate's pattern must be a str, got a bytes`. A `str` name against a `bytes` pattern raises `fnmatch`'s own sentence: `TypeError: cannot use a bytes pattern on a string-like object`.
+
 ### `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`
 
 Python's `datetime` types, each injected under its own name ([ADR 101](doc/adr/0101-datetime-types-are-injected-under-their-own-names.md)). `DateTime` is a `Date`, as in Python.
@@ -1584,6 +1640,60 @@ Python's `csv` module, as a class with no instances ([ADR 116](doc/adr/0116-csv-
 | `except csv.Error` | `.except_(Csv.Error, …)` | the mirror of `csv.Error` |
 
 A wrong kind of argument is refused in POOP's words: `Csv.reader(5)` answers `#reader reads a collection of str lines, got an int`, a `bytes` line answers `#reader reads lines of str, got a bytes — open the file in text mode`, and `Csv.reader(lines, delimit=",")` answers `#reader has no setting named delimit`. A wrong value raises `csv`'s own sentence, as `Csv.Error` where `csv` raises `csv.Error`: `unexpected end of data`, `unknown dialect`.### Builtins a program may call
+
+| Allowed | Why |
+|---|---|
+| `__build_class__` | what the `class` statement itself calls |
+| `__name__` | read while creating a class |
+| `super` | already the documented allowance — without it inheritance breaks entirely |
+| `classmethod` / `staticmethod` / `property` | class-definition machinery with no message-passing substitute, by the same argument as `super`; `examples/patterns/` uses the first two |
+
+## Rewrites
+
+The transformers rewrite the source before it runs, so that no bare Python value reaches the program.
+
+| Python | AST node | Replacement |
+|---|---|---|
+| `int` | `ast.Constant(value=int)` (except `bool`) | `_poop_int(n)` |
+| `int` | `ast.UnaryOp(USub, Constant(int))` | `_poop_int(-n)` — collapsed negative literal |
+| `int` | `ast.Call` with `int(x)` or `int(s, base)` | `_poop_int_from(x)` / `_poop_int_from(s, base)` |
+| `float` | `ast.Constant(value=float)` | `_poop_float(n)` |
+| `float` | `ast.UnaryOp(USub, Constant(float))` | `_poop_float(-n)` — collapsed negative literal |
+| `float` | `ast.Call` with `float(x)` | `_poop_float_from(x)` |
+| `Ellipsis` | `ast.Constant(value=Ellipsis)` | `_poop_ellipsis` |
+| `Ellipsis` | `ast.Name(id="Ellipsis")` | `_poop_ellipsis` |
+| `bool` | `ast.Constant(value=True)` | `_poop_true` |
+| `bool` | `ast.Constant(value=False)` | `_poop_false` |
+| `bool` | `ast.Call` with `bool(x)` | `_poop_bool_from(x)` |
+| `None` | `ast.Constant(value=None)` | `_poop_none` |
+| `str` | `ast.Constant(value=str)` | `_poop_str(s)` |
+| `str` | the docstring of a class or function | left as it is — CPython stores it as `__doc__`; wrapped, it was an expression statement built on every call |
+| `str` | `ast.Call` with `str(...)` | `_poop_str_from(...)`, whatever the arity |
+| `bytes` | `ast.Constant(value=bytes)` | `_poop_bytes(b)` |
+| `bytes` | `ast.Call` with `bytes(x)` or `bytes(s, enc)` | `_poop_bytes_from(x)` / `_poop_bytes_from(s, enc)` |
+| `list` | `ast.List` (Load context) | `_poop_list(*elts)` |
+| `list` | `ast.Call` with `list(...)` | `_poop_list_from(x)` |
+| `tuple` | `ast.Tuple` (Load context) | `_poop_tuple(*elts)` |
+| `tuple` | `ast.Call` with `tuple(...)` | `_poop_tuple_from(x)` |
+| `set` | `ast.Set` | `_poop_set(*elts)` |
+| `set` | `ast.Call` with `set(...)` | `_poop_set_from(x)` |
+| `dict` | `ast.Dict` (no unpacking) | `_poop_dict_from_pairs(k1, v1, k2, v2, …)` |
+| `dict` | `ast.Call` with `dict(...)` | `_poop_dict_from(x)` — `x` must be `Dict` or iterable of 2-element `Tuple`/`List` pairs |
+| `dict` | `ast.Dict` with `**x` | `_poop_dict_merge(…)` — each run of pairs a `_poop_dict_from_pairs`, each `**x` itself |
+| `complex` | `ast.Constant(value=complex)` | `_poop_complex(v)` |
+| `complex` | `ast.BinOp` combining real + imaginary literal | collapsed into `_poop_complex(r+ij)` |
+| `complex` | `ast.Call` with `complex(r, i)` | `_poop_complex_from(r, i)` |
+| `bytearray` | `ast.Call` with `bytearray(...)` | `_poop_bytearray_from(x)` |
+| `memoryview` | `ast.Call` with `memoryview(...)` | `_poop_memoryview_from(x)` |
+| `frozenset` | `ast.Call` with `frozenset(...)` | `_poop_frozenset_from(x)` |
+| `frozendict` | `ast.Call` with `frozendict(...)` | `_poop_frozendict_from(x)` |
+| `frozendict` | `ast.Call` with `frozendict(a, **b)` | `_poop_frozendict_from(_poop_dict_merge(...))` — the dict's fold, frozen |
+| `sentinel` | `ast.Call` with `sentinel(name, repr=...)` | `_poop_sentinel_from(name, repr=...)` |
+| `sentinel` | `ast.Name` `sentinel` | `_poop_sentinel_cls` — the alias, for `x.is_instance(sentinel)` and `class Marker(sentinel)` |
+| `range` | `ast.Call` with `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | `_poop_range(...)` → `Range` |
+| `zip` | `ast.Call` with `zip(a, b, ...)` | `_poop_zip(...)`, a lazy `Zip` |
+| `enumerate` | `ast.Call` with `enumerate(col)` / `enumerate(col, start)` | `_poop_enumerate(...)`, a lazy `Enumerate` |
+### Builtins a program may call
 
 | Allowed | Why |
 |---|---|
