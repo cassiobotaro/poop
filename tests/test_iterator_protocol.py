@@ -20,6 +20,7 @@ from poop.types._iterator_base import _IteratorBase
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.calendar_ import BaseCalendar
+from poop.types.csv_ import Csv
 from poop.types.deque import Deque
 from poop.types.dict import Dict
 from poop.types.difflib_ import Difflib
@@ -160,6 +161,8 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Path.iterdir", PathIterator(iter(()))),
     ("Glob.iglob", GlobIterator(iter(()))),
     ("deque", Deque(List(Int(1))).iter()),
+    ("Csv.reader", Csv.reader(List(Str("a,b")))),
+    ("Csv.DictReader", Csv.DictReader(List(Str("a"), Str("1")))),
 ]
 
 

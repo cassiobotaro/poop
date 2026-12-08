@@ -38,7 +38,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
-        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Colorsys, Calendar, Unicodedata, Difflib) "
+        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, Colorsys, Calendar, Unicodedata, Difflib) "
         "are already in scope"
     )
 
