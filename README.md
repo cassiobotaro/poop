@@ -1444,6 +1444,26 @@ hello from /poop
 
 Python's `log_message` writes each request to standard error; `Hello` overrides it to print the status. A template is a `%` string, which POOP's `str` does not answer, so an override reads `args` instead.
 
+## Cmath
+
+Python's `cmath` module is `Cmath`, in scope with no import. Its functions take any number, a `complex` among them, and answer a `complex` where `Math` would refuse:
+
+```python
+Cmath.sqrt(-4).print()
+r, phi = Cmath.polar(1j)
+phi.print()
+Cmath.rect(2, 0).print()
+Cmath.isclose(Cmath.exp(1j * Cmath.pi), -1, abs_tol=1e-9).print()
+```
+
+```console
+$ poop roots.py
+2j
+1.5707963267948966
+(2+0j)
+True
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

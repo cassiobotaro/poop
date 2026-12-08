@@ -68,6 +68,7 @@ from poop.types.calendar_ import (
     TextCalendar,
 )
 from poop.types.chain_map import ChainMap
+from poop.types.cmath_ import Cmath
 from poop.types.colorsys_ import Colorsys
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine, discard
@@ -672,6 +673,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Cmath`'s.
+    "as in Cmath.sqrt(-1)",
 )
 
 
@@ -1224,6 +1227,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Calendar,
         Unicodedata,
         Difflib,
+        Cmath,
     }
 )
 

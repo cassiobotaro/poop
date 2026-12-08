@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath) "
         "are already in scope"
     )
 
@@ -660,4 +660,15 @@ def test_importing_array_names_array(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — array is already in scope as Array, "
         'as in Array("i", [1, 2])'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import cmath", "from cmath import x", "import os, cmath"],
+)
+def test_importing_cmath_names_cmath(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — cmath is already in scope as Cmath, "
+        "as in Cmath.sqrt(-1)"
     )
