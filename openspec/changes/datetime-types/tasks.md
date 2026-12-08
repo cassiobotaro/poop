@@ -6,7 +6,7 @@
 
 ## 2. Example
 
-- [ ] 2.1 Add `examples/idiomatic/calendar.py`, with fixed dates so its output is fixed, and its Smalltalk equivalent in the docstring (`Date newDay:month:year:`, `Duration days:`). List it in `examples/README.md` and raise the count. Verify: `uv run poop examples/idiomatic/calendar.py` runs and `uv run pytest tests/test_doc_counts.py tests/test_examples*.py` exits 0.
+- [x] 2.1 Add `examples/idiomatic/calendar.py`, with fixed dates so its output is fixed, and its Smalltalk equivalent in the docstring (`Date newDay:month:year:`, `Duration days:`). List it in `examples/README.md` and raise the count. Verify: `uv run poop examples/idiomatic/calendar.py` runs and `uv run pytest tests/test_doc_counts.py tests/test_examples*.py` exits 0.
 
 ## 3. Integration
 
