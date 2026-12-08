@@ -24,12 +24,13 @@ build one from data. It SHALL print as Python prints it.
 - **THEN** a `StatisticsError` is raised reading `sigma must be non-negative`
 
 ### Requirement: NormalDist's properties and methods are messages
-`mean`, `median`, `mode`, `stdev` and `variance` SHALL be messages answering a
-`float`, and `pdf`, `cdf`, `inv_cdf`, `zscore`, `overlap`, `quantiles` and
-`samples` SHALL answer what Python's methods answer.
+`mean`, `median`, `mode`, `stdev` and `variance` SHALL be read-only attributes
+answering a `float`, as Python's properties are, and `pdf`, `cdf`, `inv_cdf`,
+`zscore`, `overlap`, `quantiles` and `samples` SHALL be messages answering
+what Python's methods answer.
 
 #### Scenario: A property
-- **WHEN** a program runs `Statistics.NormalDist(1, 2).variance().print()`
+- **WHEN** a program runs `Statistics.NormalDist(1, 2).variance.print()`
 - **THEN** it prints `4.0`
 
 #### Scenario: A cumulative probability
