@@ -13,6 +13,7 @@ import decimal
 import enum
 import fractions
 import inspect
+import pathlib
 import re
 import statistics
 import string
@@ -33,12 +34,14 @@ from poop.types.dict_items import DictItems
 from poop.types.dict_keys import DictKeys
 from poop.types.dict_values import DictValues
 from poop.types.enum_ import Enum
+from poop.types.file import File
 from poop.types.float import Float
 from poop.types.fraction import Fraction
 from poop.types.int import Int
 from poop.types.memory_view import MemoryView
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
+from poop.types.path_ import Path, PurePath, StatResult
 from poop.types.range import Range
 from poop.types.re_ import Match, Pattern
 from poop.types.slice import Slice
@@ -80,6 +83,10 @@ _MIRRORS: list[tuple[type, object]] = [
     (Time, datetime.time(1, 2)),
     (DateTime, datetime.datetime(2026, 12, 8, 1, 2)),
     (TimeDelta, datetime.timedelta(days=1)),
+    (PurePath, pathlib.PurePath("a/b.txt")),
+    (Path, pathlib.Path("a/b.txt")),
+    (StatResult, pathlib.Path().stat()),
+    (File, pathlib.Path(__file__).open(encoding="utf-8")),  # noqa: SIM115 — only its names are read
 ]
 
 
