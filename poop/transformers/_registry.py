@@ -48,6 +48,7 @@ from poop.transformers.ellipsis import EllipsisTransformer
 from poop.transformers.email_ import NAMESPACE as _EMAIL_NAMESPACE
 from poop.transformers.enum_ import NAMESPACE as _ENUM_NAMESPACE
 from poop.transformers.enumerate import EnumerateTransformer
+from poop.transformers.errno_ import NAMESPACE as _ERRNO_NAMESPACE
 from poop.transformers.exception import ExceptionTransformer
 from poop.transformers.filecmp_ import NAMESPACE as _FILECMP_NAMESPACE
 from poop.transformers.float import FloatTransformer
@@ -70,12 +71,15 @@ from poop.transformers.http_ import NAMESPACE as _HTTP_NAMESPACE
 from poop.transformers.imaplib_ import NAMESPACE as _IMAPLIB_NAMESPACE
 from poop.transformers.int import IntTransformer
 from poop.transformers.io_ import NAMESPACE as _IO_NAMESPACE
+from poop.transformers.ipaddress_ import NAMESPACE as _IPADDRESS_NAMESPACE
 from poop.transformers.itertools_ import NAMESPACE as _ITERTOOLS_NAMESPACE
 from poop.transformers.json_ import NAMESPACE as _JSON_NAMESPACE
+from poop.transformers.keyword_ import NAMESPACE as _KEYWORD_NAMESPACE
 from poop.transformers.list import ListTransformer
 from poop.transformers.locale_ import NAMESPACE as _LOCALE_NAMESPACE
 from poop.transformers.logging_ import NAMESPACE as _LOGGING_NAMESPACE
 from poop.transformers.lzma_ import NAMESPACE as _LZMA_NAMESPACE
+from poop.transformers.mailbox_ import NAMESPACE as _MAILBOX_NAMESPACE
 from poop.transformers.math_ import NAMESPACE as _MATH_NAMESPACE
 from poop.transformers.memory_view import MemoryViewTransformer
 from poop.transformers.mimetypes_ import NAMESPACE as _MIMETYPES_NAMESPACE
@@ -85,7 +89,6 @@ from poop.transformers.object import ObjectTransformer
 from poop.transformers.operator_ import NAMESPACE as _OPERATOR_NAMESPACE
 from poop.transformers.path_ import NAMESPACE as _PATH_NAMESPACE
 from poop.transformers.pickle_ import NAMESPACE as _PICKLE_NAMESPACE
-from poop.transformers.platform_ import NAMESPACE as _PLATFORM_NAMESPACE
 from poop.transformers.plistlib_ import NAMESPACE as _PLISTLIB_NAMESPACE
 from poop.transformers.poplib_ import NAMESPACE as _POPLIB_NAMESPACE
 from poop.transformers.pprint_ import NAMESPACE as _PPRINT_NAMESPACE
@@ -95,6 +98,7 @@ from poop.transformers.range import RangeTransformer
 from poop.transformers.re_ import NAMESPACE as _RE_NAMESPACE
 from poop.transformers.reprlib_ import NAMESPACE as _REPRLIB_NAMESPACE
 from poop.transformers.return_ import ReturnTransformer
+from poop.transformers.sched_ import NAMESPACE as _SCHED_NAMESPACE
 from poop.transformers.secrets_ import NAMESPACE as _SECRETS_NAMESPACE
 from poop.transformers.sentinel import SentinelTransformer
 from poop.transformers.set import SetTransformer
@@ -127,6 +131,7 @@ from poop.transformers.zip import ZipTransformer
 from poop.transformers.zipfile_ import NAMESPACE as _ZIPFILE_NAMESPACE
 from poop.transformers.zlib_ import NAMESPACE as _ZLIB_NAMESPACE
 from poop.transformers.zoneinfo_ import NAMESPACE as _ZONEINFO_NAMESPACE
+from poop.transformers.zstd_ import NAMESPACE as _ZSTD_NAMESPACE
 from poop.types._cloak import cloak_callable
 
 if TYPE_CHECKING:
@@ -189,7 +194,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` and `Platform`, the one hundred and six names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched` and `Mailbox`, the one hundred and eleven names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -281,12 +286,17 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _FTPLIB_NAMESPACE,
     _SOCKETSERVER_NAMESPACE,
     _XMLRPC_NAMESPACE,
+    _MAILBOX_NAMESPACE,
     _STAT_NAMESPACE,
     _GETPASS_NAMESPACE,
     _CONTEXTVARS_NAMESPACE,
     _HMAC_NAMESPACE,
     _NETRC_NAMESPACE,
-    _PLATFORM_NAMESPACE,
+    _ZSTD_NAMESPACE,
+    _ERRNO_NAMESPACE,
+    _KEYWORD_NAMESPACE,
+    _IPADDRESS_NAMESPACE,
+    _SCHED_NAMESPACE,
     _spread_namespace,
 ]
 

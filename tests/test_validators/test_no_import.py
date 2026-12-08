@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc, Stat, Getpass, Contextvars, Hmac, Netrc, Platform) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc, Stat, Getpass, Contextvars, Hmac, Netrc, Zstd, Errno, Keyword, Ipaddress, Sched, Mailbox) "
         "are already in scope"
     )
 
@@ -1041,10 +1041,83 @@ def test_importing_netrc_names_netrc(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import platform", "from platform import system", "import os, platform"],
+    [
+        "import compression.zstd",
+        "from compression.zstd import compress",
+        "from compression import zstd",
+        "import os, compression.zstd",
+    ],
 )
-def test_importing_platform_names_platform(source: str) -> None:
+def test_importing_compression_zstd_names_zstd(source: str) -> None:
     assert _refusal(source) == (
-        "import is forbidden — platform is already in scope as Platform, "
-        "as in Platform.system()"
+        "import is forbidden — compression.zstd is already in scope as Zstd, "
+        'as in Zstd.compress(b"data")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import compression", "import compression.gzip", "from compression import gzip"],
+)
+def test_the_rest_of_compression_is_not_mirrored(source: str) -> None:
+    assert _refusal(source).startswith(
+        "import is forbidden — POOP is the language, not the library"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import errno", "from errno import ENOENT", "import os, errno"],
+)
+def test_importing_errno_names_errno(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — errno is already in scope as Errno, as in Errno.ENOENT"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import keyword", "from keyword import kwlist", "import os, keyword"],
+)
+def test_importing_keyword_names_keyword(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — keyword is already in scope as Keyword, "
+        'as in Keyword.iskeyword("class")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import ipaddress", "from ipaddress import ip_address", "import os, ipaddress"],
+)
+def test_importing_ipaddress_names_ipaddress(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — ipaddress is already in scope as Ipaddress, "
+        'as in Ipaddress.ip_address("192.0.2.1")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import sched",
+        "from sched import scheduler",
+        "import os, sched",
+    ],
+)
+def test_importing_sched_names_sched(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — sched is already in scope as Sched, "
+        "as in Sched.scheduler()"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import mailbox", "from mailbox import x", "import os, mailbox"],
+)
+def test_importing_mailbox_names_mailbox(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — mailbox is already in scope as Mailbox, "
+        'as in Mailbox.mbox("inbox")'
     )

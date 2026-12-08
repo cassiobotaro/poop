@@ -2265,27 +2265,197 @@ dict_keys(['ftp.example.com', 'default'])
 
 `hosts` and `macros` are `dict`s the program may change. A malformed file raises `Netrc.NetrcParseError`, whose `msg`, `filename` and `lineno` are attributes.
 
-## Platform
+## Zstd
 
-Python's `platform` module is `Platform`, in scope with no import. It answers what the program runs on, the system and the machine, and which Python runs it:
+Python's `compression.zstd` module is `Zstd`, in scope with no import. It reads and writes Zstandard streams and `.zst` files as `Bz2` and `Lzma` do theirs, with zstd's levels, its parameters as enums and its trained dictionaries:
 
 ```python
-Platform.system().print()
-Platform.machine().print()
-Platform.python_version().print()
-Platform.uname().release.print()
-Platform.platform().print()
-Platform.freedesktop_os_release().at("ID").print()
+packed = Zstd.compress(b"poop " * 100, level=19)
+packed.slice(0, 4).print()
+Zstd.decompress(packed).len().print()
+Zstd.get_frame_info(packed).decompressed_size.print()
+fast = {Zstd.CompressionParameter.strategy: Zstd.Strategy.fast}
+Zstd.decompress(Zstd.compress(b"hi", options=fast)).print()
+Zstd.CompressionParameter.window_log.bounds().print()
 ```
 
 ```console
-$ poop where.py
-Linux
-x86_64
-3.15.0b4
-6.18.44-fc-v1362
-Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39
-ubuntu
+$ poop pack.py
+b'(\xb5/\xfd'
+500
+500
+b'hi'
+10 31
+```
+
+## Zstd
+
+Python's `compression.zstd` module is `Zstd`, in scope with no import. It reads and writes Zstandard streams and `.zst` files as `Bz2` and `Lzma` do theirs, with zstd's levels, its parameters as enums and its trained dictionaries:
+
+```python
+packed = Zstd.compress(b"poop " * 100, level=19)
+packed.slice(0, 4).print()
+Zstd.decompress(packed).len().print()
+Zstd.get_frame_info(packed).decompressed_size.print()
+fast = {Zstd.CompressionParameter.strategy: Zstd.Strategy.fast}
+Zstd.decompress(Zstd.compress(b"hi", options=fast)).print()
+Zstd.CompressionParameter.window_log.bounds().print()
+```
+
+```console
+$ poop pack.py
+b'(\xb5/\xfd'
+500
+500
+b'hi'
+10 31
+```
+
+## Errno
+
+Python's `errno` module is `Errno`, in scope with no import. Each error code of the system is an `int` attribute, and `errorcode` maps a code back to its name:
+
+```python
+Errno.ENOENT.print()
+Errno.errorcode.at(Errno.EACCES).print()
+```
+
+```console
+$ poop codes.py
+2
+EACCES
+```
+
+## Keyword
+
+Python's `keyword` module is `Keyword`, in scope with no import. It tells a word of Python's grammar from a name a program may use, which is what a program that writes POOP or Python source asks before it names something:
+
+```python
+Keyword.iskeyword("class").print()
+Keyword.iskeyword("print").print()
+Keyword.issoftkeyword("match").print()
+Keyword.softkwlist.print()
+```
+
+```console
+$ poop words.py
+True
+False
+True
+_ case lazy match type
+```
+
+`Keyword.kwlist` holds the keywords and `Keyword.softkwlist` the soft keywords, each a `list` of `str`s.
+
+## Ipaddress
+
+Python's `ipaddress` module is `Ipaddress`, in scope with no import. An address adds an `int` and compares as Python's does, and a network is a collection of its addresses: it answers `do`, `map`, `includes` and `at`, as a `range` does.
+
+```python
+net = Ipaddress.ip_network("192.0.2.0/29")
+net.num_addresses.print()
+net.includes(Ipaddress.ip_address("192.0.2.5")).print()
+net.hosts().map(lambda host: str(host)).sorted().print()
+(Ipaddress.ip_address("192.0.2.1") + 3).print()
+net.subnets(new_prefix=30).sorted().print()
+```
+
+```console
+$ poop networks.py
+8
+True
+192.0.2.1 192.0.2.2 192.0.2.3 192.0.2.4 192.0.2.5 192.0.2.6
+192.0.2.4
+192.0.2.0/30 192.0.2.4/30
+```
+
+A bad address raises `Ipaddress.AddressValueError` or `Ipaddress.NetmaskValueError`, both a `ValueError` as in Python, and `int(address)` is its integer.
+
+## Sched
+
+Python's `sched` module is `Sched`, in scope with no import. `Sched.scheduler()` keeps a queue of calls and runs each one when its time comes. An action is a block, with its arguments given beside it:
+
+```python
+s = Sched.scheduler()
+s.enter(0.2, 1, lambda: "second".print())
+s.enter(0.1, 1, lambda who: ("first, " + who).print(), ("you",))
+late = s.enter(0.3, 1, lambda: "never".print())
+s.cancel(late)
+s.run()
+s.empty().print()
+```
+
+```console
+$ poop reminders.py
+first, you
+second
+True
+```
+
+The clock is `Time.monotonic` and the wait `Time.sleep` unless the program passes blocks of its own. A clock the program moves runs a day of events at once:
+
+```python
+clock = [0]
+sim = Sched.scheduler(
+    lambda: clock.at(0), lambda seconds: clock.at_put(0, clock.at(0) + seconds)
+)
+sim.enterabs(3600, 1, lambda: "an hour later".print())
+sim.enterabs(60, 1, lambda: "a minute later".print())
+sim.queue.at(0).time.print()
+sim.run()
+clock.at(0).print()
+```
+
+```console
+$ poop simulated.py
+60
+a minute later
+an hour later
+3600
+```
+
+`enter` and `enterabs` answer a `Sched.Event`, a `tuple` whose six fields are attributes, which `cancel` takes back.
+
+## Mailbox
+
+Python's `mailbox` module is `Mailbox`, in scope with no import: an mbox file, a Maildir, an MH folder or an MMDF file, each a POOP type read and written with `Dict`'s spelling. A mailbox is a collection of its messages, and each message is an `Email` message that also answers its format's flags:
+
+```python
+box = Mailbox.mbox("inbox")
+box.add("From: ana@example.com\nSubject: lunch?\n\nNoon at the usual place.\n")
+box.add("From: bia@example.com\nSubject: report\n\nAttached.\n")
+
+message = box.at(0)
+message.add_flag("R")
+box.at_put(0, message)
+box.close()
+
+box = Mailbox.mbox("inbox")
+box.do(lambda m: (m.at("Subject") + ":" + m.get_flags()).print())
+box.len().print()
+```
+
+```console
+$ poop inbox.py
+lunch?:R
+report:
+2
+```
+
+A message read from a mailbox is a copy: a changed one is written back with `at_put`. A `Maildir`'s keys are `str`, and its flags change by key:
+
+```python
+mail = Mailbox.Maildir("mail")
+key = mail.add("Subject: hi\n\nhello\n")
+mail.add_flag(key, "S")
+mail.get_flags(key).print()
+mail.at(key).get_subdir().print()
+```
+
+```console
+$ poop mail.py
+S
+new
 ```
 
 ## Learn by example

@@ -8,6 +8,7 @@ from poop.types.decimal_ import Decimal
 from poop.types.float import Float
 from poop.types.fraction import Fraction
 from poop.types.int import Int
+from poop.types.ipaddress_ import _Address
 from poop.types.string import Str
 from poop.types.uuid_ import UUID
 
@@ -79,7 +80,7 @@ def _poop_int_from(*args: object, **kwargs: object) -> Int:
             return Int(1 if bool(value) else 0)
         case Float():
             return Int(int(value._value))
-        case Decimal() | Fraction() | UUID():
+        case Decimal() | Fraction() | UUID() | _Address():
             return Int(int(value))
         case Str():
             return _parsed(value, None if base is None else base._value)
