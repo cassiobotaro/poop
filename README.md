@@ -2502,6 +2502,30 @@ Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39
 ubuntu
 ```
 
+## Timeit
+
+Python's `timeit` module is `Timeit`, in scope with no import. It runs a block many times and answers how long that took, in seconds. What it times is always a block, never code in a string:
+
+```python
+upper = Timeit.timeit(lambda: "poop".upper(), number=10_000)
+("10,000 upper: {:.4f}s".format(upper)).print()
+
+best = Timeit.repeat(lambda: "poop".upper(), repeat=5, number=10_000).min()
+("best of 5: {:.4f}s".format(best)).print()
+
+number, taken = Timeit.Timer(lambda: "poop".upper()).autorange()
+("{} runs in {:.2f}s".format(number, taken)).print()
+```
+
+```console
+$ poop upper.py
+10,000 upper: 0.0108s
+best of 5: 0.0107s
+200000 runs in 0.22s
+```
+
+The timings change from one run to the next. The clock is `Timeit.default_timer`, `Time.perf_counter`, unless the program passes a block of its own as `timer`. A `setup` block runs once before the loop, and an error in the block reaches the program as itself.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
