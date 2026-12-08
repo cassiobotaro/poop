@@ -8,6 +8,12 @@ from poop.validators.base import CollectingValidator, ErrorCollector
 # also exactly the three non-machinery entries in `_ALLOWED_BUILTINS`.
 ALLOWED = ("staticmethod", "classmethod", "property")
 
+# The one decorator a class takes, bare or called
+# (`doc/adr/0130-dataclass-is-the-one-decorator-a-class-takes.md`). Its
+# arguments configure the class being defined, as a class body does, so the
+# called form is definition too, where `@property(...)` is a runtime call.
+CLASS_DECORATOR = "dataclass"
+
 
 def _spelling(node: ast.expr) -> str:
     """How the decorator was written, for the message that refuses it."""
@@ -23,7 +29,7 @@ def _spelling(node: ast.expr) -> str:
 
 
 class _NoDecoratorVisitor(ErrorCollector):
-    """Refuses every decorator but the three class-definition ones.
+    """Refuses every decorator but the three method ones and `@dataclass`.
 
     `@` applies an arbitrary expression, which is a function call written as
     syntax rather than sent as a message — the shape `no_subscript`,
@@ -45,9 +51,18 @@ class _NoDecoratorVisitor(ErrorCollector):
     is the distinction the allowance rests on.
     """
 
-    def _check(
-        self, node: ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef
-    ) -> None:
+    def _check_class(self, node: ast.ClassDef) -> None:
+        for decorator in node.decorator_list:
+            target = decorator.func if isinstance(decorator, ast.Call) else decorator
+            if isinstance(target, ast.Name) and target.id == CLASS_DECORATOR:
+                continue
+            self.report(
+                f"decorator @{_spelling(decorator)} is forbidden on a class — "
+                f"only @{CLASS_DECORATOR} and @{CLASS_DECORATOR}(...) are allowed",
+                decorator,
+            )
+
+    def _check(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
         for decorator in node.decorator_list:
             if isinstance(decorator, ast.Name) and decorator.id in ALLOWED:
                 continue
@@ -57,16 +72,18 @@ class _NoDecoratorVisitor(ErrorCollector):
                 decorator,
             )
 
-    def _visit_decorated(
-        self, node: ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef
-    ) -> None:
+    def _visit_decorated(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
         self._check(node)
         self.generic_visit(node)
 
-    # Every node that carries a `decorator_list`. `async def` is rejected by
-    # `no_async` in its own right, but a decorator on one must not slip through
-    # on the way.
-    visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = _visit_decorated
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        self._check_class(node)
+        self.generic_visit(node)
+
+    # Every function node that carries a `decorator_list`. `async def` is
+    # rejected by `no_async` in its own right, but a decorator on one must not
+    # slip through on the way.
+    visit_FunctionDef = visit_AsyncFunctionDef = _visit_decorated
 
 
 class NoDecoratorValidator(CollectingValidator):

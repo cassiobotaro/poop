@@ -877,51 +877,39 @@ Heapq.heappop(heap).print()
 Heapq.nlargest(2, heap).print()
 ```
 
-> `Heapq` is in scope in every program, with no import. Every `heapq` function is a message of the class, under its name and with its parameters. The heap is the program's own `list`, changed in place, as in Python. `import heapq` is refused with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`.## Coming from Smalltalk
+> `Heapq` is in scope in every program, with no import. Every `heapq` function is a message of the class, under its name and with its parameters. The heap is the program's own `list`, changed in place, as in Python. `import heapq` is refused with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`.## The `dataclasses` module
 
-POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
+```python
+# Python
+from dataclasses import dataclass, replace, astuple
 
-| Smalltalk | POOP |
-|---|---|
-| `x := 1` | `x = 1` |
-| `^ x` in a method | `return x` |
-| `lambda: ^ x`, a caret in a block | `lambda: x`, since a block answers its expression |
-| `[ :x \| x + 1 ]` | `lambda x: x + 1` |
-| `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
-| `$a` | `'a'`, a string of one character |
-| `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
-| `x print` | `x.print()` |
-| `x at: 0 put: 3` | `x.at_put(0, 3)`, the parts of a keyword selector joined by `_` |
-| `x > 3 ifTrue: [ 'big' print ]` | `(x > 3).if_true(lambda: "big".print())` |
-| `xs size`, `xs collect: [ :e \| e * 2 ]` | `xs.len()`, `xs.map(lambda e: e * 2)`, Python's names, which the hint proposes |
 
-A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
+@dataclass(frozen=True)
+class Point:
+    x: int
+    y: int = 0
 
-The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
 
-A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.## Coming from Smalltalk
+p = Point(1)
+print(p, replace(p, y=2), astuple(p))
+```
 
-POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
+```python
+# POOP
+@dataclass(frozen=True)
+class Point(Object):
+    x: int
+    y: int = 0
 
-| Smalltalk | POOP |
-|---|---|
-| `x := 1` | `x = 1` |
-| `^ x` in a method | `return x` |
-| `lambda: ^ x`, a caret in a block | `lambda: x`, since a block answers its expression |
-| `[ :x \| x + 1 ]` | `lambda x: x + 1` |
-| `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
-| `$a` | `'a'`, a string of one character |
-| `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
-| `x print` | `x.print()` |
-| `x at: 0 put: 3` | `x.at_put(0, 3)`, the parts of a keyword selector joined by `_` |
-| `x > 3 ifTrue: [ 'big' print ]` | `(x > 3).if_true(lambda: "big".print())` |
-| `xs size`, `xs collect: [ :e \| e * 2 ]` | `xs.len()`, `xs.map(lambda e: e * 2)`, Python's names, which the hint proposes |
 
-A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
+p = Point(1)
+p.print()
+Dataclasses.replace(p, y=2).print()
+Dataclasses.astuple(p).repr().print()
+```
 
-The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
+> `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses` are in scope in every program, with no import. `@dataclass` is the one decorator a class takes, bare or called with its options. A field is an attribute, `p.x`. `import dataclasses` is refused with `import is forbidden — dataclasses is already in scope as dataclass, field, KW_ONLY, InitVar and Dataclasses, as in @dataclass over class Point(Object)`.
 
-A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
 ## The `gzip` module
 
 ```python
@@ -969,6 +957,51 @@ A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
 
 The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
 
+A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.## Coming from Smalltalk
+
+POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
+
+| Smalltalk | POOP |
+|---|---|
+| `x := 1` | `x = 1` |
+| `^ x` in a method | `return x` |
+| `lambda: ^ x`, a caret in a block | `lambda: x`, since a block answers its expression |
+| `[ :x \| x + 1 ]` | `lambda x: x + 1` |
+| `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
+| `$a` | `'a'`, a string of one character |
+| `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
+| `x print` | `x.print()` |
+| `x at: 0 put: 3` | `x.at_put(0, 3)`, the parts of a keyword selector joined by `_` |
+| `x > 3 ifTrue: [ 'big' print ]` | `(x > 3).if_true(lambda: "big".print())` |
+| `xs size`, `xs collect: [ :e \| e * 2 ]` | `xs.len()`, `xs.map(lambda e: e * 2)`, Python's names, which the hint proposes |
+
+A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
+
+The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
+
+A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
+## Coming from Smalltalk
+
+POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
+
+| Smalltalk | POOP |
+|---|---|
+| `x := 1` | `x = 1` |
+| `^ x` in a method | `return x` |
+| `lambda: ^ x`, a caret in a block | `lambda: x`, since a block answers its expression |
+| `[ :x \| x + 1 ]` | `lambda x: x + 1` |
+| `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
+| `$a` | `'a'`, a string of one character |
+| `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
+| `x print` | `x.print()` |
+| `x at: 0 put: 3` | `x.at_put(0, 3)`, the parts of a keyword selector joined by `_` |
+| `x > 3 ifTrue: [ 'big' print ]` | `(x > 3).if_true(lambda: "big".print())` |
+| `xs size`, `xs collect: [ :e \| e * 2 ]` | `xs.len()`, `xs.map(lambda e: e * 2)`, Python's names, which the hint proposes |
+
+A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
+
+The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
+
 A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
 
 ## What has no recipe
@@ -978,7 +1011,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-two stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, and `gzip` as `Gzip`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv` and `Gzip`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-three stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, and `gzip` as `Gzip`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses` and `Gzip`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1023,7 +1056,8 @@ This table lists every construct a validator refuses and what to write instead. 
 | `ast.Yield` | `col.do(block)`, `col.map(block)` | `no_yield` |
 | `ast.YieldFrom` | `col.do(block)`, `col.map(block)` | `no_yield` |
 | `ast.NamedExpr` | `:=` combines assignment and expression — use separate assignment | `no_walrus` |
-| a `decorator_list` entry on `ast.FunctionDef` / `ast.AsyncFunctionDef` / `ast.ClassDef` (not a bare `ast.Name` among `staticmethod`, `classmethod`, `property`) | send the message | `no_decorator` |
+| a `decorator_list` entry on `ast.FunctionDef` / `ast.AsyncFunctionDef` (not a bare `ast.Name` among `staticmethod`, `classmethod`, `property`) | send the message | `no_decorator` |
+| a `decorator_list` entry on `ast.ClassDef` (not `dataclass` or a call of it) | `@dataclass` or `@dataclass(...)` | `no_decorator` |
 | `ast.Name` `staticmethod` / `classmethod` / `property` (not a `decorator_list` entry) | use it as a decorator | `no_class_machinery` |
 | `ast.Name` `super` (not the callee of an `ast.Call`) | `super().method(...)` | `no_class_machinery` |
 | `super()` (the nearest enclosing function is a `lambda`) | send it from the method and hand the block its answer | `no_class_machinery` |
@@ -1756,7 +1790,37 @@ Python's `csv` module, as a class with no instances ([ADR 116](doc/adr/0116-csv-
 | `csv.Sniffer().sniff(sample)`, `.has_header(sample)` | `Csv.Sniffer().sniff(sample)`, `.has_header(sample)` | a `Dialect`, a `bool`; `preferred` is an attribute |
 | `except csv.Error` | `.except_(Csv.Error, …)` | the mirror of `csv.Error` |
 
-A wrong kind of argument is refused in POOP's words: `Csv.reader(5)` answers `#reader reads a collection of str lines, got an int`, a `bytes` line answers `#reader reads lines of str, got a bytes — open the file in text mode`, and `Csv.reader(lines, delimit=",")` answers `#reader has no setting named delimit`. A wrong value raises `csv`'s own sentence, as `Csv.Error` where `csv` raises `csv.Error`: `unexpected end of data`, `unknown dialect`.### Builtins a program may call
+A wrong kind of argument is refused in POOP's words: `Csv.reader(5)` answers `#reader reads a collection of str lines, got an int`, a `bytes` line answers `#reader reads lines of str, got a bytes — open the file in text mode`, and `Csv.reader(lines, delimit=",")` answers `#reader has no setting named delimit`. A wrong value raises `csv`'s own sentence, as `Csv.Error` where `csv` raises `csv.Error`: `unexpected end of data`, `unknown dialect`.### Dataclasses
+
+Python's `dataclasses` module ([ADR 130](doc/adr/0130-dataclass-is-the-one-decorator-a-class-takes.md)). The names a class body uses are injected; the module's functions are messages of `Dataclasses`, a class with no instances.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `@dataclass`, `@dataclass(frozen=True, order=True, …)` | the same, over a class | the class, with `__init__`, `repr`, `==`, the orderings and `hash` as Python generates them |
+| `field(default=…, default_factory=…, repr=False, …)`, `x: KW_ONLY`, `y: InitVar` | the same, in the class body | |
+| `p.x`, `p.x = 1` | the same | a field is an attribute |
+| `dataclasses.replace(p, x=1)`, `copy.replace(p, x=1)` | `Dataclasses.replace(p, x=1)`, `p.replace(x=1)` | a new instance |
+| `fields(p)`, `asdict(p)`, `astuple(p)`, `is_dataclass(p)` | `Dataclasses.fields(p)`, `Dataclasses.asdict(p)`, … | a `tuple` of `Field`s, a `dict`, a `tuple`, a `bool` |
+| `make_dataclass("P", ["x", ("y", int)])` | `Dataclasses.make_dataclass("P", ["x", ("y", int)])` | a class built on `Object` |
+| `FrozenInstanceError`, `MISSING`, `Field` | `Dataclasses.FrozenInstanceError`, `Dataclasses.MISSING`, `Dataclasses.Field` | |
+
+A generated comparison answers a POOP `bool`, and a dataclass prints as its `repr` unless the class defines `__str__`, as in Python. Assigning to a field of a frozen instance raises `Dataclasses.FrozenInstanceError`, an `AttributeError`, with `dataclasses`' sentence: `cannot assign to field 'x'`. `InitVar[int]` is refused by `no_subscript`; write `InitVar` bare, as Python also accepts.
+
+### `Gzip`
+
+Python's `gzip` module, as a class with no instances ([ADR 126](doc/adr/0126-gzip-is-an-injected-class-mirroring-the-gzip-module.md)). Nothing is added to `bytes` or `File`, since Python's have no gzip method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `gzip.compress(data, compresslevel=6, *, mtime=0)` | `Gzip.compress(data, compresslevel, mtime=0)` | `bytes`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `gzip.decompress(data)` | `Gzip.decompress(data)` | `bytes` |
+| `gzip.open(filename, mode="rb", compresslevel=6, encoding, errors, newline)` | `Gzip.open(filename, mode, compresslevel, encoding, errors, newline)` | a `File`: `bytes` in binary mode, `str` in text mode (`"rt"`, `"wt"`); `filename` is a `str`, a `Path` or an open binary `File` |
+| `except gzip.BadGzipFile` | `except_(Gzip.BadGzipFile, …)` | the class of a stream that is not gzip, under `OSError` |
+
+`gzip.GzipFile` has no POOP form: `Gzip.open` answers its instances as a `File`. A wrong kind of argument is refused in POOP's words: `Gzip.compress("text")` answers `#compress expects bytes, got a str`. A failure raises `gzip`'s own exception and sentence: `Gzip.decompress(b"hello")` is `BadGzipFile: Not a gzipped file (b'he')`, a stream cut short is `EOFError`, and a corrupt deflate stream is `Zlib.error`.
+
+
+### Builtins a program may call
 
 | Allowed | Why |
 |---|---|
@@ -1863,20 +1927,6 @@ The transformers rewrite the source before it runs, so that no bare Python value
 | `range` | `ast.Call` with `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | `_poop_range(...)` → `Range` |
 | `zip` | `ast.Call` with `zip(a, b, ...)` | `_poop_zip(...)`, a lazy `Zip` |
 | `enumerate` | `ast.Call` with `enumerate(col)` / `enumerate(col, start)` | `_poop_enumerate(...)`, a lazy `Enumerate` |
-### `Gzip`
-
-Python's `gzip` module, as a class with no instances ([ADR 126](doc/adr/0126-gzip-is-an-injected-class-mirroring-the-gzip-module.md)). Nothing is added to `bytes` or `File`, since Python's have no gzip method.
-
-| Python | POOP | Answers |
-|---|---|---|
-| `gzip.compress(data, compresslevel=6, *, mtime=0)` | `Gzip.compress(data, compresslevel, mtime=0)` | `bytes`; `data` is a `bytes`, `bytearray` or `memoryview` |
-| `gzip.decompress(data)` | `Gzip.decompress(data)` | `bytes` |
-| `gzip.open(filename, mode="rb", compresslevel=6, encoding, errors, newline)` | `Gzip.open(filename, mode, compresslevel, encoding, errors, newline)` | a `File`: `bytes` in binary mode, `str` in text mode (`"rt"`, `"wt"`); `filename` is a `str`, a `Path` or an open binary `File` |
-| `except gzip.BadGzipFile` | `except_(Gzip.BadGzipFile, …)` | the class of a stream that is not gzip, under `OSError` |
-
-`gzip.GzipFile` has no POOP form: `Gzip.open` answers its instances as a `File`. A wrong kind of argument is refused in POOP's words: `Gzip.compress("text")` answers `#compress expects bytes, got a str`. A failure raises `gzip`'s own exception and sentence: `Gzip.decompress(b"hello")` is `BadGzipFile: Not a gzipped file (b'he')`, a stream cut short is `EOFError`, and a corrupt deflate stream is `Zlib.error`.
-
-
 ### Builtins a program may call
 
 | Allowed | Why |
