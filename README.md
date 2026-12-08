@@ -2121,6 +2121,33 @@ HELLO
 
 A `BaseRequestHandler` reads its connection as `self.request`, a `socket` that answers `recv`, `sendall` and their siblings; a datagram handler's `request` is the data and the socket. The Unix servers take a path. The forking servers and the two mixins have no POOP form.
 
+## Xmlrpc
+
+Python's `xmlrpc` package is `Xmlrpc`, in scope with no import; its two modules are `Xmlrpc.client` and `Xmlrpc.server`. A proxy sends a remote procedure call as a message: any message it does not understand is the server's method of that name.
+
+```python
+proxy = Xmlrpc.client.ServerProxy("http://127.0.0.1:8000")
+proxy.add(2, 3).print()
+proxy.system.listMethods().print()
+```
+
+A server calls a program's blocks and the methods of a registered object:
+
+```python
+class Greeter:
+    def greet(self, name):
+        return "hello " + name
+
+
+server = Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))
+server.register_function(lambda a, b: a + b, "add")
+server.register_instance(Greeter())
+server.register_introspection_functions()
+With(lambda: server).do(lambda s: s.serve_forever())
+```
+
+A lambda is registered with a name; a method brings its own. A registered object answers only the public methods its class defines. A failure on the server reaches the caller as `Xmlrpc.client.Fault`. `Xmlrpc.client.MultiCall` gathers calls and answers a list of their results, and `DateTime` and `Binary` cross as POOP values.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

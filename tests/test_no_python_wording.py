@@ -247,6 +247,22 @@ from poop.types.urllib_request import (
 )
 from poop.types.uuid_ import UUID, Uuid
 from poop.types.with_ import With
+from poop.types.xmlrpc_ import Xmlrpc
+from poop.types.xmlrpc_client import (
+    Binary,
+    MultiCall,
+    RemoteMethod,
+    ServerProxy,
+)
+from poop.types.xmlrpc_client import ClientModule as XmlrpcClientModule
+from poop.types.xmlrpc_client import DateTime as XmlrpcDateTime
+from poop.types.xmlrpc_server import (
+    DocXMLRPCRequestHandler,
+    DocXMLRPCServer,
+    SimpleXMLRPCRequestHandler,
+    SimpleXMLRPCServer,
+)
+from poop.types.xmlrpc_server import ServerModule as XmlrpcServerModule
 from poop.types.zipfile_ import ZipFile, Zipfile, ZipInfo
 from poop.types.zlib_ import Zlib
 from poop.types.zoneinfo_ import ZoneInfo
@@ -773,6 +789,10 @@ _EXEMPT: tuple[str, ...] = (
     "as in class Echo(Socketserver.StreamRequestHandler)",
     # And `Socketserver`'s servers'.
     'as in Socketserver.TCPServer(("127.0.0.1", 9000), MyHandler)',
+    # And `Xmlrpc`'s.
+    'as in Xmlrpc.client.ServerProxy("http://localhost:8000")',
+    # And `Xmlrpc.server`'s.
+    'as in Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))',
     # And `Shelve`'s.
     'as in Shelve.open("cache")',
     # And `Pickle`'s.
@@ -1231,6 +1251,9 @@ def _receivers() -> dict[str, object]:
             # What `Pickle` answers, over a file in memory.
             "Pickler": Pickler(File._of(io.BytesIO(), binary=True)),
             "Unpickler": Unpickler(File._of(io.BytesIO(), binary=True)),
+            # XML-RPC's own values, which `Xmlrpc.client` builds and answers.
+            "xmlrpc Binary": Binary(Bytes(b"ab")),
+            "xmlrpc DateTime": XmlrpcDateTime(Str("20260101T10:00:00")),
             # What `Shelve.open` answers, here over a `dict` in memory.
             "Shelf": Shelf._of(
                 shelve.Shelf({}, serializer=dumped, deserializer=loaded)
@@ -1398,6 +1421,8 @@ def _closed_coroutine() -> Coroutine:
 # server as it is built or connected, so it is sampled only against a scripted
 # one; its refusals are pinned in
 # `test_poplib.py`, `test_smtplib.py`, `test_imaplib.py` and `test_ftplib.py`.
+# An XML-RPC proxy, its methods and a multicall reach a server, and an XML-RPC
+# server listens as it is built; all are pinned in `test_xmlrpc.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         RequestModule,
@@ -1501,6 +1526,16 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Socket,
         # A server that is never built: `BaseServer` refuses construction.
         BaseServer,
+        Xmlrpc,
+        XmlrpcClientModule,
+        XmlrpcServerModule,
+        ServerProxy,
+        RemoteMethod,
+        MultiCall,
+        SimpleXMLRPCRequestHandler,
+        DocXMLRPCRequestHandler,
+        SimpleXMLRPCServer,
+        DocXMLRPCServer,
         Pickle,
         Codecs,
         Gettext,
