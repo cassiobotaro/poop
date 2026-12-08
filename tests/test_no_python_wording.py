@@ -18,6 +18,7 @@ import io
 import pathlib
 import pkgutil
 import re
+from typing import Any, cast
 
 import pytest
 
@@ -40,6 +41,7 @@ from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
 from poop.types.dict import Dict
 from poop.types.ellipsis import ellipsis
+from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.float import Float
@@ -47,6 +49,7 @@ from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.heapq_ import Heapq, Merge
 from poop.types.int import Int
 from poop.types.json_ import Json
 from poop.types.list import List
@@ -475,6 +478,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Textwrap.fill("some text", width=40)',
     # And `String`'s.
     'as in String.capwords("hello world")',
+    # And `Heapq`'s.
+    "as in Heapq.nsmallest(2, [3, 1, 2])",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
 )
@@ -637,12 +642,24 @@ def _receivers() -> dict[str, object]:
             "Pattern": Re.compile(Str("(a)(?P<b>b)?")),
             "Match": Re.search(Str("(a)(?P<b>b)?"), Str("xab")),
             "callable_iterator": Re.finditer(Str("a"), Str("aa")),
+            # What `Heapq.merge` answers.
+            "merge": Merge(iter(())),
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
+            "Enum": _member(Enum, "Color", "RED GREEN", "RED"),
+            "IntEnum": _member(IntEnum, "Prio", "LOW HIGH", "HIGH"),
+            "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
+            "Flag": _member(Flag, "Perm", "R W", "R"),
+            "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
         }
     )
     return _SAMPLES
+
+
+def _member(base: type, name: str, members: str, which: str) -> object:
+    """A member of an enum built from `base` through the functional API."""
+    return cast("Any", base)(Str(name), Str(members)).at(Str(which))
 
 
 async def _nothing() -> None:
@@ -665,11 +682,13 @@ def _closed_coroutine() -> Coroutine:
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
-# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String` and
+# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`, `Heapq` and
 # `Bisect` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py` and `test_bisect.py`.
+# `test_string_module.py`, `test_heapq.py` and `test_bisect.py`. An `auto` lives only in a class body, where `enum`
+# replaces it with the member's value as it is assigned; its refusals are
+# pinned in `test_enum.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         Try,
@@ -683,7 +702,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Re,
         Textwrap,
         String,
+        Heapq,
         Bisect,
+        auto,
     }
 )
 

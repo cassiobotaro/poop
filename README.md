@@ -324,6 +324,62 @@ $ poop half.py
 5
 ```
 
+## Enum
+
+Python's `enum` module is in scope with no import, as the six names a program imports from it: `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. An enum is declared as in Python, and its members answer messages:
+
+```python
+class Color(Enum):
+    RED = auto()
+    GREEN = auto()
+
+
+class Perm(Flag):
+    R = 4
+    W = 2
+    X = 1
+
+
+Color.RED.print()
+Color(2).name().print()
+Color.do(lambda c: c.value().print())
+(Perm.R | Perm.W).print()
+(Perm.R | Perm.W).contains(Perm.X).print()
+```
+
+```console
+$ poop colors.py
+Color.RED
+GREEN
+1
+2
+Perm.R|W
+False
+```
+
+## Heapq
+
+Python's `heapq` module is `Heapq`, in scope with no import. A heap is a plain `list`, and `Heapq`'s messages change it in place:
+
+```python
+tasks = []
+Heapq.heappush(tasks, (2, "write docs"))
+Heapq.heappush(tasks, (1, "fix bug"))
+Heapq.heappush(tasks, (3, "refactor"))
+Heapq.heappop(tasks).print()
+Heapq.nsmallest(2, [7, 3, 9, 1]).print()
+Heapq.nlargest(1, ["kiwi", "banana", "fig"], key=lambda s: s.len()).print()
+list(Heapq.merge([1, 4, 7], [2, 5, 8])).print()
+```
+
+```console
+$ poop tasks.py
+1 fix bug
+1 3
+banana
+1 2 4 5 7 8
+```
+
 ## Bisect
 
 Python's `bisect` module is `Bisect`, in scope with no import. Its messages search a sorted `list` or `tuple`, and `insort` keeps a `list` sorted in place:

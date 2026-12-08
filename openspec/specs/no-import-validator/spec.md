@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Bisect) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Bisect) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Bisect) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Bisect) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -123,6 +123,30 @@ with a sentence that names `Fraction`.
 #### Scenario: from fractions import Fraction
 - **WHEN** a program contains `from fractions import Fraction`
 - **THEN** validation fails with `import is forbidden — fractions is already in scope as Fraction, as in Fraction(3, 4)`
+
+### Requirement: Importing enum names the enum names
+The validator SHALL refuse an import of `enum`, or of a name from it, with a
+sentence that names the six injected enum names.
+
+#### Scenario: import enum
+- **WHEN** a program contains `import enum`
+- **THEN** validation fails with `import is forbidden — enum is already in scope as Enum, IntEnum, StrEnum, Flag, IntFlag and auto, as in class Color(Enum)`
+
+#### Scenario: from enum import Enum
+- **WHEN** a program contains `from enum import Enum`
+- **THEN** validation fails with `import is forbidden — enum is already in scope as Enum, IntEnum, StrEnum, Flag, IntFlag and auto, as in class Color(Enum)`
+
+### Requirement: Importing heapq names Heapq
+The validator SHALL refuse an import of `heapq`, or of a name from it, with a
+sentence that names `Heapq`.
+
+#### Scenario: import heapq
+- **WHEN** a program contains `import heapq`
+- **THEN** validation fails with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`
+
+#### Scenario: from heapq import heappush
+- **WHEN** a program contains `from heapq import heappush`
+- **THEN** validation fails with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`
 
 ### Requirement: Importing bisect names Bisect
 The validator SHALL refuse an import of `bisect`, or of a name from it, with a
