@@ -1639,6 +1639,30 @@ b'one'
 b'two'
 ```
 
+## Tarfile
+
+Python's `tarfile` module is `Tarfile`, in scope with no import. `Tarfile.open` reads or writes an archive, compressed with gzip, bzip2, xz or zstd as its mode says, and `With` closes it; a member read as a stream is a `File`, and its record is a `TarInfo`:
+
+```python
+Path("site").mkdir()
+Path("site/index.html").write_text("<p>hi</p>\n")
+With(lambda: Tarfile.open("site.tar.gz", "w:gz")).do(lambda t: t.add("site"))
+t = Tarfile.open("site.tar.gz")
+t.getnames().repr().print()
+t.getmember("site/index.html").size.print()
+With(lambda: t.extractfile("site/index.html")).do(lambda f: f.read().print())
+t.extractall("unpacked", filter="data")
+Path("unpacked/site/index.html").read_text().strip().print()
+```
+
+```console
+$ poop pack.py
+['site', 'site/index.html']
+10
+b'<p>hi</p>\n'
+<p>hi</p>
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

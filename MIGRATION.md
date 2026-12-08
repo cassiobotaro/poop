@@ -1799,6 +1799,28 @@ Zipfile.ZipFile("notes.zip").namelist().print()
 
 > `Zipfile` is in scope in every program, with no import. `ZipFile` and `ZipInfo` are its attributes and answer Python's methods, `is_zipfile` is a message of the class, and its constants and exceptions are attributes. `PyZipFile` and `zipfile.Path` have no POOP form. `import zipfile` is refused with `import is forbidden — zipfile is already in scope as Zipfile, as in Zipfile.ZipFile("a.zip")`.
 
+## The `tarfile` module
+
+```python
+# Python
+import tarfile
+
+with tarfile.open("site.tar.gz", "w:gz") as t:
+    t.add("site")
+with tarfile.open("site.tar.gz") as t:
+    t.extractall("unpacked", filter="data")
+```
+
+```python
+# POOP
+With(lambda: Tarfile.open("site.tar.gz", "w:gz")).do(lambda t: t.add("site"))
+With(lambda: Tarfile.open("site.tar.gz")).do(
+    lambda t: t.extractall("unpacked", filter="data")
+)
+```
+
+> `Tarfile` is in scope in every program, with no import. `open` and `is_tarfile` are messages of the class; `TarFile` and `TarInfo` are its attributes and answer Python's methods, and a `TarInfo`'s fields are assigned as Python's are. Its constants, exceptions and the three extraction filters are attributes. `import tarfile` is refused with `import is forbidden — tarfile is already in scope as Tarfile, as in Tarfile.open("a.tar.gz")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1830,7 +1852,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors fifty-seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil` and `Zipfile`. |
+| `import anything` | POOP is the language, not the library — it mirrors fifty-eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile` and `Tarfile`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3306,13 +3328,34 @@ Python's `zipfile` module, as a class with no instances ([ADR 218](doc/adr/0218-
 | `z.write(filename, arcname, compress_type, compresslevel)`, `z.writestr(zinfo_or_arcname, data, ...)`, `z.mkdir(name, mode)` | the same | `None` |
 | `z.extract(member, path, pwd)`, `z.extractall(path, members, pwd)` | the same | the path written, a `str`; `None` |
 | `z.testzip()`, `z.printdir()`, `z.setpassword(pwd)`, `z.close()` | the same | the first bad member's name or `None`; `None` |
-| `z.comment`, `z.filename` | the same, read-only | a `bytes`; a `str` |
-| `zipfile.ZipInfo(filename, date_time)`, `ZipInfo.from_file(filename, arcname)` | `Zipfile.ZipInfo(...)`, `Zipfile.ZipInfo.from_file(...)` | a `ZipInfo`, whose `filename`, `date_time`, `file_size`, `compress_size`, `CRC`, `compress_type` and other fields are read-only attributes, and which answers `is_dir()` |
+| `z.comment`, `z.filename` | the same; `comment` is assigned as Python's is | a `bytes`; a `str` |
+| `zipfile.ZipInfo(filename, date_time)`, `ZipInfo.from_file(filename, arcname)` | `Zipfile.ZipInfo(...)`, `Zipfile.ZipInfo.from_file(...)` | a `ZipInfo`, whose `filename`, `date_time`, `file_size`, `compress_size`, `CRC`, `compress_type` and other fields are attributes, read and assigned as Python's are, and which answers `is_dir()` |
 | `zipfile.is_zipfile(filename)` | `Zipfile.is_zipfile(filename)` | a `bool` |
 | `zipfile.ZIP_STORED`, `ZIP_DEFLATED`, `ZIP_BZIP2`, `ZIP_LZMA`, `ZIP_ZSTANDARD` | `Zipfile.ZIP_STORED`, and so on | an `int` |
 | `zipfile.BadZipFile` (`BadZipfile`, `error`), `LargeZipFile` | `Zipfile.BadZipFile`, and so on | the classes of `zipfile`'s failures |
 
-An archive is a `str`, a `Path` or a `File` already open; a member is named by a `str` or a `ZipInfo`; a password is a `bytes`. The disk is reached with no sandbox, as `Path` reaches it. A wrong kind is refused in POOP's words: `Zipfile.ZipFile(5)` answers `#ZipFile expects a str, a path or a file, got an int`. `zipfile`'s own failures keep their sentences: `Zipfile.ZipFile("a.txt")` is `BadZipFile: File is not a zip file`, and a missing member is `KeyError: There is no item named 'nope' in the archive`. A `ZipInfo`'s fields cannot be assigned, `PyZipFile`, which compiles Python modules, and `zipfile.Path` have no POOP form.
+An archive is a `str`, a `Path` or a `File` already open; a member is named by a `str` or a `ZipInfo`; a password is a `bytes`. The disk is reached with no sandbox, as `Path` reaches it. A wrong kind is refused in POOP's words: `Zipfile.ZipFile(5)` answers `#ZipFile expects a str, a path or a file, got an int`. `zipfile`'s own failures keep their sentences: `Zipfile.ZipFile("a.txt")` is `BadZipFile: File is not a zip file`, and a missing member is `KeyError: There is no item named 'nope' in the archive`. `PyZipFile`, which compiles Python modules, and `zipfile.Path` have no POOP form.
+
+### `Tarfile`
+
+Python's `tarfile` module, as a class with no instances ([ADR 219](doc/adr/0219-tarfile-is-an-injected-class-mirroring-the-tarfile-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `tarfile.open(name, mode="r", fileobj, bufsize, *, format, dereference, ignore_zeros, encoding, errors, compresslevel, preset)` | `Tarfile.open(...)`, with the same parameters; also `Tarfile.TarFile.open(...)` | a `TarFile`; `With` closes it |
+| `tarfile.TarFile(name, mode, fileobj, ...)` | `Tarfile.TarFile(...)`, with modes `"r"`, `"a"`, `"w"` and `"x"` | a `TarFile` over an uncompressed archive |
+| `t.getmember(name)`, `t.getmembers()`, `t.getnames()`, `t.next()` | the same | a `TarInfo`, a `list` of them, a `list` of `str`s, the next `TarInfo` or `None` |
+| `t.extractfile(member)` | the same | a binary `File`, or `None` for a member that is not a file |
+| `t.extract(member, path, set_attrs, *, numeric_owner, filter)`, `t.extractall(path, members, *, numeric_owner, filter)` | the same; `filter` is a filter's name, such as `"data"`, or a block over a `TarInfo` and a path | `None` |
+| `t.add(name, arcname, recursive, *, filter)`, `t.addfile(tarinfo, fileobj)`, `t.gettarinfo(name, arcname, fileobj)` | the same; `filter` is a block over a `TarInfo` that answers it or `None` | `None`; `None`; a `TarInfo` |
+| `t.list(verbose, *, members)`, `t.close()`, `t.name` | the same | `None`; `None`; a `str` |
+| `tarfile.TarInfo(name)` | `Tarfile.TarInfo(name)` | a `TarInfo`, whose `name`, `size`, `mtime`, `mode`, `type`, `linkname`, `uid`, `gid`, `uname`, `gname` and other fields are read and assigned as Python's are; it answers `replace(...)`, `get_info()`, `tobuf(...)` and the `is*` messages |
+| `tarfile.fully_trusted_filter`, `tar_filter`, `data_filter` | `Tarfile.data_filter(member, path)`, and so on | a `TarInfo` |
+| `tarfile.is_tarfile(name)` | `Tarfile.is_tarfile(name)` | a `bool` |
+| `tarfile.ENCODING`, `USTAR_FORMAT`, `GNU_FORMAT`, `PAX_FORMAT`, `DEFAULT_FORMAT` | `Tarfile.ENCODING`, and so on | a `str`; an `int` |
+| `tarfile.TarError` and its subclasses, `FilterError` and its six | `Tarfile.TarError`, and so on | the classes of `tarfile`'s failures |
+
+An archive is a `str` or a `Path`, or a `File` already open passed as `fileobj`. The disk is reached with no sandbox, as `Path` reaches it. A wrong kind is refused in POOP's words: `Tarfile.open(fileobj=5)` answers `#open expects a str, a path or a file, got an int`. `tarfile`'s own failures keep their sentences: `Tarfile.open("x.tar", "w:nope")` is `CompressionError: unknown compression type 'nope'`. `Tarfile.TarFile` refuses a compressed mode, which `Tarfile.open` takes. A `ZipInfo`'s fields and a `ZipFile`'s `comment` are assigned as Python's are, from the same ADR.
 
 ### Builtins a program may call
 

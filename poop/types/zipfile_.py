@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, a_text, an_int, bytes_like
+from poop.types._field import field
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
@@ -28,7 +29,6 @@ from poop.types.object import Object
 from poop.types.path_ import PurePath
 from poop.types.path_ import answer as on_disk
 from poop.types.string import Str
-from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     import pathlib
@@ -145,8 +145,8 @@ def _data(value: object, selector: str) -> str | bytes | bytearray | memoryview:
 class ZipInfo(Object, name="ZipInfo"):
     """What an archive knows of one member: `Zipfile.ZipInfo("a.txt")`.
 
-    Its fields are read-only attributes, as Python's are read; `is_dir` is a
-    message, and `from_file` is sent to the class.
+    Its fields are attributes, read and assigned as Python's are (ADR 115);
+    `is_dir` is a message, and `from_file` is sent to the class.
     """
 
     __slots__ = ("_native",)
@@ -192,81 +192,26 @@ class ZipInfo(Object, name="ZipInfo"):
     def is_dir(self) -> Boolean:
         return to_boolean(self._native.is_dir())
 
-    @property
-    def filename(self) -> Str:
-        return Str(self._native.filename)
-
-    @property
-    def orig_filename(self) -> Str:
-        return Str(self._native.orig_filename)
-
-    @property
-    def date_time(self) -> Tuple:
-        return Tuple(*(Int(part) for part in self._native.date_time))
-
-    @property
-    def compress_type(self) -> Int:
-        return Int(self._native.compress_type)
-
-    @property
-    def compress_level(self) -> Int | NoneClass:
-        level = self._native.compress_level
-        return none if level is None else Int(level)
-
-    @property
-    def comment(self) -> Bytes:
-        return Bytes(self._native.comment)
-
-    @property
-    def extra(self) -> Bytes:
-        return Bytes(self._native.extra)
-
-    @property
-    def create_system(self) -> Int:
-        return Int(self._native.create_system)
-
-    @property
-    def create_version(self) -> Int:
-        return Int(self._native.create_version)
-
-    @property
-    def extract_version(self) -> Int:
-        return Int(self._native.extract_version)
-
-    @property
-    def flag_bits(self) -> Int:
-        return Int(self._native.flag_bits)
-
-    @property
-    def volume(self) -> Int:
-        return Int(self._native.volume)
-
-    @property
-    def internal_attr(self) -> Int:
-        return Int(self._native.internal_attr)
-
-    @property
-    def external_attr(self) -> Int:
-        return Int(self._native.external_attr)
-
-    @property
-    def header_offset(self) -> Int:
-        return Int(self._native.header_offset)
-
-    @property
-    def CRC(self) -> Int | NoneClass:
-        # Unset on a `ZipInfo` no archive has written yet, where Python's
-        # read fails naming the native class.
-        crc = getattr(self._native, "CRC", None)
-        return none if crc is None else Int(crc)
-
-    @property
-    def compress_size(self) -> Int:
-        return Int(self._native.compress_size)
-
-    @property
-    def file_size(self) -> Int:
-        return Int(self._native.file_size)
+    filename = field("ZipInfo", "filename", "str")
+    orig_filename = field("ZipInfo", "orig_filename", "str")
+    date_time = field("ZipInfo", "date_time", "ints")
+    compress_type = field("ZipInfo", "compress_type", "int")
+    compress_level = field("ZipInfo", "compress_level", "int?")
+    comment = field("ZipInfo", "comment", "bytes")
+    extra = field("ZipInfo", "extra", "bytes")
+    create_system = field("ZipInfo", "create_system", "int")
+    create_version = field("ZipInfo", "create_version", "int")
+    extract_version = field("ZipInfo", "extract_version", "int")
+    flag_bits = field("ZipInfo", "flag_bits", "int")
+    volume = field("ZipInfo", "volume", "int")
+    internal_attr = field("ZipInfo", "internal_attr", "int")
+    external_attr = field("ZipInfo", "external_attr", "int")
+    header_offset = field("ZipInfo", "header_offset", "int")
+    # Unset on a `ZipInfo` no archive has written yet, where Python's read
+    # fails naming the native class: `None` here.
+    CRC = field("ZipInfo", "CRC", "int")
+    compress_size = field("ZipInfo", "compress_size", "int")
+    file_size = field("ZipInfo", "file_size", "int")
 
     def __str__(self) -> str:
         return repr(self._native)
@@ -277,7 +222,7 @@ class ZipFile(Object, name="ZipFile"):
     """An archive opened to read or write: `Zipfile.ZipFile("a.zip")`.
 
     A context manager for `With`, which closes it. `comment` and `filename`
-    are attributes, as in Python.
+    are attributes, as in Python, and `comment` is assigned as Python's is.
     """
 
     __slots__ = ("_native",)
@@ -435,9 +380,7 @@ class ZipFile(Object, name="ZipFile"):
         answer(self._native.close)
         return none
 
-    @property
-    def comment(self) -> Bytes:
-        return Bytes(self._native.comment)
+    comment = field("ZipFile", "comment", "bytes")
 
     @property
     def filename(self) -> Str | NoneClass:

@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [219. Tarfile is an injected class mirroring the tarfile module](0219-tarfile-is-an-injected-class-mirroring-the-tarfile-module.md)
+
 ## Context
 
 ADR 111 let a POOP program reach the disk through `Path`, and ADRs 126, 214 and 215 mirrored the compressors of one stream. A program that packs files into a `.zip`, reads one it downloaded or lists what an archive holds has no spelling for it, and `import zipfile` is refused (ADR 9). `Shutil.make_archive` and `unpack_archive` (ADR 217) pack and unpack a whole tree, and no more.

@@ -18,6 +18,7 @@ import io
 import pathlib
 import pkgutil
 import re
+import tarfile
 import tempfile
 import zipfile
 from typing import Any, cast
@@ -167,6 +168,7 @@ from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
 from poop.types.struct_ import Struct
+from poop.types.tarfile_ import TarFile, Tarfile, TarInfo
 from poop.types.tempfile_ import Tempfile, TemporaryDirectory
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
@@ -682,6 +684,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Tarfile`'s.
+    'as in Tarfile.open("a.tar.gz")',
     # And `Zipfile`'s.
     'as in Zipfile.ZipFile("a.zip")',
     # And `Shutil`'s.
@@ -1063,6 +1067,9 @@ def _receivers() -> dict[str, object]:
             # What `Zipfile` answers, over an archive in memory.
             "ZipFile": _sample_zip(),
             "ZipInfo": ZipInfo(Str("a.txt")),
+            # What `Tarfile` answers, over an archive in memory.
+            "TarFile": _sample_tar(),
+            "TarInfo": TarInfo(Str("a.txt")),
         }
     )
     return _SAMPLES
@@ -1073,6 +1080,10 @@ def _sample_zip() -> ZipFile:
     archive._native = zipfile.ZipFile(io.BytesIO(), "w")
     archive._native.writestr("a.txt", "a")
     return archive
+
+
+def _sample_tar() -> TarFile:
+    return TarFile._of(tarfile.open(fileobj=io.BytesIO(), mode="w"))
 
 
 def _sample_element() -> object:
@@ -1280,6 +1291,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Tempfile,
         Shutil,
         Zipfile,
+        Tarfile,
     }
 )
 

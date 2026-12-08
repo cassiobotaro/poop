@@ -86,6 +86,7 @@ from poop.transformers.statistics_ import NAMESPACE as _STATISTICS_NAMESPACE
 from poop.transformers.string import StrTransformer
 from poop.transformers.string_ import NAMESPACE as _STRING_NAMESPACE
 from poop.transformers.struct_ import NAMESPACE as _STRUCT_NAMESPACE
+from poop.transformers.tarfile_ import NAMESPACE as _TARFILE_NAMESPACE
 from poop.transformers.tempfile_ import NAMESPACE as _TEMPFILE_NAMESPACE
 from poop.transformers.textwrap_ import NAMESPACE as _TEXTWRAP_NAMESPACE
 from poop.transformers.tomllib_ import NAMESPACE as _TOMLLIB_NAMESPACE
@@ -163,7 +164,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil` and `Zipfile`, the eighty names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile` and `Tarfile`, the eighty-one names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -235,6 +236,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _TEMPFILE_NAMESPACE,
     _SHUTIL_NAMESPACE,
     _ZIPFILE_NAMESPACE,
+    _TARFILE_NAMESPACE,
     _spread_namespace,
 ]
 

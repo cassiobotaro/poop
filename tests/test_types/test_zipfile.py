@@ -287,3 +287,38 @@ Zipfile.LargeZipFile.is_subclass(Exception).print()
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, message: str) -> None:
     assert f"TypeError: {message}" in _refusal(send)
+
+
+def test_a_record_s_fields_are_assigned(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+info = Zipfile.ZipInfo("x.txt")
+info.date_time = (2026, 12, 8, 10, 0, 0)
+info.compress_type = Zipfile.ZIP_DEFLATED
+info.comment = b"about x"
+info.external_attr = 0o644 << 16
+With(lambda: Zipfile.ZipFile("n.zip", "w")).do(lambda z: [z.writestr(info, "data"), z.setpassword(b"x")])
+z = Zipfile.ZipFile("n.zip", "a")
+z.comment = b"archive note"
+z.close()
+got = Zipfile.ZipFile("n.zip").getinfo("x.txt")
+got.date_time.repr().print()
+(got.compress_type == Zipfile.ZIP_DEFLATED).print()
+got.comment.print()
+Zipfile.ZipFile("n.zip").comment.print()
+"""
+    assert _printed(source, capsys) == (
+        "(2026, 12, 8, 10, 0, 0)\nTrue\nb'about x'\nb'archive note'\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("send", "message"),
+    [
+        ('i.compress_type = "8"', "#ZipInfo's compress_type must be an int, got a str"),
+        ("i.filename = 5", "#ZipInfo's filename must be a str, got an int"),
+        ('i.comment = "c"', "#ZipInfo's comment expects bytes, got a str"),
+        ('i.date_time = ["x"]', "#ZipInfo's date_time must be an int, got a str"),
+    ],
+)
+def test_a_field_of_the_wrong_kind_is_refused(send: str, message: str) -> None:
+    assert f"TypeError: {message}" in _refusal(f'i = Zipfile.ZipInfo("a")\n{send}')
