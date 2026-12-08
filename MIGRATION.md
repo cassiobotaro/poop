@@ -651,6 +651,27 @@ list(Itertools.islice(Itertools.cycle("xy"), 5)).print()
 
 > `Itertools` is in scope in every program, with no import. Every `itertools` name is reached through it, under its name and with its parameters, and answers a lazy, one-shot iterator. `import itertools` is refused with `import is forbidden — itertools is already in scope as Itertools, as in Itertools.count(1)`.
 
+## The `bisect` module
+
+```python
+# Python
+import bisect
+
+xs = [1, 3, 5]
+bisect.insort(xs, 4)
+print(xs, bisect.bisect_left(xs, 4))
+```
+
+```python
+# POOP
+xs = [1, 3, 5]
+Bisect.insort(xs, 4)
+xs.print()
+Bisect.bisect_left(xs, 4).print()
+```
+
+> `Bisect` is in scope in every program, with no import. Every `bisect` function is a message of the class, under its name and with its parameters; `key` is keyword-only, as in Python. `insort` changes the program's own `list` in place. `import bisect` is refused with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`.
+
 ## The `secrets` module
 
 ```python
@@ -706,7 +727,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors thirteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, and `secrets` as `Secrets`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools` and `Secrets`. |
+| `import anything` | POOP is the language, not the library — it mirrors fourteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, and `secrets` as `Secrets`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect` and `Secrets`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1323,6 +1344,18 @@ Python's `itertools` module, as a class with no instances ([ADR 105](doc/adr/010
 Three collection messages overlap these: `col.filter_false(block)` is `filterfalse`, `col.map(lambda a, b: …)` over pairs is `starmap`, and `col.zip(other)` stops where `zip_longest` pads. Both spellings work.
 
 A wrong kind of argument is refused in POOP's words: `Itertools.cycle(5)` answers `#cycle expects a collection, got an int`. A wrong value raises its mirror, in `itertools`'s sentence where that names no call: `Itertools.combinations(xs, -1)` is `ValueError: r cannot be negative`, and a short strict batch is `ValueError: batched is strict: the last batch is incomplete`. Materialising an infinite iterator never ends, as in Python.
+
+### `Bisect`
+
+Python's `bisect` module, as a class with no instances ([ADR 107](doc/adr/0107-bisect-is-an-injected-class-mirroring-the-bisect-module.md)). Nothing is added to `list` or `tuple`, since Python's have no bisect method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `bisect.bisect_left(a, x, lo=0, hi=None, *, key=f)` | `Bisect.bisect_left(a, x, lo=0, hi=None, key=lambda e: …)` | an `int`; `a` is a sorted `list` or `tuple` |
+| `bisect.bisect_right(a, x)`, `bisect.bisect(a, x)` | `Bisect.bisect_right(a, x)`, `Bisect.bisect(a, x)` | an `int`; `bisect` is `bisect_right`, as in Python |
+| `bisect.insort_left(a, x)`, `insort_right(a, x)`, `insort(a, x)` | the same, on `Bisect` | `None`; the `list` is changed in place |
+
+A wrong kind of argument is refused in POOP's words: `Bisect.bisect({1}, 1)` answers `#bisect expects a list or a tuple, got a set`, and `Bisect.insort((1,), 1)` answers `#insort expects a list, got a tuple`. A wrong value raises `bisect`'s own exception and sentence: `Bisect.bisect([1], 1, -1)` is `ValueError: lo cannot be negative`. Elements that do not order among themselves are refused as `list.sort` refuses them: `Bisect.bisect([1, 2], "a")` is `TypeError: str does not understand #< with an int`.
 
 ### `Secrets`
 
