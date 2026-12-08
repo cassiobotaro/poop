@@ -34,6 +34,7 @@ from poop.types.re_ import Re
 from poop.types.set import Set
 from poop.types.string import Str
 from poop.types.tuple import Tuple
+from poop.types.unicodedata_ import Unicodedata
 from poop.types.zip import Zip
 
 
@@ -93,6 +94,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Re.finditer", Re.finditer(Str("a"), Str("a"))),
     ("Heapq.merge", Heapq.merge(List(Int(1)))),
     ("Calendar.iterweekdays", BaseCalendar().iterweekdays()),
+    ("Unicodedata.iter_graphemes", Unicodedata.iter_graphemes(Str("ab"))),
     *(
         (f"Calendar.{name}", getattr(BaseCalendar(), name)(Int(2026), Int(2)))
         for name in (

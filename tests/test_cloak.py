@@ -23,6 +23,7 @@ from poop.transformers import DEFAULT_NAMESPACE
 from poop.types.calendar_ import BaseCalendar, HTMLCalendar
 from poop.types.decimal_context import Context
 from poop.types.meta import PoopMeta
+from poop.types.unicodedata_ import UCD, Segment
 
 
 def _classes() -> list[type]:
@@ -194,6 +195,8 @@ _CONTEXT_ATTRIBUTES = frozenset(
 
 _PYTHON_ATTRIBUTES: dict[type, frozenset[str]] = {
     BaseCalendar: frozenset({"firstweekday"}),
+    Segment: frozenset({"start", "end"}),
+    UCD: frozenset({"unidata_version"}),
     HTMLCalendar: frozenset(
         {
             "cssclasses",

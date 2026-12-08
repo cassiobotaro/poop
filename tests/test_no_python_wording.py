@@ -85,6 +85,7 @@ from poop.types.textwrap_ import Textwrap
 from poop.types.timeout import Timeout
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
+from poop.types.unicodedata_ import Unicodedata
 from poop.types.with_ import With
 from tests._support import REPO_ROOT, SWEPT_PACKAGES
 
@@ -499,6 +500,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)",
     # And `Calendar`'s.
     "as in Calendar.isleap(2028)",
+    # And `Unicodedata`'s.
+    'as in Unicodedata.name("é")',
 )
 
 
@@ -673,6 +676,10 @@ def _receivers() -> dict[str, object]:
             "itermonthdays4": BaseCalendar().itermonthdays4(Int(2026), Int(2)),
             "Day": Day.MONDAY,
             "Month": Month.JANUARY,
+            # What `Unicodedata` holds and answers.
+            "UCD": Unicodedata.ucd_3_2_0,
+            "GraphemeBreakIterator": Unicodedata.iter_graphemes(Str("ab")),
+            "Segment": Unicodedata.iter_graphemes(Str("ab")).next(),
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
@@ -748,10 +755,11 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Colorsys` and `Calendar` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect`, `Colorsys`, `Calendar` and `Unicodedata` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_colorsys.py` and `test_calendar.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_colorsys.py`, `test_calendar.py` and
+# `test_unicodedata.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -776,6 +784,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Bisect,
         Colorsys,
         Calendar,
+        Unicodedata,
     }
 )
 

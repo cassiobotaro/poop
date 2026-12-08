@@ -474,6 +474,32 @@ Su Mo Tu We Th Fr Sa
 22 23 24 25 26 27 28
 ```
 
+## Unicodedata
+
+Python's `unicodedata` module is `Unicodedata`, in scope with no import. Its functions read the Unicode database, so text that looks the same can be compared after normalizing it:
+
+```python
+cafe = "café"
+(cafe == "café").print()
+(Unicodedata.normalize("NFC", cafe) == "café").print()
+Unicodedata.name("é").print()
+Unicodedata.lookup("SNOWMAN").print()
+Unicodedata.category("7").print()
+Unicodedata.numeric("½").print()
+list(Unicodedata.iter_graphemes(cafe)).len().print()
+```
+
+```console
+$ poop accents.py
+False
+True
+LATIN SMALL LETTER E WITH ACUTE
+☃
+Nd
+0.5
+4
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

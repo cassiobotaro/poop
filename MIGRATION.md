@@ -714,6 +714,25 @@ cal.formatmonth(2026, 2).print()
 
 > `Calendar` is in scope in every program, with no import. Every function in `calendar.__all__` is a message of the class, under its name and with its parameters; its constants, `Day` and `Month`, its two exceptions and its calendar classes are attributes. A calendar object's `firstweekday` is an attribute, read and assigned as in Python. `import calendar` is refused with `import is forbidden — calendar is already in scope as Calendar, as in Calendar.isleap(2028)`.
 
+## The `unicodedata` module
+
+```python
+# Python
+import unicodedata
+
+cafe = "café"
+print(unicodedata.normalize("NFC", cafe) == "café", unicodedata.name("é"))
+```
+
+```python
+# POOP
+cafe = "café"
+(Unicodedata.normalize("NFC", cafe) == "café").print()
+Unicodedata.name("é").print()
+```
+
+> `Unicodedata` is in scope in every program, with no import. Every `unicodedata` function is a message of the class, under its name and with its parameters; `unidata_version`, `ucd_3_2_0` and `UCD` are attributes. `Unicodedata.name("é")` is `unicodedata.name`, and `Unicodedata.name()`, with no argument, answers the class's name, as every class does. `import unicodedata` is refused with `import is forbidden — unicodedata is already in scope as Unicodedata, as in Unicodedata.name("é")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -745,7 +764,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors fifteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Colorsys` and `Calendar`. |
+| `import anything` | POOP is the language, not the library — it mirrors sixteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Colorsys`, `Calendar` and `Unicodedata`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1412,6 +1431,23 @@ Python's `calendar` module, as a class with no instances ([ADR 121](doc/adr/0121
 | `html.cssclasses`, `cssclass_noday`, … | the same | attributes, read and assigned |
 
 `LocaleTextCalendar`, `LocaleHTMLCalendar` and the three methods that answer `datetime.date`s, `itermonthdates`, `monthdatescalendar` and `yeardatescalendar`, are not mirrored. A wrong kind of argument is refused in POOP's words: `Calendar.isleap("2028")` answers `#isleap's year must be an int, got a str`. A wrong value raises `calendar`'s own exception and sentence: `Calendar.monthrange(2026, 13)` is `IllegalMonthError: bad month number 13; must be 1-12`.
+
+### `Unicodedata`
+
+Python's `unicodedata` module, as a class with no instances ([ADR 122](doc/adr/0122-unicodedata-is-an-injected-class-mirroring-the-unicodedata-module.md)). Nothing is added to `str`, since Python's has no Unicode database method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `unicodedata.name(c, default)`, `lookup(name)` | `Unicodedata.name(c, default)`, `Unicodedata.lookup(name)` | a `str`, or the default; `Unicodedata.name()` with no argument answers `Unicodedata` |
+| `unicodedata.normalize(form, s)`, `is_normalized(form, s)` | the same, on `Unicodedata` | a `str`, a `bool` |
+| `unicodedata.category(c)`, `bidirectional(c)`, `decomposition(c)`, `east_asian_width(c)`, `block(c)`, `grapheme_cluster_break(c)`, `indic_conjunct_break(c)` | the same, on `Unicodedata` | a `str` |
+| `unicodedata.combining(c)`, `mirrored(c)` | the same, on `Unicodedata` | an `int` |
+| `unicodedata.decimal(c, default)`, `digit(c, default)`, `numeric(c, default)` | the same, on `Unicodedata` | an `int` or a `float`, or the default |
+| `unicodedata.isxidstart(c)`, `isxidcontinue(c)`, `extended_pictographic(c)` | the same, on `Unicodedata` | a `bool` |
+| `unicodedata.iter_graphemes(s, start, end)` | the same, on `Unicodedata` | a `GraphemeBreakIterator` of `Segment`s; `seg.start` and `seg.end` are attributes, and a segment prints as its text |
+| `unicodedata.unidata_version`, `ucd_3_2_0`, `UCD` | the same, on `Unicodedata` | attributes; `ucd_3_2_0` answers the database functions for Unicode 3.2.0 and has `unidata_version` as an attribute |
+
+A character is a `str` of one character. A wrong kind of argument is refused in POOP's words: `Unicodedata.category("ab")` answers `#category expects a str of one character, got a str of length 2`. A wrong value raises `unicodedata`'s own exception and sentence: `Unicodedata.name("\x00")` is `ValueError: no such name`, and `Unicodedata.lookup("NOPE")` is `KeyError: undefined character name 'NOPE'`.
 
 ### Builtins a program may call
 
