@@ -4,7 +4,7 @@ Date: 2026-11-27
 
 ## Status
 
-Accepted
+Superseded by [140. Async exposes tasks, primitives and queues](0140-async-exposes-tasks-primitives-and-queues.md)
 
 ## Context
 
