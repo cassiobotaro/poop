@@ -29,6 +29,7 @@ from poop.transformers.dataclasses_ import NAMESPACE as _DATACLASSES_NAMESPACE
 from poop.transformers.datetime_ import NAMESPACE as _DATETIME_NAMESPACE
 from poop.transformers.decimal_ import NAMESPACE as _DECIMAL_NAMESPACE
 from poop.transformers.dict import DictTransformer
+from poop.transformers.elementtree_ import NAMESPACE as _ELEMENTTREE_NAMESPACE
 from poop.transformers.ellipsis import EllipsisTransformer
 from poop.transformers.enum_ import NAMESPACE as _ENUM_NAMESPACE
 from poop.transformers.enumerate import EnumerateTransformer
@@ -136,11 +137,11 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
-# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Tomllib`, `Gzip`, `Csv`, `Zlib`, `Glob`, `Fnmatch`, `Path`, `Secrets`, the six enum
+# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Tomllib`, `Gzip`, `Csv`, `Zlib`, `Glob`, `Fnmatch`, `Path`, `Secrets`, `ElementTree`, the six enum
 # names, the five datetime types, the six collections names, the five
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Operator`,
 # `Functools`, `Html`, `Shlex`, `Graphlib` and
-# `Pprint`, the fifty-six names user code can spell,
+# `Pprint`, the fifty-seven names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -186,6 +187,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _GZIP_NAMESPACE,
     _TOMLLIB_NAMESPACE,
     _FUNCTOOLS_NAMESPACE,
+    _ELEMENTTREE_NAMESPACE,
     _HTML_NAMESPACE,
     _SHLEX_NAMESPACE,
     _GRAPHLIB_NAMESPACE,
