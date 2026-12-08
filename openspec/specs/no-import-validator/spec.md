@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Base64, Hashlib) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Base64, Hashlib, Uuid) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Base64, Hashlib) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Base64, Hashlib, Uuid) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -111,3 +111,11 @@ a sentence that names `Hashlib`.
 #### Scenario: import hashlib
 - **WHEN** a program contains `import hashlib`
 - **THEN** validation fails with `import is forbidden — hashlib is already in scope as Hashlib, as in Hashlib.sha256(b"poop")`
+
+### Requirement: Importing uuid names Uuid
+The validator SHALL refuse an import of `uuid`, or of a name from it, with a
+sentence that names `Uuid`.
+
+#### Scenario: import uuid
+- **WHEN** a program contains `import uuid`
+- **THEN** validation fails with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`
