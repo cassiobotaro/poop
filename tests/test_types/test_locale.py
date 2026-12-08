@@ -103,7 +103,7 @@ Locale.localeconv().at("decimal_point").print()
 def test_text_and_numbers_follow_the_locale(capsys: pytest.CaptureFixture[str]) -> None:
     source = """
 Locale.setlocale(Locale.LC_ALL, "C")
-Locale.strcoll("a", "b").print()
+(Locale.strcoll("a", "b") < 0).print()
 Locale.strxfrm("abc").print()
 Locale.str(1234.5).print()
 Locale.str(7).print()
@@ -115,7 +115,7 @@ Locale.format_string("%s-%s", ("a", "b")).print()
 Locale.format_string("%(n).1f", {"n": 3}, False, False).print()
 """
     assert _printed(source, capsys) == (
-        "-1\nabc\n1234.5\n7\n1.5\n1.5\n42\n1234 items\na-b\n3.0\n"
+        "True\nabc\n1234.5\n7\n1.5\n1.5\n42\n1234 items\na-b\n3.0\n"
     )
 
 
