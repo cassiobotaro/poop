@@ -38,7 +38,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
-        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib) "
+        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Tomllib) "
         "are already in scope"
     )
 
@@ -308,4 +308,15 @@ def test_importing_zlib_names_zlib(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — zlib is already in scope as Zlib, "
         'as in Zlib.compress(b"data")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import tomllib", "from tomllib import compress", "import os, tomllib"],
+)
+def test_importing_tomllib_names_tomllib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — tomllib is already in scope as Tomllib, "
+        "as in Tomllib.loads('a = 1')"
     )

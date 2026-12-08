@@ -87,6 +87,7 @@ from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
 from poop.types.timeout import Timeout
+from poop.types.tomllib_ import Tomllib
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.with_ import With
@@ -512,6 +513,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Zlib.compress(b"data")',
     "as in Zlib.compressobj()",
     "as in Zlib.decompressobj()",
+    # And `Tomllib`'s.
+    "as in Tomllib.loads('a = 1')",
 )
 
 
@@ -794,6 +797,7 @@ def _closed_coroutine() -> Coroutine:
 # would walk forever; both are pinned in `test_itertools.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Tomllib,
         Zlib,
         Secrets,
         Try,

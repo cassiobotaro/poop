@@ -606,6 +606,36 @@ b'extra'
 ```
 
 
+## Tomllib
+
+Python's `tomllib` module is `Tomllib`, in scope with no import. `loads` reads a TOML `str` and `load` reads a file opened in binary mode; tables answer as `dict`s, arrays as `list`s, and dates and times as `Date`, `Time` and `DateTime`:
+
+```python
+config = Tomllib.loads("""
+title = "POOP"
+[owner]
+name = "Ada"
+born = 1815-12-10
+[server]
+ports = [8000, 8001]
+""")
+config.at("title").print()
+config.at("owner").at("born").class_name().print()
+config.at("server").at("ports").print()
+Path("app.toml").write_text('debug = true
+')
+With(lambda: Path("app.toml").open("rb")).do(lambda f: Tomllib.load(f).print())
+Path("app.toml").unlink()
+```
+
+```console
+$ poop config.py
+POOP
+Date
+8000 8001
+{'debug': True}
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

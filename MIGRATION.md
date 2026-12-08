@@ -849,6 +849,30 @@ Zlib.Z_BEST_COMPRESSION.print()
 > `Zlib` is in scope in every program, with no import. Every `zlib` constant is an attribute of the class and every function a message, under its name and with its parameters. `import zlib` is refused with `import is forbidden — zlib is already in scope as Zlib, as in Zlib.compress(b"data")`.
 
 
+## The `tomllib` module
+
+```python
+# Python
+import tomllib
+
+config = tomllib.loads('name = "poop"
+version = 1')
+print(config["name"])
+with open("app.toml", "rb") as f:
+    print(tomllib.load(f)["debug"])
+```
+
+```python
+# POOP
+config = Tomllib.loads('name = "poop"
+version = 1')
+config.at("name").print()
+With(lambda: Path("app.toml").open("rb")).do(lambda f: Tomllib.load(f).at("debug").print())
+```
+
+> `Tomllib` is in scope in every program, with no import. `Tomllib.load` takes a `File` opened in binary mode, as `tomllib.load` does. `import tomllib` is refused with `import is forbidden — tomllib is already in scope as Tomllib, as in Tomllib.loads('a = 1')`.
+
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -880,7 +904,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zlib` as `Zlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap` and `Zlib`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-one stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, and `tomllib` as `Tomllib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib` and `Tomllib`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1639,6 +1663,19 @@ Python's `zlib` module, as a class with no instances ([ADR 125](doc/adr/0125-zli
 | `except zlib.error` | `except_(Zlib.error, …)` | the class of every failure `zlib` reports, under `Exception` |
 
 A wrong kind of argument is refused in POOP's words: `Zlib.compress("text")` answers `#compress expects bytes, got a str`. A stream `zlib` cannot read raises `Zlib.error` with `zlib`'s own sentence: `Zlib.decompress(b"xx")` is `error: Error -3 while decompressing data: incorrect header check`.
+
+
+### `Tomllib`
+
+Python's `tomllib` module, as a class with no instances ([ADR 127](doc/adr/0127-tomllib-is-an-injected-class-mirroring-the-tomllib-module.md)). Nothing is added to `str` or `File`, since Python's have no TOML method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `tomllib.loads(s, /, *, parse_float=float)` | `Tomllib.loads(s, parse_float=lambda text: …)` | a `dict`; `s` is a `str` |
+| `tomllib.load(fp, /, *, parse_float=float)` | `Tomllib.load(f, parse_float=lambda text: …)` | a `dict`; `f` is a `File` opened with `"rb"` |
+| `except tomllib.TOMLDecodeError` | `except_(Tomllib.TOMLDecodeError, …)` | the class of a document that is not TOML, under `ValueError` |
+
+A TOML table answers as a `dict`, an array as a `list`, a string as a `str`, an integer as an `int`, a float as a `float` (or what `parse_float` answers for its text), a boolean as a `bool`, and a date, a time or a date-time as a `Date`, a `Time` or a `DateTime`. A wrong kind of argument is refused in POOP's words: `Tomllib.load(Path("a.toml").open())` answers `#load expects a file opened in binary mode, as in Path("config.toml").open("rb"), got a text file`. A document that is not TOML raises `tomllib`'s own sentence: `Tomllib.loads("a b")` is `TOMLDecodeError: Expected '=' after a key in a key/value pair (at line 1, column 3)`.
 
 
 ### Builtins a program may call
