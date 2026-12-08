@@ -319,3 +319,15 @@ a sentence that names `ZoneInfo`.
 #### Scenario: from zoneinfo import ZoneInfo
 - **WHEN** a program contains `from zoneinfo import ZoneInfo`
 - **THEN** validation fails with `import is forbidden — zoneinfo is already in scope as ZoneInfo, as in ZoneInfo("America/Sao_Paulo")`
+
+### Requirement: Importing operator names Operator
+The validator SHALL refuse an import of `operator`, or of a name from it, with
+a sentence that names `Operator`.
+
+#### Scenario: import operator
+- **WHEN** a program contains `import operator`
+- **THEN** validation fails with `import is forbidden — operator is already in scope as Operator, as in Operator.add(1, 2)`
+
+#### Scenario: from operator import itemgetter
+- **WHEN** a program contains `from operator import itemgetter`
+- **THEN** validation fails with `import is forbidden — operator is already in scope as Operator, as in Operator.add(1, 2)`

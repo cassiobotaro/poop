@@ -828,11 +828,28 @@ Date
 {'debug': True}
 ```
 
-## Learn by example
+## Operator
 
-[`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.## Learn by example
+Python's `operator` module is `Operator`, in scope with no import. Its functions are blocks, ready for any message that takes one:
 
-[`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
+```python
+[1, 2, 3, 4].reduce(1, Operator.mul).print()
+rows = [("ann", 31), ("bob", 20)]
+rows.sorted(key=Operator.itemgetter(1)).print()
+["b", "A", "c"].sorted(key=Operator.methodcaller("lower")).print()
+Operator.neg(5).print()
+Operator.contains([1, 2], 2).print()
+```
+
+```console
+$ poop operators.py
+24
+('bob', 20) ('ann', 31)
+A b c
+-5
+True
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
