@@ -910,6 +910,27 @@ Dataclasses.astuple(p).repr().print()
 
 > `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses` are in scope in every program, with no import. `@dataclass` is the one decorator a class takes, bare or called with its options. A field is an attribute, `p.x`. `import dataclasses` is refused with `import is forbidden — dataclasses is already in scope as dataclass, field, KW_ONLY, InitVar and Dataclasses, as in @dataclass over class Point(Object)`.
 
+## The `operator` module
+
+```python
+# Python
+import operator
+from functools import reduce
+
+xs = [("b", 2), ("a", 1)]
+print(sorted(xs, key=operator.itemgetter(1)))
+print(reduce(operator.add, [1, 2, 3], 0))
+```
+
+```python
+# POOP
+xs = [("b", 2), ("a", 1)]
+xs.sorted(key=Operator.itemgetter(1)).print()
+[1, 2, 3].reduce(0, Operator.add).print()
+```
+
+> `Operator` is in scope in every program, with no import. Every name in `operator.__all__` is reachable on it, with its parameters; `attrgetter`, `itemgetter` and `methodcaller` are classes, as in Python. A function whose operator POOP replaced sends the message that replaced it: `Operator.neg(x)` is `x.negated()`, `Operator.getitem(xs, 0)` is `xs.at(0)`. `import operator` is refused with `import is forbidden — operator is already in scope as Operator, as in Operator.add(1, 2)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -941,7 +962,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-two stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zlib` as `Zlib`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-three stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zlib` as `Zlib`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1735,6 +1756,21 @@ Python's `dataclasses` module ([ADR 130](doc/adr/0130-dataclass-is-the-one-decor
 | `FrozenInstanceError`, `MISSING`, `Field` | `Dataclasses.FrozenInstanceError`, `Dataclasses.MISSING`, `Dataclasses.Field` | |
 
 A generated comparison answers a POOP `bool`, and a dataclass prints as its `repr` unless the class defines `__str__`, as in Python. Assigning to a field of a frozen instance raises `Dataclasses.FrozenInstanceError`, an `AttributeError`, with `dataclasses`' sentence: `cannot assign to field 'x'`. `InitVar[int]` is refused by `no_subscript`; write `InitVar` bare, as Python also accepts.
+
+### `Operator`
+
+Python's `operator` module, as a class with no instances ([ADR 128](doc/adr/0128-operator-is-an-injected-class-mirroring-the-operator-module.md)). Nothing is added to the types, since Python's have no method that takes both operands.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `operator.add(a, b)`, `sub`, `mul`, `lt`, `eq`, … | `Operator.add(a, b)`, … | what `a + b`, `a < b`, … answer |
+| `operator.iadd(a, b)`, `isub`, … | `Operator.iadd(a, b)`, … | what `a += b` leaves in `a`; a `list` is extended in place |
+| `operator.neg(a)`, `invert(a)`, `abs(a)`, `not_(a)` | `Operator.neg(a)`, … | `a.negated()`, `a.bit_invert()`, `a.abs()`, `a.not_()` |
+| `operator.getitem(a, k)`, `setitem(a, k, v)`, `delitem(a, k)` | `Operator.getitem(a, k)`, … | `a.at(k)`; `a.at_put(k, v)` and `a.pop(k)`, answering `None` |
+| `operator.contains(a, b)`, `is_(a, b)`, `is_none(a)` | `Operator.contains(a, b)`, … | `a.includes(b)`, `a.is_identical(b)`, `a.is_none()` |
+| `operator.itemgetter(1)`, `attrgetter("x")`, `methodcaller("m", 1)` | the same, on `Operator` | a callable that sends `at`, `get_attr` or the message, usable as `key=` |
+
+A wrong kind of argument is refused in POOP's words: `Operator.concat(1, 2)` answers `#concat expects a sequence, got an int`. A receiver that lacks the replacing message is refused as any send is: `Operator.neg([1])` answers `list does not understand #negated`. The dunder aliases (`operator.__add__`) are not mirrored.
 
 ### Builtins a program may call
 
