@@ -478,6 +478,26 @@ $ poop dates.py
 2026-12-07 12:30:00+00:00
 ```
 
+## Secrets
+
+Python's `secrets` module is `Secrets`, in scope with no import. Its functions are messages and draw from the operating system's source, so a token is safe to hand out where `Random`'s draws are not:
+
+```python
+token = Secrets.token_urlsafe(16)
+token.len().print()
+Secrets.token_hex(4).len().print()
+(Secrets.randbelow(6) < 6).print()
+Secrets.compare_digest(token, token).print()
+```
+
+```console
+$ poop tokens.py
+22
+8
+True
+True
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
