@@ -922,6 +922,31 @@ A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
 The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
 
 A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
+## The `argparse` module
+
+```python
+# Python
+import argparse
+
+parser = argparse.ArgumentParser(description="Greets people.")
+parser.add_argument("name")
+parser.add_argument("-n", "--times", type=int, default=1)
+args = parser.parse_args()
+print(args.name, args.times)
+```
+
+```python
+# POOP
+parser = Argparse.ArgumentParser(description="Greets people.")
+parser.add_argument("name")
+parser.add_argument("-n", "--times", type=int, default=1)
+args = parser.parse_args()
+args.name.print()
+args.times.print()
+```
+
+> `Argparse` is in scope in every program, with no import. `poop app.py a b` hands the program `a b`, as `python3 app.py a b` does, and `parse_args()` reads them; an option `poop` also has (`-c`, `--version`, `--help`, `--format`) goes after `--`. A usage error and `--help` end the program with status 2 and 0. `import argparse` is refused with `import is forbidden — argparse is already in scope as Argparse, as in Argparse.ArgumentParser(prog="app")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -953,7 +978,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-one stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zlib` as `Zlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib` and `Csv`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-two stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib` and `argparse` as `Argparse`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv` and `Argparse`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1838,6 +1863,29 @@ The transformers rewrite the source before it runs, so that no bare Python value
 | `range` | `ast.Call` with `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | `_poop_range(...)` → `Range` |
 | `zip` | `ast.Call` with `zip(a, b, ...)` | `_poop_zip(...)`, a lazy `Zip` |
 | `enumerate` | `ast.Call` with `enumerate(col)` / `enumerate(col, start)` | `_poop_enumerate(...)`, a lazy `Enumerate` |
+### `Argparse`
+
+Python's `argparse` module, as a class with no instances ([ADR 182](doc/adr/0182-argparse-is-an-injected-class-mirroring-the-argparse-module.md)).
+
+| Python | POOP | Notes |
+|---|---|---|
+| `argparse.ArgumentParser(prog, usage, description, epilog, parents, formatter_class, …, exit_on_error, *, suggest_on_error, color)` | `Argparse.ArgumentParser(…)` | `prog` defaults to the program's file name; `parents` is a list of parsers; `formatter_class` is one of the five on `Argparse` |
+| `p.add_argument(*names, action=, nargs=, const=, default=, type=, choices=, required=, help=, metavar=, dest=, version=, deprecated=)` | the same | answers an `Action` whose settings are attributes; `type` is a block or a class called with the `str`; `action` is a name or `Argparse.BooleanOptionalAction` |
+| `p.parse_args(args=None, namespace=None)` | the same | a `Namespace`; with no `args`, the words after the program's file |
+| `p.parse_known_args`, `parse_intermixed_args`, `parse_known_intermixed_args` | the same | the known ones answer a `(namespace, rest)` tuple |
+| `p.add_argument_group`, `add_mutually_exclusive_group`, `add_subparsers` → `add_parser` | the same | `ArgumentGroup`, `MutuallyExclusiveGroup`, `SubParsersAction` |
+| `p.set_defaults(**kw)`, `p.get_default(dest)` | the same | |
+| `p.format_usage()`, `format_help()`, `print_usage(file)`, `print_help(file)` | the same | `file` is a `File`, or standard output |
+| `p.error(message)` | the same | prints the usage and ends the program with status 2 |
+| `args.name` | the same | an attribute, assignable; `Argparse.Namespace(**kw)` builds one |
+| `argparse.ArgumentError`, `ArgumentTypeError` | `Argparse.ArgumentError`, `Argparse.ArgumentTypeError` | under `Exception`; a `type` raises the second to word its refusal |
+| `argparse.SUPPRESS`, `OPTIONAL`, `ZERO_OR_MORE`, `ONE_OR_MORE`, `PARSER`, `REMAINDER` | the same on `Argparse` | attributes |
+| `p.exit(status, message)` | none | it only ends the program, as `exit` would |
+| `argparse.Action` subclasses, `p.register`, `convert_arg_line_to_args` | none | a program's own action is left for a later change |
+| `argparse.FileType` | none | deprecated; take a `Path` as the `type` and open it |
+
+A usage error or `--help` ends the program as it ends a Python one: `argparse` prints the message, and the program stops with status 2 or 0, past any `Try`. With `exit_on_error=False` a parse error is raised as `Argparse.ArgumentError` instead. A wrong kind of argument is refused in POOP's words: `add_argument("x", type=5)` answers `#add_argument's type must be a block or a class, got an int`.
+
 ### Builtins a program may call
 
 | Allowed | Why |

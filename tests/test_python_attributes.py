@@ -8,6 +8,7 @@ native instance of what it mirrors, so a field added as a message, or a method
 added as a property, fails here whichever side it is written on.
 """
 
+import argparse
 import collections
 import csv
 import datetime
@@ -28,6 +29,7 @@ import pytest
 from poop import Interpreter
 from poop.errors import ExecutionError
 from poop.types._descriptor import message
+from poop.types.argparse_ import Action, ArgumentGroup, ArgumentParser
 from poop.types.boolean import Boolean
 from poop.types.chain_map import ChainMap
 from poop.types.complex import Complex
@@ -102,6 +104,9 @@ _MIRRORS: list[tuple[type, object]] = [
     (Path, pathlib.Path("a/b.txt")),
     (StatResult, pathlib.Path().stat()),
     (File, pathlib.Path(__file__).open(encoding="utf-8")),  # noqa: SIM115 — only its names are read
+    (ArgumentParser, argparse.ArgumentParser()),
+    (Action, argparse.ArgumentParser().add_argument("--x")),
+    (ArgumentGroup, argparse.ArgumentParser().add_argument_group("g")),
     (Dialect, csv.get_dialect("excel")),
     (excel, csv.excel()),
     (Sniffer, csv.Sniffer()),

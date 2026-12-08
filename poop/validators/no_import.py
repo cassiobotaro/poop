@@ -10,11 +10,11 @@ _MESSAGE = (
     "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
     "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
-    "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv) "
+    "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, Argparse) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125 and 116), each with the sentence that tells
+# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116 and 182), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -61,6 +61,8 @@ _MIRRORED: dict[str, str] = {
     'as in Zlib.compress(b"data")',
     "csv": "import is forbidden — csv is already in scope as Csv, "
     'as in Csv.reader(["a,b", "1,2"])',
+    "argparse": "import is forbidden — argparse is already in scope as Argparse, "
+    'as in Argparse.ArgumentParser(prog="app")',
 }
 
 

@@ -29,11 +29,22 @@ from poop.errors import PoopError
 from poop.types import mirrors
 from poop.types._message import poop_message
 from poop.types._selectors import is_message
+from poop.types.argparse_ import (
+    Argparse,
+    ArgumentDefaultsHelpFormatter,
+    ArgumentParser,
+    BooleanOptionalAction,
+    HelpFormatter,
+    MetavarTypeHelpFormatter,
+    Namespace,
+    RawDescriptionHelpFormatter,
+    RawTextHelpFormatter,
+)
 from poop.types.async_ import Async
 from poop.types.async_with import AsyncWith
 from poop.types.bisect_ import Bisect
 from poop.types.block import Block
-from poop.types.boolean import true
+from poop.types.boolean import false, true
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.chain_map import ChainMap
@@ -505,6 +516,12 @@ _EXEMPT: tuple[str, ...] = (
     'as in Csv.reader(["a,b", "1,2"])',
     # And `Glob`'s.
     'as in Glob.glob("*.txt")',
+    # And `Argparse`'s, which show how a program gets each of its objects.
+    'as in Argparse.ArgumentParser(prog="app")',
+    'as in p.add_argument("--name")',
+    'as in p.add_argument_group("output")',
+    "as in p.add_mutually_exclusive_group()",
+    "as in p.add_subparsers()",
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Secrets`'s.
@@ -724,9 +741,22 @@ def _receivers() -> dict[str, object]:
             "glob_iterator": GlobIterator(iter(())),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
+            # What `Argparse` hands out. `parse_args` and `error` end the
+            # program on a usage error, so the parser never raises on parsing:
+            # `exit_on_error` is off.
+            "ArgumentParser": _sample_parser(),
+            "Action": _sample_parser().add_argument(Str("--x")),
+            "ArgumentGroup": _sample_parser().add_argument_group(Str("g")),
+            "MutuallyExclusiveGroup": _sample_parser().add_mutually_exclusive_group(),
+            "SubParsersAction": _sample_parser().add_subparsers(),
+            "Namespace": Namespace(x=Int(1)),
         }
     )
     return _SAMPLES
+
+
+def _sample_parser() -> ArgumentParser:
+    return ArgumentParser(exit_on_error=false)
 
 
 def _member(base: type, name: str, members: str, which: str) -> object:
@@ -835,6 +865,15 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Bisect,
         Glob,
         Fnmatch,
+        # `Argparse` has no instances, and the classes a program passes it by
+        # name have none either.
+        Argparse,
+        BooleanOptionalAction,
+        HelpFormatter,
+        RawDescriptionHelpFormatter,
+        RawTextHelpFormatter,
+        ArgumentDefaultsHelpFormatter,
+        MetavarTypeHelpFormatter,
     }
 )
 

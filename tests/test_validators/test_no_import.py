@@ -38,7 +38,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
-        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv) "
+        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, Argparse) "
         "are already in scope"
     )
 
@@ -308,4 +308,15 @@ def test_importing_zlib_names_zlib(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — zlib is already in scope as Zlib, "
         'as in Zlib.compress(b"data")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import argparse", "from argparse import ArgumentParser", "import os, argparse"],
+)
+def test_importing_argparse_names_argparse(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — argparse is already in scope as Argparse, "
+        'as in Argparse.ArgumentParser(prog="app")'
     )
