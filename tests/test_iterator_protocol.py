@@ -17,6 +17,7 @@ import pytest
 
 import poop.types
 from poop.types._iterator_base import _IteratorBase
+from poop.types.array_ import Array
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.csv_ import Csv
@@ -97,6 +98,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("filter", Filter(List(Int(1)), lambda x: x)),
     ("Re.finditer", Re.finditer(Str("a"), Str("a"))),
     ("Heapq.merge", Heapq.merge(List(Int(1)))),
+    ("array", Array(Str("i"), List(Int(1))).iter()),
     *(
         (f"Itertools.{name}", iterator)
         for name, iterator in {

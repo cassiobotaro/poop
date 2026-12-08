@@ -922,6 +922,37 @@ A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
 The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
 
 A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
+## The `array` module
+
+```python
+# Python
+from array import array
+
+samples = array("h", [3, 1, 2])
+samples.append(4)
+print(samples, sum(samples), samples.itemsize)
+print(samples[1], samples.tobytes())
+doubles = array("d")
+doubles.frombytes(array("d", [0.5]).tobytes())
+print(doubles.tolist())
+```
+
+```python
+# POOP
+samples = Array("h", [3, 1, 2])
+samples.append(4)
+samples.print(end=" ")
+samples.sum().print(end=" ")
+samples.itemsize.print()
+samples.at(1).print(end=" ")
+samples.tobytes().print()
+doubles = Array("d")
+doubles.frombytes(Array("d", [0.5]).tobytes())
+doubles.tolist().repr().print()
+```
+
+> `Array` is in scope in every program, with no import. It is Python's `array.array`, printed as Python prints it, `array('h', [3, 1, 2, 4])`, and its class holds the rest of the `array` module: `Array.typecodes` and `Array.ArrayType`. Every method of Python's array is a message under its name, `typecode` and `itemsize` are read-only attributes, and an array answers every collection message a `list` answers. `import array` is refused with `import is forbidden — array is already in scope as Array, as in Array("i", [1, 2])`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -953,7 +984,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-one stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zlib` as `Zlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib` and `Csv`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-two stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zlib` as `Zlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv` and `Array`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1838,6 +1869,28 @@ The transformers rewrite the source before it runs, so that no bare Python value
 | `range` | `ast.Call` with `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | `_poop_range(...)` → `Range` |
 | `zip` | `ast.Call` with `zip(a, b, ...)` | `_poop_zip(...)`, a lazy `Zip` |
 | `enumerate` | `ast.Call` with `enumerate(col)` / `enumerate(col, start)` | `_poop_enumerate(...)`, a lazy `Enumerate` |
+### `Array`
+
+Python's `array.array`, with the rest of `array` on its class side ([ADR 146](doc/adr/0146-array-is-the-array-type-and-carries-the-array-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `array(typecode)`, `array(typecode, initializer)` | `Array(typecode)`, `Array(typecode, initializer)` | an `array`; the initializer is a collection, a `bytes`, a `bytearray`, a `memoryview`, another array, or a `str` for `u` and `w` |
+| `array.typecodes`, `array.ArrayType` | `Array.typecodes`, `Array.ArrayType` | a `tuple` of `str`, and `Array` itself |
+| `a.typecode`, `a.itemsize` | the same, read-only attributes | a `str`, an `int` |
+| `a[i]`, `a[i] = x`, `a[i:j]`, `len(a)`, `x in a`, `reversed(a)` | `a.at(i)`, `a.at_put(i, x)`, `a.slice(i, j)`, `a.len()`, `a.includes(x)`, `a.reversed()` | as on `list`; a slice and `reversed` answer an `array` |
+| `a + b`, `a * n`, `a += b`, `a *= n`, `a == b`, `a < b` | the same | `+` and `+=` take an array of the same type code |
+| `a.append(x)`, `a.insert(i, x)`, `a.extend(xs)`, `a.pop(i)`, `a.remove(x)`, `a.clear()`, `a.reverse()` | the same | as on `list` |
+| `a.count(x)`, `a.index(x, start, stop)` | the same | an `int` |
+| `a.tolist()`, `a.fromlist(xs)` | the same | a `list`; `fromlist` takes a `list` |
+| `a.tobytes()`, `a.frombytes(b)`, `a.byteswap()` | the same | a `bytes`; `frombytes` takes any byte-like |
+| `a.tounicode()`, `a.fromunicode(s)` | the same | a `str`, on an array of type code `u` or `w` |
+| `a.tofile(f)`, `a.fromfile(f, n)` | the same, with a `File` that `Path.open` opened in binary mode | `None` |
+| `a.buffer_info()` | the same | a `tuple` of the address and the length |
+| `sum(a)`, `sorted(a)`, `for x in a` | `a.sum()`, `a.sorted()`, `a.do(…)` | every collection message: `map`, `filter`, `reduce`, `min`, `max`, `any`, `all` and the rest |
+
+An element is an `int`, a `float`, a `complex` or a one-character `str`, by the type code. A wrong kind is refused in POOP's words: `Array("i").append("x")` answers `#append expects an int for an array of typecode 'i', got a str`, and `Array("i").tounicode()` answers `#tounicode is answered by an array of typecode 'u' or 'w' only, got typecode 'i'`. A value out of range keeps CPython's sentence: `Array("b", [300])` is `OverflowError: signed char is greater than maximum`.
+
 ### Builtins a program may call
 
 | Allowed | Why |

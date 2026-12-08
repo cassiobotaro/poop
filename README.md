@@ -638,6 +638,29 @@ $ poop people.py
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
+## Array
+
+Python's `array` module is `Array`, in scope with no import. `Array("i", [1, 2, 3])` holds machine values of one type, named by its type code, and answers every collection message a `list` answers; its bytes are POOP's `bytes`:
+
+```python
+samples = Array("h", [3, 1, 2])
+samples.append(4)
+samples.print()
+samples.sum().print()
+samples.sorted().repr().print()
+samples.tobytes().len().print()
+Array("d", [0.5, 1.5]).at(1).print()
+```
+
+```console
+$ poop samples.py
+array('h', [3, 1, 2, 4])
+10
+[1, 2, 3, 4]
+8
+1.5
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

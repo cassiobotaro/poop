@@ -29,6 +29,7 @@ from poop.errors import PoopError
 from poop.types import mirrors
 from poop.types._message import poop_message
 from poop.types._selectors import is_message
+from poop.types.array_ import Array
 from poop.types.async_ import Async
 from poop.types.async_with import AsyncWith
 from poop.types.bisect_ import Bisect
@@ -507,6 +508,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Glob.glob("*.txt")',
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
+    # And `Array`'s.
+    'as in Array("i", [1, 2])',
     # And `Secrets`'s.
     "as in Secrets.token_hex(16)",
     # And `File`'s, which shows how a program gets one.
@@ -724,6 +727,9 @@ def _receivers() -> dict[str, object]:
             "glob_iterator": GlobIterator(iter(())),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
+            # An array, and the iterator `iter` hands out.
+            "array": Array(Str("i"), List(Int(1), Int(2))),
+            "arrayiterator": Array(Str("i"), List(Int(1))).iter(),
         }
     )
     return _SAMPLES
