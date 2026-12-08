@@ -24,6 +24,7 @@ import statistics
 import string
 import textwrap
 import uuid
+import xml.etree.ElementTree as ET
 import zoneinfo
 from types import FunctionType
 
@@ -47,6 +48,7 @@ from poop.types.deque import Deque
 from poop.types.dict_items import DictItems
 from poop.types.dict_keys import DictKeys
 from poop.types.dict_values import DictValues
+from poop.types.elementtree_ import Element, Tree
 from poop.types.enum_ import Enum
 from poop.types.file import File
 from poop.types.float import Float
@@ -124,6 +126,8 @@ _MIRRORS: list[tuple[type, object]] = [
     (DictReader, csv.DictReader([])),
     (DictWriter, csv.DictWriter(io.StringIO(), ["a"])),
     (Field, dataclasses.field()),
+    (Element, ET.Element("a")),
+    (Tree, ET.ElementTree(ET.Element("a"))),
 ]
 
 
