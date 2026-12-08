@@ -26,6 +26,7 @@ concrete because the dispatcher converts exactly those — a `Mapping` or a
 `tests/test_bridge_types.py` holds the `assert_type`s that keep this true.
 """
 
+import datetime as dt
 import decimal
 import fractions
 from functools import singledispatch
@@ -35,6 +36,7 @@ from poop.types.boolean import Boolean, to_boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.complex import Complex
+from poop.types.datetime_ import _Temporal, to_poop_temporal
 from poop.types.decimal_ import Decimal
 from poop.types.dict import Dict
 from poop.types.float import Float
@@ -254,3 +256,18 @@ def _(value: sentinel) -> Sentinel:
     # A native sentinel exposes nothing but its repr, which is its name unless
     # one was given — so the repr is the name here.
     return Sentinel(Str(repr(value)))
+
+
+# The five `datetime` values cross as their natives, and back as the wrappers
+# `to_poop_temporal` picks, `datetime` before `date`.
+@to_python.register
+def _(obj: _Temporal) -> object:
+    return obj._value
+
+
+@_to_poop.register(dt.date)
+@_to_poop.register(dt.time)
+@_to_poop.register(dt.timedelta)
+@_to_poop.register(dt.timezone)
+def _(value: object) -> object:
+    return to_poop_temporal(value)
