@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, Gzip) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip) "
         "are already in scope"
     )
 
@@ -364,6 +364,28 @@ def test_importing_operator_names_operator(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — operator is already in scope as Operator, "
         "as in Operator.add(1, 2)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import asyncio", "from asyncio import Queue"],
+)
+def test_importing_asyncio_names_async(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — asyncio is already in scope as Async, "
+        "as in Async.run(obj.main())"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import zoneinfo", "from zoneinfo import ZoneInfo", "import zoneinfo as zi"],
+)
+def test_importing_zoneinfo_names_zoneinfo(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — zoneinfo is already in scope as ZoneInfo, "
+        'as in ZoneInfo("America/Sao_Paulo")'
     )
 
 
