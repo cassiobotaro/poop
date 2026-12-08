@@ -15,6 +15,7 @@ from poop.transformers._collection import spread as _spread
 from poop.transformers.async_ import NAMESPACE as _ASYNC_NAMESPACE
 from poop.transformers.async_with import NAMESPACE as _ASYNC_WITH_NAMESPACE
 from poop.transformers.await_ import AwaitTransformer
+from poop.transformers.base64_ import NAMESPACE as _BASE64_NAMESPACE
 from poop.transformers.bisect_ import NAMESPACE as _BISECT_NAMESPACE
 from poop.transformers.block import BlockTransformer
 from poop.transformers.boolean import BooleanTransformer
@@ -38,6 +39,7 @@ from poop.transformers.fraction import NAMESPACE as _FRACTION_NAMESPACE
 from poop.transformers.frozen_dict import FrozenDictTransformer
 from poop.transformers.frozen_set import FrozenSetTransformer
 from poop.transformers.glob_ import NAMESPACE as _GLOB_NAMESPACE
+from poop.transformers.hashlib_ import NAMESPACE as _HASHLIB_NAMESPACE
 from poop.transformers.heapq_ import NAMESPACE as _HEAPQ_NAMESPACE
 from poop.transformers.int import IntTransformer
 from poop.transformers.itertools_ import NAMESPACE as _ITERTOOLS_NAMESPACE
@@ -65,6 +67,7 @@ from poop.transformers.textwrap_ import NAMESPACE as _TEXTWRAP_NAMESPACE
 from poop.transformers.try_ import NAMESPACE as _TRY_NAMESPACE
 from poop.transformers.tuple import TupleTransformer
 from poop.transformers.unpack import UnpackTransformer
+from poop.transformers.uuid_ import NAMESPACE as _UUID_NAMESPACE
 from poop.transformers.varargs import VarargsTransformer
 from poop.transformers.with_ import NAMESPACE as _WITH_NAMESPACE
 from poop.transformers.zip import ZipTransformer
@@ -126,9 +129,10 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
-# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Zlib`, `Glob`, `Fnmatch`, `Path`, `Secrets`, `Struct`, the six enum
-# names, the five datetime types, the six collections names and the five
-# dataclasses names, the forty-six names user code can spell,
+# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Csv`, `Zlib`, `Glob`, `Fnmatch`, `Path`, `Secrets`, `Struct`, the six enum
+# names, the five datetime types, the six collections names, the five
+# dataclasses names, `Base64`, `Hashlib`, `Uuid` and `Operator`, the forty-eight names
+# user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -167,6 +171,9 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _CSV_NAMESPACE,
     _DATACLASSES_NAMESPACE,
     _OPERATOR_NAMESPACE,
+    _BASE64_NAMESPACE,
+    _HASHLIB_NAMESPACE,
+    _UUID_NAMESPACE,
     _STRUCT_NAMESPACE,
     _spread_namespace,
 ]
