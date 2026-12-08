@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Colorsys, Calendar, Unicodedata, Difflib) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, Colorsys, Calendar, Unicodedata, Difflib) "
         "are already in scope"
     )
 
@@ -517,4 +517,64 @@ def test_importing_sqlite3_names_sqlite3(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — sqlite3 is already in scope as Sqlite3, "
         'as in Sqlite3.connect(":memory:")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import html",
+        "from html import escape",
+        "import html.parser",
+    ],
+)
+def test_importing_html_names_html(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — html is already in scope as Html, "
+        'as in Html.escape("<b>")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import shlex",
+        "from shlex import split",
+        "import os, shlex",
+    ],
+)
+def test_importing_shlex_names_shlex(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — shlex is already in scope as Shlex, "
+        "as in Shlex.split(\"cp 'my file' dest\")"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import graphlib",
+        "from graphlib import TopologicalSorter",
+        "import os, graphlib",
+    ],
+)
+def test_importing_graphlib_names_graphlib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — graphlib is already in scope as Graphlib, "
+        'as in Graphlib.TopologicalSorter({"b": ["a"]})'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import pprint",
+        "from pprint import pformat",
+        "import os, pprint",
+    ],
+)
+def test_importing_pprint_names_pprint(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — pprint is already in scope as Pprint, "
+        "as in Pprint.pprint(data, width=40)"
     )
