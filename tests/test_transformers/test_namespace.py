@@ -72,6 +72,7 @@ def test_default_namespace_exposes_only_the_fifty_injected_names() -> None:
         "ZoneInfo",
         "Gzip",
         "Tomllib",
+        "Functools",
         "ElementTree",
     }
 
