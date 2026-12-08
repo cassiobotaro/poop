@@ -48,6 +48,7 @@ from poop.transformers.ellipsis import EllipsisTransformer
 from poop.transformers.email_ import NAMESPACE as _EMAIL_NAMESPACE
 from poop.transformers.enum_ import NAMESPACE as _ENUM_NAMESPACE
 from poop.transformers.enumerate import EnumerateTransformer
+from poop.transformers.errno_ import NAMESPACE as _ERRNO_NAMESPACE
 from poop.transformers.exception import ExceptionTransformer
 from poop.transformers.filecmp_ import NAMESPACE as _FILECMP_NAMESPACE
 from poop.transformers.float import FloatTransformer
@@ -127,6 +128,7 @@ from poop.transformers.zip import ZipTransformer
 from poop.transformers.zipfile_ import NAMESPACE as _ZIPFILE_NAMESPACE
 from poop.transformers.zlib_ import NAMESPACE as _ZLIB_NAMESPACE
 from poop.transformers.zoneinfo_ import NAMESPACE as _ZONEINFO_NAMESPACE
+from poop.transformers.zstd_ import NAMESPACE as _ZSTD_NAMESPACE
 from poop.types._cloak import cloak_callable
 
 if TYPE_CHECKING:
@@ -189,7 +191,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` and `Sched`, the one hundred and six names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno` and `Sched`, the one hundred and eight names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -286,6 +288,8 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _CONTEXTVARS_NAMESPACE,
     _HMAC_NAMESPACE,
     _NETRC_NAMESPACE,
+    _ZSTD_NAMESPACE,
+    _ERRNO_NAMESPACE,
     _SCHED_NAMESPACE,
     _spread_namespace,
 ]

@@ -18,7 +18,7 @@ def test_merge_bindings_rejects_a_duplicate_key_across_sources() -> None:
         _merge_bindings([{"a": 1}, {"a": 2}])
 
 
-def test_default_namespace_exposes_only_the_one_hundred_and_six_injected_names() -> (
+def test_default_namespace_exposes_only_the_one_hundred_and_eight_injected_names() -> (
     None
 ):
     user_facing = {k for k in DEFAULT_NAMESPACE if not k.startswith("_poop_")}
@@ -128,6 +128,8 @@ def test_default_namespace_exposes_only_the_one_hundred_and_six_injected_names()
         "Contextvars",
         "Hmac",
         "Netrc",
+        "Zstd",
+        "Errno",
         "Sched",
     }
 

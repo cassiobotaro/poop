@@ -2265,6 +2265,67 @@ dict_keys(['ftp.example.com', 'default'])
 
 `hosts` and `macros` are `dict`s the program may change. A malformed file raises `Netrc.NetrcParseError`, whose `msg`, `filename` and `lineno` are attributes.
 
+## Zstd
+
+Python's `compression.zstd` module is `Zstd`, in scope with no import. It reads and writes Zstandard streams and `.zst` files as `Bz2` and `Lzma` do theirs, with zstd's levels, its parameters as enums and its trained dictionaries:
+
+```python
+packed = Zstd.compress(b"poop " * 100, level=19)
+packed.slice(0, 4).print()
+Zstd.decompress(packed).len().print()
+Zstd.get_frame_info(packed).decompressed_size.print()
+fast = {Zstd.CompressionParameter.strategy: Zstd.Strategy.fast}
+Zstd.decompress(Zstd.compress(b"hi", options=fast)).print()
+Zstd.CompressionParameter.window_log.bounds().print()
+```
+
+```console
+$ poop pack.py
+b'(\xb5/\xfd'
+500
+500
+b'hi'
+10 31
+```
+
+## Zstd
+
+Python's `compression.zstd` module is `Zstd`, in scope with no import. It reads and writes Zstandard streams and `.zst` files as `Bz2` and `Lzma` do theirs, with zstd's levels, its parameters as enums and its trained dictionaries:
+
+```python
+packed = Zstd.compress(b"poop " * 100, level=19)
+packed.slice(0, 4).print()
+Zstd.decompress(packed).len().print()
+Zstd.get_frame_info(packed).decompressed_size.print()
+fast = {Zstd.CompressionParameter.strategy: Zstd.Strategy.fast}
+Zstd.decompress(Zstd.compress(b"hi", options=fast)).print()
+Zstd.CompressionParameter.window_log.bounds().print()
+```
+
+```console
+$ poop pack.py
+b'(\xb5/\xfd'
+500
+500
+b'hi'
+10 31
+```
+
+## Errno
+
+Python's `errno` module is `Errno`, in scope with no import. Each error code of the system is an `int` attribute, and `errorcode` maps a code back to its name:
+
+```python
+Errno.ENOENT.print()
+Errno.errorcode.at(Errno.EACCES).print()
+```
+
+```console
+$ poop codes.py
+2
+EACCES
+```
+
 ## Sched
 
 Python's `sched` module is `Sched`, in scope with no import. `Sched.scheduler()` keeps a queue of calls and runs each one when its time comes. An action is a block, with its arguments given beside it:
