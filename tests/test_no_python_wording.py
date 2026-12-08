@@ -159,6 +159,15 @@ from poop.types.http_server import (
 from poop.types.imaplib_ import IMAP4, IMAP4_SSL, Imaplib
 from poop.types.int import Int
 from poop.types.io_ import BytesIO, Io, StringIO
+from poop.types.ipaddress_ import (
+    Ipaddress,
+    IPv4Address,
+    IPv4Interface,
+    IPv4Network,
+    IPv6Address,
+    IPv6Interface,
+    IPv6Network,
+)
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
 from poop.types.keyword_ import Keyword
@@ -824,6 +833,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Zstd.compress(b"data")',
     # And `Xmlrpc.server`'s.
     'as in Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))',
+    # And `Ipaddress`'s.
+    'as in Ipaddress.ip_address("192.0.2.1")',
     # And `Stat`'s.
     'as in Stat.filemode(Path("a.txt").stat().st_mode)',
     # And `Shelve`'s.
@@ -1317,6 +1328,14 @@ def _receivers() -> dict[str, object]:
             "CompressionParameter": CompressionParameter.window_log,
             "DecompressionParameter": DecompressionParameter.window_log_max,
             "Strategy": Strategy.fast,
+            # What `Ipaddress` answers.
+            "IPv4Address": IPv4Address(Str("192.0.2.1")),
+            "IPv6Address": IPv6Address(Str("2001:db8::1")),
+            "IPv4Network": IPv4Network(Str("192.0.2.0/30")),
+            "IPv6Network": IPv6Network(Str("2001:db8::/126")),
+            "IPv4Interface": IPv4Interface(Str("192.0.2.5/24")),
+            "IPv6Interface": IPv6Interface(Str("2001:db8::1/64")),
+            "AddressIterator": IPv4Network(Str("192.0.2.0/30")).hosts(),
             # What `Shelve.open` answers, here over a `dict` in memory.
             "Shelf": Shelf._of(
                 shelve.Shelf({}, serializer=dumped, deserializer=loaded)
@@ -1600,6 +1619,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         BaseServer,
         Getpass,
         Xmlrpc,
+        Ipaddress,
         Errno,
         Zstd,
         XmlrpcClientModule,
