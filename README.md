@@ -1287,6 +1287,29 @@ caf%C3%A9%20com%20leite
 https://example.com/docs/b.html
 ```
 
+## Struct
+
+Python's `struct` module is `Struct`, in scope with no import. `Struct(">IH")` compiles a format, whose `pack` answers a `bytes` and whose `unpack` answers a `tuple`; the class answers the module's functions under the same names, with the format first:
+
+```python
+header = Struct(">IH")
+data = header.pack(1, 2)
+data.print()
+header.unpack(data).repr().print()
+header.size.print()
+Struct.unpack("<h", b"\xff\xff").repr().print()
+Struct.calcsize("<qd").print()
+```
+
+```console
+$ poop records.py
+b'\x00\x00\x00\x01\x00\x02'
+(1, 2)
+6
+(-1,)
+16
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

@@ -31,6 +31,7 @@ import re
 import sqlite3
 import statistics
 import string
+import struct
 import textwrap
 import unicodedata
 import uuid
@@ -98,6 +99,7 @@ from poop.types.re_ import Match, Pattern
 from poop.types.slice import Slice
 from poop.types.sqlite3_ import Blob, Connection, Cursor, Row
 from poop.types.statistics_ import LinearRegression
+from poop.types.struct_ import Struct
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.unicodedata_ import UCD, Segment
@@ -199,6 +201,7 @@ _MIRRORS: list[tuple[type, object]] = [
     (Differ, difflib.Differ()),
     (HtmlDiff, difflib.HtmlDiff()),
     (DiffMatch, difflib.Match(1, 2, 3)),
+    (Struct, struct.Struct(">I")),
 ]
 
 
