@@ -728,9 +728,11 @@ Python's `sqlite3` module is `Sqlite3`, in scope with no import. A database on t
 ```python
 conn = Sqlite3.connect("shop.db")
 conn.execute("CREATE TABLE item (name TEXT, price REAL)")
-With(lambda: conn).do(lambda c: c.executemany(
-    "INSERT INTO item VALUES (?, ?)", [("pen", 2.5), ("ink", 7.0)]
-))
+With(lambda: conn).do(
+    lambda c: c.executemany(
+        "INSERT INTO item VALUES (?, ?)", [("pen", 2.5), ("ink", 7.0)]
+    )
+)
 conn.row_factory = Sqlite3.Row
 conn.execute("SELECT * FROM item WHERE price > ?", (3,)).do(
     lambda row: row.at("name").print()
