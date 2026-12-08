@@ -21,7 +21,9 @@ from poop import Interpreter
 from poop.errors import ExecutionError
 from poop.transformers import DEFAULT_NAMESPACE
 from poop.types.decimal_context import Context
+from poop.types.hashlib_ import _Hash
 from poop.types.meta import PoopMeta
+from poop.types.uuid_ import UUID
 
 
 def _classes() -> list[type]:
@@ -186,6 +188,8 @@ def test_namespace_helpers_carry_no_reserved_prefix() -> None:
 # --- and the shape one step further out: an operation that is not a message ---
 
 
+_DATA_ATTRIBUTE_CLASSES: frozenset[type] = frozenset({UUID, _Hash})
+
 _CONTEXT_ATTRIBUTES = frozenset(
     {"prec", "rounding", "Emin", "Emax", "capitals", "clamp", "flags", "traps"}
 )
@@ -211,6 +215,10 @@ def test_no_public_member_is_a_property(index: int, cls: type) -> None:
     """
     for name, attr in vars(cls).items():
         if cls is Context and name in _CONTEXT_ATTRIBUTES:
+            continue
+        # Python's data attributes are attributes in POOP too: a `UUID`'s
+        # fields and a hash object's `name`, `digest_size` and `block_size`.
+        if cls in _DATA_ATTRIBUTE_CLASSES:
             continue
         if not name.startswith("_"):
             assert not isinstance(attr, property), f"{cls.__qualname__}.{name}"

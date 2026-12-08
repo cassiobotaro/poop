@@ -104,11 +104,11 @@ def test_a_variant_constant_is_a_str_attribute(
             'Uuid.uuid3(Uuid.NAMESPACE_URL, "https://poop")',
             str(uuid.uuid3(uuid.NAMESPACE_URL, "https://poop")),
         ),
-        ("Uuid.uuid4().version()", "4"),
-        ("Uuid.uuid4().variant()", uuid.RFC_4122),
-        ("Uuid.uuid7().version()", "7"),
+        ("Uuid.uuid4().version", "4"),
+        ("Uuid.uuid4().variant", uuid.RFC_4122),
+        ("Uuid.uuid7().version", "7"),
         ("Uuid.uuid8(1, 2, 3)", str(uuid.uuid8(1, 2, 3))),
-        ("Uuid.uuid8().version()", "8"),
+        ("Uuid.uuid8().version", "8"),
         (f'Uuid.UUID("{_PYTHON_ORG}")', str(_PYTHON_ORG)),
         (f'Uuid.UUID("{{{_PYTHON_ORG.hex.upper()}}}")', str(_PYTHON_ORG)),
         (f"Uuid.UUID(bytes={_PYTHON_ORG.bytes!r})", str(_PYTHON_ORG)),
@@ -146,18 +146,18 @@ def test_uuid_answers_what_python_answers(
         "clock_seq",
     ],
 )
-def test_an_attribute_of_python_s_uuid_is_a_message(
+def test_an_attribute_of_python_s_uuid_is_an_attribute(
     attribute: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     native = getattr(_PYTHON_ORG, attribute)
-    source = f'Uuid.UUID("{_PYTHON_ORG}").{attribute}().repr().print()'
+    source = f'Uuid.UUID("{_PYTHON_ORG}").{attribute}.repr().print()'
     assert _printed(source, capsys) == f"{native!r}\n"
 
 
 def test_a_uuid_without_a_version_answers_none(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    assert _printed("Uuid.NIL.version().print()", capsys) == "None\n"
+    assert _printed("Uuid.NIL.version.print()", capsys) == "None\n"
 
 
 @pytest.mark.parametrize(
@@ -234,3 +234,9 @@ def test_a_wrong_value_raises_uuid_s_sentence(source: str, refusal: str) -> None
 @pytest.mark.parametrize("name", ["uuid1", "uuid6", "getnode"])
 def test_what_reads_the_host_s_address_is_not_understood(name: str) -> None:
     assert f"Uuid does not understand #{name}" in _refusal(f"Uuid.{name}()")
+
+
+def test_an_attribute_is_read_only() -> None:
+    assert "AttributeError: UUID computes #hex — it cannot be assigned" in _refusal(
+        'u = Uuid.NIL\nu.hex = "x"'
+    )

@@ -5,7 +5,7 @@ Built as `Re` is
 constants are attributes and its functions are messages of the class, under
 `uuid`'s names and with `uuid`'s parameters. What they answer is POOP's
 `UUID`, which answers what Python's `uuid.UUID` answers, its attributes as
-messages. `uuid1`, `uuid6` and `getnode` are left out: they read the host's
+read-only attributes. `uuid1`, `uuid6` and `getnode` are left out: they read the host's
 hardware address, and a POOP program does not reach the machine it runs on.
 """
 
@@ -119,8 +119,8 @@ class UUID(_OrderedMixin, _ValueEqMixin, Object, name="UUID"):
     """Python's `uuid.UUID`: `Uuid.UUID("12345678-1234-5678-1234-567812345678")`.
 
     Built with one of `hex`, `bytes`, `bytes_le`, `fields` or `int`, as
-    Python's is. Its attributes are messages (`u.hex()`, `u.version()`,
-    `u.bytes()`), it prints as its canonical text, compares and orders by
+    Python's is. Its attributes are read-only attributes, as Python's are
+    (`u.hex`, `u.version`, `u.bytes`), it prints as its canonical text, compares and orders by
     value, and `int(u)` is its 128-bit integer.
     """
 
@@ -154,52 +154,68 @@ class UUID(_OrderedMixin, _ValueEqMixin, Object, name="UUID"):
         made._value = native
         return made
 
+    @property
     def bytes(self) -> Bytes:
         return Bytes(self._value.bytes)
 
+    @property
     def bytes_le(self) -> Bytes:
         return Bytes(self._value.bytes_le)
 
+    @property
     def fields(self) -> Tuple:
         return Tuple(*(Int(f) for f in self._value.fields))
 
+    @property
     def hex(self) -> Str:
         return Str(self._value.hex)
 
+    @property
     def int(self) -> Int:
         return Int(self._value.int)
 
+    @property
     def urn(self) -> Str:
         return Str(self._value.urn)
 
+    @property
     def version(self) -> Int | NoneClass:
         version = self._value.version
         return none if version is None else Int(version)
 
+    @property
     def variant(self) -> Str:
         return Str(self._value.variant)
 
+    @property
     def time_low(self) -> Int:
         return Int(self._value.time_low)
 
+    @property
     def time_mid(self) -> Int:
         return Int(self._value.time_mid)
 
+    @property
     def time_hi_version(self) -> Int:
         return Int(self._value.time_hi_version)
 
+    @property
     def clock_seq_hi_variant(self) -> Int:
         return Int(self._value.clock_seq_hi_variant)
 
+    @property
     def clock_seq_low(self) -> Int:
         return Int(self._value.clock_seq_low)
 
+    @property
     def node(self) -> Int:
         return Int(self._value.node)
 
+    @property
     def time(self) -> Int:
         return Int(self._value.time)
 
+    @property
     def clock_seq(self) -> Int:
         return Int(self._value.clock_seq)
 

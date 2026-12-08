@@ -20,7 +20,7 @@ The project owner asked for `hashlib`, built as the other modules are, under two
 
 Every name of Python 3.15's `hashlib.__all__` but `file_digest` is on `Hashlib`, with Python's parameters but `string`: the twelve fixed constructors, `new`, `pbkdf2_hmac` and `scrypt` as messages, and `blake2b`, `blake2s`, `algorithms_guaranteed` and `algorithms_available` as attributes.
 
-A hash object is a POOP type named as Python's: `HASH`, `HASHXOF`, `blake2b` or `blake2s`. Each answers `update`, `digest`, `hexdigest` and `copy`, and Python's data attributes as messages (`name()`, `digest_size()`, `block_size()`), as on every POOP value. A `HASHXOF`'s `digest` and `hexdigest` take the length. `HASH` and `HASHXOF` cannot be built by a program, as in Python. `blake2b` and `blake2s` can, and their size constants are attributes. `update` answers `none` (ADR 29).
+A hash object is a POOP type named as Python's: `HASH`, `HASHXOF`, `blake2b` or `blake2s`. Each answers `update`, `digest`, `hexdigest` and `copy`, and Python's data attributes as read-only attributes (`h.name`, `h.digest_size`, `h.block_size`), as the project owner ruled for every POOP type. A `HASHXOF`'s `digest` and `hexdigest` take the length. `HASH` and `HASHXOF` cannot be built by a program, as in Python. `blake2b` and `blake2s` can, and their size constants are attributes. `update` answers `none` (ADR 29).
 
 Data is a `bytes`, `bytearray` or `memoryview`. A digest is a `bytes`, a hex digest a `str`.
 

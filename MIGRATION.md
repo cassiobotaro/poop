@@ -685,10 +685,10 @@ print(h.hexdigest(), h.digest_size)
 h = Hashlib.sha256("poop".encode())
 h.update(b" & more")
 h.hexdigest().print()
-h.digest_size().print()
+h.digest_size.print()
 ```
 
-> `Hashlib` is in scope in every program, with no import. Every `hashlib` constructor and function is a message of the class, under its name and with its parameters, and a hash object answers Python's methods; its attributes are messages, as `h.digest_size()`. `import hashlib` is refused with `import is forbidden — hashlib is already in scope as Hashlib, as in Hashlib.sha256(b"poop")`.
+> `Hashlib` is in scope in every program, with no import. Every `hashlib` constructor and function is a message of the class, under its name and with its parameters, and a hash object answers Python's methods; its data attributes are read-only attributes, as `h.digest_size`. `import hashlib` is refused with `import is forbidden — hashlib is already in scope as Hashlib, as in Hashlib.sha256(b"poop")`.
 
 ## The `uuid` module
 
@@ -704,11 +704,11 @@ print(key, key.version, uuid.UUID(key.hex) == key)
 # POOP
 key = Uuid.uuid5(Uuid.NAMESPACE_DNS, "python.org")
 key.print()
-key.version().print()
-(Uuid.UUID(key.hex()) == key).print()
+key.version.print()
+(Uuid.UUID(key.hex) == key).print()
 ```
 
-> `Uuid` is in scope in every program, with no import. `uuid3`, `uuid4`, `uuid5`, `uuid7` and `uuid8` are messages of the class, its constants are attributes, and a `UUID`'s attributes are messages, as `key.version()`. `uuid1`, `uuid6` and `getnode` read the host's hardware address and have no POOP form. `import uuid` is refused with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`.
+> `Uuid` is in scope in every program, with no import. `uuid3`, `uuid4`, `uuid5`, `uuid7` and `uuid8` are messages of the class, its constants are attributes, and a `UUID`'s fields are read-only attributes, as `key.version`. `uuid1`, `uuid6` and `getnode` read the host's hardware address and have no POOP form. `import uuid` is refused with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`.
 
 ## Coming from Smalltalk
 
@@ -1386,7 +1386,7 @@ Python's `hashlib` module, as a class with no instances ([ADR 109](doc/adr/0109-
 | `hashlib.blake2b(data, *, digest_size, key, salt, person, …)`, `blake2s` | the same, on `Hashlib` | a `blake2b` or `blake2s`; `Hashlib.blake2b.SALT_SIZE` and the other size constants are attributes |
 | `hashlib.new(name, data=b"", **kwargs)` | `Hashlib.new(name, data)` | the hash object of that algorithm; keywords only for BLAKE2 |
 | `h.update(data)`, `h.digest()`, `h.hexdigest()`, `h.copy()` | the same | `None`; a `bytes`; a `str`; a new hash object |
-| `h.name`, `h.digest_size`, `h.block_size` | `h.name()`, `h.digest_size()`, `h.block_size()` | a message, where CPython has an attribute |
+| `h.name`, `h.digest_size`, `h.block_size` | the same | a read-only attribute, as in Python |
 | `hashlib.pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None)`, `hashlib.scrypt(password, *, salt, n, r, p, maxmem=0, dklen=64)` | the same, on `Hashlib` | a `bytes` |
 | `hashlib.algorithms_guaranteed`, `hashlib.algorithms_available` | `Hashlib.algorithms_guaranteed`, `Hashlib.algorithms_available` | a `frozenset` of `str`, where Python has a `set` |
 
@@ -1405,7 +1405,7 @@ Python's `uuid` module, as a class with no instances ([ADR 108](doc/adr/0108-uui
 | `uuid.NAMESPACE_DNS`, `NAMESPACE_URL`, `NAMESPACE_OID`, `NAMESPACE_X500`, `NIL`, `MAX` | the same, on `Uuid` | a `UUID` attribute |
 | `uuid.RFC_4122`, `RESERVED_NCS`, `RESERVED_MICROSOFT`, `RESERVED_FUTURE` | the same, on `Uuid` | a `str` attribute |
 | `uuid.UUID(hex)`, `UUID(bytes=…)`, `UUID(bytes_le=…)`, `UUID(fields=…)`, `UUID(int=…, version=…)` | `Uuid.UUID(…)`, the same keywords | a `UUID` |
-| `u.hex`, `u.int`, `u.bytes`, `u.urn`, `u.version`, `u.variant`, `u.fields`, `u.node`, `u.time`, … | `u.hex()`, `u.int()`, `u.bytes()`, `u.urn()`, `u.version()`, … | a message, where CPython has an attribute |
+| `u.hex`, `u.int`, `u.bytes`, `u.urn`, `u.version`, `u.variant`, `u.fields`, `u.node`, `u.time`, … | the same | a read-only attribute, as in Python; `u.version` is `None` for `NIL` and `MAX` |
 | `str(u)`, `int(u)`, `u == v`, `u < v`, `{u: …}` | the same | as in Python: the canonical text, the 128-bit value, comparison and hashing by value |
 
 A wrong kind of argument is refused in POOP's words: `Uuid.uuid5("ns", "x")` answers `#uuid5's namespace must be a UUID, got a str`. A wrong value raises `uuid`'s sentence: `Uuid.UUID("nope")` is `ValueError: badly formed hexadecimal UUID string`.

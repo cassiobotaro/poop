@@ -92,9 +92,9 @@ def test_a_constructor_answers_python_s_digest(
         f'h = Hashlib.{algorithm}(b"poop")\n'
         "h.hexdigest().print()\n"
         "h.digest().repr().print()\n"
-        "h.name().print()\n"
-        "h.digest_size().print()\n"
-        "h.block_size().print()"
+        "h.name.print()\n"
+        "h.digest_size.print()\n"
+        "h.block_size.print()"
     )
     assert _printed(source, capsys) == (
         f"{native.hexdigest()}\n{native.digest()!r}\n{native.name}\n"
@@ -136,7 +136,7 @@ def test_a_shake_digest_takes_its_length(
             hashlib.md5(b"poop").hexdigest(),
         ),
         ('Hashlib.new("sha1", b"poop").hexdigest()', hashlib.sha1(b"poop").hexdigest()),
-        ('Hashlib.new("sha512_256").name()', "sha512_256"),
+        ('Hashlib.new("sha512_256").name', "sha512_256"),
         ('Hashlib.new("shake_256").class_name()', "HASHXOF"),
         (
             'Hashlib.new("blake2b", b"poop", digest_size=8).hexdigest()',
@@ -212,7 +212,7 @@ def test_copy_is_independent_and_of_the_same_class(
         "c = h.copy()\n"
         'c.update(b"b")\n'
         "(c.class_name() == h.class_name()).print()\n"
-        "(c.name() == h.name()).print()\n"
+        "(c.name == h.name).print()\n"
         "c.is_identical(h).print()"
     )
     assert _printed(source, capsys) == "True\nTrue\nFalse\n"
@@ -307,3 +307,9 @@ def test_a_wrong_value_raises_hashlib_s_sentence(source: str, refusal: str) -> N
 
 def test_a_poop_error_raised_on_the_way_in_passes_through() -> None:
     assert "ZeroDivisionError" in _refusal("Hashlib.sha256(1 / 0)")
+
+
+def test_an_attribute_is_read_only() -> None:
+    assert "AttributeError: HASH computes #name — it cannot be assigned" in _refusal(
+        'h = Hashlib.md5()\nh.name = "x"'
+    )

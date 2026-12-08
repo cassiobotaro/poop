@@ -24,7 +24,7 @@ A POOP program has no file I/O and no `os` (ADR 40): it does not reach the machi
 
 The constants are attributes: `NAMESPACE_DNS`, `NAMESPACE_URL`, `NAMESPACE_OID`, `NAMESPACE_X500`, `NIL` and `MAX` as `UUID`s, and `RESERVED_NCS`, `RFC_4122`, `RESERVED_MICROSOFT` and `RESERVED_FUTURE` as `str`s.
 
-`Uuid.UUID` is a POOP type built from Python's `hex`, `bytes`, `bytes_le`, `fields`, `int` and `version`. Python's attributes are messages, as on every POOP value (`u.hex()`, `u.version()`, `u.bytes()`). A `UUID` prints as its canonical text, compares, orders and hashes by value, and converts with `str(u)` and `int(u)`, since Python's builtins convert one. POOP's `int` converter learns `UUID` for that.
+`Uuid.UUID` is a POOP type built from Python's `hex`, `bytes`, `bytes_le`, `fields`, `int` and `version`. Python's data attributes are read-only attributes in POOP too (`u.hex`, `u.version`, `u.bytes`), as the project owner ruled for every POOP type. A `UUID` prints as its canonical text, compares, orders and hashes by value, and converts with `str(u)` and `int(u)`, since Python's builtins convert one. POOP's `int` converter learns `UUID` for that.
 
 Nothing is added to `Str`, `Bytes` or `Int`.
 

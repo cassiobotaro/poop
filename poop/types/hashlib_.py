@@ -97,8 +97,8 @@ def _flag(value: object, selector: str, role: str) -> bool:
 class _Hash(Object, name="object"):
     """What every hash object answers: Python's `HASH` protocol.
 
-    Its attributes are messages, as on every POOP value: `h.name()`,
-    `h.digest_size()`, `h.block_size()`.
+    Its data attributes are read-only attributes, as Python's are: `h.name`,
+    `h.digest_size`, `h.block_size`. The rest are messages.
     """
 
     __slots__ = ("_native",)
@@ -113,12 +113,15 @@ class _Hash(Object, name="object"):
         made._native = native
         return made
 
+    @property
     def name(self) -> Str:
         return Str(self._native.name)
 
+    @property
     def digest_size(self) -> Int:
         return Int(self._native.digest_size)
 
+    @property
     def block_size(self) -> Int:
         return Int(self._native.block_size)
 
