@@ -931,6 +931,48 @@ xs.sorted(key=Operator.itemgetter(1)).print()
 
 > `Operator` is in scope in every program, with no import. Every name in `operator.__all__` is reachable on it, with its parameters; `attrgetter`, `itemgetter` and `methodcaller` are classes, as in Python. A function whose operator POOP replaced sends the message that replaced it: `Operator.neg(x)` is `x.negated()`, `Operator.getitem(xs, 0)` is `xs.at(0)`. `import operator` is refused with `import is forbidden — operator is already in scope as Operator, as in Operator.add(1, 2)`.
 
+## The `functools` module
+
+```python
+# Python
+from functools import cache, partial, reduce, singledispatch
+
+
+@cache
+def fib(n):
+    return n if n < 2 else fib(n - 1) + fib(n - 2)
+
+
+@singledispatch
+def describe(x):
+    return "something"
+
+
+@describe.register
+def _(x: int):
+    return "an int"
+
+
+print(
+    reduce(lambda a, b: a * b, [1, 2, 3, 4]), partial(pow, 2)(10), fib(80), describe(1)
+)
+```
+
+```python
+# POOP
+fib = Functools.cache(
+    lambda n: (n < 2).if_true_if_false(lambda: n, lambda: fib(n - 1) + fib(n - 2))
+)
+describe = Functools.singledispatch(lambda x: "something")
+describe.register(int, lambda x: "an int")
+Functools.reduce(lambda a, b: a * b, [1, 2, 3, 4]).print()
+Functools.partial(lambda a, b: a**b, 2)(10).print()
+fib(80).print()
+describe(1).print()
+```
+
+> `Functools` is in scope in every program, with no import. `reduce`, `cmp_to_key`, `cache`, `lru_cache` and `singledispatch` are messages of the class, and `partial` and `Placeholder` are attributes, as in Python. A decorator is called on a block, since `@` takes only `property`, `classmethod` and `staticmethod`. `cached_property`, `partialmethod`, `singledispatchmethod`, `total_ordering`, `wraps` and `update_wrapper` have no POOP form. `import functools` is refused with `import is forbidden — functools is already in scope as Functools, as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -962,7 +1004,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-three stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `operator` as `Operator`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zlib` as `Zlib`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Operator`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-four stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `operator` as `Operator`, `functools` as `Functools`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zlib` as `Zlib`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Operator`, `Functools`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1771,6 +1813,21 @@ Python's `operator` module, as a class with no instances ([ADR 128](doc/adr/0128
 | `operator.itemgetter(1)`, `attrgetter("x")`, `methodcaller("m", 1)` | the same, on `Operator` | a callable that sends `at`, `get_attr` or the message, usable as `key=` |
 
 A wrong kind of argument is refused in POOP's words: `Operator.concat(1, 2)` answers `#concat expects a sequence, got an int`. A receiver that lacks the replacing message is refused as any send is: `Operator.neg([1])` answers `list does not understand #negated`. The dunder aliases (`operator.__add__`) are not mirrored.
+
+### `Functools`
+
+Python's `functools` module, as a class with no instances ([ADR 129](doc/adr/0129-functools-is-an-injected-class-mirroring-the-functools-module.md)). The collections keep `xs.reduce(start, block)`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `functools.reduce(f, xs, initial)` | `Functools.reduce(block, xs, initial)` | the fold; `initial` may be left out |
+| `functools.partial(f, 1, k=2)`, `functools.Placeholder` | `Functools.partial(block, 1, k=2)`, `Functools.Placeholder` | a `partial`, with `func`, `args` and `keywords` as attributes |
+| `functools.cmp_to_key(cmp)` | `Functools.cmp_to_key(block)` | a block for `key=`; it wraps an element in a `KeyWrapper` |
+| `@functools.cache`, `@functools.lru_cache(maxsize=32)` | `Functools.cache(block)`, `Functools.lru_cache(maxsize=32)(block)` | a `lru_cache_wrapper`, with `cache_info()`, `cache_clear()` and `cache_parameters()` |
+| `@functools.singledispatch`, `@f.register` | `Functools.singledispatch(block)`, `f.register(int, block)` | a `singledispatch`, with `register`, `dispatch` and the attribute `registry` |
+| `cached_property`, `partialmethod`, `singledispatchmethod`, `total_ordering`, `wraps`, `update_wrapper` | none | they need a decorator inside a class body, or a function's dunders |
+
+A wrong kind of argument is refused in POOP's words: `Functools.cache(1)` answers `#cache expects a block, got an int`, and `Functools.reduce(lambda a, b: a, [])` answers `#reduce of an empty collection needs an initial value`.
 
 ### Builtins a program may call
 

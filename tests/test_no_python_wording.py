@@ -59,6 +59,7 @@ from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.functools_ import Functools
 from poop.types.glob_ import Glob, GlobIterator
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.int import Int
@@ -503,6 +504,8 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Functools`'s.
+    "as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])",
     # And `Operator`'s.
     "as in Operator.add(1, 2)",
     # And `Csv`'s.
@@ -702,6 +705,12 @@ def _receivers() -> dict[str, object]:
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
             "Flag": _member(Flag, "Perm", "R W", "R"),
             "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
+            "partial": Functools.partial(Block(lambda x: x)),
+            "PlaceholderType": Functools.Placeholder,
+            "KeyWrapper": Functools.cmp_to_key(Block(lambda a, b: Int(0)))(Int(1)),
+            "lru_cache_wrapper": Functools.cache(Block(lambda x: x)),
+            "CacheInfo": Functools.cache(Block(lambda x: x)).cache_info(),
+            "singledispatch": Functools.singledispatch(Block(lambda x: x)),
             "attrgetter": Operator.attrgetter(Str("real")),
             "itemgetter": Operator.itemgetter(Int(0)),
             "methodcaller": Operator.methodcaller(Str("upper")),
@@ -813,10 +822,10 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Glob`, `Fnmatch` and `Secrets` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets` and `Functools` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py` and `test_secrets.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py`, `test_secrets.py` and `test_functools.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -849,6 +858,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Dataclasses,
         Field,
         Operator,
+        Functools,
     }
 )
 

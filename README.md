@@ -682,6 +682,33 @@ A b c
 True
 ```
 
+## Functools
+
+Python's `functools` module is `Functools`, in scope with no import. Its decorators are called on a block, as Python can call them too:
+
+```python
+Functools.reduce(lambda a, b: a * b, [1, 2, 3, 4]).print()
+half = Functools.partial(lambda a, b: a / b, Functools.Placeholder, 2)
+half(9).print()
+["bb", "c", "aaa"].sorted(
+    key=Functools.cmp_to_key(lambda a, b: a.len() - b.len())
+).print()
+fib = Functools.cache(
+    lambda n: (n < 2).if_true_if_false(lambda: n, lambda: fib(n - 1) + fib(n - 2))
+)
+fib(80).print()
+fib.cache_info().hits.print()
+```
+
+```console
+$ poop functions.py
+24
+4.5
+c bb aaa
+23416728348467685
+78
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
