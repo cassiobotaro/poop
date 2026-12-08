@@ -20,9 +20,11 @@ from poop.types._iterator_base import _IteratorBase
 from poop.types.async_ import _AsCompleted
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
+from poop.types.calendar_ import BaseCalendar
 from poop.types.csv_ import Csv
 from poop.types.deque import Deque
 from poop.types.dict import Dict
+from poop.types.difflib_ import Difflib
 from poop.types.elementtree_ import ElementIterator, ElementTree
 from poop.types.email_ import MessageIterator
 from poop.types.enumerate import Enumerate
@@ -37,6 +39,7 @@ from poop.types.itertools_ import Itertools
 from poop.types.list import List
 from poop.types.map import Map
 from poop.types.memory_view import MemoryView
+from poop.types.none import none
 from poop.types.path_ import PathIterator
 from poop.types.range import Range
 from poop.types.re_ import Re
@@ -44,6 +47,7 @@ from poop.types.set import Set
 from poop.types.sqlite3_ import Sqlite3
 from poop.types.string import Str
 from poop.types.tuple import Tuple
+from poop.types.unicodedata_ import Unicodedata
 from poop.types.urllib_request import HTTPResponse, RequestModule
 from poop.types.zip import Zip
 from tests._support import native_http_response
@@ -104,6 +108,33 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("filter", Filter(List(Int(1)), lambda x: x)),
     ("Re.finditer", Re.finditer(Str("a"), Str("a"))),
     ("Heapq.merge", Heapq.merge(List(Int(1)))),
+    ("Calendar.iterweekdays", BaseCalendar().iterweekdays()),
+    ("Unicodedata.iter_graphemes", Unicodedata.iter_graphemes(Str("ab"))),
+    *(
+        (f"Difflib.{name}", iterator)
+        for name, iterator in {
+            "ndiff": Difflib.ndiff(List(Str("a")), List(Str("b"))),
+            "restore": Difflib.restore(List(Str("  a")), Int(1)),
+            "unified_diff": Difflib.unified_diff(List(Str("a")), List(Str("b"))),
+            "context_diff": Difflib.context_diff(List(Str("a")), List(Str("b"))),
+            "diff_bytes": Difflib.diff_bytes(
+                Difflib.unified_diff, List(Bytes(b"a")), List(Bytes(b"b"))
+            ),
+            "compare": Difflib.Differ().compare(List(Str("a")), List(Str("b"))),
+            "get_grouped_opcodes": Difflib.SequenceMatcher(
+                none, Str("ab"), Str("ac")
+            ).get_grouped_opcodes(),
+        }.items()
+    ),
+    *(
+        (f"Calendar.{name}", getattr(BaseCalendar(), name)(Int(2026), Int(2)))
+        for name in (
+            "itermonthdays",
+            "itermonthdays2",
+            "itermonthdays3",
+            "itermonthdays4",
+        )
+    ),
     ("TopologicalSorter.static_order", TopologicalSorter().static_order()),
     *(
         (f"Itertools.{name}", iterator)

@@ -8,11 +8,13 @@ native instance of what it mirrors, so a field added as a message, or a method
 added as a property, fails here whichever side it is written on.
 """
 
+import calendar
 import collections
 import csv
 import dataclasses
 import datetime
 import decimal
+import difflib
 import email.message
 import email.parser
 import email.policy
@@ -29,6 +31,7 @@ import sqlite3
 import statistics
 import string
 import textwrap
+import unicodedata
 import urllib.parse
 import urllib.request
 import urllib.robotparser
@@ -43,6 +46,7 @@ from poop import Interpreter
 from poop.errors import ExecutionError
 from poop.types._descriptor import message
 from poop.types.boolean import Boolean
+from poop.types.calendar_ import BaseCalendar, HTMLCalendar, TextCalendar
 from poop.types.chain_map import ChainMap
 from poop.types.complex import Complex
 from poop.types.counter import Counter
@@ -57,6 +61,8 @@ from poop.types.deque import Deque
 from poop.types.dict_items import DictItems
 from poop.types.dict_keys import DictKeys
 from poop.types.dict_values import DictValues
+from poop.types.difflib_ import Differ, HtmlDiff, SequenceMatcher
+from poop.types.difflib_ import Match as DiffMatch
 from poop.types.elementtree_ import Element, Tree
 from poop.types.email_ import (
     BytesParser,
@@ -95,6 +101,7 @@ from poop.types.sqlite3_ import Blob, Connection, Cursor, Row
 from poop.types.statistics_ import LinearRegression
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
+from poop.types.unicodedata_ import UCD, Segment
 from poop.types.urllib_ import DefragResult, ParseResultBytes, SplitResult
 from poop.types.urllib_request import HTTPResponse, Request, RobotFileParser
 from poop.types.uuid_ import UUID
@@ -190,6 +197,15 @@ _MIRRORS: list[tuple[type, object]] = [
     (Compat32, email.policy.compat32),
     (Parser, email.parser.Parser()),
     (BytesParser, email.parser.BytesParser()),
+    (BaseCalendar, calendar.Calendar()),
+    (TextCalendar, calendar.TextCalendar()),
+    (HTMLCalendar, calendar.HTMLCalendar()),
+    (UCD, unicodedata.ucd_3_2_0),
+    (Segment, next(unicodedata.iter_graphemes("a"))),
+    (SequenceMatcher, difflib.SequenceMatcher(None, "ab", "ac")),
+    (Differ, difflib.Differ()),
+    (HtmlDiff, difflib.HtmlDiff()),
+    (DiffMatch, difflib.Match(1, 2, 3)),
 ]
 
 
@@ -204,7 +220,10 @@ def _public_names(cls: type) -> set[str]:
 
 
 @pytest.mark.parametrize(
-    ("cls", "native"), _MIRRORS, ids=[cls.__name__ for cls, _ in _MIRRORS]
+    ("cls", "native"),
+    _MIRRORS,
+    # By the native's module too: `re.Match` and `difflib.Match` share a name.
+    ids=[f"{type(native).__module__}.{cls.__name__}" for cls, native in _MIRRORS],
 )
 def test_a_python_attribute_is_not_a_message(cls: type, native: object) -> None:
     for name in sorted(_public_names(cls) & set(dir(native))):

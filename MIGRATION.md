@@ -1313,6 +1313,89 @@ HTTPStatus(404).phrase.print()
 
 > `HTTPStatus` and `HTTPMethod` are in scope in every program, with no import, under Python's spelling. They are enums like any `IntEnum` and `StrEnum`, with every member Python's has; `phrase`, `description` and the five `is_*` checks are attributes, as in Python. `import http` is refused with `import is forbidden — http is already in scope as HTTPStatus and HTTPMethod, as in HTTPStatus.NOT_FOUND`.
 
+## The `colorsys` module
+
+```python
+# Python
+import colorsys
+
+h, s, v = colorsys.rgb_to_hsv(1.0, 0.5, 0.0)
+print(h * 360, colorsys.hsv_to_rgb(h, s, v * 0.5))
+```
+
+```python
+# POOP
+h, s, v = Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)
+(h * 360).print()
+Colorsys.hsv_to_rgb(h, s, v * 0.5).print()
+```
+
+> `Colorsys` is in scope in every program, with no import. Every function in `colorsys.__all__` is a message of the class, under its name and with its parameters, and answers a `tuple`. `import colorsys` is refused with `import is forbidden — colorsys is already in scope as Colorsys, as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)`.
+
+## The `calendar` module
+
+```python
+# Python
+import calendar
+
+print(calendar.isleap(2028), calendar.month_name[calendar.FEBRUARY])
+cal = calendar.TextCalendar(calendar.SUNDAY)
+cal.firstweekday = calendar.MONDAY
+print(cal.formatmonth(2026, 2))
+```
+
+```python
+# POOP
+Calendar.isleap(2028).print()
+Calendar.month_name.at(Calendar.FEBRUARY).print()
+cal = Calendar.TextCalendar(Calendar.SUNDAY)
+cal.firstweekday = Calendar.MONDAY
+cal.formatmonth(2026, 2).print()
+```
+
+> `Calendar` is in scope in every program, with no import. Every function in `calendar.__all__` is a message of the class, under its name and with its parameters; its constants, `Day` and `Month`, its two exceptions and its calendar classes are attributes. A calendar object's `firstweekday` is an attribute, read and assigned as in Python. `import calendar` is refused with `import is forbidden — calendar is already in scope as Calendar, as in Calendar.isleap(2028)`.
+
+## The `unicodedata` module
+
+```python
+# Python
+import unicodedata
+
+cafe = "café"
+print(unicodedata.normalize("NFC", cafe) == "café", unicodedata.name("é"))
+```
+
+```python
+# POOP
+cafe = "café"
+(Unicodedata.normalize("NFC", cafe) == "café").print()
+Unicodedata.name("é").print()
+```
+
+> `Unicodedata` is in scope in every program, with no import. Every `unicodedata` function is a message of the class, under its name and with its parameters; `unidata_version`, `ucd_3_2_0` and `UCD` are attributes. `Unicodedata.name("é")` is `unicodedata.name`, and `Unicodedata.name()`, with no argument, answers the class's name, as every class does. `import unicodedata` is refused with `import is forbidden — unicodedata is already in scope as Unicodedata, as in Unicodedata.name("é")`.
+
+## The `difflib` module
+
+```python
+# Python
+import difflib
+
+print(difflib.get_close_matches("appel", ["ape", "apple", "peach"]))
+sm = difflib.SequenceMatcher(None, "abcd", "bcde")
+match = sm.find_longest_match()
+print(sm.ratio(), match.a, match.size)
+```
+
+```python
+# POOP
+Difflib.get_close_matches("appel", ["ape", "apple", "peach"]).print()
+sm = Difflib.SequenceMatcher(None, "abcd", "bcde")
+match = sm.find_longest_match()
+(sm.ratio(), match.a, match.size).print()
+```
+
+> `Difflib` is in scope in every program, with no import. Every `difflib` function is a message of the class, under its name and with its parameters, and `SequenceMatcher`, `Differ`, `HtmlDiff` and `Match` are attributes. A junk filter is a block, and a function Python answers as a generator answers a one-shot iterator. A `SequenceMatcher`'s data attributes are read-only: `set_seqs` changes its sequences. `import difflib` is refused with `import is forbidden — difflib is already in scope as Difflib, as in Difflib.get_close_matches("appel", ["apple", "ape"])`.
+
 ## The `urllib.parse` module
 
 ```python
@@ -1391,7 +1474,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors forty stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, and `http` as `HTTPStatus` and `HTTPMethod`, and `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod` and `Urllib`. |
+| `import anything` | POOP is the language, not the library — it mirrors forty-four stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib` and `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib` and `Urllib`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -2498,6 +2581,82 @@ Python's `http` package, as the two enums a program imports from it ([ADR 170](d
 | `HTTPMethod.GET`, `HTTPMethod("POST")` | the same | a member, a `str` |
 | `m.description` | the same | an attribute: the `str` CPython carries for the method |
 | `len(HTTPStatus)`, `s in HTTPStatus` | `HTTPStatus.len()`, `HTTPStatus.contains(s)` | as on every enum |
+
+### `Colorsys`
+
+Python's `colorsys` module, as a class with no instances ([ADR 120](doc/adr/0120-colorsys-is-an-injected-class-mirroring-the-colorsys-module.md)). Nothing is added to `float` or `tuple`, since Python's have no colour conversion.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `colorsys.rgb_to_hsv(r, g, b)`, `hsv_to_rgb(h, s, v)` | `Colorsys.rgb_to_hsv(r, g, b)`, `Colorsys.hsv_to_rgb(h, s, v)` | a `tuple` of three numbers |
+| `colorsys.rgb_to_hls(r, g, b)`, `hls_to_rgb(h, l, s)` | the same, on `Colorsys` | a `tuple` of three numbers |
+| `colorsys.rgb_to_yiq(r, g, b)`, `yiq_to_rgb(y, i, q)` | the same, on `Colorsys` | a `tuple` of three numbers |
+
+Each coordinate is an `int`, a `float` or a `bool`, and each answer keeps the kind `colorsys` answers: `Colorsys.rgb_to_hsv(1, 0, 0)` is `(0.0, 1.0, 1)`, as in Python. `ONE_THIRD`, `ONE_SIXTH` and `TWO_THIRD`, outside `colorsys.__all__`, are not mirrored. A coordinate of another kind is refused in POOP's words: `Colorsys.rgb_to_hsv("1", 0, 0)` answers `#rgb_to_hsv expects a real number, got a str`.
+### `Calendar`
+
+Python's `calendar` module, as a class with no instances ([ADR 121](doc/adr/0121-calendar-is-an-injected-class-mirroring-the-calendar-module.md)). Nothing is added to `int`, since Python's has no calendar method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `calendar.isleap(y)`, `leapdays(y1, y2)` | `Calendar.isleap(y)`, `Calendar.leapdays(y1, y2)` | a `bool`, an `int` |
+| `calendar.weekday(y, m, d)`, `monthrange(y, m)` | the same, on `Calendar` | a `Calendar.Day`; a `tuple` of a `Day` and the month's length |
+| `calendar.monthcalendar(y, m)` | the same, on `Calendar` | a `list` of weeks, each a `list` of seven `int`s |
+| `calendar.month(y, m, w, l)`, `calendar(y, w, l, c, m)`, `weekheader(n)` | the same, on `Calendar` | a `str` |
+| `calendar.prmonth(y, m)`, `prcal(y)` | the same, on `Calendar` | `None`; the layout is printed |
+| `calendar.setfirstweekday(d)`, `firstweekday()` | the same, on `Calendar` | `None`, an `int`; module-wide, as in Python |
+| `calendar.timegm(t)` | `Calendar.timegm((1970, 1, 2, 0, 0, 0))` | an `int`; `t` is a `tuple` or `list` of `int`s |
+| `calendar.month_name`, `month_abbr`, `day_name`, `day_abbr`, `standalone_month_name`, `standalone_month_abbr` | the same, on `Calendar` | a `tuple` of `str`, attributes |
+| `calendar.MONDAY` … `SUNDAY`, `JANUARY` … `DECEMBER`, `Day`, `Month` | the same, on `Calendar` | POOP `IntEnum` members and classes, attributes |
+| `calendar.IllegalMonthError`, `IllegalWeekdayError` | the same, on `Calendar` | exception classes, under `ValueError` (and `IndexError` for a month) |
+| `calendar.Calendar(fwd)`, `TextCalendar(fwd)`, `HTMLCalendar(fwd)` | `Calendar.Calendar(fwd)`, `Calendar.TextCalendar(fwd)`, `Calendar.HTMLCalendar(fwd)` | a calendar object |
+| `cal.firstweekday`, `cal.firstweekday = 6` | the same | an `int` attribute, read and assigned |
+| `cal.itermonthdays(y, m)`, `itermonthdays2` … `itermonthdays4`, `iterweekdays()` | the same | a one-shot iterator named after the message |
+| `cal.monthdayscalendar(y, m)`, `monthdays2calendar`, `yeardayscalendar(y, w)`, `yeardays2calendar` | the same | nested `list`s |
+| `text.formatmonth(y, m)`, `formatyear(y)`, `formatweek(week, w)`, `formatday(d, wd, w)`, … | the same, on a `TextCalendar` | a `str`; `prmonth`, `pryear` and `prweek` print |
+| `html.formatmonth(y, m)`, `formatyear(y)`, … | the same, on an `HTMLCalendar` | a `str`; `formatyearpage` and `formatmonthpage` answer `bytes` |
+| `html.cssclasses`, `cssclass_noday`, … | the same | attributes, read and assigned |
+
+`LocaleTextCalendar`, `LocaleHTMLCalendar` and the three methods that answer `datetime.date`s, `itermonthdates`, `monthdatescalendar` and `yeardatescalendar`, are not mirrored. A wrong kind of argument is refused in POOP's words: `Calendar.isleap("2028")` answers `#isleap's year must be an int, got a str`. A wrong value raises `calendar`'s own exception and sentence: `Calendar.monthrange(2026, 13)` is `IllegalMonthError: bad month number 13; must be 1-12`.
+### `Unicodedata`
+
+Python's `unicodedata` module, as a class with no instances ([ADR 122](doc/adr/0122-unicodedata-is-an-injected-class-mirroring-the-unicodedata-module.md)). Nothing is added to `str`, since Python's has no Unicode database method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `unicodedata.name(c, default)`, `lookup(name)` | `Unicodedata.name(c, default)`, `Unicodedata.lookup(name)` | a `str`, or the default; `Unicodedata.name()` with no argument answers `Unicodedata` |
+| `unicodedata.normalize(form, s)`, `is_normalized(form, s)` | the same, on `Unicodedata` | a `str`, a `bool` |
+| `unicodedata.category(c)`, `bidirectional(c)`, `decomposition(c)`, `east_asian_width(c)`, `block(c)`, `grapheme_cluster_break(c)`, `indic_conjunct_break(c)` | the same, on `Unicodedata` | a `str` |
+| `unicodedata.combining(c)`, `mirrored(c)` | the same, on `Unicodedata` | an `int` |
+| `unicodedata.decimal(c, default)`, `digit(c, default)`, `numeric(c, default)` | the same, on `Unicodedata` | an `int` or a `float`, or the default |
+| `unicodedata.isxidstart(c)`, `isxidcontinue(c)`, `extended_pictographic(c)` | the same, on `Unicodedata` | a `bool` |
+| `unicodedata.iter_graphemes(s, start, end)` | the same, on `Unicodedata` | a `GraphemeBreakIterator` of `Segment`s; `seg.start` and `seg.end` are attributes, and a segment prints as its text |
+| `unicodedata.unidata_version`, `ucd_3_2_0`, `UCD` | the same, on `Unicodedata` | attributes; `ucd_3_2_0` answers the database functions for Unicode 3.2.0 and has `unidata_version` as an attribute |
+
+A character is a `str` of one character. A wrong kind of argument is refused in POOP's words: `Unicodedata.category("ab")` answers `#category expects a str of one character, got a str of length 2`. A wrong value raises `unicodedata`'s own exception and sentence: `Unicodedata.name("\x00")` is `ValueError: no such name`, and `Unicodedata.lookup("NOPE")` is `KeyError: undefined character name 'NOPE'`.
+### `Difflib`
+
+Python's `difflib` module, as a class with no instances ([ADR 123](doc/adr/0123-difflib-is-an-injected-class-mirroring-the-difflib-module.md)). Nothing is added to `str` or `list`, since Python's have no diff method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `difflib.get_close_matches(word, words, n, cutoff)` | the same, on `Difflib` | a `list` of the closest words |
+| `difflib.ndiff(a, b, linejunk, charjunk)` | `Difflib.ndiff(a, b, lambda line: …, lambda ch: …)` | an `ndiff` iterator of `str` |
+| `difflib.unified_diff(a, b, fromfile, tofile, …, n, lineterm, *, color)`, `context_diff(…)` | the same, on `Difflib` | a `unified_diff` or `context_diff` iterator of `str` |
+| `difflib.diff_bytes(difflib.unified_diff, a, b, …)` | `Difflib.diff_bytes(Difflib.unified_diff, a, b, …)` | a `diff_bytes` iterator of `bytes` |
+| `difflib.restore(delta, which)` | the same, on `Difflib` | a `restore` iterator of `str` |
+| `difflib.IS_CHARACTER_JUNK(ch)`, `IS_LINE_JUNK(line, pat)` | the same, on `Difflib`; `pat` is an `Re.compile(…)` pattern | a `bool` |
+| `difflib.SequenceMatcher(isjunk, a, b, autojunk)` | `Difflib.SequenceMatcher(lambda x: …, a, b, autojunk)` | a matcher; `a` and `b` are a `str`, a `list` or a `tuple` |
+| `sm.ratio()`, `quick_ratio()`, `real_quick_ratio()` | the same | a `float` |
+| `sm.find_longest_match(alo, ahi, blo, bhi)`, `get_matching_blocks()` | the same | a `Match`, a `list` of `Match`es |
+| `sm.get_opcodes()`, `get_grouped_opcodes(n)` | the same | a `list` of `(tag, i1, i2, j1, j2)` `tuple`s; an iterator of such `list`s |
+| `sm.set_seqs(a, b)`, `set_seq1(a)`, `set_seq2(b)` | the same | `None` |
+| `sm.a`, `sm.b`, `sm.b2j`, `sm.bjunk`, `sm.bpopular`, … | the same | read-only attributes |
+| `difflib.Match(a, b, size)`, `m.a`, `m.b`, `m.size` | `Difflib.Match(a, b, size)`, the same | a named `tuple`; its fields are read-only attributes |
+| `difflib.Differ(linejunk, charjunk).compare(a, b)` | the same, on `Difflib` | a `compare` iterator of `str`; `linejunk` and `charjunk` are attributes |
+| `difflib.HtmlDiff(…).make_file(a, b, …)`, `make_table(a, b, …)` | the same, on `Difflib` | a `str` of HTML |
+
+A wrong kind of argument is refused in POOP's words: `Difflib.ndiff("a", ["b"])` answers `#ndiff expects a as a list of str, got a str`. A wrong value raises `difflib`'s own exception and sentence: `Difflib.get_close_matches("a", ["a"], 0)` is `ValueError: n must be > 0: 0`.
 
 ### `Urllib`
 
