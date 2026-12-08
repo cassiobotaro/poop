@@ -64,6 +64,7 @@ from poop.transformers.graphlib_ import NAMESPACE as _GRAPHLIB_NAMESPACE
 from poop.transformers.gzip_ import NAMESPACE as _GZIP_NAMESPACE
 from poop.transformers.hashlib_ import NAMESPACE as _HASHLIB_NAMESPACE
 from poop.transformers.heapq_ import NAMESPACE as _HEAPQ_NAMESPACE
+from poop.transformers.hmac_ import NAMESPACE as _HMAC_NAMESPACE
 from poop.transformers.html_ import NAMESPACE as _HTML_NAMESPACE
 from poop.transformers.http_ import NAMESPACE as _HTTP_NAMESPACE
 from poop.transformers.imaplib_ import NAMESPACE as _IMAPLIB_NAMESPACE
@@ -186,7 +187,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass` and `Contextvars`, the one hundred and three names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars` and `Hmac`, the one hundred and four names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -281,6 +282,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _STAT_NAMESPACE,
     _GETPASS_NAMESPACE,
     _CONTEXTVARS_NAMESPACE,
+    _HMAC_NAMESPACE,
     _spread_namespace,
 ]
 
