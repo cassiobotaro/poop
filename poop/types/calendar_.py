@@ -588,7 +588,7 @@ class HTMLCalendar(BaseCalendar, name="HTMLCalendar"):
         self,
         theyear: Number,
         themonth: Number,
-        width: Number = 3,
+        *,
         css: Str | NoneClass | None = None,
         encoding: Str | NoneClass | None = None,
     ) -> Bytes:
@@ -597,7 +597,6 @@ class HTMLCalendar(BaseCalendar, name="HTMLCalendar"):
                 self._native.formatmonthpage,
                 an_int(theyear, "formatmonthpage", "theyear"),
                 an_int(themonth, "formatmonthpage", "themonth"),
-                an_int(width, "formatmonthpage", "width"),
                 css=_css_link(css, "formatmonthpage"),
                 encoding=_encoding(encoding, "formatmonthpage"),
             )
