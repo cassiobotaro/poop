@@ -369,6 +369,17 @@ def test_importing_operator_names_operator(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
+    ["import asyncio", "from asyncio import Queue"],
+)
+def test_importing_asyncio_names_async(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — asyncio is already in scope as Async, "
+        "as in Async.run(obj.main())"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
     ["import functools", "from functools import reduce", "import os, functools"],
 )
 def test_importing_functools_names_functools(source: str) -> None:
