@@ -18,7 +18,7 @@ def test_merge_bindings_rejects_a_duplicate_key_across_sources() -> None:
         _merge_bindings([{"a": 1}, {"a": 2}])
 
 
-def test_default_namespace_exposes_only_the_sixty_injected_names() -> None:
+def test_default_namespace_exposes_only_the_seventy_injected_names() -> None:
     user_facing = {k for k in DEFAULT_NAMESPACE if not k.startswith("_poop_")}
     assert user_facing == {
         "Try",
@@ -63,6 +63,7 @@ def test_default_namespace_exposes_only_the_sixty_injected_names() -> None:
         "Uuid",
         "Zlib",
         "Csv",
+        "Argparse",
         "Logging",
         "dataclass",
         "field",
@@ -81,6 +82,15 @@ def test_default_namespace_exposes_only_the_sixty_injected_names() -> None:
         "Shlex",
         "Graphlib",
         "Pprint",
+        "HTTPStatus",
+        "HTTPMethod",
+        "Colorsys",
+        "Calendar",
+        "Unicodedata",
+        "Difflib",
+        "Urllib",
+        "Struct",
+        "Array",
     }
 
 

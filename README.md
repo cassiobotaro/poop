@@ -867,6 +867,47 @@ Card(rank=14, suit='hearts')
 {'rank': 14, 'suit': 'spades', 'tags': []}
 ```
 
+## Argparse
+
+Python's `argparse` module is `Argparse`, in scope with no import. The words after the program's file are the program's arguments, as with `python3`, and `parse_args()` reads them; each argument's value is an attribute of the namespace it answers. A `type` is any block or class a program can call with the text. `poop`'s own options are read wherever they stand, so a program's `--help` goes after `--`:
+
+```python
+parser = Argparse.ArgumentParser(description="Greets people.")
+parser.add_argument("name", help="who to greet")
+parser.add_argument("-n", "--times", type=int, default=1)
+parser.add_argument("--shout", action="store_true")
+args = parser.parse_args()
+greeting = "hello " + args.name
+range(args.times).do(
+    lambda _: args.shout.if_true_if_false(
+        lambda: greeting.upper(), lambda: greeting
+    ).print()
+)
+```
+
+```console
+$ poop greet.py ana -n 2 --shout
+HELLO ANA
+HELLO ANA
+$ poop greet.py
+usage: greet.py [-h] [-n TIMES] [--shout] name
+greet.py: error: the following arguments are required: name
+$ poop greet.py -- --help
+usage: greet.py [-h] [-n TIMES] [--shout] name
+
+Greets people.
+
+positional arguments:
+  name               who to greet
+
+options:
+  -h, --help         show this help message and exit
+  -n, --times TIMES
+  --shout
+```
+
+A usage error and `--help` end the program as they end a Python one, with status 2 and 0. With `exit_on_error=False`, a parse error is raised as `Argparse.ArgumentError` instead, which `Try` catches.
+
 ## Logging
 
 Python's `logging` module is `Logging`, in scope with no import. Its functions are messages of the class, its levels are attributes (`Logging.INFO`), and its classes are attributes a program builds and subclasses: `Logging.Handler`, `Logging.StreamHandler`, `Logging.FileHandler`, `Logging.Formatter`, `Logging.Filter`. A record names the program's own line, and a logged exception shows the program's own frames:
@@ -1118,6 +1159,202 @@ $ poop config.py
 [1,
  2,
  3]
+```
+
+## HTTPStatus and HTTPMethod
+
+Python's `http` package is in scope as the two enums a program imports from it, `HTTPStatus` and `HTTPMethod`. A status is an `int` and a method a `str`, and what Python reads as an attribute stays one:
+
+```python
+status = HTTPStatus(404)
+status.name.print()
+status.phrase.print()
+status.is_client_error.print()
+(HTTPStatus.OK == 200).print()
+HTTPMethod.POST.description.print()
+```
+
+```console
+$ poop status.py
+NOT_FOUND
+Not Found
+True
+True
+Perform target-specific processing with the request payload.
+```
+
+## Colorsys
+
+Python's `colorsys` module is `Colorsys`, in scope with no import. Each message converts a colour between RGB and HSV, HLS or YIQ, three numbers in and a `tuple` of three out:
+
+```python
+h, s, v = Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)
+(h * 360).print()
+Colorsys.hsv_to_rgb(h, s, v * 0.5).print()
+Colorsys.rgb_to_hls(0, 0, 1).repr().print()
+```
+
+```console
+$ poop colours.py
+30.0
+0.5 0.25 0.0
+(0.6666666666666666, 0.5, 1.0)
+```
+
+## Calendar
+
+Python's `calendar` module is `Calendar`, in scope with no import. Its functions are messages, its constants are attributes, and `Calendar.TextCalendar` makes a calendar object whose `firstweekday` is an attribute, as in Python:
+
+```python
+Calendar.isleap(2028).print()
+Calendar.weekday(2026, 12, 25).repr().print()
+Calendar.month_name.at(Calendar.FEBRUARY).print()
+Calendar.monthrange(2026, 2).print()
+planner = Calendar.TextCalendar(Calendar.SUNDAY)
+planner.prmonth(2026, 2)
+```
+
+```console
+$ poop planner.py
+True
+Day.FRIDAY
+February
+6 28
+   February 2026
+Su Mo Tu We Th Fr Sa
+ 1  2  3  4  5  6  7
+ 8  9 10 11 12 13 14
+15 16 17 18 19 20 21
+22 23 24 25 26 27 28
+```
+
+## Unicodedata
+
+Python's `unicodedata` module is `Unicodedata`, in scope with no import. Its functions read the Unicode database, so text that looks the same can be compared after normalizing it:
+
+```python
+cafe = "café"
+(cafe == "café").print()
+(Unicodedata.normalize("NFC", cafe) == "café").print()
+Unicodedata.name("é").print()
+Unicodedata.lookup("SNOWMAN").print()
+Unicodedata.category("7").print()
+Unicodedata.numeric("½").print()
+list(Unicodedata.iter_graphemes(cafe)).len().print()
+```
+
+```console
+$ poop accents.py
+False
+True
+LATIN SMALL LETTER E WITH ACUTE
+☃
+Nd
+0.5
+4
+```
+
+## Difflib
+
+Python's `difflib` module is `Difflib`, in scope with no import. It finds the word a user meant, lays out what changed between two lists of lines, and measures how alike two sequences are:
+
+```python
+Difflib.get_close_matches("appel", ["ape", "apple", "peach"]).print()
+old = ["one\n", "two\n", "three\n"]
+new = ["one\n", "too\n", "three\n"]
+Difflib.unified_diff(old, new, "old.txt", "new.txt").do(lambda line: line.print(end=""))
+sm = Difflib.SequenceMatcher(None, "abcd", "bcde")
+sm.ratio().print()
+match = sm.find_longest_match()
+match.repr().print()
+(match.a, match.size).print()
+```
+
+```console
+$ poop changes.py
+apple ape
+--- old.txt
++++ new.txt
+@@ -1,3 +1,3 @@
+ one
+-two
++too
+ three
+0.75
+Match(a=1, b=0, size=3)
+1 3
+```
+
+## Urllib
+
+Python's `urllib` package is `Urllib`, in scope with no import, and its `parse` module is the attribute `Urllib.parse`, as `urllib.parse` reads in Python. It splits, joins, quotes and builds URLs without touching the network; a parsed URL is a named tuple whose fields, `hostname` and `port` are attributes:
+
+```python
+url = Urllib.parse.urlparse("https://ana@example.com:8080/search?q=poop&page=2#top")
+url.hostname.print()
+url.port.print()
+Urllib.parse.parse_qs(url.query).print()
+url.replace(fragment="").geturl().print()
+Urllib.parse.urlencode({"q": "smalltalk python", "page": 3}).print()
+Urllib.parse.quote("café com leite").print()
+Urllib.parse.urljoin("https://example.com/docs/a.html", "b.html").print()
+```
+
+```console
+$ poop urls.py
+example.com
+8080
+{'q': ['poop'], 'page': ['2']}
+https://ana@example.com:8080/search?q=poop&page=2
+q=smalltalk+python&page=3
+caf%C3%A9%20com%20leite
+https://example.com/docs/b.html
+```
+
+## Struct
+
+Python's `struct` module is `Struct`, in scope with no import. `Struct(">IH")` compiles a format, whose `pack` answers a `bytes` and whose `unpack` answers a `tuple`; the class answers the module's functions under the same names, with the format first:
+
+```python
+header = Struct(">IH")
+data = header.pack(1, 2)
+data.print()
+header.unpack(data).repr().print()
+header.size.print()
+Struct.unpack("<h", b"\xff\xff").repr().print()
+Struct.calcsize("<qd").print()
+```
+
+```console
+$ poop records.py
+b'\x00\x00\x00\x01\x00\x02'
+(1, 2)
+6
+(-1,)
+16
+```
+
+## Array
+
+Python's `array` module is `Array`, in scope with no import. `Array("i", [1, 2, 3])` holds machine values of one type, named by its type code, and answers every collection message a `list` answers; its bytes are POOP's `bytes`:
+
+```python
+samples = Array("h", [3, 1, 2])
+samples.append(4)
+samples.print()
+samples.sum().print()
+samples.sorted().repr().print()
+samples.tobytes().len().print()
+Array("d", [0.5, 1.5]).at(1).print()
+```
+
+```console
+$ poop samples.py
+array('h', [3, 1, 2, 4])
+10
+[1, 2, 3, 4]
+8
+1.5
 ```
 
 ## Learn by example

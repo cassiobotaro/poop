@@ -29,6 +29,18 @@ from poop.errors import PoopError
 from poop.types import mirrors
 from poop.types._message import poop_message
 from poop.types._selectors import is_message
+from poop.types.argparse_ import (
+    Argparse,
+    ArgumentDefaultsHelpFormatter,
+    ArgumentParser,
+    BooleanOptionalAction,
+    HelpFormatter,
+    MetavarTypeHelpFormatter,
+    Namespace,
+    RawDescriptionHelpFormatter,
+    RawTextHelpFormatter,
+)
+from poop.types.array_ import Array
 from poop.types.async_ import Async, _AsCompleted
 from poop.types.async_future import Future, Task
 from poop.types.async_queue import LifoQueue, PriorityQueue, Queue
@@ -44,10 +56,19 @@ from poop.types.async_with import AsyncWith
 from poop.types.base64_ import Base64
 from poop.types.bisect_ import Bisect
 from poop.types.block import Block
-from poop.types.boolean import true
+from poop.types.boolean import false, true
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
+from poop.types.calendar_ import (
+    BaseCalendar,
+    Calendar,
+    Day,
+    HTMLCalendar,
+    Month,
+    TextCalendar,
+)
 from poop.types.chain_map import ChainMap
+from poop.types.colorsys_ import Colorsys
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine, discard
 from poop.types.counter import Counter
@@ -59,6 +80,7 @@ from poop.types.decimal_context import Context
 from poop.types.default_dict import DefaultDict
 from poop.types.deque import Deque
 from poop.types.dict import Dict
+from poop.types.difflib_ import Difflib
 from poop.types.elementtree_ import ElementTree
 from poop.types.ellipsis import ellipsis
 from poop.types.email_ import (
@@ -87,6 +109,7 @@ from poop.types.gzip_ import Gzip
 from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.html_ import Html
+from poop.types.http_ import HTTPMethod, HTTPStatus
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
@@ -126,6 +149,7 @@ from poop.types.sqlite3_ import Connection, Row, Sqlite3
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
+from poop.types.struct_ import Struct
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
@@ -135,6 +159,8 @@ from poop.types.timeout import Timeout
 from poop.types.tomllib_ import Tomllib
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
+from poop.types.unicodedata_ import Unicodedata
+from poop.types.urllib_ import Parse, Urllib
 from poop.types.uuid_ import UUID, Uuid
 from poop.types.with_ import With
 from poop.types.zlib_ import Zlib
@@ -558,6 +584,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Csv.reader(["a,b", "1,2"])',
     # And `Glob`'s.
     'as in Glob.glob("*.txt")',
+    # And `Urllib`'s.
+    'as in Urllib.parse.quote("a b")',
     # And `Email`'s, and its submodules'.
     "as in Email.message_from_string(text)",
     'as in Email.utils.parseaddr("Ana <ana@example.com>")',
@@ -566,12 +594,22 @@ _EXEMPT: tuple[str, ...] = (
     'as in ElementTree.fromstring("<a/>")',
     # And `Logging`'s.
     'as in Logging.getLogger("app")',
+    # And `Argparse`'s, which show how a program gets each of its objects.
+    'as in Argparse.ArgumentParser(prog="app")',
+    'as in p.add_argument("--name")',
+    'as in p.add_argument_group("output")',
+    "as in p.add_mutually_exclusive_group()",
+    "as in p.add_subparsers()",
     # And `Time`'s, which shows how a program gets a clock's facts.
     'as in Time.get_clock_info("time")',
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
+    # And `Array`'s.
+    'as in Array("i", [1, 2])',
     # And `Secrets`'s.
     "as in Secrets.token_hex(16)",
+    # And `Struct`'s.
+    'as in Struct.pack(">I", 1)',
     # And `File`'s, which shows how a program gets one.
     'as in Path("a.txt").open()',
     # And `Base64`'s.
@@ -594,6 +632,14 @@ _EXEMPT: tuple[str, ...] = (
     'as in Sqlite3.connect(":memory:")',
     "as in conn.cursor()",
     'as in conn.blobopen("t", "data", 1)',
+    # And `Colorsys`'s.
+    "as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)",
+    # And `Calendar`'s.
+    "as in Calendar.isleap(2028)",
+    # And `Unicodedata`'s.
+    'as in Unicodedata.name("é")',
+    # And `Difflib`'s.
+    'as in Difflib.get_close_matches("appel", ["apple", "ape"])',
     # And `Html`'s, `Shlex`'s, `Graphlib`'s and `Pprint`'s.
     'as in Html.escape("<b>")',
     "as in Shlex.split(\"cp 'my file' dest\")",
@@ -780,6 +826,34 @@ def _receivers() -> dict[str, object]:
             # What `Zlib.compressobj` and `Zlib.decompressobj` answer.
             "Compress": Zlib.compressobj(),
             "Decompress": Zlib.decompressobj(),
+            # What `Calendar` holds and answers: its calendar classes, the
+            # iterators they hand out, and its two enums' members.
+            "Calendar": BaseCalendar(),
+            "TextCalendar": TextCalendar(),
+            "HTMLCalendar": HTMLCalendar(),
+            "iterweekdays": BaseCalendar().iterweekdays(),
+            "itermonthdays": BaseCalendar().itermonthdays(Int(2026), Int(2)),
+            "itermonthdays2": BaseCalendar().itermonthdays2(Int(2026), Int(2)),
+            "itermonthdays3": BaseCalendar().itermonthdays3(Int(2026), Int(2)),
+            "itermonthdays4": BaseCalendar().itermonthdays4(Int(2026), Int(2)),
+            "Day": Day.MONDAY,
+            "Month": Month.JANUARY,
+            # What `Unicodedata` holds and answers.
+            "UCD": Unicodedata.ucd_3_2_0,
+            "GraphemeBreakIterator": Unicodedata.iter_graphemes(Str("ab")),
+            "Segment": Unicodedata.iter_graphemes(Str("ab")).next(),
+            # What `Difflib` holds and answers.
+            "SequenceMatcher": Difflib.SequenceMatcher(),
+            "Differ": Difflib.Differ(),
+            "HtmlDiff": Difflib.HtmlDiff(),
+            "difflib.Match": Difflib.Match(Int(0), Int(0), Int(0)),
+            "ndiff": Difflib.ndiff(List(), List()),
+            "restore": Difflib.restore(List(), Int(1)),
+            "unified_diff": Difflib.unified_diff(List(), List()),
+            "context_diff": Difflib.context_diff(List(), List()),
+            "diff_bytes": Difflib.diff_bytes(Difflib.unified_diff, List(), List()),
+            "compare": Difflib.Differ().compare(List(), List()),
+            "get_grouped_opcodes": Difflib.SequenceMatcher().get_grouped_opcodes(),
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
@@ -855,6 +929,23 @@ def _receivers() -> dict[str, object]:
             "ClockInfo": _get_clock_info(Str("time")),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
+            # What `Argparse` hands out. `parse_args` and `error` end the
+            # program on a usage error, so the parser never raises on parsing:
+            # `exit_on_error` is off.
+            "ArgumentParser": _sample_parser(),
+            "Action": _sample_parser().add_argument(Str("--x")),
+            "ArgumentGroup": _sample_parser().add_argument_group(Str("g")),
+            "MutuallyExclusiveGroup": _sample_parser().add_mutually_exclusive_group(),
+            "SubParsersAction": _sample_parser().add_subparsers(),
+            "Namespace": Namespace(x=Int(1)),
+            "ParseResult": Parse.urlparse(Str("https://u:p@x.org:8/a;b?c=1#d")),
+            "SplitResult": Parse.urlsplit(Str("https://u:p@x.org:8/a?c=1#d")),
+            "DefragResult": Parse.urldefrag(Str("https://x.org/a#d")),
+            "ParseResultBytes": Parse.urlparse(Bytes(b"https://x.org/a")),
+            "SplitResultBytes": Parse.urlsplit(Bytes(b"https://x.org/a")),
+            "DefragResultBytes": Parse.urldefrag(Bytes(b"https://x.org/a#d")),
+            "HTTPStatus": HTTPStatus.NOT_FOUND,
+            "HTTPMethod": HTTPMethod.GET,
             # What `Logging` hands out. The logger is one of its own, so the
             # handlers the sweep adds to it reach no other test.
             "Logger": Logger(Str("sweep")),
@@ -877,6 +968,12 @@ def _receivers() -> dict[str, object]:
             "UUID": UUID(Str("12345678-1234-5678-1234-567812345678")),
             # What `Sqlite3` answers, over a database in memory.
             **_sqlite3_samples(),
+            # A compiled format, and the iterator `iter_unpack` hands out.
+            "Struct": Struct(Str("<H")),
+            "unpack_iterator": Struct(Str("<H")).iter_unpack(Bytes(b"\x01\x00")),
+            # An array, and the iterator `iter` hands out.
+            "array": Array(Str("i"), List(Int(1), Int(2))),
+            "arrayiterator": Array(Str("i"), List(Int(1))).iter(),
         }
     )
     return _SAMPLES
@@ -891,6 +988,10 @@ def _sample_email() -> EmailMessage:
     message.at_put(Str("Subject"), Str("a"))
     message.set_content(Str("b"))
     return message
+
+
+def _sample_parser() -> ArgumentParser:
+    return ArgumentParser(exit_on_error=false)
 
 
 def _member(base: type, name: str, members: str, which: str) -> object:
@@ -984,12 +1085,15 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools` and `Sqlite3` have no
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools`, `Sqlite3`, `Colorsys`, `Calendar`,
+# `Unicodedata`, `Difflib`, `Urllib` and `Urllib.parse` have no
 # instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
 # `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py`,
-# `test_secrets.py`, `test_base64.py`, `test_hashlib.py`, `test_uuid.py`, `test_functools.py` and `test_sqlite3.py`. An `auto` lives only in a class body, where `enum`
+# `test_secrets.py`, `test_base64.py`, `test_hashlib.py`, `test_uuid.py`, `test_functools.py`, `test_sqlite3.py`,
+# `test_colorsys.py`, `test_calendar.py`, `test_unicodedata.py` and
+# `test_difflib.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -1000,6 +1104,8 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_tasks.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Urllib,
+        Parse,
         Html,
         Shlex,
         Graphlib,
@@ -1040,11 +1146,24 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Hashlib,
         Uuid,
         Fnmatch,
+        # `Argparse` has no instances, and the classes a program passes it by
+        # name have none either.
+        Argparse,
+        BooleanOptionalAction,
+        HelpFormatter,
+        RawDescriptionHelpFormatter,
+        RawTextHelpFormatter,
+        ArgumentDefaultsHelpFormatter,
+        MetavarTypeHelpFormatter,
         Logging,
         Dataclasses,
         Field,
         Operator,
         Functools,
+        Colorsys,
+        Calendar,
+        Unicodedata,
+        Difflib,
     }
 )
 
