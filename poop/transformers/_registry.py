@@ -37,6 +37,7 @@ from poop.transformers.copy_ import NAMESPACE as _COPY_NAMESPACE
 from poop.transformers.csv_ import NAMESPACE as _CSV_NAMESPACE
 from poop.transformers.dataclasses_ import NAMESPACE as _DATACLASSES_NAMESPACE
 from poop.transformers.datetime_ import NAMESPACE as _DATETIME_NAMESPACE
+from poop.transformers.dbm_ import NAMESPACE as _DBM_NAMESPACE
 from poop.transformers.decimal_ import NAMESPACE as _DECIMAL_NAMESPACE
 from poop.transformers.dict import DictTransformer
 from poop.transformers.difflib_ import NAMESPACE as _DIFFLIB_NAMESPACE
@@ -171,7 +172,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib` and `Plistlib`, the eighty-eight names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib` and `Dbm`, the eighty-nine names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -251,6 +252,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _QUOPRI_NAMESPACE,
     _REPRLIB_NAMESPACE,
     _PLISTLIB_NAMESPACE,
+    _DBM_NAMESPACE,
     _spread_namespace,
 ]
 

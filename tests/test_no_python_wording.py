@@ -99,6 +99,7 @@ from poop.types.counter import Counter
 from poop.types.csv_ import Csv
 from poop.types.dataclasses_ import Dataclasses, Field
 from poop.types.datetime_ import Date, DateTime, Time, TimeDelta, TimeZone
+from poop.types.dbm_ import Database, Dbm
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
 from poop.types.default_dict import DefaultDict
@@ -730,6 +731,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
+    # And `Dbm`'s.
+    'as in Dbm.open("cache", "c")',
     # And `Plistlib`'s.
     "as in Plistlib.loads(data)",
     # And `Reprlib`'s.
@@ -1133,9 +1136,19 @@ def _receivers() -> dict[str, object]:
             # What `Plistlib` answers.
             "UID": UID(Int(1)),
             "PlistFormat": _Plistlib.FMT_XML,
+            # What `Dbm.open` answers, over a file the sweep makes.
+            "Database": _sample_database(),
         }
     )
     return _SAMPLES
+
+
+def _sample_database() -> Database:
+    import dbm.dumb  # noqa: PLC0415 — only here
+
+    # `dbm.dumb` holds no connection open, so the sweep leaves none behind.
+    path = pathlib.Path(tempfile.mkdtemp()) / "sweep"
+    return Database._of(dbm.dumb.open(str(path), "n"))
 
 
 def _sample_zip() -> ZipFile:
@@ -1367,6 +1380,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Tarfile,
         Configparser,
         Contextlib,
+        Dbm,
         Plistlib,
         Reprlib,
         Quopri,

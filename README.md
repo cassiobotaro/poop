@@ -1824,6 +1824,31 @@ a b
 True
 ```
 
+## Dbm
+
+Python's `dbm` module is `Dbm`, in scope with no import. `open` answers a database on disk, a mapping of `bytes` to `bytes` read and written with `Dict`'s spelling; a `str` is stored as its UTF-8 bytes:
+
+```python
+With(lambda: Dbm.open("cache", "c")).do(
+    lambda db: [
+        db.at_put("page", "<p>hi</p>"),
+        db.at_put("hits", "1"),
+    ]
+)
+db = Dbm.open("cache")
+db.at("page").decode("utf-8").print()
+db.includes("hits").print()
+db.get("missing", b"none").print()
+db.close()
+```
+
+```console
+$ poop cache.py
+<p>hi</p>
+True
+b'none'
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
