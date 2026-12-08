@@ -155,10 +155,12 @@ Try(lambda: Subprocess.run({words}, check=True, capture_output=True)).except_(
 
 
 def test_called_process_error_reads_as_python_s() -> None:
+    # CPython's own sentence, which 3.15.2 words without the quotes the betas
+    # put around the command.
     words = _child("exit(1)")
     sentence = _refusal(f"Subprocess.run({words}, check=True)")
-    assert "CalledProcessError: Command '[" in sentence
-    assert "returned non-zero exit status 1." in sentence
+    native = subprocess.CalledProcessError(1, [sys.executable, "-c", "exit(1)"])
+    assert f"CalledProcessError: {native}" in sentence
 
 
 def test_check_output_answers_the_output(capsys: pytest.CaptureFixture[str]) -> None:

@@ -29,7 +29,7 @@ than 0.
 
 #### Scenario: A failure with check
 - **WHEN** a program runs `Subprocess.run(["false"], check=True)`
-- **THEN** a `CalledProcessError` is raised reading `Command '['false']' returned non-zero exit status 1.`
+- **THEN** a `CalledProcessError` is raised reading CPython's own sentence, `returned non-zero exit status 1.` at its end
 
 #### Scenario: check_output
 - **WHEN** a program runs `Subprocess.check_output(["echo", "hi"]).print()`
