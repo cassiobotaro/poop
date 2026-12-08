@@ -97,9 +97,11 @@ class Float(_NumericCompareMixin, Object, name="float"):
         """
         return wrapped_instance(cls, float(a_number(x, "from_number", real=True)))
 
+    @property
     def real(self) -> Float:
         return self
 
+    @property
     def imag(self) -> Float:
         return Float(0.0)
 

@@ -158,9 +158,11 @@ class Fraction(_NumericCompareMixin, Object, name="Fraction"):
             )
         return wrapped_instance(cls, _answer(fractions.Fraction.from_number, native))
 
+    @property
     def numerator(self) -> Int:
         return Int(self._value.numerator)
 
+    @property
     def denominator(self) -> Int:
         return Int(self._value.denominator)
 
@@ -171,9 +173,11 @@ class Fraction(_NumericCompareMixin, Object, name="Fraction"):
     def conjugate(self) -> Fraction:
         return self
 
+    @property
     def real(self) -> Fraction:
         return self
 
+    @property
     def imag(self) -> Int:
         return Int(0)
 

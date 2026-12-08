@@ -335,7 +335,7 @@ third = Fraction("1/3")
 (half * 3).print()
 (half + 0.25).print()
 Fraction.from_float(0.1).limit_denominator(10).print()
-(half + third).numerator().print()
+(half + third).numerator.print()
 ```
 
 ```console
@@ -364,8 +364,8 @@ class Perm(Flag):
 
 
 Color.RED.print()
-Color(2).name().print()
-Color.do(lambda c: c.value().print())
+Color(2).name.print()
+Color.do(lambda c: c.value.print())
 (Perm.R | Perm.W).print()
 (Perm.R | Perm.W).contains(Perm.X).print()
 ```
@@ -557,8 +557,7 @@ $ poop people.py
 "total",3
 30
 ['name', 'age']
-```
-## Learn by example
+```## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
 

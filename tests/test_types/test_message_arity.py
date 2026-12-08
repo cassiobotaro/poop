@@ -34,11 +34,11 @@ def _refusal(source: str) -> str:
             "list_iterator.has_next() takes 1 positional argument but 2 were given",
         ),
         (
-            '{"a": 1}.keys().mapping(1)',
-            "dict_keys.mapping() takes 1 positional argument but 2 were given",
+            '{"a": 1}.keys().len(1)',
+            "dict_keys.len() takes 1 positional argument but 2 were given",
         ),
     ],
-    ids=["map", "has_next", "mapping"],
+    ids=["map", "has_next", "len"],
 )
 def test_a_mixin_message_names_the_receivers_builtin(
     source: str, expected: str
