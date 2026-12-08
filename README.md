@@ -2022,6 +2022,29 @@ Subject: hi
 
 `POP3_SSL` and `stls` speak TLS, verified with the system's certificates; they take no `ssl` context, which POOP does not mirror.
 
+## Smtplib
+
+Python's `smtplib` module is `Smtplib`, in scope with no import. An `SMTP` session sends what `Email` builds, and every SMTP command is a message under Python's name. `With` sends `QUIT` when the body ends:
+
+```python
+msg = Email.message.EmailMessage()
+msg.at_put("From", "ana@example.com")
+msg.at_put("To", "bo@example.com")
+msg.at_put("Subject", "hi")
+msg.set_content("hello")
+
+With(lambda: Smtplib.SMTP("mail.example.com")).do(
+    lambda smtp: [smtp.login("ana", "secret"), smtp.send_message(msg)]
+).at(1).print()
+```
+
+```console
+$ poop send.py
+{}
+```
+
+A refusal is raised as the mirror of its class, with its fields as attributes: `Smtplib.SMTPAuthenticationError`'s `smtp_code` is the server's code. `SMTP_SSL` and `starttls` speak TLS, verified with the system's certificates; they take no `ssl` context.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

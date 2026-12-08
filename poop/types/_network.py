@@ -6,14 +6,14 @@ failure as `Urllib.request` raises it (ADR 172), so a connection refused is
 `ConnectionRefusedError` whichever client met it.
 """
 
+import http.client
 from typing import TYPE_CHECKING, Any, Never, cast
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
-from poop.types.urllib_request import _kind
-from poop.types.urllib_request import answer as on_the_network
+from poop.types.urllib_request import _kind, _mirrored
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from poop.types.exceptions import Mirror
 
 
-def field(name: str) -> property:
+def field(name: str) -> Any:  # noqa: ANN401 — a property, for `module_mirror`'s namespace
     """A field the module's exception sets in `__init__`, answered as a POOP value."""
 
     def read(self: BaseException) -> object:
@@ -56,13 +56,21 @@ def answer[R](
     *args: object,
     **kwargs: object,
 ) -> R:
-    """`fn`'s answer, with the module's failures raised as their mirrors."""
+    """`fn`'s answer, with the module's failures raised as their mirrors.
+
+    The module's own classes are looked up first: `smtplib`'s descend from
+    `OSError`, which would otherwise be raised as the builtin's mirror.
+    """
+    caught = cast(
+        "tuple[type[BaseException], ...]",
+        (OSError, http.client.HTTPException, TypeError, ValueError, *errors),
+    )
     try:
-        return on_the_network(fn, *args, **kwargs)
-    except BaseException as exc:
+        return fn(*args, **kwargs)
+    except caught as exc:
         mirror = mirror_of(errors, exc)
         if mirror is None:
-            raise
+            raise _mirrored(exc) from None
         raise copied(mirror, exc) from None
 
 

@@ -197,6 +197,7 @@ from poop.types.shelve_ import Shelf, Shelve
 from poop.types.shlex_ import Shlex
 from poop.types.shutil_ import Shutil
 from poop.types.slice import Slice
+from poop.types.smtplib_ import SMTP, SMTP_SSL, Smtplib
 from poop.types.sqlite3_ import Connection, Row, Sqlite3
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
@@ -742,6 +743,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Copy.deepcopy(xs)",
     # And `Poplib`'s.
     'as in Poplib.POP3("mail.example.com")',
+    # And `Smtplib`'s.
+    'as in Smtplib.SMTP("mail.example.com")',
     # And `Shelve`'s.
     'as in Shelve.open("cache")',
     # And `Pickle`'s.
@@ -1338,9 +1341,10 @@ def _closed_coroutine() -> Coroutine:
 # only inside a running event loop; their refusals are pinned in
 # `test_async_tasks.py`.
 # A request handler is built only by a server, one per request; its
-# refusals are pinned in `test_http_server.py`. A mail session connects as it
-# is built, so it is sampled only against a server; its refusals are pinned in
-# `test_poplib.py`.
+# refusals are pinned in `test_http_server.py`. A mail session reaches a
+# server as it is built or connected, so it is sampled only against a scripted
+# one; its refusals are pinned in
+# `test_poplib.py` and `test_smtplib.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         RequestModule,
@@ -1428,6 +1432,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Poplib,
         POP3,
         POP3_SSL,
+        Smtplib,
+        SMTP,
+        SMTP_SSL,
         Pickle,
         Codecs,
         Gettext,
