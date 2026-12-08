@@ -1503,6 +1503,31 @@ doubles.tolist().repr().print()
 
 > `Array` is in scope in every program, with no import. It is Python's `array.array`, printed as Python prints it, `array('h', [3, 1, 2, 4])`, and its class holds the rest of the `array` module: `Array.typecodes` and `Array.ArrayType`. Every method of Python's array is a message under its name, `typecode` and `itemsize` are read-only attributes, and an array answers every collection message a `list` answers. `import array` is refused with `import is forbidden — array is already in scope as Array, as in Array("i", [1, 2])`.
 
+## The `urllib.request` module
+
+```python
+# Python
+from urllib.request import Request, urlopen
+
+with urlopen(Request("data:,hello", headers={"User-Agent": "poop"})) as r:
+    print(r.read())
+try:
+    urlopen("nope")
+except ValueError as e:
+    print(e)
+```
+
+```python
+# POOP
+request = Urllib.request.Request("data:,hello", headers={"User-Agent": "poop"})
+With(lambda: Urllib.request.urlopen(request)).do(lambda r: r.read().print())
+Try(lambda: Urllib.request.urlopen("nope")).except_(
+    ValueError, lambda e: e.message().print()
+).run()
+```
+
+> `Urllib.request`, `Urllib.error` and `Urllib.robotparser` reach the network with no sandbox, as Python's do. `urlopen` answers a response that `With` closes and that reads `bytes`; its `status`, `reason`, `headers` and `url` are attributes. An `HTTPError` caught by a handler is a response too. The opener machinery (`build_opener`, the handlers, the password managers) is not mirrored.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1534,7 +1559,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors forty-seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib` and `urllib.parse` as `Urllib.parse`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct` and `Array`. |
+| `import anything` | POOP is the language, not the library — it mirrors forty-seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib` and `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct` and `Array`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -2743,7 +2768,7 @@ A wrong kind of argument is refused in POOP's words: `Difflib.ndiff("a", ["b"])`
 
 ### `Urllib`
 
-Python's `urllib` package, as a class with no instances whose modules are attributes ([ADR 171](doc/adr/0171-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md)). Only `Urllib.parse` is mirrored; `request`, `error` and `robotparser` reach the network and are a decision of their own. Nothing is added to `str`, since Python's has none of these methods.
+Python's `urllib` package, as a class with no instances whose modules are attributes ([ADR 171](doc/adr/0171-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md)). This section is `Urllib.parse`; `request`, `error` and `robotparser` reach the network and follow. Nothing is added to `str`, since Python's has none of these methods.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -2798,6 +2823,28 @@ Python's `array.array`, with the rest of `array` on its class side ([ADR 146](do
 | `sum(a)`, `sorted(a)`, `for x in a` | `a.sum()`, `a.sorted()`, `a.do(…)` | every collection message: `map`, `filter`, `reduce`, `min`, `max`, `any`, `all` and the rest |
 
 An element is an `int`, a `float`, a `complex` or a one-character `str`, by the type code. A wrong kind is refused in POOP's words: `Array("i").append("x")` answers `#append expects an int for an array of typecode 'i', got a str`, and `Array("i").tounicode()` answers `#tounicode is answered by an array of typecode 'u' or 'w' only, got typecode 'i'`. A value out of range keeps CPython's sentence: `Array("b", [300])` is `OverflowError: signed char is greater than maximum`.
+
+### `Urllib.request`, `Urllib.error` and `Urllib.robotparser`
+
+`urllib`'s modules that reach the network, as attributes of `Urllib` ([ADR 172](doc/adr/0172-urllib-request-reaches-the-network-as-python-does.md)). Nothing confines them.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `urlopen(url, data, timeout)` | `Urllib.request.urlopen(url, data, timeout)` | an `HTTPResponse`, or an `addinfourl` for `file:` and `data:`; `url` is a `str` or a `Request`, `data` a `bytes`; `context` takes none only |
+| `r.read(n)`, `r.readline()`, `r.readlines()`, `for line in r` | the same, and `r.do(...)` | `bytes`; a response walks its lines with every collection message |
+| `with urlopen(url) as r:` | `With(lambda: Urllib.request.urlopen(url)).do(lambda r: ...)` | the response, closed after the block |
+| `r.status`, `r.reason`, `r.version`, `r.length`, `r.headers`, `r.url`, `r.closed` | the same | attributes |
+| `r.getheader(name, default)`, `r.getheaders()`, `r.getcode()`, `r.geturl()`, `r.info()` | the same | a `str`, a `list` of pairs, an `int`, a `str`, an `HTTPMessage` |
+| `r.headers["Content-Type"]`, `name in r.headers` | `r.headers.at("Content-Type")`, `r.headers.includes(name)` | any case; a missing name answers `None`, and `get_all` answers every value of a repeated one |
+| `Request(url, data, headers, origin_req_host, unverifiable, method)` | `Urllib.request.Request(...)` | a request; `full_url`, `type`, `host`, `selector`, `data`, `method`, `headers` are attributes, and `full_url`, `data` and `method` may be assigned |
+| `urlretrieve(url, filename, reporthook, data)` | the same | a tuple of the file's name and its `HTTPMessage`; `filename` is a `str` or a `Path`, `reporthook` a block of three arguments |
+| `urlcleanup()`, `pathname2url(p)`, `url2pathname(u)`, `getproxies()` | the same | as in Python |
+| `except HTTPError as e:` | `.except_(Urllib.error.HTTPError, lambda e: ...)` | `e.code`, `e.reason`, `e.headers`, `e.url` are attributes; `e.read()`, `e.getcode()`, `e.geturl()`, `e.info()` are messages |
+| `URLError`, `ContentTooShortError` | `Urllib.error.URLError`, `Urllib.error.ContentTooShortError` | `URLError` under `OSError`, `e.reason`; `ContentTooShortError` under `URLError`, `e.content` |
+| `RobotFileParser(url)` | `Urllib.robotparser.RobotFileParser(url)` | `set_url`, `read`, `parse`, `can_fetch`, `mtime`, `modified`, `crawl_delay`, `request_rate`, `site_maps` |
+| `build_opener`, `install_opener`, `OpenerDirector`, the handlers and password managers | none | not mirrored |
+
+A wrong kind of argument is refused in POOP's words: `Urllib.request.urlopen("https://x.org", "a")` answers `#urlopen's data must be a bytes or none, got a str — encode a query first, as in Urllib.parse.urlencode(d).encode()`. A URL Python cannot open raises its own sentence: `Urllib.request.urlopen("nope")` is `ValueError: unknown url type: 'nope'`.
 
 ### Builtins a program may call
 

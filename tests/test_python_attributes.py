@@ -35,6 +35,9 @@ import string
 import struct
 import textwrap
 import unicodedata
+import urllib.parse
+import urllib.request
+import urllib.robotparser
 import uuid
 import xml.etree.ElementTree as ET
 import zoneinfo
@@ -105,8 +108,11 @@ from poop.types.struct_ import Struct
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.unicodedata_ import UCD, Segment
+from poop.types.urllib_ import DefragResult, ParseResultBytes, SplitResult
+from poop.types.urllib_request import HTTPResponse, Request, RobotFileParser
 from poop.types.uuid_ import UUID
 from poop.types.zoneinfo_ import ZoneInfo
+from tests._support import native_http_response
 
 
 class _Color(enum.Enum):
@@ -141,6 +147,12 @@ _MIRRORS: list[tuple[type, object]] = [
     (Match, _MATCH),
     (Template, string.Template("$a")),
     (TextWrapper, textwrap.TextWrapper()),
+    (ParseResultBytes, urllib.parse.urlparse(b"https://u@x.org:8/a")),
+    (SplitResult, urllib.parse.urlsplit("https://u@x.org:8/a")),
+    (DefragResult, urllib.parse.urldefrag("https://x.org/a#b")),
+    (Request, urllib.request.Request("http://x.org/a")),
+    (HTTPResponse, native_http_response()),
+    (RobotFileParser, urllib.robotparser.RobotFileParser()),
     (Enum, _Color.RED),
     (HTTPStatus, http.HTTPStatus.OK),
     (HTTPMethod, http.HTTPMethod.GET),

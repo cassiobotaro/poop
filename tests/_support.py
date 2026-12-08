@@ -5,15 +5,15 @@ importing from.
 """
 
 import ast
+import http.client
+import io
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 from rich.console import Console
 
 if TYPE_CHECKING:
-    import io
-
     from poop.transformers.base import Transformer
 
 # The repository root, for the tests that read its files.
@@ -60,3 +60,27 @@ def console(buf: io.StringIO, *, terminal: bool = True) -> Console:
 
 # The `source_file` fixture's type: write a program, answer its path.
 type SourceFile = Callable[..., Path]
+
+
+class _Socket:
+    """What `http.client.HTTPResponse` reads a response from: bytes in memory."""
+
+    def __init__(self, raw: bytes) -> None:
+        self._raw = raw
+
+    def makefile(self, _mode: str) -> io.BufferedReader:
+        return io.BufferedReader(io.BytesIO(self._raw))
+
+
+def native_http_response(
+    body: bytes = b"hello\nworld\n", status: str = "200 OK"
+) -> http.client.HTTPResponse:
+    """A response as `http.client` reads one off a socket, with no network."""
+    raw = (
+        f"HTTP/1.1 {status}\r\nContent-Type: text/plain; charset=utf-8\r\n"
+        f"Set-Cookie: a=1\r\nSet-Cookie: b=2\r\n"
+        f"Content-Length: {len(body)}\r\n\r\n"
+    ).encode() + body
+    response = http.client.HTTPResponse(cast("Any", _Socket(raw)), url="http://x.org/")
+    response.begin()
+    return response

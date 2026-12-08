@@ -159,11 +159,20 @@ from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.unicodedata_ import Unicodedata
 from poop.types.urllib_ import Parse, Urllib
+from poop.types.urllib_request import (
+    ErrorModule,
+    HTTPResponse,
+    Request,
+    RequestModule,
+    RequestRate,
+    RobotFileParser,
+    RobotParserModule,
+)
 from poop.types.uuid_ import UUID, Uuid
 from poop.types.with_ import With
 from poop.types.zlib_ import Zlib
 from poop.types.zoneinfo_ import ZoneInfo
-from tests._support import REPO_ROOT, SWEPT_PACKAGES
+from tests._support import REPO_ROOT, SWEPT_PACKAGES, native_http_response
 
 # Each pattern names a construct POOP does not have. `indices` and `index out
 # of range` describe subscripting (no_subscript); `operand type(s)` and `not
@@ -592,6 +601,10 @@ _EXEMPT: tuple[str, ...] = (
     'as in ElementTree.fromstring("<a/>")',
     # And `Logging`'s.
     'as in Logging.getLogger("app")',
+    'as in Urllib.request.urlopen("https://example.com")',
+    "as in Urllib.parse.urlencode(d).encode()",
+    "as in Try(...).except_(Urllib.error.HTTPError, lambda e: e.code.print())",
+    'as in Urllib.robotparser.RobotFileParser("https://example.com/robots.txt")',
     # And `Argparse`'s, which show how a program gets each of its objects.
     'as in Argparse.ArgumentParser(prog="app")',
     'as in p.add_argument("--name")',
@@ -952,6 +965,14 @@ def _receivers() -> dict[str, object]:
             "LogRecord": LogRecord(
                 Str("sweep"), Int(20), Str("sweep.py"), Int(1), Str("hi"), none, none
             ),
+            # A response read off memory, and one from a `data:` URL: the
+            # sweep never reaches the network.
+            "HTTPResponse": HTTPResponse._of(native_http_response()),
+            "addinfourl": RequestModule.urlopen(Str("data:,a")),
+            "HTTPMessage": HTTPResponse._of(native_http_response()).headers,
+            "Request": Request(Str("http://x.org/a")),
+            "RobotFileParser": RobotFileParser(),
+            "RequestRate": RequestRate(Int(1), Int(2)),
             # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
             # two BLAKE2 classes.
             "HASH": Hashlib.sha256(Bytes(b"a")),
@@ -1080,7 +1101,7 @@ def _closed_coroutine() -> Coroutine:
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
 # `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools`, `Sqlite3`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib` and `Urllib.parse` have no
+# `Unicodedata`, `Difflib`, `Urllib` and its four modules have no
 # instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
@@ -1098,6 +1119,9 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_tasks.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        RequestModule,
+        ErrorModule,
+        RobotParserModule,
         Urllib,
         Parse,
         Html,

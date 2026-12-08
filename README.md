@@ -1287,6 +1287,33 @@ caf%C3%A9%20com%20leite
 https://example.com/docs/b.html
 ```
 
+### Over the network
+
+`Urllib.request`, `Urllib.error` and `Urllib.robotparser` reach the network as Python's modules do, with no sandbox. `urlopen` answers a response that reads `bytes` and that `With` closes; a failed request raises `Urllib.error.HTTPError` or `Urllib.error.URLError`, which a handler reads as a response too (`e.code`, `e.reason`, `e.read()`). The snippet opens a `data:` URL, which needs no connection; an `https://` URL opens the same way:
+
+```python
+With(lambda: Urllib.request.urlopen("data:text/plain;charset=utf-8,hello%20POOP")).do(
+    lambda r: (
+        r.headers.get_content_type().print(),
+        r.read().decode().print(),
+    )
+)
+Urllib.request.Request(
+    "https://example.com/api", data=b"{}", method="PUT"
+).get_method().print()
+rules = Urllib.robotparser.RobotFileParser()
+rules.parse(["User-agent: *", "Disallow: /private"])
+rules.can_fetch("poop", "https://example.com/private/a").print()
+```
+
+```console
+$ poop fetch.py
+text/plain
+hello POOP
+PUT
+False
+```
+
 ## Struct
 
 Python's `struct` module is `Struct`, in scope with no import. `Struct(">IH")` compiles a format, whose `pack` answers a `bytes` and whose `unpack` answers a `tuple`; the class answers the module's functions under the same names, with the format first:
