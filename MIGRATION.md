@@ -2254,6 +2254,27 @@ server.serve_forever()
 
 > `Xmlrpc` is in scope in every program, with no import, and holds `client` and `server` as attributes, as `Http` holds its modules. A `ServerProxy` answers every message it does not understand with the remote method of that name. `register_function` needs a name for a lambda, since POOP has no decorators; `register_instance` exposes only the public methods a program's class defines. A `MultiCall` answers a `list`. `transport` and `context` must be none. `import xmlrpc` is refused with `import is forbidden — xmlrpc is already in scope as Xmlrpc, as in Xmlrpc.client.ServerProxy("http://localhost:8000")`.
 
+## The `stat` module
+
+```python
+# Python
+import stat
+from pathlib import Path
+
+mode = Path("notes").stat().st_mode
+print(stat.S_ISDIR(mode))
+print(stat.filemode(mode))
+```
+
+```python
+# POOP
+mode = Path("notes").stat().st_mode
+Stat.S_ISDIR(mode).print()
+Stat.filemode(mode).print()
+```
+
+> `Stat` is in scope in every program, with no import. Its constants are `Int` attributes of the class, and `S_IMODE`, `S_IFMT`, the `S_IS*` tests and `filemode` are messages of the class. `import stat` is refused with `import is forbidden — stat is already in scope as Stat, as in Stat.filemode(Path("a.txt").stat().st_mode)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -2285,7 +2306,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
-| `import anything` | POOP is the language, not the library — it mirrors seventy-seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver` and `Xmlrpc`. |
+| `import anything` | POOP is the language, not the library — it mirrors seventy-eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc` and `Stat`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -4113,6 +4134,19 @@ Python's `xmlrpc` package, as a class with no instances holding `client` and `se
 | `class H(SimpleXMLRPCRequestHandler): rpc_paths = ("/api",)` | the same, with `DocXMLRPCRequestHandler` too | a handler class |
 
 A registered object answers only the public methods its class defines, never a name starting with `_` and never a message POOP gives every object. `Transport`, `SafeTransport`, the parser and marshaller classes, the CGI handlers, `MultiPathXMLRPCServer`, `SimpleXMLRPCDispatcher` and the documentation generator classes have no POOP form.
+
+### `Stat`
+
+Python's `stat` module, as a class with no instances ([ADR 267](doc/adr/0267-stat-is-an-injected-class-mirroring-the-stat-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `stat.S_IFDIR`, `stat.S_IRWXU`, `stat.ST_MODE`, `stat.UF_HIDDEN`, `stat.FILE_ATTRIBUTE_HIDDEN`, and every other constant | `Stat.S_IFDIR`, and so on | an `int` |
+| `stat.S_IMODE(mode)`, `stat.S_IFMT(mode)` | `Stat.S_IMODE(mode)`, `Stat.S_IFMT(mode)` | an `int` |
+| `stat.S_ISDIR(mode)`, `S_ISREG`, `S_ISLNK`, `S_ISCHR`, `S_ISBLK`, `S_ISFIFO`, `S_ISSOCK`, `S_ISDOOR`, `S_ISPORT`, `S_ISWHT` | `Stat.S_ISDIR(mode)`, and so on | a `bool` |
+| `stat.filemode(mode)` | `Stat.filemode(mode)` | a `str`, as `ls -l` spells it |
+
+A wrong kind is refused in POOP's words: `Stat.filemode("x")` answers `#filemode's mode must be an int, got a str`, and `Stat.S_IFMT(-1)` answers `OverflowError: #S_IFMT's mode must not be negative, got -1`.
 
 ### Builtins a program may call
 
