@@ -163,6 +163,8 @@ def test_a_udp_server_answers_a_datagram(capsys: pytest.CaptureFixture[str]) -> 
     assert printed == "5\nb'abc'\n<socket>\n"
 
 
+# A synchronous server: a threaded one closes the shared UDP socket in
+# `server_close` before its handler thread has answered, as in Python.
 def test_a_datagram_request_is_its_data_and_socket() -> None:
     port = free_port()
     source = (
@@ -170,7 +172,7 @@ def test_a_datagram_request_is_its_data_and_socket() -> None:
         "    def handle(self):\n"
         "        data, sock = self.request\n"
         "        sock.sendto(data + b'!', self.client_address)\n"
-        f'server = Socketserver.ThreadingUDPServer(("127.0.0.1", {port}), Raw)\n'
+        f'server = Socketserver.UDPServer(("127.0.0.1", {port}), Raw)\n'
         "server.handle_request()\n"
         "server.server_close()\n"
     )
