@@ -1870,6 +1870,27 @@ C
 a b c
 ```
 
+## Gettext
+
+Python's `gettext` module is `Gettext`, in scope with no import. `translation` reads a program's messages in the reader's language from the `.mo` catalogs under a folder, `locale/pt_BR/LC_MESSAGES/app.mo` for Brazilian Portuguese; with `fallback=True` and no catalog found, every message comes back as written:
+
+```python
+t = Gettext.translation("app", "locale", ["pt_BR"], fallback=True)
+t.gettext("Hello").print()
+[1, 2].do(lambda n: t.ngettext("{} file", "{} files", n).format(n).print())
+t.class_name().print()
+```
+
+```console
+$ poop hello.py
+Hello
+1 file
+2 files
+NullTranslations
+```
+
+With a catalog at `locale/pt_BR/LC_MESSAGES/app.mo` that translates these messages, `t` is a `GNUTranslations` and the same lines print its Portuguese.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

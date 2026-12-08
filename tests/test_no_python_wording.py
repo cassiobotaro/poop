@@ -18,6 +18,7 @@ import io
 import pathlib
 import pkgutil
 import re
+import struct
 import tarfile
 import tempfile
 import zipfile
@@ -129,6 +130,7 @@ from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.functools_ import Functools
+from poop.types.gettext_ import Gettext, GNUTranslations, NullTranslations
 from poop.types.glob_ import Glob, GlobIterator
 from poop.types.graphlib_ import Graphlib, TopologicalSorter
 from poop.types.gzip_ import Gzip
@@ -732,6 +734,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
+    # And `Gettext`'s.
+    'as in Gettext.translation("app", "locale")',
     # And `Locale`'s.
     'as in Locale.setlocale(Locale.LC_ALL, "")',
     # And `Dbm`'s.
@@ -1141,6 +1145,15 @@ def _receivers() -> dict[str, object]:
             "PlistFormat": _Plistlib.FMT_XML,
             # What `Dbm.open` answers, over a file the sweep makes.
             "Database": _sample_database(),
+            # What `Gettext.translation` answers when no catalog is found.
+            "NullTranslations": NullTranslations(),
+            # And what it answers over a catalog, here an empty one.
+            "GNUTranslations": GNUTranslations(
+                File._of(
+                    io.BytesIO(struct.pack("<7I", 0x950412DE, 0, 0, 28, 28, 0, 0)),
+                    binary=True,
+                )
+            ),
         }
     )
     return _SAMPLES
@@ -1383,6 +1396,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Tarfile,
         Configparser,
         Contextlib,
+        Gettext,
         Locale,
         Dbm,
         Plistlib,
