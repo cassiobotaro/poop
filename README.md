@@ -577,27 +577,34 @@ M
 blue
 ```
 
-## Operator
+## Zlib
 
-Python's `operator` module is `Operator`, in scope with no import. Its functions are blocks, ready for any message that takes one:
+Python's `zlib` module is `Zlib`, in scope with no import. Its constants are attributes, its functions are messages of the class, and `compressobj` and `decompressobj` answer stream objects that take the data one piece at a time:
 
 ```python
-[1, 2, 3, 4].reduce(1, Operator.mul).print()
-rows = [("ann", 31), ("bob", 20)]
-rows.sorted(key=Operator.itemgetter(1)).print()
-["b", "A", "c"].sorted(key=Operator.methodcaller("lower")).print()
-Operator.neg(5).print()
-Operator.contains([1, 2], 2).print()
+text = b"to be or not to be " * 20
+packed = Zlib.compress(text, 9)
+packed.len().print()
+(Zlib.decompress(packed) == text).print()
+Zlib.crc32(b"hello").print()
+stream = Zlib.compressobj()
+data = stream.compress(b"one ") + stream.compress(b"two") + stream.flush()
+unpacker = Zlib.decompressobj()
+unpacker.decompress(data + b"extra").print()
+unpacker.eof.print()
+unpacker.unused_data.print()
 ```
 
 ```console
-$ poop operators.py
-24
-('bob', 20) ('ann', 31)
-A b c
--5
+$ poop pack.py
+29
 True
+907060870
+b'one two'
+True
+b'extra'
 ```
+
 
 ## Operator
 
