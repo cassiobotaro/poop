@@ -87,6 +87,7 @@ from poop.types.configparser_ import (
     RawConfigParser,
 )
 from poop.types.contextlib_ import (
+    AsyncExitStack,
     Contextlib,
     ExitStack,
     chdir,
@@ -131,6 +132,7 @@ from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.ftplib_ import FTP, FTP_TLS, Ftplib
 from poop.types.functools_ import Functools
 from poop.types.gettext_ import Gettext, GNUTranslations, NullTranslations
 from poop.types.glob_ import Glob, GlobIterator
@@ -149,6 +151,7 @@ from poop.types.http_server import (
     SimpleHTTPRequestHandler,
     ThreadingHTTPServer,
 )
+from poop.types.imaplib_ import IMAP4, IMAP4_SSL, Imaplib
 from poop.types.int import Int
 from poop.types.io_ import BytesIO, Io, StringIO
 from poop.types.itertools_ import Count, Itertools
@@ -182,6 +185,7 @@ from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.pickle_ import Pickle, Pickler, Unpickler, dumped, loaded
 from poop.types.plistlib_ import UID, Plistlib
 from poop.types.plistlib_ import Plistlib as _Plistlib
+from poop.types.poplib_ import POP3, POP3_SSL, Poplib
 from poop.types.pprint_ import Pprint, PrettyPrinter
 from poop.types.quopri_ import Quopri
 from poop.types.random_ import Random
@@ -195,6 +199,25 @@ from poop.types.shelve_ import Shelf, Shelve
 from poop.types.shlex_ import Shlex
 from poop.types.shutil_ import Shutil
 from poop.types.slice import Slice
+from poop.types.smtplib_ import SMTP, SMTP_SSL, Smtplib
+from poop.types.socketserver_ import (
+    BaseRequestHandler as SocketRequestHandler,
+)
+from poop.types.socketserver_ import (
+    BaseServer,
+    DatagramRequestHandler,
+    Socket,
+    Socketserver,
+    StreamRequestHandler,
+    TCPServer,
+    ThreadingTCPServer,
+    ThreadingUDPServer,
+    ThreadingUnixDatagramServer,
+    ThreadingUnixStreamServer,
+    UDPServer,
+    UnixDatagramServer,
+    UnixStreamServer,
+)
 from poop.types.sqlite3_ import Connection, Row, Sqlite3
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
@@ -224,6 +247,22 @@ from poop.types.urllib_request import (
 )
 from poop.types.uuid_ import UUID, Uuid
 from poop.types.with_ import With
+from poop.types.xmlrpc_ import Xmlrpc
+from poop.types.xmlrpc_client import (
+    Binary,
+    MultiCall,
+    RemoteMethod,
+    ServerProxy,
+)
+from poop.types.xmlrpc_client import ClientModule as XmlrpcClientModule
+from poop.types.xmlrpc_client import DateTime as XmlrpcDateTime
+from poop.types.xmlrpc_server import (
+    DocXMLRPCRequestHandler,
+    DocXMLRPCServer,
+    SimpleXMLRPCRequestHandler,
+    SimpleXMLRPCServer,
+)
+from poop.types.xmlrpc_server import ServerModule as XmlrpcServerModule
 from poop.types.zipfile_ import ZipFile, Zipfile, ZipInfo
 from poop.types.zlib_ import Zlib
 from poop.types.zoneinfo_ import ZoneInfo
@@ -738,6 +777,22 @@ _EXEMPT: tuple[str, ...] = (
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
+    # And `Poplib`'s.
+    'as in Poplib.POP3("mail.example.com")',
+    # And `Smtplib`'s.
+    'as in Smtplib.SMTP("mail.example.com")',
+    # And `Imaplib`'s.
+    'as in Imaplib.IMAP4("mail.example.com")',
+    # And `Ftplib`'s.
+    'as in Ftplib.FTP("ftp.example.com")',
+    # And `Socketserver`'s.
+    "as in class Echo(Socketserver.StreamRequestHandler)",
+    # And `Socketserver`'s servers'.
+    'as in Socketserver.TCPServer(("127.0.0.1", 9000), MyHandler)',
+    # And `Xmlrpc`'s.
+    'as in Xmlrpc.client.ServerProxy("http://localhost:8000")',
+    # And `Xmlrpc.server`'s.
+    'as in Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))',
     # And `Shelve`'s.
     'as in Shelve.open("cache")',
     # And `Pickle`'s.
@@ -1094,6 +1149,30 @@ def _receivers() -> dict[str, object]:
             "HTTPServer": HTTPServer(
                 Tuple(Str("127.0.0.1"), Int(0)), BaseHTTPRequestHandler, False
             ),
+            "TCPServer": TCPServer(
+                Tuple(Str("127.0.0.1"), Int(0)), SocketRequestHandler, False
+            ),
+            "ThreadingTCPServer": ThreadingTCPServer(
+                Tuple(Str("127.0.0.1"), Int(0)), SocketRequestHandler, False
+            ),
+            "UDPServer": UDPServer(
+                Tuple(Str("127.0.0.1"), Int(0)), SocketRequestHandler, False
+            ),
+            "ThreadingUDPServer": ThreadingUDPServer(
+                Tuple(Str("127.0.0.1"), Int(0)), SocketRequestHandler, False
+            ),
+            "UnixStreamServer": UnixStreamServer(
+                Str(str(_SWEEP_DIR / "s1")), SocketRequestHandler, False
+            ),
+            "UnixDatagramServer": UnixDatagramServer(
+                Str(str(_SWEEP_DIR / "s2")), SocketRequestHandler, False
+            ),
+            "ThreadingUnixStreamServer": ThreadingUnixStreamServer(
+                Str(str(_SWEEP_DIR / "s3")), SocketRequestHandler, False
+            ),
+            "ThreadingUnixDatagramServer": ThreadingUnixDatagramServer(
+                Str(str(_SWEEP_DIR / "s4")), SocketRequestHandler, False
+            ),
             "ThreadingHTTPServer": ThreadingHTTPServer(
                 Tuple(Str("127.0.0.1"), Int(0)), BaseHTTPRequestHandler, False
             ),
@@ -1137,6 +1216,7 @@ def _receivers() -> dict[str, object]:
             "ExtendedInterpolation": ExtendedInterpolation(),
             # What `Contextlib` answers.
             "ExitStack": ExitStack(),
+            "AsyncExitStack": AsyncExitStack(),
             "suppress": suppress(),
             "closing": closing(Str("a")),
             "nullcontext": nullcontext(),
@@ -1171,6 +1251,9 @@ def _receivers() -> dict[str, object]:
             # What `Pickle` answers, over a file in memory.
             "Pickler": Pickler(File._of(io.BytesIO(), binary=True)),
             "Unpickler": Unpickler(File._of(io.BytesIO(), binary=True)),
+            # XML-RPC's own values, which `Xmlrpc.client` builds and answers.
+            "xmlrpc Binary": Binary(Bytes(b"ab")),
+            "xmlrpc DateTime": XmlrpcDateTime(Str("20260101T10:00:00")),
             # What `Shelve.open` answers, here over a `dict` in memory.
             "Shelf": Shelf._of(
                 shelve.Shelf({}, serializer=dumped, deserializer=loaded)
@@ -1332,8 +1415,14 @@ def _closed_coroutine() -> Coroutine:
 # both are pinned in `test_dataclasses.py`. A `Future` and a `Task` are built
 # only inside a running event loop; their refusals are pinned in
 # `test_async_tasks.py`.
-# A request handler is built only by a server, one per request; its
-# refusals are pinned in `test_http_server.py`.
+# A request handler is built only by a server, one per request, and so is the
+# socket a `Socketserver` handler is handed; their refusals are pinned in
+# `test_http_server.py` and `test_socketserver.py`. A mail or file session reaches a
+# server as it is built or connected, so it is sampled only against a scripted
+# one; its refusals are pinned in
+# `test_poplib.py`, `test_smtplib.py`, `test_imaplib.py` and `test_ftplib.py`.
+# An XML-RPC proxy, its methods and a multicall reach a server, and an XML-RPC
+# server listens as it is built; all are pinned in `test_xmlrpc.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         RequestModule,
@@ -1418,6 +1507,35 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Configparser,
         Contextlib,
         Shelve,
+        Poplib,
+        POP3,
+        POP3_SSL,
+        Smtplib,
+        SMTP,
+        SMTP_SSL,
+        Imaplib,
+        IMAP4,
+        IMAP4_SSL,
+        Ftplib,
+        FTP,
+        FTP_TLS,
+        Socketserver,
+        SocketRequestHandler,
+        StreamRequestHandler,
+        DatagramRequestHandler,
+        Socket,
+        # A server that is never built: `BaseServer` refuses construction.
+        BaseServer,
+        Xmlrpc,
+        XmlrpcClientModule,
+        XmlrpcServerModule,
+        ServerProxy,
+        RemoteMethod,
+        MultiCall,
+        SimpleXMLRPCRequestHandler,
+        DocXMLRPCRequestHandler,
+        SimpleXMLRPCServer,
+        DocXMLRPCServer,
         Pickle,
         Codecs,
         Gettext,

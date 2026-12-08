@@ -1866,7 +1866,7 @@ With(lambda: Contextlib.ExitStack()).do(
 )
 ```
 
-> `Contextlib` is in scope in every program, with no import. `suppress`, `closing`, `nullcontext`, `chdir`, `redirect_stdout`, `redirect_stderr` and `ExitStack` are its attributes, built by calling them and entered with `With`. `contextmanager`, `asynccontextmanager`, `ContextDecorator`, `aclosing`, `AsyncExitStack` and the two abstract bases have no POOP form. `import contextlib` is refused with `import is forbidden — contextlib is already in scope as Contextlib, as in Contextlib.suppress(KeyError)`.
+> `Contextlib` is in scope in every program, with no import. `suppress`, `closing`, `nullcontext`, `chdir`, `redirect_stdout`, `redirect_stderr` and `ExitStack` are its attributes, built by calling them and entered with `With`; `AsyncExitStack` is entered with `AsyncWith`. `contextmanager`, `asynccontextmanager`, `ContextDecorator`, `aclosing` and the two abstract bases have no POOP form. `import contextlib` is refused with `import is forbidden — contextlib is already in scope as Contextlib, as in Contextlib.suppress(KeyError)`.
 
 ## The `io` module
 
@@ -2093,6 +2093,167 @@ db.close()
 
 > `Shelve` is in scope in every program, with no import. `open` answers a `Shelf`, read and written with `Dict`'s spelling (`at`, `at_put`, `includes`, `get`, `pop`, `keys`, `len`) and closed by `close` or by `With`. Its keys are `str`, and its values are written and read through `Pickle`, so a shelf keeps POOP's values and the program's own classes and their instances, and refuses to load any other class with `Pickle.UnpicklingError`. `Shelf`'s constructor over a mapping, `BsdDbShelf` and `DbfilenameShelf` have no POOP form, nor do `serializer` and `deserializer`. `import shelve` is refused with `import is forbidden — shelve is already in scope as Shelve, as in Shelve.open("cache")`.
 
+## The `poplib` module
+
+```python
+# Python
+import poplib
+
+pop = poplib.POP3("mail.example.com")
+pop.user("ana")
+pop.pass_("secret")
+print(pop.stat()[0])
+pop.quit()
+```
+
+```python
+# POOP
+pop = Poplib.POP3("mail.example.com")
+pop.user("ana")
+pop.pass_("secret")
+pop.stat().at(0).print()
+pop.quit()
+```
+
+> `Poplib` is in scope in every program, with no import. `POP3` and `POP3_SSL` connect as Python's do, and every command is a message under its name; replies are `bytes`. `POP3_SSL` and `stls` take no `ssl` context: the server is verified with the system's certificates. `import poplib` is refused with `import is forbidden — poplib is already in scope as Poplib, as in Poplib.POP3("mail.example.com")`.
+
+## The `smtplib` module
+
+```python
+# Python
+import smtplib
+
+with smtplib.SMTP("mail.example.com") as smtp:
+    smtp.login("ana", "secret")
+    refused = smtp.sendmail(
+        "ana@example.com", ["bo@example.com"], "Subject: hi\n\nhello"
+    )
+print(refused)
+```
+
+```python
+# POOP
+With(lambda: Smtplib.SMTP("mail.example.com")).do(
+    lambda smtp: [
+        smtp.login("ana", "secret"),
+        smtp.sendmail("ana@example.com", ["bo@example.com"], "Subject: hi\n\nhello"),
+    ]
+).at(1).print()
+```
+
+> `Smtplib` is in scope in every program, with no import. `SMTP` and `SMTP_SSL` connect as Python's do, and every command is a message under its name; a reply is a `(code, bytes)` tuple. `send_message` takes a `Message` built by `Email`, and `auth` a block over the server's challenge. `SMTP_SSL` and `starttls` take no `ssl` context. `import smtplib` is refused with `import is forbidden — smtplib is already in scope as Smtplib, as in Smtplib.SMTP("mail.example.com")`.
+
+## The `imaplib` module
+
+```python
+# Python
+import imaplib
+
+with imaplib.IMAP4("mail.example.com") as imap:
+    imap.login("ana", "secret")
+    imap.select("INBOX")
+    typ, data = imap.search(None, "ALL")
+    print(len(data[0].split()))
+```
+
+```python
+# POOP
+class Inbox(object):
+    def count(self, imap):
+        imap.login("ana", "secret")
+        imap.select("INBOX")
+        typ, data = imap.search(None, "ALL")
+        data.at(0).split().len().print()
+
+
+With(lambda: Imaplib.IMAP4("mail.example.com")).do(lambda imap: Inbox().count(imap))
+```
+
+> `Imaplib` is in scope in every program, with no import. `IMAP4` and `IMAP4_SSL` connect as Python's do, every command is a message under its name, and each answers a `(typ, data)` tuple of a `str` and a `list` of `bytes`. `authenticate` takes a block over the server's challenge. `IMAP4_stream` runs a command and has no POOP form, nor has `idle`. `import imaplib` is refused with `import is forbidden — imaplib is already in scope as Imaplib, as in Imaplib.IMAP4("mail.example.com")`.
+
+## The `ftplib` module
+
+```python
+# Python
+import ftplib
+
+with ftplib.FTP("ftp.example.com", "ana", "secret") as ftp:
+    ftp.retrlines("RETR a.txt", lambda line: print(line.upper()))
+    with open("up.bin", "rb") as f:
+        ftp.storbinary("STOR up.bin", f)
+```
+
+```python
+# POOP
+With(lambda: Ftplib.FTP("ftp.example.com", "ana", "secret")).do(
+    lambda ftp: [
+        ftp.retrlines("RETR a.txt", lambda line: line.upper().print()),
+        With(lambda: Path("up.bin").open("rb")).do(
+            lambda f: ftp.storbinary("STOR up.bin", f)
+        ),
+    ]
+)
+```
+
+> `Ftplib` is in scope in every program, with no import. `FTP` and `FTP_TLS` connect as Python's do, and every command is a message under its name. A callback is a block, and a file to store is a `File` opened as binary. `mlsd` answers a `list` where Python answers a generator. `ntransfercmd`, `transfercmd`, `makeport`, `makepasv`, `sendport` and `sendeprt` have no POOP form. `import ftplib` is refused with `import is forbidden — ftplib is already in scope as Ftplib, as in Ftplib.FTP("ftp.example.com")`.
+
+## The `socketserver` module
+
+```python
+# Python
+import socketserver
+
+
+class Echo(socketserver.StreamRequestHandler):
+    def handle(self):
+        self.wfile.write(self.rfile.readline().upper())
+
+
+with socketserver.TCPServer(("127.0.0.1", 9000), Echo) as server:
+    server.serve_forever()
+```
+
+```python
+# POOP
+class Echo(Socketserver.StreamRequestHandler):
+    def handle(self):
+        self.wfile.write(self.rfile.readline().upper())
+
+
+With(lambda: Socketserver.TCPServer(("127.0.0.1", 9000), Echo)).do(
+    lambda server: server.serve_forever()
+)
+```
+
+> `Socketserver` is in scope in every program, with no import. A program subclasses `BaseRequestHandler`, `StreamRequestHandler` or `DatagramRequestHandler` and hands the class to a server, as in Python; a server's settings are class attributes of a subclass. `request` is a `socket` that answers `recv`, `send`, `sendall`, `sendto`, `getpeername` and `getsockname`. `ForkingMixIn`, `ThreadingMixIn` and the forking servers have no POOP form. `import socketserver` is refused with `import is forbidden — socketserver is already in scope as Socketserver, as in class Echo(Socketserver.StreamRequestHandler)`.
+
+## The `xmlrpc` package
+
+```python
+# Python
+import xmlrpc.client
+from xmlrpc.server import SimpleXMLRPCServer
+
+proxy = xmlrpc.client.ServerProxy("http://127.0.0.1:8000")
+print(proxy.add(2, 3))
+
+server = SimpleXMLRPCServer(("127.0.0.1", 8000))
+server.register_function(lambda a, b: a + b, "add")
+server.serve_forever()
+```
+
+```python
+# POOP
+proxy = Xmlrpc.client.ServerProxy("http://127.0.0.1:8000")
+proxy.add(2, 3).print()
+
+server = Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))
+server.register_function(lambda a, b: a + b, "add")
+server.serve_forever()
+```
+
+> `Xmlrpc` is in scope in every program, with no import, and holds `client` and `server` as attributes, as `Http` holds its modules. A `ServerProxy` answers every message it does not understand with the remote method of that name. `register_function` needs a name for a lambda, since POOP has no decorators; `register_instance` exposes only the public methods a program's class defines. A `MultiCall` answers a `list`. `transport` and `context` must be none. `import xmlrpc` is refused with `import is forbidden — xmlrpc is already in scope as Xmlrpc, as in Xmlrpc.client.ServerProxy("http://localhost:8000")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -2124,7 +2285,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
-| `import anything` | POOP is the language, not the library — it mirrors seventy-one stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle` and `Shelve`. |
+| `import anything` | POOP is the language, not the library — it mirrors seventy-seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver` and `Xmlrpc`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3664,8 +3825,10 @@ Python's `contextlib` module, as a class with no instances ([ADR 221](doc/adr/02
 | `with redirect_stdout(f):`, `with redirect_stderr(f):` | `With(lambda: Contextlib.redirect_stdout(f)).do(...)` | `f`, a `File` opened as text |
 | `with ExitStack() as stack:` | `With(lambda: Contextlib.ExitStack()).do(lambda stack: ...)` | the stack |
 | `stack.enter_context(cm)`, `stack.push(exit)`, `stack.callback(fn, *args, **kwds)`, `stack.pop_all()`, `stack.close()` | the same; `push` takes a manager or a block over `kind, error, trace`, which answers whether the failure is dropped | what `cm`'s entry answers; `exit`; `fn`; a new `ExitStack`; `None` |
+| `async with AsyncExitStack() as stack:` | `AsyncWith(lambda: Contextlib.AsyncExitStack()).do(lambda stack: self.body(stack))` ([ADR 250](doc/adr/0250-contextlib-async-exit-stack-is-entered-with-asyncwith.md)) | the stack, which also answers `ExitStack`'s messages |
+| `await stack.enter_async_context(cm)`, `stack.push_async_exit(exit)`, `stack.push_async_callback(fn, *args, **kwds)`, `await stack.aclose()` | `stack.enter_async_context(cm).await_()`, `stack.push_async_exit(exit)`, `stack.push_async_callback(self.fn, ...)`, `stack.aclose().await_()`; a pushed block answers a coroutine | what `cm`'s entry answers; `exit`; `fn`; `None` |
 
-A pushed block is handed what `Try` hands a handler: the failure's class, the error, and `None` for the trace, or three `None`s when the body succeeded. A wrong kind is refused in POOP's words: `Contextlib.suppress(5)` answers `#suppress expects exception classes, got an int`. `contextmanager`, `asynccontextmanager` and `ContextDecorator` need `yield` or a decorator, which POOP bans; `aclosing` closes an async generator, which POOP has no way to write; `AsyncExitStack`, `AbstractContextManager` and `AbstractAsyncContextManager` have no POOP form either.
+A pushed block is handed what `Try` hands a handler: the failure's class, the error, and `None` for the trace, or three `None`s when the body succeeded. A wrong kind is refused in POOP's words: `Contextlib.suppress(5)` answers `#suppress expects exception classes, got an int`. `contextmanager`, `asynccontextmanager` and `ContextDecorator` need `yield` or a decorator, which POOP bans; `aclosing` closes an async generator, which POOP has no way to write; `AbstractContextManager` and `AbstractAsyncContextManager` have no POOP form either. A block an `AsyncExitStack` unwinds must answer a coroutine, or it is refused as `#push_async_callback's block answered an int, which cannot be awaited — hand it an async method`.
 
 ### `Io`
 
@@ -3834,6 +3997,122 @@ Python's `shelve` module, as a class with no instances, over `Pickle`'s restrict
 | `shelve.ShelveError` | `Shelve.ShelveError` | the exception |
 
 A key is a `str`, and a value anything `Pickle.dumps` writes: POOP's values and the program's own classes and their instances. Loading refuses any other class the shelf names, as `Pickle.loads` does. A missing key is a `KeyError`, `Shelf has no key 'z'`; a closed shelf refuses with `invalid operation on closed shelf`; and the database's own failures are `Dbm.error`, as `Dbm`'s are. `Shelf`'s constructor over a mapping, `BsdDbShelf` and `DbfilenameShelf` have no POOP form, nor do `serializer` and `deserializer`, which would replace the restricted reader.
+
+### `Poplib`
+
+Python's `poplib` module, as a class with no instances ([ADR 251](doc/adr/0251-poplib-is-an-injected-class-mirroring-the-poplib-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `poplib.POP3(host, port=110, timeout=...)` | `Poplib.POP3(...)` | a session, connected |
+| `poplib.POP3_SSL(host, port=995, *, timeout=..., context=None)` | `Poplib.POP3_SSL(...)`; `context` none only | a session over TLS |
+| `pop.user(u)`, `pop.pass_(p)`, `pop.apop(u, p)`, `pop.rpop(u)` | the same | the reply, a `bytes` |
+| `pop.stat()` | the same | a `(count, size)` tuple of `int`s |
+| `pop.list(which=None)`, `pop.uidl(which=None)`, `pop.retr(which)`, `pop.top(which, howmuch)` | the same | a `(reply, lines, octets)` tuple, or the reply alone for one message |
+| `pop.dele(which)`, `pop.noop()`, `pop.rset()`, `pop.utf8()`, `pop.stls(context=None)`, `pop.quit()` | the same | the reply |
+| `pop.capa()` | the same | a `dict` of `str` to a `list` of `str` |
+| `pop.getwelcome()`, `pop.welcome`, `pop.host`, `pop.port` | the same | the greeting; the address |
+| `pop.set_debuglevel(level)`, `pop.close()` | the same | `None` |
+| `poplib.error_proto`, `POP3_PORT`, `POP3_SSL_PORT` | `Poplib.error_proto`, `Poplib.POP3_PORT`, `Poplib.POP3_SSL_PORT` | the exception; `110`; `995` |
+
+A reply that starts with `-ERR` is raised as `Poplib.error_proto`, its message the reply; a failure of the connection is an `OSError`, as `Urllib.request` raises it. A wrong kind is refused in POOP's words: `pop.retr("x")` answers `#retr's which must be an int, got a str`.
+
+### `Smtplib`
+
+Python's `smtplib` module, as a class with no instances ([ADR 252](doc/adr/0252-smtplib-is-an-injected-class-mirroring-the-smtplib-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `smtplib.SMTP(host="", port=0, local_hostname=None, timeout=..., source_address=None)` | `Smtplib.SMTP(...)`; `With` sends `QUIT` at the end | a session, connected when given a host |
+| `smtplib.SMTP_SSL(..., *, context=None)` | `Smtplib.SMTP_SSL(...)`; `context` none only | a session over TLS |
+| `s.connect(host, port)`, `s.helo(name)`, `s.ehlo(name)`, `s.login(user, password)`, `s.starttls()` | the same | a `(code, bytes)` reply |
+| `s.auth(mechanism, authobject)` | `s.auth("PLAIN", lambda challenge=None: ...)` | the reply |
+| `s.sendmail(from_addr, to_addrs, msg, mail_options=(), rcpt_options=())`, `s.send_message(msg, ...)` | the same; `msg` a `str` or `bytes`, or a `Message` | a `dict` of refused recipients |
+| `s.verify(a)`, `s.expn(a)`, `s.mail(a)`, `s.rcpt(a)`, `s.data(msg)`, `s.docmd(cmd)`, `s.getreply()`, `s.rset()`, `s.noop()`, `s.quit()` | the same | a `(code, bytes)` reply |
+| `s.has_extn(name)`, `s.ehlo_or_helo_if_needed()`, `s.putcmd(cmd)`, `s.send(s)`, `s.close()`, `s.set_debuglevel(n)` | the same | a `bool`; `None` |
+| `s.local_hostname`, `s.does_esmtp`, `s.esmtp_features`, `s.ehlo_resp`, `s.helo_resp`, `s.timeout` | the same | attributes |
+| `smtplib.quoteaddr(a)`, `smtplib.quotedata(d)` | `Smtplib.quoteaddr(a)`, `Smtplib.quotedata(d)` | a `str` |
+| `smtplib.SMTPException` and its nine subclasses, `SMTP_PORT`, `SMTP_SSL_PORT` | `Smtplib.SMTPException`, and so on | the exceptions; `25`; `465` |
+
+`SMTPException` is an `OSError`, as in Python, and its subclasses keep their fields as attributes: `smtp_code` and `smtp_error`, `sender`, `recipients`. A wrong kind is refused in POOP's words: `smtp.sendmail("a", "b", 1)` answers `#sendmail's msg must be a str or a bytes, got an int`.
+
+### `Imaplib`
+
+Python's `imaplib` module, as a class with no instances ([ADR 253](doc/adr/0253-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `imaplib.IMAP4(host="", port=143, timeout=None)` | `Imaplib.IMAP4(...)`; `With` logs out at the end | a session, connected |
+| `imaplib.IMAP4_SSL(host="", port=993, *, ssl_context=None, timeout=None)` | `Imaplib.IMAP4_SSL(...)`; `ssl_context` none only | a session over TLS |
+| `imap.login(user, password)`, `imap.select(mailbox, readonly)`, `imap.search(charset, *criteria)`, `imap.fetch(set, parts)`, `imap.store(set, command, flags)`, `imap.list()`, `imap.status(mailbox, names)`, `imap.logout()`, and the other commands | the same | a `(typ, data)` tuple |
+| `imap.append(mailbox, flags, date_time, message)` | the same; `message` a `bytes` | a `(typ, data)` tuple |
+| `imap.authenticate(mechanism, authobject)` | `imap.authenticate("PLAIN", lambda challenge: ...)` | a `(typ, data)` tuple |
+| `imap.uid(command, *args)`, `imap.response(code)`, `imap.starttls()` | the same | a `(typ, data)` tuple |
+| `imap.read(size)`, `imap.readline()`, `imap.send(data)`, `imap.shutdown()` | the same | a `bytes`; `None` |
+| `imap.host`, `imap.port`, `imap.state`, `imap.welcome`, `imap.capabilities`, `imap.PROTOCOL_VERSION`, `imap.utf8_enabled` | the same | attributes |
+| `IMAP4.error`, `IMAP4.abort`, `IMAP4.readonly` | `Imaplib.IMAP4.error`, and so on | the exceptions |
+| `Internaldate2tuple(resp)`, `Int2AP(num)`, `ParseFlags(resp)`, `Time2Internaldate(date_time)` | `Imaplib.Internaldate2tuple(...)`, and so on | a `struct_time` or `None`; a `bytes`; a `tuple` of `bytes`; a `str` |
+
+A `NO` or `BAD` reply is raised as `Imaplib.IMAP4.error`, and a lost connection as `IMAP4.abort`. A wrong kind is refused in POOP's words: `imap.append("INBOX", None, None, "x")` answers `#append's message must be a bytes, got a str`. `IMAP4_stream`, `idle`, `open`, `socket`, `file` and `print_log` have no POOP form.
+
+### `Ftplib`
+
+Python's `ftplib` module, as a class with no instances ([ADR 254](doc/adr/0254-ftplib-is-an-injected-class-mirroring-the-ftplib-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `ftplib.FTP(host="", user="", passwd="", acct="", timeout=..., source_address=None, *, encoding="utf-8")` | `Ftplib.FTP(...)`; `With` sends `QUIT` at the end | a session |
+| `ftplib.FTP_TLS(..., *, context=None, ...)`, `ftp.auth()`, `ftp.prot_p()`, `ftp.prot_c()`, `ftp.ccc()` | the same; `context` none only | a session over TLS; the reply |
+| `ftp.connect(host, port)`, `ftp.login(user, passwd, acct)`, `ftp.acct(p)`, `ftp.sendcmd(cmd)`, `ftp.voidcmd(cmd)`, `ftp.abort()` | the same | the reply, a `str` |
+| `ftp.retrbinary(cmd, callback, blocksize=8192, rest=None)`, `ftp.retrlines(cmd, callback=None)` | the same; `callback` a block over `bytes` or a `str` | the reply |
+| `ftp.storbinary(cmd, fp, blocksize=8192, callback=None, rest=None)`, `ftp.storlines(cmd, fp, callback=None)` | the same; `fp` a `File` opened as binary | the reply |
+| `ftp.nlst(*args)`, `ftp.dir(*args, callback)`, `ftp.mlsd(path="", facts=[])` | the same | a `list` of `str`; `None`; a `list` of `(name, facts)` tuples |
+| `ftp.rename(a, b)`, `ftp.delete(f)`, `ftp.cwd(p)`, `ftp.mkd(p)`, `ftp.rmd(p)`, `ftp.pwd()`, `ftp.size(f)`, `ftp.quit()` | the same | the reply, a path or an `int` |
+| `ftp.getwelcome()`, `ftp.set_debuglevel(n)`, `ftp.set_pasv(b)`, `ftp.close()` | the same | the greeting; `None` |
+| `ftp.host`, `ftp.port`, `ftp.welcome`, `ftp.encoding`, `ftp.passiveserver` | the same | attributes |
+| `ftplib.Error`, `error_reply`, `error_temp`, `error_perm`, `error_proto`, `all_errors`, `FTP_PORT` | `Ftplib.Error`, and so on | the exceptions; a `tuple` of classes; `21` |
+
+A `4xx` reply is `error_temp`, a `5xx` one `error_perm`, as in Python. A wrong kind is refused in POOP's words: `ftp.storbinary("STOR a", "x")` answers `#storbinary's fp must be a File opened as binary, got a str`.
+
+### `Socketserver`
+
+Python's `socketserver` module, as a class with no instances ([ADR 255](doc/adr/0255-socketserver-serves-through-a-program-s-handler-class.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `TCPServer(server_address, RequestHandlerClass, bind_and_activate=True)`, `UDPServer`, `ThreadingTCPServer`, `ThreadingUDPServer` | `Socketserver.TCPServer(("127.0.0.1", 9000), Handler)`, and so on | a server, listening |
+| `UnixStreamServer(path, ...)`, `UnixDatagramServer`, `ThreadingUnixStreamServer`, `ThreadingUnixDatagramServer` | the same; `path` a `str`, a `bytes` or a `Path` | a server, bound to the path |
+| `class S(TCPServer): allow_reuse_address = True` | the same; also `allow_reuse_port`, `request_queue_size`, `timeout`, `max_packet_size`, `daemon_threads`, `block_on_close` | a server class |
+| `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `server_bind()`, `server_activate()`, `fileno()` | the same; `With` closes it | `None`; an `int` |
+| `server.server_address`, `server.timeout` | the same | attributes |
+| `class H(BaseRequestHandler): def handle(self): ...`, and `setup`, `finish` | the same, with `StreamRequestHandler` and `DatagramRequestHandler` | a handler class |
+| `self.request`, `self.client_address`, `self.server` | the same | a `socket`, or a `(bytes, socket)` tuple for a datagram; the address; the server |
+| `self.rfile`, `self.wfile`, `self.connection`, `self.packet`, `self.socket` | the same | binary `File`s; a `socket`; a `bytes` |
+| `sock.recv(n)`, `sock.send(b)`, `sock.sendall(b)`, `sock.sendto(b, address)`, `sock.getpeername()`, `sock.getsockname()` | the same | a `bytes`; an `int`; `None`; an address |
+
+A handler class is built by the server alone: `Socketserver.StreamRequestHandler()` is refused, and so is `BaseServer`. An error inside `handle` is printed by the server to standard error, as in Python. `ForkingMixIn`, `ThreadingMixIn`, the forking servers and a server's hooks (`verify_request`, `handle_error` and the rest) have no POOP form.
+
+### `Xmlrpc`
+
+Python's `xmlrpc` package, as a class with no instances holding `client` and `server` ([ADR 256](doc/adr/0256-xmlrpc-is-an-injected-class-holding-client-and-server.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `xmlrpc.client.ServerProxy(uri, allow_none=False, use_datetime=False, use_builtin_types=False, *, headers=())` | `Xmlrpc.client.ServerProxy(uri)`, and so on; `transport` and `context` none | a proxy |
+| `proxy.add(2, 3)`, `proxy.system.listMethods()` | the same | the result, as a POOP value |
+| `proxy("close")()`, `with proxy:` | `proxy("close")()`, `With` | `None` |
+| `xmlrpc.client.MultiCall(proxy)`; `calls.add(1, 2)`; `calls()` | the same | a `list` of the results |
+| `xmlrpc.client.DateTime(value)`, `Binary(data)` | `Xmlrpc.client.DateTime("20260101T10:00:00")`, `Xmlrpc.client.Binary(b"...")` | `value`, `timetuple()`; `data` |
+| `Fault`, `ProtocolError`, `ResponseError`, `Error` | `Xmlrpc.client.Fault`, and so on | `faultCode`, `faultString`; `url`, `errcode`, `errmsg` |
+| `dumps(params, methodname=None, methodresponse=None, encoding=None, allow_none=False)`, `loads(data)` | the same; `params` a `tuple` | a `str`; a `(params, methodname)` tuple |
+| `xmlrpc.server.SimpleXMLRPCServer(addr, requestHandler=None, logRequests=True, allow_none=False, encoding=None, bind_and_activate=True, use_builtin_types=False)`, `DocXMLRPCServer` | `Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))`, and so on | a server, listening |
+| `server.register_function(f, name)`, `register_instance(obj, allow_dotted_names=False)`, `register_introspection_functions()`, `register_multicall_functions()` | the same; `name` required for a lambda | the block; `None` |
+| `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `fileno()` | the same; `With` closes it | `None`; an `int` |
+| `server.server_address`, `server.timeout` | the same | attributes |
+| `set_server_title(t)`, `set_server_name(n)`, `set_server_documentation(d)` | the same, on a `DocXMLRPCServer` | `None` |
+| `class H(SimpleXMLRPCRequestHandler): rpc_paths = ("/api",)` | the same, with `DocXMLRPCRequestHandler` too | a handler class |
+
+A registered object answers only the public methods its class defines, never a name starting with `_` and never a message POOP gives every object. `Transport`, `SafeTransport`, the parser and marshaller classes, the CGI handlers, `MultiPathXMLRPCServer`, `SimpleXMLRPCDispatcher` and the documentation generator classes have no POOP form.
 
 ### Builtins a program may call
 

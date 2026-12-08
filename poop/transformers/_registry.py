@@ -54,6 +54,7 @@ from poop.transformers.fnmatch_ import NAMESPACE as _FNMATCH_NAMESPACE
 from poop.transformers.fraction import NAMESPACE as _FRACTION_NAMESPACE
 from poop.transformers.frozen_dict import FrozenDictTransformer
 from poop.transformers.frozen_set import FrozenSetTransformer
+from poop.transformers.ftplib_ import NAMESPACE as _FTPLIB_NAMESPACE
 from poop.transformers.functools_ import NAMESPACE as _FUNCTOOLS_NAMESPACE
 from poop.transformers.gettext_ import NAMESPACE as _GETTEXT_NAMESPACE
 from poop.transformers.glob_ import NAMESPACE as _GLOB_NAMESPACE
@@ -63,6 +64,7 @@ from poop.transformers.hashlib_ import NAMESPACE as _HASHLIB_NAMESPACE
 from poop.transformers.heapq_ import NAMESPACE as _HEAPQ_NAMESPACE
 from poop.transformers.html_ import NAMESPACE as _HTML_NAMESPACE
 from poop.transformers.http_ import NAMESPACE as _HTTP_NAMESPACE
+from poop.transformers.imaplib_ import NAMESPACE as _IMAPLIB_NAMESPACE
 from poop.transformers.int import IntTransformer
 from poop.transformers.io_ import NAMESPACE as _IO_NAMESPACE
 from poop.transformers.itertools_ import NAMESPACE as _ITERTOOLS_NAMESPACE
@@ -80,6 +82,7 @@ from poop.transformers.operator_ import NAMESPACE as _OPERATOR_NAMESPACE
 from poop.transformers.path_ import NAMESPACE as _PATH_NAMESPACE
 from poop.transformers.pickle_ import NAMESPACE as _PICKLE_NAMESPACE
 from poop.transformers.plistlib_ import NAMESPACE as _PLISTLIB_NAMESPACE
+from poop.transformers.poplib_ import NAMESPACE as _POPLIB_NAMESPACE
 from poop.transformers.pprint_ import NAMESPACE as _PPRINT_NAMESPACE
 from poop.transformers.quopri_ import NAMESPACE as _QUOPRI_NAMESPACE
 from poop.transformers.random_ import NAMESPACE as _RANDOM_NAMESPACE
@@ -94,6 +97,8 @@ from poop.transformers.shelve_ import NAMESPACE as _SHELVE_NAMESPACE
 from poop.transformers.shlex_ import NAMESPACE as _SHLEX_NAMESPACE
 from poop.transformers.shutil_ import NAMESPACE as _SHUTIL_NAMESPACE
 from poop.transformers.slice import SliceTransformer
+from poop.transformers.smtplib_ import NAMESPACE as _SMTPLIB_NAMESPACE
+from poop.transformers.socketserver_ import NAMESPACE as _SOCKETSERVER_NAMESPACE
 from poop.transformers.sqlite3_ import NAMESPACE as _SQLITE3_NAMESPACE
 from poop.transformers.statistics_ import NAMESPACE as _STATISTICS_NAMESPACE
 from poop.transformers.string import StrTransformer
@@ -111,6 +116,7 @@ from poop.transformers.urllib_ import NAMESPACE as _URLLIB_NAMESPACE
 from poop.transformers.uuid_ import NAMESPACE as _UUID_NAMESPACE
 from poop.transformers.varargs import VarargsTransformer
 from poop.transformers.with_ import NAMESPACE as _WITH_NAMESPACE
+from poop.transformers.xmlrpc_ import NAMESPACE as _XMLRPC_NAMESPACE
 from poop.transformers.zip import ZipTransformer
 from poop.transformers.zipfile_ import NAMESPACE as _ZIPFILE_NAMESPACE
 from poop.transformers.zlib_ import NAMESPACE as _ZLIB_NAMESPACE
@@ -177,7 +183,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle` and `Shelve`, the ninety-four names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver` and `Xmlrpc`, the one hundred names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -263,6 +269,12 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _CODECS_NAMESPACE,
     _PICKLE_NAMESPACE,
     _SHELVE_NAMESPACE,
+    _POPLIB_NAMESPACE,
+    _SMTPLIB_NAMESPACE,
+    _IMAPLIB_NAMESPACE,
+    _FTPLIB_NAMESPACE,
+    _SOCKETSERVER_NAMESPACE,
+    _XMLRPC_NAMESPACE,
     _spread_namespace,
 ]
 

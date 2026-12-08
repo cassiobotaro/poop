@@ -1720,6 +1720,36 @@ working
 cleaned up
 ```
 
+An `AsyncExitStack` does the same for asynchronous managers, entered with `AsyncWith`. `enter_async_context` and `aclose` answer a coroutine, and `push_async_callback` takes an async method:
+
+```python
+class Job(object):
+    async def release(self, name):
+        ("released " + name).print()
+
+    async def work(self, stack):
+        stack.push_async_callback(self.release, "db")
+        stack.enter_async_context(self.lock).await_()
+        self.lock.locked().print()
+
+    async def main(self):
+        self.lock = Async.Lock()
+        AsyncWith(lambda: Contextlib.AsyncExitStack()).do(
+            lambda s: self.work(s)
+        ).await_()
+        self.lock.locked().print()
+
+
+Async.run(Job().main())
+```
+
+```console
+$ poop job.py
+True
+released db
+False
+```
+
 `contextmanager`, `asynccontextmanager` and `ContextDecorator` have no POOP form: they turn a generator into a manager or decorate a function, and POOP has neither `yield` nor decorators a program writes.
 
 ## Io
@@ -1968,6 +1998,155 @@ write the ADR
 True
 t1
 ```
+
+## Poplib
+
+Python's `poplib` module is `Poplib`, in scope with no import. A `POP3` session connects as it is built, and every POP3 command is a message under Python's name, `pass_` included. The server's replies are `bytes`, as in Python:
+
+```python
+pop = Poplib.POP3("mail.example.com")
+pop.user("ana")
+pop.pass_("secret")
+count, size = pop.stat()
+count.print()
+response, lines, octets = pop.retr(1)
+lines.at(0).decode("utf-8").print()
+pop.quit()
+```
+
+```console
+$ poop inbox.py
+2
+Subject: hi
+```
+
+`POP3_SSL` and `stls` speak TLS, verified with the system's certificates; they take no `ssl` context, which POOP does not mirror.
+
+## Smtplib
+
+Python's `smtplib` module is `Smtplib`, in scope with no import. An `SMTP` session sends what `Email` builds, and every SMTP command is a message under Python's name. `With` sends `QUIT` when the body ends:
+
+```python
+msg = Email.message.EmailMessage()
+msg.at_put("From", "ana@example.com")
+msg.at_put("To", "bo@example.com")
+msg.at_put("Subject", "hi")
+msg.set_content("hello")
+
+With(lambda: Smtplib.SMTP("mail.example.com")).do(
+    lambda smtp: [smtp.login("ana", "secret"), smtp.send_message(msg)]
+).at(1).print()
+```
+
+```console
+$ poop send.py
+{}
+```
+
+A refusal is raised as the mirror of its class, with its fields as attributes: `Smtplib.SMTPAuthenticationError`'s `smtp_code` is the server's code. `SMTP_SSL` and `starttls` speak TLS, verified with the system's certificates; they take no `ssl` context.
+
+## Imaplib
+
+Python's `imaplib` module is `Imaplib`, in scope with no import. An `IMAP4` session connects as it is built, every IMAP command is a message under Python's name, and each answers Python's `(typ, data)` tuple. `With` logs out when the body ends:
+
+```python
+class Inbox(object):
+    def read(self, imap):
+        imap.login("ana", "secret")
+        imap.select("INBOX")
+        typ, data = imap.search(None, "ALL")
+        data.at(0).split().len().print()
+        typ, data = imap.fetch("1", "(RFC822)")
+        return data.at(0).at(1)
+
+
+With(lambda: Imaplib.IMAP4("mail.example.com")).do(
+    lambda imap: Inbox().read(imap)
+).print()
+```
+
+```console
+$ poop inbox.py
+2
+b'hello world'
+```
+
+`IMAP4_SSL` and `starttls` speak TLS, verified with the system's certificates, and take no `ssl` context. `IMAP4_stream` has no POOP form: it runs a command.
+
+## Ftplib
+
+Python's `ftplib` module is `Ftplib`, in scope with no import. An `FTP` session answers every FTP command under Python's name. A transfer sends each line or block to a block, and stores what a `File` opened as binary holds:
+
+```python
+ftp = Ftplib.FTP("ftp.example.com", "ana", "secret")
+ftp.nlst().print()
+ftp.retrlines("RETR a.txt", lambda line: line.upper().print())
+ftp.storbinary("STOR up.bin", Io.BytesIO(b"abc"))
+ftp.quit()
+```
+
+```console
+$ poop transfer.py
+a.txt b.bin
+ONE
+TWO
+```
+
+`Ftplib.all_errors` is the tuple of classes Python's is, so `Try(...).except_(Ftplib.all_errors, ...)` catches every failure of a session. `FTP_TLS` takes no `ssl` context, and the methods that hand out a socket have no POOP form.
+
+## Socketserver
+
+Python's `socketserver` module is `Socketserver`, in scope with no import. A program serves a protocol of its own as a Python program does: it subclasses a handler, answers `handle`, and hands the class to a server. A stream handler reads `rfile` and writes `wfile`:
+
+```python
+class Echo(Socketserver.StreamRequestHandler):
+    def handle(self):
+        self.wfile.write(self.rfile.readline().upper())
+
+
+class Server(Socketserver.TCPServer):
+    allow_reuse_address = True
+
+
+With(lambda: Server(("127.0.0.1", 9000), Echo)).do(
+    lambda server: server.serve_forever()
+)
+```
+
+```console
+$ poop echo.py &
+$ echo hello | nc -q1 127.0.0.1 9000
+HELLO
+```
+
+A `BaseRequestHandler` reads its connection as `self.request`, a `socket` that answers `recv`, `sendall` and their siblings; a datagram handler's `request` is the data and the socket. The Unix servers take a path. The forking servers and the two mixins have no POOP form.
+
+## Xmlrpc
+
+Python's `xmlrpc` package is `Xmlrpc`, in scope with no import; its two modules are `Xmlrpc.client` and `Xmlrpc.server`. A proxy sends a remote procedure call as a message: any message it does not understand is the server's method of that name.
+
+```python
+proxy = Xmlrpc.client.ServerProxy("http://127.0.0.1:8000")
+proxy.add(2, 3).print()
+proxy.system.listMethods().print()
+```
+
+A server calls a program's blocks and the methods of a registered object:
+
+```python
+class Greeter:
+    def greet(self, name):
+        return "hello " + name
+
+
+server = Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))
+server.register_function(lambda a, b: a + b, "add")
+server.register_instance(Greeter())
+server.register_introspection_functions()
+With(lambda: server).do(lambda s: s.serve_forever())
+```
+
+A lambda is registered with a name; a method brings its own. A registered object answers only the public methods its class defines. A failure on the server reaches the caller as `Xmlrpc.client.Fault`. `Xmlrpc.client.MultiCall` gathers calls and answers a list of their results, and `DateTime` and `Binary` cross as POOP values.
 
 ## Learn by example
 

@@ -1,0 +1,453 @@
+"""`Socketserver`, the injected class that mirrors Python's `socketserver` module.
+
+Built as `Http.server` is
+(`doc/adr/0255-socketserver-serves-through-a-program-s-handler-class.md`): a
+program subclasses `BaseRequestHandler`, `StreamRequestHandler` or
+`DatagramRequestHandler` and answers `handle`; the server builds one native
+handler per request and hands it to a fresh instance of the program's class.
+The native handler's `setup`, `handle` and `finish` are sent to that
+instance, whose own `setup` and `finish`, when the class does not override
+them, are Python's.
+
+A server reads its settings, `allow_reuse_address` and the rest, off the
+program's subclass when there is one, as Python reads them off the class.
+`request` is a `socket` for a stream and a `(bytes, socket)` tuple for a
+datagram, as in Python; a `socket` answers the messages a handler sends one.
+"""
+
+import socketserver
+from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, final
+
+from poop.types import mirrors
+from poop.types._argument import an_int
+from poop.types._bridge import to_poop, to_python
+from poop.types._network import a_str_or_bytes, an_address
+from poop.types._raw import _faithful
+from poop.types.bytes import Bytes
+from poop.types.file import File
+from poop.types.int import Int
+from poop.types.none import none
+from poop.types.object import Object
+from poop.types.path_ import PurePath
+from poop.types.string import Str
+from poop.types.tuple import Tuple
+from poop.types.urllib_request import _kind, answer
+
+if TYPE_CHECKING:
+    import socket
+
+    from poop.types.none import NoneClass
+
+
+def _address(native: object) -> object:
+    """An address as a program reads it: `(host, port)`, or a Unix socket's path."""
+    if isinstance(native, tuple):
+        return Tuple(Str(native[0]), Int(native[1]))
+    if isinstance(native, bytes):
+        return Bytes(native)
+    return Str(str(native))
+
+
+def _data(value: object, selector: str) -> bytes:
+    raw = _faithful(value)
+    if isinstance(raw, bytes):
+        return raw
+    raise mirrors.TypeError(f"#{selector}'s data must be a bytes, got {_kind(value)}")
+
+
+@final
+class Socket(Object, name="socket"):
+    """The connection a handler answers: `self.request.sendall(b"hi")`.
+
+    Built only by a server, for a handler; it answers the messages a handler
+    sends a connection, and is not a way to open one.
+    """
+
+    __slots__ = ("_native",)
+
+    _native: socket.socket
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "socket has no constructor — a server hands one to its handler, "
+            "as self.request"
+        )
+
+    @classmethod
+    def _of(cls, native: socket.socket) -> Socket:
+        sock = object.__new__(cls)
+        sock._native = native
+        return sock
+
+    def recv(self, bufsize: Int) -> Bytes:
+        return Bytes(answer(self._native.recv, an_int(bufsize, "recv", "bufsize")))
+
+    def send(self, data: Bytes) -> Int:
+        return Int(answer(self._native.send, _data(data, "send")))
+
+    def sendall(self, data: Bytes) -> NoneClass:
+        answer(self._native.sendall, _data(data, "sendall"))
+        return none
+
+    def sendto(self, data: Bytes, address: object) -> Int:
+        native = to_python(address)
+        if not isinstance(native, str):
+            native = an_address(address, "sendto", "address")
+        return Int(answer(self._native.sendto, _data(data, "sendto"), native))
+
+    def getpeername(self) -> object:
+        return _address(answer(self._native.getpeername))
+
+    def getsockname(self) -> object:
+        return _address(answer(self._native.getsockname))
+
+    def __str__(self) -> str:
+        return "<socket>"
+
+
+# --- handlers ------------------------------------------------------------
+
+_MISSING = object()
+
+
+def _static(poop_class: type, name: str) -> object:
+    """`name` as the class body set it: a POOP class refuses an instance message."""
+    for klass in poop_class.__mro__:
+        if name in vars(klass):
+            return vars(klass)[name]
+    return _MISSING
+
+
+def _settings(poop_class: type, names: tuple[str, ...]) -> dict[str, object]:
+    """The class attributes Python reads, as the program's class set them."""
+    found: dict[str, object] = {}
+    for name in names:
+        value = _static(poop_class, name)
+        # A mirror's own attribute, such as a server's `timeout`, is no setting.
+        if value is not _MISSING and not isinstance(value, property):
+            found[name] = to_python(value)
+    return found
+
+
+class BaseRequestHandler(Object, name="BaseRequestHandler"):
+    """What a program subclasses to answer a request: `def handle(self): ...`."""
+
+    __slots__ = ("_native",)
+
+    _native: Any
+    _native_base: ClassVar[type[socketserver.BaseRequestHandler]] = (
+        socketserver.BaseRequestHandler
+    )
+    _settings: ClassVar[tuple[str, ...]] = ()
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            f"{cls.__name__} has no constructor — a server builds one per request, "
+            'as in Socketserver.TCPServer(("127.0.0.1", 9000), MyHandler)'
+        )
+
+    @classmethod
+    def _of(cls, native: object) -> Self:
+        handler = object.__new__(cls)
+        handler._native = native
+        return handler
+
+    @property
+    def request(self) -> object:
+        request = self._native.request
+        if isinstance(request, tuple):
+            data, sock = request
+            return Tuple(Bytes(data), Socket._of(sock))
+        return Socket._of(request)
+
+    @property
+    def client_address(self) -> object:
+        return _address(self._native.client_address)
+
+    @property
+    def server(self) -> object:
+        return vars(self._native.server)["_poop"]
+
+    def setup(self) -> NoneClass:
+        type(self)._native_base.setup(self._native)
+        return none
+
+    def handle(self) -> NoneClass:
+        return none
+
+    def finish(self) -> NoneClass:
+        type(self)._native_base.finish(self._native)
+        return none
+
+
+class StreamRequestHandler(BaseRequestHandler, name="StreamRequestHandler"):
+    """A handler that reads `rfile` and writes `wfile`, binary `File`s over the connection."""
+
+    __slots__ = ()
+
+    _native_base = socketserver.StreamRequestHandler
+    _settings = ("rbufsize", "wbufsize", "timeout", "disable_nagle_algorithm")
+
+    rbufsize: ClassVar[object] = Int(socketserver.StreamRequestHandler.rbufsize)
+    wbufsize: ClassVar[object] = Int(socketserver.StreamRequestHandler.wbufsize)
+    timeout: ClassVar[object] = none
+    disable_nagle_algorithm: ClassVar[object] = to_poop(False)
+
+    @property
+    def rfile(self) -> File:
+        return File._of(self._native.rfile, binary=True)
+
+    @property
+    def wfile(self) -> File:
+        return File._of(self._native.wfile, binary=True)
+
+    @property
+    def connection(self) -> Socket:
+        return Socket._of(self._native.connection)
+
+
+class DatagramRequestHandler(BaseRequestHandler, name="DatagramRequestHandler"):
+    """A handler that reads the datagram from `rfile` and answers it through `wfile`."""
+
+    __slots__ = ()
+
+    _native_base = socketserver.DatagramRequestHandler
+
+    @property
+    def packet(self) -> Bytes:
+        return Bytes(self._native.packet)
+
+    @property
+    def socket(self) -> Socket:
+        return Socket._of(self._native.socket)
+
+    @property
+    def rfile(self) -> File:
+        return File._of(self._native.rfile, binary=True)
+
+    @property
+    def wfile(self) -> File:
+        return File._of(self._native.wfile, binary=True)
+
+
+def _native_handler(poop_class: type[BaseRequestHandler]) -> type:
+    """A subclass of Python's handler that hands each request to `poop_class`."""
+    base: Any = poop_class._native_base
+
+    def init(self: Any, *args: object) -> None:  # noqa: ANN401 — Python's handler
+        vars(self)["_poop"] = poop_class._of(self)
+        base.__init__(self, *args)
+
+    namespace: dict[str, object] = {
+        "__init__": init,
+        **_settings(poop_class, poop_class._settings),
+    }
+    for step in ("setup", "handle", "finish"):
+
+        def send(self: Any, _step: str = step) -> None:  # noqa: ANN401 — Python's handler
+            getattr(vars(self)["_poop"], _step)()
+
+        namespace[step] = send
+    return type(f"_Native{poop_class.__name__}", (base,), namespace)
+
+
+def _handler_class(value: object, selector: str) -> type:
+    if isinstance(value, type) and issubclass(value, BaseRequestHandler):
+        return _native_handler(value)
+    raise mirrors.TypeError(
+        f"#{selector}'s RequestHandlerClass must be a subclass of "
+        f"BaseRequestHandler, got {_kind(value)}"
+    )
+
+
+# --- servers -------------------------------------------------------------
+
+_SERVER_SETTINGS = (
+    "allow_reuse_address",
+    "allow_reuse_port",
+    "request_queue_size",
+    "timeout",
+    "max_packet_size",
+    "daemon_threads",
+    "block_on_close",
+)
+
+
+class BaseServer(Object, name="BaseServer"):
+    """What every server answers; a program builds one of its subclasses."""
+
+    __slots__ = ("_native",)
+
+    _native: Any
+    _native_class: ClassVar[type | None] = None
+    _unix: ClassVar[bool] = False
+
+    def __init__(
+        self,
+        server_address: object,
+        RequestHandlerClass: object,  # noqa: N803 — Python's name
+        bind_and_activate: object = True,
+    ) -> None:
+        klass = type(self)
+        selector = next(k.__name__ for k in klass.__mro__ if "_native_class" in vars(k))
+        native_class = klass._native_class
+        if native_class is None:
+            raise mirrors.TypeError(
+                "BaseServer has no constructor — build one of its subclasses, "
+                'as in Socketserver.TCPServer(("127.0.0.1", 9000), MyHandler)'
+            )
+        settings = _settings(klass, _SERVER_SETTINGS)
+        if settings:
+            native_class = type(f"_Native{klass.__name__}", (native_class,), settings)
+        self._native = answer(
+            native_class,
+            self._address(server_address, selector),
+            _handler_class(RequestHandlerClass, selector),
+            bool(to_python(bind_and_activate)),
+        )
+        vars(self._native)["_poop"] = self
+
+    def _address(self, value: object, selector: str) -> object:
+        if not type(self)._unix:
+            return an_address(value, selector, "server_address")
+        if isinstance(value, PurePath):
+            return str(value)
+        return a_str_or_bytes(value, selector, "server_address")
+
+    @property
+    def server_address(self) -> object:
+        return _address(self._native.server_address)
+
+    @property
+    def timeout(self) -> object:
+        return to_poop(self._native.timeout)
+
+    @timeout.setter
+    def timeout(self, value: object) -> None:
+        raw = to_python(value)
+        if raw is not None and (
+            not isinstance(raw, int | float) or isinstance(raw, bool)
+        ):
+            raise mirrors.TypeError(
+                f"#timeout must be an int, a float or none, got {_kind(value)}"
+            )
+        self._native.timeout = raw
+
+    def serve_forever(self, poll_interval: object = 0.5) -> NoneClass:
+        raw = to_python(poll_interval)
+        if not isinstance(raw, int | float) or isinstance(raw, bool):
+            raise mirrors.TypeError(
+                "#serve_forever's poll_interval must be an int or a float, "
+                f"got {_kind(poll_interval)}"
+            )
+        answer(self._native.serve_forever, raw)
+        return none
+
+    def handle_request(self) -> NoneClass:
+        answer(self._native.handle_request)
+        return none
+
+    def shutdown(self) -> NoneClass:
+        self._native.shutdown()
+        return none
+
+    def server_close(self) -> NoneClass:
+        self._native.server_close()
+        return none
+
+    def server_bind(self) -> NoneClass:
+        answer(self._native.server_bind)
+        return none
+
+    def server_activate(self) -> NoneClass:
+        answer(self._native.server_activate)
+        return none
+
+    def fileno(self) -> Int:
+        return Int(self._native.fileno())
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self._native.server_close()
+
+    def __str__(self) -> str:
+        address = self._native.server_address
+        where = f"{address[0]}:{address[1]}" if isinstance(address, tuple) else address
+        return f"<{next(k.__name__ for k in type(self).__mro__ if '_native_class' in vars(k))} {where}>"
+
+
+class TCPServer(BaseServer, name="TCPServer"):
+    __slots__ = ()
+    _native_class = socketserver.TCPServer
+
+
+class UDPServer(BaseServer, name="UDPServer"):
+    __slots__ = ()
+    _native_class = socketserver.UDPServer
+
+
+class ThreadingTCPServer(BaseServer, name="ThreadingTCPServer"):
+    __slots__ = ()
+    _native_class = socketserver.ThreadingTCPServer
+
+
+class ThreadingUDPServer(BaseServer, name="ThreadingUDPServer"):
+    __slots__ = ()
+    _native_class = socketserver.ThreadingUDPServer
+
+
+class UnixStreamServer(BaseServer, name="UnixStreamServer"):
+    __slots__ = ()
+    _native_class = socketserver.UnixStreamServer
+    _unix = True
+
+
+class UnixDatagramServer(BaseServer, name="UnixDatagramServer"):
+    __slots__ = ()
+    _native_class = socketserver.UnixDatagramServer
+    _unix = True
+
+
+class ThreadingUnixStreamServer(BaseServer, name="ThreadingUnixStreamServer"):
+    __slots__ = ()
+    _native_class = socketserver.ThreadingUnixStreamServer
+    _unix = True
+
+
+class ThreadingUnixDatagramServer(BaseServer, name="ThreadingUnixDatagramServer"):
+    __slots__ = ()
+    _native_class = socketserver.ThreadingUnixDatagramServer
+    _unix = True
+
+
+@final
+class Socketserver(Object, name="Socketserver"):
+    """Python's `socketserver`, as a class: `Socketserver.TCPServer(address, Handler)`.
+
+    Every name in Python 3.15's `socketserver.__all__` but the forking
+    servers and the two mixins. `tests/test_types/test_socketserver.py` holds
+    the class to it.
+    """
+
+    __slots__ = ()
+
+    BaseServer = BaseServer
+    TCPServer = TCPServer
+    UDPServer = UDPServer
+    ThreadingTCPServer = ThreadingTCPServer
+    ThreadingUDPServer = ThreadingUDPServer
+    UnixStreamServer = UnixStreamServer
+    UnixDatagramServer = UnixDatagramServer
+    ThreadingUnixStreamServer = ThreadingUnixStreamServer
+    ThreadingUnixDatagramServer = ThreadingUnixDatagramServer
+    BaseRequestHandler = BaseRequestHandler
+    StreamRequestHandler = StreamRequestHandler
+    DatagramRequestHandler = DatagramRequestHandler
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "Socketserver has no instances — subclass its handler, "
+            "as in class Echo(Socketserver.StreamRequestHandler)"
+        )

@@ -11,12 +11,14 @@ a generator into a manager and the third is a decorator, and POOP has neither
 
 import contextlib
 import os
+from inspect import isawaitable
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block
-from poop.types._message import article
+from poop.types._message import article, describe_operand
 from poop.types._unwrap import _is_absent
+from poop.types.coroutine import Coroutine
 from poop.types.error import Error
 from poop.types.exceptions import poop_class_of
 from poop.types.file import File
@@ -265,6 +267,128 @@ class ExitStack(Object, name="ExitStack"):
         return "<ExitStack>"
 
 
+async def _awaited(answer: object, selector: str) -> object:
+    """What a block handed to an async stack answered, once awaited.
+
+    Left to `await`, a block that answers no coroutine would be refused in
+    CPython's words, which name the expression and not the message.
+    """
+    if not isawaitable(answer):
+        raise mirrors.TypeError(
+            f"#{selector}'s block answered {describe_operand(answer)}, which "
+            "cannot be awaited — hand it an async method"
+        )
+    return await answer
+
+
+async def _closed(native: contextlib.AsyncExitStack) -> NoneClass:
+    await native.aclose()
+    return none
+
+
+@final
+class AsyncExitStack(Object, name="AsyncExitStack"):
+    """`ExitStack` for asynchronous managers, entered with `AsyncWith`.
+
+    It answers what `ExitStack` answers, and `enter_async_context`,
+    `push_async_exit`, `push_async_callback` and `aclose`, which answer a
+    coroutine for `await_` (ADR 250).
+    """
+
+    __slots__ = ("_native",)
+
+    _native: contextlib.AsyncExitStack
+
+    def __init__(self) -> None:
+        self._native = contextlib.AsyncExitStack()
+
+    @classmethod
+    def _of(cls, native: contextlib.AsyncExitStack) -> AsyncExitStack:
+        stack = object.__new__(cls)
+        stack._native = native
+        return stack
+
+    def enter_context(self, cm: object) -> object:
+        protocol_of(cm)
+        return self._native.enter_context(cm)  # ty: ignore[invalid-argument-type]
+
+    def push(self, exit: object) -> object:  # noqa: A002 — contextlib's own name
+        if hasattr(type(exit), "__exit__"):
+            self._native.push(exit)  # ty: ignore[invalid-argument-type]
+            return exit
+        block = a_block(
+            exit,
+            "push",
+            "a manager or a block over a failure",
+            spelt="lambda kind, error, trace: …",
+        )
+
+        def unwound(kind: object, exc: object, _trace: object) -> bool:
+            return bool(block(*_poop(kind, exc)))
+
+        self._native.push(unwound)
+        return exit
+
+    def callback(self, callback: object, *args: object, **kwds: object) -> object:
+        block: Callable[..., object] = a_block(
+            callback, "callback", "a block", spelt="lambda: …"
+        )
+        self._native.callback(block, *args, **kwds)
+        return callback
+
+    def enter_async_context(self, cm: object) -> Coroutine:
+        protocol_of(cm, ("__aenter__", "__aexit__"), "asynchronous context manager")
+        return Coroutine._of(
+            self._native.enter_async_context(cm)  # ty: ignore[invalid-argument-type]
+        )
+
+    def push_async_exit(self, exit: object) -> object:  # noqa: A002 — contextlib's own name
+        """An async manager's exit, or an async block over kind, error and trace."""
+        if hasattr(type(exit), "__aexit__"):
+            self._native.push_async_exit(exit)  # ty: ignore[invalid-argument-type]
+            return exit
+        block = a_block(
+            exit,
+            "push_async_exit",
+            "an asynchronous manager or a block over a failure",
+            spelt="lambda kind, error, trace: …",
+        )
+
+        async def unwound(kind: object, exc: object, _trace: object) -> bool:
+            return bool(await _awaited(block(*_poop(kind, exc)), "push_async_exit"))
+
+        self._native.push_async_exit(unwound)
+        return exit
+
+    def push_async_callback(
+        self, callback: object, *args: object, **kwds: object
+    ) -> object:
+        block: Callable[..., object] = a_block(
+            callback, "push_async_callback", "a block", spelt="lambda: …"
+        )
+
+        async def unwound() -> object:
+            return await _awaited(block(*args, **kwds), "push_async_callback")
+
+        self._native.push_async_callback(unwound)
+        return callback
+
+    def pop_all(self) -> AsyncExitStack:
+        return AsyncExitStack._of(self._native.pop_all())
+
+    def aclose(self) -> Coroutine:
+        return Coroutine._of(_closed(self._native))
+
+    async def __aenter__(self) -> AsyncExitStack:
+        return self
+
+    async def __aexit__(self, kind: object, error: object, trace: object) -> bool:
+        return bool(await self._native.__aexit__(*_native(kind, error, trace)))
+
+    def __str__(self) -> str:
+        return "<AsyncExitStack>"
+
+
 @final
 class Contextlib(Object, name="Contextlib"):
     """Python's `contextlib`, as a class: `Contextlib.suppress(KeyError)`.
@@ -284,6 +408,7 @@ class Contextlib(Object, name="Contextlib"):
     redirect_stdout = redirect_stdout
     redirect_stderr = redirect_stderr
     ExitStack = ExitStack
+    AsyncExitStack = AsyncExitStack
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(

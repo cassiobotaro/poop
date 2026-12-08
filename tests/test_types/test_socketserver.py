@@ -1,0 +1,308 @@
+import socket
+import socketserver
+import threading
+import time
+from typing import TYPE_CHECKING, Any, Self
+
+import pytest
+
+from poop.errors import ExecutionError, ValidationError
+from poop.interpreter import Interpreter
+from poop.types._selectors import is_message
+from poop.types.socketserver_ import Socketserver
+from tests._servers import free_port
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+# Processes, which POOP does not start, and the two mixins Python composes
+# the servers from (ADR 255).
+_LEFT_OUT = {
+    "ForkingMixIn",
+    "ForkingTCPServer",
+    "ForkingUDPServer",
+    "ForkingUnixStreamServer",
+    "ForkingUnixDatagramServer",
+    "ThreadingMixIn",
+}
+
+_ECHO = """
+class Echo(Socketserver.StreamRequestHandler):
+    def handle(self):
+        line = self.rfile.readline()
+        self.wfile.write(line.upper())
+        self.client_address.at(0).print()
+        self.server.print()
+        self.connection.getpeername().at(0).print()
+"""
+
+
+class Client:
+    """Sends `payload` to a server the program is about to start, in a thread."""
+
+    def __init__(self, address: Any, payload: bytes, *, kind: int) -> None:
+        self.reply = b""
+        self._thread = threading.Thread(
+            target=self._run, args=(address, payload, kind), daemon=True
+        )
+
+    def _run(self, address: Any, payload: bytes, kind: int) -> None:
+        family = socket.AF_UNIX if isinstance(address, str) else socket.AF_INET
+        for _ in range(200):
+            try:
+                with socket.socket(family, kind) as sock:
+                    sock.settimeout(5)
+                    sock.connect(address)
+                    sock.sendall(payload)
+                    self.reply = sock.recv(1024)
+                    return
+            except OSError:
+                time.sleep(0.02)
+
+    def __enter__(self) -> Self:
+        self._thread.start()
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self._thread.join(5)
+
+
+def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
+    Interpreter().run_source(source)
+    return capsys.readouterr().out
+
+
+def _refusal(source: str) -> str:
+    with pytest.raises(ExecutionError) as exc_info:
+        Interpreter().run_source(source)
+    return str(exc_info.value)
+
+
+def test_socketserver_mirrors_socketserver_s_all_but_forking_and_mixins() -> None:
+    mirrored = {name for name in vars(Socketserver) if is_message(name)}
+    assert mirrored == set(socketserver.__all__) - _LEFT_OUT
+
+
+def test_socketserver_is_named_socketserver(capsys: pytest.CaptureFixture[str]) -> None:
+    assert _printed("Socketserver.name().print()", capsys) == "Socketserver\n"
+
+
+def test_socketserver_has_no_instances() -> None:
+    assert (
+        "TypeError: Socketserver has no instances — subclass its handler, "
+        "as in class Echo(Socketserver.StreamRequestHandler)"
+    ) in _refusal("Socketserver()")
+
+
+def test_socketserver_cannot_be_shadowed() -> None:
+    with pytest.raises(ValidationError):
+        Interpreter().run_source("Socketserver = 1")
+
+
+def test_a_tcp_server_answers_through_the_program_s_handler(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    port = free_port()
+    source = _ECHO + (
+        f'server = Socketserver.TCPServer(("127.0.0.1", {port}), Echo)\n'
+        "server.handle_request()\n"
+        "server.server_address.at(1).print()\n"
+        "server.fileno().is_instance(int).print()\n"
+        "server.server_close()\n"
+    )
+    with Client(("127.0.0.1", port), b"hello\n", kind=socket.SOCK_STREAM) as client:
+        printed = _printed(source, capsys)
+    assert client.reply == b"HELLO\n"
+    assert printed == (
+        f"127.0.0.1\n<TCPServer 127.0.0.1:{port}>\n127.0.0.1\n{port}\nTrue\n"
+    )
+
+
+def test_a_base_handler_answers_on_its_request(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    port = free_port()
+    source = (
+        "class Shout(Socketserver.BaseRequestHandler):\n"
+        "    def setup(self):\n"
+        '        "setup".print()\n'
+        "    def handle(self):\n"
+        "        self.request.sendall(self.request.recv(1024).upper())\n"
+        "        self.request.getsockname().at(1).is_instance(int).print()\n"
+        "        self.request.send(b'!').print()\n"
+        "    def finish(self):\n"
+        '        "finish".print()\n'
+        "class Server(Socketserver.ThreadingTCPServer):\n"
+        "    allow_reuse_address = True\n"
+        "    request_queue_size = 5\n"
+        f'With(lambda: Server(("127.0.0.1", {port}), Shout)).do(lambda s: s.handle_request())\n'
+    )
+    with Client(("127.0.0.1", port), b"hi", kind=socket.SOCK_STREAM) as client:
+        printed = _printed(source, capsys)
+    assert client.reply.startswith(b"HI")
+    assert set(printed.split()) == {"setup", "True", "1", "finish"}
+
+
+def test_a_udp_server_answers_a_datagram(capsys: pytest.CaptureFixture[str]) -> None:
+    port = free_port()
+    source = (
+        "class Reverse(Socketserver.DatagramRequestHandler):\n"
+        "    def handle(self):\n"
+        "        self.wfile.write(self.rfile.read().upper())\n"
+        "        self.packet.print()\n"
+        "        self.socket.print()\n"
+        f'server = Socketserver.UDPServer(("127.0.0.1", {port}), Reverse)\n'
+        "server.timeout = 5\n"
+        "server.timeout.print()\n"
+        "server.handle_request()\n"
+        "server.server_close()\n"
+    )
+    with Client(("127.0.0.1", port), b"abc", kind=socket.SOCK_DGRAM) as client:
+        printed = _printed(source, capsys)
+    assert client.reply == b"ABC"
+    assert printed == "5\nb'abc'\n<socket>\n"
+
+
+# A synchronous server: a threaded one closes the shared UDP socket in
+# `server_close` before its handler thread has answered, as in Python.
+def test_a_datagram_request_is_its_data_and_socket() -> None:
+    port = free_port()
+    source = (
+        "class Raw(Socketserver.BaseRequestHandler):\n"
+        "    def handle(self):\n"
+        "        data, sock = self.request\n"
+        "        sock.sendto(data + b'!', self.client_address)\n"
+        f'server = Socketserver.UDPServer(("127.0.0.1", {port}), Raw)\n'
+        "server.handle_request()\n"
+        "server.server_close()\n"
+    )
+    with Client(("127.0.0.1", port), b"abc", kind=socket.SOCK_DGRAM) as client:
+        Interpreter().run_source(source)
+    assert client.reply == b"abc!"
+
+
+@pytest.mark.parametrize("server", ["UnixStreamServer", "ThreadingUnixStreamServer"])
+def test_a_unix_server_answers_on_its_path(
+    server: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = str(tmp_path / "echo.sock")
+    source = _ECHO.replace("self.client_address.at(0).print()", "") + (
+        f"server = Socketserver.{server}(Path({path!r}), Echo)\n"
+        "server.handle_request()\n"
+        "server.server_close()\n"
+    )
+    with Client(path, b"unix\n", kind=socket.SOCK_STREAM) as client:
+        printed = _printed(source, capsys)
+    assert client.reply == b"UNIX\n"
+    assert printed.startswith(f"<{server} {path}>\n")
+
+
+def test_a_unix_datagram_server_binds_its_path(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = str(tmp_path / "dgram.sock")
+    source = (
+        "class Noop(Socketserver.DatagramRequestHandler):\n"
+        "    def handle(self):\n"
+        "        1\n"
+        f"first = Socketserver.UnixDatagramServer({path!r}, Noop)\n"
+        f"second = Socketserver.ThreadingUnixDatagramServer({path!r} + '2', Noop)\n"
+        "[first.server_address, second.server_address].print()\n"
+        "first.server_close()\n"
+        "second.server_close()\n"
+    )
+    assert _printed(source, capsys) == f"{path} {path}2\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "message"),
+    [
+        (
+            'Socketserver.TCPServer(("127.0.0.1", 0), 5)',
+            "#TCPServer's RequestHandlerClass must be a subclass of "
+            "BaseRequestHandler, got an int",
+        ),
+        (
+            "Socketserver.TCPServer(5, Socketserver.BaseRequestHandler)",
+            "#TCPServer's server_address must be a (str, int) tuple, got an int",
+        ),
+        (
+            "Socketserver.UnixStreamServer(5, Socketserver.BaseRequestHandler)",
+            "#UnixStreamServer's server_address must be a str or a bytes, got an int",
+        ),
+        (
+            'Socketserver.BaseServer(("127.0.0.1", 0), Socketserver.BaseRequestHandler)',
+            "BaseServer has no constructor — build one of its subclasses",
+        ),
+        (
+            "Socketserver.StreamRequestHandler()",
+            "StreamRequestHandler has no constructor — a server builds one per request",
+        ),
+        (
+            'Socketserver.TCPServer(("127.0.0.1", 0), Socketserver.BaseRequestHandler)'
+            '.serve_forever("x")',
+            "#serve_forever's poll_interval must be an int or a float, got a str",
+        ),
+    ],
+)
+def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, message: str) -> None:
+    assert message in _refusal(send)
+
+
+def test_a_server_s_timeout_refuses_a_wrong_kind() -> None:
+    assert "#timeout must be an int, a float or none, got a str" in _refusal(
+        'server = Socketserver.TCPServer(("127.0.0.1", 0), Socketserver.BaseRequestHandler)\n'
+        'server.timeout = "x"\n'
+    )
+
+
+def test_a_server_binds_later_and_shuts_down(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'server = Socketserver.TCPServer(("127.0.0.1", 0), '
+        "Socketserver.BaseRequestHandler, False)\n"
+        "server.server_bind().print()\n"
+        "server.server_activate().print()\n"
+        "server.shutdown\n"
+        "server.server_close().print()\n"
+    )
+    assert _printed(source, capsys) == "None\nNone\nNone\n"
+
+
+def test_an_address_in_use_is_an_os_error(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        'first = Socketserver.TCPServer(("127.0.0.1", 0), Socketserver.BaseRequestHandler)\n'
+        "Try(lambda: Socketserver.TCPServer(first.server_address, "
+        "Socketserver.BaseRequestHandler)).except_(OSError, "
+        "lambda e: e.kind().name().print()).run()\n"
+    )
+    assert _printed(source, capsys) == "OSError\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "message"),
+    [
+        ("self.request.recv('x')", "#recv's bufsize must be an int"),
+        ("self.request.sendall('x')", "#sendall's data must be a bytes, got a str"),
+        (
+            "self.request.sendto(b'x', 5)",
+            "#sendto's address must be a (str, int) tuple",
+        ),
+    ],
+)
+def test_a_socket_refuses_a_wrong_kind(
+    send: str, message: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    port = free_port()
+    source = (
+        "class Bad(Socketserver.BaseRequestHandler):\n"
+        "    def handle(self):\n"
+        f"        Try(lambda: {send}).except_(TypeError, lambda e: e.message().print()).run()\n"
+        f'server = Socketserver.TCPServer(("127.0.0.1", {port}), Bad)\n'
+        "server.handle_request()\n"
+        "server.server_close()\n"
+    )
+    with Client(("127.0.0.1", port), b"x", kind=socket.SOCK_STREAM):
+        printed = _printed(source, capsys)
+    assert message in printed

@@ -12,13 +12,12 @@ if TYPE_CHECKING:
     import pathlib
 
 # A generator turned into a manager, a decorator, async generators' closing,
-# the async stack, and the two abstract bases a Python class inherits.
+# and the two abstract bases a Python class inherits.
 _LEFT_OUT = {
     "contextmanager",
     "asynccontextmanager",
     "ContextDecorator",
     "aclosing",
-    "AsyncExitStack",
     "AbstractContextManager",
     "AbstractAsyncContextManager",
 }
@@ -192,3 +191,115 @@ second.close()
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, message: str) -> None:
     assert message in _refusal(send)
+
+
+_ASYNC_MAIN = """
+class Main(object):
+    async def bye(self, who):
+        ("bye " + who).print()
+
+    async def body(self, stack):
+        stack.push_async_callback(self.bye, "ana")
+        stack.callback(lambda: "sync".print())
+        stack.push_async_exit(lambda kind, error, trace: self.bye("exit"))
+        stack.push(lambda kind, error, trace: "pushed".print())
+        stack.enter_context(Contextlib.nullcontext(3)).print()
+        stack.enter_async_context(self.lock).await_().print()
+        self.lock.locked().print()
+
+    async def fail(self, stack):
+        stack.push_async_exit(lambda kind, error, trace: self.drop(kind))
+        1 / 0
+
+    async def drop(self, kind):
+        kind.name().print()
+        return True
+
+    async def main(self):
+        self.lock = Async.Lock()
+{body}
+
+
+Async.run(Main().main())
+"""
+
+
+def _async(body: str) -> str:
+    return _ASYNC_MAIN.format(
+        body="\n".join(f"        {line}" for line in body.splitlines())
+    )
+
+
+def test_an_async_exit_stack_unwinds_last_in_first_out(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _async(
+        "AsyncWith(lambda: Contextlib.AsyncExitStack()).do(lambda s: self.body(s)).await_()\n"
+        "self.lock.locked().print()"
+    )
+    assert _printed(source, capsys) == (
+        "3\nNone\nTrue\npushed\nbye exit\nsync\nbye ana\nFalse\n"
+    )
+
+
+def test_an_async_exit_may_drop_the_failure(capsys: pytest.CaptureFixture[str]) -> None:
+    source = _async(
+        "AsyncWith(lambda: Contextlib.AsyncExitStack()).do(lambda s: self.fail(s)).await_().print()"
+    )
+    assert _printed(source, capsys) == "ZeroDivisionError\nNone\n"
+
+
+def test_an_async_stack_is_closed_and_moved(capsys: pytest.CaptureFixture[str]) -> None:
+    source = _async(
+        "first = Contextlib.AsyncExitStack()\n"
+        'first.push_async_callback(self.bye, "moved")\n'
+        "first.push_async_exit(Contextlib.AsyncExitStack())\n"
+        "second = first.pop_all()\n"
+        "first.aclose().await_().print()\n"
+        "second.aclose().await_()\n"
+        "second.print()"
+    )
+    assert _printed(source, capsys) == "None\nbye moved\n<AsyncExitStack>\n"
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        (
+            "s = Contextlib.AsyncExitStack()\n"
+            "s.push_async_callback(lambda: 5)\n"
+            "s.aclose().await_()",
+            "#push_async_callback's block answered an int, which cannot be "
+            "awaited — hand it an async method",
+        ),
+        (
+            "s = Contextlib.AsyncExitStack()\n"
+            "s.push_async_exit(lambda kind, error, trace: True)\n"
+            "s.aclose().await_()",
+            "#push_async_exit's block answered a bool, which cannot be awaited",
+        ),
+        (
+            "Contextlib.AsyncExitStack().enter_async_context(5)",
+            "int does not support the asynchronous context manager protocol",
+        ),
+        (
+            "Contextlib.AsyncExitStack().push_async_exit(5)",
+            "#push_async_exit expects an asynchronous manager or a block over a "
+            "failure, got an int",
+        ),
+        (
+            "Contextlib.AsyncExitStack().push_async_callback(5)",
+            "#push_async_callback expects a block, got an int",
+        ),
+        (
+            "Contextlib.AsyncExitStack().push(5)",
+            "#push expects a manager or a block over a failure, got an int",
+        ),
+        (
+            "Contextlib.AsyncExitStack().callback(5)",
+            "#callback expects a block, got an int",
+        ),
+    ],
+)
+def test_an_async_stack_refuses_in_poop_s_words(body: str, message: str) -> None:
+    assert message in _refusal(_async(body))

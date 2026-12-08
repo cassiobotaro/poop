@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc) "
         "are already in scope"
     )
 
@@ -911,4 +911,70 @@ def test_importing_shelve_names_shelve(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — shelve is already in scope as Shelve, "
         'as in Shelve.open("cache")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import poplib", "from poplib import x", "import os, poplib"],
+)
+def test_importing_poplib_names_poplib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — poplib is already in scope as Poplib, "
+        'as in Poplib.POP3("mail.example.com")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import smtplib", "from smtplib import x", "import os, smtplib"],
+)
+def test_importing_smtplib_names_smtplib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — smtplib is already in scope as Smtplib, "
+        'as in Smtplib.SMTP("mail.example.com")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import imaplib", "from imaplib import x", "import os, imaplib"],
+)
+def test_importing_imaplib_names_imaplib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — imaplib is already in scope as Imaplib, "
+        'as in Imaplib.IMAP4("mail.example.com")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import ftplib", "from ftplib import x", "import os, ftplib"],
+)
+def test_importing_ftplib_names_ftplib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — ftplib is already in scope as Ftplib, "
+        'as in Ftplib.FTP("ftp.example.com")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import socketserver", "from socketserver import x", "import os, socketserver"],
+)
+def test_importing_socketserver_names_socketserver(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — socketserver is already in scope as Socketserver, "
+        "as in class Echo(Socketserver.StreamRequestHandler)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import xmlrpc", "from xmlrpc import x", "import os, xmlrpc"],
+)
+def test_importing_xmlrpc_names_xmlrpc(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — xmlrpc is already in scope as Xmlrpc, "
+        'as in Xmlrpc.client.ServerProxy("http://localhost:8000")'
     )
