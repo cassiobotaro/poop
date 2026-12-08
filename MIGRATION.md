@@ -1176,6 +1176,125 @@ describe(1).print()
 
 > `Functools` is in scope in every program, with no import. `reduce`, `cmp_to_key`, `cache`, `lru_cache` and `singledispatch` are messages of the class, and `partial` and `Placeholder` are attributes, as in Python. A decorator is called on a block, since `@` takes only `property`, `classmethod` and `staticmethod`. `cached_property`, `partialmethod`, `singledispatchmethod`, `total_ordering`, `wraps` and `update_wrapper` have no POOP form. `import functools` is refused with `import is forbidden — functools is already in scope as Functools, as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])`.
 
+## The `sqlite3` module
+
+```python
+# Python
+import sqlite3
+
+conn = sqlite3.connect(":memory:")
+conn.execute("CREATE TABLE t (name TEXT)")
+with conn:
+    conn.execute("INSERT INTO t VALUES (?)", ("ana",))
+conn.row_factory = sqlite3.Row
+for row in conn.execute("SELECT * FROM t"):
+    print(row["name"])
+```
+
+```python
+# POOP
+conn = Sqlite3.connect(":memory:")
+conn.execute("CREATE TABLE t (name TEXT)")
+With(lambda: conn).do(lambda c: c.execute("INSERT INTO t VALUES (?)", ("ana",)))
+conn.row_factory = Sqlite3.Row
+conn.execute("SELECT * FROM t").do(lambda row: row.at("name").print())
+```
+
+> `Sqlite3` is in scope in every program, with no import, and opens a database file as `Path` reaches the disk, with no sandbox. Every documented name of `sqlite3` is on it but `PrepareProtocol`, `load_extension` and `connect`'s `factory`. `import sqlite3` is refused with `import is forbidden — sqlite3 is already in scope as Sqlite3, as in Sqlite3.connect(":memory:")`.
+
+## The `html` module
+
+```python
+# Python
+import html
+
+print(html.escape("<b>Tom & Jerry</b>"))
+print(html.escape("it's", quote=False))
+print(html.unescape("&lt;b&gt;"))
+```
+
+```python
+# POOP
+Html.escape("<b>Tom & Jerry</b>").print()
+Html.escape("it's", quote=False).print()
+Html.unescape("&lt;b&gt;").print()
+```
+
+> `Html` is in scope in every program, with no import. `escape` and `unescape` are messages of the class, under their names and with their parameters. `html.parser` and `html.entities` have no POOP form. `import html` is refused with `import is forbidden — html is already in scope as Html, as in Html.escape("<b>")`.
+
+## The `shlex` module
+
+```python
+# Python
+import shlex
+
+print(shlex.split("cp 'my file.txt' backup/"))
+print(shlex.quote("my file"))
+print(shlex.join(["ls", "-l", "my dir"]))
+```
+
+```python
+# POOP
+Shlex.split("cp 'my file.txt' backup/").repr().print()
+Shlex.quote("my file").print()
+Shlex.join(["ls", "-l", "my dir"]).print()
+```
+
+> `Shlex` is in scope in every program, with no import. `split`, `quote` and `join` are messages of the class, under their names and with their parameters. The `shlex.shlex` lexer class has no POOP form. `import shlex` is refused with `import is forbidden — shlex is already in scope as Shlex, as in Shlex.split("cp 'my file' dest")`.
+
+## The `graphlib` module
+
+```python
+# Python
+from graphlib import TopologicalSorter, CycleError
+
+ts = TopologicalSorter({"test": ["build"]})
+ts.add("deploy", "test", "build")
+print(list(ts.static_order()))
+try:
+    TopologicalSorter({"a": ["b"], "b": ["a"]}).prepare()
+except CycleError as err:
+    print(err.args[1])
+```
+
+```python
+# POOP
+ts = Graphlib.TopologicalSorter({"test": ["build"]})
+ts.add("deploy", "test", "build")
+list(ts.static_order()).repr().print()
+Try(lambda: Graphlib.TopologicalSorter({"a": ["b"], "b": ["a"]}).prepare()).except_(
+    Graphlib.CycleError, lambda e: e.message().print()
+).run()
+```
+
+> `Graphlib` is in scope in every program, with no import. `TopologicalSorter` and `CycleError` are attributes of it, as in Python's module. A node is the POOP object the program gave. The cycle a `CycleError` reports is in its message, since a caught error answers `message` and not `args`. `import graphlib` is refused with `import is forbidden — graphlib is already in scope as Graphlib, as in Graphlib.TopologicalSorter({"b": ["a"]})`.
+
+## The `pprint` module
+
+```python
+# Python
+import pprint
+
+data = {"b": [1, 2, 3] * 10, "a": {"nested": True}}
+pprint.pprint(data, width=40)
+pprint.pp(data, compact=True)
+text = pprint.pformat(data, depth=1)
+printer = pprint.PrettyPrinter(indent=4)
+printer.pprint(data)
+```
+
+```python
+# POOP
+data = {"b": [1, 2, 3] * 10, "a": {"nested": True}}
+Pprint.pprint(data, width=40)
+Pprint.pp(data, compact=True)
+text = Pprint.pformat(data, depth=1)
+printer = Pprint.PrettyPrinter(indent=4)
+printer.pprint(data)
+```
+
+> `Pprint` is in scope in every program, with no import. Every `pprint` function is a message of the class, under its name and with its parameters, and `PrettyPrinter` is an attribute. Each element is shown as `x.repr()` shows it. It prints to the console only, so `stream` must be absent. `import pprint` is refused with `import is forbidden — pprint is already in scope as Pprint, as in Pprint.pprint(data, width=40)`.
+
 ## The `http` module
 
 ```python
@@ -1225,7 +1344,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors thirty-four stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, and `email` as `Email`, and `http` as `HTTPStatus` and `HTTPMethod`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `HTTPStatus` and `HTTPMethod`. |
+| `import anything` | POOP is the language, not the library — it mirrors thirty-nine stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, and `http` as `HTTPStatus` and `HTTPMethod`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus` and `HTTPMethod`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -2233,6 +2352,92 @@ Python's `functools` module, as a class with no instances ([ADR 129](doc/adr/012
 | `cached_property`, `partialmethod`, `singledispatchmethod`, `total_ordering`, `wraps`, `update_wrapper` | none | they need a decorator inside a class body, or a function's dunders |
 
 A wrong kind of argument is refused in POOP's words: `Functools.cache(1)` answers `#cache expects a block, got an int`, and `Functools.reduce(lambda a, b: a, [])` answers `#reduce of an empty collection needs an initial value`.
+
+### `Sqlite3`
+
+Python's `sqlite3` module, as a class with no instances ([ADR 160](doc/adr/0160-sqlite3-is-an-injected-class-mirroring-the-sqlite3-module.md)). A database file is opened as `Path` reaches the disk (ADR 111). Python's attributes are attributes, read-only where Python's are (ADR 115).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `sqlite3.SQLITE_OK`, `sqlite3.PARSE_DECLTYPES`, `sqlite3.sqlite_version`, … | `Sqlite3.SQLITE_OK`, `Sqlite3.PARSE_DECLTYPES`, `Sqlite3.sqlite_version`, … | an `int`, a `str` or a `tuple` attribute; every `SQLITE_*` constant is there |
+| `sqlite3.connect(database, timeout=5.0, detect_types=0, isolation_level="DEFERRED", check_same_thread=True, cached_statements=128, uri=False, autocommit=…)` | `Sqlite3.connect(database, timeout=…, …)` | a `Connection`; `database` is a `str`, a `bytes` or a `Path` |
+| `conn.execute(sql, params)`, `executemany`, `executescript`, `cursor()` | the same | a `Cursor`; `params` is a `tuple` or a `list`, or a `dict` for named parameters |
+| `conn.commit()`, `rollback()`, `close()`, `interrupt()` | the same | `None` |
+| `with conn: …` | `With(lambda: conn).do(lambda c: …)` | commits on success, rolls back on failure, leaves the connection open |
+| `conn.row_factory`, `text_factory`, `isolation_level`, `autocommit` | the same, assignable | `row_factory` takes `Sqlite3.Row` or a block of `(cursor, row)`; `text_factory` takes `str`, `bytes` or a block of the `bytes` |
+| `conn.in_transaction`, `total_changes` | the same | read-only attributes |
+| `conn.create_function(name, narg, f, *, deterministic=False)`, `create_collation`, `set_authorizer`, `set_progress_handler`, `set_trace_callback` | the same, with a block | the block is handed POOP values; `None` removes it |
+| `conn.create_aggregate(name, n, cls)`, `create_window_function` | the same, with a class | an instance of `cls` answers `step` and `finalize` (and `value` and `inverse` for a window) |
+| `conn.backup`, `iterdump`, `serialize`, `deserialize`, `blobopen`, `getlimit`, `setlimit`, `getconfig`, `setconfig` | the same | what Python answers, as POOP values; `blobopen` answers a `Blob` |
+| `cur.fetchone()`, `fetchmany(size)`, `fetchall()`, `for row in cur` | the same; `cur.do(lambda row: …)` | a row is a `tuple`, or what the row factory answered; a cursor is its own iterator |
+| `cur.description`, `lastrowid`, `rowcount`, `connection` | the same | read-only attributes; `arraysize` and `row_factory` are assignable |
+| `row["name"]`, `row[0]`, `row.keys()`, `len(row)` | `row.at("name")`, `row.at(0)`, `row.keys()`, `row.len()` | a `Sqlite3.Row`'s columns, by name in any case or by position |
+| `blob.read()`, `write`, `seek`, `tell`, `close`, `blob[0]`, `blob[0] = 1`, `blob[0:2]`, `with blob` | the same; `blob.at(0)`, `blob.at_put(0, 1)`, `blob.slice(0, 2)`, `With` | the column's bytes, read and written in place |
+| `sqlite3.register_adapter(cls, f)`, `register_converter(name, f)` | the same, with a block | a program's class crosses into SQLite as what the block answers, and back as what the converter answers |
+| `sqlite3.Date`, `Time`, `Timestamp`, `Binary`, `DateFromTicks`, … | `Sqlite3.Date`, … | `Date`, `Time`, `DateTime`, `memoryview`, and their values |
+| `except sqlite3.IntegrityError as e: e.sqlite_errorname` | `.except_(Sqlite3.IntegrityError, lambda e: e.sqlite_errorname)` | the mirrors of `sqlite3`'s ten exceptions, also on a connection (`conn.Error`) |
+| `conn.load_extension(path)`, `enable_load_extension` | none | an extension is native code loaded into the interpreter |
+| `sqlite3.connect(db, factory=C)`, `PrepareProtocol` | none | they take a native subclass, or `__conform__`, which a program cannot write |
+
+A wrong kind of argument is refused in POOP's words: `Sqlite3.connect(5)` answers `#connect's database must be a str, a bytes or a path, got an int`, and `conn.execute("SELECT ?", 5)` answers `#execute's parameters must be a tuple, a list or a dict, got an int`. SQLite's own sentences pass through, as the mirror of `sqlite3`'s class: `OperationalError: no such table: t`.
+
+### `Html`
+
+Python's `html` module, as a class with no instances ([ADR 150](doc/adr/0150-html-is-an-injected-class-mirroring-the-html-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `html.escape(s)`, `html.escape(s, quote=False)` | `Html.escape(s)`, `Html.escape(s, quote=False)` | a `str` with `&`, `<` and `>` replaced, and `"` and `'` too unless `quote` is `False` |
+| `html.unescape(s)` | `Html.unescape(s)` | a `str` with every named and numeric character reference replaced |
+
+A wrong kind of argument is refused in POOP's words: `Html.escape(5)` answers `#escape expects a str, got an int`, and `Html.escape("<", quote=1)` answers `#escape's quote must be a bool, got an int`, since POOP has no truthiness.
+
+`html.parser.HTMLParser` and the tables of `html.entities` have no POOP form.
+
+### `Shlex`
+
+Python's `shlex` module, as a class with no instances ([ADR 151](doc/adr/0151-shlex-is-an-injected-class-mirroring-the-shlex-module.md)). Nothing in it runs a command.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `shlex.split(s, comments=False, posix=True)` | `Shlex.split(s, comments=False, posix=True)` | a `list` of `str`s, the words of `s` as a shell reads them |
+| `shlex.quote(s)` | `Shlex.quote(s)` | a `str` a shell reads back as the one word `s` |
+| `shlex.join(words)` | `Shlex.join(words)` | a `str`, each `str` of the collection quoted and joined by spaces |
+
+A wrong kind of argument is refused in POOP's words: `Shlex.split(None)` answers `#split expects a str, got a NoneType`, `Shlex.split("a", comments=1)` answers `#split's comments must be a bool, got an int`, and `Shlex.join(["a", 1])` answers `#join's split_command must hold strs, got an int`. A text `split` cannot read keeps `shlex`'s sentence: `Shlex.split("a 'b")` is `ValueError: No closing quotation`.
+
+`shlex.shlex`, the lexer read token by token, has no POOP form.
+
+### `Graphlib`
+
+Python's `graphlib` module, as a class with no instances ([ADR 152](doc/adr/0152-graphlib-is-an-injected-class-mirroring-the-graphlib-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `TopologicalSorter(graph)`, `TopologicalSorter()` | `Graphlib.TopologicalSorter(graph)`, `Graphlib.TopologicalSorter()` | a `TopologicalSorter`; `graph` is a `dict` from a node to a collection of its predecessors |
+| `ts.add(node, *predecessors)`, `ts.prepare()`, `ts.done(*nodes)` | the same | `None` |
+| `ts.get_ready()` | the same | a `tuple` of the nodes whose predecessors are all done |
+| `ts.is_active()`, `bool(ts)` | `ts.is_active()` | a `bool` |
+| `ts.static_order()` | the same | a one-shot `static_order` iterator over every node, predecessors first |
+| `except CycleError as err` | `except_(Graphlib.CycleError, lambda e: …)` | a `ValueError`: `except_(ValueError, …)` catches it too; `e.message()` reads `nodes are in a cycle: ['a', 'b', 'a']` |
+
+A node is the POOP object the program gave, so `get_ready` answers the objects `add` was sent. `graphlib`'s refusals keep their sentence, with each method named as a POOP message: `Graphlib.TopologicalSorter().get_ready()` is `ValueError: #prepare must be sent first`. A graph that is not a `dict` is refused in POOP's words: `#TopologicalSorter's graph must be a dict, got a list`.
+
+### `Pprint`
+
+Python's `pprint` module, as a class with no instances ([ADR 153](doc/adr/0153-pprint-is-an-injected-class-mirroring-the-pprint-module.md)). A value is laid out with each element shown as `x.repr()` shows it, and a container that holds itself as `[...]` or `{...}`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `pprint.pprint(obj, indent=1, width=80, depth=None, *, compact, expand, sort_dicts, underscore_numbers)` | `Pprint.pprint(obj, …)` | `None`, after printing to the console |
+| `pprint.pp(obj, …)` | `Pprint.pp(obj, …)` | the same, with `sort_dicts=False` |
+| `pprint.pformat(obj, …)` | `Pprint.pformat(obj, …)` | the `str` `pprint` would print |
+| `pprint.saferepr(obj)` | `Pprint.saferepr(obj)` | a `str` on one line |
+| `pprint.isreadable(obj)`, `pprint.isrecursive(obj)` | `Pprint.isreadable(obj)`, `Pprint.isrecursive(obj)` | a `bool` |
+| `pprint.PrettyPrinter(indent=4, width=40)` | `Pprint.PrettyPrinter(indent=4, width=40)` | a `PrettyPrinter`, answering `pprint`, `pformat`, `isreadable` and `isrecursive` |
+| `pprint.pprint(obj, stream=f)`, `printer.format(…)` | none | POOP prints to the console only; `format` is `object`'s message |
+
+A wrong kind of setting is refused in POOP's words: `Pprint.pformat(1, width="x")` answers `#pformat's width must be an int, got a str`, and `Pprint.pprint(1, compact=1)` answers `#pprint's compact must be a bool, got an int`. A wrong value keeps `pprint`'s sentence with the message in front: `Pprint.pformat(1, indent=-1)` is `ValueError: #pformat's indent must be >= 0`.
 
 ### `HTTPStatus` and `HTTPMethod`
 

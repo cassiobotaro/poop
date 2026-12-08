@@ -190,6 +190,8 @@ quote-style = "double"
 # typer reads `main`'s annotations at runtime to build the CLI, so `Path` is
 # a runtime import there, annotation or not.
 "poop/cli.py" = ["TC003"]
+# The SQL there is part of a POOP program's text, built to be run, not a query.
+"tests/test_types/test_sqlite3.py" = ["S608"]
 # Each name there *is* POOP's `TypeError`, `ValueError`, …: the builtin's name,
 # shadowed on purpose, so `raise mirrors.TypeError(...)` reads as what it is.
 "poop/types/mirrors.py" = ["A001"]

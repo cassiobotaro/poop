@@ -380,6 +380,86 @@ submodule of it, with a sentence that names `Logging`.
 - **WHEN** a program contains `import logging.handlers`
 - **THEN** validation fails with `import is forbidden — logging is already in scope as Logging, as in Logging.getLogger("app")`
 
+### Requirement: Importing sqlite3 names Sqlite3
+The validator SHALL refuse an import of `sqlite3`, or of a name from it, with
+a sentence that names `Sqlite3`.
+
+#### Scenario: import sqlite3
+- **WHEN** a program contains `import sqlite3`
+- **THEN** validation fails with `import is forbidden — sqlite3 is already in scope as Sqlite3, as in Sqlite3.connect(":memory:")`
+
+#### Scenario: from sqlite3 import connect
+- **WHEN** a program contains `from sqlite3 import connect`
+- **THEN** validation fails with `import is forbidden — sqlite3 is already in scope as Sqlite3, as in Sqlite3.connect(":memory:")`
+
+### Requirement: Importing html names Html
+The validator SHALL refuse an import of `html`, of a submodule of it or of a
+name from it, with a sentence that names `Html`, and the sentence for any
+other import SHALL list `Html` among the injected names.
+
+#### Scenario: import html
+- **WHEN** a program contains `import html`
+- **THEN** validation fails with `import is forbidden — html is already in scope as Html, as in Html.escape("<b>")`
+
+#### Scenario: import html.parser
+- **WHEN** a program contains `import html.parser`
+- **THEN** validation fails with `import is forbidden — html is already in scope as Html, as in Html.escape("<b>")`
+
+#### Scenario: Another import
+- **WHEN** a program contains `import os`
+- **THEN** the sentence it fails with lists `Html` among the injected names
+
+### Requirement: Importing shlex names Shlex
+The validator SHALL refuse an import of `shlex` or of a name from it with a
+sentence that names `Shlex`, and the sentence for any other import SHALL list
+`Shlex` among the injected names.
+
+#### Scenario: import shlex
+- **WHEN** a program contains `import shlex`
+- **THEN** validation fails with `import is forbidden — shlex is already in scope as Shlex, as in Shlex.split("cp 'my file' dest")`
+
+#### Scenario: from shlex import split
+- **WHEN** a program contains `from shlex import split`
+- **THEN** validation fails with `import is forbidden — shlex is already in scope as Shlex, as in Shlex.split("cp 'my file' dest")`
+
+#### Scenario: Another import
+- **WHEN** a program contains `import os`
+- **THEN** the sentence it fails with lists `Shlex` among the injected names
+
+### Requirement: Importing graphlib names Graphlib
+The validator SHALL refuse an import of `graphlib` or of a name from it with
+a sentence that names `Graphlib`, and the sentence for any other import SHALL
+list `Graphlib` among the injected names.
+
+#### Scenario: import graphlib
+- **WHEN** a program contains `import graphlib`
+- **THEN** validation fails with `import is forbidden — graphlib is already in scope as Graphlib, as in Graphlib.TopologicalSorter({"b": ["a"]})`
+
+#### Scenario: from graphlib import TopologicalSorter
+- **WHEN** a program contains `from graphlib import TopologicalSorter`
+- **THEN** validation fails with `import is forbidden — graphlib is already in scope as Graphlib, as in Graphlib.TopologicalSorter({"b": ["a"]})`
+
+#### Scenario: Another import
+- **WHEN** a program contains `import os`
+- **THEN** the sentence it fails with lists `Graphlib` among the injected names
+
+### Requirement: Importing pprint names Pprint
+The validator SHALL refuse an import of `pprint` or of a name from it with a
+sentence that names `Pprint`, and the sentence for any other import SHALL
+list `Pprint` among the injected names.
+
+#### Scenario: import pprint
+- **WHEN** a program contains `import pprint`
+- **THEN** validation fails with `import is forbidden — pprint is already in scope as Pprint, as in Pprint.pprint(data, width=40)`
+
+#### Scenario: from pprint import pformat
+- **WHEN** a program contains `from pprint import pformat`
+- **THEN** validation fails with `import is forbidden — pprint is already in scope as Pprint, as in Pprint.pprint(data, width=40)`
+
+#### Scenario: Another import
+- **WHEN** a program contains `import os`
+- **THEN** the sentence it fails with lists `Pprint` among the injected names
+
 ### Requirement: Importing http names HTTPStatus and HTTPMethod
 The validator SHALL refuse an import of `http`, of one of its submodules, or
 of a name from either, with a sentence that names `HTTPStatus` and

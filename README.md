@@ -982,6 +982,120 @@ c bb aaa
 78
 ```
 
+## Sqlite3
+
+Python's `sqlite3` module is `Sqlite3`, in scope with no import. A database on the disk is a file, opened as `Path` reaches the disk, with no sandbox; `":memory:"` keeps it in memory. Rows come back as POOP values, `With` commits a connection or rolls it back, and a block is a SQL function:
+
+```python
+conn = Sqlite3.connect("shop.db")
+conn.execute("CREATE TABLE item (name TEXT, price REAL)")
+With(lambda: conn).do(
+    lambda c: c.executemany(
+        "INSERT INTO item VALUES (?, ?)", [("pen", 2.5), ("ink", 7.0)]
+    )
+)
+conn.row_factory = Sqlite3.Row
+conn.execute("SELECT * FROM item WHERE price > ?", (3,)).do(
+    lambda row: row.at("name").print()
+)
+conn.create_function("with_tax", 1, lambda price: price * 1.1)
+conn.execute("SELECT round(with_tax(sum(price)), 2) FROM item").fetchone().at(0).print()
+Try(lambda: conn.execute("SELECT * FROM nope")).except_(
+    Sqlite3.OperationalError, lambda e: e.message().print()
+).run()
+conn.close()
+```
+
+```console
+$ poop shop.py
+ink
+10.45
+no such table: nope
+```
+
+## Html
+
+Python's `html` module is `Html`, in scope with no import. `escape` and `unescape` are messages of the class, since Python's `str` has neither:
+
+```python
+Html.escape("<a href='/x?a=1&b=2'>Tom & \"Jerry\"</a>").print()
+Html.escape("<i>it's</i>", quote=False).print()
+Html.unescape("&lt;p&gt;caf&eacute; &amp; cr&#xE8;me&lt;/p&gt;").print()
+```
+
+```console
+$ poop page.py
+&lt;a href=&#x27;/x?a=1&amp;b=2&#x27;&gt;Tom &amp; &quot;Jerry&quot;&lt;/a&gt;
+&lt;i&gt;it's&lt;/i&gt;
+<p>café & crème</p>
+```
+
+## Shlex
+
+Python's `shlex` module is `Shlex`, in scope with no import. `split` reads a command line as a shell does, keeping a quoted name whole, and `quote` and `join` write one back:
+
+```python
+words = Shlex.split("convert 'my photo.jpg' -resize 50% \"out dir/small.jpg\"")
+words.len().print()
+words.at(1).print()
+Shlex.quote("it's mine").print()
+Shlex.join(["rm", "-v", "old notes.txt"]).print()
+```
+
+```console
+$ poop command.py
+5
+my photo.jpg
+'it'"'"'s mine'
+rm -v 'old notes.txt'
+```
+
+## Graphlib
+
+Python's `graphlib` module is `Graphlib`, in scope with no import. `TopologicalSorter` and `CycleError` are attributes of it, and a sorter answers its methods as messages:
+
+```python
+recipe = Graphlib.TopologicalSorter(
+    {"pie": ["dough", "apples"], "dough": ["flour", "butter"]}
+)
+list(recipe.static_order()).repr().print()
+
+loop = Graphlib.TopologicalSorter({"egg": ["chicken"], "chicken": ["egg"]})
+Try(lambda: loop.prepare()).except_(
+    Graphlib.CycleError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop recipe.py
+['apples', 'flour', 'butter', 'dough', 'pie']
+nodes are in a cycle: ['egg', 'chicken', 'egg']
+```
+
+## Pprint
+
+Python's `pprint` module is `Pprint`, in scope with no import. It lays a value out over lines, showing each element as `repr` does, and `PrettyPrinter` is a class on it:
+
+```python
+config = {
+    "name": "poop",
+    "deps": ["smalltalk", "python"],
+    "limits": {"depth": 6000, "width": 80},
+}
+Pprint.pprint(config, width=40)
+Pprint.pformat([1, 2, 3], width=5).print()
+```
+
+```console
+$ poop config.py
+{'deps': ['smalltalk', 'python'],
+ 'limits': {'depth': 6000, 'width': 80},
+ 'name': 'poop'}
+[1,
+ 2,
+ 3]
+```
+
 ## HTTPStatus and HTTPMethod
 
 Python's `http` package is in scope as the two enums a program imports from it, `HTTPStatus` and `HTTPMethod`. A status is an `int` and a method a `str`, and what Python reads as an attribute stays one:
