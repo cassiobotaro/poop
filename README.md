@@ -2244,6 +2244,27 @@ nobody
 
 A `Context` is read with `Dict`'s spelling (`at`, `get`, `includes`, `keys`, `len`) and lists only the variables the program built.
 
+## Netrc
+
+Python's `netrc` module is `Netrc`, in scope with no import. `Netrc.netrc` reads a `.netrc` file, `~/.netrc` when no file is named, and `authenticators` answers a machine's login, account and password, or the `default` entry's:
+
+```python
+creds = Netrc.netrc("creds")
+login, account, password = creds.authenticators("ftp.example.com")
+login.print()
+creds.authenticators("mirror.example.org").at(0).print()
+creds.hosts.keys().print()
+```
+
+```console
+$ poop login.py
+ana
+anonymous
+dict_keys(['ftp.example.com', 'default'])
+```
+
+`hosts` and `macros` are `dict`s the program may change. A malformed file raises `Netrc.NetrcParseError`, whose `msg`, `filename` and `lineno` are attributes.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
