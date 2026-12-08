@@ -606,6 +606,30 @@ b'extra'
 ```
 
 
+## Gzip
+
+Python's `gzip` module is `Gzip`, in scope with no import. `Gzip.open` answers the same `File` that `Path.open` answers, so a compressed file is read and written like any other, and `compress` and `decompress` work on `bytes`:
+
+```python
+log = Path("app.log.gz")
+With(lambda: Gzip.open(log, "wt")).do(lambda f: f.write("started
+stopped
+"))
+With(lambda: Gzip.open(log, "rt")).do(lambda f: f.do(lambda line: line.strip().print()))
+packed = Gzip.compress(b"hello " * 100)
+packed.len().print()
+Gzip.decompress(packed).len().print()
+log.unlink()
+```
+
+```console
+$ poop logs.py
+started
+stopped
+32
+600
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

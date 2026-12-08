@@ -849,6 +849,31 @@ Zlib.Z_BEST_COMPRESSION.print()
 > `Zlib` is in scope in every program, with no import. Every `zlib` constant is an attribute of the class and every function a message, under its name and with its parameters. `import zlib` is refused with `import is forbidden — zlib is already in scope as Zlib, as in Zlib.compress(b"data")`.
 
 
+## The `gzip` module
+
+```python
+# Python
+import gzip
+
+with gzip.open("notes.txt.gz", "wt") as f:
+    f.write("hello
+")
+with gzip.open("notes.txt.gz", "rt") as f:
+    print(f.read())
+print(gzip.decompress(gzip.compress(b"data")))
+```
+
+```python
+# POOP
+With(lambda: Gzip.open("notes.txt.gz", "wt")).do(lambda f: f.write("hello
+"))
+With(lambda: Gzip.open("notes.txt.gz", "rt")).do(lambda f: f.read().print())
+Gzip.decompress(Gzip.compress(b"data")).print()
+```
+
+> `Gzip` is in scope in every program, with no import. `Gzip.open` takes a `str`, a `Path` or an open binary `File`, and answers a `File`, which `With` closes. `import gzip` is refused with `import is forbidden — gzip is already in scope as Gzip, as in Gzip.compress(b"data")`.
+
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -880,7 +905,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zlib` as `Zlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap` and `Zlib`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-one stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, and `gzip` as `Gzip`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib` and `Gzip`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1639,6 +1664,20 @@ Python's `zlib` module, as a class with no instances ([ADR 125](doc/adr/0125-zli
 | `except zlib.error` | `except_(Zlib.error, …)` | the class of every failure `zlib` reports, under `Exception` |
 
 A wrong kind of argument is refused in POOP's words: `Zlib.compress("text")` answers `#compress expects bytes, got a str`. A stream `zlib` cannot read raises `Zlib.error` with `zlib`'s own sentence: `Zlib.decompress(b"xx")` is `error: Error -3 while decompressing data: incorrect header check`.
+
+
+### `Gzip`
+
+Python's `gzip` module, as a class with no instances ([ADR 126](doc/adr/0126-gzip-is-an-injected-class-mirroring-the-gzip-module.md)). Nothing is added to `bytes` or `File`, since Python's have no gzip method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `gzip.compress(data, compresslevel=6, *, mtime=0)` | `Gzip.compress(data, compresslevel, mtime=0)` | `bytes`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `gzip.decompress(data)` | `Gzip.decompress(data)` | `bytes` |
+| `gzip.open(filename, mode="rb", compresslevel=6, encoding, errors, newline)` | `Gzip.open(filename, mode, compresslevel, encoding, errors, newline)` | a `File`: `bytes` in binary mode, `str` in text mode (`"rt"`, `"wt"`); `filename` is a `str`, a `Path` or an open binary `File` |
+| `except gzip.BadGzipFile` | `except_(Gzip.BadGzipFile, …)` | the class of a stream that is not gzip, under `OSError` |
+
+`gzip.GzipFile` has no POOP form: `Gzip.open` answers its instances as a `File`. A wrong kind of argument is refused in POOP's words: `Gzip.compress("text")` answers `#compress expects bytes, got a str`. A failure raises `gzip`'s own exception and sentence: `Gzip.decompress(b"hello")` is `BadGzipFile: Not a gzipped file (b'he')`, a stream cut short is `EOFError`, and a corrupt deflate stream is `Zlib.error`.
 
 
 ### Builtins a program may call

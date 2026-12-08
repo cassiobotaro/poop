@@ -58,6 +58,7 @@ from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.glob_ import Glob, GlobIterator
+from poop.types.gzip_ import Gzip
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
@@ -512,6 +513,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Zlib.compress(b"data")',
     "as in Zlib.compressobj()",
     "as in Zlib.decompressobj()",
+    # And `Gzip`'s,.
+    'as in Gzip.compress(b"data")',
 )
 
 
@@ -794,6 +797,7 @@ def _closed_coroutine() -> Coroutine:
 # would walk forever; both are pinned in `test_itertools.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Gzip,
         Zlib,
         Secrets,
         Try,
