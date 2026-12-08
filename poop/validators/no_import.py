@@ -10,11 +10,12 @@ _MESSAGE = (
     "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
     "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
-    "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, Operator) "
+    "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
+    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116 and 128), each with the sentence that tells
+# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116 and 130), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -61,6 +62,9 @@ _MIRRORED: dict[str, str] = {
     'as in Zlib.compress(b"data")',
     "csv": "import is forbidden — csv is already in scope as Csv, "
     'as in Csv.reader(["a,b", "1,2"])',
+    "dataclasses": "import is forbidden — dataclasses is already in scope as "
+    "dataclass, field, KW_ONLY, InitVar and Dataclasses, as in @dataclass "
+    "over class Point(Object)",
     "operator": "import is forbidden — operator is already in scope as Operator, "
     "as in Operator.add(1, 2)",
 }

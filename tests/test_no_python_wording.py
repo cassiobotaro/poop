@@ -41,6 +41,7 @@ from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
 from poop.types.counter import Counter
 from poop.types.csv_ import Csv
+from poop.types.dataclasses_ import Dataclasses, Field
 from poop.types.datetime_ import Date, DateTime, Time, TimeDelta, TimeZone
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
@@ -518,6 +519,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Zlib.compress(b"data")',
     "as in Zlib.compressobj()",
     "as in Zlib.decompressobj()",
+    # And `Dataclasses`'.
+    "as in Dataclasses.asdict(point)",
 )
 
 
@@ -817,7 +820,9 @@ def _closed_coroutine() -> Coroutine:
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
-# would walk forever; both are pinned in `test_itertools.py`.
+# would walk forever; both are pinned in `test_itertools.py`. `Dataclasses`
+# has no instances, and a `Field` is answered only by `Dataclasses.fields`;
+# both are pinned in `test_dataclasses.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         Csv,
@@ -841,6 +846,8 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Bisect,
         Glob,
         Fnmatch,
+        Dataclasses,
+        Field,
         Operator,
     }
 )
