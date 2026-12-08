@@ -1720,6 +1720,36 @@ working
 cleaned up
 ```
 
+An `AsyncExitStack` does the same for asynchronous managers, entered with `AsyncWith`. `enter_async_context` and `aclose` answer a coroutine, and `push_async_callback` takes an async method:
+
+```python
+class Job(object):
+    async def release(self, name):
+        ("released " + name).print()
+
+    async def work(self, stack):
+        stack.push_async_callback(self.release, "db")
+        stack.enter_async_context(self.lock).await_()
+        self.lock.locked().print()
+
+    async def main(self):
+        self.lock = Async.Lock()
+        AsyncWith(lambda: Contextlib.AsyncExitStack()).do(
+            lambda s: self.work(s)
+        ).await_()
+        self.lock.locked().print()
+
+
+Async.run(Job().main())
+```
+
+```console
+$ poop job.py
+True
+released db
+False
+```
+
 `contextmanager`, `asynccontextmanager` and `ContextDecorator` have no POOP form: they turn a generator into a manager or decorate a function, and POOP has neither `yield` nor decorators a program writes.
 
 ## Io

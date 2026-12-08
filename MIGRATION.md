@@ -1866,7 +1866,7 @@ With(lambda: Contextlib.ExitStack()).do(
 )
 ```
 
-> `Contextlib` is in scope in every program, with no import. `suppress`, `closing`, `nullcontext`, `chdir`, `redirect_stdout`, `redirect_stderr` and `ExitStack` are its attributes, built by calling them and entered with `With`. `contextmanager`, `asynccontextmanager`, `ContextDecorator`, `aclosing`, `AsyncExitStack` and the two abstract bases have no POOP form. `import contextlib` is refused with `import is forbidden — contextlib is already in scope as Contextlib, as in Contextlib.suppress(KeyError)`.
+> `Contextlib` is in scope in every program, with no import. `suppress`, `closing`, `nullcontext`, `chdir`, `redirect_stdout`, `redirect_stderr` and `ExitStack` are its attributes, built by calling them and entered with `With`; `AsyncExitStack` is entered with `AsyncWith`. `contextmanager`, `asynccontextmanager`, `ContextDecorator`, `aclosing` and the two abstract bases have no POOP form. `import contextlib` is refused with `import is forbidden — contextlib is already in scope as Contextlib, as in Contextlib.suppress(KeyError)`.
 
 ## The `io` module
 
@@ -3664,8 +3664,10 @@ Python's `contextlib` module, as a class with no instances ([ADR 221](doc/adr/02
 | `with redirect_stdout(f):`, `with redirect_stderr(f):` | `With(lambda: Contextlib.redirect_stdout(f)).do(...)` | `f`, a `File` opened as text |
 | `with ExitStack() as stack:` | `With(lambda: Contextlib.ExitStack()).do(lambda stack: ...)` | the stack |
 | `stack.enter_context(cm)`, `stack.push(exit)`, `stack.callback(fn, *args, **kwds)`, `stack.pop_all()`, `stack.close()` | the same; `push` takes a manager or a block over `kind, error, trace`, which answers whether the failure is dropped | what `cm`'s entry answers; `exit`; `fn`; a new `ExitStack`; `None` |
+| `async with AsyncExitStack() as stack:` | `AsyncWith(lambda: Contextlib.AsyncExitStack()).do(lambda stack: self.body(stack))` ([ADR 250](doc/adr/0250-contextlib-async-exit-stack-is-entered-with-asyncwith.md)) | the stack, which also answers `ExitStack`'s messages |
+| `await stack.enter_async_context(cm)`, `stack.push_async_exit(exit)`, `stack.push_async_callback(fn, *args, **kwds)`, `await stack.aclose()` | `stack.enter_async_context(cm).await_()`, `stack.push_async_exit(exit)`, `stack.push_async_callback(self.fn, ...)`, `stack.aclose().await_()`; a pushed block answers a coroutine | what `cm`'s entry answers; `exit`; `fn`; `None` |
 
-A pushed block is handed what `Try` hands a handler: the failure's class, the error, and `None` for the trace, or three `None`s when the body succeeded. A wrong kind is refused in POOP's words: `Contextlib.suppress(5)` answers `#suppress expects exception classes, got an int`. `contextmanager`, `asynccontextmanager` and `ContextDecorator` need `yield` or a decorator, which POOP bans; `aclosing` closes an async generator, which POOP has no way to write; `AsyncExitStack`, `AbstractContextManager` and `AbstractAsyncContextManager` have no POOP form either.
+A pushed block is handed what `Try` hands a handler: the failure's class, the error, and `None` for the trace, or three `None`s when the body succeeded. A wrong kind is refused in POOP's words: `Contextlib.suppress(5)` answers `#suppress expects exception classes, got an int`. `contextmanager`, `asynccontextmanager` and `ContextDecorator` need `yield` or a decorator, which POOP bans; `aclosing` closes an async generator, which POOP has no way to write; `AbstractContextManager` and `AbstractAsyncContextManager` have no POOP form either. A block an `AsyncExitStack` unwinds must answer a coroutine, or it is refused as `#push_async_callback's block answered an int, which cannot be awaited — hand it an async method`.
 
 ### `Io`
 

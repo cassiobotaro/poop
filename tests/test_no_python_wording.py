@@ -87,6 +87,7 @@ from poop.types.configparser_ import (
     RawConfigParser,
 )
 from poop.types.contextlib_ import (
+    AsyncExitStack,
     Contextlib,
     ExitStack,
     chdir,
@@ -1137,6 +1138,7 @@ def _receivers() -> dict[str, object]:
             "ExtendedInterpolation": ExtendedInterpolation(),
             # What `Contextlib` answers.
             "ExitStack": ExitStack(),
+            "AsyncExitStack": AsyncExitStack(),
             "suppress": suppress(),
             "closing": closing(Str("a")),
             "nullcontext": nullcontext(),
