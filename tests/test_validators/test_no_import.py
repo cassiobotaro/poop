@@ -37,7 +37,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Base64, Hashlib, Uuid) "
+        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Base64, Hashlib, Uuid) "
         "are already in scope"
     )
 
@@ -216,6 +216,17 @@ def test_importing_itertools_names_itertools(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — itertools is already in scope as Itertools, "
         "as in Itertools.count(1)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import bisect", "from bisect import insort", "import os, bisect"],
+)
+def test_importing_bisect_names_bisect(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — bisect is already in scope as Bisect, "
+        "as in Bisect.bisect([1, 3, 5], 4)"
     )
 
 

@@ -406,6 +406,29 @@ c ['cherry']
 <count>
 ```
 
+## Bisect
+
+Python's `bisect` module is `Bisect`, in scope with no import. Its messages search a sorted `list` or `tuple`, and `insort` keeps a `list` sorted in place:
+
+```python
+scores = [60, 70, 80, 90]
+"FDCBA".at(Bisect.bisect(scores, 85)).print()
+ranking = [3, 8, 15]
+Bisect.insort(ranking, 10)
+ranking.print()
+Bisect.bisect_left(ranking, 8).print()
+people = [("ann", 20), ("bob", 31), ("cid", 45)]
+Bisect.bisect(people, 30, key=lambda p: p.at(1)).print()
+```
+
+```console
+$ poop grades.py
+B
+3 8 10 15
+1
+1
+```
+
 ## Base64
 
 Python's `base64` module is `Base64`, in scope with no import. Its functions take bytes and answer bytes:
