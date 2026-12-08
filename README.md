@@ -982,6 +982,37 @@ c bb aaa
 78
 ```
 
+## Sqlite3
+
+Python's `sqlite3` module is `Sqlite3`, in scope with no import. A database on the disk is a file, opened as `Path` reaches the disk, with no sandbox; `":memory:"` keeps it in memory. Rows come back as POOP values, `With` commits a connection or rolls it back, and a block is a SQL function:
+
+```python
+conn = Sqlite3.connect("shop.db")
+conn.execute("CREATE TABLE item (name TEXT, price REAL)")
+With(lambda: conn).do(
+    lambda c: c.executemany(
+        "INSERT INTO item VALUES (?, ?)", [("pen", 2.5), ("ink", 7.0)]
+    )
+)
+conn.row_factory = Sqlite3.Row
+conn.execute("SELECT * FROM item WHERE price > ?", (3,)).do(
+    lambda row: row.at("name").print()
+)
+conn.create_function("with_tax", 1, lambda price: price * 1.1)
+conn.execute("SELECT round(with_tax(sum(price)), 2) FROM item").fetchone().at(0).print()
+Try(lambda: conn.execute("SELECT * FROM nope")).except_(
+    Sqlite3.OperationalError, lambda e: e.message().print()
+).run()
+conn.close()
+```
+
+```console
+$ poop shop.py
+ink
+10.45
+no such table: nope
+```
+
 ## Html
 
 Python's `html` module is `Html`, in scope with no import. `escape` and `unescape` are messages of the class, since Python's `str` has neither:

@@ -380,6 +380,18 @@ submodule of it, with a sentence that names `Logging`.
 - **WHEN** a program contains `import logging.handlers`
 - **THEN** validation fails with `import is forbidden — logging is already in scope as Logging, as in Logging.getLogger("app")`
 
+### Requirement: Importing sqlite3 names Sqlite3
+The validator SHALL refuse an import of `sqlite3`, or of a name from it, with
+a sentence that names `Sqlite3`.
+
+#### Scenario: import sqlite3
+- **WHEN** a program contains `import sqlite3`
+- **THEN** validation fails with `import is forbidden — sqlite3 is already in scope as Sqlite3, as in Sqlite3.connect(":memory:")`
+
+#### Scenario: from sqlite3 import connect
+- **WHEN** a program contains `from sqlite3 import connect`
+- **THEN** validation fails with `import is forbidden — sqlite3 is already in scope as Sqlite3, as in Sqlite3.connect(":memory:")`
+
 ### Requirement: Importing html names Html
 The validator SHALL refuse an import of `html`, of a submodule of it or of a
 name from it, with a sentence that names `Html`, and the sentence for any
