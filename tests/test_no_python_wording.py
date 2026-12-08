@@ -144,6 +144,7 @@ from poop.types.http_server import (
     ThreadingHTTPServer,
 )
 from poop.types.int import Int
+from poop.types.io_ import BytesIO, Io, StringIO
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
 from poop.types.list import List
@@ -724,6 +725,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
+    # And `Io`'s.
+    "as in Io.StringIO()",
     # And `Cmath`'s.
     "as in Cmath.sqrt(-1)",
 )
@@ -1107,6 +1110,9 @@ def _receivers() -> dict[str, object]:
             "chdir": chdir(Str(".")),
             "redirect_stdout": redirect_stdout(_sample_text_file()),
             "redirect_stderr": redirect_stderr(_sample_text_file()),
+            # What `Io` answers.
+            "StringIO": StringIO(Str("a\nb")),
+            "BytesIO": BytesIO(Bytes(b"ab")),
         }
     )
     return _SAMPLES
@@ -1341,6 +1347,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Tarfile,
         Configparser,
         Contextlib,
+        Io,
     }
 )
 

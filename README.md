@@ -1722,6 +1722,25 @@ cleaned up
 
 `contextmanager`, `asynccontextmanager` and `ContextDecorator` have no POOP form: they turn a generator into a manager or decorate a function, and POOP has neither `yield` nor decorators a program writes.
 
+## Io
+
+Python's `io` module is `Io`, in scope with no import. A `StringIO` holds text in memory and a `BytesIO` holds bytes; each is a `File`, so whatever takes a file takes one, and `getvalue` answers what was written:
+
+```python
+out = Io.StringIO()
+Csv.writer(out).writerow(["name", "age"])
+With(lambda: Contextlib.redirect_stdout(out)).do(lambda _: "done".print())
+out.getvalue().repr().print()
+data = Io.BytesIO("olá\n".encode("utf-8"))
+Io.TextIOWrapper(data, encoding="utf-8").readline().repr().print()
+```
+
+```console
+$ poop buffers.py
+'name,age\r\ndone\n'
+'olá\n'
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

@@ -60,6 +60,7 @@ from poop.transformers.heapq_ import NAMESPACE as _HEAPQ_NAMESPACE
 from poop.transformers.html_ import NAMESPACE as _HTML_NAMESPACE
 from poop.transformers.http_ import NAMESPACE as _HTTP_NAMESPACE
 from poop.transformers.int import IntTransformer
+from poop.transformers.io_ import NAMESPACE as _IO_NAMESPACE
 from poop.transformers.itertools_ import NAMESPACE as _ITERTOOLS_NAMESPACE
 from poop.transformers.json_ import NAMESPACE as _JSON_NAMESPACE
 from poop.transformers.list import ListTransformer
@@ -166,7 +167,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser` and `Contextlib`, the eighty-three names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib` and `Io`, the eighty-four names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -241,6 +242,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _TARFILE_NAMESPACE,
     _CONFIGPARSER_NAMESPACE,
     _CONTEXTLIB_NAMESPACE,
+    _IO_NAMESPACE,
     _spread_namespace,
 ]
 

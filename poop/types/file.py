@@ -6,7 +6,7 @@ every collection message (`f.do(lambda line: line.print())`), as a Python
 file is its own iterator.
 """
 
-from typing import TYPE_CHECKING, Any, Never, final
+from typing import TYPE_CHECKING, Any, Never, Self
 
 from poop.types import mirrors
 from poop.types._argument import an_int, bytes_like
@@ -35,9 +35,12 @@ def _answer(fn: Callable[..., Any], *args: object) -> Any:  # noqa: ANN401 — t
     return answer(fn, *args)
 
 
-@final
 class File(_IteratorBase[Any], name="File"):
-    """An open file: `With(Path("a.txt").open("w"), lambda f: f.write("hi"))`."""
+    """An open file: `With(Path("a.txt").open("w"), lambda f: f.write("hi"))`.
+
+    Not final: `Io.StringIO` and `Io.BytesIO` are files kept in memory, and
+    add what Python's add (ADR 230).
+    """
 
     __slots__ = ("_binary", "_file")
 
@@ -168,7 +171,7 @@ class File(_IteratorBase[Any], name="File"):
 
     # --- `With` ---
 
-    def __enter__(self) -> File:
+    def __enter__(self) -> Self:
         if self._file.closed:
             raise mirrors.ValueError("I/O operation on closed file")
         return self
