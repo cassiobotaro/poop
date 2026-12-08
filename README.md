@@ -762,6 +762,24 @@ $ poop digest.py
 ac96b0c122ba
 ```
 
+## Hmac
+
+Python's `hmac` module is `Hmac`, in scope with no import. The digest is named by a `str` or by one of `Hashlib`'s constructors:
+
+```python
+key = b"secret"
+h = Hmac.new(key, b"poop", "sha256")
+h.hexdigest().print()
+tag = Hmac.digest(key, b"poop", Hashlib.sha256)
+Hmac.compare_digest(tag, h.digest()).print()
+```
+
+```console
+$ poop sign.py
+cfce555c8920da38ba5e65671c576098615f2b1214eda84fdd75f7b1682bd1f2
+True
+```
+
 ## Uuid
 
 Python's `uuid` module is `Uuid`, in scope with no import. Its generators answer a `UUID` whose fields are attributes, as Python's are:
@@ -2167,6 +2185,85 @@ True
 drwxr-x---
 True
 ```
+
+## Getpass
+
+Python's `getpass` module is `Getpass`, in scope with no import. `getpass` reads a line from the terminal without echoing it, where `input` echoes every character, and `getuser` answers the login name:
+
+```python
+Getpass.getuser().print()
+token = Getpass.getpass("Token: ")
+token.len().print()
+```
+
+```console
+$ poop login.py
+ana
+Token:
+7
+```
+
+Without a terminal, as when standard input is a pipe, `getpass` reads standard input and writes `Warning: Password input may be echoed.` before its prompt. The prompt goes to the terminal, or to the `File` passed as `stream`. `echo_char="*"` shows a star for each character typed.
+
+## Contextvars
+
+Python's `contextvars` module is `Contextvars`, in scope with no import. A `ContextVar` holds one value per context: `set` answers a `Token`, which `reset` takes to put back the old value, and `With` resets it when the body ends. Each task `Async` starts runs in a copy of the context it was started from, so a value set in one task stays in that task:
+
+```python
+user = Contextvars.ContextVar("user", default="nobody")
+With(lambda: user.set("ana")).do(lambda _: user.get().print())
+user.get().print()
+
+
+class Server(object):
+    async def handle(self, name):
+        user.set(name)
+        Async.sleep(0).await_()
+        ("handled " + user.get()).print()
+
+    async def main(self):
+        Async.gather(self.handle("ana"), self.handle("bia")).await_()
+
+
+Async.run(Server().main())
+ctx = Contextvars.copy_context()
+ctx.run(lambda: user.set("caio"))
+ctx.at(user).print()
+user.get().print()
+```
+
+```console
+$ poop users.py
+ana
+nobody
+handled ana
+handled bia
+caio
+nobody
+```
+
+A `Context` is read with `Dict`'s spelling (`at`, `get`, `includes`, `keys`, `len`) and lists only the variables the program built.
+
+## Netrc
+
+Python's `netrc` module is `Netrc`, in scope with no import. `Netrc.netrc` reads a `.netrc` file, `~/.netrc` when no file is named, and `authenticators` answers a machine's login, account and password, or the `default` entry's:
+
+```python
+creds = Netrc.netrc("creds")
+login, account, password = creds.authenticators("ftp.example.com")
+login.print()
+creds.authenticators("mirror.example.org").at(0).print()
+creds.hosts.keys().print()
+```
+
+```console
+$ poop login.py
+ana
+anonymous
+dict_keys(['ftp.example.com', 'default'])
+```
+
+`hosts` and `macros` are `dict`s the program may change. A malformed file raises `Netrc.NetrcParseError`, whose `msg`, `filename` and `lineno` are attributes.
 
 ## Sched
 

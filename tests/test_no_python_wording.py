@@ -97,6 +97,8 @@ from poop.types.contextlib_ import (
     redirect_stdout,
     suppress,
 )
+from poop.types.contextvars_ import Context as VarContext
+from poop.types.contextvars_ import ContextVar, Contextvars
 from poop.types.copy_ import Copy
 from poop.types.coroutine import Coroutine, discard
 from poop.types.counter import Counter
@@ -134,12 +136,14 @@ from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.ftplib_ import FTP, FTP_TLS, Ftplib
 from poop.types.functools_ import Functools
+from poop.types.getpass_ import Getpass
 from poop.types.gettext_ import Gettext, GNUTranslations, NullTranslations
 from poop.types.glob_ import Glob, GlobIterator
 from poop.types.graphlib_ import Graphlib, TopologicalSorter
 from poop.types.gzip_ import Gzip
 from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
+from poop.types.hmac_ import Hmac
 from poop.types.html_ import Html
 from poop.types.http_ import Http, HTTPMethod, HTTPStatus
 from poop.types.http_client import ClientModule, HTTPConnection, HTTPSConnection
@@ -176,6 +180,7 @@ from poop.types.memory_view import MemoryView
 from poop.types.meta import PoopMeta
 from poop.types.mimetypes_ import Mimetypes
 from poop.types.named_tuple import namedtuple
+from poop.types.netrc_ import Netrc, netrc
 from poop.types.none import none
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
@@ -729,6 +734,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Base64.b64encode(b"hi")',
     # And `Hashlib`'s.
     'as in Hashlib.sha256(b"poop")',
+    # And `Hmac`'s.
+    'as in Hmac.new(b"key", b"msg", "sha256")',
     # And `Uuid`'s.
     "as in Uuid.uuid4()",
     # And `Zlib`'s, and the refusals of the two objects it answers.
@@ -778,6 +785,10 @@ _EXEMPT: tuple[str, ...] = (
     'as in Mimetypes.guess_type("page.html")',
     # And `Binascii`'s.
     'as in Binascii.hexlify(b"hi")',
+    # And `Contextvars`'s.
+    'as in Contextvars.ContextVar("user")',
+    # And `Token`'s.
+    'as in user.set("ana")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
     # And `Poplib`'s.
@@ -792,6 +803,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in class Echo(Socketserver.StreamRequestHandler)",
     # And `Socketserver`'s servers'.
     'as in Socketserver.TCPServer(("127.0.0.1", 9000), MyHandler)',
+    # And `Getpass`'s.
+    "as in Getpass.getuser()",
     # And `Xmlrpc`'s.
     'as in Xmlrpc.client.ServerProxy("http://localhost:8000")',
     # And `Xmlrpc.server`'s.
@@ -814,6 +827,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Plistlib.loads(data)",
     # And `Reprlib`'s.
     "as in Reprlib.repr(xs)",
+    # And `Netrc`'s.
+    'as in Netrc.netrc().authenticators("example.com")',
     # And `Quopri`'s.
     'as in Quopri.encodestring(b"a=b")',
     # And `Filecmp`'s.
@@ -1194,6 +1209,8 @@ def _receivers() -> dict[str, object]:
             "HASHXOF": Hashlib.shake_128(Bytes(b"a")),
             "blake2b": Hashlib.blake2b(Bytes(b"a")),
             "blake2s": Hashlib.blake2s(Bytes(b"a")),
+            # What `Hmac` answers.
+            "HMAC": Hmac.new(Bytes(b"k"), Bytes(b"a"), Str("sha256")),
             # What `Uuid` answers.
             "UUID": UUID(Str("12345678-1234-5678-1234-567812345678")),
             # What `Sqlite3` answers, over a database in memory.
@@ -1240,6 +1257,8 @@ def _receivers() -> dict[str, object]:
             "BytesIO": BytesIO(Bytes(b"ab")),
             # What `Filecmp.dircmp` answers.
             "dircmp": dircmp(Str("."), Str(".")),
+            # What `Netrc.netrc` answers, over a file the sweep writes.
+            "netrc": _sample_netrc(),
             # What `Reprlib.Repr` answers.
             "Repr": Repr(),
             # What `Plistlib` answers.
@@ -1263,6 +1282,12 @@ def _receivers() -> dict[str, object]:
             # What `Pickle` answers, over a file in memory.
             "Pickler": Pickler(File._of(io.BytesIO(), binary=True)),
             "Unpickler": Unpickler(File._of(io.BytesIO(), binary=True)),
+            # A program's context variable, the token its `set` answers, and a
+            # context of its own, so the sweep's `set` and `run` leave the
+            # process's context alone.
+            "ContextVar": ContextVar(Str("sweep")),
+            "Token": ContextVar(Str("sweep")).set(Int(1)),
+            "contextvars Context": VarContext(),
             # XML-RPC's own values, which `Xmlrpc.client` builds and answers.
             "xmlrpc Binary": Binary(Bytes(b"ab")),
             "xmlrpc DateTime": XmlrpcDateTime(Str("20260101T10:00:00")),
@@ -1296,6 +1321,12 @@ def _sample_tar() -> TarFile:
 
 def _sample_text_file() -> File:
     return File._of(io.StringIO(), binary=False)
+
+
+def _sample_netrc() -> netrc:
+    path = pathlib.Path(tempfile.mkdtemp()) / "creds"
+    path.write_text("machine a login b password c\n", encoding="utf-8")
+    return netrc(Str(str(path)))
 
 
 def _sample_config() -> ConfigParser:
@@ -1487,6 +1518,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Glob,
         Base64,
         Hashlib,
+        Hmac,
         Uuid,
         Fnmatch,
         # `Argparse` has no instances, and the classes a program passes it by
@@ -1508,6 +1540,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Unicodedata,
         Difflib,
         Cmath,
+        Contextvars,
         Copy,
         Binascii,
         Mimetypes,
@@ -1539,6 +1572,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Socket,
         # A server that is never built: `BaseServer` refuses construction.
         BaseServer,
+        Getpass,
         Xmlrpc,
         XmlrpcClientModule,
         XmlrpcServerModule,
@@ -1557,6 +1591,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Dbm,
         Plistlib,
         Reprlib,
+        Netrc,
         Quopri,
         Filecmp,
         Io,

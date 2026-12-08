@@ -1095,6 +1095,29 @@ h.digest_size.print()
 
 > `Hashlib` is in scope in every program, with no import. Every `hashlib` constructor and function is a message of the class, under its name and with its parameters, and a hash object answers Python's methods; its data attributes are read-only attributes, as `h.digest_size`. `import hashlib` is refused with `import is forbidden — hashlib is already in scope as Hashlib, as in Hashlib.sha256(b"poop")`.
 
+## The `hmac` module
+
+```python
+# Python
+import hashlib
+import hmac
+
+h = hmac.new(b"secret", b"poop", hashlib.sha256)
+h.update(b" & more")
+print(h.hexdigest())
+print(hmac.compare_digest(h.digest(), h.copy().digest()))
+```
+
+```python
+# POOP
+h = Hmac.new(b"secret", b"poop", Hashlib.sha256)
+h.update(b" & more")
+h.hexdigest().print()
+Hmac.compare_digest(h.digest(), h.copy().digest()).print()
+```
+
+> `Hmac` is in scope in every program, with no import. Every `hmac` function is a message of the class, under its name and with its parameters, and an `HMAC` answers Python's methods; its data attributes are read-only attributes, as `h.digest_size`. The digest is a `str` or one of `Hashlib`'s constructors. `import hmac` is refused with `import is forbidden — hmac is already in scope as Hmac, as in Hmac.new(b"key", b"msg", "sha256")`.
+
 ## The `uuid` module
 
 ```python
@@ -2275,6 +2298,66 @@ Stat.filemode(mode).print()
 
 > `Stat` is in scope in every program, with no import. Its constants are `Int` attributes of the class, and `S_IMODE`, `S_IFMT`, the `S_IS*` tests and `filemode` are messages of the class. `import stat` is refused with `import is forbidden — stat is already in scope as Stat, as in Stat.filemode(Path("a.txt").stat().st_mode)`.
 
+## The `getpass` module
+
+```python
+# Python
+import getpass
+
+user = getpass.getuser()
+secret = getpass.getpass(f"Password for {user}: ")
+```
+
+```python
+# POOP
+user = Getpass.getuser()
+secret = Getpass.getpass("Password for " + user + ": ")
+```
+
+> `Getpass` is in scope in every program, with no import. `getpass` answers the line typed without echoing it, and `getuser` the login name. Without a terminal, `getpass` prints `Warning: Password input may be echoed.` and emits no `GetPassWarning`. `import getpass` is refused with `import is forbidden — getpass is already in scope as Getpass, as in Getpass.getuser()`.
+
+## The `contextvars` module
+
+```python
+# Python
+import contextvars
+
+user = contextvars.ContextVar("user", default="nobody")
+with user.set("ana"):
+    print(user.get())
+ctx = contextvars.copy_context()
+ctx.run(user.set, "bia")
+print(ctx[user], user.get())
+```
+
+```python
+# POOP
+user = Contextvars.ContextVar("user", default="nobody")
+With(lambda: user.set("ana")).do(lambda _: user.get().print())
+ctx = Contextvars.copy_context()
+ctx.run(lambda: user.set("bia"))
+ctx.at(user).print()
+user.get().print()
+```
+
+> `Contextvars` is in scope in every program, with no import. `ContextVar`, `Token` and `Context` are reached through it, and `copy_context` is its message. `With` enters the `Token` that `set` answers, and resets the variable when the body ends. A `Context` is read with `Dict`'s spelling, `run` takes a block, and the context lists only the variables the program built. Each task `Async` starts runs in a copy of the context. `import contextvars` is refused with `import is forbidden — contextvars is already in scope as Contextvars, as in Contextvars.ContextVar("user")`.
+
+## The `netrc` module
+
+```python
+# Python
+import netrc
+
+login, account, password = netrc.netrc().authenticators("ftp.example.com")
+```
+
+```python
+# POOP
+login, account, password = Netrc.netrc().authenticators("ftp.example.com")
+```
+
+> `Netrc` is in scope in every program, with no import. `netrc` is its attribute, and a file's `hosts` and `macros` are attributes, as in Python; `NetrcParseError` is `Netrc.NetrcParseError`. `import netrc` is refused with `import is forbidden — netrc is already in scope as Netrc, as in Netrc.netrc().authenticators("example.com")`.
+
 ## The `sched` module
 
 ```python
@@ -2331,7 +2414,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
-| `import anything` | POOP is the language, not the library — it mirrors seventy-nine stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `sched` as `Sched`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat` and `Sched`. |
+| `import anything` | POOP is the language, not the library — it mirrors eighty-three stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `sched` as `Sched`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` and `Sched`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3288,6 +3371,24 @@ A wrong kind of argument is refused in POOP's words: `Hashlib.sha256("poop")` an
 
 `hashlib.file_digest` has no POOP form: it reads a file, and POOP has no file I/O. Nor does the constructors' `string` keyword, a deprecated alias of `data`.
 
+### `Hmac`
+
+Python's `hmac` module, as a class with no instances ([ADR 260](doc/adr/0260-hmac-is-an-injected-class-mirroring-the-hmac-module.md)). What it answers is an `HMAC`, a POOP type named and behaving as Python's.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `hmac.new(key, msg=None, digestmod)`, `hmac.HMAC(key, msg=None, digestmod)` | the same, on `Hmac` | an `HMAC`; `key` is a `bytes` or `bytearray`, `msg` a bytes-like object |
+| `digestmod="sha256"`, `digestmod=hashlib.sha256` | `"sha256"`, `Hashlib.sha256`, `Hashlib.blake2b` | the digest, by name or by `Hashlib`'s constructor |
+| `h.update(msg)`, `h.digest()`, `h.hexdigest()`, `h.copy()` | the same | `None`; a `bytes`; a `str`; a new `HMAC` |
+| `h.name`, `h.digest_size`, `h.block_size` | the same | a read-only attribute, as in Python |
+| `hmac.digest(key, msg, digest)` | the same, on `Hmac` | a `bytes` |
+| `hmac.compare_digest(a, b)` | the same, on `Hmac` | a `bool`; two ASCII `str`s or two bytes-like objects |
+| `hmac.trans_36`, `hmac.trans_5C`, `hmac.digest_size` | the same, on `Hmac` | a `bytes`; `None` |
+
+A wrong kind of argument is refused in POOP's words: `Hmac.new("key", b"msg", "sha256")` answers `#new's key must be a bytes or a bytearray, got a str`, and a missing digest `#new's digestmod is required`. A wrong value raises `hmac`'s sentence: `Hmac.new(b"key", b"msg", "nope")` is `ValueError: unsupported hash algorithm nope`.
+
+A block of the program's own, or a module, is not a digest: `digestmod` takes a name or one of `Hashlib`'s constructors.
+
 ### `Uuid`
 
 Python's `uuid` module, as a class with no instances ([ADR 108](doc/adr/0108-uuid-is-an-injected-class-mirroring-the-uuid-module.md)). What it answers is a POOP `UUID` with the fields of Python's `uuid.UUID`.
@@ -4172,6 +4273,50 @@ Python's `stat` module, as a class with no instances ([ADR 267](doc/adr/0267-sta
 | `stat.filemode(mode)` | `Stat.filemode(mode)` | a `str`, as `ls -l` spells it |
 
 A wrong kind is refused in POOP's words: `Stat.filemode("x")` answers `#filemode's mode must be an int, got a str`, and `Stat.S_IFMT(-1)` answers `OverflowError: #S_IFMT's mode must not be negative, got -1`.
+
+### `Getpass`
+
+Python's `getpass` module, as a class with no instances ([ADR 272](doc/adr/0272-getpass-is-an-injected-class-mirroring-the-getpass-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `getpass.getpass(prompt="Password: ", stream=None, *, echo_char=None)` | the same; `stream` a `File` opened as text | the line typed, a `str` |
+| `getpass.getuser()` | `Getpass.getuser()` | the login name, a `str` |
+| `getpass.GetPassWarning` | `Getpass.GetPassWarning` | the class, under `Exception` |
+
+The end of input raises `EOFError`, as `"prompt".input()` does, and `getuser` with no user to name raises `OSError`. A wrong kind is refused in POOP's words: `Getpass.getpass(5)` answers `#getpass's prompt must be a str, got an int`.
+
+### `Contextvars`
+
+Python's `contextvars` module, as a class with no instances ([ADR 271](doc/adr/0271-contextvars-is-an-injected-class-mirroring-the-contextvars-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `contextvars.ContextVar(name, *, default=...)` | `Contextvars.ContextVar("user", default="nobody")` | a variable; `name` is an attribute |
+| `var.get()`, `var.get(default)` | the same | the value in the current context, else `default`, else the variable's default; else a `LookupError` |
+| `var.set(value)` | the same | a `Token` |
+| `var.reset(token)` | the same | `None`; a token used twice is a `RuntimeError`, one of another variable or context a `ValueError` |
+| `with var.set(value):` | `With(lambda: var.set(value)).do(...)` | the token, to the body; the variable is reset when the body ends |
+| `token.var`, `token.old_value`, `contextvars.Token.MISSING` | the same, `Contextvars.Token.MISSING` | attributes |
+| `contextvars.copy_context()`, `contextvars.Context()` | `Contextvars.copy_context()`, `Contextvars.Context()` | a `Context`, the current one copied or an empty one |
+| `ctx.run(f, *args)` | `ctx.run(lambda: ..., *args)` | what the block answers; what it sets stays in `ctx` |
+| `ctx[var]`, `ctx.get(var, default)`, `var in ctx`, `len(ctx)`, `ctx.keys()`, `ctx.values()`, `ctx.items()`, `iter(ctx)`, `ctx.copy()` | `ctx.at(var)`, `ctx.get(var, default)`, `ctx.includes(var)`, `ctx.len()`, `ctx.keys()`, and so on | the values, and lists for `keys`, `values` and `items` |
+
+A context lists only the variables the program built: the ones `decimal` and `asyncio` keep travel with it but are not shown. `Async.create_task` takes no `context`: each task runs in a copy of the context it is started from.
+
+### `Netrc`
+
+Python's `netrc` module, as a class with no instances ([ADR 265](doc/adr/0265-netrc-is-an-injected-class-mirroring-the-netrc-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `netrc.netrc(file=None)` | `Netrc.netrc(...)`; `file` a `str` or a `Path`, `~/.netrc` when none | a `netrc` |
+| `n.authenticators(host)` | the same; `host` a `str` | a `(login, account, password)` tuple, the `default` entry's, or `None` |
+| `n.hosts`, `n.macros` | the same, assignable | a `dict` of tuples; a `dict` of `list`s of lines |
+| `repr(n)` | `n.print()` | the entries in a `.netrc` file's format |
+| `netrc.NetrcParseError` | `Netrc.NetrcParseError` | `msg`, `filename`, `lineno` |
+
+The disk is reached with no sandbox, as `Path` reaches it, and `~/.netrc` is checked for its owner and permissions as Python checks it. A wrong kind is refused in POOP's words: `Netrc.netrc(5)` answers `#netrc expects a str or a path, got an int`.
 
 ### `Sched`
 
