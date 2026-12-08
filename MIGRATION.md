@@ -1529,6 +1529,97 @@ doubles.tolist().repr().print()
 
 > `Array` is in scope in every program, with no import. It is Python's `array.array`, printed as Python prints it, `array('h', [3, 1, 2, 4])`, and its class holds the rest of the `array` module: `Array.typecodes` and `Array.ArrayType`. Every method of Python's array is a message under its name, `typecode` and `itemsize` are read-only attributes, and an array answers every collection message a `list` answers. `import array` is refused with `import is forbidden — array is already in scope as Array, as in Array("i", [1, 2])`.
 
+## The `urllib.request` module
+
+```python
+# Python
+from urllib.request import Request, urlopen
+
+with urlopen(Request("data:,hello", headers={"User-Agent": "poop"})) as r:
+    print(r.read())
+try:
+    urlopen("nope")
+except ValueError as e:
+    print(e)
+```
+
+```python
+# POOP
+request = Urllib.request.Request("data:,hello", headers={"User-Agent": "poop"})
+With(lambda: Urllib.request.urlopen(request)).do(lambda r: r.read().print())
+Try(lambda: Urllib.request.urlopen("nope")).except_(
+    ValueError, lambda e: e.message().print()
+).run()
+```
+
+> `Urllib.request`, `Urllib.error` and `Urllib.robotparser` reach the network with no sandbox, as Python's do. `urlopen` answers a response that `With` closes and that reads `bytes`; its `status`, `reason`, `headers` and `url` are attributes. An `HTTPError` caught by a handler is a response too. The opener machinery (`build_opener`, the handlers, the password managers) is not mirrored.
+
+## The `http.client` and `http.cookies` modules
+
+```python
+# Python
+import http.client
+from http.cookies import SimpleCookie
+
+conn = http.client.HTTPConnection("example.com", timeout=5)
+conn.request("GET", "/", headers={"Accept": "text/html"})
+print(conn.getresponse().status)
+jar = SimpleCookie("a=1")
+jar["a"]["path"] = "/"
+print(jar.output())
+```
+
+```python
+# POOP
+conn = Http.client.HTTPConnection("example.com", timeout=5)
+conn.request("GET", "/", headers={"Accept": "text/html"})
+conn.getresponse().status.print()
+jar = Http.cookies.SimpleCookie("a=1")
+jar.at("a").at_put("path", "/")
+jar.output().print()
+```
+
+> `Http` is in scope in every program, with no import, beside `HTTPStatus` and `HTTPMethod`. `Http.client` and `Http.cookies` are `http.client` and `http.cookies`: their classes and constants are attributes, and their methods are messages under their names and with their parameters. A connection reaches the network with no sandbox. `import http.client` is refused with `import is forbidden — http is already in scope as Http, HTTPStatus and HTTPMethod, as in Http.client.HTTPConnection("example.com")`.
+
+## The `http.server` module
+
+```python
+# Python
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+
+class Hello(BaseHTTPRequestHandler):
+    server_version = "Hello/1"
+
+    def do_GET(self):
+        body = f"hello from {self.path}".encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+HTTPServer(("127.0.0.1", 8000), Hello).serve_forever()
+```
+
+```python
+# POOP
+class Hello(Http.server.BaseHTTPRequestHandler):
+    server_version = "Hello/1"
+
+    def do_GET(self):
+        body = ("hello from " + self.path).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", body.len())
+        self.end_headers()
+        self.wfile.write(body)
+
+
+Http.server.HTTPServer(("127.0.0.1", 8000), Hello).serve_forever()
+```
+
+> A handler is a program's subclass of `Http.server.BaseHTTPRequestHandler` or `SimpleHTTPRequestHandler`, as in Python. The server builds an instance per request; `path`, `command`, `headers`, `rfile` and `wfile` are its attributes, and the class attributes Python reads, `server_version` and `protocol_version` among them, are read off the program's class. `SimpleHTTPRequestHandler` serves its class attribute `directory`, the working directory by default. `HTTPSServer` is not mirrored: POOP has no `ssl`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1560,7 +1651,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors forty-eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib` and `urllib.parse` as `Urllib.parse`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct` and `Array`. |
+| `import anything` | POOP is the language, not the library — it mirrors forty-eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array` and `Http`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -2769,7 +2860,7 @@ A wrong kind of argument is refused in POOP's words: `Difflib.ndiff("a", ["b"])`
 
 ### `Urllib`
 
-Python's `urllib` package, as a class with no instances whose modules are attributes ([ADR 171](doc/adr/0171-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md)). Only `Urllib.parse` is mirrored; `request`, `error` and `robotparser` reach the network and are a decision of their own. Nothing is added to `str`, since Python's has none of these methods.
+Python's `urllib` package, as a class with no instances whose modules are attributes ([ADR 171](doc/adr/0171-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md)). This section is `Urllib.parse`; `request`, `error` and `robotparser` reach the network and follow. Nothing is added to `str`, since Python's has none of these methods.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -2824,6 +2915,72 @@ Python's `array.array`, with the rest of `array` on its class side ([ADR 146](do
 | `sum(a)`, `sorted(a)`, `for x in a` | `a.sum()`, `a.sorted()`, `a.do(…)` | every collection message: `map`, `filter`, `reduce`, `min`, `max`, `any`, `all` and the rest |
 
 An element is an `int`, a `float`, a `complex` or a one-character `str`, by the type code. A wrong kind is refused in POOP's words: `Array("i").append("x")` answers `#append expects an int for an array of typecode 'i', got a str`, and `Array("i").tounicode()` answers `#tounicode is answered by an array of typecode 'u' or 'w' only, got typecode 'i'`. A value out of range keeps CPython's sentence: `Array("b", [300])` is `OverflowError: signed char is greater than maximum`.
+
+### `Urllib.request`, `Urllib.error` and `Urllib.robotparser`
+
+`urllib`'s modules that reach the network, as attributes of `Urllib` ([ADR 172](doc/adr/0172-urllib-request-reaches-the-network-as-python-does.md)). Nothing confines them.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `urlopen(url, data, timeout)` | `Urllib.request.urlopen(url, data, timeout)` | an `HTTPResponse`, or an `addinfourl` for `file:` and `data:`; `url` is a `str` or a `Request`, `data` a `bytes`; `context` takes none only |
+| `r.read(n)`, `r.readline()`, `r.readlines()`, `for line in r` | the same, and `r.do(...)` | `bytes`; a response walks its lines with every collection message |
+| `with urlopen(url) as r:` | `With(lambda: Urllib.request.urlopen(url)).do(lambda r: ...)` | the response, closed after the block |
+| `r.status`, `r.reason`, `r.version`, `r.length`, `r.headers`, `r.url`, `r.closed` | the same | attributes |
+| `r.getheader(name, default)`, `r.getheaders()`, `r.getcode()`, `r.geturl()`, `r.info()` | the same | a `str`, a `list` of pairs, an `int`, a `str`, an `HTTPMessage` |
+| `r.headers["Content-Type"]`, `name in r.headers` | `r.headers.at("Content-Type")`, `r.headers.includes(name)` | any case; a missing name answers `None`, and `get_all` answers every value of a repeated one |
+| `Request(url, data, headers, origin_req_host, unverifiable, method)` | `Urllib.request.Request(...)` | a request; `full_url`, `type`, `host`, `selector`, `data`, `method`, `headers` are attributes, and `full_url`, `data` and `method` may be assigned |
+| `urlretrieve(url, filename, reporthook, data)` | the same | a tuple of the file's name and its `HTTPMessage`; `filename` is a `str` or a `Path`, `reporthook` a block of three arguments |
+| `urlcleanup()`, `pathname2url(p)`, `url2pathname(u)`, `getproxies()` | the same | as in Python |
+| `except HTTPError as e:` | `.except_(Urllib.error.HTTPError, lambda e: ...)` | `e.code`, `e.reason`, `e.headers`, `e.url` are attributes; `e.read()`, `e.getcode()`, `e.geturl()`, `e.info()` are messages |
+| `URLError`, `ContentTooShortError` | `Urllib.error.URLError`, `Urllib.error.ContentTooShortError` | `URLError` under `OSError`, `e.reason`; `ContentTooShortError` under `URLError`, `e.content` |
+| `RobotFileParser(url)` | `Urllib.robotparser.RobotFileParser(url)` | `set_url`, `read`, `parse`, `can_fetch`, `mtime`, `modified`, `crawl_delay`, `request_rate`, `site_maps` |
+| `build_opener`, `install_opener`, `OpenerDirector`, the handlers and password managers | none | not mirrored |
+
+A wrong kind of argument is refused in POOP's words: `Urllib.request.urlopen("https://x.org", "a")` answers `#urlopen's data must be a bytes or none, got a str — encode a query first, as in Urllib.parse.urlencode(d).encode()`. A URL Python cannot open raises its own sentence: `Urllib.request.urlopen("nope")` is `ValueError: unknown url type: 'nope'`.
+
+### `Http.client` and `Http.cookies`
+
+Python's `http` package, as a class with no instances whose modules and enums are attributes ([ADR 173](doc/adr/0173-http-is-an-injected-class-holding-client-and-cookies.md)). `Http.HTTPStatus` and `Http.HTTPMethod` are `HTTPStatus` and `HTTPMethod`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `HTTPConnection(host, port, timeout, source_address, blocksize)` | `Http.client.HTTPConnection(...)` | a connection; nothing is sent until the first request. `host`, `port`, `timeout`, `debuglevel` and `default_port` are attributes |
+| `HTTPSConnection(host, port, *, timeout, source_address, context, blocksize)` | `Http.client.HTTPSConnection(...)` | the same over TLS; `context` takes none only, and the host is verified with the system's certificates |
+| `conn.request(method, url, body, headers)` | the same | none; `body` is a `str` or a `bytes`, `headers` a `dict` of `str` |
+| `conn.getresponse()` | the same | the `HTTPResponse` `Urllib.request.urlopen` answers |
+| `putrequest`, `putheader`, `endheaders`, `send`, `connect`, `close`, `set_tunnel`, `set_debuglevel`, `get_proxy_response_headers` | the same | none, or the tunnel's `HTTPMessage`; what goes on the socket is a `bytes` |
+| `http.client.responses`, `HTTP_PORT`, `HTTPS_PORT` | `Http.client.responses`, ... | a `dict` from code to phrase, `80`, `443` |
+| `except http.client.HTTPException` and its thirteen subclasses | `.except_(Http.client.HTTPException, ...)` | the mirrors, in Python's tree; `IncompleteRead` has `partial` and `expected`, `BadStatusLine` `line`. `RemoteDisconnected` is a `BadStatusLine` only: a mirror has one parent |
+| `SimpleCookie(input)`, `BaseCookie(input)` | `Http.cookies.SimpleCookie(input)`, ... | a jar; `input` is a header `str` or a `dict` |
+| `jar[key]`, `jar[key] = value`, `key in jar` | `jar.at(key)`, `jar.at_put(key, value)`, `jar.includes(key)` | a `Morsel`; `value` is a `str` or a `Morsel` |
+| `jar.load`, `output`, `value_decode`, `value_encode`, `keys`, `values`, `items`, `get`, `len(jar)` | the same, and `jar.len()` | as in Python |
+| `Morsel()`, `m.key`, `m.value`, `m.coded_value` | `Http.cookies.Morsel()`, the same | attributes |
+| `m["path"] = "/"`, `m["path"]` | `m.at_put("path", "/")`, `m.at("path")` | the attribute; a flag such as `secure` takes `True` |
+| `m.set`, `isReservedKey`, `output`, `OutputString`, `update`, `copy`, `keys`, `values`, `items`, `get` | the same | as in Python |
+| `js_output` | none | deprecated in Python 3.15, for removal in 3.19 |
+| `except CookieError` | `.except_(Http.cookies.CookieError, ...)` | under `Exception`: `Illegal key 'a b'` |
+
+A wrong kind of argument is refused in POOP's words: `Http.client.HTTPConnection("x.org").send("a")` answers `#send's data must be a bytes, got a str`. A value `http.client` refuses raises its own class and sentence: `Http.client.HTTPConnection("x.org:port")` is `InvalidURL: nonnumeric port: 'port'`.
+
+### `Http.server`
+
+Python's `http.server`, as an attribute of `Http` ([ADR 200](doc/adr/0200-http-server-serves-requests-through-a-program-s-handler-class.md)). A server reaches the network as Python's does, with no sandbox.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `class H(BaseHTTPRequestHandler): def do_GET(self): ...` | `class H(Http.server.BaseHTTPRequestHandler): ...` | a handler; a method the class lacks answers `501`, as in Python |
+| `HTTPServer(address, H)`, `ThreadingHTTPServer(address, H)` | `Http.server.HTTPServer(address, H)`, ... | a server, listening; `address` is a `(str, int)` tuple; a context manager for `With` |
+| `serve_forever(poll_interval)`, `handle_request()`, `shutdown()`, `server_close()`, `fileno()` | the same | none, or the socket's number |
+| `server.server_address`, `server_name`, `server_port`, `timeout` | the same | attributes; `timeout` may be assigned |
+| `self.command`, `path`, `request_version`, `requestline`, `headers`, `client_address`, `close_connection` | the same | attributes; `headers` is an `HTTPMessage`, `close_connection` may be assigned |
+| `self.rfile.read(n)`, `self.wfile.write(b)` | the same | `rfile` and `wfile` are binary `File`s |
+| `send_response(code, message)`, `send_response_only`, `send_header(k, v)`, `end_headers()`, `flush_headers()`, `send_error(code, message, explain)` | the same | none; a header value is a `str` or an `int` |
+| `log_message(format, *args)`, `log_request`, `log_error`, `version_string`, `date_time_string`, `log_date_time_string`, `address_string`, `handle_expect_100` | the same | Python's; an override in the program's class is the one the server calls |
+| `server_version = "X/1"`, `protocol_version`, `sys_version`, `error_message_format`, `error_content_type`, `default_request_version` | the same, in the class body | read off the program's class |
+| `SimpleHTTPRequestHandler`, `partial(SimpleHTTPRequestHandler, directory=d)` | `Http.server.SimpleHTTPRequestHandler`, a subclass with `directory = d` | serves the files under `directory`; `translate_path` and `guess_type` |
+| `HTTPSServer`, `ThreadingHTTPSServer` | none | not mirrored: POOP has no `ssl` |
+
+A wrong kind of argument is refused in POOP's words: `Http.server.HTTPServer(("127.0.0.1", 0), 1)` answers `#HTTPServer's RequestHandlerClass must be a subclass of BaseHTTPRequestHandler, got an int`. An address in use raises `OSError`, as in Python.
 
 ### Builtins a program may call
 

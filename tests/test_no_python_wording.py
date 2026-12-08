@@ -109,7 +109,16 @@ from poop.types.gzip_ import Gzip
 from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.html_ import Html
-from poop.types.http_ import HTTPMethod, HTTPStatus
+from poop.types.http_ import Http, HTTPMethod, HTTPStatus
+from poop.types.http_client import ClientModule, HTTPConnection, HTTPSConnection
+from poop.types.http_cookies import BaseCookie, CookiesModule, SimpleCookie
+from poop.types.http_server import (
+    BaseHTTPRequestHandler,
+    HTTPServer,
+    ServerModule,
+    SimpleHTTPRequestHandler,
+    ThreadingHTTPServer,
+)
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
@@ -161,11 +170,20 @@ from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.unicodedata_ import Unicodedata
 from poop.types.urllib_ import Parse, Urllib
+from poop.types.urllib_request import (
+    ErrorModule,
+    HTTPResponse,
+    Request,
+    RequestModule,
+    RequestRate,
+    RobotFileParser,
+    RobotParserModule,
+)
 from poop.types.uuid_ import UUID, Uuid
 from poop.types.with_ import With
 from poop.types.zlib_ import Zlib
 from poop.types.zoneinfo_ import ZoneInfo
-from tests._support import REPO_ROOT, SWEPT_PACKAGES
+from tests._support import REPO_ROOT, SWEPT_PACKAGES, native_http_response
 
 # Each pattern names a construct POOP does not have. `indices` and `index out
 # of range` describe subscripting (no_subscript); `operand type(s)` and `not
@@ -594,12 +612,21 @@ _EXEMPT: tuple[str, ...] = (
     'as in ElementTree.fromstring("<a/>")',
     # And `Logging`'s.
     'as in Logging.getLogger("app")',
+    'as in Urllib.request.urlopen("https://example.com")',
+    "as in Urllib.parse.urlencode(d).encode()",
+    "as in Try(...).except_(Urllib.error.HTTPError, lambda e: e.code.print())",
+    'as in Urllib.robotparser.RobotFileParser("https://example.com/robots.txt")',
     # And `Argparse`'s, which show how a program gets each of its objects.
     'as in Argparse.ArgumentParser(prog="app")',
     'as in p.add_argument("--name")',
     'as in p.add_argument_group("output")',
     "as in p.add_mutually_exclusive_group()",
     "as in p.add_subparsers()",
+    # And `Http`'s.
+    'as in Http.client.HTTPConnection("example.com")',
+    'as in Http.cookies.SimpleCookie("a=1; b=2")',
+    'as in Http.server.HTTPServer(("127.0.0.1", 8000), MyHandler)',
+    "as in class Hello(Http.server.BaseHTTPRequestHandler)",
     # And `Time`'s, which shows how a program gets a clock's facts.
     'as in Time.get_clock_info("time")',
     # And `Fnmatch`'s.
@@ -958,6 +985,28 @@ def _receivers() -> dict[str, object]:
             "LogRecord": LogRecord(
                 Str("sweep"), Int(20), Str("sweep.py"), Int(1), Str("hi"), none, none
             ),
+            # A response read off memory, and one from a `data:` URL: the
+            # sweep never reaches the network.
+            "HTTPResponse": HTTPResponse._of(native_http_response()),
+            "addinfourl": RequestModule.urlopen(Str("data:,a")),
+            "HTTPMessage": HTTPResponse._of(native_http_response()).headers,
+            "Request": Request(Str("http://x.org/a")),
+            "RobotFileParser": RobotFileParser(),
+            "RequestRate": RequestRate(Int(1), Int(2)),
+            # A connection is built without reaching the network: it
+            # connects on its first request.
+            "HTTPConnection": HTTPConnection(Str("127.0.0.1")),
+            "HTTPSConnection": HTTPSConnection(Str("127.0.0.1")),
+            "SimpleCookie": SimpleCookie(Str("a=1")),
+            "BaseCookie": BaseCookie(Str("a=1")),
+            "Morsel": SimpleCookie(Str("a=1")).at(Str("a")),
+            # Built but never bound: the sweep opens no port.
+            "HTTPServer": HTTPServer(
+                Tuple(Str("127.0.0.1"), Int(0)), BaseHTTPRequestHandler, False
+            ),
+            "ThreadingHTTPServer": ThreadingHTTPServer(
+                Tuple(Str("127.0.0.1"), Int(0)), BaseHTTPRequestHandler, False
+            ),
             # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
             # two BLAKE2 classes.
             "HASH": Hashlib.sha256(Bytes(b"a")),
@@ -1086,7 +1135,7 @@ def _closed_coroutine() -> Coroutine:
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
 # `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools`, `Sqlite3`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib` and `Urllib.parse` have no
+# `Unicodedata`, `Difflib`, `Urllib` and its four modules, `Http` and its three have no
 # instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
@@ -1102,10 +1151,21 @@ def _closed_coroutine() -> Coroutine:
 # both are pinned in `test_dataclasses.py`. A `Future` and a `Task` are built
 # only inside a running event loop; their refusals are pinned in
 # `test_async_tasks.py`.
+# A request handler is built only by a server, one per request; its
+# refusals are pinned in `test_http_server.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        RequestModule,
+        ErrorModule,
+        RobotParserModule,
         Urllib,
         Parse,
+        Http,
+        ClientModule,
+        CookiesModule,
+        ServerModule,
+        BaseHTTPRequestHandler,
+        SimpleHTTPRequestHandler,
         Html,
         Shlex,
         Graphlib,
@@ -1232,8 +1292,12 @@ _ARITY = re.compile(
 # Messages that must not be *sent* by the sweep: they block, exit, or mutate
 # the shared sample in a way later cases would read. `print` is sent, with
 # stdout redirected: listing it here hid `end must be None or a string, not
-# int` on the most-sent message in the language.
-_UNSENDABLE = frozenset({"input", "does_not_understand", "while_true", "while_false"})
+# int` on the most-sent message in the language. `serve_forever` serves until
+# another thread shuts the server down; its refusals are pinned in
+# `test_http_server.py`.
+_UNSENDABLE = frozenset(
+    {"input", "does_not_understand", "while_true", "while_false", "serve_forever"}
+)
 
 _CALLEE = re.compile(r"^(?:(?P<cls>[\w.]+)\.)?(?P<name>\w+)\(\) ")
 

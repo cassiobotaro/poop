@@ -480,7 +480,9 @@ def _instance_side() -> dict[str, object]:
 
 
 def _make(
-    native: type[BaseException], parent: MirrorName | type[Mirror] | None
+    native: type[BaseException],
+    parent: MirrorName | type[Mirror] | None,
+    namespace: dict[str, object] | None = None,
 ) -> type[Mirror]:
     # A root also inherits Object, so a user's `class MyError(Exception)`
     # lands inside the Object tree and answers print()/class_name().
@@ -507,6 +509,10 @@ def _make(
                 # compose, not the exception class's to add.
                 "__str__": Exception.__str__,
                 **(_instance_side() if parent is None else {}),
+                **(namespace or {}),
+                # What a handler's `Error` forwards to the exception: the
+                # names the module's exception answers beyond every exception.
+                **({"_answers": frozenset(namespace)} if namespace else {}),
             },
         ),
     )
@@ -523,7 +529,9 @@ def _build(native: type[BaseException], parent: MirrorName | None) -> None:
 
 
 def module_mirror(
-    native: type[BaseException], parent: MirrorName | type[Mirror]
+    native: type[BaseException],
+    parent: MirrorName | type[Mirror],
+    namespace: dict[str, object] | None = None,
 ) -> type[Mirror]:
     """A mirror of an exception a mirrored module defines, such as `re.PatternError`.
 
@@ -535,8 +543,11 @@ def module_mirror(
     `ExceptionTransformer` binds into every program: a program reaches it
     through the class that mirrors its module (`Re.PatternError`), as a
     Python program reaches it through the module.
+
+    `namespace` adds what the module's exception answers beyond every
+    exception, as `urllib.error.HTTPError` is also a response.
     """
-    return _make(native, parent)
+    return _make(native, parent, namespace)
 
 
 def _install_refusals() -> None:

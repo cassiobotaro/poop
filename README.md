@@ -1311,6 +1311,33 @@ caf%C3%A9%20com%20leite
 https://example.com/docs/b.html
 ```
 
+### Over the network
+
+`Urllib.request`, `Urllib.error` and `Urllib.robotparser` reach the network as Python's modules do, with no sandbox. `urlopen` answers a response that reads `bytes` and that `With` closes; a failed request raises `Urllib.error.HTTPError` or `Urllib.error.URLError`, which a handler reads as a response too (`e.code`, `e.reason`, `e.read()`). The snippet opens a `data:` URL, which needs no connection; an `https://` URL opens the same way:
+
+```python
+With(lambda: Urllib.request.urlopen("data:text/plain;charset=utf-8,hello%20POOP")).do(
+    lambda r: (
+        r.headers.get_content_type().print(),
+        r.read().decode().print(),
+    )
+)
+Urllib.request.Request(
+    "https://example.com/api", data=b"{}", method="PUT"
+).get_method().print()
+rules = Urllib.robotparser.RobotFileParser()
+rules.parse(["User-agent: *", "Disallow: /private"])
+rules.can_fetch("poop", "https://example.com/private/a").print()
+```
+
+```console
+$ poop fetch.py
+text/plain
+hello POOP
+PUT
+False
+```
+
 ## Struct
 
 Python's `struct` module is `Struct`, in scope with no import. `Struct(">IH")` compiles a format, whose `pack` answers a `bytes` and whose `unpack` answers a `tuple`; the class answers the module's functions under the same names, with the format first:
@@ -1356,6 +1383,66 @@ array('h', [3, 1, 2, 4])
 8
 1.5
 ```
+
+## Http
+
+Python's `http` package is also in scope whole, as `Http`, beside the two enums: `Http.client` holds its connections and `Http.cookies` its cookie jars, as `http.client` and `http.cookies` read in Python, and `Http.HTTPStatus` is `HTTPStatus`. A connection reaches the network as Python's does, with no sandbox, and answers the `HTTPResponse` `urlopen` answers; a cookie jar maps names to morsels with `at` and `at_put`:
+
+```python
+jar = Http.cookies.SimpleCookie('theme=dark; session="abc 123"')
+jar.at("session").value.print()
+jar.at("session").at_put("path", "/")
+jar.at("session").at_put("httponly", True)
+jar.at("session").output().print()
+conn = Http.client.HTTPConnection("example.com", timeout=5)
+conn.port.print()
+Http.client.responses.at(404).print()
+Http.HTTPStatus.CREATED.phrase.print()
+```
+
+```console
+$ poop cookies.py
+abc 123
+Set-Cookie: session="abc 123"; HttpOnly; Path=/
+80
+Not Found
+Created
+```
+
+A request is `conn.request("GET", "/")`, then `conn.getresponse().read()`; a failure raises the mirror of `http.client`'s class, such as `Http.client.RemoteDisconnected`.
+
+### Serving requests
+
+`Http.server` serves them. A program subclasses `BaseHTTPRequestHandler` and answers `do_GET`, `do_POST` and the rest, as in Python; the server builds an instance of the class for each request. `serve_forever` serves until the program stops, and `handle_request` serves one, which lets a program answer its own request:
+
+```python
+class Hello(Http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = ("hello from " + self.path).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", body.len())
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, fmt, *args):
+        args.at(1).print()
+
+
+server = Http.server.HTTPServer(("127.0.0.1", 0), Hello)
+conn = Http.client.HTTPConnection("127.0.0.1", server.server_port)
+conn.request("GET", "/poop")
+server.handle_request()
+conn.getresponse().read().decode().print()
+server.server_close()
+```
+
+```console
+$ poop serve.py
+200
+hello from /poop
+```
+
+Python's `log_message` writes each request to standard error; `Hello` overrides it to print the status. A template is a `%` string, which POOP's `str` does not answer, so an override reads `args` instead.
 
 ## Learn by example
 

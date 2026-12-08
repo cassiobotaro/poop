@@ -50,7 +50,9 @@ from poop.types.string import Str
 from poop.types.struct_ import Struct
 from poop.types.tuple import Tuple
 from poop.types.unicodedata_ import Unicodedata
+from poop.types.urllib_request import HTTPResponse, RequestModule
 from poop.types.zip import Zip
+from tests._support import native_http_response
 
 
 def _iterator_classes() -> list[type]:
@@ -183,6 +185,10 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("as_completed", _AsCompleted._of(iter(()))),
     ("Sqlite3 cursor", Sqlite3.connect(Str(":memory:")).execute(Str("SELECT 1"))),
     ("Sqlite3 iterdump", Sqlite3.connect(Str(":memory:")).iterdump()),
+    # A response read off memory, and one from a `data:` URL, which needs no
+    # network.
+    ("urlopen http", HTTPResponse._of(native_http_response())),
+    ("urlopen data", RequestModule.urlopen(Str("data:,a"))),
 ]
 
 

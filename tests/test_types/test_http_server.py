@@ -1,0 +1,296 @@
+"""`Http.server`: a program's handler class answers requests on loopback.
+
+Every request is served by `handle_request` in the program itself: the
+server listens when it is built, so the client's request waits in the
+socket's queue until the program serves it.
+"""
+
+import http.server
+import re
+lazy from pathlib import Path
+
+import pytest
+
+from poop.errors import ExecutionError
+from poop.interpreter import Interpreter
+from poop.types._selectors import is_message
+from poop.types.http_server import BaseHTTPRequestHandler, ServerModule
+
+_HANDLER = """
+class Echo(Http.server.BaseHTTPRequestHandler):
+    server_version = "Poop/1"
+    protocol_version = "HTTP/1.0"
+
+    def do_GET(self):
+        body = (self.command + " " + self.path + " " + self.headers.get("X-One", "-")).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", body.len())
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        data = self.rfile.read(int(self.headers.at("Content-Length")))
+        self.send_response(201, "Made")
+        self.send_header("Content-Length", data.len())
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, fmt, *args):
+        ("log " + args.repr()).print()
+
+server = Http.server.HTTPServer(("127.0.0.1", 0), Echo)
+conn = Http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+
+serve = lambda method, path, body=None: (
+    conn.request(method, path, body, {"X-One": "1"}),
+    server.handle_request(),
+    conn.getresponse(),
+).at(2)
+"""
+
+
+def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
+    Interpreter().run_source(source)
+    return capsys.readouterr().out
+
+
+def test_server_mirrors_http_server_but_https() -> None:
+    mirrored = {name for name in vars(ServerModule) if is_message(name)}
+    assert mirrored == set(http.server.__all__) - {
+        "HTTPSServer",
+        "ThreadingHTTPSServer",
+    }
+
+
+def test_the_handler_answers_every_method_a_program_sends_python_s() -> None:
+    native = http.server.BaseHTTPRequestHandler
+    left_out = {"parse_request", "handle", "handle_one_request", "MessageClass"}
+    methods = {
+        n for n in vars(native) if is_message(n) and callable(vars(native)[n])
+    } - left_out
+    assert methods <= set(vars(BaseHTTPRequestHandler))
+
+
+def test_a_program_s_handler_answers_a_request(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        _HANDLER
+        + """
+r = serve("GET", "/a?b=1")
+r.status.print()
+r.getheader("Server").split(" ").at(0).print()
+r.read().print()
+r = serve("POST", "/", b"echo")
+r.status.print()
+r.reason.print()
+r.read().print()
+"""
+    )
+    out = _printed(source, capsys)
+    assert re.sub(r"log .*\n", "", out) == (
+        "200\nPoop/1\nb'GET /a?b=1 1'\n201\nMade\nb'echo'\n"
+    )
+    assert re.findall(r"log (.*)\n", out) == [
+        "('GET /a?b=1 HTTP/1.1', '200', '-')",
+        "('POST / HTTP/1.1', '201', '-')",
+    ]
+
+
+def test_a_method_the_handler_lacks_answers_501(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _HANDLER + 'serve("PUT", "/").status.print()\n'
+    assert _printed(source, capsys).splitlines()[-1] == "501"
+
+
+def test_the_handler_reads_the_request_as_python_s(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Look(Http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.requestline.print()
+        self.request_version.print()
+        self.client_address.at(0).print()
+        self.close_connection.print()
+        self.close_connection = True
+        self.address_string().print()
+        self.version_string().split(" ").at(0).split("/").at(0).print()
+        self.date_time_string(0).print()
+        (self.log_date_time_string().len() > 0).print()
+        self.handle_expect_100().print()
+        self.send_response_only(204)
+        self.flush_headers()
+
+    def log_message(self, fmt, *args):
+        pass
+
+server = Http.server.ThreadingHTTPServer(("127.0.0.1", 0), Look)
+server.server_address.at(0).print()
+server.server_name.class_name().print()
+server.timeout.print()
+server.timeout = 5
+server.timeout.print()
+(server.fileno() > 0).print()
+conn = Http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+conn.request("GET", "/x")
+server.handle_request()
+conn.getresponse().status.print()
+server.server_close()
+"""
+    assert _printed(source, capsys) == (
+        "127.0.0.1\nstr\nNone\n5\nTrue\n"
+        "GET /x HTTP/1.1\nHTTP/1.1\n127.0.0.1\nTrue\n127.0.0.1\nBaseHTTP\n"
+        "Thu, 01 Jan 1970 00:00:00 GMT\nTrue\n"
+        "True\n204\n"
+    )
+
+
+def test_send_error_and_the_logs(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+class Gone(Http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.log_request(410, 0)
+        self.log_error("%s", "gone")
+        self.send_error(410, "Gone away", "Moved on")
+
+    def log_message(self, fmt, *args):
+        args.repr().print()
+
+    def version_string(self):
+        return "Mine"
+
+server = Http.server.HTTPServer(("127.0.0.1", 0), Gone)
+conn = Http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+conn.request("GET", "/")
+server.handle_request()
+r = conn.getresponse()
+r.status.print()
+r.reason.print()
+r.getheader("Server").print()
+r.read().includes(b"Moved on").print()
+server.server_close()
+"""
+    assert _printed(source, capsys) == (
+        "('GET / HTTP/1.1', '410', '0')\n('gone',)\n(410, 'Gone away')\n"
+        "('GET / HTTP/1.1', '410', '-')\n410\nGone away\nMine\nTrue\n"
+    )
+
+
+def test_the_default_logs_reach_stderr(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+class Quiet(Http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.log_message("%s %d", "seen", 1)
+        self.send_response(200)
+        self.end_headers()
+
+server = Http.server.HTTPServer(("127.0.0.1", 0), Quiet)
+with_conn = Http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+with_conn.request("GET", "/")
+server.handle_request()
+with_conn.getresponse().status.print()
+server.server_close()
+"""
+    Interpreter().run_source(source)
+    captured = capsys.readouterr()
+    assert captured.out == "200\n"
+    assert "seen 1" in captured.err
+
+
+def test_a_simple_handler_serves_a_directory(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "a.txt").write_text("file body\n")
+    source = f"""
+class Files(Http.server.SimpleHTTPRequestHandler):
+    directory = {str(tmp_path)!r}
+
+    def log_message(self, fmt, *args):
+        pass
+
+server = Http.server.HTTPServer(("127.0.0.1", 0), Files)
+conn = Http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+conn.request("GET", "/a.txt")
+server.handle_request()
+r = conn.getresponse()
+r.status.print()
+r.getheader("Content-Type").print()
+r.read().print()
+conn.request("HEAD", "/a.txt")
+server.handle_request()
+conn.getresponse().getheader("Content-Length").print()
+With(lambda: server).do(lambda s: s.server_name.class_name().print())
+"""
+    assert _printed(source, capsys) == "200\ntext/plain\nb'file body\\n'\n10\nstr\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "refusal"),
+    [
+        ("Http.server()", "Http.server has no instances"),
+        (
+            "Http.server.BaseHTTPRequestHandler()",
+            "BaseHTTPRequestHandler has no constructor",
+        ),
+        (
+            'Http.server.HTTPServer("x", Http.server.BaseHTTPRequestHandler)',
+            "#HTTPServer's server_address must be a (str, int) tuple, got a str",
+        ),
+        (
+            'Http.server.HTTPServer(("127.0.0.1", 0), 1)',
+            "#HTTPServer's RequestHandlerClass must be a subclass of "
+            "BaseHTTPRequestHandler, got an int",
+        ),
+        (
+            'Http.server.HTTPServer(("127.0.0.1", 0), Http.server.BaseHTTPRequestHandler, False).serve_forever("a")',
+            "#serve_forever's poll_interval must be an int or a float, got a str",
+        ),
+        (
+            's = Http.server.HTTPServer(("127.0.0.1", 0), Http.server.BaseHTTPRequestHandler, False)\n'
+            's.timeout = "a"',
+            "#timeout must be an int, a float or none, got a str",
+        ),
+    ],
+)
+def test_a_wrong_argument_is_refused_in_poop_s_words(source: str, refusal: str) -> None:
+    with pytest.raises(ExecutionError, match=re.escape(refusal)):
+        Interpreter().run_source(source)
+
+
+def test_a_wrong_header_value_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+class Bad(Http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        Try(lambda: self.send_header("A", 1.5)).except_(TypeError, lambda e: e.message().print()).run()
+        self.send_response(200)
+        self.end_headers()
+
+    def log_message(self, fmt, *args):
+        pass
+
+server = Http.server.HTTPServer(("127.0.0.1", 0), Bad)
+conn = Http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+conn.request("GET", "/")
+server.handle_request()
+conn.getresponse().status.print()
+server.server_close()
+"""
+    assert _printed(source, capsys) == (
+        "#send_header's value must be a str or an int, got a float\n200\n"
+    )
+
+
+def test_a_bound_port_raises_os_error(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+a = Http.server.HTTPServer(("127.0.0.1", 0), Http.server.BaseHTTPRequestHandler)
+Try(lambda: Http.server.HTTPServer(a.server_address, Http.server.BaseHTTPRequestHandler)).except_(OSError, lambda e: e.kind().print()).run()
+a.repr().startswith("<HTTPServer 127.0.0.1:").print()
+a.shutdown_ready = None
+"""
+    out = _printed(
+        source.replace("a.shutdown_ready = None\n", "a.server_close()\n"), capsys
+    )
+    assert out.splitlines()[-1] == "True"

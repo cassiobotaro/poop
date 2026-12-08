@@ -25,6 +25,7 @@ from poop.types._unwrap import _is_absent
 from poop.types.named_tuple import _NamedTuple, namedtuple
 from poop.types.object import Object
 from poop.types.string import Str
+from poop.types.urllib_request import ErrorModule, RequestModule, RobotParserModule
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -478,8 +479,8 @@ class Parse(Object, name="Urllib.parse"):
 class Urllib(Object, name="Urllib"):
     """Python's `urllib` package, as a class: its modules are attributes.
 
-    `Urllib.parse` is `urllib.parse`. The modules that reach the network
-    (`request`, `error`, `robotparser`) are a decision of their own.
+    `Urllib.parse` is `urllib.parse`; `request`, `error` and `robotparser`
+    reach the network (ADR 172).
     """
 
     __slots__ = ()
@@ -491,3 +492,6 @@ class Urllib(Object, name="Urllib"):
         )
 
     parse = Parse
+    request = RequestModule
+    error = ErrorModule
+    robotparser = RobotParserModule

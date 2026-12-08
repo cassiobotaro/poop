@@ -35,6 +35,18 @@ def _answered_by_the_class_side(kind: type, name: str) -> bool:
     return found is not None and not found.refuses
 
 
+def _answers(exception: BaseException) -> frozenset[str]:
+    """The names a module's exception answers beyond every exception.
+
+    Set by `module_mirror`'s `namespace`, on the mirror and on each mirror
+    that descends from it (`HTTPError` answers `URLError`'s `reason` too).
+    """
+    names: set[str] = set()
+    for klass in type(exception).__mro__:
+        names |= vars(klass).get("_answers", frozenset())
+    return frozenset(names)
+
+
 def _linked(exception: BaseException | None) -> Error | NoneClass:
     return none if exception is None else Error(exception)
 
@@ -142,6 +154,10 @@ class Error(Object, name="object"):
         `e.code`. `is_message` keeps the rule
         `dir` applies everywhere: a private or dunder name is not forwarded.
         """
+        if _answers(self._exception):
+            # A module's exception, such as `urllib.error.HTTPError`, keeps
+            # natives as its state; what it answers is `_answers`, below.
+            return {}
         return {
             name: value
             for name, value in vars(self._exception).items()
@@ -153,7 +169,11 @@ class Error(Object, name="object"):
         # listing: `Object.dir` reads `builtins.dir(self)`, which cannot see
         # what `does_not_understand` answers.
         names = sorted(
-            {*(n for n in builtins.dir(self) if is_message(n)), *self._state()}
+            {
+                *(n for n in builtins.dir(self) if is_message(n)),
+                *self._state(),
+                *_answers(self._exception),
+            }
         )
         return List(*(Str(name) for name in names))
 
@@ -188,6 +208,10 @@ class Error(Object, name="object"):
         `#upper asks an instance; send it to one`.
         """
         raw = str(name)
+        # What a module's exception answers (`e.code` on an `HTTPError`) is
+        # read off the exception itself, attributes and messages alike.
+        if raw in _answers(self._exception):
+            return _as_block(getattr(self._exception, raw))
         # Forwarded before any refusal: the state a program's class attached
         # is the one thing about the exception the wrapper did not know.
         state = self._state()

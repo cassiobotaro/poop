@@ -24,6 +24,9 @@ import enum
 import fractions
 import hashlib
 import http
+import http.client
+import http.cookies
+import http.server
 import inspect
 import io
 import logging
@@ -36,6 +39,9 @@ import struct
 import textwrap
 import time
 import unicodedata
+import urllib.parse
+import urllib.request
+import urllib.robotparser
 import uuid
 import xml.etree.ElementTree as ET
 import zoneinfo
@@ -82,6 +88,9 @@ from poop.types.float import Float
 from poop.types.fraction import Fraction
 from poop.types.hashlib_ import HASH, HASHXOF, blake2b, blake2s
 from poop.types.http_ import HTTPMethod, HTTPStatus
+from poop.types.http_client import HTTPConnection
+from poop.types.http_cookies import BaseCookie, Morsel
+from poop.types.http_server import HTTPServer
 from poop.types.int import Int
 from poop.types.logging_ import (
     FileHandler,
@@ -107,8 +116,11 @@ from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.time_ import ClockInfo, StructTime
 from poop.types.unicodedata_ import UCD, Segment
+from poop.types.urllib_ import DefragResult, ParseResultBytes, SplitResult
+from poop.types.urllib_request import HTTPResponse, Request, RobotFileParser
 from poop.types.uuid_ import UUID
 from poop.types.zoneinfo_ import ZoneInfo
+from tests._support import native_http_response
 
 
 class _Color(enum.Enum):
@@ -143,6 +155,21 @@ _MIRRORS: list[tuple[type, object]] = [
     (Match, _MATCH),
     (Template, string.Template("$a")),
     (TextWrapper, textwrap.TextWrapper()),
+    (ParseResultBytes, urllib.parse.urlparse(b"https://u@x.org:8/a")),
+    (SplitResult, urllib.parse.urlsplit("https://u@x.org:8/a")),
+    (DefragResult, urllib.parse.urldefrag("https://x.org/a#b")),
+    (Request, urllib.request.Request("http://x.org/a")),
+    (HTTPResponse, native_http_response()),
+    (RobotFileParser, urllib.robotparser.RobotFileParser()),
+    (HTTPConnection, http.client.HTTPConnection("127.0.0.1")),
+    (BaseCookie, http.cookies.SimpleCookie("a=1")),
+    (Morsel, http.cookies.SimpleCookie("a=1")["a"]),
+    (
+        HTTPServer,
+        http.server.HTTPServer(
+            ("127.0.0.1", 0), http.server.BaseHTTPRequestHandler, False
+        ),
+    ),
     (Enum, _Color.RED),
     (HTTPStatus, http.HTTPStatus.OK),
     (HTTPMethod, http.HTTPMethod.GET),
