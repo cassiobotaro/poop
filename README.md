@@ -304,6 +304,31 @@ two
 No such file or directory: 'nope.txt'
 ```
 
+## Glob
+
+Python's `glob` module is `Glob`, in scope with no import. It finds the names on the disk that match a shell-style pattern, as `Path` reads the disk, with no sandbox; `**` walks subdirectories when `recursive` is true:
+
+```python
+Path("src/pkg").mkdir(parents=True)
+Path("src/main.py").touch()
+Path("src/pkg/util.py").touch()
+Path("notes.txt").touch()
+Glob.glob("*.txt").print()
+Glob.glob("**/*.py", recursive=True).sorted().print()
+Glob.glob("*.py", root_dir=Path("src")).print()
+Glob.iglob("src/*.py").do(lambda name: name.print())
+Glob.escape("report[2026].txt").print()
+```
+
+```console
+$ poop tree.py
+notes.txt
+src/main.py src/pkg/util.py
+main.py
+src/main.py
+report[[]2026].txt
+```
+
 ## String
 
 Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
