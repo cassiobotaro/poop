@@ -40,7 +40,9 @@ class Dict(_MappingMixin, name="dict"):
 
     def __or__(self, other: object) -> Dict:
         # `dict | frozendict` is a dict in CPython: the left operand's kind.
-        if not isinstance(other, _MappingMixin):
+        # A `ChainMap` is a mapping but not a dict, so CPython's `dict.__or__`
+        # declines it and `ChainMap.__ror__` answers a `ChainMap`.
+        if not isinstance(other, _MappingMixin) or other._reflects_or:
             return NotImplemented
         return Dict._wrapping(self._data | other._data)
 

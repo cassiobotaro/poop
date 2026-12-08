@@ -493,6 +493,43 @@ True
 True
 ```
 
+## Collections
+
+Python's `collections` module is in scope with no import, as the six names a program imports from it: `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. Each one is a collection like any other, and a named tuple's fields are attributes, as in Python:
+
+```python
+words = "the cat and the hat and the bat".split()
+Counter(words).most_common(2).print()
+
+by_letter = defaultdict(list)
+words.do(lambda w: by_letter.at(w.at(0)).append(w))
+by_letter.at("h").print()
+
+recent = deque(maxlen=3)
+range(5).do(lambda n: recent.append(n))
+recent.print()
+
+Point = namedtuple("Point", "x y")
+p = Point(3, 4)
+(p.x * p.y).print()
+p.replace(y=0).repr().print()
+
+settings = ChainMap({"color": "blue"}, {"color": "red", "size": "M"})
+settings.at("size").print()
+settings.at("color").print()
+```
+
+```console
+$ poop words.py
+('the', 3) ('and', 2)
+hat
+2 3 4
+12
+Point(x=3, y=0)
+M
+blue
+```
+
 ## Zlib
 
 Python's `zlib` module is `Zlib`, in scope with no import. Its constants are attributes, its functions are messages of the class, and `compressobj` and `decompressobj` answer stream objects that take the data one piece at a time:
