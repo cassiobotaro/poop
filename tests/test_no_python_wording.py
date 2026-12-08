@@ -42,6 +42,7 @@ from poop.types.argparse_ import (
 )
 from poop.types.async_ import Async
 from poop.types.async_with import AsyncWith
+from poop.types.base64_ import Base64
 from poop.types.bisect_ import Bisect
 from poop.types.block import Block
 from poop.types.boolean import false, true
@@ -52,6 +53,7 @@ from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
 from poop.types.counter import Counter
 from poop.types.csv_ import Csv
+from poop.types.dataclasses_ import Dataclasses, Field
 from poop.types.datetime_ import Date, DateTime, Time, TimeDelta, TimeZone
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
@@ -70,6 +72,7 @@ from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.glob_ import Glob, GlobIterator
+from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
@@ -83,6 +86,7 @@ from poop.types.named_tuple import namedtuple
 from poop.types.none import none
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
+from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.random_ import Random
@@ -101,6 +105,7 @@ from poop.types.textwrap_ import Textwrap
 from poop.types.timeout import Timeout
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
+from poop.types.uuid_ import UUID, Uuid
 from poop.types.with_ import With
 from poop.types.zlib_ import Zlib
 from tests._support import REPO_ROOT, SWEPT_PACKAGES
@@ -512,6 +517,8 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Operator`'s.
+    "as in Operator.add(1, 2)",
     # And `Csv`'s.
     'as in Csv.reader(["a,b", "1,2"])',
     # And `Glob`'s.
@@ -528,10 +535,18 @@ _EXEMPT: tuple[str, ...] = (
     "as in Secrets.token_hex(16)",
     # And `File`'s, which shows how a program gets one.
     'as in Path("a.txt").open()',
+    # And `Base64`'s.
+    'as in Base64.b64encode(b"hi")',
+    # And `Hashlib`'s.
+    'as in Hashlib.sha256(b"poop")',
+    # And `Uuid`'s.
+    "as in Uuid.uuid4()",
     # And `Zlib`'s, and the refusals of the two objects it answers.
     'as in Zlib.compress(b"data")',
     "as in Zlib.compressobj()",
     "as in Zlib.decompressobj()",
+    # And `Dataclasses`'.
+    "as in Dataclasses.asdict(point)",
 )
 
 
@@ -713,6 +728,9 @@ def _receivers() -> dict[str, object]:
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
             "Flag": _member(Flag, "Perm", "R W", "R"),
             "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
+            "attrgetter": Operator.attrgetter(Str("real")),
+            "itemgetter": Operator.itemgetter(Int(0)),
+            "methodcaller": Operator.methodcaller(Str("upper")),
             # What `Csv` builds and answers.
             "Dialect": Csv.get_dialect(Str("excel")),
             "excel": Csv.excel(),
@@ -750,6 +768,14 @@ def _receivers() -> dict[str, object]:
             "MutuallyExclusiveGroup": _sample_parser().add_mutually_exclusive_group(),
             "SubParsersAction": _sample_parser().add_subparsers(),
             "Namespace": Namespace(x=Int(1)),
+            # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
+            # two BLAKE2 classes.
+            "HASH": Hashlib.sha256(Bytes(b"a")),
+            "HASHXOF": Hashlib.shake_128(Bytes(b"a")),
+            "blake2b": Hashlib.blake2b(Bytes(b"a")),
+            "blake2s": Hashlib.blake2s(Bytes(b"a")),
+            # What `Uuid` answers.
+            "UUID": UUID(Str("12345678-1234-5678-1234-567812345678")),
         }
     )
     return _SAMPLES
@@ -834,14 +860,18 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Glob`, `Fnmatch` and `Secrets` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib` and `Uuid` have no
+# instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py` and `test_secrets.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py`,
+# `test_secrets.py`, `test_base64.py`, `test_hashlib.py` and `test_uuid.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
-# would walk forever; both are pinned in `test_itertools.py`.
+# would walk forever; both are pinned in `test_itertools.py`. `Dataclasses`
+# has no instances, and a `Field` is answered only by `Dataclasses.fields`;
+# both are pinned in `test_dataclasses.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         Csv,
@@ -864,6 +894,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Count,
         Bisect,
         Glob,
+        Base64,
+        Hashlib,
+        Uuid,
         Fnmatch,
         # `Argparse` has no instances, and the classes a program passes it by
         # name have none either.
@@ -874,6 +907,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         RawTextHelpFormatter,
         ArgumentDefaultsHelpFormatter,
         MetavarTypeHelpFormatter,
+        Dataclasses,
+        Field,
+        Operator,
     }
 )
 

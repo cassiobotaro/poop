@@ -11,10 +11,12 @@ added as a property, fails here whichever side it is written on.
 import argparse
 import collections
 import csv
+import dataclasses
 import datetime
 import decimal
 import enum
 import fractions
+import hashlib
 import inspect
 import io
 import pathlib
@@ -22,6 +24,7 @@ import re
 import statistics
 import string
 import textwrap
+import uuid
 from types import FunctionType
 
 import pytest
@@ -36,6 +39,7 @@ from poop.types.complex import Complex
 from poop.types.counter import Counter
 from poop.types.csv_dialect import Dialect, Sniffer, excel
 from poop.types.csv_rows import DictReader, DictWriter, Reader, Writer
+from poop.types.dataclasses_ import Field
 from poop.types.datetime_ import Date, DateTime, Time, TimeDelta
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
@@ -48,6 +52,7 @@ from poop.types.enum_ import Enum
 from poop.types.file import File
 from poop.types.float import Float
 from poop.types.fraction import Fraction
+from poop.types.hashlib_ import HASH, HASHXOF, blake2b, blake2s
 from poop.types.int import Int
 from poop.types.memory_view import MemoryView
 from poop.types.normal_dist import NormalDist
@@ -60,6 +65,7 @@ from poop.types.slice import Slice
 from poop.types.statistics_ import LinearRegression
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
+from poop.types.uuid_ import UUID
 
 
 class _Color(enum.Enum):
@@ -107,6 +113,11 @@ _MIRRORS: list[tuple[type, object]] = [
     (ArgumentParser, argparse.ArgumentParser()),
     (Action, argparse.ArgumentParser().add_argument("--x")),
     (ArgumentGroup, argparse.ArgumentParser().add_argument_group("g")),
+    (UUID, uuid.NAMESPACE_DNS),
+    (HASH, hashlib.sha256()),
+    (HASHXOF, hashlib.shake_128()),
+    (blake2b, hashlib.blake2b()),
+    (blake2s, hashlib.blake2s()),
     (Dialect, csv.get_dialect("excel")),
     (excel, csv.excel()),
     (Sniffer, csv.Sniffer()),
@@ -114,6 +125,7 @@ _MIRRORS: list[tuple[type, object]] = [
     (Writer, csv.writer(io.StringIO())),
     (DictReader, csv.DictReader([])),
     (DictWriter, csv.DictWriter(io.StringIO(), ["a"])),
+    (Field, dataclasses.field()),
 ]
 
 
