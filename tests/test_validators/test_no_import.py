@@ -36,7 +36,8 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
-        "Statistics, Json, Re, Decimal, Base64, Hashlib, Uuid) "
+        "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
+        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Base64, Hashlib, Uuid) "
         "are already in scope"
     )
 
@@ -138,6 +139,83 @@ def test_importing_decimal_names_decimal(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — decimal is already in scope as Decimal, "
         'as in Decimal("1.10")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import textwrap",
+        "from textwrap import fill",
+        "import os, textwrap",
+    ],
+)
+def test_importing_textwrap_names_textwrap(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — textwrap is already in scope as Textwrap, "
+        'as in Textwrap.fill("some text", width=40)'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import string",
+        "from string import Template",
+        "import os, string",
+    ],
+)
+def test_importing_string_names_string(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — string is already in scope as String, "
+        'as in String.capwords("hello world")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source", ["import fractions", "from fractions import Fraction"]
+)
+def test_importing_fractions_names_fraction(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — fractions is already in scope as Fraction, "
+        "as in Fraction(3, 4)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import enum",
+        "from enum import Enum",
+        "import os, enum",
+    ],
+)
+def test_importing_enum_names_the_enum_names(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — enum is already in scope as Enum, IntEnum, "
+        "StrEnum, Flag, IntFlag and auto, as in class Color(Enum)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import heapq", "from heapq import heappush, heappop", "import os, heapq"],
+)
+def test_importing_heapq_names_heapq(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — heapq is already in scope as Heapq, "
+        "as in Heapq.nsmallest(2, [3, 1, 2])"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import itertools", "from itertools import chain"],
+)
+def test_importing_itertools_names_itertools(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — itertools is already in scope as Itertools, "
+        "as in Itertools.count(1)"
     )
 
 

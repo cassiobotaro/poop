@@ -1,0 +1,498 @@
+"""`Itertools`, the injected class that mirrors Python's `itertools` module.
+
+Reached as a module is in Python
+(`doc/adr/0105-itertools-is-an-injected-class-mirroring-the-itertools-module.md`):
+every name of `itertools` is an attribute of the class, under `itertools`'s
+name and with its parameters. CPython's are classes, and so are POOP's:
+`Itertools.count` is the iterator class cloaked as `count`, so
+`Itertools.count(1)` builds one and `Itertools.chain.from_iterable(xs)` is a
+class-side message. `tee`, a function in CPython, is a message.
+
+Each iterator is a one-shot `_IteratorBase`, so it answers `next`, `has_next`
+and the collection protocol, and prints as `<count>` without being walked: an
+infinite one is safe to show. Its constructor checks the arguments' kinds,
+builds the native iterator at once, as Python does, and hands the base a
+generator that turns what the native yields into POOP values.
+"""
+
+import itertools
+import numbers
+from collections.abc import Iterable
+from typing import TYPE_CHECKING, Any, Never, Self, cast, final
+
+from poop.types import mirrors
+from poop.types._argument import a_block, a_collection, a_key, an_int
+from poop.types._bridge import to_poop, to_python
+from poop.types._iterator_base import _IteratorBase
+from poop.types._message import article
+from poop.types._sentinel import MISSING
+from poop.types._unwrap import _is_absent, _unwrap_bool
+from poop.types.none import none
+from poop.types.object import Object
+from poop.types.tuple import Tuple
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+
+    from poop.types.boolean import Boolean
+    from poop.types.int import Int
+    from poop.types.none import NoneClass
+
+
+def _guarded(block: Callable[..., object]) -> Callable[..., object]:
+    """`block`, with a `StopIteration` it raises reported instead of obeyed.
+
+    CPython's C iterators read a `StopIteration` from the function they call
+    as the end of their input, so a `takewhile` whose block ran off an
+    iterator would stop early and answer a quietly short result. `map` and
+    `filter` report it in these words (`_BlockView._call`).
+    """
+
+    def call(*args: object) -> object:
+        try:
+            return block(*args)
+        except StopIteration:
+            raise mirrors.RuntimeError(
+                "a block ran off the end of an iterator — ask #has_next before #next"
+            ) from None
+
+    return call
+
+
+def _a_block(
+    value: object, selector: str, param: str = "item"
+) -> Callable[..., object]:
+    return _guarded(a_block(value, selector, param=param))
+
+
+def _a_length(value: object, selector: str, role: str) -> int:
+    """An `r` or `n`: an int, whose sign `itertools` itself refuses."""
+    return an_int(value, selector, role)
+
+
+def _value_error(exc: ValueError) -> Exception:
+    """`itertools`'s value refusal as its mirror, with its own sentence.
+
+    Those reached through here name no call and no operator (`r cannot be
+    negative`, `n must be at least one`), so they pass as written (ADR 38).
+    """
+    return mirrors.ValueError(str(exc))
+
+
+def _poop(native: Iterable[Any]) -> Iterable[Object]:
+    """`native`, read as yielding POOP values.
+
+    What a block answers, or a value a program handed in, is a POOP value,
+    and `itertools` passes it through untouched; typeshed cannot follow that.
+    """
+    return native
+
+
+def _one(value: object) -> Object:
+    """A value a program handed in, which is a POOP value as `_poop` says."""
+    return cast("Object", value)
+
+
+def _tuples(native: Iterator[tuple[Object, ...]]) -> Iterator[Tuple]:
+    for items in native:
+        yield Tuple(*items)
+
+
+class _Itertool(_IteratorBase[Object], name="object"):
+    """Base of the iterators `Itertools` answers.
+
+    `iterating=` is the mutation refusal's subject: what changed is the
+    collection behind the iterator, which it cannot name, as the lazy views
+    cannot.
+    """
+
+    __slots__ = ()
+
+    def __init_subclass__(cls, *, name: str | None = None, **kwargs: object) -> None:
+        super().__init_subclass__(name=name, iterating="the collection", **kwargs)
+
+    @classmethod
+    def _of(cls, answers: Iterable[Object]) -> Self:
+        made = object.__new__(cls)
+        _IteratorBase.__init__(made, answers)
+        return made
+
+
+@final
+class Accumulate(_Itertool, name="accumulate"):
+    __slots__ = ()
+
+    def __init__(
+        self,
+        iterable: object,
+        func: object = None,
+        *,
+        initial: object = None,
+    ) -> None:
+        source = a_collection(iterable, "accumulate")
+        block = None if _is_absent(func) else _a_block(func, "accumulate", "a, b")
+        start = None if _is_absent(initial) else initial
+        super().__init__(_poop(itertools.accumulate(source, block, initial=start)))
+
+
+@final
+class Batched(_Itertool, name="batched"):
+    __slots__ = ()
+
+    def __init__(
+        self, iterable: object, n: Int, *, strict: Boolean | NoneClass | None = None
+    ) -> None:
+        source = a_collection(iterable, "batched")
+        try:
+            native = itertools.batched(
+                source,
+                _a_length(n, "batched", "n"),
+                strict=_unwrap_bool(strict, False),
+            )
+        except ValueError as exc:
+            raise _value_error(exc) from None
+        super().__init__(self._batches(native))
+
+    @staticmethod
+    def _batches(native: Iterator[tuple[Object, ...]]) -> Iterator[Tuple]:
+        try:
+            yield from _tuples(native)
+        except ValueError as exc:
+            # `batched(): incomplete batch` spells a call.
+            if "incomplete batch" not in str(exc):
+                raise
+            raise mirrors.ValueError(
+                "batched is strict: the last batch is incomplete"
+            ) from None
+
+
+@final
+class Chain(_Itertool, name="chain"):
+    __slots__ = ()
+
+    def __init__(self, *iterables: object) -> None:
+        sources = [a_collection(source, "chain") for source in iterables]
+        super().__init__(itertools.chain(*sources))
+
+    @classmethod
+    def from_iterable(cls, iterable: object) -> Self:
+        return cls._of(cls._flattened(a_collection(iterable, "from_iterable")))
+
+    @staticmethod
+    def _flattened(sources: Iterable[Object]) -> Iterator[Object]:
+        # Checked one by one as they are reached: the outer collection is
+        # walked lazily, as `chain.from_iterable` walks it.
+        for source in sources:
+            yield from a_collection(source, "from_iterable")
+
+
+def _choose(
+    fn: Callable[[Iterable[Object], int], Iterator[tuple[Object, ...]]],
+    iterable: object,
+    r: object,
+    selector: str,
+) -> Iterator[Tuple]:
+    source = a_collection(iterable, selector)
+    try:
+        native = fn(source, _a_length(r, selector, "r"))
+    except ValueError as exc:
+        raise _value_error(exc) from None
+    return _tuples(native)
+
+
+@final
+class Combinations(_Itertool, name="combinations"):
+    __slots__ = ()
+
+    def __init__(self, iterable: object, r: Int) -> None:
+        super().__init__(_choose(itertools.combinations, iterable, r, "combinations"))
+
+
+@final
+class CombinationsWithReplacement(_Itertool, name="combinations_with_replacement"):
+    __slots__ = ()
+
+    def __init__(self, iterable: object, r: Int) -> None:
+        super().__init__(
+            _choose(
+                itertools.combinations_with_replacement,
+                iterable,
+                r,
+                "combinations_with_replacement",
+            )
+        )
+
+
+@final
+class Compress(_Itertool, name="compress"):
+    __slots__ = ()
+
+    def __init__(self, data: object, selectors: object) -> None:
+        super().__init__(
+            itertools.compress(
+                a_collection(data, "compress"), a_collection(selectors, "compress")
+            )
+        )
+
+
+def _a_number(value: object, role: str) -> Any:  # noqa: ANN401 — any number `count` adds up, `Decimal` included
+    raw = to_python(value)
+    if isinstance(raw, numbers.Number):
+        return raw
+    raise mirrors.TypeError(
+        f"#count's {role} must be a number, got {article(type(value).__name__)}"
+    )
+
+
+@final
+class Count(_Itertool, name="count"):
+    __slots__ = ()
+
+    def __init__(self, start: object = MISSING, step: object = MISSING) -> None:
+        native = itertools.count(
+            0 if start is MISSING else _a_number(start, "start"),
+            1 if step is MISSING else _a_number(step, "step"),
+        )
+        super().__init__(to_poop(n) for n in native)
+
+
+@final
+class Cycle(_Itertool, name="cycle"):
+    __slots__ = ()
+
+    def __init__(self, iterable: object) -> None:
+        super().__init__(itertools.cycle(a_collection(iterable, "cycle")))
+
+
+@final
+class Dropwhile(_Itertool, name="dropwhile"):
+    __slots__ = ()
+
+    def __init__(self, predicate: object, iterable: object) -> None:
+        block = _a_block(predicate, "dropwhile")
+        super().__init__(
+            itertools.dropwhile(block, a_collection(iterable, "dropwhile"))
+        )
+
+
+@final
+class Filterfalse(_Itertool, name="filterfalse"):
+    __slots__ = ()
+
+    def __init__(self, predicate: object, iterable: object) -> None:
+        # `none` keeps the falsy elements themselves, as `filterfalse(None, …)`
+        # does.
+        block = None if _is_absent(predicate) else _a_block(predicate, "filterfalse")
+        super().__init__(
+            itertools.filterfalse(block, a_collection(iterable, "filterfalse"))
+        )
+
+
+@final
+class Grouper(_Itertool, name="grouper"):
+    """One run of `groupby`: the elements that share a key, in order."""
+
+    __slots__ = ()
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError("grouper has no constructor — groupby answers one")
+
+
+@final
+class Groupby(_Itertool, name="groupby"):
+    __slots__ = ()
+
+    def __init__(self, iterable: object, key: object = None) -> None:
+        source = a_collection(iterable, "groupby")
+        if _is_absent(key):
+            native = itertools.groupby(source)
+        else:
+            native = itertools.groupby(source, _guarded(a_key(key, "groupby")))
+        super().__init__(Tuple(_one(k), Grouper._of(g)) for k, g in native)
+
+
+def _a_bound(value: object, role: str, least: int) -> int | None:
+    """One of `islice`'s bounds: `none`, or an int of at least `least`.
+
+    CPython's `Stop argument for islice() must be None or an integer: 0 <= x
+    <= sys.maxsize.` spells a call and two operators.
+    """
+    if _is_absent(value):
+        return None
+    bound = an_int(value, "islice", role)
+    if bound < least:
+        raise mirrors.ValueError(
+            f"#islice's {role} must be none or an int of at least {least}"
+        )
+    return bound
+
+
+@final
+class Islice(_Itertool, name="islice"):
+    __slots__ = ()
+
+    def __init__(self, iterable: object, *bounds: object) -> None:
+        source = a_collection(iterable, "islice")
+        if len(bounds) == 1:
+            start, stop, step = None, _a_bound(bounds[0], "stop", 0), None
+        elif len(bounds) in {2, 3}:
+            start = _a_bound(bounds[0], "start", 0)
+            stop = _a_bound(bounds[1], "stop", 0)
+            step = _a_bound(bounds[2], "step", 1) if len(bounds) == 3 else None
+        else:
+            raise mirrors.TypeError(
+                "#islice takes a collection and a stop, or a start, a stop "
+                "and an optional step — write Itertools.islice(xs, 5)"
+            )
+        super().__init__(itertools.islice(source, start, stop, step))
+
+
+@final
+class Pairwise(_Itertool, name="pairwise"):
+    __slots__ = ()
+
+    def __init__(self, iterable: object) -> None:
+        super().__init__(
+            _tuples(itertools.pairwise(a_collection(iterable, "pairwise")))
+        )
+
+
+@final
+class Permutations(_Itertool, name="permutations"):
+    __slots__ = ()
+
+    def __init__(self, iterable: object, r: object = None) -> None:
+        source = a_collection(iterable, "permutations")
+        length = None if _is_absent(r) else _a_length(r, "permutations", "r")
+        try:
+            native = itertools.permutations(source, length)
+        except ValueError as exc:
+            raise _value_error(exc) from None
+        super().__init__(_tuples(native))
+
+
+@final
+class Product(_Itertool, name="product"):
+    __slots__ = ()
+
+    def __init__(self, *iterables: object, repeat: Int | MISSING = MISSING) -> None:
+        sources = [a_collection(source, "product") for source in iterables]
+        times = 1 if repeat is MISSING else an_int(repeat, "product", "repeat")
+        try:
+            native = itertools.product(*sources, repeat=times)
+        except ValueError as exc:
+            raise _value_error(exc) from None
+        super().__init__(_tuples(native))
+
+
+@final
+class Repeat(_Itertool, name="repeat"):
+    __slots__ = ()
+
+    def __init__(self, object: object, times: object = None) -> None:  # noqa: A002 — `itertools.repeat`'s own parameter name
+        if _is_absent(times):
+            native = itertools.repeat(object)
+        else:
+            native = itertools.repeat(object, an_int(times, "repeat", "times"))
+        super().__init__(_poop(native))
+
+
+def _rows(source: Iterable[Object]) -> Iterator[Iterable[Object]]:
+    for row in source:
+        if not isinstance(row, Iterable):
+            raise mirrors.TypeError(
+                "#starmap expects a collection of collections, "
+                f"got {article(type(row).__name__)} among them"
+            )
+        yield row
+
+
+@final
+class Starmap(_Itertool, name="starmap"):
+    __slots__ = ()
+
+    def __init__(self, function: object, iterable: object) -> None:
+        block = _a_block(function, "starmap", "a, b")
+        super().__init__(
+            _poop(itertools.starmap(block, _rows(a_collection(iterable, "starmap"))))
+        )
+
+
+@final
+class Takewhile(_Itertool, name="takewhile"):
+    __slots__ = ()
+
+    def __init__(self, predicate: object, iterable: object) -> None:
+        block = _a_block(predicate, "takewhile")
+        super().__init__(
+            itertools.takewhile(block, a_collection(iterable, "takewhile"))
+        )
+
+
+@final
+class Tee(_Itertool, name="tee"):
+    """One of the independent iterators `tee` answers."""
+
+    __slots__ = ()
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError("tee has no constructor — Itertools.tee answers one")
+
+
+@final
+class ZipLongest(_Itertool, name="zip_longest"):
+    __slots__ = ()
+
+    def __init__(self, *iterables: object, fillvalue: object = MISSING) -> None:
+        sources = [a_collection(source, "zip_longest") for source in iterables]
+        fill = none if fillvalue is MISSING else _one(fillvalue)
+        super().__init__(_tuples(itertools.zip_longest(*sources, fillvalue=fill)))
+
+
+@final
+class Itertools(Object, name="Itertools"):
+    """Python's `itertools`, as a class: `Itertools.count(1)`.
+
+    Every public name of Python 3.15's `itertools`.
+    `tests/test_types/test_itertools.py` holds the class to it, so a name a
+    later Python adds fails the suite instead of going unmirrored.
+    """
+
+    __slots__ = ()
+
+    accumulate = Accumulate
+    batched = Batched
+    chain = Chain
+    combinations = Combinations
+    combinations_with_replacement = CombinationsWithReplacement
+    compress = Compress
+    count = Count
+    cycle = Cycle
+    dropwhile = Dropwhile
+    filterfalse = Filterfalse
+    groupby = Groupby
+    islice = Islice
+    pairwise = Pairwise
+    permutations = Permutations
+    product = Product
+    repeat = Repeat
+    starmap = Starmap
+    takewhile = Takewhile
+    zip_longest = ZipLongest
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "Itertools has no instances — send its functions to the class, "
+            "as in Itertools.count(1)"
+        )
+
+    @staticmethod
+    def tee(iterable: object, n: Int | MISSING = MISSING, /) -> Tuple:
+        source = a_collection(iterable, "tee")
+        try:
+            natives = itertools.tee(
+                source, 2 if n is MISSING else an_int(n, "tee", "n")
+            )
+        except ValueError as exc:
+            raise _value_error(exc) from None
+        return Tuple(*(Tee._of(native) for native in natives))

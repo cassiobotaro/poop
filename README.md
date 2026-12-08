@@ -231,6 +231,8 @@ Json.dumps(order, sort_keys=True).print()
 $ poop order.py
 2
 {"item": "poop", "qty": 2, "tags": ["new", "gift"]}
+```
+
 ## Decimal
 
 Python's `Decimal` is `Decimal`, in scope with no import. It is the type, and its class holds the rest of `decimal`: the rounding constants, the contexts and the signals.
@@ -253,6 +255,155 @@ $ poop price.py
 4.20
 True
 0.1429
+```
+
+## Textwrap
+
+Python's `textwrap` module is `Textwrap`, in scope with no import. Its functions are messages, and `TextWrapper` is a class on it:
+
+```python
+note = (
+    "POOP is a Python interpreter where every operation is a message sent to an object."
+)
+Textwrap.fill(note, width=32).print()
+Textwrap.shorten(note, width=40).print()
+Textwrap.indent("first\nsecond\n", "> ").print()
+```
+
+```console
+$ poop note.py
+POOP is a Python interpreter
+where every operation is a
+message sent to an object.
+POOP is a Python interpreter where [...]
+> first
+> second
+
+```
+
+## String
+
+Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
+
+```python
+bill = String.Template("$name owes $$$amount")
+bill.substitute(name="Ann", amount=12).print()
+String.capwords("the quick  brown fox").print()
+String.digits.print()
+String.Formatter().format("{0:>6}|{0:<6}|", "poop").print()
+```
+
+```console
+$ poop bill.py
+Ann owes $12
+The Quick Brown Fox
+0123456789
+  poop|poop  |
+```
+
+## Fraction
+
+Python's `Fraction` is `Fraction`, in scope with no import. With an `int` it stays exact; with a `float` it answers a `float`, as in Python:
+
+```python
+half = Fraction(1, 2)
+third = Fraction("1/3")
+(half + third).print()
+(half * 3).print()
+(half + 0.25).print()
+Fraction.from_float(0.1).limit_denominator(10).print()
+(half + third).numerator().print()
+```
+
+```console
+$ poop half.py
+5/6
+3/2
+0.75
+1/10
+5
+```
+
+## Enum
+
+Python's `enum` module is in scope with no import, as the six names a program imports from it: `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. An enum is declared as in Python, and its members answer messages:
+
+```python
+class Color(Enum):
+    RED = auto()
+    GREEN = auto()
+
+
+class Perm(Flag):
+    R = 4
+    W = 2
+    X = 1
+
+
+Color.RED.print()
+Color(2).name().print()
+Color.do(lambda c: c.value().print())
+(Perm.R | Perm.W).print()
+(Perm.R | Perm.W).contains(Perm.X).print()
+```
+
+```console
+$ poop colors.py
+Color.RED
+GREEN
+1
+2
+Perm.R|W
+False
+```
+
+## Heapq
+
+Python's `heapq` module is `Heapq`, in scope with no import. A heap is a plain `list`, and `Heapq`'s messages change it in place:
+
+```python
+tasks = []
+Heapq.heappush(tasks, (2, "write docs"))
+Heapq.heappush(tasks, (1, "fix bug"))
+Heapq.heappush(tasks, (3, "refactor"))
+Heapq.heappop(tasks).print()
+Heapq.nsmallest(2, [7, 3, 9, 1]).print()
+Heapq.nlargest(1, ["kiwi", "banana", "fig"], key=lambda s: s.len()).print()
+list(Heapq.merge([1, 4, 7], [2, 5, 8])).print()
+```
+
+```console
+$ poop tasks.py
+1 fix bug
+1 3
+banana
+1 2 4 5 7 8
+```
+
+## Itertools
+
+Python's `itertools` module is `Itertools`, in scope with no import. Each of its functions answers a lazy iterator, walked only as far as the program asks, so an infinite one prints without hanging:
+
+```python
+words = ["apple", "avocado", "banana", "blueberry", "cherry"]
+Itertools.groupby(words, key=lambda w: w.at(0)).do(
+    lambda letter, group: (letter, list(group)).print()
+)
+list(Itertools.pairwise([1, 4, 9])).print()
+list(Itertools.accumulate([3, 1, 4])).print()
+list(Itertools.islice(Itertools.count(10, 5), 3)).print()
+Itertools.count().print()
+```
+
+```console
+$ poop fruit.py
+a ['apple', 'avocado']
+b ['banana', 'blueberry']
+c ['cherry']
+(1, 4) (4, 9)
+3 4 8
+10 15 20
+<count>
 ```
 
 ## Base64

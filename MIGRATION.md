@@ -425,19 +425,6 @@ import json
 data = json.loads('{"a": [1, 2]}')
 print(data["a"])
 print(json.dumps(data, indent=2))
-## The `decimal` module
-
-```python
-# Python
-from decimal import Decimal, DivisionByZero, localcontext
-
-print(Decimal("1.10"))
-with localcontext(prec=3):
-    print(Decimal(1) / 7)
-try:
-    Decimal(1) / 0
-except DivisionByZero:
-    print("infinite")
 ```
 
 ```python
@@ -448,14 +435,6 @@ Json.dumps(data, indent=2).print()
 ```
 
 > `Json` is in scope in every program, with no import. `json.dumps` and `json.loads` are messages of the class, under their names and with their parameters. `import json` is refused with `import is forbidden — json is already in scope as Json, as in Json.dumps([1, 2])`.
-Decimal("1.10").print()
-With(lambda: Decimal.localcontext(prec=3)).do(lambda ctx: (Decimal(1) / 7).print())
-Try(lambda: Decimal(1) / 0).except_(
-    Decimal.DivisionByZero, lambda e: "infinite"
-).run().print()
-```
-
-> `Decimal` is in scope in every program, with no import. It is the type, and its class holds the rest of the module: `Decimal.ROUND_HALF_UP`, `Decimal.getcontext()`, `Decimal.InvalidOperation`. `import decimal` is refused with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`.
 
 ## The `re` module
 
@@ -476,6 +455,201 @@ Re.sub("\\d", "#", "a1b2", flags=Re.I).print()
 ```
 
 > `Re` is in scope in every program, with no import. Its flags are `int` attributes, as in Python: `Re.IGNORECASE`, `Re.I`, `Re.M`, combined with `|`. Every `re` function is a message of the class, under its name and with its parameters; `split`'s `maxsplit` and `sub`'s `count` and `flags` are keyword-only. No match is `none`. `import re` is refused with `import is forbidden — re is already in scope as Re, as in Re.search("a+", "baa")`.
+
+## The `decimal` module
+
+```python
+# Python
+from decimal import Decimal, DivisionByZero, localcontext
+
+print(Decimal("1.10"))
+with localcontext(prec=3):
+    print(Decimal(1) / 7)
+try:
+    Decimal(1) / 0
+except DivisionByZero:
+    print("infinite")
+```
+
+```python
+# POOP
+Decimal("1.10").print()
+With(lambda: Decimal.localcontext(prec=3)).do(lambda ctx: (Decimal(1) / 7).print())
+Try(lambda: Decimal(1) / 0).except_(
+    Decimal.DivisionByZero, lambda e: "infinite"
+).run().print()
+```
+
+> `Decimal` is in scope in every program, with no import. It is the type, and its class holds the rest of the module: `Decimal.ROUND_HALF_UP`, `Decimal.getcontext()`, `Decimal.InvalidOperation`. `import decimal` is refused with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`.
+
+## The `textwrap` module
+
+```python
+# Python
+import textwrap
+
+text = "The quick brown fox jumps over the lazy dog."
+for line in textwrap.wrap(text, 20):
+    print(line)
+print(textwrap.fill(text, width=20, initial_indent="* "))
+print(textwrap.dedent("    one\n      two"))
+wrapper = textwrap.TextWrapper(width=16, max_lines=2)
+print(wrapper.fill(text))
+print(wrapper.width)
+```
+
+```python
+# POOP
+text = "The quick brown fox jumps over the lazy dog."
+Textwrap.wrap(text, 20).do(lambda line: line.print())
+Textwrap.fill(text, width=20, initial_indent="* ").print()
+Textwrap.dedent("    one\n      two").print()
+wrapper = Textwrap.TextWrapper(width=16, max_lines=2)
+wrapper.fill(text).print()
+wrapper.width().print()
+```
+
+> `Textwrap` is in scope in every program, with no import. Every `textwrap` function is a message of the class, under its name and with its parameters, and `Textwrap.TextWrapper` is the module's class. A setting is a message, as every field in POOP is: `wrapper.width()`. `import textwrap` is refused with `import is forbidden — textwrap is already in scope as Textwrap, as in Textwrap.fill("some text", width=40)`.
+
+## The `string` module
+
+```python
+# Python
+import string
+
+print(string.ascii_lowercase)
+print(string.capwords("hello world"))
+print(string.Template("$who likes $what").substitute(who="tim", what="tea"))
+
+
+class Percent(string.Template):
+    delimiter = "%"
+
+
+print(Percent("%who pays").substitute(who="ann"))
+```
+
+```python
+# POOP
+String.ascii_lowercase.print()
+String.capwords("hello world").print()
+String.Template("$who likes $what").substitute(who="tim", what="tea").print()
+
+
+class Percent(String.Template):
+    delimiter = "%"
+
+
+Percent("%who pays").substitute(who="ann").print()
+```
+
+> `String` is in scope in every program, with no import. It is the `string` module, not the `str` type: `"a".class_name()` is still `str`. Its nine constants are attributes, `capwords` is a message of the class, and `String.Template` and `String.Formatter` are the module's two classes. `import string` is refused with `import is forbidden — string is already in scope as String, as in String.capwords("hello world")`.
+
+## The `fractions` module
+
+```python
+# Python
+from fractions import Fraction
+
+print(Fraction(3, 4), Fraction(1, 3) + 1, Fraction(355, 113).limit_denominator(10))
+```
+
+```python
+# POOP
+Fraction(3, 4).print()
+(Fraction(1, 3) + 1).print()
+Fraction(355, 113).limit_denominator(10).print()
+```
+
+> `Fraction` is in scope in every program, with no import; it is the whole of `fractions`. `import fractions` is refused with `import is forbidden — fractions is already in scope as Fraction, as in Fraction(3, 4)`.
+
+## The `enum` module
+
+```python
+# Python
+from enum import Enum, IntEnum, Flag, auto
+
+
+class Color(Enum):
+    RED = auto()
+    GREEN = auto()
+
+
+class Perm(Flag):
+    R = 4
+    W = 2
+
+
+print(Color.RED.name, Color.RED.value)
+print(Color(2), Color["GREEN"], len(Color))
+for color in Color:
+    print(color)
+print(Perm.R in (Perm.R | Perm.W))
+```
+
+```python
+# POOP
+class Color(Enum):
+    RED = auto()
+    GREEN = auto()
+
+
+class Perm(Flag):
+    R = 4
+    W = 2
+
+
+Color.RED.name().print()
+Color.RED.value().print()
+Color(2).print()
+Color.at("GREEN").print()
+Color.len().print()
+Color.do(lambda color: color.print())
+(Perm.R | Perm.W).contains(Perm.R).print()
+```
+
+> `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto` are in scope in every program, with no import, and an enum is declared as in Python. A member's `name` and `value` are messages, as every accessor in POOP is. The builtins and operators Python asks an enum with are messages of the class: `Color.len()`, `Color.do(…)`, `Color.at("GREEN")`, `Color.contains(x)`. `import enum` is refused with `import is forbidden — enum is already in scope as Enum, IntEnum, StrEnum, Flag, IntFlag and auto, as in class Color(Enum)`.
+
+## The `heapq` module
+
+```python
+# Python
+import heapq
+
+heap = [5, 1, 4]
+heapq.heapify(heap)
+heapq.heappush(heap, 2)
+print(heapq.heappop(heap), heapq.nlargest(2, heap))
+```
+
+```python
+# POOP
+heap = [5, 1, 4]
+Heapq.heapify(heap)
+Heapq.heappush(heap, 2)
+Heapq.heappop(heap).print()
+Heapq.nlargest(2, heap).print()
+```
+
+> `Heapq` is in scope in every program, with no import. Every `heapq` function is a message of the class, under its name and with its parameters. The heap is the program's own `list`, changed in place, as in Python. `import heapq` is refused with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`.
+
+## The `itertools` module
+
+```python
+# Python
+from itertools import cycle, islice, product
+
+print(*product("ab", [1, 2]))
+print(*islice(cycle("xy"), 5))
+```
+
+```python
+# POOP
+list(Itertools.product("ab", [1, 2])).print()
+list(Itertools.islice(Itertools.cycle("xy"), 5)).print()
+```
+
+> `Itertools` is in scope in every program, with no import. Every `itertools` name is reached through it, under its name and with its parameters, and answers a lazy, one-shot iterator. `import itertools` is refused with `import is forbidden — itertools is already in scope as Itertools, as in Itertools.count(1)`.
 
 ## The `base64` module
 
@@ -567,7 +741,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors nine stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `base64` as `Base64`, `hashlib` as `Hashlib` and `uuid` as `Uuid`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Base64`, `Hashlib` and `Uuid`. |
+| `import anything` | POOP is the language, not the library — it mirrors fifteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Base64`, `Hashlib` and `Uuid`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1038,6 +1212,7 @@ Python's `json` module, as a class with no instances ([ADR 100](doc/adr/0100-jso
 A wrong kind of argument is refused in POOP's words: `Json.dumps([1], indent=1.5)` answers `#dumps's indent must be none, an int or a str, got a float`. A value with no JSON form raises `json`'s own sentence, naming the POOP type: `Json.dumps({1, 2})` is `TypeError: Object of type set is not JSON serializable`. A malformed text raises `Json.JSONDecodeError` with `json`'s sentence; it is a `ValueError`, so `except_(ValueError, …)` catches it too, as in Python. A list that holds itself is refused with `Circular reference detected`, even with `check_circular=False`.
 
 `json.dump` and `json.load` have no POOP form: they read and write a file, and POOP has no file I/O. Nor do `JSONEncoder`, `JSONDecoder` and `cls=`: `Json` has no instances, and a program cannot subclass a class of it.
+
 ### `Re`
 
 Python's `re` module, as a class with no instances ([ADR 99](doc/adr/0099-re-is-an-injected-class-mirroring-the-re-module.md)). What it answers are POOP types with the methods of Python's `re.Pattern` and `re.Match`. Nothing is added to `str` or `bytes`, since Python's have no regular-expression method.
@@ -1059,6 +1234,7 @@ Python's `re` module, as a class with no instances ([ADR 99](doc/adr/0099-re-is-
 A wrong kind of argument is refused in POOP's words: `Re.search("a", 5)` answers `#search's string must be a str or a bytes-like object, got an int`. A wrong value raises `re`'s own exception and sentence: `Re.compile("(")` is `PatternError: missing ), unterminated subpattern at position 0`, `m.group(3)` is `IndexError: no such group`.
 
 `re.RegexFlag` and `re.Scanner` have no POOP form: a flag is a plain `int`, and `Scanner` is undocumented.
+
 ### `Decimal`
 
 Python's `decimal.Decimal`, whose class also carries the `decimal` module ([ADR 97](doc/adr/0097-decimal-is-the-decimal-type-and-carries-the-decimal-module.md)).
@@ -1079,6 +1255,109 @@ Python's `decimal.Decimal`, whose class also carries the `decimal` module ([ADR 
 | `except InvalidOperation:`, `except DivisionByZero:` | `except_(Decimal.InvalidOperation, …)`, `except_(Decimal.DivisionByZero, …)` | the fourteen signals, in Python's tree: `except_(ZeroDivisionError, …)` catches `Decimal(1) / 0` too |
 
 A signal's message says what happened instead of listing class objects: `Decimal(1) / 0` raises `DivisionByZero: division by zero`, `Decimal(0) / 0` raises `InvalidOperation: zero divided by zero is undefined`. `as_tuple()` answers a plain `(sign, digits, exponent)` tuple, as POOP has no named tuple.
+
+### `Textwrap`
+
+Python's `textwrap` module, as a class with no instances ([ADR 104](doc/adr/0104-textwrap-is-an-injected-class-mirroring-the-textwrap-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `textwrap.wrap(text, 20)`, `wrap(text, width=20, max_lines=2)` | `Textwrap.wrap(text, 20)`, `Textwrap.wrap(text, width=20, max_lines=2)` | a `list` of `str`s; every `TextWrapper` setting is a keyword, as in Python |
+| `textwrap.fill(text, width=20, initial_indent="* ")` | `Textwrap.fill(text, width=20, initial_indent="* ")` | a `str` |
+| `textwrap.shorten(text, width=40, placeholder="...")` | `Textwrap.shorten(text, width=40, placeholder="...")` | a `str` of one line |
+| `textwrap.dedent(text)` | `Textwrap.dedent(text)` | a `str` |
+| `textwrap.indent(text, "> ", lambda line: line.strip())` | `Textwrap.indent(text, "> ", lambda line: line.strip())` | a `str`; the predicate is a block that receives each line |
+| `w = textwrap.TextWrapper(width=20)`, `w.wrap(text)`, `w.fill(text)` | `w = Textwrap.TextWrapper(width=20)`, `w.wrap(text)`, `w.fill(text)` | a `TextWrapper`; its settings are messages, `w.width()`, `w.max_lines()`, …, fixed when it is made |
+| `w.width = 40` | `w = Textwrap.TextWrapper(width=40)` | a setting is not reassigned: a different setting is a new wrapper |
+
+A wrong kind of argument is refused in POOP's words: `Textwrap.wrap(5)` answers `#wrap expects a str, got an int`, and `Textwrap.fill("a", tab_size=4)` answers `#fill has no setting named tab_size`. A wrong value raises `ValueError` with `textwrap`'s own sentence: `Textwrap.wrap("a", 0)` is `invalid width 0 (must be > 0)`.
+
+### `String`
+
+Python's `string` module, as a class with no instances ([ADR 102](doc/adr/0102-string-is-an-injected-class-mirroring-the-string-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `string.ascii_letters`, `digits`, `punctuation`, `whitespace`, … | `String.ascii_letters`, `String.digits`, … | the nine constants, attributes holding Python's `str` |
+| `string.capwords(s, sep=None)` | `String.capwords(s, sep=None)` | a `str` |
+| `t = string.Template(s)`, `t.template` | `t = String.Template(s)`, `t.template()` | a `Template` |
+| `t.substitute(mapping, **kws)`, `t.safe_substitute(mapping, **kws)` | the same, on the `Template` | a `str`; a placeholder no value names is `KeyError: the template asks for 'what', which no argument named: who` |
+| `t.is_valid()`, `t.get_identifiers()` | the same | a `bool`, a `list` of `str` |
+| `class P(string.Template): delimiter = "%"` | `class P(String.Template): delimiter = "%"` | `delimiter`, `idpattern`, `braceidpattern`, `flags` and `pattern` are class attributes, changed in a subclass's body as in Python; `pattern` is a compiled `Re.Pattern`, written in a body as a `str` or a `Pattern`, and `flags` an `int`, as `Re`'s flags are |
+| `string.Formatter().format(s, *args, **kwargs)`, `vformat(s, args, kwargs)` | `String.Formatter().format(s, *args, **kwargs)`, `vformat(s, args, kwargs)` | a `str`, as `s.format(...)` answers |
+| `parse`, `get_field`, `get_value`, `check_unused_args`, `format_field`, `convert_field` | the same messages, overridden in a subclass as in Python | what Python's methods answer, as POOP values; `vformat` sends each to the receiver, so an override answers where Python's would |
+
+A field that reaches an attribute or an item is refused by `Formatter` as by `str.format`: `String.Formatter().format("{0.real}", 1)` is `ValueError: {0.real} is forbidden — …`. A wrong kind of argument is refused in POOP's words: `String.capwords(1)` answers `#capwords expects a str, got an int`.
+
+### `Fraction`
+
+Python's `fractions.Fraction`, the whole of the `fractions` module ([ADR 98](doc/adr/0098-fraction-is-the-fractions-type.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `Fraction(3, 4)`, `Fraction("3/4")`, `Fraction(0.5)`, `Fraction(Decimal("1.25"))` | the same | a `Fraction`; `Fraction("abc")` is `ValueError: 'abc' is not a valid Fraction`, `Fraction(1, 0)` is `ZeroDivisionError: a Fraction's denominator cannot be zero` |
+| `Fraction.from_float(f)`, `Fraction.from_decimal(d)`, `Fraction.from_number(x)` | the same | a `Fraction` |
+| `f.numerator`, `f.denominator`, `f.real`, `f.imag` | `f.numerator()`, `f.denominator()`, `f.real()`, `f.imag()` | messages, as on `int` |
+| `f.limit_denominator(n)`, `f.is_integer()`, `f.as_integer_ratio()` | the same | as in Python |
+| `-f`, `abs(f)`, `round(f, n)`, `divmod(f, g)`, `math.floor(f)` | `f.negated()`, `f.abs()`, `f.round(n)`, `f.divmod(g)`, `f.floor()` | as the builtins answer; `int(f)` and `float(f)` convert |
+| `f + 1`, `f + 0.5`, `f + 1j` | the same | a `Fraction` with an `int` or a `bool`, a `float` with a `float`, a `complex` with a `complex`; a `Decimal` operand is a `TypeError`, as in Python |
+| `f == 0.75`, `f < 1` | the same | compared exactly against any `int`, `bool`, `float`, `Decimal` or `Fraction` |
+
+### `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`
+
+Python's `enum` module, as the six names a program imports from it ([ADR 103](doc/adr/0103-enum-is-injected-as-the-six-names-a-program-imports-from-it.md)). Each is a real `enum` class, so lookup by value, aliases, `auto()` and the `Flag` algebra are Python's.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `class Color(Enum): RED = auto()` | the same | an enum; `auto()` counts from 1, and in a `StrEnum` is the member's name, lowered |
+| `Color.RED.name`, `Color.RED.value` | `Color.RED.name()`, `Color.RED.value()` | a `str`, and the value the class body wrote |
+| `str(Color.RED)`, `repr(Color.RED)` | `Color.RED.print()`, `Color.RED.repr()` | `Color.RED` for both; an `IntEnum`, `StrEnum` or `IntFlag` member prints as its value |
+| `Color(1)` | the same | the member holding `1`; a value no member holds raises `ValueError: 5 is not a valid Color` |
+| `Color["RED"]` | `Color.at("RED")` | the member, aliases included; a missing name raises `KeyError` |
+| `len(Color)`, `list(Color)`, `for c in Color:` | `Color.len()`, `Color.list()`, `Color.do(lambda c: …)`, `Color.iter()` | the canonical members, in definition order |
+| `x in Color` | `Color.contains(x)` | a member, or a value a member holds |
+| `Color.__members__` | `Color.members()` | the names, aliases included, as a `list` of `str`s |
+| `Prio.HIGH + 1`, `Mode.READ.upper()` | the same | an `IntEnum` or `IntFlag` member is an `int`, a `StrEnum` member a `str` |
+| `Perm.R \| Perm.W`, `&`, `^` | the same | a `Flag`, printed as `Perm.R\|W` |
+| `Perm.R in flags`, `len(flags)`, `for p in flags:`, `~flags` | `flags.contains(Perm.R)`, `flags.len()`, `flags.do(lambda p: …)`, `flags.bit_invert()` | the canonical members `flags` combines |
+| `Enum("Color", "RED GREEN")` | the same | an enum built from a `str`, a `list` of names or of `(name, value)` pairs, or a `dict` |
+| `@unique`, `@verify(…)`, `member(…)`, `nonmember(…)`, `class F(Flag, boundary=STRICT)` | none | `no_decorator` and `no_class_keyword` refuse them |
+
+### `Heapq`
+
+Python's `heapq` module, as a class with no instances ([ADR 106](doc/adr/0106-heapq-is-an-injected-class-mirroring-the-heapq-module.md)). Nothing is added to `list`, since Python's has no heap method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `heapq.heappush(heap, x)`, `heapq.heapify(xs)` | `Heapq.heappush(heap, x)`, `Heapq.heapify(xs)` | `None`; the `list` is changed in place |
+| `heapq.heappop(heap)`, `heapreplace(heap, x)`, `heappushpop(heap, x)` | the same, on `Heapq` | the element taken out of the `list` |
+| `heapq.heappush_max(heap, x)`, `heappop_max(heap)`, `heapify_max(xs)`, … | the same, on `Heapq` | the max-heap twins, as above |
+| `heapq.nlargest(n, xs, key=f)`, `nsmallest(n, xs, key=f)` | `Heapq.nlargest(n, xs, key=lambda x: …)`, … | a `list`; `xs` is any collection |
+| `heapq.merge(*xs, key=f, reverse=False)` | `Heapq.merge(*xs, key=lambda x: …, reverse=False)` | a lazy `merge` iterator; `list(…)` collects it |
+
+A wrong kind of argument is refused in POOP's words: `Heapq.heappush((1, 2), 3)` answers `#heappush expects a list, got a tuple`. An empty heap raises `heapq`'s own exception and sentence: `Heapq.heappop([])` is `IndexError: index out of range`. Elements that do not order among themselves are refused as `list.sort` refuses them: `Heapq.heapify([1, "a"])` is `TypeError: int does not understand #< with a str`.
+
+### `Itertools`
+
+Python's `itertools` module, as a class with no instances ([ADR 105](doc/adr/0105-itertools-is-an-injected-class-mirroring-the-itertools-module.md)). Each name but `tee` is a class, as in CPython, cloaked under CPython's name: `Itertools.count().class_name()` is `count`. What each answers is a lazy, one-shot iterator that answers `next`, `has_next` and the collection protocol, and prints as `<count>` without being walked. A tuple it yields is a POOP `tuple`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `count(10, 5)`, `cycle(xs)`, `repeat(x, 3)` | `Itertools.count(10, 5)`, `Itertools.cycle(xs)`, `Itertools.repeat(x, 3)` | an iterator; infinite unless `repeat` is given `times` |
+| `accumulate(xs, func, initial=…)` | `Itertools.accumulate(xs, lambda a, b: …, initial=…)` | running totals, or the block's running answers |
+| `chain(a, b)`, `chain.from_iterable(xss)` | `Itertools.chain(a, b)`, `Itertools.chain.from_iterable(xss)` | the elements of each in turn |
+| `islice(xs, stop)`, `islice(xs, start, stop, step)` | the same, on `Itertools` | the elements in that range; a bound may be `none` |
+| `takewhile(p, xs)`, `dropwhile(p, xs)`, `filterfalse(p, xs)`, `compress(xs, sel)` | the same, on `Itertools`, with a block for `p` | a filtered iterator; `filterfalse(None, xs)` keeps the falsy elements |
+| `groupby(xs, key=f)` | `Itertools.groupby(xs, key=lambda x: …)` | `(key, grouper)` pairs; a `grouper` is CPython's `_grouper` |
+| `starmap(f, rows)` | `Itertools.starmap(lambda a, b: …, rows)` | the block's answer for each row |
+| `pairwise(xs)`, `batched(xs, n, strict=False)` | the same, on `Itertools` | `tuple`s |
+| `product(*xss, repeat=1)`, `permutations(xs, r)`, `combinations(xs, r)`, `combinations_with_replacement(xs, r)` | the same, on `Itertools` | `tuple`s |
+| `zip_longest(*xss, fillvalue=None)` | the same, on `Itertools` | `tuple`s, padded with `fillvalue` |
+| `tee(xs, n=2)` | `Itertools.tee(xs, n)` | a `tuple` of `n` independent `tee` iterators |
+
+Three collection messages overlap these: `col.filter_false(block)` is `filterfalse`, `col.map(lambda a, b: …)` over pairs is `starmap`, and `col.zip(other)` stops where `zip_longest` pads. Both spellings work.
+
+A wrong kind of argument is refused in POOP's words: `Itertools.cycle(5)` answers `#cycle expects a collection, got an int`. A wrong value raises its mirror, in `itertools`'s sentence where that names no call: `Itertools.combinations(xs, -1)` is `ValueError: r cannot be negative`, and a short strict batch is `ValueError: batched is strict: the last batch is incomplete`. Materialising an infinite iterator never ends, as in Python.
 
 ### `Base64`
 

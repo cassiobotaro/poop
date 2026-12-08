@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Base64, Hashlib, Uuid) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Base64, Hashlib, Uuid) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Base64, Hashlib, Uuid) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Base64, Hashlib, Uuid) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -91,6 +91,74 @@ sentence that names `Decimal`.
 #### Scenario: from decimal import Decimal
 - **WHEN** a program contains `from decimal import Decimal, getcontext`
 - **THEN** validation fails with `import is forbidden — decimal is already in scope as Decimal, as in Decimal("1.10")`
+
+### Requirement: Importing textwrap names Textwrap
+The validator SHALL refuse an import of `textwrap`, or of a name from it,
+with a sentence that names `Textwrap`.
+
+#### Scenario: import textwrap
+- **WHEN** a program contains `import textwrap`
+- **THEN** validation fails with `import is forbidden — textwrap is already in scope as Textwrap, as in Textwrap.fill("some text", width=40)`
+
+#### Scenario: from textwrap import fill
+- **WHEN** a program contains `from textwrap import fill`
+- **THEN** validation fails with `import is forbidden — textwrap is already in scope as Textwrap, as in Textwrap.fill("some text", width=40)`
+
+### Requirement: Importing string names String
+The validator SHALL refuse an import of `string`, or of a name from it, with a
+sentence that names `String`.
+
+#### Scenario: import string
+- **WHEN** a program contains `import string`
+- **THEN** validation fails with `import is forbidden — string is already in scope as String, as in String.capwords("hello world")`
+
+#### Scenario: from string import Template
+- **WHEN** a program contains `from string import Template`
+- **THEN** validation fails with `import is forbidden — string is already in scope as String, as in String.capwords("hello world")`
+
+### Requirement: Importing fractions names Fraction
+The validator SHALL refuse an import of `fractions`, or of a name from it,
+with a sentence that names `Fraction`.
+
+#### Scenario: from fractions import Fraction
+- **WHEN** a program contains `from fractions import Fraction`
+- **THEN** validation fails with `import is forbidden — fractions is already in scope as Fraction, as in Fraction(3, 4)`
+
+### Requirement: Importing enum names the enum names
+The validator SHALL refuse an import of `enum`, or of a name from it, with a
+sentence that names the six injected enum names.
+
+#### Scenario: import enum
+- **WHEN** a program contains `import enum`
+- **THEN** validation fails with `import is forbidden — enum is already in scope as Enum, IntEnum, StrEnum, Flag, IntFlag and auto, as in class Color(Enum)`
+
+#### Scenario: from enum import Enum
+- **WHEN** a program contains `from enum import Enum`
+- **THEN** validation fails with `import is forbidden — enum is already in scope as Enum, IntEnum, StrEnum, Flag, IntFlag and auto, as in class Color(Enum)`
+
+### Requirement: Importing heapq names Heapq
+The validator SHALL refuse an import of `heapq`, or of a name from it, with a
+sentence that names `Heapq`.
+
+#### Scenario: import heapq
+- **WHEN** a program contains `import heapq`
+- **THEN** validation fails with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`
+
+#### Scenario: from heapq import heappush
+- **WHEN** a program contains `from heapq import heappush`
+- **THEN** validation fails with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`
+
+### Requirement: Importing itertools names Itertools
+The validator SHALL refuse an import of `itertools`, or of a name from it,
+with a sentence that names `Itertools`.
+
+#### Scenario: import itertools
+- **WHEN** a program contains `import itertools`
+- **THEN** validation fails with `import is forbidden — itertools is already in scope as Itertools, as in Itertools.count(1)`
+
+#### Scenario: from itertools import chain
+- **WHEN** a program contains `from itertools import chain`
+- **THEN** validation fails with `import is forbidden — itertools is already in scope as Itertools, as in Itertools.count(1)`
 
 ### Requirement: Importing base64 names Base64
 The validator SHALL refuse an import of `base64`, or of a name from it, with a
