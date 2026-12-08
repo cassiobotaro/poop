@@ -20,10 +20,7 @@ import poop.types
 from poop import Interpreter
 from poop.errors import ExecutionError
 from poop.transformers import DEFAULT_NAMESPACE
-from poop.types.decimal_context import Context
-from poop.types.hashlib_ import _Hash
 from poop.types.meta import PoopMeta
-from poop.types.uuid_ import UUID
 
 
 def _classes() -> list[type]:
@@ -40,48 +37,6 @@ def _classes() -> list[type]:
             if isinstance(cls, PoopMeta):
                 found[id(cls)] = cls
     return sorted(found.values(), key=lambda cls: (cls.__name__, id(cls)))
-
-
-_PATH_FIELDS = frozenset(
-    {
-        "name",
-        "suffix",
-        "suffixes",
-        "stem",
-        "parent",
-        "parents",
-        "parts",
-        "anchor",
-        "drive",
-        "root",
-    }
-)
-_PYTHON_ATTRIBUTES: dict[str, frozenset[str]] = {
-    "PurePath": _PATH_FIELDS,
-    "File": frozenset({"closed", "name", "mode", "encoding"}),
-    "stat_result": frozenset(
-        {
-            "st_mode",
-            "st_ino",
-            "st_dev",
-            "st_nlink",
-            "st_uid",
-            "st_gid",
-            "st_size",
-            "st_atime",
-            "st_mtime",
-            "st_ctime",
-            "st_atime_ns",
-            "st_mtime_ns",
-            "st_ctime_ns",
-        }
-    ),
-    # The `collections` types' data attributes
-    # (`doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md`).
-    "deque": frozenset({"maxlen"}),
-    "defaultdict": frozenset({"default_factory"}),
-    "ChainMap": frozenset({"maps", "parents"}),
-}
 
 
 @pytest.mark.parametrize(
@@ -225,75 +180,6 @@ def test_namespace_helpers_carry_no_reserved_prefix() -> None:
         if inspect.isfunction(value):
             assert not value.__qualname__.startswith("_poop_"), key
             assert "<locals>" not in value.__qualname__, key
-
-
-# --- and the shape one step further out: an operation that is not a message ---
-
-
-# Python's data attributes of the five `datetime` types, attributes in POOP
-# too (`doc/adr/0101-datetime-types-are-injected-under-their-own-names.md`).
-_DATETIME_FIELDS = frozenset(
-    {
-        "year",
-        "month",
-        "day",
-        "hour",
-        "minute",
-        "second",
-        "microsecond",
-        "fold",
-        "tzinfo",
-        "days",
-        "seconds",
-        "microseconds",
-    }
-)
-
-_DATETIME_TYPES = frozenset({"Date", "Time", "DateTime", "TimeDelta"})
-
-_DATA_ATTRIBUTE_CLASSES: frozenset[type] = frozenset({UUID, _Hash})
-
-_CONTEXT_ATTRIBUTES = frozenset(
-    {"prec", "rounding", "Emin", "Emax", "capitals", "clamp", "flags", "traps"}
-)
-
-
-@pytest.mark.parametrize(
-    ("index", "cls"),
-    list(enumerate(_classes())),
-    ids=lambda arg: arg.__name__ if isinstance(arg, type) else str(arg),
-)
-def test_no_public_member_is_a_property(index: int, cls: type) -> None:
-    """A `@property` makes an operation an attribute access, not a message.
-
-    `Int.numerator`, `Float.real`, `Complex.imag` and `Range.start` were
-    getters, so `(5).numerator()` — the spelling every neighbour in the same
-    file uses, `Int.conjugate()`, `Slice.start()` — answered `'int' object is
-    not callable`. The class-side data descriptors in `poop/types/meta.py`
-    live on the metaclass and are out of this sweep by construction.
-
-    A `Context`'s settings, `flags` and `traps` are the exception: Python
-    assigns them (`getcontext().prec = 6`), and POOP keeps that spelling
-    (`doc/adr/0097-decimal-is-the-decimal-type-and-carries-the-decimal-module.md`).
-    """
-    for name, attr in vars(cls).items():
-        if cls is Context and name in _CONTEXT_ATTRIBUTES:
-            continue
-        if cls.__name__ in _DATETIME_TYPES and name in _DATETIME_FIELDS:
-            continue
-        # Python's data attributes are attributes, as in Python; the rule
-        # that replaces this test lands in its own change.
-        if (
-            cls.__name__ in _PYTHON_ATTRIBUTES
-            and name in _PYTHON_ATTRIBUTES[cls.__name__]
-        ):
-            continue
-        # Python's data attributes are attributes in POOP too: a `UUID`'s
-        # fields and a hash object's `name`, `digest_size` and `block_size`.
-        if cls in _DATA_ATTRIBUTE_CLASSES:
-            continue
-        if not name.startswith("_"):
-            assert not isinstance(attr, property), f"{cls.__qualname__}.{name}"
 
 
 # Every shared mixin is cloaked too: `_Mixin.__init_subclass__` names one

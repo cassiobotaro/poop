@@ -61,7 +61,7 @@ def test_reversed() -> None:
 
 def test_mapping() -> None:
     values = DictValues(_make())
-    mp = values.mapping()
+    mp = values.mapping
     assert isinstance(mp, MappingProxy)
 
 

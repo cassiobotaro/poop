@@ -3,7 +3,7 @@
 Reached as `String.Template`
 (`doc/adr/0102-string-is-an-injected-class-mirroring-the-string-module.md`).
 It wraps a native `string.Template` and answers its methods as messages; the
-instance's one field, `template`, is a message too, as `range`'s `start` is.
+instance's one field, `template`, is an attribute, as in Python.
 
 The five class attributes, `delimiter`, `idpattern`, `braceidpattern`,
 `flags` and `pattern`, are attributes here as in Python, and a program changes
@@ -109,6 +109,7 @@ class Template(Object, name="Template"):
             text_like(template, "Template", "a str", (str,))
         )
 
+    @property
     def template(self) -> Str:
         return Str(self._template.template)
 

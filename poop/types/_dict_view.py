@@ -94,6 +94,7 @@ class _DictView[T: Object](_IterableMixin[T], Object, name="object"):
     def __len__(self) -> int:
         return len(self._dict)
 
+    @property
     def mapping(self) -> MappingProxy:
         return MappingProxy(self._dict)
 

@@ -24,6 +24,7 @@ A one-line summary of the most common substitutions. The sections below walk thr
 | `await x` | `x.await_()` |
 | `asyncio.run(main())` | `Async.run(obj.main())` |
 | `abs(-5)` | `(-5).abs()` |
+| `range(3).start`, `m.pos`, `Color.RED.name` | the same: a Python attribute is an attribute ([ADR 115](doc/adr/0115-a-python-attribute-is-an-attribute.md)) |
 
 > A number literal takes a message in parentheses: `(1).print()`. Python's grammar reads `1.` as the start of a float, so `1.print()` is a syntax error; a string, a list or a name needs none.
 
@@ -409,12 +410,12 @@ Statistics.mean(data).print()
 Statistics.median(data).print()
 Statistics.pstdev(data).print()
 fit = Statistics.linear_regression([1, 2, 3], [3, 5, 7])
-fit.slope().print()
-fit.intercept().print()
+fit.slope.print()
+fit.intercept.print()
 Statistics.NormalDist(100, 15).cdf(130).print()
 ```
 
-> `Statistics` is in scope in every program, with no import. Every `statistics` function is a message of the class, under its name and with its parameters. `Statistics.NormalDist` and `Statistics.StatisticsError` are the module's two classes. A field is a message, as everywhere in POOP: `fit.slope()`, `Statistics.NormalDist(100, 15).mean()`. `import statistics` is refused with `import is forbidden — statistics is already in scope as Statistics, as in Statistics.mean([1, 2, 3])`.
+> `Statistics` is in scope in every program, with no import. Every `statistics` function is a message of the class, under its name and with its parameters. `Statistics.NormalDist` and `Statistics.StatisticsError` are the module's two classes. A field is an attribute, as in Python: `fit.slope`, `Statistics.NormalDist(100, 15).mean`. `import statistics` is refused with `import is forbidden — statistics is already in scope as Statistics, as in Statistics.mean([1, 2, 3])`.
 
 ## The `json` module
 
@@ -506,10 +507,10 @@ Textwrap.fill(text, width=20, initial_indent="* ").print()
 Textwrap.dedent("    one\n      two").print()
 wrapper = Textwrap.TextWrapper(width=16, max_lines=2)
 wrapper.fill(text).print()
-wrapper.width().print()
+wrapper.width.print()
 ```
 
-> `Textwrap` is in scope in every program, with no import. Every `textwrap` function is a message of the class, under its name and with its parameters, and `Textwrap.TextWrapper` is the module's class. A setting is a message, as every field in POOP is: `wrapper.width()`. `import textwrap` is refused with `import is forbidden — textwrap is already in scope as Textwrap, as in Textwrap.fill("some text", width=40)`.
+> `Textwrap` is in scope in every program, with no import. Every `textwrap` function is a message of the class, under its name and with its parameters, and `Textwrap.TextWrapper` is the module's class. A setting is an attribute, as in Python: `wrapper.width`. `import textwrap` is refused with `import is forbidden — textwrap is already in scope as Textwrap, as in Textwrap.fill("some text", width=40)`.
 
 ## The `string` module
 
@@ -599,8 +600,8 @@ class Perm(Flag):
     W = 2
 
 
-Color.RED.name().print()
-Color.RED.value().print()
+Color.RED.name.print()
+Color.RED.value.print()
 Color(2).print()
 Color.at("GREEN").print()
 Color.len().print()
@@ -608,7 +609,7 @@ Color.do(lambda color: color.print())
 (Perm.R | Perm.W).contains(Perm.R).print()
 ```
 
-> `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto` are in scope in every program, with no import, and an enum is declared as in Python. A member's `name` and `value` are messages, as every accessor in POOP is. The builtins and operators Python asks an enum with are messages of the class: `Color.len()`, `Color.do(…)`, `Color.at("GREEN")`, `Color.contains(x)`. `import enum` is refused with `import is forbidden — enum is already in scope as Enum, IntEnum, StrEnum, Flag, IntFlag and auto, as in class Color(Enum)`.
+> `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto` are in scope in every program, with no import, and an enum is declared as in Python. A member's `name` and `value` are attributes, as in Python. The builtins and operators Python asks an enum with are messages of the class: `Color.len()`, `Color.do(…)`, `Color.at("GREEN")`, `Color.contains(x)`. `import enum` is refused with `import is forbidden — enum is already in scope as Enum, IntEnum, StrEnum, Flag, IntFlag and auto, as in class Color(Enum)`.
 
 ## The `heapq` module
 
@@ -1154,7 +1155,7 @@ A `StopIteration` raised by a block is never read as the end of the collection. 
 | `MemoryView` | `tobytes` | `tobytes(order=Str("C"))` | `order` ∈ `{"C", "F", "A"}` |
 | `MemoryView` | `hex` | `hex(sep=none, bytes_per_sep=Int(1))` | mirrors `Bytes.hex`; the one message that shows the contents |
 | `MemoryView` | `tolist` | `tolist()` | a `List` of `Int`, one per byte; takes no argument, as `memoryview.tolist` does |
-| `MemoryView` | `readonly` | `readonly()` | a `Boolean`: `true` over `bytes`, `false` over `bytearray`; a method, where CPython has an attribute |
+| `MemoryView` | `readonly` | `readonly` | a `Boolean`: `true` over `bytes`, `false` over `bytearray`; an attribute, as in CPython |
 | `Set`, `FrozenSet` | `union`, `intersection`, `difference` | `(*others)` | each operand may be **any iterable** (`List`/`Tuple`/…), not only another set |
 | `Set`, `FrozenSet` | `symmetric_difference`, `isdisjoint`, `issubset`, `issuperset` | `(other)` | operand may be any iterable |
 | `Set` | `update`, `intersection_update`, `difference_update` | `(*others)` | in-place; operands may be any iterable |
@@ -1179,7 +1180,7 @@ A `StopIteration` raised by a block is never read as the end of the collection. 
 | `includes(value)` | `true` if `value` is in the range |
 | `count(value)` | number of occurrences (always `0` or `1`) |
 | `index(value)` | position of `value`, or raises `ValueError` (`range has no element equal to 9`) |
-| `start()` / `stop()` / `step()` | the underlying `Int` bounds |
+| `start` / `stop` / `step` | the underlying `Int` bounds, as attributes |
 
 ### `slice`
 
@@ -1187,9 +1188,9 @@ A `StopIteration` raised by a block is never read as the end of the collection. 
 |---|---|---|
 | `slice(start, stop)` | `Slice` | Two-arg constructor |
 | `slice(start, stop, step)` | `Slice` | Three-arg constructor |
-| `.start()` | `Int` | |
-| `.stop()` | `Int` | |
-| `.step()` | `Int \| NoneClass` | POOP `none` when not set |
+| `.start` | `Int` | an attribute |
+| `.stop` | `Int` | an attribute |
+| `.step` | `Int \| NoneClass` | an attribute; POOP `none` when not set |
 | `.indices(length)` | `Tuple(Int, Int, Int)` | Normalised start/stop/step for a sequence of the given length; mirrors Python's `slice.indices()` |
 
 A slice is immutable, hashable, comparable with `==`/`!=`, and reusable across collections. `obj.slice(s, stop)`, a slice followed by a bound, is refused. What `obj.slice(...)` answers, by receiver:
@@ -1207,13 +1208,13 @@ A slice is immutable, hashable, comparable with `==`/`!=`, and reusable across c
 
 | View | iter | set ops | comparison | mapping |
 |---|---|---|---|---|
-| `DictKeys` | `DictKeyIterator` | `\|`, `&`, `-`, `^` → `Set`; `isdisjoint` | `__eq__`, `__le__`, `__lt__`, `__ge__`, `__gt__` (set semantics) | `mapping()` → `MappingProxy` |
-| `DictValues` | `DictValueIterator` | none (values may be unhashable) | inherits `Object` identity and hash (Python parity) | `mapping()` |
-| `DictItems` | `DictItemIterator` (yields `Tuple(k, v)`) | `\|`, `&`, `-`, `^` → `Set` of `Tuple`; `isdisjoint` | full set semantics like `DictKeys` | `mapping()` |
+| `DictKeys` | `DictKeyIterator` | `\|`, `&`, `-`, `^` → `Set`; `isdisjoint` | `__eq__`, `__le__`, `__lt__`, `__ge__`, `__gt__` (set semantics) | `mapping` → `MappingProxy` |
+| `DictValues` | `DictValueIterator` | none (values may be unhashable) | inherits `Object` identity and hash (Python parity) | `mapping` |
+| `DictItems` | `DictItemIterator` (yields `Tuple(k, v)`) | `\|`, `&`, `-`, `^` → `Set` of `Tuple`; `isdisjoint` | full set semantics like `DictKeys` | `mapping` |
 
 ### `MappingProxy`
 
-`view.mapping()` on the three dict views answers a read-only `MappingProxy` over the dict, as `types.MappingProxyType` does. It answers the read messages (`at`, `get`, `keys`, `values`, `items`, `len`, `includes`, `iter`, `copy`, `reversed`, and `|` answering a `Dict`) and no mutator. It equals a `Dict` or `MappingProxy` with the same items and is unhashable.
+`view.mapping` on the three dict views answers a read-only `MappingProxy` over the dict, as `types.MappingProxyType` does. It answers the read messages (`at`, `get`, `keys`, `values`, `items`, `len`, `includes`, `iter`, `copy`, `reversed`, and `|` answering a `Dict`) and no mutator. It equals a `Dict` or `MappingProxy` with the same items and is unhashable.
 
 ### `Ellipsis`
 
@@ -1330,9 +1331,9 @@ Python's `statistics` module, as a class with no instances ([ADR 96](doc/adr/009
 | `statistics.mean(xs)`, `median(xs)`, `stdev(xs)`, `variance(xs, xbar)`, … | `Statistics.mean(xs)`, `Statistics.median(xs)`, … | every function of `statistics`, with its parameters, over any collection of real numbers; an `int` or a `float`, as `statistics` answers |
 | `statistics.mode(xs)`, `multimode(xs)`, `median_low(xs)`, `median_high(xs)` | the same, on `Statistics` | any elements, as in Python: `Statistics.mode(["red", "blue", "red"])` is `red` |
 | `statistics.quantiles(xs, n=10, method="inclusive")` | `Statistics.quantiles(xs, n=10, method="inclusive")` | a `list` of `float`s; `n` and `method` are keyword-only, as in Python |
-| `fit = statistics.linear_regression(x, y)`, `fit.slope` | `fit = Statistics.linear_regression(x, y)`, `fit.slope()` | a `LinearRegression`, a `tuple` that takes apart as `slope, intercept = fit` |
+| `fit = statistics.linear_regression(x, y)`, `fit.slope` | `fit = Statistics.linear_regression(x, y)`, `fit.slope` | a `LinearRegression`, a `tuple` that takes apart as `slope, intercept = fit` |
 | `statistics.kde(xs, h=1)(x)`, `statistics.kde_random(xs, h=1, seed=7)()` | `Statistics.kde(xs, h=1)(x)`, `Statistics.kde_random(xs, h=1, seed=7)()` | a block, called as Python's function is |
-| `statistics.NormalDist(mu, sigma)`, `NormalDist.from_samples(xs)` | `Statistics.NormalDist(mu, sigma)`, `Statistics.NormalDist.from_samples(xs)` | a `NormalDist`; `d.mean`, `d.stdev`, `d.variance` are `d.mean()`, `d.stdev()`, `d.variance()`; `pdf`, `cdf`, `inv_cdf`, `zscore`, `overlap`, `quantiles` and `samples` are messages; `+`, `-`, `*`, `/` and `==` work as in Python, and `-d` is `d.negated()` |
+| `statistics.NormalDist(mu, sigma)`, `NormalDist.from_samples(xs)` | `Statistics.NormalDist(mu, sigma)`, `Statistics.NormalDist.from_samples(xs)` | a `NormalDist`; `d.mean`, `d.median`, `d.mode`, `d.stdev` and `d.variance` are attributes, as in Python; `pdf`, `cdf`, `inv_cdf`, `zscore`, `overlap`, `quantiles` and `samples` are messages; `+`, `-`, `*`, `/` and `==` work as in Python, and `-d` is `d.negated()` |
 | `except statistics.StatisticsError` | `except_(Statistics.StatisticsError, …)` | a `ValueError`: `except_(ValueError, …)` catches it too |
 
 A wrong kind of argument is refused in POOP's words: `Statistics.mean([1, "2"])` answers `#mean expects a real number, got a str`. A wrong value raises `StatisticsError` with `statistics`'s own sentence: `Statistics.mean([])` is `StatisticsError: mean requires at least one data point`.
@@ -1365,8 +1366,8 @@ Python's `re` module, as a class with no instances ([ADR 99](doc/adr/0099-re-is-
 | `re.finditer(p, s)` | `Re.finditer(p, s)` | a lazy `callable_iterator` of `Match`es |
 | `re.sub(p, repl, s, count=0)`, `re.subn(...)` | the same, on `Re` | a `str`, or a `tuple` of it and the count; `repl` may be a block that takes the `Match`; `count` and `flags` by keyword only |
 | `re.escape(p)`, `re.purge()` | `Re.escape(p)`, `Re.purge()` | a `str`; `None` |
-| `p.pattern`, `p.flags`, `p.groups`, `p.groupindex` | `p.pattern()`, `p.flags()`, `p.groups()`, `p.groupindex()` | a message, where CPython has an attribute |
-| `m.pos`, `m.endpos`, `m.lastindex`, `m.lastgroup`, `m.re`, `m.string` | `m.pos()`, `m.endpos()`, `m.lastindex()`, `m.lastgroup()`, `m.re()`, `m.string()` | a message, where CPython has an attribute; `string()` is the very value searched |
+| `p.pattern`, `p.flags`, `p.groups`, `p.groupindex` | the same | attributes, as in Python |
+| `m.pos`, `m.endpos`, `m.lastindex`, `m.lastgroup`, `m.re`, `m.string` | the same | attributes, as in Python; `string` is the very value searched |
 | `m[g]` | `m.at(g)` | the group's text |
 | `re.PatternError`, `re.error` | `Re.PatternError`, `Re.error` | the exception an invalid pattern raises |
 
@@ -1406,7 +1407,7 @@ Python's `textwrap` module, as a class with no instances ([ADR 104](doc/adr/0104
 | `textwrap.shorten(text, width=40, placeholder="...")` | `Textwrap.shorten(text, width=40, placeholder="...")` | a `str` of one line |
 | `textwrap.dedent(text)` | `Textwrap.dedent(text)` | a `str` |
 | `textwrap.indent(text, "> ", lambda line: line.strip())` | `Textwrap.indent(text, "> ", lambda line: line.strip())` | a `str`; the predicate is a block that receives each line |
-| `w = textwrap.TextWrapper(width=20)`, `w.wrap(text)`, `w.fill(text)` | `w = Textwrap.TextWrapper(width=20)`, `w.wrap(text)`, `w.fill(text)` | a `TextWrapper`; its settings are messages, `w.width()`, `w.max_lines()`, …, fixed when it is made |
+| `w = textwrap.TextWrapper(width=20)`, `w.wrap(text)`, `w.fill(text)` | `w = Textwrap.TextWrapper(width=20)`, `w.wrap(text)`, `w.fill(text)` | a `TextWrapper`; its settings are attributes, `w.width`, `w.max_lines`, …, read and assigned as in Python (`w.width = 40`) |
 | `w.width = 40` | `w = Textwrap.TextWrapper(width=40)` | a setting is not reassigned: a different setting is a new wrapper |
 
 A wrong kind of argument is refused in POOP's words: `Textwrap.wrap(5)` answers `#wrap expects a str, got an int`, and `Textwrap.fill("a", tab_size=4)` answers `#fill has no setting named tab_size`. A wrong value raises `ValueError` with `textwrap`'s own sentence: `Textwrap.wrap("a", 0)` is `invalid width 0 (must be > 0)`.
@@ -1419,7 +1420,7 @@ Python's `string` module, as a class with no instances ([ADR 102](doc/adr/0102-s
 |---|---|---|
 | `string.ascii_letters`, `digits`, `punctuation`, `whitespace`, … | `String.ascii_letters`, `String.digits`, … | the nine constants, attributes holding Python's `str` |
 | `string.capwords(s, sep=None)` | `String.capwords(s, sep=None)` | a `str` |
-| `t = string.Template(s)`, `t.template` | `t = String.Template(s)`, `t.template()` | a `Template` |
+| `t = string.Template(s)`, `t.template` | `t = String.Template(s)`, `t.template` | a `Template` |
 | `t.substitute(mapping, **kws)`, `t.safe_substitute(mapping, **kws)` | the same, on the `Template` | a `str`; a placeholder no value names is `KeyError: the template asks for 'what', which no argument named: who` |
 | `t.is_valid()`, `t.get_identifiers()` | the same | a `bool`, a `list` of `str` |
 | `class P(string.Template): delimiter = "%"` | `class P(String.Template): delimiter = "%"` | `delimiter`, `idpattern`, `braceidpattern`, `flags` and `pattern` are class attributes, changed in a subclass's body as in Python; `pattern` is a compiled `Re.Pattern`, written in a body as a `str` or a `Pattern`, and `flags` an `int`, as `Re`'s flags are |
@@ -1436,7 +1437,7 @@ Python's `fractions.Fraction`, the whole of the `fractions` module ([ADR 98](doc
 |---|---|---|
 | `Fraction(3, 4)`, `Fraction("3/4")`, `Fraction(0.5)`, `Fraction(Decimal("1.25"))` | the same | a `Fraction`; `Fraction("abc")` is `ValueError: 'abc' is not a valid Fraction`, `Fraction(1, 0)` is `ZeroDivisionError: a Fraction's denominator cannot be zero` |
 | `Fraction.from_float(f)`, `Fraction.from_decimal(d)`, `Fraction.from_number(x)` | the same | a `Fraction` |
-| `f.numerator`, `f.denominator`, `f.real`, `f.imag` | `f.numerator()`, `f.denominator()`, `f.real()`, `f.imag()` | messages, as on `int` |
+| `f.numerator`, `f.denominator`, `f.real`, `f.imag` | the same | attributes, as on `int` |
 | `f.limit_denominator(n)`, `f.is_integer()`, `f.as_integer_ratio()` | the same | as in Python |
 | `-f`, `abs(f)`, `round(f, n)`, `divmod(f, g)`, `math.floor(f)` | `f.negated()`, `f.abs()`, `f.round(n)`, `f.divmod(g)`, `f.floor()` | as the builtins answer; `int(f)` and `float(f)` convert |
 | `f + 1`, `f + 0.5`, `f + 1j` | the same | a `Fraction` with an `int` or a `bool`, a `float` with a `float`, a `complex` with a `complex`; a `Decimal` operand is a `TypeError`, as in Python |
@@ -1449,7 +1450,7 @@ Python's `enum` module, as the six names a program imports from it ([ADR 103](do
 | Python | POOP | Answers |
 |---|---|---|
 | `class Color(Enum): RED = auto()` | the same | an enum; `auto()` counts from 1, and in a `StrEnum` is the member's name, lowered |
-| `Color.RED.name`, `Color.RED.value` | `Color.RED.name()`, `Color.RED.value()` | a `str`, and the value the class body wrote |
+| `Color.RED.name`, `Color.RED.value` | the same | attributes: a `str`, and the value the class body wrote |
 | `str(Color.RED)`, `repr(Color.RED)` | `Color.RED.print()`, `Color.RED.repr()` | `Color.RED` for both; an `IntEnum`, `StrEnum` or `IntFlag` member prints as its value |
 | `Color(1)` | the same | the member holding `1`; a value no member holds raises `ValueError: 5 is not a valid Color` |
 | `Color["RED"]` | `Color.at("RED")` | the member, aliases included; a missing name raises `KeyError` |
