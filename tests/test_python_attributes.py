@@ -24,6 +24,8 @@ import statistics
 import string
 import textwrap
 import urllib.parse
+import urllib.request
+import urllib.robotparser
 import uuid
 from types import FunctionType
 
@@ -65,7 +67,9 @@ from poop.types.statistics_ import LinearRegression
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.urllib_ import DefragResult, ParseResultBytes, SplitResult
+from poop.types.urllib_request import HTTPResponse, Request, RobotFileParser
 from poop.types.uuid_ import UUID
+from tests._support import native_http_response
 
 
 class _Color(enum.Enum):
@@ -99,6 +103,9 @@ _MIRRORS: list[tuple[type, object]] = [
     (ParseResultBytes, urllib.parse.urlparse(b"https://u@x.org:8/a")),
     (SplitResult, urllib.parse.urlsplit("https://u@x.org:8/a")),
     (DefragResult, urllib.parse.urldefrag("https://x.org/a#b")),
+    (Request, urllib.request.Request("http://x.org/a")),
+    (HTTPResponse, native_http_response()),
+    (RobotFileParser, urllib.robotparser.RobotFileParser()),
     (Enum, _Color.RED),
     (Date, datetime.date(2026, 12, 8)),
     (Time, datetime.time(1, 2)),

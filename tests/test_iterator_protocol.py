@@ -40,7 +40,9 @@ from poop.types.re_ import Re
 from poop.types.set import Set
 from poop.types.string import Str
 from poop.types.tuple import Tuple
+from poop.types.urllib_request import HTTPResponse, RequestModule
 from poop.types.zip import Zip
+from tests._support import native_http_response
 
 
 def _iterator_classes() -> list[type]:
@@ -135,6 +137,10 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Csv.DictReader", Csv.DictReader(List(Str("a"), Str("1")))),
     # Empty: a real one needs a running event loop.
     ("as_completed", _AsCompleted._of(iter(()))),
+    # A response read off memory, and one from a `data:` URL, which needs no
+    # network.
+    ("urlopen http", HTTPResponse._of(native_http_response())),
+    ("urlopen data", RequestModule.urlopen(Str("data:,a"))),
 ]
 
 

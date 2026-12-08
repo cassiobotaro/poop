@@ -105,10 +105,19 @@ from poop.types.timeout import Timeout
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.urllib_ import Parse, Urllib
+from poop.types.urllib_request import (
+    ErrorModule,
+    HTTPResponse,
+    Request,
+    RequestModule,
+    RequestRate,
+    RobotFileParser,
+    RobotParserModule,
+)
 from poop.types.uuid_ import UUID, Uuid
 from poop.types.with_ import With
 from poop.types.zlib_ import Zlib
-from tests._support import REPO_ROOT, SWEPT_PACKAGES
+from tests._support import REPO_ROOT, SWEPT_PACKAGES, native_http_response
 
 # Each pattern names a construct POOP does not have. `indices` and `index out
 # of range` describe subscripting (no_subscript); `operand type(s)` and `not
@@ -527,6 +536,10 @@ _EXEMPT: tuple[str, ...] = (
     'as in Glob.glob("*.txt")',
     # And `Urllib`'s.
     'as in Urllib.parse.quote("a b")',
+    'as in Urllib.request.urlopen("https://example.com")',
+    "as in Urllib.parse.urlencode(d).encode()",
+    "as in Try(...).except_(Urllib.error.HTTPError, lambda e: e.code.print())",
+    'as in Urllib.robotparser.RobotFileParser("https://example.com/robots.txt")',
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Secrets`'s.
@@ -774,6 +787,14 @@ def _receivers() -> dict[str, object]:
             "ParseResultBytes": Parse.urlparse(Bytes(b"https://x.org/a")),
             "SplitResultBytes": Parse.urlsplit(Bytes(b"https://x.org/a")),
             "DefragResultBytes": Parse.urldefrag(Bytes(b"https://x.org/a#d")),
+            # A response read off memory, and one from a `data:` URL: the
+            # sweep never reaches the network.
+            "HTTPResponse": HTTPResponse._of(native_http_response()),
+            "addinfourl": RequestModule.urlopen(Str("data:,a")),
+            "HTTPMessage": HTTPResponse._of(native_http_response()).headers,
+            "Request": Request(Str("http://x.org/a")),
+            "RobotFileParser": RobotFileParser(),
+            "RequestRate": RequestRate(Int(1), Int(2)),
             # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
             # two BLAKE2 classes.
             "HASH": Hashlib.sha256(Bytes(b"a")),
@@ -862,7 +883,7 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Urllib` and `Urllib.parse` have no
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Urllib` and its four modules have no
 # instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
@@ -878,6 +899,9 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_tasks.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        RequestModule,
+        ErrorModule,
+        RobotParserModule,
         Urllib,
         Parse,
         Future,
