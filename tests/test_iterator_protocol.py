@@ -36,6 +36,7 @@ from poop.types.glob_ import GlobIterator
 from poop.types.graphlib_ import TopologicalSorter
 from poop.types.heapq_ import Heapq
 from poop.types.int import Int
+from poop.types.io_ import BytesIO, StringIO
 from poop.types.itertools_ import Itertools
 from poop.types.list import List
 from poop.types.map import Map
@@ -170,6 +171,8 @@ _RECEIVERS: list[tuple[str, object]] = [
     ),
     # A file opened on memory: what `Path.open` answers, with no disk.
     ("Path.open", File._of(io.StringIO("a\n"), binary=False)),
+    ("Io.StringIO", StringIO(Str("a\n"))),
+    ("Io.BytesIO", BytesIO(Bytes(b"a\n"))),
     ("Path.iterdir", PathIterator(iter(()))),
     ("Glob.iglob", GlobIterator(iter(()))),
     ("Message.walk", MessageIterator(iter(()))),

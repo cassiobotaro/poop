@@ -18,6 +18,8 @@ import io
 import pathlib
 import pkgutil
 import re
+import shelve
+import struct
 import tarfile
 import tempfile
 import zipfile
@@ -73,6 +75,7 @@ from poop.types.calendar_ import (
 )
 from poop.types.chain_map import ChainMap
 from poop.types.cmath_ import Cmath
+from poop.types.codecs_ import CodecInfo, Codecs, IncrementalDecoder, IncrementalEncoder
 from poop.types.colorsys_ import Colorsys
 from poop.types.complex import Complex
 from poop.types.configparser_ import (
@@ -99,6 +102,7 @@ from poop.types.counter import Counter
 from poop.types.csv_ import Csv
 from poop.types.dataclasses_ import Dataclasses, Field
 from poop.types.datetime_ import Date, DateTime, Time, TimeDelta, TimeZone
+from poop.types.dbm_ import Database, Dbm
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
 from poop.types.default_dict import DefaultDict
@@ -120,6 +124,7 @@ from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.file import File
+from poop.types.filecmp_ import Filecmp, dircmp
 from poop.types.float import Float
 from poop.types.fnmatch_ import Fnmatch
 from poop.types.formatter import Formatter
@@ -127,6 +132,7 @@ from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.functools_ import Functools
+from poop.types.gettext_ import Gettext, GNUTranslations, NullTranslations
 from poop.types.glob_ import Glob, GlobIterator
 from poop.types.graphlib_ import Graphlib, TopologicalSorter
 from poop.types.gzip_ import Gzip
@@ -144,9 +150,11 @@ from poop.types.http_server import (
     ThreadingHTTPServer,
 )
 from poop.types.int import Int
+from poop.types.io_ import BytesIO, Io, StringIO
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
 from poop.types.list import List
+from poop.types.locale_ import Locale
 from poop.types.logging_ import (
     FileHandler,
     Filter,
@@ -171,13 +179,19 @@ from poop.types.object import Object
 from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
+from poop.types.pickle_ import Pickle, Pickler, Unpickler, dumped, loaded
+from poop.types.plistlib_ import UID, Plistlib
+from poop.types.plistlib_ import Plistlib as _Plistlib
 from poop.types.pprint_ import Pprint, PrettyPrinter
+from poop.types.quopri_ import Quopri
 from poop.types.random_ import Random
 from poop.types.range import Range
 from poop.types.re_ import Re
+from poop.types.reprlib_ import Repr, Reprlib
 from poop.types.secrets_ import Secrets
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
+from poop.types.shelve_ import Shelf, Shelve
 from poop.types.shlex_ import Shlex
 from poop.types.shutil_ import Shutil
 from poop.types.slice import Slice
@@ -724,6 +738,28 @@ _EXEMPT: tuple[str, ...] = (
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
+    # And `Shelve`'s.
+    'as in Shelve.open("cache")',
+    # And `Pickle`'s.
+    "as in Pickle.dumps(xs)",
+    # And `Codecs`'s.
+    'as in Codecs.encode("olá", "utf-8")',
+    # And `Gettext`'s.
+    'as in Gettext.translation("app", "locale")',
+    # And `Locale`'s.
+    'as in Locale.setlocale(Locale.LC_ALL, "")',
+    # And `Dbm`'s.
+    'as in Dbm.open("cache", "c")',
+    # And `Plistlib`'s.
+    "as in Plistlib.loads(data)",
+    # And `Reprlib`'s.
+    "as in Reprlib.repr(xs)",
+    # And `Quopri`'s.
+    'as in Quopri.encodestring(b"a=b")',
+    # And `Filecmp`'s.
+    'as in Filecmp.cmp("a.txt", "b.txt")',
+    # And `Io`'s.
+    "as in Io.StringIO()",
     # And `Cmath`'s.
     "as in Cmath.sqrt(-1)",
 )
@@ -1107,9 +1143,49 @@ def _receivers() -> dict[str, object]:
             "chdir": chdir(Str(".")),
             "redirect_stdout": redirect_stdout(_sample_text_file()),
             "redirect_stderr": redirect_stderr(_sample_text_file()),
+            # What `Io` answers.
+            "StringIO": StringIO(Str("a\nb")),
+            "BytesIO": BytesIO(Bytes(b"ab")),
+            # What `Filecmp.dircmp` answers.
+            "dircmp": dircmp(Str("."), Str(".")),
+            # What `Reprlib.Repr` answers.
+            "Repr": Repr(),
+            # What `Plistlib` answers.
+            "UID": UID(Int(1)),
+            "PlistFormat": _Plistlib.FMT_XML,
+            # What `Dbm.open` answers, over a file the sweep makes.
+            "Database": _sample_database(),
+            # What `Gettext.translation` answers when no catalog is found.
+            "NullTranslations": NullTranslations(),
+            # And what it answers over a catalog, here an empty one.
+            "GNUTranslations": GNUTranslations(
+                File._of(
+                    io.BytesIO(struct.pack("<7I", 0x950412DE, 0, 0, 28, 28, 0, 0)),
+                    binary=True,
+                )
+            ),
+            # What `Codecs` answers.
+            "CodecInfo": CodecInfo._of("utf-8"),
+            "IncrementalEncoder": IncrementalEncoder._of("utf-8", "strict"),
+            "IncrementalDecoder": IncrementalDecoder._of("utf-8", "strict"),
+            # What `Pickle` answers, over a file in memory.
+            "Pickler": Pickler(File._of(io.BytesIO(), binary=True)),
+            "Unpickler": Unpickler(File._of(io.BytesIO(), binary=True)),
+            # What `Shelve.open` answers, here over a `dict` in memory.
+            "Shelf": Shelf._of(
+                shelve.Shelf({}, serializer=dumped, deserializer=loaded)
+            ),
         }
     )
     return _SAMPLES
+
+
+def _sample_database() -> Database:
+    import dbm.dumb  # noqa: PLC0415 — only here
+
+    # `dbm.dumb` holds no connection open, so the sweep leaves none behind.
+    path = pathlib.Path(tempfile.mkdtemp()) / "sweep"
+    return Database._of(dbm.dumb.open(str(path), "n"))
 
 
 def _sample_zip() -> ZipFile:
@@ -1341,6 +1417,17 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Tarfile,
         Configparser,
         Contextlib,
+        Shelve,
+        Pickle,
+        Codecs,
+        Gettext,
+        Locale,
+        Dbm,
+        Plistlib,
+        Reprlib,
+        Quopri,
+        Filecmp,
+        Io,
     }
 )
 

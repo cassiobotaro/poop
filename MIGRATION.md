@@ -1868,6 +1868,231 @@ With(lambda: Contextlib.ExitStack()).do(
 
 > `Contextlib` is in scope in every program, with no import. `suppress`, `closing`, `nullcontext`, `chdir`, `redirect_stdout`, `redirect_stderr` and `ExitStack` are its attributes, built by calling them and entered with `With`. `contextmanager`, `asynccontextmanager`, `ContextDecorator`, `aclosing`, `AsyncExitStack` and the two abstract bases have no POOP form. `import contextlib` is refused with `import is forbidden — contextlib is already in scope as Contextlib, as in Contextlib.suppress(KeyError)`.
 
+## The `io` module
+
+```python
+# Python
+import io
+
+buffer = io.StringIO()
+buffer.write("hello")
+print(buffer.getvalue())
+```
+
+```python
+# POOP
+buffer = Io.StringIO()
+buffer.write("hello")
+buffer.getvalue().print()
+```
+
+> `Io` is in scope in every program, with no import. `StringIO` and `BytesIO` are its attributes and answer a `File` kept in memory, with `getvalue` besides; `TextIOWrapper` reads a binary `File` as text. Its constants, `UnsupportedOperation` and `BlockingIOError` are attributes. `open`, `open_code`, `FileIO`, the buffered classes and the abstract bases have no POOP form: a file on disk is opened by `Path`. `import io` is refused with `import is forbidden — io is already in scope as Io, as in Io.StringIO()`.
+
+## The `filecmp` module
+
+```python
+# Python
+import filecmp
+
+if not filecmp.cmp("a.txt", "b.txt", shallow=False):
+    print("changed")
+print(filecmp.dircmp("old", "new").left_only)
+```
+
+```python
+# POOP
+Filecmp.cmp("a.txt", "b.txt", shallow=False).if_false(lambda: "changed".print())
+Filecmp.dircmp("old", "new").left_only.print()
+```
+
+> `Filecmp` is in scope in every program, with no import. `cmp`, `cmpfiles` and `clear_cache` are messages of the class; `dircmp` is its attribute, and a comparison's fields are attributes, as in Python. `DEFAULT_IGNORES` is a `list`. `import filecmp` is refused with `import is forbidden — filecmp is already in scope as Filecmp, as in Filecmp.cmp("a.txt", "b.txt")`.
+
+## The `quopri` module
+
+```python
+# Python
+import quopri
+
+body = quopri.encodestring(text.encode("utf-8"))
+print(quopri.decodestring(body).decode("utf-8"))
+```
+
+```python
+# POOP
+body = Quopri.encodestring(text.encode("utf-8"))
+Quopri.decodestring(body).decode("utf-8").print()
+```
+
+> `Quopri` is in scope in every program, with no import. `encodestring`, `decodestring`, `encode` and `decode` are messages of the class, with `quopri`'s parameters; `encode` and `decode` take `File`s opened as bytes. `import quopri` is refused with `import is forbidden — quopri is already in scope as Quopri, as in Quopri.encodestring(b"a=b")`.
+
+## The `reprlib` module
+
+```python
+# Python
+import reprlib
+
+log.info("got %s", reprlib.repr(rows))
+short = reprlib.Repr(maxlist=3)
+print(short.repr(rows))
+```
+
+```python
+# POOP
+log.info("got %s", Reprlib.repr(rows))
+short = Reprlib.Repr(maxlist=3)
+short.repr(rows).print()
+```
+
+> `Reprlib` is in scope in every program, with no import. `repr` is a message of the class; `Repr` is its attribute, and a `Repr`'s limits are attributes assigned as Python's are. `recursive_repr` is a decorator and has no POOP form. `import reprlib` is refused with `import is forbidden — reprlib is already in scope as Reprlib, as in Reprlib.repr(xs)`.
+
+## The `plistlib` module
+
+```python
+# Python
+import plistlib
+
+with open("Info.plist", "rb") as f:
+    info = plistlib.load(f)
+print(info["CFBundleName"])
+```
+
+```python
+# POOP
+info = With(lambda: Path("Info.plist").open("rb")).do(lambda f: Plistlib.load(f))
+info.at("CFBundleName").print()
+```
+
+> `Plistlib` is in scope in every program, with no import. `load`, `loads`, `dump` and `dumps` are messages of the class, and a property list crosses as POOP's own values; `UID`, `FMT_XML`, `FMT_BINARY` and `InvalidFileException` are its attributes. `dict_type` has no POOP form. `import plistlib` is refused with `import is forbidden — plistlib is already in scope as Plistlib, as in Plistlib.loads(data)`.
+
+## The `dbm` module
+
+```python
+# Python
+import dbm
+
+with dbm.open("cache", "c") as db:
+    db["page"] = html
+    print(db.get("hits", b"0"))
+```
+
+```python
+# POOP
+With(lambda: Dbm.open("cache", "c")).do(
+    lambda db: [
+        db.at_put("page", html),
+        db.get("hits", b"0").print(),
+    ]
+)
+```
+
+> `Dbm` is in scope in every program, with no import. `open` and `whichdb` are messages of the class and `error` is its attribute; a database is read with `at` and written with `at_put`, as a `Dict` is, and `del db[key]` is `db.pop(key)`. The backends' own modules, `dbm.sqlite3`, `dbm.gnu`, `dbm.ndbm` and `dbm.dumb`, have no POOP form. `import dbm` is refused with `import is forbidden — dbm is already in scope as Dbm, as in Dbm.open("cache", "c")`.
+
+## The `locale` module
+
+```python
+# Python
+import locale
+
+locale.setlocale(locale.LC_ALL, "")
+print(locale.currency(1234.5, grouping=True))
+names.sort(key=locale.strxfrm)
+```
+
+```python
+# POOP
+Locale.setlocale(Locale.LC_ALL, "")
+Locale.currency(1234.5, grouping=True).print()
+names.sort(key=Locale.strxfrm)
+```
+
+> `Locale` is in scope in every program, with no import. Every function of `locale` is a message of the class, the categories and `CHAR_MAX` are attributes, and `Error` is the class of its failures. `import locale` is refused with `import is forbidden — locale is already in scope as Locale, as in Locale.setlocale(Locale.LC_ALL, "")`.
+
+## The `gettext` module
+
+```python
+# Python
+import gettext
+
+t = gettext.translation("app", "locale", fallback=True)
+_ = t.gettext
+print(_("Hello"))
+print(t.ngettext("%d file", "%d files", n) % n)
+```
+
+```python
+# POOP
+t = Gettext.translation("app", "locale", fallback=True)
+_ = t.gettext
+_("Hello").print()
+t.ngettext("{} file", "{} files", n).format(n).print()
+```
+
+> `Gettext` is in scope in every program, with no import. Its functions are messages of the class, and `NullTranslations` and `GNUTranslations` are its attributes and answer Python's methods. `install`, which binds `_` into Python's builtins, has no POOP form: bind `_` yourself, as above. `import gettext` is refused with `import is forbidden — gettext is already in scope as Gettext, as in Gettext.translation("app", "locale")`.
+
+## The `codecs` module
+
+```python
+# Python
+import codecs
+
+decoder = codecs.getincrementaldecoder("utf-8")()
+for chunk in chunks:
+    print(decoder.decode(chunk), end="")
+if data.startswith(codecs.BOM_UTF8):
+    data = data[3:]
+```
+
+```python
+# POOP
+decoder = Codecs.getincrementaldecoder("utf-8")()
+chunks.do(lambda chunk: decoder.decode(chunk).print(end=""))
+data = data.removeprefix(Codecs.BOM_UTF8)
+```
+
+> `Codecs` is in scope in every program, with no import, and takes the four encodings and three error handlers every other message takes: `utf-8`, `utf-16`, `latin-1` and `ascii`; `strict`, `ignore` and `replace`. `encode`, `decode`, `lookup`, the incremental codecs and `iterencode` and `iterdecode` are messages of the class, and the byte-order marks are attributes. `register`, `open`, `EncodedFile`, the stream classes and the error-handler functions have no POOP form. `import codecs` is refused with `import is forbidden — codecs is already in scope as Codecs, as in Codecs.encode("olá", "utf-8")`.
+
+## The `pickle` module
+
+```python
+# Python
+import pickle
+
+with open("scores.pkl", "wb") as f:
+    pickle.dump(scores, f)
+with open("scores.pkl", "rb") as f:
+    scores = pickle.load(f)
+```
+
+```python
+# POOP
+Path("scores.pkl").write_bytes(Pickle.dumps(scores))
+scores = Pickle.loads(Path("scores.pkl").read_bytes())
+```
+
+> `Pickle` is in scope in every program, with no import. `dumps` and `dump` write POOP's values, the program's own classes and their instances, as Python writes their twins; `loads` and `load` rebuild only those, and refuse any other class the data names with `Pickle.UnpicklingError`. A program class is written by its name and found again in the program that loads the data, so a class made inside a method, or one built over `list` or an exception, is refused. `PickleBuffer` and the hooks a `Pickler` subclass overrides have no POOP form. `import pickle` is refused with `import is forbidden — pickle is already in scope as Pickle, as in Pickle.dumps(xs)`.
+
+## The `shelve` module
+
+```python
+# Python
+import shelve
+
+with shelve.open("cache") as db:
+    db["user"] = {"name": "ana"}
+    print(db["user"]["name"], "user" in db)
+```
+
+```python
+# POOP
+db = Shelve.open("cache")
+db.at_put("user", {"name": "ana"})
+db.at("user").at("name").print()
+db.includes("user").print()
+db.close()
+```
+
+> `Shelve` is in scope in every program, with no import. `open` answers a `Shelf`, read and written with `Dict`'s spelling (`at`, `at_put`, `includes`, `get`, `pop`, `keys`, `len`) and closed by `close` or by `With`. Its keys are `str`, and its values are written and read through `Pickle`, so a shelf keeps POOP's values and the program's own classes and their instances, and refuses to load any other class with `Pickle.UnpicklingError`. `Shelf`'s constructor over a mapping, `BsdDbShelf` and `DbfilenameShelf` have no POOP form, nor do `serializer` and `deserializer`. `import shelve` is refused with `import is forbidden — shelve is already in scope as Shelve, as in Shelve.open("cache")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1898,8 +2123,8 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 
 | Python | Why there is no POOP form |
 |---|---|
-| `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors sixty stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser` and `Contextlib`. |
+| `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
+| `import anything` | POOP is the language, not the library — it mirrors seventy-one stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle` and `Shelve`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3441,6 +3666,174 @@ Python's `contextlib` module, as a class with no instances ([ADR 221](doc/adr/02
 | `stack.enter_context(cm)`, `stack.push(exit)`, `stack.callback(fn, *args, **kwds)`, `stack.pop_all()`, `stack.close()` | the same; `push` takes a manager or a block over `kind, error, trace`, which answers whether the failure is dropped | what `cm`'s entry answers; `exit`; `fn`; a new `ExitStack`; `None` |
 
 A pushed block is handed what `Try` hands a handler: the failure's class, the error, and `None` for the trace, or three `None`s when the body succeeded. A wrong kind is refused in POOP's words: `Contextlib.suppress(5)` answers `#suppress expects exception classes, got an int`. `contextmanager`, `asynccontextmanager` and `ContextDecorator` need `yield` or a decorator, which POOP bans; `aclosing` closes an async generator, which POOP has no way to write; `AsyncExitStack`, `AbstractContextManager` and `AbstractAsyncContextManager` have no POOP form either.
+
+### `Io`
+
+Python's `io` module, as a class with no instances ([ADR 230](doc/adr/0230-io-is-an-injected-class-mirroring-part-of-the-io-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `io.StringIO(initial_value, newline)` | `Io.StringIO(...)`, with the same parameters | a `File` of text kept in memory |
+| `io.BytesIO(initial_bytes)` | `Io.BytesIO(...)` | a `File` of bytes kept in memory |
+| `s.getvalue()`, `s.newlines`, `s.line_buffering` | the same | a `str`; `None`, a `str` or a `tuple`; a `bool` |
+| `b.getvalue()`, `b.getbuffer()`, `b.read1(size)` | the same | a `bytes`, a `memoryview`, a `bytes` |
+| `io.TextIOWrapper(buffer, encoding, errors, newline, line_buffering, write_through)` | `Io.TextIOWrapper(...)`, `buffer` a `File` opened as bytes | a `File` opened as text |
+| `io.text_encoding(encoding, stacklevel)` | `Io.text_encoding(...)` | a `str` |
+| `io.SEEK_SET`, `SEEK_CUR`, `SEEK_END`, `DEFAULT_BUFFER_SIZE` | `Io.SEEK_SET`, and so on | an `int` |
+| `io.UnsupportedOperation`, `BlockingIOError` | `Io.UnsupportedOperation`, `Io.BlockingIOError` | the classes of the failures, both under `OSError` |
+
+A stream in memory answers every message a `File` does, and goes wherever a `File` goes: `Csv.writer`, `Contextlib.redirect_stdout`, `Configparser`'s `write`. Reading a file opened only to write is `UnsupportedOperation: not readable`, which `OSError` also catches; Python's also derives from `ValueError`, which POOP's does not. `open`, `open_code`, `FileIO`, `BufferedReader`, `BufferedWriter`, `BufferedRWPair` and `BufferedRandom` open a file by its name, which only `Path` does; `IOBase`, `RawIOBase`, `BufferedIOBase`, `TextIOBase`, `Reader`, `Writer` and `IncrementalNewlineDecoder` are what a Python class builds on.
+
+### `Filecmp`
+
+Python's `filecmp` module, as a class with no instances ([ADR 231](doc/adr/0231-filecmp-is-an-injected-class-mirroring-the-filecmp-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `filecmp.cmp(f1, f2, shallow)` | `Filecmp.cmp(...)`; `f1` and `f2` are a `str` or a `Path` | a `bool` |
+| `filecmp.cmpfiles(a, b, common, shallow)` | `Filecmp.cmpfiles(...)`; `common` a collection of `str`s | a `tuple` of three `list`s: match, mismatch, errors |
+| `filecmp.dircmp(a, b, ignore, hide, *, shallow)` | `Filecmp.dircmp(...)` | a `dircmp` |
+| `d.left`, `d.right`, `d.left_list`, `d.right_list`, `d.common`, `d.left_only`, `d.right_only`, `d.common_dirs`, `d.common_files`, `d.common_funny`, `d.same_files`, `d.diff_files`, `d.funny_files`, `d.subdirs` | the same, as attributes | a side as given; `list`s of `str`s; a `Dict` of names to `dircmp`s |
+| `d.report()`, `d.report_partial_closure()`, `d.report_full_closure()` | the same | `None`, after printing |
+| `filecmp.clear_cache()`, `filecmp.DEFAULT_IGNORES` | `Filecmp.clear_cache()`, `Filecmp.DEFAULT_IGNORES` | `None`; a `list` of `str`s |
+
+The disk is reached with no sandbox, as `Path` reaches it, and a missing file is `FileNotFoundError: No such file or directory: 'nope'`. A wrong kind is refused in POOP's words: `Filecmp.cmp(5, "a")` answers `#cmp expects a str or a path, got an int`.
+
+### `Quopri`
+
+Python's `quopri` module, as a class with no instances ([ADR 232](doc/adr/0232-quopri-is-an-injected-class-mirroring-the-quopri-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `quopri.encodestring(s, quotetabs, header)`, `quopri.decodestring(s, header)` | `Quopri.encodestring(...)`, `Quopri.decodestring(...)`; `s` a `bytes`, a `bytearray` or a `memoryview` | a `bytes` |
+| `quopri.encode(input, output, quotetabs, header)`, `quopri.decode(input, output, header)` | `Quopri.encode(...)`, `Quopri.decode(...)`; `input` and `output` `File`s opened as bytes | `None` |
+
+A wrong kind is refused in POOP's words: `Quopri.encodestring("a")` answers `#encodestring's s must be a bytes-like object, got a str`, and `Quopri.encode(5, out, False)` answers `#encode's input must be a file opened as bytes, got an int`.
+
+### `Reprlib`
+
+Python's `reprlib` module, as a class with no instances ([ADR 233](doc/adr/0233-reprlib-is-an-injected-class-mirroring-part-of-the-reprlib-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `reprlib.repr(x)` | `Reprlib.repr(x)` | a `str`, shortened as Python shortens `x`'s twin |
+| `reprlib.Repr(*, maxlevel, maxtuple, maxlist, maxarray, maxdict, maxset, maxfrozenset, maxdeque, maxstring, maxlong, maxother, fillvalue, indent)` | `Reprlib.Repr(...)`, with the same keywords | a `Repr` |
+| `r.repr(x)`, `r.repr1(x, level)` | the same | a `str` |
+| `r.maxlist`, `r.maxlist = 3`, and every other limit, `r.fillvalue`, `r.indent` | the same | an `int`; a `str`; `None`, an `int` or a `str` |
+
+A `list` or a `Dict` that holds itself is shortened as Python's is, `[1, [1, [...]]]`. `Reprlib.repr` answers about its argument, where every other class answers `repr()` with its own name, as `Operator.not_` does. A wrong kind is refused in POOP's words: `Reprlib.Repr(maxlist="a")` answers `#Repr's maxlist must be an int, got a str`. `recursive_repr` is a decorator, which POOP bans, and the `repr_TYPE` methods a Python subclass of `Repr` adds have no POOP form.
+
+### `Plistlib`
+
+Python's `plistlib` module, as a class with no instances ([ADR 234](doc/adr/0234-plistlib-is-an-injected-class-mirroring-the-plistlib-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `plistlib.loads(value, *, fmt, aware_datetime)` | `Plistlib.loads(...)`; `value` a `bytes` or a `str` | a `Dict`, a `list`, a `str`, an `int`, a `float`, a `bool`, a `bytes`, a `DateTime` or a `UID` |
+| `plistlib.load(fp, *, fmt, aware_datetime)` | `Plistlib.load(...)`; `fp` a `File` opened as bytes | the same |
+| `plistlib.dumps(value, *, fmt, sort_keys, skipkeys, aware_datetime)` | `Plistlib.dumps(...)` | a `bytes` |
+| `plistlib.dump(value, fp, *, fmt, sort_keys, skipkeys, aware_datetime)` | `Plistlib.dump(...)` | `None` |
+| `plistlib.FMT_XML`, `plistlib.FMT_BINARY` | `Plistlib.FMT_XML`, `Plistlib.FMT_BINARY` | a `PlistFormat`, which prints as Python's does and answers `value` |
+| `plistlib.UID(data)`, `uid.data` | `Plistlib.UID(data)`, `uid.data` | a `UID`, equal to another of the same `data`; an `int` |
+| `plistlib.InvalidFileException` | `Plistlib.InvalidFileException` | the class of a failure to read, under `ValueError` |
+
+A `tuple` is written as an array and read back as a `list`, as in Python. `plistlib`'s own failures keep their sentences: `Plistlib.loads(b"nope")` is `InvalidFileException: Invalid file`, and a value with no property-list form is `TypeError: unsupported type: set`, naming the class as a program spells it. A wrong kind is refused in POOP's words: `Plistlib.load(5)` answers `#load's fp must be a file opened as bytes, got an int`. `dict_type` takes a Python class and has no POOP form.
+
+### `Dbm`
+
+Python's `dbm` module, as a class with no instances ([ADR 235](doc/adr/0235-dbm-is-an-injected-class-mirroring-the-dbm-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `dbm.open(file, flag, mode)` | `Dbm.open(...)`; `file` a `str` or a `Path` | a `Database` |
+| `dbm.whichdb(filename)` | `Dbm.whichdb(...)` | a `str` naming the backend, `""` or `None` |
+| `db[key]`, `db[key] = value`, `key in db`, `len(db)` | `db.at(key)`, `db.at_put(key, value)`, `db.includes(key)`, `db.len()` | a `bytes`; the value; a `bool`; an `int` |
+| `del db[key]` | `db.pop(key)`, or `db.pop(key, default)` | the value removed |
+| `db.get(key, default)`, `db.setdefault(key, default)`, `db.popitem()`, `db.clear()` | the same | a `bytes` or the default; a `bytes`; a `(key, value)` tuple; `None` |
+| `db.keys()`, `db.values()`, `db.items()` | the same | a `list` of `bytes`; of `(key, value)` tuples |
+| `db.close()`, `with dbm.open(...) as db:` | `db.close()`, `With(lambda: Dbm.open(...)).do(lambda db: ...)` | `None` |
+| `dbm.error` | `Dbm.error` | the class of `dbm`'s failures |
+
+A key or a value is a `str` or a `bytes`, a `str` stored as its UTF-8 bytes, and is read back as a `bytes`, as in Python. The disk is reached with no sandbox, as `Path` reaches it. `dbm`'s own failures keep their sentences, and a backend's failure is raised as `Dbm.error` too: `Dbm.open("nope")` is `error: db file doesn't exist; use 'c' or 'n' flag to create a new db`, and writing a database opened to read is `error: attempt to write a readonly database`. A missing key is `KeyError: Database has no key b'x'`. A wrong kind is refused in POOP's words: `db.at(5)` answers `#at's key must be a str or bytes, got an int`.
+
+### `Locale`
+
+Python's `locale` module, as a class with no instances ([ADR 236](doc/adr/0236-locale-is-an-injected-class-mirroring-the-locale-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `locale.setlocale(category, locale)` | `Locale.setlocale(...)`; `locale` a `str`, a `(language, encoding)` tuple or `None` | the setting, a `str` |
+| `locale.getlocale(category)`, `locale.getdefaultlocale(envvars)` | the same | a `(language, encoding)` tuple, `None` where unknown |
+| `locale.getencoding()`, `locale.getpreferredencoding(do_setlocale)`, `locale.normalize(localename)` | the same | a `str` |
+| `locale.localeconv()` | `Locale.localeconv()` | a `Dict` |
+| `locale.strcoll(os1, os2)`, `locale.strxfrm(string)` | the same | an `int`; a `str` |
+| `locale.str(val)`, `locale.atof(string)`, `locale.atoi(string)` | the same | a `str`; a `float`; an `int` |
+| `locale.format_string(f, val, grouping, monetary)`, `locale.currency(val, symbol, grouping, international)` | the same; `val` a number, a `str`, a `tuple` or a `Dict` | a `str` |
+| `locale.LC_CTYPE`, `LC_COLLATE`, `LC_TIME`, `LC_MONETARY`, `LC_NUMERIC`, `LC_ALL`, `LC_MESSAGES`, `CHAR_MAX` | `Locale.LC_CTYPE`, and so on | an `int` |
+| `locale.Error` | `Locale.Error` | the class of `locale`'s failures |
+
+`setlocale` changes the locale of the whole process, as Python's does; the locales a program can choose are those installed on the machine. `locale`'s own failures keep their sentences: `Locale.setlocale(Locale.LC_ALL, "xx")` is `Error: unsupported locale setting`, and `Locale.currency(5)` under the `C` locale is `ValueError: Currency formatting is not possible using the 'C' locale.` `getdefaultlocale` answers without the warning Python prints for it. A wrong kind is refused in POOP's words: `Locale.atof(5)` answers `#atof's string must be a str, got an int`.
+
+### `Gettext`
+
+Python's `gettext` module, as a class with no instances ([ADR 237](doc/adr/0237-gettext-is-an-injected-class-mirroring-part-of-the-gettext-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `gettext.translation(domain, localedir, languages, fallback)`, `gettext.Catalog(...)` | `Gettext.translation(...)`, `Gettext.Catalog(...)`; `localedir` a `str` or a `Path`, `languages` a collection of `str`s | a `GNUTranslations`, or a `NullTranslations` when `fallback` finds none |
+| `gettext.find(domain, localedir, languages, all)` | `Gettext.find(...)` | a `str`, `None`, or a `list` of `str`s with `all=True` |
+| `gettext.NullTranslations(fp)`, `gettext.GNUTranslations(fp)` | `Gettext.NullTranslations(...)`, `Gettext.GNUTranslations(f)`; `fp` a `File` opened as bytes | a catalog |
+| `t.gettext(message)`, `t.ngettext(singular, plural, n)`, `t.pgettext(context, message)`, `t.npgettext(context, singular, plural, n)` | the same | a `str` |
+| `t.add_fallback(other)`, `t.info()`, `t.charset()` | the same | `None`; a `Dict` of the catalog's headers; a `str` or `None` |
+| `gettext.textdomain(domain)`, `gettext.bindtextdomain(domain, localedir)` | the same | a `str` |
+| `gettext.gettext`, `dgettext`, `ngettext`, `dngettext`, `pgettext`, `dpgettext`, `npgettext`, `dnpgettext` | `Gettext.gettext(...)`, and so on, over the domain `textdomain` sets | a `str` |
+
+A catalog is read from disk with no sandbox, as `Path` reads it. A missing catalog is `FileNotFoundError: No translation file found for domain: 'app'`, and a damaged one `OSError: Bad magic number: 'bad.mo'`. A wrong kind is refused in POOP's words: `Gettext.gettext(5)` answers `#gettext's message must be a str, got an int`. `install` and `t.install` bind `_` into Python's builtins, which no POOP program reaches; `class_` takes a Python class. Neither has a POOP form.
+
+### `Codecs`
+
+Python's `codecs` module, as a class with no instances, over the four encodings of [ADR 46](doc/adr/0046-text-codecs-are-limited-to-four-encodings-constructors-included.md) ([ADR 238](doc/adr/0238-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `codecs.encode(obj, encoding, errors)`, `codecs.decode(obj, encoding, errors)` | `Codecs.encode(...)`, `Codecs.decode(...)`; `obj` a `str`, or `bytes` to decode | a `bytes`; a `str` |
+| `codecs.lookup(encoding)` | `Codecs.lookup(...)` | a `CodecInfo`, with `name`, and `encode` and `decode` answering `(result, length consumed)` |
+| `codecs.getencoder(encoding)`, `codecs.getdecoder(encoding)` | the same | a block over `input, errors`, answering what `CodecInfo`'s answer |
+| `codecs.getincrementalencoder(encoding)(errors)`, `codecs.getincrementaldecoder(encoding)(errors)` | the same | an `IncrementalEncoder` or `IncrementalDecoder`, answering `encode(input, final)` or `decode(input, final)`, `reset`, and an encoder's `getstate` and `setstate` |
+| `codecs.iterencode(iterator, encoding, errors)`, `codecs.iterdecode(...)` | the same; `iterator` a collection | a `list` of the non-empty pieces |
+| `codecs.BOM_UTF8`, `BOM_UTF16`, `BOM_UTF16_LE`, and the other byte-order marks | `Codecs.BOM_UTF8`, and so on | a `bytes` |
+
+An encoding is `utf-8`, `utf-16`, `latin-1` or `ascii`, under the spellings `str.encode` takes, and an error handler is `strict`, `ignore` or `replace`; anything else is refused as `str.encode` refuses it: `Codecs.encode("a", "rot13")` answers `unknown encoding 'rot13' — POOP encodes utf-8, utf-16, latin-1 and ascii`. Text an encoding cannot carry is a `ValueError` in POOP's words, `ascii cannot encode 'é' at position 0`. `register` and `register_error` would add encodings and handlers past those, `open` and `EncodedFile` open or recode a file, which `Path.open` and `Io.TextIOWrapper` do, the stream classes and the base classes are what a Python class builds on, and the `*_errors` functions and `lookup_error` take a `UnicodeError`, which POOP does not mirror; none has a POOP form.
+
+### `Pickle`
+
+Python's `pickle` module, as a class with no instances, restricted to POOP's values and the program's own classes ([ADR 239](doc/adr/0239-pickle-is-an-injected-class-mirroring-part-of-the-pickle-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `pickle.dumps(obj, protocol, fix_imports=...)`, `pickle.dump(obj, file, ...)` | the same; `file` opened as bytes | a `bytes`; `None` |
+| `pickle.loads(data, fix_imports=..., encoding=..., errors=...)`, `pickle.load(file, ...)` | the same | the value |
+| `pickle.Pickler(file, protocol, fix_imports)` | `Pickle.Pickler(...)` | a `Pickler`, answering `dump(obj)` and `clear_memo()` |
+| `pickle.Unpickler(file, fix_imports=..., encoding=..., errors=...)` | `Pickle.Unpickler(...)` | an `Unpickler`, answering `load()` |
+| `pickle.PickleError`, `PicklingError`, `UnpicklingError` | `Pickle.PickleError`, and so on | the exceptions |
+| `pickle.HIGHEST_PROTOCOL`, `DEFAULT_PROTOCOL`, and the opcodes, `pickle.STOP` and the rest | `Pickle.HIGHEST_PROTOCOL`, and so on | an `int`; a `bytes` |
+
+A value is written as Python writes its native twin, so `Pickle.dumps([1, "a"])` is the bytes `pickle.dumps([1, "a"])` answers, and a pickle of Python's builtins loads as POOP values. An instance of a program class is written as Python writes an instance, its class named by a reference and its attributes as a `dict`. Loading takes the natives POOP's values are written as (the builtins, `datetime`'s types, `Decimal`, `Fraction` and `ZoneInfo`) and the classes the running program defines at its top level; any other name is refused, as in `refused to load os.system — only POOP's values and the program's own classes are loaded`. A value no POOP type twins, such as a block, a `Counter` or a `deque`, is refused by `dumps` with `Pickle.PicklingError`. The encoding `loads` takes is one of ADR 46's four. `PickleBuffer`, `buffer_callback`, `buffers` and the hooks a subclass overrides (`persistent_id`, `find_class`, `reducer_override`, `dispatch_table`) have no POOP form.
+
+### `Shelve`
+
+Python's `shelve` module, as a class with no instances, over `Pickle`'s restriction ([ADR 240](doc/adr/0240-shelve-is-an-injected-class-mirroring-part-of-the-shelve-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `shelve.open(filename, flag="c", protocol=None, writeback=False)` | `Shelve.open(...)`; `filename` a `str` or a `Path` | a `Shelf` |
+| `db[key]`, `db[key] = value`, `key in db`, `del db[key]` | `db.at(key)`, `db.at_put(key, value)`, `db.includes(key)`, `db.pop(key)` | the value; the value; a `bool`; the value |
+| `db.get(key, default)`, `db.setdefault(key, default)`, `db.pop(key, default)`, `db.popitem()` | the same | the value; a `(key, value)` tuple |
+| `db.keys()`, `db.values()`, `db.items()`, `len(db)`, `db.clear()` | the same; `db.len()` | a `list`; an `int`; `None` |
+| `db.sync()`, `db.close()`, `with shelve.open(...) as db:` | the same; `With(lambda: Shelve.open(...)).do(lambda db: ...)` | `None` |
+| `shelve.ShelveError` | `Shelve.ShelveError` | the exception |
+
+A key is a `str`, and a value anything `Pickle.dumps` writes: POOP's values and the program's own classes and their instances. Loading refuses any other class the shelf names, as `Pickle.loads` does. A missing key is a `KeyError`, `Shelf has no key 'z'`; a closed shelf refuses with `invalid operation on closed shelf`; and the database's own failures are `Dbm.error`, as `Dbm`'s are. `Shelf`'s constructor over a mapping, `BsdDbShelf` and `DbfilenameShelf` have no POOP form, nor do `serializer` and `deserializer`, which would replace the restricted reader.
 
 ### Builtins a program may call
 

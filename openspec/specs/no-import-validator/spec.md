@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -672,3 +672,91 @@ a sentence that names `Contextlib`.
 #### Scenario: import contextlib
 - **WHEN** a program contains `import contextlib`
 - **THEN** validation fails with `import is forbidden — contextlib is already in scope as Contextlib, as in Contextlib.suppress(KeyError)`
+
+### Requirement: Importing io names Io
+The validator SHALL refuse an import of `io`, or of a name from it, with
+a sentence that names `Io`.
+
+#### Scenario: import io
+- **WHEN** a program contains `import io`
+- **THEN** validation fails with `import is forbidden — io is already in scope as Io, as in Io.StringIO()`
+
+### Requirement: Importing filecmp names Filecmp
+The validator SHALL refuse an import of `filecmp`, or of a name from it, with
+a sentence that names `Filecmp`.
+
+#### Scenario: import filecmp
+- **WHEN** a program contains `import filecmp`
+- **THEN** validation fails with `import is forbidden — filecmp is already in scope as Filecmp, as in Filecmp.cmp("a.txt", "b.txt")`
+
+### Requirement: Importing quopri names Quopri
+The validator SHALL refuse an import of `quopri`, or of a name from it, with
+a sentence that names `Quopri`.
+
+#### Scenario: import quopri
+- **WHEN** a program contains `import quopri`
+- **THEN** validation fails with `import is forbidden — quopri is already in scope as Quopri, as in Quopri.encodestring(b"a=b")`
+
+### Requirement: Importing reprlib names Reprlib
+The validator SHALL refuse an import of `reprlib`, or of a name from it, with
+a sentence that names `Reprlib`.
+
+#### Scenario: import reprlib
+- **WHEN** a program contains `import reprlib`
+- **THEN** validation fails with `import is forbidden — reprlib is already in scope as Reprlib, as in Reprlib.repr(xs)`
+
+### Requirement: Importing plistlib names Plistlib
+The validator SHALL refuse an import of `plistlib`, or of a name from it, with
+a sentence that names `Plistlib`.
+
+#### Scenario: import plistlib
+- **WHEN** a program contains `import plistlib`
+- **THEN** validation fails with `import is forbidden — plistlib is already in scope as Plistlib, as in Plistlib.loads(data)`
+
+### Requirement: Importing dbm names Dbm
+The validator SHALL refuse an import of `dbm`, or of a name from it, with
+a sentence that names `Dbm`.
+
+#### Scenario: import dbm
+- **WHEN** a program contains `import dbm`
+- **THEN** validation fails with `import is forbidden — dbm is already in scope as Dbm, as in Dbm.open("cache", "c")`
+
+### Requirement: Importing locale names Locale
+The validator SHALL refuse an import of `locale`, or of a name from it, with
+a sentence that names `Locale`.
+
+#### Scenario: import locale
+- **WHEN** a program contains `import locale`
+- **THEN** validation fails with `import is forbidden — locale is already in scope as Locale, as in Locale.setlocale(Locale.LC_ALL, "")`
+
+### Requirement: Importing gettext names Gettext
+The validator SHALL refuse an import of `gettext`, or of a name from it, with
+a sentence that names `Gettext`.
+
+#### Scenario: import gettext
+- **WHEN** a program contains `import gettext`
+- **THEN** validation fails with `import is forbidden — gettext is already in scope as Gettext, as in Gettext.translation("app", "locale")`
+
+### Requirement: Importing codecs names Codecs
+The validator SHALL refuse an import of `codecs`, or of a name from it, with
+a sentence that names `Codecs`.
+
+#### Scenario: import codecs
+- **WHEN** a program contains `import codecs`
+- **THEN** validation fails with `import is forbidden — codecs is already in scope as Codecs, as in Codecs.encode("olá", "utf-8")`
+
+### Requirement: Importing pickle names Pickle
+The validator SHALL refuse an import of `pickle`, or of a name from it, with
+a sentence that names `Pickle`.
+
+#### Scenario: import pickle
+- **WHEN** a program contains `import pickle`
+- **THEN** validation fails with `import is forbidden — pickle is already in scope as Pickle, as in Pickle.dumps(xs)`
+
+### Requirement: Importing shelve names Shelve
+The validator SHALL refuse an import of `shelve`, or of a name from it, with
+a sentence that names `Shelve`.
+
+#### Scenario: import shelve
+- **WHEN** a program contains `import shelve`
+- **THEN** validation fails with `import is forbidden — shelve is already in scope as Shelve, as in Shelve.open("cache")`

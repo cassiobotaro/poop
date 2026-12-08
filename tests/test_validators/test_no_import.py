@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve) "
         "are already in scope"
     )
 
@@ -791,4 +791,124 @@ def test_importing_contextlib_names_contextlib(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — contextlib is already in scope as Contextlib, "
         "as in Contextlib.suppress(KeyError)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import io", "from io import x", "import os, io"],
+)
+def test_importing_io_names_io(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — io is already in scope as Io, as in Io.StringIO()"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import filecmp", "from filecmp import x", "import os, filecmp"],
+)
+def test_importing_filecmp_names_filecmp(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — filecmp is already in scope as Filecmp, "
+        'as in Filecmp.cmp("a.txt", "b.txt")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import quopri", "from quopri import x", "import os, quopri"],
+)
+def test_importing_quopri_names_quopri(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — quopri is already in scope as Quopri, "
+        'as in Quopri.encodestring(b"a=b")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import reprlib", "from reprlib import x", "import os, reprlib"],
+)
+def test_importing_reprlib_names_reprlib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — reprlib is already in scope as Reprlib, "
+        "as in Reprlib.repr(xs)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import plistlib", "from plistlib import x", "import os, plistlib"],
+)
+def test_importing_plistlib_names_plistlib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — plistlib is already in scope as Plistlib, "
+        "as in Plistlib.loads(data)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import dbm", "from dbm import x", "import os, dbm"],
+)
+def test_importing_dbm_names_dbm(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — dbm is already in scope as Dbm, "
+        'as in Dbm.open("cache", "c")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import locale", "from locale import x", "import os, locale"],
+)
+def test_importing_locale_names_locale(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — locale is already in scope as Locale, "
+        'as in Locale.setlocale(Locale.LC_ALL, "")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import gettext", "from gettext import x", "import os, gettext"],
+)
+def test_importing_gettext_names_gettext(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — gettext is already in scope as Gettext, "
+        'as in Gettext.translation("app", "locale")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import codecs", "from codecs import x", "import os, codecs"],
+)
+def test_importing_codecs_names_codecs(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — codecs is already in scope as Codecs, "
+        'as in Codecs.encode("olá", "utf-8")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import pickle", "from pickle import x", "import os, pickle"],
+)
+def test_importing_pickle_names_pickle(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — pickle is already in scope as Pickle, "
+        "as in Pickle.dumps(xs)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import shelve", "from shelve import x", "import os, shelve"],
+)
+def test_importing_shelve_names_shelve(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — shelve is already in scope as Shelve, "
+        'as in Shelve.open("cache")'
     )

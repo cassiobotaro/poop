@@ -1722,6 +1722,253 @@ cleaned up
 
 `contextmanager`, `asynccontextmanager` and `ContextDecorator` have no POOP form: they turn a generator into a manager or decorate a function, and POOP has neither `yield` nor decorators a program writes.
 
+## Io
+
+Python's `io` module is `Io`, in scope with no import. A `StringIO` holds text in memory and a `BytesIO` holds bytes; each is a `File`, so whatever takes a file takes one, and `getvalue` answers what was written:
+
+```python
+out = Io.StringIO()
+Csv.writer(out).writerow(["name", "age"])
+With(lambda: Contextlib.redirect_stdout(out)).do(lambda _: "done".print())
+out.getvalue().repr().print()
+data = Io.BytesIO("olá\n".encode("utf-8"))
+Io.TextIOWrapper(data, encoding="utf-8").readline().repr().print()
+```
+
+```console
+$ poop buffers.py
+'name,age\r\ndone\n'
+'olá\n'
+```
+
+## Filecmp
+
+Python's `filecmp` module is `Filecmp`, in scope with no import. `cmp` compares two files, `cmpfiles` a list of names in two directories, and a `dircmp` compares two directories, its findings read as attributes:
+
+```python
+Path("old").mkdir(exist_ok=True)
+Path("new").mkdir(exist_ok=True)
+Path("old/a.txt").write_text("same")
+Path("new/a.txt").write_text("same")
+Path("old/b.txt").write_text("before")
+Path("new/b.txt").write_text("after, longer")
+Filecmp.cmp("old/a.txt", "new/a.txt").print()
+Filecmp.cmpfiles("old", "new", ["a.txt", "b.txt"]).repr().print()
+Filecmp.dircmp("old", "new").diff_files.repr().print()
+```
+
+```console
+$ poop compare.py
+True
+(['a.txt'], ['b.txt'], [])
+['b.txt']
+```
+
+## Quopri
+
+Python's `quopri` module is `Quopri`, in scope with no import. It encodes bytes as quoted-printable, the encoding of mail bodies that are mostly ASCII, and decodes them back; `encode` and `decode` read one `File` opened as bytes and write another:
+
+```python
+encoded = Quopri.encodestring("Olá, mundo".encode("utf-8"))
+encoded.print()
+Quopri.decodestring(encoded).decode("utf-8").print()
+out = Io.BytesIO()
+Quopri.encode(Io.BytesIO(b"tab\there"), out, True)
+out.getvalue().print()
+```
+
+```console
+$ poop mail.py
+b'Ol=C3=A1, mundo'
+Olá, mundo
+b'tab=09here'
+```
+
+## Reprlib
+
+Python's `reprlib` module is `Reprlib`, in scope with no import. `repr` answers a value's text cut down to a readable size, as a log line needs; a `Repr` sets the limits, each an attribute:
+
+```python
+Reprlib.repr(list(range(1000))).print()
+Reprlib.repr("word " * 40).print()
+short = Reprlib.Repr(maxlist=3, fillvalue="…")
+short.repr([1, 2, 3, 4, 5]).print()
+short.maxlist = 4
+short.repr([1, 2, 3, 4, 5]).print()
+```
+
+```console
+$ poop short.py
+[0, 1, 2, 3, 4, 5, ...]
+'word word wo...rd word word '
+[1, 2, 3, …]
+[1, 2, 3, 4, …]
+```
+
+## Plistlib
+
+Python's `plistlib` module is `Plistlib`, in scope with no import. It reads and writes the property lists macOS and iOS keep settings in, XML or binary, as POOP's own values: a `Dict`, a `list`, a `str`, an `int`, a `float`, a `bool`, a `bytes` and a `DateTime`:
+
+```python
+data = Plistlib.dumps({"name": "poop", "version": 2, "tags": ["a", "b"]})
+data.decode("utf-8").splitlines().at(4).strip().print()
+Plistlib.loads(data).at("tags").print()
+binary = Plistlib.dumps({"ok": True}, fmt=Plistlib.FMT_BINARY)
+Plistlib.loads(binary).at("ok").print()
+```
+
+```console
+$ poop settings.py
+<key>name</key>
+a b
+True
+```
+
+## Dbm
+
+Python's `dbm` module is `Dbm`, in scope with no import. `open` answers a database on disk, a mapping of `bytes` to `bytes` read and written with `Dict`'s spelling; a `str` is stored as its UTF-8 bytes:
+
+```python
+With(lambda: Dbm.open("cache", "c")).do(
+    lambda db: [
+        db.at_put("page", "<p>hi</p>"),
+        db.at_put("hits", "1"),
+    ]
+)
+db = Dbm.open("cache")
+db.at("page").decode("utf-8").print()
+db.includes("hits").print()
+db.get("missing", b"none").print()
+db.close()
+```
+
+```console
+$ poop cache.py
+<p>hi</p>
+True
+b'none'
+```
+
+## Locale
+
+Python's `locale` module is `Locale`, in scope with no import. `setlocale` chooses the conventions numbers, money and sorting follow, for the whole program as in Python, and the other messages read them:
+
+```python
+Locale.setlocale(Locale.LC_ALL, "C").print()
+Locale.localeconv().at("decimal_point").print()
+Locale.format_string("%.2f", 1234.5, grouping=True).print()
+Locale.atof("3.25").print()
+["b", "a", "c"].sorted(key=Locale.strxfrm).print()
+```
+
+```console
+$ poop numbers.py
+C
+.
+1234.50
+3.25
+a b c
+```
+
+## Gettext
+
+Python's `gettext` module is `Gettext`, in scope with no import. `translation` reads a program's messages in the reader's language from the `.mo` catalogs under a folder, `locale/pt_BR/LC_MESSAGES/app.mo` for Brazilian Portuguese; with `fallback=True` and no catalog found, every message comes back as written:
+
+```python
+t = Gettext.translation("app", "locale", ["pt_BR"], fallback=True)
+t.gettext("Hello").print()
+[1, 2].do(lambda n: t.ngettext("{} file", "{} files", n).format(n).print())
+t.class_name().print()
+```
+
+```console
+$ poop hello.py
+Hello
+1 file
+2 files
+NullTranslations
+```
+
+With a catalog at `locale/pt_BR/LC_MESSAGES/app.mo` that translates these messages, `t` is a `GNUTranslations` and the same lines print its Portuguese.
+
+## Codecs
+
+Python's `codecs` module is `Codecs`, in scope with no import, over the four encodings POOP takes everywhere: `utf-8`, `utf-16`, `latin-1` and `ascii`. Besides `encode` and `decode`, it decodes bytes that arrive in pieces, holding a character split between two of them, and names the byte-order marks:
+
+```python
+Codecs.encode("olá", "latin-1").print()
+decoder = Codecs.getincrementaldecoder("utf-8")()
+list([b"ol", b"\xc3", b"\xa1"].map(lambda piece: decoder.decode(piece))).repr().print()
+Codecs.iterdecode([b"\xc3", b"\xa9!"], "utf-8").repr().print()
+Codecs.BOM_UTF8.print()
+```
+
+```console
+$ poop pieces.py
+b'ol\xe1'
+['ol', '', 'á']
+['é!']
+b'\xef\xbb\xbf'
+```
+
+## Pickle
+
+Python's `pickle` module is `Pickle`, in scope with no import, held to what a POOP program makes. `dumps` writes POOP's values, the program's own classes and their instances, and `loads` rebuilds only those: a class the program did not write is refused before it is imported, so loading never runs code from the data. A program class is written by its name and found again in the program that loads it:
+
+```python
+class Point(object):
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+
+data = Pickle.dumps([Point(1, 2), {"tags": ("a", "b")}])
+saved = Pickle.loads(data)
+saved.at(0).x.print()
+saved.at(1).print()
+Try(lambda: Pickle.loads(b"cos\nsystem\n.")).except_(
+    Pickle.UnpicklingError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop points.py
+1
+{'tags': ('a', 'b')}
+refused to load os.system — only POOP's values and the program's own classes are loaded
+```
+
+## Shelve
+
+Python's `shelve` module is `Shelve`, in scope with no import: a dictionary kept on disk, whose values are written and read by `Pickle`. It is held to what `Pickle` is held to, so a shelf keeps POOP's values and the program's own classes and their instances, and refuses to load any other class. A shelf is read and written with `Dict`'s spelling, and `writeback=True` writes back a value changed in place when the shelf closes:
+
+```python
+class Task(object):
+    def __init__(self, title):
+        self.title = title
+        self.done = False
+
+
+With(lambda: Shelve.open("todo")).do(lambda db: db.at_put("t1", Task("write the ADR")))
+
+db = Shelve.open("todo", writeback=True)
+db.at("t1").done = True
+db.close()
+
+db = Shelve.open("todo", "r")
+db.at("t1").title.print()
+db.at("t1").done.print()
+db.keys().print()
+db.close()
+```
+
+```console
+$ poop todo.py
+write the ADR
+True
+t1
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
