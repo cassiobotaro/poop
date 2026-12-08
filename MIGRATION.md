@@ -23,6 +23,8 @@ A one-line summary of the most common substitutions. The sections below walk thr
 | `x or y` | `x.or_(lambda: y)` |
 | `await x` | `x.await_()` |
 | `asyncio.run(main())` | `Async.run(obj.main())` |
+| `asyncio.create_task(c)` | `Async.create_task(obj.c())` |
+| `async with lock:` | `AsyncWith(lambda: lock).do(lambda _: obj.c())` |
 | `abs(-5)` | `(-5).abs()` |
 | `range(3).start`, `m.pos`, `Color.RED.name` | the same: a Python attribute is an attribute ([ADR 115](doc/adr/0115-a-python-attribute-is-an-attribute.md)) |
 
@@ -877,51 +879,98 @@ Heapq.heappop(heap).print()
 Heapq.nlargest(2, heap).print()
 ```
 
-> `Heapq` is in scope in every program, with no import. Every `heapq` function is a message of the class, under its name and with its parameters. The heap is the program's own `list`, changed in place, as in Python. `import heapq` is refused with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`.## Coming from Smalltalk
+> `Heapq` is in scope in every program, with no import. Every `heapq` function is a message of the class, under its name and with its parameters. The heap is the program's own `list`, changed in place, as in Python. `import heapq` is refused with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`.## The `dataclasses` module
 
-POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
+```python
+# Python
+from dataclasses import dataclass, replace, astuple
 
-| Smalltalk | POOP |
-|---|---|
-| `x := 1` | `x = 1` |
-| `^ x` in a method | `return x` |
-| `lambda: ^ x`, a caret in a block | `lambda: x`, since a block answers its expression |
-| `[ :x \| x + 1 ]` | `lambda x: x + 1` |
-| `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
-| `$a` | `'a'`, a string of one character |
-| `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
-| `x print` | `x.print()` |
-| `x at: 0 put: 3` | `x.at_put(0, 3)`, the parts of a keyword selector joined by `_` |
-| `x > 3 ifTrue: [ 'big' print ]` | `(x > 3).if_true(lambda: "big".print())` |
-| `xs size`, `xs collect: [ :e \| e * 2 ]` | `xs.len()`, `xs.map(lambda e: e * 2)`, Python's names, which the hint proposes |
 
-A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
+@dataclass(frozen=True)
+class Point:
+    x: int
+    y: int = 0
 
-The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
 
-A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.## Coming from Smalltalk
+p = Point(1)
+print(p, replace(p, y=2), astuple(p))
+```
 
-POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
+```python
+# POOP
+@dataclass(frozen=True)
+class Point(Object):
+    x: int
+    y: int = 0
 
-| Smalltalk | POOP |
-|---|---|
-| `x := 1` | `x = 1` |
-| `^ x` in a method | `return x` |
-| `lambda: ^ x`, a caret in a block | `lambda: x`, since a block answers its expression |
-| `[ :x \| x + 1 ]` | `lambda x: x + 1` |
-| `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
-| `$a` | `'a'`, a string of one character |
-| `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
-| `x print` | `x.print()` |
-| `x at: 0 put: 3` | `x.at_put(0, 3)`, the parts of a keyword selector joined by `_` |
-| `x > 3 ifTrue: [ 'big' print ]` | `(x > 3).if_true(lambda: "big".print())` |
-| `xs size`, `xs collect: [ :e \| e * 2 ]` | `xs.len()`, `xs.map(lambda e: e * 2)`, Python's names, which the hint proposes |
 
-A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
+p = Point(1)
+p.print()
+Dataclasses.replace(p, y=2).print()
+Dataclasses.astuple(p).repr().print()
+```
 
-The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
+> `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses` are in scope in every program, with no import. `@dataclass` is the one decorator a class takes, bare or called with its options. A field is an attribute, `p.x`. `import dataclasses` is refused with `import is forbidden — dataclasses is already in scope as dataclass, field, KW_ONLY, InitVar and Dataclasses, as in @dataclass over class Point(Object)`.
 
-A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
+## The `base64` module
+
+```python
+# Python
+import base64
+
+token = base64.urlsafe_b64encode(b"hi", padded=False)
+print(base64.urlsafe_b64decode(token))
+```
+
+```python
+# POOP
+token = Base64.urlsafe_b64encode(b"hi", padded=False)
+Base64.urlsafe_b64decode(token).print()
+```
+
+> `Base64` is in scope in every program, with no import. Every `base64` function is a message of the class, under its name and with its parameters, and answers a `bytes`. `import base64` is refused with `import is forbidden — base64 is already in scope as Base64, as in Base64.b64encode(b"hi")`.
+
+## The `hashlib` module
+
+```python
+# Python
+import hashlib
+
+h = hashlib.sha256("poop".encode())
+h.update(b" & more")
+print(h.hexdigest(), h.digest_size)
+```
+
+```python
+# POOP
+h = Hashlib.sha256("poop".encode())
+h.update(b" & more")
+h.hexdigest().print()
+h.digest_size.print()
+```
+
+> `Hashlib` is in scope in every program, with no import. Every `hashlib` constructor and function is a message of the class, under its name and with its parameters, and a hash object answers Python's methods; its data attributes are read-only attributes, as `h.digest_size`. `import hashlib` is refused with `import is forbidden — hashlib is already in scope as Hashlib, as in Hashlib.sha256(b"poop")`.
+
+## The `uuid` module
+
+```python
+# Python
+import uuid
+
+key = uuid.uuid5(uuid.NAMESPACE_DNS, "python.org")
+print(key, key.version, uuid.UUID(key.hex) == key)
+```
+
+```python
+# POOP
+key = Uuid.uuid5(Uuid.NAMESPACE_DNS, "python.org")
+key.print()
+key.version.print()
+(Uuid.UUID(key.hex) == key).print()
+```
+
+> `Uuid` is in scope in every program, with no import. `uuid3`, `uuid4`, `uuid5`, `uuid7` and `uuid8` are messages of the class, its constants are attributes, and a `UUID`'s fields are read-only attributes, as `key.version`. `uuid1`, `uuid6` and `getnode` read the host's hardware address and have no POOP form. `import uuid` is refused with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`.
+
 ## The `urllib.parse` module
 
 ```python
@@ -966,6 +1015,51 @@ A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
 
 The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
 
+A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.## Coming from Smalltalk
+
+POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
+
+| Smalltalk | POOP |
+|---|---|
+| `x := 1` | `x = 1` |
+| `^ x` in a method | `return x` |
+| `lambda: ^ x`, a caret in a block | `lambda: x`, since a block answers its expression |
+| `[ :x \| x + 1 ]` | `lambda x: x + 1` |
+| `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
+| `$a` | `'a'`, a string of one character |
+| `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
+| `x print` | `x.print()` |
+| `x at: 0 put: 3` | `x.at_put(0, 3)`, the parts of a keyword selector joined by `_` |
+| `x > 3 ifTrue: [ 'big' print ]` | `(x > 3).if_true(lambda: "big".print())` |
+| `xs size`, `xs collect: [ :e \| e * 2 ]` | `xs.len()`, `xs.map(lambda e: e * 2)`, Python's names, which the hint proposes |
+
+A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
+
+The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
+
+A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
+## Coming from Smalltalk
+
+POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
+
+| Smalltalk | POOP |
+|---|---|
+| `x := 1` | `x = 1` |
+| `^ x` in a method | `return x` |
+| `lambda: ^ x`, a caret in a block | `lambda: x`, since a block answers its expression |
+| `[ :x \| x + 1 ]` | `lambda x: x + 1` |
+| `[ :a :b \| a + b ]` | `lambda a, b: a + b` |
+| `$a` | `'a'`, a string of one character |
+| `x.print().`, a period closing the statement | `x.print()`, since a statement ends with its line |
+| `x print` | `x.print()` |
+| `x at: 0 put: 3` | `x.at_put(0, 3)`, the parts of a keyword selector joined by `_` |
+| `x > 3 ifTrue: [ 'big' print ]` | `(x > 3).if_true(lambda: "big".print())` |
+| `xs size`, `xs collect: [ :e \| e * 2 ]` | `xs.len()`, `xs.map(lambda e: e * 2)`, Python's names, which the hint proposes |
+
+A period after a number parses and gets no hint: `x = 1.` is the float `1.0`.
+
+The hint on a message with no dot opens with "if", since a slip such as `x = y z` reads the same to the parser. Inside brackets the parser asks about a missing comma, and the hint follows its question: `xs.do(lambda x: x print)` answers `invalid syntax. Perhaps you forgot a comma? — or, if print is a message, write obj.print()`. A comma missing between two names, as in `f(a b)`, has the same report and gets the same hint.
+
 A selector POOP spells differently is answered with POOP's spelling, by the hint on the syntax error and by the refusal when the program runs. `xs inject: 0 into: [ :a :b | a + b ]` is hinted as `obj.reduce(…)`, and `xs.injectInto(0, block)` is refused with `Smalltalk's #injectInto is #reduce here`. `reject:` is `filter_false`. Where no single message answers, the answer is the code to write: `xs addFirst: 0` is `.insert(0, item)`.
 
 ## What has no recipe
@@ -975,7 +1069,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-two stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, and `urllib.parse` as `Urllib.parse`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv` and `Urllib`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, and `urllib.parse` as `Urllib.parse`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid` and `Urllib`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1020,7 +1114,8 @@ This table lists every construct a validator refuses and what to write instead. 
 | `ast.Yield` | `col.do(block)`, `col.map(block)` | `no_yield` |
 | `ast.YieldFrom` | `col.do(block)`, `col.map(block)` | `no_yield` |
 | `ast.NamedExpr` | `:=` combines assignment and expression — use separate assignment | `no_walrus` |
-| a `decorator_list` entry on `ast.FunctionDef` / `ast.AsyncFunctionDef` / `ast.ClassDef` (not a bare `ast.Name` among `staticmethod`, `classmethod`, `property`) | send the message | `no_decorator` |
+| a `decorator_list` entry on `ast.FunctionDef` / `ast.AsyncFunctionDef` (not a bare `ast.Name` among `staticmethod`, `classmethod`, `property`) | send the message | `no_decorator` |
+| a `decorator_list` entry on `ast.ClassDef` (not `dataclass` or a call of it) | `@dataclass` or `@dataclass(...)` | `no_decorator` |
 | `ast.Name` `staticmethod` / `classmethod` / `property` (not a `decorator_list` entry) | use it as a decorator | `no_class_machinery` |
 | `ast.Name` `super` (not the callee of an `ast.Call`) | `super().method(...)` | `no_class_machinery` |
 | `super()` (the nearest enclosing function is a `lambda`) | send it from the method and hand the block its answer | `no_class_machinery` |
@@ -1371,7 +1466,28 @@ The body must answer a coroutine; `With` is for a body that does not await. `__a
 | *(Python's `asyncio.gather`)* | `Async.gather(*coroutines)` | a coroutine that runs them concurrently and answers a `List` of their values, in order |
 | `[block] valueWithin: d onTimeout: [...]` | `Async.timeout(delay)` | a `Timeout`, entered with `AsyncWith`; fails a body that outlasts `delay` seconds with `TimeoutError`, raised from a `CancelledError`; the body receives the `Timeout`, which answers `expired()` |
 
-`Async` has no instances. Sending an async method answers a `coroutine`, which prints as `<coroutine>` and is awaited once with `.await_()`.
+| *(Python's `asyncio.create_task`)* | `Async.create_task(coroutine, *, name=None, eager_start=None)` | a `Task` running the coroutine on the running event loop |
+| *(Python's `asyncio.current_task`)* | `Async.current_task()` | the running `Task`, or `None` |
+| *(Python's `asyncio.all_tasks`)* | `Async.all_tasks()` | a `set` of the loop's unfinished `Task`s |
+| *(Python's `asyncio.wait_for`)* | `Async.wait_for(aw, timeout)` | a coroutine answering what `aw` answers, or failing with `TimeoutError` after `timeout` seconds (`None` waits forever) |
+| *(Python's `asyncio.wait`)* | `Async.wait(fs, *, timeout=None, return_when=Async.ALL_COMPLETED)` | a coroutine answering a `tuple` of two `set`s, the done and the pending tasks or futures; refuses a coroutine |
+| *(Python's `asyncio.shield`)* | `Async.shield(aw)` | a `Future` that a cancellation of the awaiting task does not pass on to `aw` |
+| *(Python's `asyncio.as_completed`)* | `Async.as_completed(fs, *, timeout=None)` | a one-shot `<as_completed>` iterator of coroutines, each answering the next value to finish |
+
+Attributes of `Async`, as in `asyncio`: the classes below; the constants `FIRST_COMPLETED`, `FIRST_EXCEPTION` and `ALL_COMPLETED`; and the exceptions `CancelledError`, `TimeoutError`, `InvalidStateError`, `QueueEmpty`, `QueueFull`, `QueueShutDown` and `BrokenBarrierError` (under `RuntimeError`), caught as `except_(Async.QueueEmpty, h)`.
+
+| Class | Built with | Messages and attributes |
+|---|---|---|
+| `Future` | `Async.Future()`, in a running loop | `result()`, `exception()` (an `Error` or `None`), `done()`, `cancelled()`, `cancel(msg=None)`, `set_result(v)`, `set_exception(e)` (an `Error`, an exception class or an instance), `add_done_callback(lambda future: …)`, `remove_done_callback(block)`; awaited with `.await_()` |
+| `Task` | `Async.create_task(c)` or `Async.Task(c)` | a `Future`'s, and `get_name()`, `set_name(v)`, `cancelling()`, `uncancel()` |
+| `Lock` | `Async.Lock()` | `acquire()` (a coroutine), `release()`, `locked()`; entered with `AsyncWith` |
+| `Event` | `Async.Event()` | `wait()` (a coroutine), `set()`, `clear()`, `is_set()` |
+| `Condition` | `Async.Condition(lock=None)` | a `Lock`'s, and `wait()` and `wait_for(lambda: …)` (coroutines), `notify(n=1)`, `notify_all()` |
+| `Semaphore`, `BoundedSemaphore` | `Async.Semaphore(value=1)` | a `Lock`'s; a `BoundedSemaphore` refuses a release past its value with `ValueError` |
+| `Barrier` | `Async.Barrier(parties)` | `wait()`, `reset()`, `abort()` (coroutines); attributes `parties`, `n_waiting`, `broken`; entered with `AsyncWith`, which hands the body the arrival index |
+| `Queue`, `LifoQueue`, `PriorityQueue` | `Async.Queue(maxsize=0)` | `put(x)`, `get()`, `join()` (coroutines), `put_nowait(x)`, `get_nowait()`, `task_done()`, `qsize()`, `empty()`, `full()`, `shutdown(immediate=False)`; attribute `maxsize` |
+
+`Async` has no instances. Sending an async method answers a `coroutine`, which prints as `<coroutine>` and is awaited once with `.await_()`. A block cannot await, so a loop of awaits, such as a consumer reading a queue, is an async method that sends itself again. `TaskGroup`, `timeout_at`, threads (`to_thread`), streams, servers, subprocesses and the event loop are not exposed ([ADR 140](doc/adr/0140-async-exposes-tasks-primitives-and-queues.md)).
 
 ### `Math`
 
@@ -1753,7 +1869,93 @@ Python's `csv` module, as a class with no instances ([ADR 116](doc/adr/0116-csv-
 | `csv.Sniffer().sniff(sample)`, `.has_header(sample)` | `Csv.Sniffer().sniff(sample)`, `.has_header(sample)` | a `Dialect`, a `bool`; `preferred` is an attribute |
 | `except csv.Error` | `.except_(Csv.Error, …)` | the mirror of `csv.Error` |
 
-A wrong kind of argument is refused in POOP's words: `Csv.reader(5)` answers `#reader reads a collection of str lines, got an int`, a `bytes` line answers `#reader reads lines of str, got a bytes — open the file in text mode`, and `Csv.reader(lines, delimit=",")` answers `#reader has no setting named delimit`. A wrong value raises `csv`'s own sentence, as `Csv.Error` where `csv` raises `csv.Error`: `unexpected end of data`, `unknown dialect`.### Builtins a program may call
+A wrong kind of argument is refused in POOP's words: `Csv.reader(5)` answers `#reader reads a collection of str lines, got an int`, a `bytes` line answers `#reader reads lines of str, got a bytes — open the file in text mode`, and `Csv.reader(lines, delimit=",")` answers `#reader has no setting named delimit`. A wrong value raises `csv`'s own sentence, as `Csv.Error` where `csv` raises `csv.Error`: `unexpected end of data`, `unknown dialect`.### Dataclasses
+
+Python's `dataclasses` module ([ADR 130](doc/adr/0130-dataclass-is-the-one-decorator-a-class-takes.md)). The names a class body uses are injected; the module's functions are messages of `Dataclasses`, a class with no instances.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `@dataclass`, `@dataclass(frozen=True, order=True, …)` | the same, over a class | the class, with `__init__`, `repr`, `==`, the orderings and `hash` as Python generates them |
+| `field(default=…, default_factory=…, repr=False, …)`, `x: KW_ONLY`, `y: InitVar` | the same, in the class body | |
+| `p.x`, `p.x = 1` | the same | a field is an attribute |
+| `dataclasses.replace(p, x=1)`, `copy.replace(p, x=1)` | `Dataclasses.replace(p, x=1)`, `p.replace(x=1)` | a new instance |
+| `fields(p)`, `asdict(p)`, `astuple(p)`, `is_dataclass(p)` | `Dataclasses.fields(p)`, `Dataclasses.asdict(p)`, … | a `tuple` of `Field`s, a `dict`, a `tuple`, a `bool` |
+| `make_dataclass("P", ["x", ("y", int)])` | `Dataclasses.make_dataclass("P", ["x", ("y", int)])` | a class built on `Object` |
+| `FrozenInstanceError`, `MISSING`, `Field` | `Dataclasses.FrozenInstanceError`, `Dataclasses.MISSING`, `Dataclasses.Field` | |
+
+A generated comparison answers a POOP `bool`, and a dataclass prints as its `repr` unless the class defines `__str__`, as in Python. Assigning to a field of a frozen instance raises `Dataclasses.FrozenInstanceError`, an `AttributeError`, with `dataclasses`' sentence: `cannot assign to field 'x'`. `InitVar[int]` is refused by `no_subscript`; write `InitVar` bare, as Python also accepts.
+
+### `Base64`
+
+Python's `base64` module, as a class with no instances ([ADR 110](doc/adr/0110-base64-is-an-injected-class-mirroring-the-base64-module.md)). Nothing is added to `bytes`, since Python's has no Base64 method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `base64.b64encode(s, altchars=None, *, padded=True, wrapcol=0)` | the same, on `Base64` | a `bytes`; `s` is a `bytes`, `bytearray` or `memoryview` |
+| `base64.b64decode(s, altchars=None, validate=…, *, padded=True, ignorechars=…, canonical=False)` | the same, on `Base64` | a `bytes`; `s` may also be an ASCII `str` |
+| `standard_b64*`, `urlsafe_b64*`, `b32*`, `b32hex*`, `b16*`, `b85*`, `a85*`, `z85*`, `encodebytes`, `decodebytes` | the same, on `Base64` | a `bytes`; every parameter as in Python |
+| `base64.MAXLINESIZE`, `base64.MAXBINSIZE` | `Base64.MAXLINESIZE`, `Base64.MAXBINSIZE` | an `int` attribute |
+| `except binascii.Error` | `except_(ValueError, …)` | a malformed encoding; `base64` exports no name for it |
+
+A wrong kind of argument is refused in POOP's words: `Base64.b64encode("hi")` answers `#b64encode's s must be a bytes-like object, got a str`, and a flag such as `padded` must be a `bool`. A wrong value raises `base64`'s sentence: `Base64.b64decode("abc")` is `Error: Incorrect padding`.
+
+`base64.encode` and `base64.decode` have no POOP form: they read and write a file, and POOP has no file I/O.
+
+### `Hashlib`
+
+Python's `hashlib` module, as a class with no instances ([ADR 109](doc/adr/0109-hashlib-is-an-injected-class-mirroring-the-hashlib-module.md)). What it answers are POOP types named and behaving as Python's hash objects. Nothing is added to `bytes`, since Python's has no digest method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `hashlib.sha256(data=b"", *, usedforsecurity=True)`, and `md5`, `sha1`, `sha224`, `sha384`, `sha512`, `sha3_*` | the same, on `Hashlib` | a `HASH`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `hashlib.shake_128(data)`, `hashlib.shake_256(data)` | the same, on `Hashlib` | a `HASHXOF`, whose `digest(length)` and `hexdigest(length)` take the length |
+| `hashlib.blake2b(data, *, digest_size, key, salt, person, …)`, `blake2s` | the same, on `Hashlib` | a `blake2b` or `blake2s`; `Hashlib.blake2b.SALT_SIZE` and the other size constants are attributes |
+| `hashlib.new(name, data=b"", **kwargs)` | `Hashlib.new(name, data)` | the hash object of that algorithm; keywords only for BLAKE2 |
+| `h.update(data)`, `h.digest()`, `h.hexdigest()`, `h.copy()` | the same | `None`; a `bytes`; a `str`; a new hash object |
+| `h.name`, `h.digest_size`, `h.block_size` | the same | a read-only attribute, as in Python |
+| `hashlib.pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None)`, `hashlib.scrypt(password, *, salt, n, r, p, maxmem=0, dklen=64)` | the same, on `Hashlib` | a `bytes` |
+| `hashlib.algorithms_guaranteed`, `hashlib.algorithms_available` | `Hashlib.algorithms_guaranteed`, `Hashlib.algorithms_available` | a `frozenset` of `str`, where Python has a `set` |
+
+A wrong kind of argument is refused in POOP's words: `Hashlib.sha256("poop")` answers `#sha256's data must be a bytes-like object, got a str`. A wrong value raises `hashlib`'s sentence: `Hashlib.new("nope")` is `ValueError: unsupported hash algorithm nope`.
+
+`hashlib.file_digest` has no POOP form: it reads a file, and POOP has no file I/O. Nor does the constructors' `string` keyword, a deprecated alias of `data`.
+
+### `Uuid`
+
+Python's `uuid` module, as a class with no instances ([ADR 108](doc/adr/0108-uuid-is-an-injected-class-mirroring-the-uuid-module.md)). What it answers is a POOP `UUID` with the fields of Python's `uuid.UUID`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `uuid.uuid4()`, `uuid.uuid7()`, `uuid.uuid8(a, b, c)` | the same, on `Uuid` | a `UUID` |
+| `uuid.uuid3(namespace, name)`, `uuid.uuid5(namespace, name)` | the same, on `Uuid` | a `UUID`; `name` is a `str` or a `bytes` |
+| `uuid.NAMESPACE_DNS`, `NAMESPACE_URL`, `NAMESPACE_OID`, `NAMESPACE_X500`, `NIL`, `MAX` | the same, on `Uuid` | a `UUID` attribute |
+| `uuid.RFC_4122`, `RESERVED_NCS`, `RESERVED_MICROSOFT`, `RESERVED_FUTURE` | the same, on `Uuid` | a `str` attribute |
+| `uuid.UUID(hex)`, `UUID(bytes=…)`, `UUID(bytes_le=…)`, `UUID(fields=…)`, `UUID(int=…, version=…)` | `Uuid.UUID(…)`, the same keywords | a `UUID` |
+| `u.hex`, `u.int`, `u.bytes`, `u.urn`, `u.version`, `u.variant`, `u.fields`, `u.node`, `u.time`, … | the same | a read-only attribute, as in Python; `u.version` is `None` for `NIL` and `MAX` |
+| `str(u)`, `int(u)`, `u == v`, `u < v`, `{u: …}` | the same | as in Python: the canonical text, the 128-bit value, comparison and hashing by value |
+
+A wrong kind of argument is refused in POOP's words: `Uuid.uuid5("ns", "x")` answers `#uuid5's namespace must be a UUID, got a str`. A wrong value raises `uuid`'s sentence: `Uuid.UUID("nope")` is `ValueError: badly formed hexadecimal UUID string`.
+
+`uuid.uuid1`, `uuid.uuid6` and `uuid.getnode` have no POOP form: without a `node` they read the host's network hardware address, and a POOP program does not reach the machine it runs on. `uuid7` gives a time-ordered UUID without it. Nor do `SafeUUID` and `u.is_safe`, which only `uuid1` sets.
+
+### `Urllib`
+
+Python's `urllib` package, as a class with no instances whose modules are attributes ([ADR 171](doc/adr/0171-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md)). Only `Urllib.parse` is mirrored; `request`, `error` and `robotparser` reach the network and are a decision of their own. Nothing is added to `str`, since Python's has none of these methods.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `urllib.parse.urlparse(url, scheme, allow_fragments)`, `urlsplit(...)` | `Urllib.parse.urlparse(...)`, `Urllib.parse.urlsplit(...)` | a `ParseResult` or `SplitResult`, a named tuple; from a `bytes` URL, the `...Bytes` twin |
+| `r.scheme`, `r.netloc`, `r.path`, `r.query`, ..., `r.username`, `r.password`, `r.hostname`, `r.port` | the same | attributes; `port` raises `ValueError: Port out of range 0-65535` as in Python |
+| `r.geturl()`, `r.encode()`, `r.decode()`, `r._replace(...)` | `r.geturl()`, `r.encode()`, `r.decode()`, `r.replace(...)` | the URL again, the `bytes` or `str` twin, a changed copy |
+| `urlunparse(parts)`, `urlunsplit(parts)`, `urljoin(base, url)`, `urldefrag(url)` | the same, on `Urllib.parse` | a `str` or `bytes` URL; `urldefrag` a `DefragResult` |
+| `urlencode(query, doseq, safe, encoding, errors, quote_via)` | the same | a `str`; `query` is a `dict` or a collection of pairs, `quote_via` a block of four arguments |
+| `parse_qs(qs, ...)`, `parse_qsl(qs, ...)` | the same | a `dict` of `list`s, a `list` of pairs |
+| `quote`, `quote_plus`, `quote_from_bytes`, `unquote`, `unquote_plus`, `unquote_to_bytes` | the same | a `str`, or a `bytes` from `unquote_to_bytes` |
+| `urllib.parse.ParseResult` and the five other result classes | `Urllib.parse.ParseResult`, ... | attributes: the classes themselves |
+
+A wrong kind of argument is refused in POOP's words: `Urllib.parse.urlparse(1)` answers `#urlparse's url must be a str or a bytes, got an int`. A value `urllib.parse` refuses raises its own exception and sentence: `Urllib.parse.parse_qs("a", strict_parsing=True)` is `ValueError: bad query field: 'a'`, and `Urllib.parse.urljoin("a", b"b")` is `TypeError: Cannot mix str and non-str arguments`.
+
+### Builtins a program may call
 
 | Allowed | Why |
 |---|---|
@@ -1860,23 +2062,6 @@ The transformers rewrite the source before it runs, so that no bare Python value
 | `range` | `ast.Call` with `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | `_poop_range(...)` → `Range` |
 | `zip` | `ast.Call` with `zip(a, b, ...)` | `_poop_zip(...)`, a lazy `Zip` |
 | `enumerate` | `ast.Call` with `enumerate(col)` / `enumerate(col, start)` | `_poop_enumerate(...)`, a lazy `Enumerate` |
-### `Urllib`
-
-Python's `urllib` package, as a class with no instances whose modules are attributes ([ADR 171](doc/adr/0171-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md)). Only `Urllib.parse` is mirrored; `request`, `error` and `robotparser` reach the network and are a decision of their own. Nothing is added to `str`, since Python's has none of these methods.
-
-| Python | POOP | Answers |
-|---|---|---|
-| `urllib.parse.urlparse(url, scheme, allow_fragments)`, `urlsplit(...)` | `Urllib.parse.urlparse(...)`, `Urllib.parse.urlsplit(...)` | a `ParseResult` or `SplitResult`, a named tuple; from a `bytes` URL, the `...Bytes` twin |
-| `r.scheme`, `r.netloc`, `r.path`, `r.query`, ..., `r.username`, `r.password`, `r.hostname`, `r.port` | the same | attributes; `port` raises `ValueError: Port out of range 0-65535` as in Python |
-| `r.geturl()`, `r.encode()`, `r.decode()`, `r._replace(...)` | `r.geturl()`, `r.encode()`, `r.decode()`, `r.replace(...)` | the URL again, the `bytes` or `str` twin, a changed copy |
-| `urlunparse(parts)`, `urlunsplit(parts)`, `urljoin(base, url)`, `urldefrag(url)` | the same, on `Urllib.parse` | a `str` or `bytes` URL; `urldefrag` a `DefragResult` |
-| `urlencode(query, doseq, safe, encoding, errors, quote_via)` | the same | a `str`; `query` is a `dict` or a collection of pairs, `quote_via` a block of four arguments |
-| `parse_qs(qs, ...)`, `parse_qsl(qs, ...)` | the same | a `dict` of `list`s, a `list` of pairs |
-| `quote`, `quote_plus`, `quote_from_bytes`, `unquote`, `unquote_plus`, `unquote_to_bytes` | the same | a `str`, or a `bytes` from `unquote_to_bytes` |
-| `urllib.parse.ParseResult` and the five other result classes | `Urllib.parse.ParseResult`, ... | attributes: the classes themselves |
-
-A wrong kind of argument is refused in POOP's words: `Urllib.parse.urlparse(1)` answers `#urlparse's url must be a str or a bytes, got an int`. A value `urllib.parse` refuses raises its own exception and sentence: `Urllib.parse.parse_qs("a", strict_parsing=True)` is `ValueError: bad query field: 'a'`, and `Urllib.parse.urljoin("a", b"b")` is `TypeError: Cannot mix str and non-str arguments`.
-
 ### Builtins a program may call
 
 | Allowed | Why |
