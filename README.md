@@ -577,6 +577,67 @@ M
 blue
 ```
 
+## Base64
+
+Python's `base64` module is `Base64`, in scope with no import. Its functions take bytes and answer bytes:
+
+```python
+token = Base64.urlsafe_b64encode("olá, poop".encode(), padded=False)
+token.print()
+Base64.urlsafe_b64decode(token).decode().print()
+Base64.b16encode(b"\x00\xff").print()
+```
+
+```console
+$ poop token.py
+b'b2zDoSwgcG9vcA'
+olá, poop
+b'00FF'
+```
+
+## Hashlib
+
+Python's `hashlib` module is `Hashlib`, in scope with no import. A constructor answers a hash object with Python's methods:
+
+```python
+h = Hashlib.sha256("poop".encode())
+h.hexdigest().print()
+h.update(b" & more")
+h.hexdigest().slice(0, 12).print()
+Hashlib.blake2b(b"poop", digest_size=8).hexdigest().print()
+Hashlib.shake_128(b"poop").hexdigest(6).print()
+```
+
+```console
+$ poop digest.py
+12e90b8e74f20fc0a7274cff9fcbae14592db12292757f1ea0d7503d30799fd2
+8a8032d7f585
+9ad3469932de7b65
+ac96b0c122ba
+```
+
+## Uuid
+
+Python's `uuid` module is `Uuid`, in scope with no import. Its generators answer a `UUID` whose fields are attributes, as Python's are:
+
+```python
+key = Uuid.uuid5(Uuid.NAMESPACE_URL, "https://example.com/poop")
+key.print()
+key.version.print()
+key.urn.print()
+(Uuid.UUID(key.hex) == key).print()
+Uuid.uuid4().version.print()
+```
+
+```console
+$ poop keys.py
+8791dd00-c243-50e2-9a8f-ec4192fe5c30
+5
+urn:uuid:8791dd00-c243-50e2-9a8f-ec4192fe5c30
+True
+4
+```
+
 ## Zlib
 
 Python's `zlib` module is `Zlib`, in scope with no import. Its constants are attributes, its functions are messages of the class, and `compressobj` and `decompressobj` answer stream objects that take the data one piece at a time:

@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Html, Shlex, Graphlib, Pprint) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, Html, Shlex, Graphlib, Pprint) "
         "are already in scope"
     )
 
@@ -276,6 +276,38 @@ def test_importing_collections_names_the_collections_names(source: str) -> None:
         "import is forbidden — collections is already in scope as Counter, "
         "deque, defaultdict, OrderedDict, namedtuple and ChainMap, "
         'as in Counter("abracadabra")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import base64", "from base64 import b64encode", "import os, base64"],
+)
+def test_importing_base64_names_base64(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — base64 is already in scope as Base64, "
+        'as in Base64.b64encode(b"hi")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import hashlib", "from hashlib import sha256", "import hashlib as h"],
+)
+def test_importing_hashlib_names_hashlib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — hashlib is already in scope as Hashlib, "
+        'as in Hashlib.sha256(b"poop")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import uuid", "from uuid import uuid4", "import uuid as u"],
+)
+def test_importing_uuid_names_uuid(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()"
     )
 
 
