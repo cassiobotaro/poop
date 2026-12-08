@@ -18,6 +18,7 @@ from poop.types.boolean import to_boolean
 from poop.types.enum_ import EnumType, IntEnum, StrEnum
 from poop.types.http_client import ClientModule
 from poop.types.http_cookies import CookiesModule
+from poop.types.http_server import ServerModule
 from poop.types.int import Int
 from poop.types.object import Object
 from poop.types.string import Str
@@ -112,7 +113,8 @@ class Http(Object, name="Http"):
     Injected beside `HTTPStatus` and `HTTPMethod`, which stay in scope under
     their own names (ADR 170), as `http.HTTPStatus` and `from http import
     HTTPStatus` both read in Python
-    (`doc/adr/0173-http-is-an-injected-class-holding-client-and-cookies.md`).
+    (`doc/adr/0173-http-is-an-injected-class-holding-client-and-cookies.md`);
+    `server` serves requests through a program's handler class (ADR 200).
     """
 
     __slots__ = ()
@@ -127,3 +129,4 @@ class Http(Object, name="Http"):
     HTTPMethod = HTTPMethod
     client = ClientModule
     cookies = CookiesModule
+    server = ServerModule

@@ -1387,6 +1387,39 @@ Created
 
 A request is `conn.request("GET", "/")`, then `conn.getresponse().read()`; a failure raises the mirror of `http.client`'s class, such as `Http.client.RemoteDisconnected`.
 
+### Serving requests
+
+`Http.server` serves them. A program subclasses `BaseHTTPRequestHandler` and answers `do_GET`, `do_POST` and the rest, as in Python; the server builds an instance of the class for each request. `serve_forever` serves until the program stops, and `handle_request` serves one, which lets a program answer its own request:
+
+```python
+class Hello(Http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = ("hello from " + self.path).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", body.len())
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, fmt, *args):
+        args.at(1).print()
+
+
+server = Http.server.HTTPServer(("127.0.0.1", 0), Hello)
+conn = Http.client.HTTPConnection("127.0.0.1", server.server_port)
+conn.request("GET", "/poop")
+server.handle_request()
+conn.getresponse().read().decode().print()
+server.server_close()
+```
+
+```console
+$ poop serve.py
+200
+hello from /poop
+```
+
+Python's `log_message` writes each request to standard error; `Hello` overrides it to print the status. A template is a `%` string, which POOP's `str` does not answer, so an override reads `args` instead.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
