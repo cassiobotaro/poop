@@ -2148,6 +2148,27 @@ With(lambda: server).do(lambda s: s.serve_forever())
 
 A lambda is registered with a name; a method brings its own. A registered object answers only the public methods its class defines. A failure on the server reaches the caller as `Xmlrpc.client.Fault`. `Xmlrpc.client.MultiCall` gathers calls and answers a list of their results, and `DateTime` and `Binary` cross as POOP values.
 
+## Keyword
+
+Python's `keyword` module is `Keyword`, in scope with no import. It tells a word of Python's grammar from a name a program may use, which is what a program that writes POOP or Python source asks before it names something:
+
+```python
+Keyword.iskeyword("class").print()
+Keyword.iskeyword("print").print()
+Keyword.issoftkeyword("match").print()
+Keyword.softkwlist.print()
+```
+
+```console
+$ poop words.py
+True
+False
+True
+_ case lazy match type
+```
+
+`Keyword.kwlist` holds the keywords and `Keyword.softkwlist` the soft keywords, each a `list` of `str`s.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
