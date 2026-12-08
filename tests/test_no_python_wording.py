@@ -30,6 +30,7 @@ from poop.types._message import poop_message
 from poop.types._selectors import is_message
 from poop.types.async_ import Async
 from poop.types.async_with import AsyncWith
+from poop.types.bisect_ import Bisect
 from poop.types.block import Block
 from poop.types.boolean import true
 from poop.types.byte_array import ByteArray
@@ -38,6 +39,7 @@ from poop.types.chain_map import ChainMap
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
 from poop.types.counter import Counter
+from poop.types.datetime_ import Date, DateTime, Time, TimeDelta, TimeZone
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
 from poop.types.default_dict import DefaultDict
@@ -52,7 +54,9 @@ from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.heapq_ import Heapq, Merge
 from poop.types.int import Int
+from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
 from poop.types.list import List
 from poop.types.mapping_proxy import MappingProxy
@@ -482,6 +486,13 @@ _EXEMPT: tuple[str, ...] = (
     'as in Textwrap.fill("some text", width=40)',
     # And `String`'s.
     'as in String.capwords("hello world")',
+    # And `Heapq`'s.
+    "as in Heapq.nsmallest(2, [3, 1, 2])",
+    # And `Itertools`'s, both the instance refusal and `islice`'s arity one.
+    "as in Itertools.count(1)",
+    "write Itertools.islice(xs, 5)",
+    # And `Bisect`'s.
+    "as in Bisect.bisect([1, 3, 5], 4)",
 )
 
 
@@ -631,6 +642,11 @@ def _receivers() -> dict[str, object]:
             "coroutine": _closed_coroutine(),
             # Not entered: entering needs a running event loop.
             "Timeout": Timeout._of(1.0),
+            "Date": Date(Int(2026), Int(12), Int(7)),
+            "Time": Time(Int(9), Int(30)),
+            "DateTime": DateTime(Int(2026), Int(12), Int(7), Int(9), Int(30)),
+            "TimeDelta": TimeDelta(days=Int(1)),
+            "TimeZone": TimeZone(TimeDelta(hours=Int(-3)), Str("BRT")),
             "Decimal": Decimal(Str("1.5")),
             "Context": Context(),
             "SignalDict": Context().traps,
@@ -642,9 +658,14 @@ def _receivers() -> dict[str, object]:
             "Pattern": Re.compile(Str("(a)(?P<b>b)?")),
             "Match": Re.search(Str("(a)(?P<b>b)?"), Str("xab")),
             "callable_iterator": Re.finditer(Str("a"), Str("aa")),
+            # What `Heapq.merge` answers.
+            "merge": Merge(iter(())),
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
+            # Every iterator `Itertools` answers, and the two it hands out
+            # inside its answers.
+            **_itertools_samples(),
             "Enum": _member(Enum, "Color", "RED GREEN", "RED"),
             "IntEnum": _member(IntEnum, "Prio", "LOW HIGH", "HIGH"),
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
@@ -667,6 +688,39 @@ def _member(base: type, name: str, members: str, which: str) -> object:
     return cast("Any", base)(Str(name), Str(members)).at(Str(which))
 
 
+def _itertools_samples() -> dict[str, object]:
+    xs = List(Int(1), Int(2))
+    block = Block(lambda x: x)
+    pair = Block(lambda a, b: a)
+    grouper = Itertools.groupby(xs).next().at(Int(1))
+    return {
+        "accumulate": Itertools.accumulate(xs),
+        "batched": Itertools.batched(xs, Int(1)),
+        "chain": Itertools.chain(xs),
+        "combinations": Itertools.combinations(xs, Int(1)),
+        "combinations_with_replacement": Itertools.combinations_with_replacement(
+            xs, Int(1)
+        ),
+        "compress": Itertools.compress(xs, xs),
+        # Over nothing, or the consuming messages the sweep sends would walk
+        # it forever; `count` cannot be made finite, see `_UNSAMPLED`.
+        "cycle": Itertools.cycle(List()),
+        "dropwhile": Itertools.dropwhile(block, xs),
+        "filterfalse": Itertools.filterfalse(block, xs),
+        "groupby": Itertools.groupby(xs),
+        "grouper": grouper,
+        "islice": Itertools.islice(xs, Int(1)),
+        "pairwise": Itertools.pairwise(xs),
+        "permutations": Itertools.permutations(xs),
+        "product": Itertools.product(xs),
+        "repeat": Itertools.repeat(Int(1), Int(1)),
+        "starmap": Itertools.starmap(pair, List(Tuple(Int(1), Int(2)))),
+        "takewhile": Itertools.takewhile(block, xs),
+        "tee": Itertools.tee(xs).at(Int(0)),
+        "zip_longest": Itertools.zip_longest(xs),
+    }
+
+
 async def _nothing() -> None:
     pass
 
@@ -687,13 +741,15 @@ def _closed_coroutine() -> Coroutine:
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
-# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap` and `String` have
-# no instances at all: their messages are read off the class, and their
+# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
+# `Heapq` and `Bisect` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
-# `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py` and
-# `test_string_module.py`. An `auto` lives only in a class body, where `enum`
+# `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
+# `test_string_module.py`, `test_heapq.py` and `test_bisect.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
-# pinned in `test_enum.py`.
+# pinned in `test_enum.py`. `Itertools` has no instances either, and
+# `Itertools.count` never ends, so every consuming message the sweep sends it
+# would walk forever; both are pinned in `test_itertools.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         Try,
@@ -707,7 +763,11 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Re,
         Textwrap,
         String,
+        Heapq,
         auto,
+        Itertools,
+        Count,
+        Bisect,
     }
 )
 
