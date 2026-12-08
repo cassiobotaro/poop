@@ -2540,9 +2540,7 @@ except ZeroDivisionError:
 
 ```python
 # POOP
-Try(lambda: 1 / 0).except_(
-    ZeroDivisionError, lambda e: Traceback.print_exc()
-).run()
+Try(lambda: 1 / 0).except_(ZeroDivisionError, lambda e: Traceback.print_exc()).run()
 ```
 
 > `Traceback` is in scope in every program, with no import. `format_exception`, `format_exc` and `print_exc` format the error a handler caught as the uncaught report prints it, from the program's own frames. `import traceback` is refused with `import is forbidden — traceback is already in scope as Traceback, as in Traceback.format_exc()`.
