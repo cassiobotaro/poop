@@ -2148,6 +2148,51 @@ With(lambda: server).do(lambda s: s.serve_forever())
 
 A lambda is registered with a name; a method brings its own. A registered object answers only the public methods its class defines. A failure on the server reaches the caller as `Xmlrpc.client.Fault`. `Xmlrpc.client.MultiCall` gathers calls and answers a list of their results, and `DateTime` and `Binary` cross as POOP values.
 
+## Sched
+
+Python's `sched` module is `Sched`, in scope with no import. `Sched.scheduler()` keeps a queue of calls and runs each one when its time comes. An action is a block, with its arguments given beside it:
+
+```python
+s = Sched.scheduler()
+s.enter(0.2, 1, lambda: "second".print())
+s.enter(0.1, 1, lambda who: ("first, " + who).print(), ("you",))
+late = s.enter(0.3, 1, lambda: "never".print())
+s.cancel(late)
+s.run()
+s.empty().print()
+```
+
+```console
+$ poop reminders.py
+first, you
+second
+True
+```
+
+The clock is `Time.monotonic` and the wait `Time.sleep` unless the program passes blocks of its own. A clock the program moves runs a day of events at once:
+
+```python
+clock = [0]
+sim = Sched.scheduler(
+    lambda: clock.at(0), lambda seconds: clock.at_put(0, clock.at(0) + seconds)
+)
+sim.enterabs(3600, 1, lambda: "an hour later".print())
+sim.enterabs(60, 1, lambda: "a minute later".print())
+sim.queue.at(0).time.print()
+sim.run()
+clock.at(0).print()
+```
+
+```console
+$ poop simulated.py
+60
+a minute later
+an hour later
+3600
+```
+
+`enter` and `enterabs` answer a `Sched.Event`, a `tuple` whose six fields are attributes, which `cancel` takes back.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
