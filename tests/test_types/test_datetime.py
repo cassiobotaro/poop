@@ -254,7 +254,7 @@ def test_a_constant_is_an_attribute(capsys: pytest.CaptureFixture[str]) -> None:
         ("Date(True, 1, 1)", "TypeError: Date's year must be an int, got a bool"),
         (
             "Time(9, tzinfo=5)",
-            "TypeError: Time's tzinfo must be a TimeZone or none, got an int",
+            "TypeError: Time's tzinfo must be a TimeZone, a ZoneInfo or none, got an int",
         ),
         ("DateTime(2026, 1, 1, 25)", "ValueError: hour must be in 0..23, not 25"),
         ("Time(fold=2)", "ValueError: fold must be either 0 or 1"),
@@ -346,7 +346,7 @@ def test_a_constant_is_an_attribute(capsys: pytest.CaptureFixture[str]) -> None:
         ),
         (
             "DateTime.now(5)",
-            "TypeError: #now's tzinfo must be a TimeZone or none, got an int",
+            "TypeError: #now's tzinfo must be a TimeZone, a ZoneInfo or none, got an int",
         ),
         (
             "TimeZone.utc.utcoffset(5)",
