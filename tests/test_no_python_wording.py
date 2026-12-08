@@ -141,6 +141,7 @@ from poop.types.mapping_proxy import MappingProxy
 from poop.types.math_ import Math
 from poop.types.memory_view import MemoryView
 from poop.types.meta import PoopMeta
+from poop.types.mimetypes_ import Mimetypes
 from poop.types.named_tuple import namedtuple
 from poop.types.none import none
 from poop.types.normal_dist import NormalDist
@@ -675,6 +676,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Mimetypes`'s.
+    'as in Mimetypes.guess_type("page.html")',
     # And `Binascii`'s.
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
@@ -1236,6 +1239,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Cmath,
         Copy,
         Binascii,
+        Mimetypes,
     }
 )
 

@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes) "
         "are already in scope"
     )
 
@@ -692,4 +692,15 @@ def test_importing_binascii_names_binascii(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — binascii is already in scope as Binascii, "
         'as in Binascii.hexlify(b"hi")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import mimetypes", "from mimetypes import x", "import os, mimetypes"],
+)
+def test_importing_mimetypes_names_mimetypes(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — mimetypes is already in scope as Mimetypes, "
+        'as in Mimetypes.guess_type("page.html")'
     )

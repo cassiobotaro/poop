@@ -1676,6 +1676,26 @@ Binascii.crc32(b"poop").print()
 
 > `Binascii` is in scope in every program, with no import. Its alphabets are attributes, its functions are messages of the class, under their names and with their parameters, and `Binascii.Error` is the `binascii.Error` a malformed encoding raises, a `ValueError`. `import binascii` is refused with `import is forbidden — binascii is already in scope as Binascii, as in Binascii.hexlify(b"hi")`.
 
+## The `mimetypes` module
+
+```python
+# Python
+import mimetypes
+
+kind, encoding = mimetypes.guess_type("report.tar.gz")
+print(kind, encoding, mimetypes.guess_extension("text/html"))
+```
+
+```python
+# POOP
+kind, encoding = Mimetypes.guess_type("report.tar.gz")
+kind.print()
+encoding.print()
+Mimetypes.guess_extension("text/html").print()
+```
+
+> `Mimetypes` is in scope in every program, with no import. Its functions are messages of the class, under their names and with their parameters. The `MimeTypes` class and the module's tables have no POOP form. `import mimetypes` is refused with `import is forbidden — mimetypes is already in scope as Mimetypes, as in Mimetypes.guess_type("page.html")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1707,7 +1727,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors fifty-one stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy` and `Binascii`. |
+| `import anything` | POOP is the language, not the library — it mirrors fifty-two stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii` and `Mimetypes`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3082,6 +3102,22 @@ Python's `binascii` module, as a class with no instances ([ADR 212](doc/adr/0212
 | `binascii.Error`, `binascii.Incomplete` | `Binascii.Error`, `Binascii.Incomplete` | the classes of `binascii`'s failures; `Error` is a `ValueError` |
 
 Data is a `bytes`, a `bytearray` or a `memoryview`; a decoder also takes an ASCII `str`, as Python's does. A flag is a `bool`. Another kind is refused in POOP's words: `Binascii.hexlify(5)` answers `#hexlify's data must be a bytes-like object, got an int`, and `Binascii.b2a_base64(b"x", padded=5)` answers `#b2a_base64's padded must be a bool, got an int`. A malformed encoding keeps `binascii`'s sentence: `Binascii.unhexlify("zz")` is `Error: Non-hexadecimal digit found`.
+
+### `Mimetypes`
+
+Python's `mimetypes` module, as a class with no instances ([ADR 213](doc/adr/0213-mimetypes-is-an-injected-class-mirroring-the-mimetypes-module.md)). Its functions read and change the one table the module keeps.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `mimetypes.guess_type(url, strict=True)` | `Mimetypes.guess_type(url, strict=True)` | a `tuple` of the type and the encoding, each a `str` or `None` |
+| `mimetypes.guess_file_type(path, *, strict=True)` | `Mimetypes.guess_file_type(path, strict=True)` | the same `tuple` |
+| `mimetypes.guess_extension(type, strict=True)` | `Mimetypes.guess_extension(type, strict=True)` | a `str`, or `None` |
+| `mimetypes.guess_all_extensions(type, strict=True)` | `Mimetypes.guess_all_extensions(type, strict=True)` | a `list` of `str`s |
+| `mimetypes.add_type(type, ext, strict=True)` | `Mimetypes.add_type(type, ext, strict=True)` | `None`; the table learns the pair |
+| `mimetypes.init(files=None)` | `Mimetypes.init(files=None)` | `None`; the table is rebuilt from the files named, or from the system's |
+| `mimetypes.read_mime_types(file)` | `Mimetypes.read_mime_types(file)` | a `dict` of extensions to types, or `None` when the file cannot be read |
+
+A name or a file is a `str` or a `Path`, and `strict` a `bool`. Another kind is refused in POOP's words: `Mimetypes.guess_type(5)` answers `#guess_type expects a str or a path, got an int`. The `MimeTypes` class, a table of a program's own, and the module's `types_map`, `common_types`, `encodings_map`, `suffix_map`, `knownfiles` and `inited` have no POOP form.
 
 ### Builtins a program may call
 

@@ -1505,6 +1505,26 @@ b'cG9vcA=='
 3146839497
 ```
 
+## Mimetypes
+
+Python's `mimetypes` module is `Mimetypes`, in scope with no import. It guesses a file's type from its name, and the extension for a type:
+
+```python
+Mimetypes.guess_type("report.tar.gz").repr().print()
+Mimetypes.guess_file_type(Path("photo.jpg")).repr().print()
+Mimetypes.guess_extension("text/html").print()
+Mimetypes.add_type("text/x-poop", ".poop")
+Mimetypes.guess_type("main.poop").repr().print()
+```
+
+```console
+$ poop types.py
+('application/x-tar', 'gzip')
+('image/jpeg', None)
+.html
+('text/x-poop', None)
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
