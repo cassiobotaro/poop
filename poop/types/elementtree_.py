@@ -1,0 +1,830 @@
+"""`ElementTree`, the injected class that mirrors `xml.etree.ElementTree`.
+
+Built as `Re` is
+(`doc/adr/0190-elementtree-is-an-injected-class-mirroring-xml-etree-elementtree.md`):
+the module's functions are messages of the class, under their names and with
+their parameters, and what they answer is POOP's. An `Element` answers the
+methods of Python's `Element`, and its `tag`, `text`, `tail` and `attrib` are
+attributes, assigned as in Python (ADR 115). A file is read and written as
+`Path` reaches the disk (ADR 111), by name, by path or through an open `File`.
+
+Parsing goes through CPython's `expat`, which refuses an entity that expands
+past its amplification limit (the "billion laughs") and never fetches an
+external entity, so a document from elsewhere is parsed as Python parses it.
+"""
+
+import xml.etree.ElementTree as ET
+from collections.abc import Iterator, MutableMapping
+from typing import TYPE_CHECKING, Any, Never, cast, final
+
+from poop.types import mirrors
+from poop.types._argument import an_int
+from poop.types._at import indexing
+from poop.types._bridge import to_poop, to_python
+from poop.types._iterable_mixin import _IterableMixin
+from poop.types._iterator_base import _IteratorBase
+from poop.types._message import article
+from poop.types._raw import _faithful
+from poop.types._unwrap import _is_absent, _unwrap_bool
+from poop.types.boolean import to_boolean
+from poop.types.dict import Dict
+from poop.types.exceptions import PoopExcMeta, module_mirror
+from poop.types.file import File
+from poop.types.int import Int
+from poop.types.list import List
+from poop.types.none import none
+from poop.types.object import Object
+from poop.types.path_ import PurePath
+from poop.types.path_ import answer as _disk
+from poop.types.slice import Slice
+from poop.types.string import Str
+from poop.types.tuple import Tuple
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
+
+    from poop.types.boolean import Boolean
+    from poop.types.bytes import Bytes
+    from poop.types.none import NoneClass
+
+    type Flag = Boolean | NoneClass | None
+
+# Gradual on purpose: typeshed's `ElementTree` types every text as `str`, and
+# what a POOP value holds is known only when it runs.
+_ET: Any = ET
+
+# `xml.etree.ElementTree.ParseError`, reached as `ElementTree.ParseError`
+# only. Python derives it from `SyntaxError`, which POOP does not mirror.
+ParseError = module_mirror(ET.ParseError, "Exception")
+
+
+def _kind(value: object) -> str:
+    return article(type(value).__name__)
+
+
+def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — the answer is the native's
+    """`fn`'s answer, with a refusal of `ElementTree`'s raised as its mirror.
+
+    A failure on the disk is `Path`'s to word. `ElementTree`'s own sentences
+    (`syntax error: line 1, column 0`, `cannot serialize 1 (type int)`) name
+    no construct POOP forbids, so they pass through unchanged (ADR 38). A POOP
+    exception passes through untouched.
+    """
+    try:
+        return _disk(fn, *args, **kwargs)
+    except ET.ParseError as exc:
+        raise ParseError(str(exc)) from None
+    except Exception as exc:
+        if isinstance(type(exc), PoopExcMeta):
+            raise
+        for native, mirror in (
+            (TypeError, mirrors.TypeError),
+            (KeyError, mirrors.KeyError),
+            (LookupError, mirrors.LookupError),
+            (SyntaxError, mirrors.ValueError),
+        ):
+            if isinstance(exc, native):
+                raise mirror(str(exc)) from None
+        raise
+
+
+def _native(value: object) -> Any:  # noqa: ANN401 — what the tree holds
+    """The Python value behind a POOP value, for a tree to hold."""
+    if _is_absent(value):
+        return None
+    return to_python(value)
+
+
+def _a_str(value: object, selector: str, role: str) -> str:
+    raw = _faithful(value)
+    if isinstance(raw, str):
+        return raw
+    raise mirrors.TypeError(f"#{selector}'s {role} must be a str, got {_kind(value)}")
+
+
+def _an_element(value: object, selector: str, role: str = "element") -> ET.Element[Any]:
+    if isinstance(value, Element):
+        return value._native
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be an Element, got {_kind(value)}"
+    )
+
+
+def _attributes(value: object, extra: dict[str, object], selector: str) -> dict:
+    """`attrib` and the keyword attributes, as one native `dict` of `str`."""
+    attrib: dict[object, object] = {}
+    if not _is_absent(value):
+        if not isinstance(value, Dict):
+            raise mirrors.TypeError(
+                f"#{selector}'s attrib must be a dict, got {_kind(value)}"
+            )
+        attrib = cast("dict[object, object]", to_python(value))
+    return attrib | {k: _native(v) for k, v in extra.items()}
+
+
+def _namespaces(value: object, selector: str) -> dict | None:
+    if _is_absent(value):
+        return None
+    if not isinstance(value, Dict):
+        raise mirrors.TypeError(
+            f"#{selector}'s namespaces must be a dict, got {_kind(value)}"
+        )
+    return cast("dict", to_python(value))
+
+
+def _source(value: object, selector: str, role: str = "source") -> object:
+    """A document to read: a file name, a path, or a `File` open for reading."""
+    if isinstance(value, PurePath):
+        return value._native
+    if isinstance(value, File):
+        return value._file
+    raw = _faithful(value)
+    if isinstance(raw, str | bytes):
+        return raw
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be a str, a path or a file, got {_kind(value)}"
+    )
+
+
+def _document(value: object, selector: str) -> str | bytes:
+    raw = _faithful(value)
+    if isinstance(raw, str | bytes):
+        return raw
+    raise mirrors.TypeError(
+        f"#{selector}'s text must be a str or a bytes, got {_kind(value)}"
+    )
+
+
+def _optional_str(value: object, selector: str, role: str) -> str | None:
+    return None if _is_absent(value) else _a_str(value, selector, role)
+
+
+def _poop(value: object) -> Any:  # noqa: ANN401 — whatever the tree held
+    """A value read off a tree, as POOP's: an element, a text, or `none`."""
+    if isinstance(value, ET.Element):
+        return Element._of(value)
+    return to_poop(value)
+
+
+def _texts(values: Iterable[object]) -> List:
+    return List(*(_poop(v) for v in values))
+
+
+# --- attrib -------------------------------------------------------------------
+
+
+class _Attributes(MutableMapping[Object, Object]):
+    """An element's attributes, live, as the raw dict behind a POOP `dict`.
+
+    CPython's `Element` keeps its attributes in a plain `dict` of `str` and
+    refuses any other kind, so `e.attrib` cannot hand out the very dict, as
+    Python does. This view stands where a `Dict` keeps its raw dict: what the
+    program writes through `e.attrib` reaches the element, and what the
+    element holds is read as POOP values.
+    """
+
+    __slots__ = ("_element",)
+
+    def __init__(self, element: Any) -> None:  # noqa: ANN401 — any CPython element
+        self._element = element
+
+    def __getitem__(self, key: Object) -> Object:
+        return _poop(self._element.attrib[to_python(key)])
+
+    def __setitem__(self, key: Object, value: Object) -> None:
+        self._element.attrib[to_python(key)] = _native(value)
+
+    def __delitem__(self, key: Object) -> None:
+        del self._element.attrib[to_python(key)]
+
+    def __iter__(self) -> Iterator[Object]:
+        return (_poop(k) for k in self._element.attrib)
+
+    def __reversed__(self) -> Iterator[Object]:
+        return (_poop(k) for k in reversed(self._element.attrib))
+
+    def __len__(self) -> int:
+        return len(self._element.attrib)
+
+    def copy(self) -> dict[Object, Object]:
+        return {_poop(k): _poop(v) for k, v in self._element.attrib.items()}
+
+    def __or__(self, other: object) -> dict[Object, Object]:
+        return self.copy() | cast("dict[Object, Object]", other)
+
+    def __ror__(self, other: object) -> dict[Object, Object]:
+        return cast("dict[Object, Object]", other) | self.copy()
+
+    def __eq__(self, other: object) -> bool:
+        return self.copy() == other
+
+    __hash__ = None  # type: ignore[assignment] — a mapping that changes
+
+
+# --- the element --------------------------------------------------------------
+
+
+@final
+class ElementIterator(_IteratorBase[Any], name="element_iterator"):
+    """What `iter`, `iterfind` and `itertext` answer: elements or texts, in order."""
+
+    __slots__ = ()
+
+
+@final
+class Element(_IterableMixin["Element"], Object, name="Element"):
+    """Python's `Element`: `ElementTree.Element("item", id="1")`.
+
+    A collection of its children, in order: `e.len()`, `e.at(0)` and every
+    collection message walk them, as `len(e)`, `e[0]` and `for child in e` do
+    in Python. `find` is Python's, which takes a path, not the collection
+    message that takes a block.
+    """
+
+    __slots__ = ("_native",)
+
+    _native: Any
+
+    def __init__(self, tag: Str, attrib: object = None, **extra: object) -> None:
+        self._native = _answer(
+            _ET.Element, _native(tag), _attributes(attrib, extra, "Element")
+        )
+
+    @classmethod
+    def _of(cls, native: Any) -> Element:  # noqa: ANN401 — any CPython element
+        element = object.__new__(cls)
+        element._native = native
+        return element
+
+    def __iter__(self) -> Iterator[Element]:
+        return (Element._of(child) for child in self._native)
+
+    # --- attributes, read and assigned as Python's are ---
+
+    @property
+    def tag(self) -> object:
+        tag = self._native.tag
+        if tag is ET.Comment:
+            return ElementTree.Comment
+        if tag is ET.ProcessingInstruction:
+            return ElementTree.ProcessingInstruction
+        return _poop(tag)
+
+    @tag.setter
+    def tag(self, value: object) -> None:
+        self._native.tag = _native(value)
+
+    @property
+    def text(self) -> object:
+        return _poop(self._native.text)
+
+    @text.setter
+    def text(self, value: object) -> None:
+        self._native.text = _native(value)
+
+    @property
+    def tail(self) -> object:
+        return _poop(self._native.tail)
+
+    @tail.setter
+    def tail(self, value: object) -> None:
+        self._native.tail = _native(value)
+
+    @property
+    def attrib(self) -> Dict:
+        return Dict._wrapping(cast("dict[Object, Object]", _Attributes(self._native)))
+
+    @attrib.setter
+    def attrib(self, value: object) -> None:
+        if not isinstance(value, Dict):
+            raise mirrors.TypeError(
+                f"Element's attrib must be a dict, got {_kind(value)}"
+            )
+        self._native.attrib = cast("dict", to_python(value))
+
+    # --- the children, as a collection ---
+
+    def len(self) -> Int:
+        return Int(len(self._native))
+
+    def __len__(self) -> int:
+        return len(self._native)
+
+    def at(self, index: Int | Slice) -> Element | List:
+        if isinstance(index, Slice):
+            return _texts(self._native[index._checked_py_slice()])
+        with indexing(self, self._native, index):
+            return Element._of(self._native[an_int(index, "at", "index")])
+
+    def at_put(self, index: Int, element: Element) -> Element:
+        child = _an_element(element, "at_put")
+        with indexing(self, self._native, index, "at_put"):
+            self._native[an_int(index, "at_put", "index")] = child
+        return self
+
+    def includes(self, element: object) -> Boolean:
+        return to_boolean(
+            isinstance(element, Element)
+            and any(child is element._native for child in self._native)
+        )
+
+    # --- Python's methods ---
+
+    def append(self, subelement: Element) -> NoneClass:
+        self._native.append(_an_element(subelement, "append", "subelement"))
+        return none
+
+    def extend(self, elements: object) -> NoneClass:
+        if not isinstance(elements, _IterableMixin):
+            raise mirrors.TypeError(
+                f"#extend's elements must be a collection, got {_kind(elements)}"
+            )
+        self._native.extend([_an_element(e, "extend") for e in elements])
+        return none
+
+    def insert(self, index: Int, subelement: Element) -> NoneClass:
+        self._native.insert(
+            an_int(index, "insert", "index"),
+            _an_element(subelement, "insert", "subelement"),
+        )
+        return none
+
+    def remove(self, subelement: Element) -> NoneClass:
+        native = _an_element(subelement, "remove", "subelement")
+        try:
+            self._native.remove(native)
+        except ValueError:
+            raise mirrors.ValueError(
+                "#remove's subelement is not a child of this element"
+            ) from None
+        return none
+
+    def clear(self) -> NoneClass:
+        self._native.clear()
+        return none
+
+    def get(self, key: Str, default: object = None) -> object:
+        value = self._native.get(_a_str(key, "get", "key"))
+        if value is None:
+            return none if _is_absent(default) else default
+        return _poop(value)
+
+    def set(self, key: Str, value: object) -> NoneClass:
+        self._native.set(_a_str(key, "set", "key"), _native(value))
+        return none
+
+    def keys(self) -> List:
+        return _texts(self._native.keys())
+
+    def items(self) -> List:
+        return List(*(Tuple(_poop(k), _poop(v)) for k, v in self._native.items()))
+
+    def find(self, path: Str, namespaces: object = None) -> Element | NoneClass:
+        found = _answer(
+            self._native.find,
+            _a_str(path, "find", "path"),
+            _namespaces(namespaces, "find"),
+        )
+        return none if found is None else Element._of(found)
+
+    def findall(self, path: Str, namespaces: object = None) -> List:
+        return _texts(
+            _answer(
+                self._native.findall,
+                _a_str(path, "findall", "path"),
+                _namespaces(namespaces, "findall"),
+            )
+        )
+
+    def findtext(
+        self, path: Str, default: object = None, namespaces: object = None
+    ) -> object:
+        found = _answer(
+            self._native.findtext,
+            _a_str(path, "findtext", "path"),
+            None,
+            _namespaces(namespaces, "findtext"),
+        )
+        if found is None:
+            return none if _is_absent(default) else default
+        return _poop(found)
+
+    def iter(self, tag: object = None) -> ElementIterator:
+        return ElementIterator(
+            Element._of(e) for e in self._native.iter(_optional_str(tag, "iter", "tag"))
+        )
+
+    def iterfind(self, path: Str, namespaces: object = None) -> ElementIterator:
+        natives = _answer(
+            self._native.iterfind,
+            _a_str(path, "iterfind", "path"),
+            _namespaces(namespaces, "iterfind"),
+        )
+        return ElementIterator(Element._of(e) for e in natives)
+
+    def itertext(self) -> ElementIterator:
+        return ElementIterator(Str(t) for t in self._native.itertext())
+
+    def makeelement(self, tag: Str, attrib: object) -> Element:
+        return Element._of(
+            self._native.makeelement(
+                _native(tag), _attributes(attrib, {}, "makeelement")
+            )
+        )
+
+    def __eq__(self, other: object) -> Boolean:
+        return to_boolean(isinstance(other, Element) and other._native is self._native)
+
+    def __hash__(self) -> int:
+        return id(self._native)
+
+    def __str__(self) -> str:
+        return repr(self._native)
+
+
+# --- the tree -----------------------------------------------------------------
+
+
+def _tree_root(value: object, selector: str) -> ET.Element[Any] | ET.ElementTree:
+    if isinstance(value, Tree):
+        return value._native
+    return _an_element(value, selector, "tree")
+
+
+def _target(value: object, selector: str) -> object:
+    """A place to write: a file name, a path, or a `File` open for writing."""
+    return _source(value, selector, "file")
+
+
+@final
+class Tree(Object, name="ElementTree"):
+    """Python's `ElementTree.ElementTree`: a whole document, around its root.
+
+    `ElementTree.parse` answers one, and `ElementTree.ElementTree(root)` builds
+    one around an element, to `write` it.
+    """
+
+    __slots__ = ("_native",)
+
+    _native: ET.ElementTree
+
+    def __init__(self, element: object = None, file: object = None) -> None:
+        root = None if _is_absent(element) else _an_element(element, "ElementTree")
+        source = None if _is_absent(file) else _source(file, "ElementTree", "file")
+        self._native = _answer(_ET.ElementTree, root, source)
+
+    @classmethod
+    def _of(cls, native: ET.ElementTree) -> Tree:
+        tree = object.__new__(cls)
+        tree._native = native
+        return tree
+
+    def getroot(self) -> Element | NoneClass:
+        root = self._native.getroot()
+        return none if root is None else Element._of(root)
+
+    def parse(self, source: object) -> Element:
+        return Element._of(_answer(self._native.parse, _source(source, "parse")))
+
+    def find(self, path: Str, namespaces: object = None) -> Element | NoneClass:
+        found = _answer(
+            self._native.find,
+            _a_str(path, "find", "path"),
+            _namespaces(namespaces, "find"),
+        )
+        return none if found is None else Element._of(found)
+
+    def findall(self, path: Str, namespaces: object = None) -> List:
+        return _texts(
+            _answer(
+                self._native.findall,
+                _a_str(path, "findall", "path"),
+                _namespaces(namespaces, "findall"),
+            )
+        )
+
+    def findtext(
+        self, path: Str, default: object = None, namespaces: object = None
+    ) -> object:
+        found = _answer(
+            self._native.findtext,
+            _a_str(path, "findtext", "path"),
+            None,
+            _namespaces(namespaces, "findtext"),
+        )
+        if found is None:
+            return none if _is_absent(default) else default
+        return _poop(found)
+
+    def iter(self, tag: object = None) -> ElementIterator:
+        natives = _answer(self._native.iter, _optional_str(tag, "iter", "tag"))
+        return ElementIterator(Element._of(e) for e in natives)
+
+    def iterfind(self, path: Str, namespaces: object = None) -> ElementIterator:
+        natives = _answer(
+            self._native.iterfind,
+            _a_str(path, "iterfind", "path"),
+            _namespaces(namespaces, "iterfind"),
+        )
+        return ElementIterator(Element._of(e) for e in natives)
+
+    def write(  # noqa: PLR0913 — Python's signature
+        self,
+        file: object,
+        encoding: object = None,
+        xml_declaration: Flag = None,
+        default_namespace: object = None,
+        method: object = None,
+        *,
+        short_empty_elements: Flag = None,
+    ) -> NoneClass:
+        _answer(
+            self._native.write,
+            _target(file, "write"),
+            _optional_str(encoding, "write", "encoding"),
+            None
+            if _is_absent(xml_declaration)
+            else _unwrap_bool(xml_declaration, False),
+            _optional_str(default_namespace, "write", "default_namespace"),
+            _optional_str(method, "write", "method"),
+            short_empty_elements=_unwrap_bool(short_empty_elements, True),
+        )
+        return none
+
+    def __str__(self) -> str:
+        return repr(self._native)
+
+
+@final
+class IterParseIterator(_IteratorBase[Any], name="IterParseIterator"):
+    """What `iterparse` answers: `(event, element)` pairs as the parser meets them.
+
+    `root` is the document's root once every pair has been read, as in Python.
+    """
+
+    __slots__ = ("_iterparse",)
+
+    _iterparse: Any
+
+    @classmethod
+    def _over(cls, native: Any) -> IterParseIterator:  # noqa: ANN401 — CPython's private iterator
+        def pairs() -> Iterator[Tuple]:
+            for event, value in _answer(lambda: iter(native)):
+                yield Tuple(Str(event), _poop(value))
+
+        def guarded() -> Iterator[Tuple]:
+            # A malformed document fails on the pair that meets it, not when
+            # `iterparse` is sent: reword that failure as `parse`'s is.
+            iterator = pairs()
+            while (pair := _answer(next, iterator, None)) is not None:
+                yield pair
+
+        it = cls(guarded())
+        it._iterparse = native
+        return it
+
+    @property
+    def root(self) -> Element | NoneClass:
+        root = getattr(self._iterparse, "root", None)
+        return none if root is None else Element._of(root)
+
+    def close(self) -> NoneClass:
+        self._iterparse.close()
+        return none
+
+
+# --- the module ---------------------------------------------------------------
+
+
+def _serialize(  # noqa: PLR0913 — Python's signature
+    fn: Callable[..., Any],
+    selector: str,
+    element: object,
+    encoding: object,
+    method: object,
+    *,
+    xml_declaration: object,
+    default_namespace: object,
+    short_empty_elements: object,
+) -> Any:  # noqa: ANN401 — the native's
+    return _answer(
+        fn,
+        _an_element(element, selector),
+        _optional_str(encoding, selector, "encoding"),
+        _optional_str(method, selector, "method"),
+        xml_declaration=None
+        if _is_absent(xml_declaration)
+        else _unwrap_bool(xml_declaration, False),
+        default_namespace=_optional_str(
+            default_namespace, selector, "default_namespace"
+        ),
+        short_empty_elements=_unwrap_bool(short_empty_elements, True),
+    )
+
+
+_C14N_OPTIONS = frozenset(
+    {
+        "with_comments",
+        "strip_text",
+        "rewrite_prefixes",
+        "qname_aware_tags",
+        "qname_aware_attrs",
+        "exclude_attrs",
+        "exclude_tags",
+    }
+)
+
+
+@final
+class ElementTree(Object, name="ElementTree"):
+    """Python's `xml.etree.ElementTree`, as a class: `ElementTree.fromstring("<a/>")`.
+
+    Every name in Python 3.15's `ElementTree.__all__` but `QName` and the
+    parser and builder classes (`XMLParser`, `XMLPullParser`, `TreeBuilder`,
+    `C14NWriterTarget`). `tests/test_types/test_elementtree.py` holds the class
+    to the rest, so a function a later Python adds fails the suite.
+    """
+
+    __slots__ = ()
+
+    Element = Element
+    ElementTree = Tree
+    ParseError = ParseError
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "ElementTree has no instances — send its functions to the class, "
+            'as in ElementTree.fromstring("<a/>")'
+        )
+
+    @staticmethod
+    def Comment(text: object = None) -> Element:
+        return Element._of(ET.Comment(_optional_str(text, "Comment", "text")))
+
+    @staticmethod
+    def ProcessingInstruction(target: Str, text: object = None) -> Element:
+        return Element._of(
+            ET.ProcessingInstruction(
+                _a_str(target, "ProcessingInstruction", "target"),
+                _optional_str(text, "ProcessingInstruction", "text"),
+            )
+        )
+
+    PI = ProcessingInstruction
+
+    @staticmethod
+    def SubElement(
+        parent: Element, tag: Str, attrib: object = None, **extra: object
+    ) -> Element:
+        return Element._of(
+            _answer(
+                ET.SubElement,
+                _an_element(parent, "SubElement", "parent"),
+                _native(tag),
+                _attributes(attrib, extra, "SubElement"),
+            )
+        )
+
+    @staticmethod
+    def dump(elem: object) -> NoneClass:
+        _answer(ET.dump, _tree_root(elem, "dump"))
+        return none
+
+    @staticmethod
+    def fromstring(text: Str) -> Element:
+        return Element._of(_answer(ET.fromstring, _document(text, "fromstring")))
+
+    @staticmethod
+    def XML(text: Str) -> Element:
+        return Element._of(_answer(ET.XML, _document(text, "XML")))
+
+    @staticmethod
+    def fromstringlist(sequence: object) -> Element:
+        if not isinstance(sequence, _IterableMixin):
+            raise mirrors.TypeError(
+                f"#fromstringlist's sequence must be a collection, got {_kind(sequence)}"
+            )
+        parts = [_document(part, "fromstringlist") for part in sequence]
+        return Element._of(_answer(ET.fromstringlist, parts))
+
+    @staticmethod
+    def tostring(  # noqa: PLR0913 — Python's signature
+        element: Element,
+        encoding: object = None,
+        method: object = None,
+        *,
+        xml_declaration: Flag = None,
+        default_namespace: object = None,
+        short_empty_elements: Flag = None,
+    ) -> Str | Bytes:
+        return _poop(
+            _serialize(
+                ET.tostring,
+                "tostring",
+                element,
+                encoding,
+                method,
+                xml_declaration=xml_declaration,
+                default_namespace=default_namespace,
+                short_empty_elements=short_empty_elements,
+            )
+        )
+
+    @staticmethod
+    def tostringlist(  # noqa: PLR0913 — Python's signature
+        element: Element,
+        encoding: object = None,
+        method: object = None,
+        *,
+        xml_declaration: Flag = None,
+        default_namespace: object = None,
+        short_empty_elements: Flag = None,
+    ) -> List:
+        return _texts(
+            _serialize(
+                ET.tostringlist,
+                "tostringlist",
+                element,
+                encoding,
+                method,
+                xml_declaration=xml_declaration,
+                default_namespace=default_namespace,
+                short_empty_elements=short_empty_elements,
+            )
+        )
+
+    @staticmethod
+    def indent(tree: object, space: object = None, level: object = None) -> NoneClass:
+        root = _tree_root(tree, "indent")
+        _answer(
+            ET.indent,
+            root,
+            "  " if _is_absent(space) else _a_str(space, "indent", "space"),
+            an_int(level, "indent", "level", 0),
+        )
+        return none
+
+    @staticmethod
+    def iselement(element: object) -> Boolean:
+        return to_boolean(isinstance(element, Element))
+
+    @staticmethod
+    def iterparse(source: object, events: object = None) -> IterParseIterator:
+        wanted = None
+        if not _is_absent(events):
+            if not isinstance(events, _IterableMixin):
+                raise mirrors.TypeError(
+                    f"#iterparse's events must be a collection, got {_kind(events)}"
+                )
+            wanted = [_a_str(e, "iterparse", "event") for e in events]
+        native = _answer(ET.iterparse, _source(source, "iterparse"), wanted)
+        return IterParseIterator._over(native)
+
+    @staticmethod
+    def parse(source: object) -> Tree:
+        return Tree._of(_answer(ET.parse, _source(source, "parse")))
+
+    @staticmethod
+    def register_namespace(prefix: Str, uri: Str) -> NoneClass:
+        _answer(
+            ET.register_namespace,
+            _a_str(prefix, "register_namespace", "prefix"),
+            _a_str(uri, "register_namespace", "uri"),
+        )
+        return none
+
+    @staticmethod
+    def canonicalize(
+        xml_data: object = None,
+        *,
+        out: object = None,
+        from_file: object = None,
+        **options: object,
+    ) -> Str | NoneClass:
+        for name in options:
+            if name not in _C14N_OPTIONS:
+                raise mirrors.TypeError(f"#canonicalize has no option named {name}")
+        data = None if _is_absent(xml_data) else _document(xml_data, "canonicalize")
+        sink = None
+        if not _is_absent(out):
+            if not isinstance(out, File):
+                raise mirrors.TypeError(
+                    f"#canonicalize's out must be a file, got {_kind(out)}"
+                )
+            sink = out._file
+        source = (
+            None
+            if _is_absent(from_file)
+            else _source(from_file, "canonicalize", "from_file")
+        )
+        natives = {k: to_python(v) for k, v in options.items()}
+        answer = _answer(ET.canonicalize, data, out=sink, from_file=source, **natives)
+        return none if answer is None else Str(answer)
+
+    @staticmethod
+    def XMLID(text: Str) -> Tuple:
+        root, ids = _answer(ET.XMLID, _document(text, "XMLID"))
+        return Tuple(
+            Element._of(root),
+            Dict._wrapping({Str(k): Element._of(v) for k, v in ids.items()}),
+        )

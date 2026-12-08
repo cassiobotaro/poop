@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, Struct) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Struct) "
         "are already in scope"
     )
 
@@ -369,6 +369,50 @@ def test_importing_operator_names_operator(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
+    ["import colorsys", "from colorsys import rgb_to_hsv", "import os, colorsys"],
+)
+def test_importing_colorsys_names_colorsys(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — colorsys is already in scope as Colorsys, "
+        "as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import calendar", "from calendar import isleap", "import os, calendar"],
+)
+def test_importing_calendar_names_calendar(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — calendar is already in scope as Calendar, "
+        "as in Calendar.isleap(2028)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import unicodedata", "from unicodedata import name", "import os, unicodedata"],
+)
+def test_importing_unicodedata_names_unicodedata(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — unicodedata is already in scope as Unicodedata, "
+        'as in Unicodedata.name("é")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import difflib", "from difflib import ndiff", "import os, difflib"],
+)
+def test_importing_difflib_names_difflib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — difflib is already in scope as Difflib, "
+        'as in Difflib.get_close_matches("appel", ["apple", "ape"])'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
     ["import asyncio", "from asyncio import Queue"],
 )
 def test_importing_asyncio_names_async(source: str) -> None:
@@ -419,6 +463,136 @@ def test_importing_functools_names_functools(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — functools is already in scope as Functools, "
         "as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import xml.etree.ElementTree as ET",
+        "from xml.etree import ElementTree",
+        "from xml.etree.ElementTree import fromstring",
+        "import xml",
+    ],
+)
+def test_importing_xml_names_elementtree(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — xml.etree.ElementTree is already in scope as "
+        'ElementTree, as in ElementTree.fromstring("<a/>")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import email",
+        "from email.message import EmailMessage",
+        "import email.utils",
+        "from email import policy",
+    ],
+)
+def test_importing_email_names_email(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — email is already in scope as Email, "
+        "as in Email.message_from_string(text)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import logging", "from logging import getLogger", "import logging.handlers"],
+)
+def test_importing_logging_names_logging(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — logging is already in scope as Logging, "
+        'as in Logging.getLogger("app")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import sqlite3", "from sqlite3 import connect", "import os, sqlite3"],
+)
+def test_importing_sqlite3_names_sqlite3(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — sqlite3 is already in scope as Sqlite3, "
+        'as in Sqlite3.connect(":memory:")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import html",
+        "from html import escape",
+        "import html.parser",
+    ],
+)
+def test_importing_html_names_html(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — html is already in scope as Html, "
+        'as in Html.escape("<b>")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import shlex",
+        "from shlex import split",
+        "import os, shlex",
+    ],
+)
+def test_importing_shlex_names_shlex(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — shlex is already in scope as Shlex, "
+        "as in Shlex.split(\"cp 'my file' dest\")"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import graphlib",
+        "from graphlib import TopologicalSorter",
+        "import os, graphlib",
+    ],
+)
+def test_importing_graphlib_names_graphlib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — graphlib is already in scope as Graphlib, "
+        'as in Graphlib.TopologicalSorter({"b": ["a"]})'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import pprint",
+        "from pprint import pformat",
+        "import os, pprint",
+    ],
+)
+def test_importing_pprint_names_pprint(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — pprint is already in scope as Pprint, "
+        "as in Pprint.pprint(data, width=40)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import http",
+        "from http import HTTPStatus",
+        "import http.client",
+        "import os, http",
+    ],
+)
+def test_importing_http_names_http_status(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — http is already in scope as HTTPStatus and "
+        "HTTPMethod, as in HTTPStatus.NOT_FOUND"
     )
 
 
