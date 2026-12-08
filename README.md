@@ -2094,6 +2094,33 @@ TWO
 
 `Ftplib.all_errors` is the tuple of classes Python's is, so `Try(...).except_(Ftplib.all_errors, ...)` catches every failure of a session. `FTP_TLS` takes no `ssl` context, and the methods that hand out a socket have no POOP form.
 
+## Socketserver
+
+Python's `socketserver` module is `Socketserver`, in scope with no import. A program serves a protocol of its own as a Python program does: it subclasses a handler, answers `handle`, and hands the class to a server. A stream handler reads `rfile` and writes `wfile`:
+
+```python
+class Echo(Socketserver.StreamRequestHandler):
+    def handle(self):
+        self.wfile.write(self.rfile.readline().upper())
+
+
+class Server(Socketserver.TCPServer):
+    allow_reuse_address = True
+
+
+With(lambda: Server(("127.0.0.1", 9000), Echo)).do(
+    lambda server: server.serve_forever()
+)
+```
+
+```console
+$ poop echo.py &
+$ echo hello | nc -q1 127.0.0.1 9000
+HELLO
+```
+
+A `BaseRequestHandler` reads its connection as `self.request`, a `socket` that answers `recv`, `sendall` and their siblings; a datagram handler's `request` is the data and the socket. The Unix servers take a path. The forking servers and the two mixins have no POOP form.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

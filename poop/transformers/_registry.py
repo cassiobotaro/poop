@@ -98,6 +98,7 @@ from poop.transformers.shlex_ import NAMESPACE as _SHLEX_NAMESPACE
 from poop.transformers.shutil_ import NAMESPACE as _SHUTIL_NAMESPACE
 from poop.transformers.slice import SliceTransformer
 from poop.transformers.smtplib_ import NAMESPACE as _SMTPLIB_NAMESPACE
+from poop.transformers.socketserver_ import NAMESPACE as _SOCKETSERVER_NAMESPACE
 from poop.transformers.sqlite3_ import NAMESPACE as _SQLITE3_NAMESPACE
 from poop.transformers.statistics_ import NAMESPACE as _STATISTICS_NAMESPACE
 from poop.transformers.string import StrTransformer
@@ -181,7 +182,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib` and `Ftplib`, the ninety-eight names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib` and `Socketserver`, the ninety-nine names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -271,6 +272,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _SMTPLIB_NAMESPACE,
     _IMAPLIB_NAMESPACE,
     _FTPLIB_NAMESPACE,
+    _SOCKETSERVER_NAMESPACE,
     _spread_namespace,
 ]
 

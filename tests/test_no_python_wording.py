@@ -200,6 +200,24 @@ from poop.types.shlex_ import Shlex
 from poop.types.shutil_ import Shutil
 from poop.types.slice import Slice
 from poop.types.smtplib_ import SMTP, SMTP_SSL, Smtplib
+from poop.types.socketserver_ import (
+    BaseRequestHandler as SocketRequestHandler,
+)
+from poop.types.socketserver_ import (
+    BaseServer,
+    DatagramRequestHandler,
+    Socket,
+    Socketserver,
+    StreamRequestHandler,
+    TCPServer,
+    ThreadingTCPServer,
+    ThreadingUDPServer,
+    ThreadingUnixDatagramServer,
+    ThreadingUnixStreamServer,
+    UDPServer,
+    UnixDatagramServer,
+    UnixStreamServer,
+)
 from poop.types.sqlite3_ import Connection, Row, Sqlite3
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
@@ -751,6 +769,10 @@ _EXEMPT: tuple[str, ...] = (
     'as in Imaplib.IMAP4("mail.example.com")',
     # And `Ftplib`'s.
     'as in Ftplib.FTP("ftp.example.com")',
+    # And `Socketserver`'s.
+    "as in class Echo(Socketserver.StreamRequestHandler)",
+    # And `Socketserver`'s servers'.
+    'as in Socketserver.TCPServer(("127.0.0.1", 9000), MyHandler)',
     # And `Shelve`'s.
     'as in Shelve.open("cache")',
     # And `Pickle`'s.
@@ -1107,6 +1129,30 @@ def _receivers() -> dict[str, object]:
             "HTTPServer": HTTPServer(
                 Tuple(Str("127.0.0.1"), Int(0)), BaseHTTPRequestHandler, False
             ),
+            "TCPServer": TCPServer(
+                Tuple(Str("127.0.0.1"), Int(0)), SocketRequestHandler, False
+            ),
+            "ThreadingTCPServer": ThreadingTCPServer(
+                Tuple(Str("127.0.0.1"), Int(0)), SocketRequestHandler, False
+            ),
+            "UDPServer": UDPServer(
+                Tuple(Str("127.0.0.1"), Int(0)), SocketRequestHandler, False
+            ),
+            "ThreadingUDPServer": ThreadingUDPServer(
+                Tuple(Str("127.0.0.1"), Int(0)), SocketRequestHandler, False
+            ),
+            "UnixStreamServer": UnixStreamServer(
+                Str(str(_SWEEP_DIR / "s1")), SocketRequestHandler, False
+            ),
+            "UnixDatagramServer": UnixDatagramServer(
+                Str(str(_SWEEP_DIR / "s2")), SocketRequestHandler, False
+            ),
+            "ThreadingUnixStreamServer": ThreadingUnixStreamServer(
+                Str(str(_SWEEP_DIR / "s3")), SocketRequestHandler, False
+            ),
+            "ThreadingUnixDatagramServer": ThreadingUnixDatagramServer(
+                Str(str(_SWEEP_DIR / "s4")), SocketRequestHandler, False
+            ),
             "ThreadingHTTPServer": ThreadingHTTPServer(
                 Tuple(Str("127.0.0.1"), Int(0)), BaseHTTPRequestHandler, False
             ),
@@ -1346,8 +1392,9 @@ def _closed_coroutine() -> Coroutine:
 # both are pinned in `test_dataclasses.py`. A `Future` and a `Task` are built
 # only inside a running event loop; their refusals are pinned in
 # `test_async_tasks.py`.
-# A request handler is built only by a server, one per request; its
-# refusals are pinned in `test_http_server.py`. A mail or file session reaches a
+# A request handler is built only by a server, one per request, and so is the
+# socket a `Socketserver` handler is handed; their refusals are pinned in
+# `test_http_server.py` and `test_socketserver.py`. A mail or file session reaches a
 # server as it is built or connected, so it is sampled only against a scripted
 # one; its refusals are pinned in
 # `test_poplib.py`, `test_smtplib.py`, `test_imaplib.py` and `test_ftplib.py`.
@@ -1447,6 +1494,13 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Ftplib,
         FTP,
         FTP_TLS,
+        Socketserver,
+        SocketRequestHandler,
+        StreamRequestHandler,
+        DatagramRequestHandler,
+        Socket,
+        # A server that is never built: `BaseServer` refuses construction.
+        BaseServer,
         Pickle,
         Codecs,
         Gettext,
