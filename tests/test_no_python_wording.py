@@ -77,6 +77,7 @@ from poop.types.timeout import Timeout
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.with_ import With
+from poop.types.zlib_ import Zlib
 from tests._support import REPO_ROOT, SWEPT_PACKAGES
 
 # Each pattern names a construct POOP does not have. `indices` and `index out
@@ -486,6 +487,10 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Zlib`'s, and the refusals of the two objects it answers.
+    'as in Zlib.compress(b"data")',
+    "as in Zlib.compressobj()",
+    "as in Zlib.decompressobj()",
 )
 
 
@@ -648,6 +653,9 @@ def _receivers() -> dict[str, object]:
             "callable_iterator": Re.finditer(Str("a"), Str("aa")),
             # What `Heapq.merge` answers.
             "merge": Merge(iter(())),
+            # What `Zlib.compressobj` and `Zlib.decompressobj` answer.
+            "Compress": Zlib.compressobj(),
+            "Decompress": Zlib.decompressobj(),
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
@@ -723,10 +731,10 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq` and `Bisect` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect` and `Zlib` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py` and `test_bisect.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py` and `test_zlib.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -749,6 +757,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Itertools,
         Count,
         Bisect,
+        Zlib,
     }
 )
 

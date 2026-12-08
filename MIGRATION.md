@@ -672,6 +672,25 @@ Bisect.bisect_left(xs, 4).print()
 
 > `Bisect` is in scope in every program, with no import. Every `bisect` function is a message of the class, under its name and with its parameters; `key` is keyword-only, as in Python. `insort` changes the program's own `list` in place. `import bisect` is refused with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`.
 
+## The `zlib` module
+
+```python
+# Python
+import zlib
+
+packed = zlib.compress(b"hello " * 10)
+print(zlib.decompress(packed), zlib.Z_BEST_COMPRESSION)
+```
+
+```python
+# POOP
+packed = Zlib.compress(b"hello " * 10)
+Zlib.decompress(packed).print()
+Zlib.Z_BEST_COMPRESSION.print()
+```
+
+> `Zlib` is in scope in every program, with no import. Every `zlib` constant is an attribute of the class and every function a message, under its name and with its parameters. `import zlib` is refused with `import is forbidden — zlib is already in scope as Zlib, as in Zlib.compress(b"data")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -703,7 +722,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors thirteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools` and `Bisect`. |
+| `import anything` | POOP is the language, not the library — it mirrors fourteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `zlib` as `Zlib`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect` and `Zlib`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1332,6 +1351,23 @@ Python's `bisect` module, as a class with no instances ([ADR 107](doc/adr/0107-b
 | `bisect.insort_left(a, x)`, `insort_right(a, x)`, `insort(a, x)` | the same, on `Bisect` | `None`; the `list` is changed in place |
 
 A wrong kind of argument is refused in POOP's words: `Bisect.bisect({1}, 1)` answers `#bisect expects a list or a tuple, got a set`, and `Bisect.insort((1,), 1)` answers `#insort expects a list, got a tuple`. A wrong value raises `bisect`'s own exception and sentence: `Bisect.bisect([1], 1, -1)` is `ValueError: lo cannot be negative`. Elements that do not order among themselves are refused as `list.sort` refuses them: `Bisect.bisect([1, 2], "a")` is `TypeError: str does not understand #< with an int`.
+
+### `Zlib`
+
+Python's `zlib` module, as a class with no instances ([ADR 125](doc/adr/0125-zlib-is-an-injected-class-mirroring-the-zlib-module.md)). Nothing is added to `bytes`, since Python's has no compression method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `zlib.MAX_WBITS`, `zlib.Z_BEST_COMPRESSION`, `zlib.ZLIB_VERSION`, … | `Zlib.MAX_WBITS`, `Zlib.Z_BEST_COMPRESSION`, `Zlib.ZLIB_VERSION`, … | attributes: an `int`, or a `str` for the two versions |
+| `zlib.compress(data, /, level=-1, wbits=15)` | `Zlib.compress(data, level, wbits)` | `bytes`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `zlib.decompress(data, /, wbits=15, bufsize=16384)` | `Zlib.decompress(data, wbits, bufsize)` | `bytes` |
+| `zlib.crc32(data, value=0, /)`, `zlib.adler32(data, value=1, /)` | `Zlib.crc32(data, value)`, `Zlib.adler32(data, value)` | an `int` |
+| `zlib.crc32_combine(c1, c2, len2)`, `zlib.adler32_combine(a1, a2, len2)` | the same, on `Zlib` | an `int` |
+| `zlib.compressobj(level, method, wbits, memLevel, strategy, zdict)` | the same, on `Zlib` | a `Compress`: `compress(data)`, `flush(mode)`, `copy()` |
+| `zlib.decompressobj(wbits, zdict)` | the same, on `Zlib` | a `Decompress`: `decompress(data, max_length)`, `flush(length)`, `copy()`, and the attributes `eof`, `unused_data` and `unconsumed_tail` |
+| `except zlib.error` | `except_(Zlib.error, …)` | the class of every failure `zlib` reports, under `Exception` |
+
+A wrong kind of argument is refused in POOP's words: `Zlib.compress("text")` answers `#compress expects bytes, got a str`. A stream `zlib` cannot read raises `Zlib.error` with `zlib`'s own sentence: `Zlib.decompress(b"xx")` is `error: Error -3 while decompressing data: incorrect header check`.
 
 ### Builtins a program may call
 

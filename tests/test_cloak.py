@@ -191,6 +191,12 @@ _CONTEXT_ATTRIBUTES = frozenset(
 )
 
 
+# Python's data attributes are attributes in POOP too, as in Python.
+_PYTHON_ATTRIBUTES: dict[str, frozenset[str]] = {
+    "Decompress": frozenset({"eof", "unused_data", "unconsumed_tail"}),
+}
+
+
 @pytest.mark.parametrize(
     ("index", "cls"),
     list(enumerate(_classes())),
@@ -211,6 +217,8 @@ def test_no_public_member_is_a_property(index: int, cls: type) -> None:
     """
     for name, attr in vars(cls).items():
         if cls is Context and name in _CONTEXT_ATTRIBUTES:
+            continue
+        if name in _PYTHON_ATTRIBUTES.get(cls.__name__, frozenset()):
             continue
         if not name.startswith("_"):
             assert not isinstance(attr, property), f"{cls.__qualname__}.{name}"
