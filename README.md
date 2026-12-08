@@ -1054,6 +1054,89 @@ ink
 no such table: nope
 ```
 
+## Html
+
+Python's `html` module is `Html`, in scope with no import. `escape` and `unescape` are messages of the class, since Python's `str` has neither:
+
+```python
+Html.escape("<a href='/x?a=1&b=2'>Tom & \"Jerry\"</a>").print()
+Html.escape("<i>it's</i>", quote=False).print()
+Html.unescape("&lt;p&gt;caf&eacute; &amp; cr&#xE8;me&lt;/p&gt;").print()
+```
+
+```console
+$ poop page.py
+&lt;a href=&#x27;/x?a=1&amp;b=2&#x27;&gt;Tom &amp; &quot;Jerry&quot;&lt;/a&gt;
+&lt;i&gt;it's&lt;/i&gt;
+<p>café & crème</p>
+```
+
+## Shlex
+
+Python's `shlex` module is `Shlex`, in scope with no import. `split` reads a command line as a shell does, keeping a quoted name whole, and `quote` and `join` write one back:
+
+```python
+words = Shlex.split("convert 'my photo.jpg' -resize 50% \"out dir/small.jpg\"")
+words.len().print()
+words.at(1).print()
+Shlex.quote("it's mine").print()
+Shlex.join(["rm", "-v", "old notes.txt"]).print()
+```
+
+```console
+$ poop command.py
+5
+my photo.jpg
+'it'"'"'s mine'
+rm -v 'old notes.txt'
+```
+
+## Graphlib
+
+Python's `graphlib` module is `Graphlib`, in scope with no import. `TopologicalSorter` and `CycleError` are attributes of it, and a sorter answers its methods as messages:
+
+```python
+recipe = Graphlib.TopologicalSorter(
+    {"pie": ["dough", "apples"], "dough": ["flour", "butter"]}
+)
+list(recipe.static_order()).repr().print()
+
+loop = Graphlib.TopologicalSorter({"egg": ["chicken"], "chicken": ["egg"]})
+Try(lambda: loop.prepare()).except_(
+    Graphlib.CycleError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop recipe.py
+['apples', 'flour', 'butter', 'dough', 'pie']
+nodes are in a cycle: ['egg', 'chicken', 'egg']
+```
+
+## Pprint
+
+Python's `pprint` module is `Pprint`, in scope with no import. It lays a value out over lines, showing each element as `repr` does, and `PrettyPrinter` is a class on it:
+
+```python
+config = {
+    "name": "poop",
+    "deps": ["smalltalk", "python"],
+    "limits": {"depth": 6000, "width": 80},
+}
+Pprint.pprint(config, width=40)
+Pprint.pformat([1, 2, 3], width=5).print()
+```
+
+```console
+$ poop config.py
+{'deps': ['smalltalk', 'python'],
+ 'limits': {'depth': 6000, 'width': 80},
+ 'name': 'poop'}
+[1,
+ 2,
+ 3]
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
