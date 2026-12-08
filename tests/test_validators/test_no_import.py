@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, ZoneInfo) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, ZoneInfo) "
         "are already in scope"
     )
 
@@ -321,6 +321,17 @@ def test_importing_dataclasses_names_dataclass(source: str) -> None:
         "import is forbidden — dataclasses is already in scope as dataclass, "
         "field, KW_ONLY, InitVar and Dataclasses, as in @dataclass over "
         "class Point(Object)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import operator", "from operator import itemgetter", "import os, operator"],
+)
+def test_importing_operator_names_operator(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — operator is already in scope as Operator, "
+        "as in Operator.add(1, 2)"
     )
 
 

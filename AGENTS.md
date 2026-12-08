@@ -41,8 +41,8 @@ order. Subjects follow `type(scope): ...`, e.g. `feat(types): ...`,
 
 ## Names user code can reach
 
-- `DEFAULT_NAMESPACE` (`poop/transformers/_registry.py`) exposes exactly forty-five
-  user-facing names, `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Csv`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses` and `ZoneInfo`. Everything else is
+- `DEFAULT_NAMESPACE` (`poop/transformers/_registry.py`) exposes exactly forty-six
+  user-facing names, `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Csv`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Operator` and `ZoneInfo`. Everything else is
   a mangled `_poop_*` binding reached only through transformer rewrites.
 - Injected names keep Python's casing: `Try`, `With`, `Async`, `AsyncWith`,
   `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Csv`, `Zlib`, `Glob`, `Fnmatch`, `Secrets`, `Path`, `Dataclasses`, the five enum bases, the five `datetime` types and `ZoneInfo` are classes, so PascalCase;
