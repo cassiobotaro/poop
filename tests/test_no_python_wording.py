@@ -162,6 +162,8 @@ from poop.types.struct_ import Struct
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
+from poop.types.time_ import get_clock_info as _get_clock_info
+from poop.types.time_ import gmtime as _gmtime
 from poop.types.timeout import Timeout
 from poop.types.tomllib_ import Tomllib
 from poop.types.try_ import Try
@@ -625,6 +627,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Http.cookies.SimpleCookie("a=1; b=2")',
     'as in Http.server.HTTPServer(("127.0.0.1", 8000), MyHandler)',
     "as in class Hello(Http.server.BaseHTTPRequestHandler)",
+    # And `Time`'s, which shows how a program gets a clock's facts.
+    'as in Time.get_clock_info("time")',
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Array`'s.
@@ -948,6 +952,8 @@ def _receivers() -> dict[str, object]:
             "IterParseIterator": ElementTree.iterparse(
                 File._of(io.StringIO("<a><b/></a>"), binary=False)
             ),
+            "struct_time": _gmtime(Int(0)),
+            "ClockInfo": _get_clock_info(Str("time")),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
             # What `Argparse` hands out. `parse_args` and `error` end the

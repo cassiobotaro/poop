@@ -16,6 +16,7 @@ import datetime as dt
 import operator
 import re
 import zoneinfo
+from types import MethodType
 from typing import TYPE_CHECKING, Any, ClassVar, Self, cast, final
 
 from poop.types import mirrors
@@ -31,6 +32,11 @@ from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
+from poop.types.time_ import FUNCTIONS as _TIME_FUNCTIONS
+from poop.types.time_ import StructTime
+from poop.types.time_ import constants as _time_constants
+from poop.types.time_ import strftime as _module_strftime
+from poop.types.time_ import tzname as _module_tzname
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
@@ -298,6 +304,9 @@ class _Calendar(_Temporal):
     def toordinal(self) -> Int:
         return Int(self._value.toordinal())
 
+    def timetuple(self) -> StructTime:
+        return StructTime._of(self._value.timetuple())
+
     def weekday(self) -> Int:
         return Int(self._value.weekday())
 
@@ -443,6 +452,48 @@ class Date(_Calendar, Object, name="Date"):
         return Str(self._value.isoformat())
 
 
+class _two_sided(staticmethod):  # noqa: N801 — read as a word, like `message`
+    """A name `time` and `datetime.time` both define, one per side.
+
+    Read off `Time`, it is the `time` module's function, a class-side message
+    (ADR 180); read off a time of day, it is `datetime.time`'s method. A
+    `staticmethod`, so `message` binds the class side as it binds every other
+    one, and `PoopMeta` does not refuse it as an instance message.
+    """
+
+    def __new__(
+        cls, module_fn: Callable[..., Any], _method: Callable[..., Any]
+    ) -> Self:
+        # typeshed gives `staticmethod` no `__new__` of its own.
+        return cast("Any", staticmethod).__new__(cls, module_fn)
+
+    def __init__(
+        self, module_fn: Callable[..., Any], method: Callable[..., Any]
+    ) -> None:
+        super().__init__(module_fn)
+        self._method = method
+
+    def __get__(self, instance: object, owner: type | None = None) -> Any:  # noqa: ANN401 — a bound method of any shape
+        if instance is None:
+            return super().__get__(instance, owner)
+        return MethodType(self._method, instance)
+
+
+class _two_sided_value:  # noqa: N801 — read as a word, like `message`
+    """`tzname`: the `time` module's attribute on `Time`, the method on a time."""
+
+    __slots__ = ("__func__", "_value")
+
+    def __init__(self, method: Callable[..., Any], value: Callable[[], object]) -> None:
+        self.__func__ = method
+        self._value = value
+
+    def __get__(self, instance: object, owner: type | None = None) -> Any:  # noqa: ANN401 — a bound method or the attribute
+        if instance is None:
+            return self._value()
+        return MethodType(self.__func__, instance)
+
+
 @final
 class Time(_Clock, Object, name="Time"):
     """Python's `datetime.time`: `Time(9, 30)`, `Time.fromisoformat("09:30")`."""
@@ -516,8 +567,14 @@ class Time(_Clock, Object, name="Time"):
     def isoformat(self, timespec: Str | MISSING = MISSING) -> Str:
         return Str(_answer(self._value.isoformat, _timespec(timespec)))
 
-    def strftime(self, format: Str) -> Str:  # noqa: A002 — Python's parameter name
+    def _strftime(self, format: Str) -> Str:  # noqa: A002 — Python's parameter name
         return Str(_answer(self._value.strftime, _text(format, "strftime", "format")))
+
+    # The `time` module, carried on the class side (ADR 180).
+    strftime = _two_sided(_module_strftime, _strftime)
+    tzname = _two_sided_value(_Clock.__dict__["tzname"].__func__, _module_tzname)
+    locals().update({name: staticmethod(fn) for name, fn in _TIME_FUNCTIONS.items()})
+    locals().update(_time_constants())
 
     def __bool__(self) -> bool:
         # Every `time` is true since Python 3.5, midnight included.
@@ -594,6 +651,9 @@ class DateTime(_Clock, Date, name="DateTime"):
 
     def timestamp(self) -> Float:
         return Float(_answer(self._value.timestamp))
+
+    def utctimetuple(self) -> StructTime:
+        return StructTime._of(self._value.utctimetuple())
 
     def astimezone(self, tz: _Zone | NoneClass | None = None) -> DateTime:
         return DateTime._of(_answer(self._value.astimezone, _zone(tz, "astimezone")))

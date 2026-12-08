@@ -642,6 +642,30 @@ Header values may not contain linefeed or carriage return characters
 
 A header value with a line break is refused, as Python refuses it, so text from elsewhere cannot add a header of its own.
 
+### The clock
+
+`Time` also holds Python's `time` module. Its functions are class-side messages and its constants class attributes, while a `Time` value keeps `datetime.time`'s methods. `Time.sleep` blocks the whole program; inside an async method, `Async.sleep` is the one that lets other tasks run:
+
+```python
+start = Time.perf_counter()
+Time.sleep(0.1)
+(Time.perf_counter() - start >= 0.1).print()
+epoch = Time.gmtime(0)
+epoch.tm_year.print()
+Time.strftime("%Y-%m-%d %H:%M", epoch).print()
+Time(9, 30).strftime("%H:%M").print()
+DateTime(2026, 12, 8, 9, 30).timetuple().tm_yday.print()
+```
+
+```console
+$ poop clock.py
+True
+1970
+1970-01-01 00:00
+09:30
+342
+```
+
 ## Secrets
 
 Python's `secrets` module is `Secrets`, in scope with no import. Its functions are messages and draw from the operating system's source, so a token is safe to hand out where `Random`'s draws are not:

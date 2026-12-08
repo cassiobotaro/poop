@@ -184,6 +184,18 @@ a sentence that names the five injected types.
 - **WHEN** a program contains `from datetime import date`
 - **THEN** validation fails with `import is forbidden — datetime's types are already in scope as Date, Time, DateTime, TimeDelta and TimeZone, as in Date.today()`
 
+### Requirement: Importing time names Time
+The validator SHALL refuse an import of `time`, or of a name from it, with a
+sentence that names `Time`, which carries the module (ADR 180).
+
+#### Scenario: import time
+- **WHEN** a program contains `import time`
+- **THEN** validation fails with `import is forbidden — time is already in scope as Time, as in Time.sleep(1)`
+
+#### Scenario: from time import sleep
+- **WHEN** a program contains `from time import sleep, perf_counter`
+- **THEN** validation fails with `import is forbidden — time is already in scope as Time, as in Time.sleep(1)`
+
 ### Requirement: Importing secrets names Secrets
 The validator SHALL refuse an import of `secrets`, or of a name from it,
 with a sentence that names `Secrets`.

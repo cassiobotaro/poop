@@ -37,6 +37,7 @@ import statistics
 import string
 import struct
 import textwrap
+import time
 import unicodedata
 import urllib.parse
 import urllib.request
@@ -113,6 +114,7 @@ from poop.types.statistics_ import LinearRegression
 from poop.types.struct_ import Struct
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
+from poop.types.time_ import ClockInfo, StructTime
 from poop.types.unicodedata_ import UCD, Segment
 from poop.types.urllib_ import DefragResult, ParseResultBytes, SplitResult
 from poop.types.urllib_request import HTTPResponse, Request, RobotFileParser
@@ -173,6 +175,8 @@ _MIRRORS: list[tuple[type, object]] = [
     (HTTPMethod, http.HTTPMethod.GET),
     (Date, datetime.date(2026, 12, 8)),
     (Time, datetime.time(1, 2)),
+    (StructTime, time.gmtime(0)),
+    (ClockInfo, time.get_clock_info("time")),
     (DateTime, datetime.datetime(2026, 12, 8, 1, 2)),
     (TimeDelta, datetime.timedelta(days=1)),
     (ZoneInfo, zoneinfo.ZoneInfo("UTC")),

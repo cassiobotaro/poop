@@ -250,6 +250,16 @@ def test_importing_datetime_names_its_types(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
+    ["import time", "from time import sleep, perf_counter", "import time as t"],
+)
+def test_importing_time_names_time(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — time is already in scope as Time, as in Time.sleep(1)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
     [
         "import secrets",
         "from secrets import token_hex",
