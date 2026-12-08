@@ -739,6 +739,32 @@ ZoneInfo.available_timezones().includes("Europe/Lisbon").print()
 
 > `ZoneInfo` is `zoneinfo`'s `ZoneInfo`, in scope in every program with no import, and a `tzinfo` wherever a `TimeZone` is one. It also holds the rest of the module: `ZoneInfo.available_timezones()`, `ZoneInfo.reset_tzpath(to)`, `ZoneInfo.TZPATH` and `ZoneInfo.ZoneInfoNotFoundError`. `import zoneinfo` is refused with `import is forbidden — zoneinfo is already in scope as ZoneInfo, as in ZoneInfo("America/Sao_Paulo")`.
 
+## The `time` module
+
+```python
+# Python
+import time
+from datetime import datetime
+
+start = time.perf_counter()
+time.sleep(0.1)
+print(time.perf_counter() - start >= 0.1)
+print(time.strftime("%Y-%m-%d", time.gmtime(0)), time.gmtime(0).tm_year)
+print(datetime(2026, 12, 8).timetuple().tm_yday)
+```
+
+```python
+# POOP
+start = Time.perf_counter()
+Time.sleep(0.1)
+(Time.perf_counter() - start >= 0.1).print()
+Time.strftime("%Y-%m-%d", Time.gmtime(0)).print()
+Time.gmtime(0).tm_year.print()
+DateTime(2026, 12, 8).timetuple().tm_yday.print()
+```
+
+> `Time` is `datetime.time` and also holds the `time` module ([ADR 180](doc/adr/0180-time-carries-the-time-module.md)): every function is class-side (`Time.time()`, `Time.monotonic()`, `Time.localtime()`, `Time.mktime(t)`, `Time.get_clock_info("time")`) and every constant a class attribute (`Time.timezone`, `Time.daylight`, `Time.CLOCK_MONOTONIC`). `Time.struct_time` is the type, a `tuple` whose fields `tm_year` … `tm_gmtoff` are attributes. On the class, `strftime` and `tzname` are the module's; on a value, `Time(9, 30).strftime("%H:%M")` and `Time(9, 30).tzname()` are `datetime.time`'s. `Time.strptime` stays `datetime.time`'s. `Time.sleep` blocks; in an async method use `Async.sleep(s).await_()`. `clock_settime`, `clock_settime_ns`, `tzset` and `pthread_getcpuclockid` are left out. `import time` is refused with `import is forbidden — time is already in scope as Time, as in Time.sleep(1)`.
+
 ## The `secrets` module
 
 ```python
@@ -1069,7 +1095,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, and `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid` and `ZoneInfo`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, and `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid` and `ZoneInfo`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1744,13 +1770,13 @@ Python's `datetime` types, each injected under its own name ([ADR 101](doc/adr/0
 | `timedelta(days, seconds, …, weeks)`, `timezone(offset, name)` | `TimeDelta(days, seconds, …, weeks)`, `TimeZone(offset, name)` | a duration; a fixed-offset zone |
 | `d.year`, `t.hour`, `td.days`, `dt.tzinfo`, `dt.fold` | the same, read-only attributes | an `int`; a `TimeZone`, a `ZoneInfo` or `None` |
 | `date.today()`, `datetime.now(tz)`, `date.fromisoformat(s)`, `datetime.strptime(s, f)`, `datetime.combine(d, t)`, … | `Date.today()`, `DateTime.now(tz)`, `Date.fromisoformat(s)`, `DateTime.strptime(s, f)`, `DateTime.combine(d, t)`, … | every class method, class-side |
-| `d.weekday()`, `d.isoformat()`, `d.strftime(f)`, `dt.astimezone(tz)`, `td.total_seconds()`, … | the same | every method but the four below |
+| `d.weekday()`, `d.isoformat()`, `d.strftime(f)`, `dt.astimezone(tz)`, `td.total_seconds()`, … | the same | every method but the two below |
 | `date.min`, `date.max`, `date.resolution`, `timezone.utc` | `Date.min`, `Date.max`, `Date.resolution`, `TimeZone.utc` | attributes, as in Python |
 | `MINYEAR`, `MAXYEAR`, `UTC` | `Date.min.year`, `Date.max.year`, `TimeZone.utc` | |
 | `d + td`, `d - d`, `td * 2`, `td / td`, `td // 7`, `td % td`, `d < d` | the same | as in Python; `-td` is `td.negated()`, `abs(td)` is `td.abs()`, `divmod(td, td)` is `td.divmod(td)` |
 | `repr(date(2026, 12, 7))` | `Date(2026, 12, 7).repr()` | `Date(2026, 12, 7)`, the POOP expression that builds it |
 
-`timetuple` and `utctimetuple` have no POOP form, since they answer the `time` module's `struct_time`, and neither do `utcnow` and `utcfromtimestamp`, deprecated since Python 3.12: write `DateTime.now(TimeZone.utc)` and `DateTime.fromtimestamp(ts, TimeZone.utc)`. `tzinfo` is not mirrored, so a zone is a `TimeZone`, a fixed offset, or a `ZoneInfo` (below).
+`timetuple` and `utctimetuple` answer a `Time.struct_time` ([ADR 180](doc/adr/0180-time-carries-the-time-module.md)). `utcnow` and `utcfromtimestamp`, deprecated since Python 3.12, have no POOP form: write `DateTime.now(TimeZone.utc)` and `DateTime.fromtimestamp(ts, TimeZone.utc)`. `tzinfo` is not mirrored, so a zone is a `TimeZone`, a fixed offset, or a `ZoneInfo` (below).
 
 A wrong kind of argument is refused in POOP's words: `Date("2026", 1, 1)` answers `Date's year must be an int, got a str`. A wrong value raises `datetime`'s own exception and sentence: `Date(2026, 13, 1)` is `ValueError: month must be in 1..12, not 13`. An operation Python has not is POOP's binary refusal: `Date(2026, 1, 1) + 1` is `TypeError: Date does not understand #+ with an int`.
 

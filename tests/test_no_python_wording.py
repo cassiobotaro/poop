@@ -101,6 +101,8 @@ from poop.types.string_ import String
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
+from poop.types.time_ import get_clock_info as _get_clock_info
+from poop.types.time_ import gmtime as _gmtime
 from poop.types.timeout import Timeout
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
@@ -525,6 +527,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Csv.reader(["a,b", "1,2"])',
     # And `Glob`'s.
     'as in Glob.glob("*.txt")',
+    # And `Time`'s, which shows how a program gets a clock's facts.
+    'as in Time.get_clock_info("time")',
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Secrets`'s.
@@ -767,6 +771,9 @@ def _receivers() -> dict[str, object]:
             "glob_iterator": GlobIterator(iter(())),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
+            # What `Time`'s class side, the `time` module, hands out.
+            "struct_time": _gmtime(Int(0)),
+            "ClockInfo": _get_clock_info(Str("time")),
             # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
             # two BLAKE2 classes.
             "HASH": Hashlib.sha256(Bytes(b"a")),

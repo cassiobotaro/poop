@@ -23,6 +23,7 @@ import re
 import statistics
 import string
 import textwrap
+import time
 import uuid
 import zoneinfo
 from types import FunctionType
@@ -64,6 +65,7 @@ from poop.types.slice import Slice
 from poop.types.statistics_ import LinearRegression
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
+from poop.types.time_ import ClockInfo, StructTime
 from poop.types.uuid_ import UUID
 from poop.types.zoneinfo_ import ZoneInfo
 
@@ -99,6 +101,8 @@ _MIRRORS: list[tuple[type, object]] = [
     (Enum, _Color.RED),
     (Date, datetime.date(2026, 12, 8)),
     (Time, datetime.time(1, 2)),
+    (StructTime, time.gmtime(0)),
+    (ClockInfo, time.get_clock_info("time")),
     (DateTime, datetime.datetime(2026, 12, 8, 1, 2)),
     (TimeDelta, datetime.timedelta(days=1)),
     (ZoneInfo, zoneinfo.ZoneInfo("UTC")),

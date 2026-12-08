@@ -20,13 +20,13 @@ def _refusal(source: str) -> str:
     return str(exc_info.value)
 
 
-# What each type leaves out of its Python twin: `timetuple` and
-# `utctimetuple` answer a `time.struct_time`, a type of the unmirrored `time`
-# module, and `utcnow` and `utcfromtimestamp` are deprecated since 3.12.
+# What each type leaves out of its Python twin: `utcnow` and
+# `utcfromtimestamp` are deprecated since 3.12. `timetuple` and
+# `utctimetuple` answer `Time.struct_time` (ADR 180).
 _UNMIRRORED = {
-    "date": {"timetuple"},
+    "date": set(),
     "time": set(),
-    "datetime": {"timetuple", "utctimetuple", "utcnow", "utcfromtimestamp"},
+    "datetime": {"utcnow", "utcfromtimestamp"},
     "timedelta": set(),
     "timezone": set(),
 }
