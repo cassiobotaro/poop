@@ -212,6 +212,7 @@ from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.pickle_ import Pickle, Pickler, Unpickler, dumped, loaded
+from poop.types.platform_ import Platform
 from poop.types.plistlib_ import UID, Plistlib
 from poop.types.plistlib_ import Plistlib as _Plistlib
 from poop.types.poplib_ import POP3, POP3_SSL, Poplib
@@ -691,6 +692,8 @@ def test_the_sweep_would_catch_a_regression() -> None:
 # patterns above. Listed as fragments, so an exemption says which *phrase* is
 # sanctioned rather than blessing a whole message forever.
 _EXEMPT: tuple[str, ...] = (
+    # `Platform`\'s.
+    "as in Platform.system()",
     "obj.get_attr(...) / obj.at(...)",
     # `Slice` answers a message spelt `indices`; a refusal has to name it.
     "#indices's length",
@@ -1673,6 +1676,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         BaseServer,
         Getpass,
         Xmlrpc,
+        Platform,
         Ipaddress,
         Errno,
         Zstd,
