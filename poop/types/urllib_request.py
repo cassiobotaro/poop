@@ -31,6 +31,7 @@ from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
 from poop.types.exceptions import module_mirror
+from poop.types.http_errors import client_error
 from poop.types.http_message import HTTPMessage
 from poop.types.int import Int
 from poop.types.list import List
@@ -185,6 +186,9 @@ def _mirrored(exc: BaseException) -> BaseException:  # noqa: C901, PLR0911 — o
         if isinstance(reason, BaseException):
             reason = _mirrored(reason)
         return URLError(reason)
+    if isinstance(exc, http.client.HTTPException):
+        # Before `OSError`: `RemoteDisconnected` is both, and caught as itself.
+        return client_error(exc)
     if isinstance(exc, TimeoutError):
         return mirrors.TimeoutError(str(exc) or "timed out")
     if isinstance(exc, OSError):
@@ -194,8 +198,6 @@ def _mirrored(exc: BaseException) -> BaseException:  # noqa: C901, PLR0911 — o
             answer(_reraise, exc)
         except BaseException as mirrored:  # noqa: BLE001 — handed back, not swallowed
             return mirrored
-    if isinstance(exc, http.client.HTTPException):
-        return mirrors.ValueError(str(exc))
     if isinstance(exc, TypeError):
         return mirrors.TypeError(str(exc))
     if isinstance(exc, ValueError):

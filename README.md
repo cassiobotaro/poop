@@ -1360,6 +1360,33 @@ array('h', [3, 1, 2, 4])
 1.5
 ```
 
+## Http
+
+Python's `http` package is also in scope whole, as `Http`, beside the two enums: `Http.client` holds its connections and `Http.cookies` its cookie jars, as `http.client` and `http.cookies` read in Python, and `Http.HTTPStatus` is `HTTPStatus`. A connection reaches the network as Python's does, with no sandbox, and answers the `HTTPResponse` `urlopen` answers; a cookie jar maps names to morsels with `at` and `at_put`:
+
+```python
+jar = Http.cookies.SimpleCookie('theme=dark; session="abc 123"')
+jar.at("session").value.print()
+jar.at("session").at_put("path", "/")
+jar.at("session").at_put("httponly", True)
+jar.at("session").output().print()
+conn = Http.client.HTTPConnection("example.com", timeout=5)
+conn.port.print()
+Http.client.responses.at(404).print()
+Http.HTTPStatus.CREATED.phrase.print()
+```
+
+```console
+$ poop cookies.py
+abc 123
+Set-Cookie: session="abc 123"; HttpOnly; Path=/
+80
+Not Found
+Created
+```
+
+A request is `conn.request("GET", "/")`, then `conn.getresponse().read()`; a failure raises the mirror of `http.client`'s class, such as `Http.client.RemoteDisconnected`.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
