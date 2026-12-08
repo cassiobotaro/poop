@@ -33,7 +33,7 @@ _T = 't = String.Template("$who likes ${what}")\n'
         ("t.safe_substitute(None)", "$who likes ${what}"),
         ("t.get_identifiers().repr()", "['who', 'what']"),
         ("t.is_valid()", "True"),
-        ("t.template()", "$who likes ${what}"),
+        ("t.template", "$who likes ${what}"),
         ('String.Template("$$5").substitute()', "$5"),
         ('String.Template("$ x").is_valid()', "False"),
     ],
@@ -65,7 +65,7 @@ def test_a_subclass_changes_the_delimiter(capsys: pytest.CaptureFixture[str]) ->
         "class Percent(String.Template):\n"
         '    delimiter = "%"\n'
         'Percent("%x costs $5").substitute(x=1).print()\n'
-        'Percent.pattern.pattern().count("%").print()\n'
+        'Percent.pattern.pattern.count("%").print()\n'
     )
     assert _printed(source, capsys) == "1 costs $5\n2\n"
 
@@ -102,8 +102,8 @@ def test_a_subclass_writes_its_own_pattern(capsys: pytest.CaptureFixture[str]) -
 def test_pattern_is_a_compiled_re_pattern(capsys: pytest.CaptureFixture[str]) -> None:
     source = (
         "String.Template.pattern.class_name().print()\n"
-        "String.Template.pattern.pattern().print()\n"
-        "(String.Template.pattern.flags() & Re.IGNORECASE).print()\n"
+        "String.Template.pattern.pattern.print()\n"
+        "(String.Template.pattern.flags & Re.IGNORECASE).print()\n"
     )
     native = string.Template.pattern
     assert _printed(source, capsys) == (

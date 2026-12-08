@@ -360,7 +360,7 @@ third = Fraction("1/3")
 (half * 3).print()
 (half + 0.25).print()
 Fraction.from_float(0.1).limit_denominator(10).print()
-(half + third).numerator().print()
+(half + third).numerator.print()
 ```
 
 ```console
@@ -389,8 +389,8 @@ class Perm(Flag):
 
 
 Color.RED.print()
-Color(2).name().print()
-Color.do(lambda c: c.value().print())
+Color(2).name.print()
+Color.do(lambda c: c.value.print())
 (Perm.R | Perm.W).print()
 (Perm.R | Perm.W).contains(Perm.X).print()
 ```
@@ -475,6 +475,28 @@ B
 3 8 10 15
 1
 1
+```
+
+## Fnmatch
+
+Python's `fnmatch` module is `Fnmatch`, in scope with no import. Its messages match names against shell-style patterns (`*`, `?`, `[seq]`, `[!seq]`), and `translate` answers the `re` pattern a program can hand to `Re`:
+
+```python
+files = ["poop.py", "notes.txt", "test_poop.py", "README.md"]
+Fnmatch.filter(files, "*.py").print()
+Fnmatch.filterfalse(files, "*.py").print()
+Fnmatch.fnmatch("test_poop.py", "test_*").print()
+Fnmatch.fnmatchcase("README.md", "*.MD").print()
+Re.match(Fnmatch.translate("test_*.py"), "test_poop.py").is_none().print()
+```
+
+```console
+$ poop patterns.py
+poop.py test_poop.py
+notes.txt README.md
+True
+False
+False
 ```
 
 ## Dates and times

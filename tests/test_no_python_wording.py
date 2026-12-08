@@ -52,6 +52,7 @@ from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.file import File
 from poop.types.float import Float
+from poop.types.fnmatch_ import Fnmatch
 from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
@@ -500,6 +501,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Bisect.bisect([1, 3, 5], 4)",
     # And `Glob`'s.
     'as in Glob.glob("*.txt")',
+    # And `Fnmatch`'s.
+    'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Secrets`'s.
     "as in Secrets.token_hex(16)",
     # And `File`'s, which shows how a program gets one.
@@ -773,10 +776,10 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Glob` and `Secrets` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch` and `Secrets` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py` and `test_secrets.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py` and `test_secrets.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -801,6 +804,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Count,
         Bisect,
         Glob,
+        Fnmatch,
     }
 )
 

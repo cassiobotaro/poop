@@ -20,9 +20,9 @@ sentence, never `object`, which does not answer the message.
 - **WHEN** a program runs `[1].iter().has_next(1)`
 - **THEN** a `TypeError` is raised reading `list_iterator.has_next() takes 1 positional argument but 2 were given`
 
-#### Scenario: mapping on a dict view
-- **WHEN** a program runs `{"a": 1}.keys().mapping(1)`
-- **THEN** a `TypeError` is raised reading `dict_keys.mapping() takes 1 positional argument but 2 were given`
+#### Scenario: len on a dict view
+- **WHEN** a program runs `{"a": 1}.keys().len(1)`
+- **THEN** a `TypeError` is raised reading `dict_keys.len() takes 1 positional argument but 2 were given`
 
 ### Requirement: bytearray and frozendict name themselves
 A wrong-arity call to a message `bytearray` shares with `bytes`, or
