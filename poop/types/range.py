@@ -125,21 +125,24 @@ class Range(_IterableMixin[Int], Object, name="range"):
         except ValueError:
             raise no_element_equal_to(self, value) from None
 
+    @property
     def start(self) -> Int:
         return self._start
 
+    @property
     def stop(self) -> Int:
         """The exclusive bound CPython answers — `range(3).stop` is `3`.
 
         Not the `_stop` slot. The inclusive upper bound is how a `Range` stores
         a sequence (`__eq__` calls it "an internal encoding" for the same
         reason), and `_range()` is the one place that encoding is undone.
-        Answering the slot would publish it: `range(3).stop()` would say `2`,
-        while `Slice.stop()` — handed its bound rather than encoding one — says
+        Answering the slot would publish it: `range(3).stop` would say `2`,
+        while `Slice.stop` — handed its bound rather than encoding one — says
         what Python says, and one selector would have two meanings.
         """
         return Int(self._range().stop)
 
+    @property
     def step(self) -> Int:
         return self._step
 

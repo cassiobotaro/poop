@@ -6,6 +6,8 @@ Date: 2026-12-07
 
 Accepted
 
+Amended by [115. A Python attribute is an attribute](0115-a-python-attribute-is-an-attribute.md)
+
 ## Context
 
 ADR 94 made `Math` an injected class mirroring Python's `math` module, and ADRs 95 and 96 did the same for `random` and `statistics`; every other module is its own decision. A POOP program that wants the ASCII letters, the punctuation characters or a `$`-substitution template has to write them out, and `import string` is refused (ADR 9).
