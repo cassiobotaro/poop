@@ -52,10 +52,12 @@ from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.file import File
 from poop.types.float import Float
+from poop.types.fnmatch_ import Fnmatch
 from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.glob_ import Glob, GlobIterator
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
@@ -88,6 +90,7 @@ from poop.types.timeout import Timeout
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.with_ import With
+from poop.types.zlib_ import Zlib
 from poop.types.zoneinfo_ import ZoneInfo
 from tests._support import REPO_ROOT, SWEPT_PACKAGES
 
@@ -498,10 +501,18 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Glob`'s.
+    'as in Glob.glob("*.txt")',
+    # And `Fnmatch`'s.
+    'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Secrets`'s.
     "as in Secrets.token_hex(16)",
     # And `File`'s, which shows how a program gets one.
     'as in Path("a.txt").open()',
+    # And `Zlib`'s, and the refusals of the two objects it answers.
+    'as in Zlib.compress(b"data")',
+    "as in Zlib.compressobj()",
+    "as in Zlib.decompressobj()",
 )
 
 
@@ -669,6 +680,9 @@ def _receivers() -> dict[str, object]:
             "callable_iterator": Re.finditer(Str("a"), Str("aa")),
             # What `Heapq.merge` answers.
             "merge": Merge(iter(())),
+            # What `Zlib.compressobj` and `Zlib.decompressobj` answer.
+            "Compress": Zlib.compressobj(),
+            "Decompress": Zlib.decompressobj(),
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
@@ -696,6 +710,7 @@ def _receivers() -> dict[str, object]:
             "PureWindowsPath": PureWindowsPath(Str("C:/a/b.txt")),
             "File": File._of(io.StringIO("a\n"), binary=False),
             "path_iterator": PathIterator(iter(())),
+            "glob_iterator": GlobIterator(iter(())),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
         }
@@ -771,16 +786,17 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect` and `Secrets` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch` and `Secrets` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py` and `test_secrets.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py` and `test_secrets.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
 # would walk forever; both are pinned in `test_itertools.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Zlib,
         Secrets,
         Try,
         With,
@@ -798,6 +814,8 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Itertools,
         Count,
         Bisect,
+        Glob,
+        Fnmatch,
     }
 )
 

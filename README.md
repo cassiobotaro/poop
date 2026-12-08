@@ -304,6 +304,31 @@ two
 No such file or directory: 'nope.txt'
 ```
 
+## Glob
+
+Python's `glob` module is `Glob`, in scope with no import. It finds the names on the disk that match a shell-style pattern, as `Path` reads the disk, with no sandbox; `**` walks subdirectories when `recursive` is true:
+
+```python
+Path("src/pkg").mkdir(parents=True)
+Path("src/main.py").touch()
+Path("src/pkg/util.py").touch()
+Path("notes.txt").touch()
+Glob.glob("*.txt").print()
+Glob.glob("**/*.py", recursive=True).sorted().print()
+Glob.glob("*.py", root_dir=Path("src")).print()
+Glob.iglob("src/*.py").do(lambda name: name.print())
+Glob.escape("report[2026].txt").print()
+```
+
+```console
+$ poop tree.py
+notes.txt
+src/main.py src/pkg/util.py
+main.py
+src/main.py
+report[[]2026].txt
+```
+
 ## String
 
 Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
@@ -452,6 +477,28 @@ B
 1
 ```
 
+## Fnmatch
+
+Python's `fnmatch` module is `Fnmatch`, in scope with no import. Its messages match names against shell-style patterns (`*`, `?`, `[seq]`, `[!seq]`), and `translate` answers the `re` pattern a program can hand to `Re`:
+
+```python
+files = ["poop.py", "notes.txt", "test_poop.py", "README.md"]
+Fnmatch.filter(files, "*.py").print()
+Fnmatch.filterfalse(files, "*.py").print()
+Fnmatch.fnmatch("test_poop.py", "test_*").print()
+Fnmatch.fnmatchcase("README.md", "*.MD").print()
+Re.match(Fnmatch.translate("test_*.py"), "test_poop.py").is_none().print()
+```
+
+```console
+$ poop patterns.py
+poop.py test_poop.py
+notes.txt README.md
+True
+False
+False
+```
+
 ## Dates and times
 
 Python's `datetime` types are `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, in scope with no import. Calling one builds a value, and its methods are messages:
@@ -549,6 +596,35 @@ Point(x=3, y=0)
 M
 blue
 ```
+
+## Zlib
+
+Python's `zlib` module is `Zlib`, in scope with no import. Its constants are attributes, its functions are messages of the class, and `compressobj` and `decompressobj` answer stream objects that take the data one piece at a time:
+
+```python
+text = b"to be or not to be " * 20
+packed = Zlib.compress(text, 9)
+packed.len().print()
+(Zlib.decompress(packed) == text).print()
+Zlib.crc32(b"hello").print()
+stream = Zlib.compressobj()
+data = stream.compress(b"one ") + stream.compress(b"two") + stream.flush()
+unpacker = Zlib.decompressobj()
+unpacker.decompress(data + b"extra").print()
+unpacker.eof.print()
+unpacker.unused_data.print()
+```
+
+```console
+$ poop pack.py
+29
+True
+907060870
+b'one two'
+True
+b'extra'
+```
+
 
 ## Learn by example
 

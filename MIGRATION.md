@@ -673,6 +673,26 @@ Bisect.bisect_left(xs, 4).print()
 
 > `Bisect` is in scope in every program, with no import. Every `bisect` function is a message of the class, under its name and with its parameters; `key` is keyword-only, as in Python. `insort` changes the program's own `list` in place. `import bisect` is refused with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`.
 
+## The `fnmatch` module
+
+```python
+# Python
+import fnmatch
+
+names = ["a.py", "b.txt"]
+print(fnmatch.filter(names, "*.py"))
+print(fnmatch.fnmatch("a.py", "*.py"))
+```
+
+```python
+# POOP
+names = ["a.py", "b.txt"]
+Fnmatch.filter(names, "*.py").print()
+Fnmatch.fnmatch("a.py", "*.py").print()
+```
+
+> `Fnmatch` is in scope in every program, with no import. Every `fnmatch` function is a message of the class, under its name and with its parameters. `import fnmatch` is refused with `import is forbidden — fnmatch is already in scope as Fnmatch, as in Fnmatch.fnmatch("poop.py", "*.py")`.
+
 ## The `datetime` module
 
 ```python
@@ -770,6 +790,24 @@ notes.parent.iterdir().map(lambda p: p.name).sorted().print()
 
 > `Path` is in scope in every program, with no import, and reaches the disk as Python's does, with no sandbox. Every method of Python's `Path` is a message under its name, and Python's properties are read-only attributes, as in Python: `p.name`, `p.suffix`, `p.parent`. `p.open()` answers a `File`, which `With` closes and which walks its lines as a collection. A failure on the disk is raised as Python's class, without the `[Errno N]` prefix: `FileNotFoundError: No such file or directory: 'nope.txt'`. `import pathlib` is refused with `import is forbidden — pathlib is already in scope as Path, as in Path("data.txt")`.
 
+## The `glob` module
+
+```python
+# Python
+import glob
+
+print(glob.glob("*.py"))
+print(glob.glob("**/*.txt", recursive=True))
+```
+
+```python
+# POOP
+Glob.glob("*.py").print()
+Glob.glob("**/*.txt", recursive=True).print()
+```
+
+> `Glob` is in scope in every program, with no import, and reads the disk as `Path` does, with no sandbox. Every `glob` function is a message of the class, under its name and with its parameters, except `dir_fd`. `import glob` is refused with `import is forbidden — glob is already in scope as Glob, as in Glob.glob("*.txt")`.
+
 ## The `collections` module
 
 ```python
@@ -813,6 +851,26 @@ ChainMap({"a": 1}, {"a": 2, "b": 3}).at("b").print()
 
 > `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap` are in scope in every program, with no import, under Python's spelling. Each is a collection like `list` and `dict`, so `do`, `map`, `filter`, `sorted` and the rest work on it. What Python reads as an attribute stays one: a named tuple's fields (`p.x`), `d.maxlen`, `d.default_factory`, `cm.maps` and `cm.parents`. `import collections` is refused with `import is forbidden — collections is already in scope as Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, as in Counter("abracadabra")`.
 
+## The `zlib` module
+
+```python
+# Python
+import zlib
+
+packed = zlib.compress(b"hello " * 10)
+print(zlib.decompress(packed), zlib.Z_BEST_COMPRESSION)
+```
+
+```python
+# POOP
+packed = Zlib.compress(b"hello " * 10)
+Zlib.decompress(packed).print()
+Zlib.Z_BEST_COMPRESSION.print()
+```
+
+> `Zlib` is in scope in every program, with no import. Every `zlib` constant is an attribute of the class and every function a message, under its name and with its parameters. `import zlib` is refused with `import is forbidden — zlib is already in scope as Zlib, as in Zlib.compress(b"data")`.
+
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -844,7 +902,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors eighteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zoneinfo` as `ZoneInfo`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap` and `ZoneInfo`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-one stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, and `zoneinfo` as `ZoneInfo`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib` and `ZoneInfo`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1474,6 +1532,19 @@ Python's `bisect` module, as a class with no instances ([ADR 107](doc/adr/0107-b
 
 A wrong kind of argument is refused in POOP's words: `Bisect.bisect({1}, 1)` answers `#bisect expects a list or a tuple, got a set`, and `Bisect.insort((1,), 1)` answers `#insort expects a list, got a tuple`. A wrong value raises `bisect`'s own exception and sentence: `Bisect.bisect([1], 1, -1)` is `ValueError: lo cannot be negative`. Elements that do not order among themselves are refused as `list.sort` refuses them: `Bisect.bisect([1, 2], "a")` is `TypeError: str does not understand #< with an int`.
 
+### `Fnmatch`
+
+Python's `fnmatch` module, as a class with no instances ([ADR 131](doc/adr/0131-fnmatch-is-an-injected-class-mirroring-the-fnmatch-module.md)). Nothing is added to `str`, since Python's has no `fnmatch` method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `fnmatch.fnmatch(name, pat)` | `Fnmatch.fnmatch(name, pat)` | a `bool`; case follows the platform, as in Python |
+| `fnmatch.fnmatchcase(name, pat)` | `Fnmatch.fnmatchcase(name, pat)` | a `bool`; case always counts |
+| `fnmatch.filter(names, pat)`, `fnmatch.filterfalse(names, pat)` | the same, on `Fnmatch` | a `list` of the names that match, or that do not |
+| `fnmatch.translate(pat)` | `Fnmatch.translate(pat)` | a `str`, the `re` pattern `Re` takes |
+
+Names and patterns are `str` or `bytes`, as in Python; `translate` takes a `str` only. A wrong kind of argument is refused in POOP's words: `Fnmatch.fnmatch(1, "*")` answers `#fnmatch's name must be a str or a bytes, got an int`, and `Fnmatch.translate(b"*")` answers `#translate's pattern must be a str, got a bytes`. A `str` name against a `bytes` pattern raises `fnmatch`'s own sentence: `TypeError: cannot use a bytes pattern on a string-like object`.
+
 ### `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`
 
 Python's `datetime` types, each injected under its own name ([ADR 101](doc/adr/0101-datetime-types-are-injected-under-their-own-names.md)). `DateTime` is a `Date`, as in Python.
@@ -1549,6 +1620,20 @@ Python's `pathlib.Path`, with the rest of `pathlib` on its class side ([ADR 111]
 
 A failure on the disk raises the mirror of Python's class, `FileNotFoundError`, `FileExistsError`, `PermissionError`, `IsADirectoryError` or `NotADirectoryError`, all under `OSError`. A wrong kind of argument is refused in POOP's words: `Path(5)` answers `#Path expects a str or a path, got an int`.
 
+### `Glob`
+
+Python's `glob` module, as a class with no instances ([ADR 132](doc/adr/0132-glob-is-an-injected-class-mirroring-the-glob-module.md)). It reads the disk as `Path` does (ADR 111).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `glob.glob(pathname, *, root_dir=None, recursive=False, include_hidden=False)` | `Glob.glob(pathname, root_dir=…, recursive=True, include_hidden=True)` | a `list` of the matching names, `str` or `bytes` as the pattern is; `root_dir` is a `str`, a `bytes` or a `Path` |
+| `glob.iglob(pathname, …)` | `Glob.iglob(pathname, …)` | a one-shot iterator over the same names |
+| `glob.escape(pathname)` | `Glob.escape(pathname)` | the name with its pattern characters escaped |
+| `glob.translate(pat, *, recursive=False, include_hidden=False, seps=None)` | `Glob.translate(pat, …)` | a `str`, the `re` pattern `Re` takes |
+| `glob.glob(p, dir_fd=fd)` | none | POOP has no way to open a file descriptor |
+
+The pattern is a `str` or a `bytes`, as in Python, and never a `Path`, which Python's `glob` refuses too; `str(p)` is the pattern to write. A wrong kind of argument is refused in POOP's words: `Glob.glob("*", root_dir=1)` answers `#glob's root_dir must be a str, a bytes or a path, got an int`, and `Glob.translate(b"*")` answers `#translate's pattern must be a str, got a bytes`.
+
 ### `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`
 
 Python's `collections` module, as the six names a program imports from it ([ADR 114](doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md)). `UserDict`, `UserList` and `UserString` are left out: a program subclasses `dict`, `list` and `str` directly.
@@ -1578,6 +1663,24 @@ Python's `collections` module, as the six names a program imports from it ([ADR 
 | `ChainMap(m1, m2)` | the same | a mapping reading every mapping in order and writing to the first; a change to any of them shows at once |
 | `cm[k]`, `cm[k] = v`, `cm.pop(k)`, `cm.update(...)`, `cm.setdefault(k, v)` | `cm.at(k)`, `cm.at_put(k, v)` and the rest | writes reach the first mapping, which must be a `dict`; a `frozendict` there is a `TypeError` |
 | `cm.maps`, `cm.parents`, `cm.new_child(m)` | the same | `maps` and `parents` are attributes; `maps` is the live `list` |
+
+### `Zlib`
+
+Python's `zlib` module, as a class with no instances ([ADR 125](doc/adr/0125-zlib-is-an-injected-class-mirroring-the-zlib-module.md)). Nothing is added to `bytes`, since Python's has no compression method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `zlib.MAX_WBITS`, `zlib.Z_BEST_COMPRESSION`, `zlib.ZLIB_VERSION`, … | `Zlib.MAX_WBITS`, `Zlib.Z_BEST_COMPRESSION`, `Zlib.ZLIB_VERSION`, … | attributes: an `int`, or a `str` for the two versions |
+| `zlib.compress(data, /, level=-1, wbits=15)` | `Zlib.compress(data, level, wbits)` | `bytes`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `zlib.decompress(data, /, wbits=15, bufsize=16384)` | `Zlib.decompress(data, wbits, bufsize)` | `bytes` |
+| `zlib.crc32(data, value=0, /)`, `zlib.adler32(data, value=1, /)` | `Zlib.crc32(data, value)`, `Zlib.adler32(data, value)` | an `int` |
+| `zlib.crc32_combine(c1, c2, len2)`, `zlib.adler32_combine(a1, a2, len2)` | the same, on `Zlib` | an `int` |
+| `zlib.compressobj(level, method, wbits, memLevel, strategy, zdict)` | the same, on `Zlib` | a `Compress`: `compress(data)`, `flush(mode)`, `copy()` |
+| `zlib.decompressobj(wbits, zdict)` | the same, on `Zlib` | a `Decompress`: `decompress(data, max_length)`, `flush(length)`, `copy()`, and the attributes `eof`, `unused_data` and `unconsumed_tail` |
+| `except zlib.error` | `except_(Zlib.error, …)` | the class of every failure `zlib` reports, under `Exception` |
+
+A wrong kind of argument is refused in POOP's words: `Zlib.compress("text")` answers `#compress expects bytes, got a str`. A stream `zlib` cannot read raises `Zlib.error` with `zlib`'s own sentence: `Zlib.decompress(b"xx")` is `error: Error -3 while decompressing data: incorrect header check`.
+
 
 ### Builtins a program may call
 
