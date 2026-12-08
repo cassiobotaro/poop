@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib) "
         "are already in scope"
     )
 
@@ -660,4 +660,135 @@ def test_importing_array_names_array(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — array is already in scope as Array, "
         'as in Array("i", [1, 2])'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import cmath", "from cmath import x", "import os, cmath"],
+)
+def test_importing_cmath_names_cmath(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — cmath is already in scope as Cmath, as in Cmath.sqrt(-1)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import copy", "from copy import x", "import os, copy"],
+)
+def test_importing_copy_names_copy(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — copy is already in scope as Copy, "
+        "as in Copy.deepcopy(xs)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import binascii", "from binascii import x", "import os, binascii"],
+)
+def test_importing_binascii_names_binascii(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — binascii is already in scope as Binascii, "
+        'as in Binascii.hexlify(b"hi")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import mimetypes", "from mimetypes import x", "import os, mimetypes"],
+)
+def test_importing_mimetypes_names_mimetypes(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — mimetypes is already in scope as Mimetypes, "
+        'as in Mimetypes.guess_type("page.html")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import bz2", "from bz2 import x", "import os, bz2"],
+)
+def test_importing_bz2_names_bz2(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — bz2 is already in scope as Bz2, "
+        'as in Bz2.compress(b"data")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import lzma", "from lzma import x", "import os, lzma"],
+)
+def test_importing_lzma_names_lzma(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — lzma is already in scope as Lzma, "
+        'as in Lzma.compress(b"data")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import tempfile", "from tempfile import x", "import os, tempfile"],
+)
+def test_importing_tempfile_names_tempfile(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — tempfile is already in scope as Tempfile, "
+        "as in Tempfile.TemporaryFile()"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import shutil", "from shutil import x", "import os, shutil"],
+)
+def test_importing_shutil_names_shutil(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — shutil is already in scope as Shutil, "
+        'as in Shutil.copy("a.txt", "b.txt")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import zipfile", "from zipfile import x", "import os, zipfile"],
+)
+def test_importing_zipfile_names_zipfile(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — zipfile is already in scope as Zipfile, "
+        'as in Zipfile.ZipFile("a.zip")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import tarfile", "from tarfile import x", "import os, tarfile"],
+)
+def test_importing_tarfile_names_tarfile(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — tarfile is already in scope as Tarfile, "
+        'as in Tarfile.open("a.tar.gz")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import configparser", "from configparser import x", "import os, configparser"],
+)
+def test_importing_configparser_names_configparser(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — configparser is already in scope as Configparser, "
+        "as in Configparser.ConfigParser()"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import contextlib", "from contextlib import x", "import os, contextlib"],
+)
+def test_importing_contextlib_names_contextlib(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — contextlib is already in scope as Contextlib, "
+        "as in Contextlib.suppress(KeyError)"
     )

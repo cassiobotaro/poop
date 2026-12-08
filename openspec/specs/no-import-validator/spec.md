@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -576,3 +576,99 @@ with a sentence that names `Array`.
 #### Scenario: from array import array
 - **WHEN** a program contains `from array import array`
 - **THEN** validation fails with `import is forbidden — array is already in scope as Array, as in Array("i", [1, 2])`
+
+### Requirement: Importing cmath names Cmath
+The validator SHALL refuse an import of `cmath`, or of a name from it, with
+a sentence that names `Cmath`.
+
+#### Scenario: import cmath
+- **WHEN** a program contains `import cmath`
+- **THEN** validation fails with `import is forbidden — cmath is already in scope as Cmath, as in Cmath.sqrt(-1)`
+
+### Requirement: Importing copy names Copy
+The validator SHALL refuse an import of `copy`, or of a name from it, with
+a sentence that names `Copy`.
+
+#### Scenario: import copy
+- **WHEN** a program contains `import copy`
+- **THEN** validation fails with `import is forbidden — copy is already in scope as Copy, as in Copy.deepcopy(xs)`
+
+### Requirement: Importing binascii names Binascii
+The validator SHALL refuse an import of `binascii`, or of a name from it, with
+a sentence that names `Binascii`.
+
+#### Scenario: import binascii
+- **WHEN** a program contains `import binascii`
+- **THEN** validation fails with `import is forbidden — binascii is already in scope as Binascii, as in Binascii.hexlify(b"hi")`
+
+### Requirement: Importing mimetypes names Mimetypes
+The validator SHALL refuse an import of `mimetypes`, or of a name from it, with
+a sentence that names `Mimetypes`.
+
+#### Scenario: import mimetypes
+- **WHEN** a program contains `import mimetypes`
+- **THEN** validation fails with `import is forbidden — mimetypes is already in scope as Mimetypes, as in Mimetypes.guess_type("page.html")`
+
+### Requirement: Importing bz2 names Bz2
+The validator SHALL refuse an import of `bz2`, or of a name from it, with
+a sentence that names `Bz2`.
+
+#### Scenario: import bz2
+- **WHEN** a program contains `import bz2`
+- **THEN** validation fails with `import is forbidden — bz2 is already in scope as Bz2, as in Bz2.compress(b"data")`
+
+### Requirement: Importing lzma names Lzma
+The validator SHALL refuse an import of `lzma`, or of a name from it, with
+a sentence that names `Lzma`.
+
+#### Scenario: import lzma
+- **WHEN** a program contains `import lzma`
+- **THEN** validation fails with `import is forbidden — lzma is already in scope as Lzma, as in Lzma.compress(b"data")`
+
+### Requirement: Importing tempfile names Tempfile
+The validator SHALL refuse an import of `tempfile`, or of a name from it, with
+a sentence that names `Tempfile`.
+
+#### Scenario: import tempfile
+- **WHEN** a program contains `import tempfile`
+- **THEN** validation fails with `import is forbidden — tempfile is already in scope as Tempfile, as in Tempfile.TemporaryFile()`
+
+### Requirement: Importing shutil names Shutil
+The validator SHALL refuse an import of `shutil`, or of a name from it, with
+a sentence that names `Shutil`.
+
+#### Scenario: import shutil
+- **WHEN** a program contains `import shutil`
+- **THEN** validation fails with `import is forbidden — shutil is already in scope as Shutil, as in Shutil.copy("a.txt", "b.txt")`
+
+### Requirement: Importing zipfile names Zipfile
+The validator SHALL refuse an import of `zipfile`, or of a name from it, with
+a sentence that names `Zipfile`.
+
+#### Scenario: import zipfile
+- **WHEN** a program contains `import zipfile`
+- **THEN** validation fails with `import is forbidden — zipfile is already in scope as Zipfile, as in Zipfile.ZipFile("a.zip")`
+
+### Requirement: Importing tarfile names Tarfile
+The validator SHALL refuse an import of `tarfile`, or of a name from it, with
+a sentence that names `Tarfile`.
+
+#### Scenario: import tarfile
+- **WHEN** a program contains `import tarfile`
+- **THEN** validation fails with `import is forbidden — tarfile is already in scope as Tarfile, as in Tarfile.open("a.tar.gz")`
+
+### Requirement: Importing configparser names Configparser
+The validator SHALL refuse an import of `configparser`, or of a name from it, with
+a sentence that names `Configparser`.
+
+#### Scenario: import configparser
+- **WHEN** a program contains `import configparser`
+- **THEN** validation fails with `import is forbidden — configparser is already in scope as Configparser, as in Configparser.ConfigParser()`
+
+### Requirement: Importing contextlib names Contextlib
+The validator SHALL refuse an import of `contextlib`, or of a name from it, with
+a sentence that names `Contextlib`.
+
+#### Scenario: import contextlib
+- **WHEN** a program contains `import contextlib`
+- **THEN** validation fails with `import is forbidden — contextlib is already in scope as Contextlib, as in Contextlib.suppress(KeyError)`

@@ -1,0 +1,292 @@
+"""`Contextlib`, the injected class that mirrors part of Python's `contextlib`.
+
+Built as `Zipfile` is
+(`doc/adr/0221-contextlib-is-an-injected-class-mirroring-part-of-the-contextlib-module.md`):
+each manager `contextlib` defines is a POOP type reached through the class
+and built by calling it, which `With` enters and exits. `contextmanager`,
+`asynccontextmanager` and `ContextDecorator` are left out: the first two turn
+a generator into a manager and the third is a decorator, and POOP has neither
+`yield` nor decorators a program writes.
+"""
+
+import contextlib
+import os
+from typing import TYPE_CHECKING, Any, Never, cast, final
+
+from poop.types import mirrors
+from poop.types._argument import a_block
+from poop.types._message import article
+from poop.types._unwrap import _is_absent
+from poop.types.error import Error
+from poop.types.exceptions import poop_class_of
+from poop.types.file import File
+from poop.types.none import none
+from poop.types.object import Object
+from poop.types.path_ import PurePath
+from poop.types.path_ import answer as on_disk
+from poop.types.with_ import protocol_of
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from types import TracebackType
+
+    from poop.types.none import NoneClass
+
+    type Native = tuple[
+        type[BaseException] | None, BaseException | None, TracebackType | None
+    ]
+
+
+def _native(kind: object, error: object, _trace: object) -> Native:
+    """What a native `__exit__` takes, from what `With` or a native stack hands.
+
+    `With` hands the mirror class, an `Error` and `none`; a native
+    `ExitStack` that holds a POOP manager hands Python's three values.
+    """
+    if _is_absent(kind):
+        return None, None, None
+    exc = error._exception if isinstance(error, Error) else error
+    if not isinstance(exc, BaseException):
+        return None, None, None
+    # The mirror class, as `With` hands it, so a manager that matches the
+    # kind (`suppress(ZeroDivisionError)`) matches POOP's classes, which are
+    # the ones a program names.
+    return cast("type[BaseException]", poop_class_of(exc)), exc, exc.__traceback__
+
+
+def _poop(kind: object, exc: object) -> tuple[object, object, object]:
+    """What `With` hands a POOP block, from Python's three values."""
+    if not isinstance(exc, BaseException):
+        return none, none, none
+    del kind
+    return poop_class_of(exc), Error(exc), none
+
+
+class AbstractContextManager(Object, name="AbstractContextManager"):
+    """A native `contextlib` manager, entered and exited by `With`."""
+
+    __slots__ = ("_native",)
+
+    _native: contextlib.AbstractContextManager[Any]
+
+    def _entered(self, value: object) -> object:
+        """What the body is handed, from what the native's enter answers."""
+        del value
+        return none
+
+    def __enter__(self) -> object:
+        return self._entered(on_disk(self._native.__enter__))
+
+    def __exit__(self, kind: object, error: object, trace: object) -> bool:
+        return bool(self._native.__exit__(*_native(kind, error, trace)))
+
+    def __str__(self) -> str:
+        return f"<{type(self).__name__}>"
+
+
+def _exception_class(value: object) -> type[BaseException]:
+    if isinstance(value, type) and issubclass(value, BaseException):
+        return value
+    raise mirrors.TypeError(
+        f"#suppress expects exception classes, got {article(type(value).__name__)}"
+    )
+
+
+@final
+class suppress(AbstractContextManager, name="suppress"):  # noqa: N801 — contextlib's own name
+    """A `With` body whose failure of one of `exceptions` is dropped."""
+
+    __slots__ = ()
+
+    def __init__(self, *exceptions: object) -> None:
+        self._native = contextlib.suppress(*(_exception_class(e) for e in exceptions))
+
+
+@final
+class closing(AbstractContextManager, name="closing"):  # noqa: N801 — contextlib's own name
+    """`thing`, handed to the body, sent `close` when the body ends."""
+
+    __slots__ = ("_thing",)
+
+    def __init__(self, thing: object) -> None:
+        self._thing = thing
+        self._native = contextlib.closing(thing)  # ty: ignore[invalid-argument-type]
+
+    def _entered(self, value: object) -> object:
+        del value
+        return self._thing
+
+
+@final
+class nullcontext(AbstractContextManager, name="nullcontext"):  # noqa: N801 — contextlib's own name
+    """A manager that does nothing, and hands the body `enter_result`."""
+
+    __slots__ = ("_result",)
+
+    def __init__(self, enter_result: object = None) -> None:
+        self._result = none if enter_result is None else enter_result
+        self._native = contextlib.nullcontext()
+
+    def _entered(self, value: object) -> object:
+        del value
+        return self._result
+
+
+@final
+class chdir(AbstractContextManager, name="chdir"):  # noqa: N801 — contextlib's own name
+    """The working directory moved to `path` while the body runs."""
+
+    __slots__ = ()
+
+    def __init__(self, path: object) -> None:
+        if isinstance(path, PurePath):
+            native: object = path._native
+        else:
+            native = getattr(path, "_value", path)
+        if not isinstance(native, str | os.PathLike):
+            raise mirrors.TypeError(
+                "#chdir's path must be a str or a path, "
+                f"got {article(type(path).__name__)}"
+            )
+        self._native = contextlib.chdir(native)
+
+
+def _text_file(value: object, selector: str) -> Any:  # noqa: ANN401 — a native text file
+    if isinstance(value, File) and not value._binary:
+        return value._file
+    raise mirrors.TypeError(
+        f"#{selector}'s new_target must be a file opened as text, "
+        f"got {article(type(value).__name__)}"
+    )
+
+
+class RedirectStream(AbstractContextManager, name="AbstractContextManager"):
+    __slots__ = ("_target",)
+
+    _target: File
+
+    def _entered(self, value: object) -> object:
+        del value
+        return self._target
+
+
+@final
+class redirect_stdout(RedirectStream, name="redirect_stdout"):  # noqa: N801 — contextlib's own name
+    """What the body prints written to `new_target`, a `File`, instead."""
+
+    __slots__ = ()
+
+    def __init__(self, new_target: object) -> None:
+        self._native = contextlib.redirect_stdout(
+            _text_file(new_target, "redirect_stdout")
+        )
+        self._target = new_target  # ty: ignore[invalid-assignment]
+
+
+@final
+class redirect_stderr(RedirectStream, name="redirect_stderr"):  # noqa: N801 — contextlib's own name
+    """What the body writes to the error stream written to `new_target`."""
+
+    __slots__ = ()
+
+    def __init__(self, new_target: object) -> None:
+        self._native = contextlib.redirect_stderr(
+            _text_file(new_target, "redirect_stderr")
+        )
+        self._target = new_target  # ty: ignore[invalid-assignment]
+
+
+@final
+class ExitStack(Object, name="ExitStack"):
+    """Managers and callbacks unwound together, last in first out.
+
+    `With` enters it, and the stack is closed when the body ends; `close`
+    unwinds it at once.
+    """
+
+    __slots__ = ("_native",)
+
+    _native: contextlib.ExitStack
+
+    def __init__(self) -> None:
+        self._native = contextlib.ExitStack()
+
+    @classmethod
+    def _of(cls, native: contextlib.ExitStack) -> ExitStack:
+        stack = object.__new__(cls)
+        stack._native = native
+        return stack
+
+    def enter_context(self, cm: object) -> object:
+        # The protocol checked as `With` checks it, so a value that is no
+        # manager is refused in POOP's words.
+        protocol_of(cm)
+        return self._native.enter_context(cm)  # ty: ignore[invalid-argument-type]
+
+    def push(self, exit: object) -> object:  # noqa: A002 — contextlib's own name
+        """A manager's exit, or a block over a failure's kind, error and trace."""
+        if hasattr(type(exit), "__exit__"):
+            self._native.push(exit)  # ty: ignore[invalid-argument-type]
+            return exit
+        block = a_block(
+            exit,
+            "push",
+            "a manager or a block over a failure",
+            spelt="lambda kind, error, trace: …",
+        )
+
+        def unwound(kind: object, exc: object, _trace: object) -> bool:
+            return bool(block(*_poop(kind, exc)))
+
+        self._native.push(unwound)
+        return exit
+
+    def callback(self, callback: object, *args: object, **kwds: object) -> object:
+        block: Callable[..., object] = a_block(
+            callback, "callback", "a block", spelt="lambda: …"
+        )
+        self._native.callback(block, *args, **kwds)
+        return callback
+
+    def pop_all(self) -> ExitStack:
+        return ExitStack._of(self._native.pop_all())
+
+    def close(self) -> NoneClass:
+        self._native.close()
+        return none
+
+    def __enter__(self) -> ExitStack:
+        return self
+
+    def __exit__(self, kind: object, error: object, trace: object) -> bool:
+        return bool(self._native.__exit__(*_native(kind, error, trace)))
+
+    def __str__(self) -> str:
+        return "<ExitStack>"
+
+
+@final
+class Contextlib(Object, name="Contextlib"):
+    """Python's `contextlib`, as a class: `Contextlib.suppress(KeyError)`.
+
+    The managers in Python 3.15's `contextlib.__all__`, which `With` enters.
+    `tests/test_types/test_contextlib.py` holds the class to it, less the
+    names ADR 221 leaves out, so a name a later Python adds fails the suite
+    instead of going unmirrored.
+    """
+
+    __slots__ = ()
+
+    suppress = suppress
+    closing = closing
+    nullcontext = nullcontext
+    chdir = chdir
+    redirect_stdout = redirect_stdout
+    redirect_stderr = redirect_stderr
+    ExitStack = ExitStack
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "Contextlib has no instances — send its functions to the class, "
+            "as in Contextlib.suppress(KeyError)"
+        )

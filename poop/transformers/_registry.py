@@ -18,16 +18,22 @@ from poop.transformers.async_ import NAMESPACE as _ASYNC_NAMESPACE
 from poop.transformers.async_with import NAMESPACE as _ASYNC_WITH_NAMESPACE
 from poop.transformers.await_ import AwaitTransformer
 from poop.transformers.base64_ import NAMESPACE as _BASE64_NAMESPACE
+from poop.transformers.binascii_ import NAMESPACE as _BINASCII_NAMESPACE
 from poop.transformers.bisect_ import NAMESPACE as _BISECT_NAMESPACE
 from poop.transformers.block import BlockTransformer
 from poop.transformers.boolean import BooleanTransformer
 from poop.transformers.byte_array import ByteArrayTransformer
 from poop.transformers.bytes import BytesTransformer
+from poop.transformers.bz2_ import NAMESPACE as _BZ2_NAMESPACE
 from poop.transformers.calendar_ import NAMESPACE as _CALENDAR_NAMESPACE
 from poop.transformers.class_ import ClassTransformer
+from poop.transformers.cmath_ import NAMESPACE as _CMATH_NAMESPACE
 from poop.transformers.collections_ import NAMESPACE as _COLLECTIONS_NAMESPACE
 from poop.transformers.colorsys_ import NAMESPACE as _COLORSYS_NAMESPACE
 from poop.transformers.complex import ComplexTransformer
+from poop.transformers.configparser_ import NAMESPACE as _CONFIGPARSER_NAMESPACE
+from poop.transformers.contextlib_ import NAMESPACE as _CONTEXTLIB_NAMESPACE
+from poop.transformers.copy_ import NAMESPACE as _COPY_NAMESPACE
 from poop.transformers.csv_ import NAMESPACE as _CSV_NAMESPACE
 from poop.transformers.dataclasses_ import NAMESPACE as _DATACLASSES_NAMESPACE
 from poop.transformers.datetime_ import NAMESPACE as _DATETIME_NAMESPACE
@@ -58,8 +64,10 @@ from poop.transformers.itertools_ import NAMESPACE as _ITERTOOLS_NAMESPACE
 from poop.transformers.json_ import NAMESPACE as _JSON_NAMESPACE
 from poop.transformers.list import ListTransformer
 from poop.transformers.logging_ import NAMESPACE as _LOGGING_NAMESPACE
+from poop.transformers.lzma_ import NAMESPACE as _LZMA_NAMESPACE
 from poop.transformers.math_ import NAMESPACE as _MATH_NAMESPACE
 from poop.transformers.memory_view import MemoryViewTransformer
+from poop.transformers.mimetypes_ import NAMESPACE as _MIMETYPES_NAMESPACE
 from poop.transformers.none import NoneTransformer
 from poop.transformers.object import ObjectTransformer
 from poop.transformers.operator_ import NAMESPACE as _OPERATOR_NAMESPACE
@@ -73,12 +81,15 @@ from poop.transformers.secrets_ import NAMESPACE as _SECRETS_NAMESPACE
 from poop.transformers.sentinel import SentinelTransformer
 from poop.transformers.set import SetTransformer
 from poop.transformers.shlex_ import NAMESPACE as _SHLEX_NAMESPACE
+from poop.transformers.shutil_ import NAMESPACE as _SHUTIL_NAMESPACE
 from poop.transformers.slice import SliceTransformer
 from poop.transformers.sqlite3_ import NAMESPACE as _SQLITE3_NAMESPACE
 from poop.transformers.statistics_ import NAMESPACE as _STATISTICS_NAMESPACE
 from poop.transformers.string import StrTransformer
 from poop.transformers.string_ import NAMESPACE as _STRING_NAMESPACE
 from poop.transformers.struct_ import NAMESPACE as _STRUCT_NAMESPACE
+from poop.transformers.tarfile_ import NAMESPACE as _TARFILE_NAMESPACE
+from poop.transformers.tempfile_ import NAMESPACE as _TEMPFILE_NAMESPACE
 from poop.transformers.textwrap_ import NAMESPACE as _TEXTWRAP_NAMESPACE
 from poop.transformers.tomllib_ import NAMESPACE as _TOMLLIB_NAMESPACE
 from poop.transformers.try_ import NAMESPACE as _TRY_NAMESPACE
@@ -90,6 +101,7 @@ from poop.transformers.uuid_ import NAMESPACE as _UUID_NAMESPACE
 from poop.transformers.varargs import VarargsTransformer
 from poop.transformers.with_ import NAMESPACE as _WITH_NAMESPACE
 from poop.transformers.zip import ZipTransformer
+from poop.transformers.zipfile_ import NAMESPACE as _ZIPFILE_NAMESPACE
 from poop.transformers.zlib_ import NAMESPACE as _ZLIB_NAMESPACE
 from poop.transformers.zoneinfo_ import NAMESPACE as _ZONEINFO_NAMESPACE
 from poop.types._cloak import cloak_callable
@@ -154,7 +166,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib` and `Http`, the seventy-one names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser` and `Contextlib`, the eighty-three names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -217,6 +229,18 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _ARGPARSE_NAMESPACE,
     _STRUCT_NAMESPACE,
     _ARRAY_NAMESPACE,
+    _CMATH_NAMESPACE,
+    _COPY_NAMESPACE,
+    _BINASCII_NAMESPACE,
+    _MIMETYPES_NAMESPACE,
+    _BZ2_NAMESPACE,
+    _LZMA_NAMESPACE,
+    _TEMPFILE_NAMESPACE,
+    _SHUTIL_NAMESPACE,
+    _ZIPFILE_NAMESPACE,
+    _TARFILE_NAMESPACE,
+    _CONFIGPARSER_NAMESPACE,
+    _CONTEXTLIB_NAMESPACE,
     _spread_namespace,
 ]
 

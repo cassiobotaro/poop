@@ -1,0 +1,790 @@
+"""`Configparser`, the injected class that mirrors Python's `configparser` module.
+
+Built as `Zipfile` is
+(`doc/adr/0220-configparser-is-an-injected-class-mirroring-the-configparser-module.md`):
+its constants and exceptions are attributes, and `ConfigParser`,
+`RawConfigParser`, `SectionProxy` and the three interpolations are POOP types
+reached through it, which answer the methods Python's have. A parser is read
+as a mapping with `at` and `at_put`, as a `Dict` is. Files are read through a
+name, a `Path` or an open `File`, with no sandbox (ADR 111).
+"""
+
+import configparser
+import re
+from typing import TYPE_CHECKING, Any, Never, cast, final
+
+from poop.types import mirrors
+from poop.types._argument import a_block, a_collection, a_text
+from poop.types._at import no_key
+from poop.types._bridge import to_poop, to_python
+from poop.types._message import article
+from poop.types._raw import _faithful
+from poop.types._sentinel import MISSING
+from poop.types._unwrap import _is_absent
+from poop.types.boolean import Boolean, to_boolean
+from poop.types.dict import Dict
+from poop.types.exceptions import module_mirror
+from poop.types.file import File
+from poop.types.float import Float
+from poop.types.int import Int
+from poop.types.list import List
+from poop.types.none import none
+from poop.types.object import Object
+from poop.types.path_ import answer as on_disk
+from poop.types.sentinel import Sentinel
+from poop.types.string import Str
+from poop.types.tuple import Tuple
+from poop.types.zipfile_ import a_flag, a_path
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from poop.types.exceptions import Mirror
+    from poop.types.none import NoneClass
+
+    type Flag = Boolean | bool
+    type Text = Str | NoneClass | None
+
+Error = module_mirror(configparser.Error, "Exception")
+
+
+def _sentence_mirror(native: type[Exception], parent: type[Mirror]) -> type[Mirror]:
+    """An exception built from a sentence, as every other exception is.
+
+    Python builds most of these from the section, the option or the line
+    they are about; `answer` words the sentence instead, and a program
+    raises one as it raises any exception.
+    """
+    mirror = module_mirror(native, parent)
+    # Set after building, not passed as `namespace`: what a namespace holds
+    # is also what a handler's `Error` forwards, and `__init__` is not a
+    # message a program sends.
+    type.__setattr__(mirror, "__init__", Exception.__init__)
+    return mirror
+
+
+NoSectionError = _sentence_mirror(configparser.NoSectionError, Error)
+DuplicateSectionError = _sentence_mirror(configparser.DuplicateSectionError, Error)
+DuplicateOptionError = _sentence_mirror(configparser.DuplicateOptionError, Error)
+NoOptionError = _sentence_mirror(configparser.NoOptionError, Error)
+InterpolationError = _sentence_mirror(configparser.InterpolationError, Error)
+InterpolationDepthError = _sentence_mirror(
+    configparser.InterpolationDepthError, InterpolationError
+)
+InterpolationMissingOptionError = _sentence_mirror(
+    configparser.InterpolationMissingOptionError, InterpolationError
+)
+InterpolationSyntaxError = _sentence_mirror(
+    configparser.InterpolationSyntaxError, InterpolationError
+)
+ParsingError = _sentence_mirror(configparser.ParsingError, Error)
+MissingSectionHeaderError = _sentence_mirror(
+    configparser.MissingSectionHeaderError, ParsingError
+)
+MultilineContinuationError = _sentence_mirror(
+    configparser.MultilineContinuationError, ParsingError
+)
+InvalidWriteError = _sentence_mirror(configparser.InvalidWriteError, Error)
+UnnamedSectionDisabledError = _sentence_mirror(
+    configparser.UnnamedSectionDisabledError, Error
+)
+
+# Most derived first: a failure is raised as the first mirror it is an
+# instance of.
+_MIRRORS: tuple[tuple[type[Exception], type[Exception]], ...] = (
+    (configparser.MissingSectionHeaderError, MissingSectionHeaderError),
+    (configparser.MultilineContinuationError, MultilineContinuationError),
+    (configparser.ParsingError, ParsingError),
+    (configparser.InterpolationDepthError, InterpolationDepthError),
+    (configparser.InterpolationMissingOptionError, InterpolationMissingOptionError),
+    (configparser.InterpolationSyntaxError, InterpolationSyntaxError),
+    (configparser.InterpolationError, InterpolationError),
+    (configparser.NoSectionError, NoSectionError),
+    (configparser.DuplicateSectionError, DuplicateSectionError),
+    (configparser.DuplicateOptionError, DuplicateOptionError),
+    (configparser.NoOptionError, NoOptionError),
+    (configparser.InvalidWriteError, InvalidWriteError),
+    (configparser.UnnamedSectionDisabledError, UnnamedSectionDisabledError),
+    (configparser.Error, Error),
+)
+
+# `int('x')` and `float('x')` fail with a sentence that names the call; the
+# value it quotes is what POOP's sentence keeps.
+_UNREADABLE = re.compile(r": (?P<value>'.*')$")
+
+UNNAMED_SECTION = Sentinel(Str("UNNAMED_SECTION"), Str("<UNNAMED_SECTION>"))
+
+
+def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — configparser answers many kinds
+    """`fn`'s answer, with a failure raised as its mirror.
+
+    `configparser`'s sentences name the section, the option or the line
+    (`No section: 'db'`), never a call, so they pass through unchanged
+    (ADR 38). A failure on the disk is worded as `Path`'s are.
+    """
+    try:
+        return on_disk(fn, *args, **kwargs)
+    except configparser.Error as exc:
+        mirror = next(m for native, m in _MIRRORS if isinstance(exc, native))
+        raise mirror(str(exc)) from None
+
+
+def _section(value: object, selector: str, role: str = "section") -> Any:  # noqa: ANN401 — a name, or configparser's own marker
+    """A section's name, or `UNNAMED_SECTION`."""
+    if value is UNNAMED_SECTION:
+        return configparser.UNNAMED_SECTION
+    raw = _faithful(value)
+    if isinstance(raw, str):
+        return raw
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be a str, got {article(type(value).__name__)}"
+    )
+
+
+def _poop_section(native: object) -> Str | Sentinel:
+    if native is configparser.UNNAMED_SECTION:
+        return UNNAMED_SECTION
+    return Str(cast("str", native))
+
+
+def _texts(value: object, selector: str, role: str) -> tuple[str, ...]:
+    return tuple(
+        a_text(item, selector, f"{role}'s item", "")
+        for item in a_collection(value, selector)
+    )
+
+
+def _mapping(value: object, selector: str, role: str) -> dict[Any, Any] | None:
+    if _is_absent(value):
+        return None
+    if not isinstance(value, Dict):
+        raise mirrors.TypeError(
+            f"#{selector}'s {role} must be a dict, got {article(type(value).__name__)}"
+        )
+    return cast("dict[Any, Any]", to_python(value))
+
+
+def _option(value: object, selector: str) -> str:
+    raw = _faithful(value)
+    if isinstance(raw, str):
+        return raw
+    raise mirrors.TypeError(
+        f"#{selector}'s option must be a str, got {article(type(value).__name__)}"
+    )
+
+
+def _answered[V](got: V, fallback: object, wrap: Callable[[V], Object]) -> object:
+    """A getter's answer: the fallback as the program passed it, or `got` wrapped."""
+    if fallback is not MISSING and got is fallback:
+        return none if fallback is None else fallback
+    return wrap(got)
+
+
+def _number[N](read: Callable[[], N], selector: str, kind: str) -> N:
+    """`read`'s number, or POOP's sentence for a value that is not one."""
+    try:
+        return answer(read)
+    except TypeError:
+        # An option written with no value (`allow_no_value`) holds `None`.
+        raise mirrors.ValueError(
+            f"#{selector} cannot read None as {article(kind)}"
+        ) from None
+    except ValueError as exc:
+        found = _UNREADABLE.search(str(exc))
+        if found is None:
+            raise
+        raise mirrors.ValueError(
+            f"#{selector} cannot read {found['value']} as {article(kind)}"
+        ) from None
+
+
+def _value(native: object) -> Object:
+    return none if native is None else cast("Object", to_poop(native))
+
+
+def _text_file(value: object, selector: str, role: str) -> Any:  # noqa: ANN401 — a native text file
+    if isinstance(value, File) and not value._binary:
+        return value._file
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be a file opened as text, "
+        f"got {article(type(value).__name__)}"
+    )
+
+
+class Interpolation(Object, name="Interpolation"):
+    """No interpolation: `Configparser.Interpolation()`, a parser's `interpolation`.
+
+    The hooks a Python subclass overrides (`before_get` and the rest) have no
+    POOP form; a parser is handed one of the three as it is.
+    """
+
+    __slots__ = ("_native",)
+
+    _native: configparser.Interpolation
+    _native_class: type[configparser.Interpolation] = configparser.Interpolation
+
+    def __init__(self) -> None:
+        self._native = type(self)._native_class()
+
+    def __str__(self) -> str:
+        return f"<{type(self).__name__}>"
+
+
+@final
+class BasicInterpolation(Interpolation, name="BasicInterpolation"):
+    """`%(name)s` names another option of the section, or of `DEFAULT`."""
+
+    __slots__ = ()
+
+    _native_class = configparser.BasicInterpolation
+
+
+@final
+class ExtendedInterpolation(Interpolation, name="ExtendedInterpolation"):
+    """`${section:name}` names an option of any section."""
+
+    __slots__ = ()
+
+    _native_class = configparser.ExtendedInterpolation
+
+
+def _interpolation(value: object, selector: str) -> object:
+    if value is MISSING:
+        return configparser.BasicInterpolation()
+    if _is_absent(value):
+        return None
+    if isinstance(value, Interpolation):
+        return value._native
+    raise mirrors.TypeError(
+        f"#{selector}'s interpolation must be an Interpolation, "
+        f"got {article(type(value).__name__)}"
+    )
+
+
+@final
+class SectionProxy(Object, name="SectionProxy"):
+    """A parser's section, read and written as a mapping: `config.at("db")`."""
+
+    __slots__ = ("_native", "_parser")
+
+    _native: configparser.SectionProxy
+    _parser: RawConfigParser
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "SectionProxy has no constructor — a parser answers one to #at"
+        )
+
+    @classmethod
+    def _of(
+        cls, native: configparser.SectionProxy, parser: RawConfigParser
+    ) -> SectionProxy:
+        proxy = object.__new__(cls)
+        proxy._native = native
+        proxy._parser = parser
+        return proxy
+
+    @property
+    def name(self) -> object:
+        return _poop_section(self._native.name)
+
+    @property
+    def parser(self) -> RawConfigParser:
+        return self._parser
+
+    def at(self, key: Str) -> object:
+        option = a_text(key, "at", "key", "")
+        if option not in self._native:
+            raise no_key(self, option)
+        return _value(answer(self._native.__getitem__, option))
+
+    def at_put(self, key: Str, value: object) -> object:
+        option = a_text(key, "at_put", "key", "")
+        self._parser._put(self._native.name, option, value, "at_put")
+        return value
+
+    def get(
+        self,
+        option: Str,
+        fallback: object = None,
+        *,
+        raw: Flag = False,
+        vars: object = None,  # noqa: A002 — configparser's own name
+    ) -> object:
+        return self._parser.get(
+            _poop_section(self._native.name),
+            option,
+            raw=raw,
+            vars=vars,
+            fallback=fallback,
+        )
+
+    def getint(
+        self,
+        option: Str,
+        fallback: object = None,
+        *,
+        raw: Flag = False,
+        vars: object = None,  # noqa: A002 — configparser's own name
+    ) -> object:
+        return self._parser.getint(
+            _poop_section(self._native.name),
+            option,
+            raw=raw,
+            vars=vars,
+            fallback=fallback,
+        )
+
+    def getfloat(
+        self,
+        option: Str,
+        fallback: object = None,
+        *,
+        raw: Flag = False,
+        vars: object = None,  # noqa: A002 — configparser's own name
+    ) -> object:
+        return self._parser.getfloat(
+            _poop_section(self._native.name),
+            option,
+            raw=raw,
+            vars=vars,
+            fallback=fallback,
+        )
+
+    def getboolean(
+        self,
+        option: Str,
+        fallback: object = None,
+        *,
+        raw: Flag = False,
+        vars: object = None,  # noqa: A002 — configparser's own name
+    ) -> object:
+        return self._parser.getboolean(
+            _poop_section(self._native.name),
+            option,
+            raw=raw,
+            vars=vars,
+            fallback=fallback,
+        )
+
+    def includes(self, key: Str) -> Boolean:
+        return to_boolean(a_text(key, "includes", "key", "") in self._native)
+
+    def keys(self) -> List:
+        return List(*(Str(k) for k in self._native))
+
+    def values(self) -> List:
+        return List(
+            *(_value(answer(self._native.__getitem__, k)) for k in self._native)
+        )
+
+    def items(self) -> List:
+        return List(
+            *(
+                Tuple(Str(k), _value(answer(self._native.__getitem__, k)))
+                for k in self._native
+            )
+        )
+
+    def len(self) -> Int:
+        return Int(len(self._native))
+
+    def __str__(self) -> str:
+        return f"<Section: {self._native.name}>"
+
+
+class RawConfigParser(Object, name="RawConfigParser"):
+    """A parser that reads values as they are written: no interpolation.
+
+    Read as a mapping of sections, as Python's is: `at` answers a
+    `SectionProxy`, `at_put` replaces a section with a `Dict`'s options.
+    """
+
+    __slots__ = ("_native",)
+
+    _native: configparser.RawConfigParser
+    _native_class: type[configparser.RawConfigParser] = configparser.RawConfigParser
+
+    def __init__(  # noqa: PLR0913 — configparser's own parameters
+        self,
+        defaults: object = None,
+        allow_no_value: Flag = False,
+        *,
+        delimiters: object = ("=", ":"),
+        comment_prefixes: object = ("#", ";"),
+        inline_comment_prefixes: object = None,
+        strict: Flag = True,
+        empty_lines_in_values: Flag = True,
+        default_section: Str | str = configparser.DEFAULTSECT,
+        interpolation: object = MISSING,
+        allow_unnamed_section: Flag = False,
+    ) -> None:
+        name = type(self).__name__
+        options: dict[str, Any] = {
+            "allow_no_value": a_flag(allow_no_value, name, "allow_no_value"),
+            "delimiters": _texts(delimiters, name, "delimiters"),
+            "comment_prefixes": _texts(comment_prefixes, name, "comment_prefixes"),
+            "inline_comment_prefixes": None
+            if _is_absent(inline_comment_prefixes)
+            else _texts(inline_comment_prefixes, name, "inline_comment_prefixes"),
+            "strict": a_flag(strict, name, "strict"),
+            "empty_lines_in_values": a_flag(
+                empty_lines_in_values, name, "empty_lines_in_values"
+            ),
+            "default_section": a_text(
+                default_section, name, "default_section", configparser.DEFAULTSECT
+            ),
+            "allow_unnamed_section": a_flag(
+                allow_unnamed_section, name, "allow_unnamed_section"
+            ),
+        }
+        if interpolation is not MISSING or type(self) is not RawConfigParser:
+            options["interpolation"] = _interpolation(interpolation, name)
+        else:
+            options["interpolation"] = None
+        self._native = answer(
+            type(self)._native_class, _mapping(defaults, name, "defaults"), **options
+        )
+
+    # The settings.
+
+    @property
+    def BOOLEAN_STATES(self) -> Dict:
+        return to_poop(dict(self._native.BOOLEAN_STATES))
+
+    @BOOLEAN_STATES.setter
+    def BOOLEAN_STATES(self, value: object) -> None:
+        states = _mapping(value, "RawConfigParser", "BOOLEAN_STATES")
+        if states is None or not all(
+            isinstance(k, str) and isinstance(v, bool) for k, v in states.items()
+        ):
+            raise mirrors.TypeError(
+                "#RawConfigParser's BOOLEAN_STATES must be a dict of strs to bools"
+            )
+        # An instance attribute shadows the class's table, as in Python.
+        self._native.BOOLEAN_STATES = states  # ty: ignore[invalid-attribute-access]
+
+    @property
+    def optionxform(self) -> Callable[[object], Str]:
+        def transform(optionstr: object) -> Str:
+            return Str(
+                self._native.optionxform(
+                    a_text(optionstr, "optionxform", "optionstr", "")
+                )
+            )
+
+        return transform
+
+    @optionxform.setter
+    def optionxform(self, value: object) -> None:
+        block = a_block(
+            value,
+            "optionxform",
+            "a block over an option's name",
+            spelt="lambda option: option.lower()",
+        )
+
+        def transform(optionstr: str) -> str:
+            return a_text(block(Str(optionstr)), "optionxform", "answer", "")
+
+        # An instance attribute shadows the method, as a Python program's
+        # `config.optionxform = str` does.
+        self._native.optionxform = transform
+
+    # Sections and options.
+
+    def defaults(self) -> Dict:
+        return to_poop(dict(self._native.defaults()))
+
+    def sections(self) -> List:
+        return List(*(_poop_section(s) for s in self._native.sections()))
+
+    def add_section(self, section: object) -> NoneClass:
+        answer(self._native.add_section, _section(section, "add_section"))
+        return none
+
+    def has_section(self, section: object) -> Boolean:
+        return to_boolean(self._native.has_section(_section(section, "has_section")))
+
+    def options(self, section: object) -> List:
+        return List(
+            *(
+                Str(o)
+                for o in answer(self._native.options, _section(section, "options"))
+            )
+        )
+
+    def has_option(self, section: object, option: Str) -> Boolean:
+        return to_boolean(
+            self._native.has_option(
+                _section(section, "has_option"), _option(option, "has_option")
+            )
+        )
+
+    def remove_section(self, section: object) -> Boolean:
+        return to_boolean(
+            self._native.remove_section(_section(section, "remove_section"))
+        )
+
+    def remove_option(self, section: object, option: Str) -> Boolean:
+        return to_boolean(
+            answer(
+                self._native.remove_option,
+                _section(section, "remove_option"),
+                _option(option, "remove_option"),
+            )
+        )
+
+    # Reading.
+
+    def read(self, filenames: object, encoding: Text = None) -> List:
+        # One name, or a collection of them, as Python's `read` takes.
+        names = list(filenames) if isinstance(filenames, (List, Tuple)) else [filenames]
+        paths = [a_path(n, "read", "filenames") for n in names]
+        read = answer(
+            self._native.read,
+            paths,
+            None if _is_absent(encoding) else a_text(encoding, "read", "encoding", ""),
+        )
+        return List(*(Str(str(n)) for n in read))
+
+    def read_file(self, f: object, source: Text = None) -> NoneClass:
+        answer(
+            self._native.read_file,
+            _text_file(f, "read_file", "f"),
+            None if _is_absent(source) else a_text(source, "read_file", "source", ""),
+        )
+        return none
+
+    def read_string(self, string: Str, source: Str | str = "<string>") -> NoneClass:
+        answer(
+            self._native.read_string,
+            a_text(string, "read_string", "string", ""),
+            a_text(source, "read_string", "source", "<string>"),
+        )
+        return none
+
+    def read_dict(self, dictionary: object, source: Str | str = "<dict>") -> NoneClass:
+        answer(
+            self._native.read_dict,
+            _mapping(dictionary, "read_dict", "dictionary") or {},
+            a_text(source, "read_dict", "source", "<dict>"),
+        )
+        return none
+
+    # Getting.
+
+    def _get[N](  # noqa: PLR0913, PLR0917 — configparser's own parameters
+        self,
+        selector: str,
+        native: Callable[..., N],
+        section: object,
+        option: object,
+        raw: object,
+        vars: object,  # noqa: A002 — configparser's own name
+        fallback: object,
+    ) -> N | object:
+        options: dict[str, Any] = {
+            "raw": a_flag(raw, selector, "raw"),
+            "vars": _mapping(vars, selector, "vars"),
+        }
+        if fallback is not MISSING:
+            options["fallback"] = fallback
+        return answer(
+            native, _section(section, selector), _option(option, selector), **options
+        )
+
+    def get(
+        self,
+        section: object,
+        option: Str,
+        *,
+        raw: Flag = False,
+        vars: object = None,  # noqa: A002 — configparser's own name
+        fallback: object = MISSING,
+    ) -> object:
+        got = self._get("get", self._native.get, section, option, raw, vars, fallback)
+        return _answered(got, fallback, _value)
+
+    def getint(
+        self,
+        section: object,
+        option: Str,
+        *,
+        raw: Flag = False,
+        vars: object = None,  # noqa: A002 — configparser's own name
+        fallback: object = MISSING,
+    ) -> object:
+        got = _number(
+            lambda: self._get(
+                "getint", self._native.getint, section, option, raw, vars, fallback
+            ),
+            "getint",
+            "int",
+        )
+        return _answered(got, fallback, lambda n: Int(cast("int", n)))
+
+    def getfloat(
+        self,
+        section: object,
+        option: Str,
+        *,
+        raw: Flag = False,
+        vars: object = None,  # noqa: A002 — configparser's own name
+        fallback: object = MISSING,
+    ) -> object:
+        got = _number(
+            lambda: self._get(
+                "getfloat", self._native.getfloat, section, option, raw, vars, fallback
+            ),
+            "getfloat",
+            "float",
+        )
+        return _answered(got, fallback, lambda n: Float(cast("float", n)))
+
+    def getboolean(
+        self,
+        section: object,
+        option: Str,
+        *,
+        raw: Flag = False,
+        vars: object = None,  # noqa: A002 — configparser's own name
+        fallback: object = MISSING,
+    ) -> object:
+        got = self._get(
+            "getboolean", self._native.getboolean, section, option, raw, vars, fallback
+        )
+        return _answered(got, fallback, lambda b: to_boolean(cast("bool", b)))
+
+    def items(
+        self,
+        section: object = MISSING,
+        raw: Flag = False,
+        vars: object = None,  # noqa: A002 — configparser's own name
+    ) -> List:
+        if section is MISSING:
+            return List(
+                *(
+                    Tuple(_poop_section(name), SectionProxy._of(proxy, self))
+                    for name, proxy in self._native.items()
+                )
+            )
+        pairs = answer(
+            self._native.items,
+            _section(section, "items"),
+            raw=a_flag(raw, "items", "raw"),
+            vars=_mapping(vars, "items", "vars"),
+        )
+        return List(*(Tuple(Str(k), _value(v)) for k, v in pairs))
+
+    # Writing.
+
+    def _put(self, section: object, option: str, value: object, selector: str) -> None:
+        native = None if _is_absent(value) else _faithful(value)
+        # A value of `None` stands for an option with no value, which a parser
+        # built with `allow_no_value` holds.
+        no_value = native is None and getattr(self._native, "_allow_no_value", False)
+        if isinstance(self._native, configparser.ConfigParser) and not (
+            no_value or isinstance(native, str)
+        ):
+            raise mirrors.TypeError(
+                f"#{selector}'s value must be a str, got {article(type(value).__name__)}"
+            )
+        answer(self._native.set, section, option, to_python(native))
+
+    def set(self, section: object, option: Str, value: object = None) -> NoneClass:
+        self._put(_section(section, "set"), _option(option, "set"), value, "set")
+        return none
+
+    def write(
+        self, fileobject: object, space_around_delimiters: Flag = True
+    ) -> NoneClass:
+        answer(
+            self._native.write,
+            _text_file(fileobject, "write", "fileobject"),
+            a_flag(space_around_delimiters, "write", "space_around_delimiters"),
+        )
+        return none
+
+    # The mapping.
+
+    def at(self, key: object) -> SectionProxy:
+        section = _section(key, "at", "key")
+        if section not in self._native:
+            raise no_key(self, section)
+        return SectionProxy._of(self._native[cast("str", section)], self)
+
+    def at_put(self, key: object, value: object) -> object:
+        section = _section(key, "at_put", "key")
+        answer(
+            self._native.__setitem__,
+            section,
+            _mapping(value, "at_put", "value") or {},
+        )
+        return value
+
+    def includes(self, key: object) -> Boolean:
+        return to_boolean(_section(key, "includes", "key") in self._native)
+
+    def keys(self) -> List:
+        return List(*(_poop_section(s) for s in self._native))
+
+    def len(self) -> Int:
+        return Int(len(self._native))
+
+    def __str__(self) -> str:
+        return f"<{type(self).__name__}>"
+
+
+@final
+class ConfigParser(RawConfigParser, name="ConfigParser"):
+    """A parser that interpolates `%(name)s`, and takes only `str` values."""
+
+    __slots__ = ()
+
+    _native_class = configparser.ConfigParser
+
+
+@final
+class Configparser(Object, name="Configparser"):
+    """Python's `configparser`, as a class: `Configparser.ConfigParser()`.
+
+    Every name in Python 3.15's `configparser.__all__` but `ConverterMapping`,
+    and `Error`, the root of its exceptions.
+    `tests/test_types/test_configparser.py` holds the class to it, so a name a
+    later Python adds fails the suite instead of going unmirrored.
+    """
+
+    __slots__ = ()
+
+    DEFAULTSECT = Str(configparser.DEFAULTSECT)
+    MAX_INTERPOLATION_DEPTH = Int(configparser.MAX_INTERPOLATION_DEPTH)
+    UNNAMED_SECTION = UNNAMED_SECTION
+
+    ConfigParser = ConfigParser
+    RawConfigParser = RawConfigParser
+    SectionProxy = SectionProxy
+    Interpolation = Interpolation
+    BasicInterpolation = BasicInterpolation
+    ExtendedInterpolation = ExtendedInterpolation
+
+    Error = Error
+    NoSectionError = NoSectionError
+    DuplicateSectionError = DuplicateSectionError
+    DuplicateOptionError = DuplicateOptionError
+    NoOptionError = NoOptionError
+    InterpolationError = InterpolationError
+    InterpolationDepthError = InterpolationDepthError
+    InterpolationMissingOptionError = InterpolationMissingOptionError
+    InterpolationSyntaxError = InterpolationSyntaxError
+    ParsingError = ParsingError
+    MissingSectionHeaderError = MissingSectionHeaderError
+    MultilineContinuationError = MultilineContinuationError
+    InvalidWriteError = InvalidWriteError
+    UnnamedSectionDisabledError = UnnamedSectionDisabledError
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "Configparser has no instances — send its functions to the class, "
+            "as in Configparser.ConfigParser()"
+        )

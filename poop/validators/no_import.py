@@ -11,11 +11,11 @@ _MESSAGE = (
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
     "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
     "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http) "
+    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 77 and 140 for asyncio, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130, 108, 109, 110, 147, 126, 127, 128, 129, 190, 191, 181, 160, 150, 151, 152, 153, 170, 120, 121, 122, 123, 171, 182, 145, 146 and 180), each with the sentence that tells
+# The modules POOP mirrors (ADRs 77 and 140 for asyncio, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130, 108, 109, 110, 147, 126, 127, 128, 129, 190, 191, 181, 160, 150, 151, 152, 153, 170, 120, 121, 122, 123, 171, 182, 145, 146, 180, 211, 210, 212, 213, 214, 215, 216, 217, 218, 219, 220 and 221), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -119,6 +119,30 @@ _MIRRORED: dict[str, str] = {
     'as in Struct.pack(">I", 1)',
     "array": "import is forbidden — array is already in scope as Array, "
     'as in Array("i", [1, 2])',
+    "cmath": "import is forbidden — cmath is already in scope as Cmath, "
+    "as in Cmath.sqrt(-1)",
+    "copy": "import is forbidden — copy is already in scope as Copy, "
+    "as in Copy.deepcopy(xs)",
+    "binascii": "import is forbidden — binascii is already in scope as Binascii, "
+    'as in Binascii.hexlify(b"hi")',
+    "mimetypes": "import is forbidden — mimetypes is already in scope as Mimetypes, "
+    'as in Mimetypes.guess_type("page.html")',
+    "bz2": "import is forbidden — bz2 is already in scope as Bz2, "
+    'as in Bz2.compress(b"data")',
+    "lzma": "import is forbidden — lzma is already in scope as Lzma, "
+    'as in Lzma.compress(b"data")',
+    "tempfile": "import is forbidden — tempfile is already in scope as Tempfile, "
+    "as in Tempfile.TemporaryFile()",
+    "shutil": "import is forbidden — shutil is already in scope as Shutil, "
+    'as in Shutil.copy("a.txt", "b.txt")',
+    "zipfile": "import is forbidden — zipfile is already in scope as Zipfile, "
+    'as in Zipfile.ZipFile("a.zip")',
+    "tarfile": "import is forbidden — tarfile is already in scope as Tarfile, "
+    'as in Tarfile.open("a.tar.gz")',
+    "configparser": "import is forbidden — configparser is already in scope as Configparser, "
+    "as in Configparser.ConfigParser()",
+    "contextlib": "import is forbidden — contextlib is already in scope as Contextlib, "
+    "as in Contextlib.suppress(KeyError)",
 }
 
 

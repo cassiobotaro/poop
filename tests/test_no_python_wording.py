@@ -18,7 +18,9 @@ import io
 import pathlib
 import pkgutil
 import re
+import tarfile
 import tempfile
+import zipfile
 from typing import Any, cast
 
 import pytest
@@ -54,11 +56,13 @@ from poop.types.async_sync import (
 )
 from poop.types.async_with import AsyncWith
 from poop.types.base64_ import Base64
+from poop.types.binascii_ import Binascii
 from poop.types.bisect_ import Bisect
 from poop.types.block import Block
 from poop.types.boolean import false, true
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
+from poop.types.bz2_ import Bz2, BZ2Compressor, BZ2Decompressor
 from poop.types.calendar_ import (
     BaseCalendar,
     Calendar,
@@ -68,8 +72,28 @@ from poop.types.calendar_ import (
     TextCalendar,
 )
 from poop.types.chain_map import ChainMap
+from poop.types.cmath_ import Cmath
 from poop.types.colorsys_ import Colorsys
 from poop.types.complex import Complex
+from poop.types.configparser_ import (
+    BasicInterpolation,
+    ConfigParser,
+    Configparser,
+    ExtendedInterpolation,
+    Interpolation,
+    RawConfigParser,
+)
+from poop.types.contextlib_ import (
+    Contextlib,
+    ExitStack,
+    chdir,
+    closing,
+    nullcontext,
+    redirect_stderr,
+    redirect_stdout,
+    suppress,
+)
+from poop.types.copy_ import Copy
 from poop.types.coroutine import Coroutine, discard
 from poop.types.counter import Counter
 from poop.types.csv_ import Csv
@@ -134,10 +158,12 @@ from poop.types.logging_ import (
     StreamHandler,
 )
 from poop.types.logging_ import Formatter as LogFormatter
+from poop.types.lzma_ import Lzma, LZMACompressor, LZMADecompressor
 from poop.types.mapping_proxy import MappingProxy
 from poop.types.math_ import Math
 from poop.types.memory_view import MemoryView
 from poop.types.meta import PoopMeta
+from poop.types.mimetypes_ import Mimetypes
 from poop.types.named_tuple import namedtuple
 from poop.types.none import none
 from poop.types.normal_dist import NormalDist
@@ -153,12 +179,15 @@ from poop.types.secrets_ import Secrets
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
 from poop.types.shlex_ import Shlex
+from poop.types.shutil_ import Shutil
 from poop.types.slice import Slice
 from poop.types.sqlite3_ import Connection, Row, Sqlite3
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
 from poop.types.struct_ import Struct
+from poop.types.tarfile_ import TarFile, Tarfile, TarInfo
+from poop.types.tempfile_ import Tempfile, TemporaryDirectory
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
@@ -181,6 +210,7 @@ from poop.types.urllib_request import (
 )
 from poop.types.uuid_ import UUID, Uuid
 from poop.types.with_ import With
+from poop.types.zipfile_ import ZipFile, Zipfile, ZipInfo
 from poop.types.zlib_ import Zlib
 from poop.types.zoneinfo_ import ZoneInfo
 from tests._support import REPO_ROOT, SWEPT_PACKAGES, native_http_response
@@ -672,6 +702,30 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Contextlib`'s.
+    "as in Contextlib.suppress(KeyError)",
+    # And `Configparser`'s.
+    "as in Configparser.ConfigParser()",
+    # And `Tarfile`'s.
+    'as in Tarfile.open("a.tar.gz")',
+    # And `Zipfile`'s.
+    'as in Zipfile.ZipFile("a.zip")',
+    # And `Shutil`'s.
+    'as in Shutil.copy("a.txt", "b.txt")',
+    # And `Tempfile`'s.
+    "as in Tempfile.TemporaryFile()",
+    # And `Lzma`'s.
+    'as in Lzma.compress(b"data")',
+    # And `Bz2`'s.
+    'as in Bz2.compress(b"data")',
+    # And `Mimetypes`'s.
+    'as in Mimetypes.guess_type("page.html")',
+    # And `Binascii`'s.
+    'as in Binascii.hexlify(b"hi")',
+    # And `Copy`'s.
+    "as in Copy.deepcopy(xs)",
+    # And `Cmath`'s.
+    "as in Cmath.sqrt(-1)",
 )
 
 
@@ -1023,9 +1077,60 @@ def _receivers() -> dict[str, object]:
             # An array, and the iterator `iter` hands out.
             "array": Array(Str("i"), List(Int(1), Int(2))),
             "arrayiterator": Array(Str("i"), List(Int(1))).iter(),
+            # `Bz2`'s streaming compressor and decompressor.
+            "BZ2Compressor": BZ2Compressor(),
+            "BZ2Decompressor": BZ2Decompressor(),
+            # And `Lzma`'s.
+            "LZMACompressor": LZMACompressor(),
+            "LZMADecompressor": LZMADecompressor(),
+            # What `Tempfile.TemporaryDirectory` answers, removed when the
+            # sweep's process ends.
+            "TemporaryDirectory": TemporaryDirectory(),
+            # What `Zipfile` answers, over an archive in memory.
+            "ZipFile": _sample_zip(),
+            "ZipInfo": ZipInfo(Str("a.txt")),
+            # What `Tarfile` answers, over an archive in memory.
+            "TarFile": _sample_tar(),
+            "TarInfo": TarInfo(Str("a.txt")),
+            # What `Configparser` answers.
+            "ConfigParser": _sample_config(),
+            "RawConfigParser": RawConfigParser(),
+            "SectionProxy": _sample_config().at(Str("a")),
+            "Interpolation": Interpolation(),
+            "BasicInterpolation": BasicInterpolation(),
+            "ExtendedInterpolation": ExtendedInterpolation(),
+            # What `Contextlib` answers.
+            "ExitStack": ExitStack(),
+            "suppress": suppress(),
+            "closing": closing(Str("a")),
+            "nullcontext": nullcontext(),
+            "chdir": chdir(Str(".")),
+            "redirect_stdout": redirect_stdout(_sample_text_file()),
+            "redirect_stderr": redirect_stderr(_sample_text_file()),
         }
     )
     return _SAMPLES
+
+
+def _sample_zip() -> ZipFile:
+    archive = object.__new__(ZipFile)
+    archive._native = zipfile.ZipFile(io.BytesIO(), "w")
+    archive._native.writestr("a.txt", "a")
+    return archive
+
+
+def _sample_tar() -> TarFile:
+    return TarFile._of(tarfile.open(fileobj=io.BytesIO(), mode="w"))
+
+
+def _sample_text_file() -> File:
+    return File._of(io.StringIO(), binary=False)
+
+
+def _sample_config() -> ConfigParser:
+    config = ConfigParser()
+    config.read_string(Str("[a]\nk = v\nn = 1\n"))
+    return config
 
 
 def _sample_element() -> object:
@@ -1224,6 +1329,18 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Calendar,
         Unicodedata,
         Difflib,
+        Cmath,
+        Copy,
+        Binascii,
+        Mimetypes,
+        Bz2,
+        Lzma,
+        Tempfile,
+        Shutil,
+        Zipfile,
+        Tarfile,
+        Configparser,
+        Contextlib,
     }
 )
 

@@ -1620,6 +1620,254 @@ Http.server.HTTPServer(("127.0.0.1", 8000), Hello).serve_forever()
 
 > A handler is a program's subclass of `Http.server.BaseHTTPRequestHandler` or `SimpleHTTPRequestHandler`, as in Python. The server builds an instance per request; `path`, `command`, `headers`, `rfile` and `wfile` are its attributes, and the class attributes Python reads, `server_version` and `protocol_version` among them, are read off the program's class. `SimpleHTTPRequestHandler` serves its class attribute `directory`, the working directory by default. `HTTPSServer` is not mirrored: POOP has no `ssl`.
 
+## The `cmath` module
+
+```python
+# Python
+import cmath
+
+print(cmath.sqrt(-4))
+print(cmath.phase(1j), cmath.polar(1j))
+```
+
+```python
+# POOP
+Cmath.sqrt(-4).print()
+Cmath.phase(1j).print()
+Cmath.polar(1j).repr().print()
+```
+
+> `Cmath` is in scope in every program, with no import. Its constants are attributes, `Cmath.pi`, `Cmath.infj`, and its functions are messages of the class, under their names and with their parameters. `import cmath` is refused with `import is forbidden — cmath is already in scope as Cmath, as in Cmath.sqrt(-1)`.
+
+## The `copy` module
+
+```python
+# Python
+import copy
+
+deep = copy.deepcopy(board)
+moved = copy.replace(point, x=3)
+```
+
+```python
+# POOP
+deep = Copy.deepcopy(board)
+moved = Copy.replace(point, x=3)
+```
+
+> `Copy` is in scope in every program, with no import. `copy`, `deepcopy` and `replace` are messages of the class, under their names, and `Copy.Error` is `copy.Error`. `import copy` is refused with `import is forbidden — copy is already in scope as Copy, as in Copy.deepcopy(xs)`.
+
+## The `binascii` module
+
+```python
+# Python
+import binascii
+
+print(binascii.hexlify(b"poop", ":"))
+print(binascii.unhexlify("706f6f70"), binascii.crc32(b"poop"))
+```
+
+```python
+# POOP
+Binascii.hexlify(b"poop", ":").print()
+Binascii.unhexlify("706f6f70").print()
+Binascii.crc32(b"poop").print()
+```
+
+> `Binascii` is in scope in every program, with no import. Its alphabets are attributes, its functions are messages of the class, under their names and with their parameters, and `Binascii.Error` is the `binascii.Error` a malformed encoding raises, a `ValueError`. `import binascii` is refused with `import is forbidden — binascii is already in scope as Binascii, as in Binascii.hexlify(b"hi")`.
+
+## The `mimetypes` module
+
+```python
+# Python
+import mimetypes
+
+kind, encoding = mimetypes.guess_type("report.tar.gz")
+print(kind, encoding, mimetypes.guess_extension("text/html"))
+```
+
+```python
+# POOP
+kind, encoding = Mimetypes.guess_type("report.tar.gz")
+kind.print()
+encoding.print()
+Mimetypes.guess_extension("text/html").print()
+```
+
+> `Mimetypes` is in scope in every program, with no import. Its functions are messages of the class, under their names and with their parameters. The `MimeTypes` class and the module's tables have no POOP form. `import mimetypes` is refused with `import is forbidden — mimetypes is already in scope as Mimetypes, as in Mimetypes.guess_type("page.html")`.
+
+## The `bz2` module
+
+```python
+# Python
+import bz2
+
+packed = bz2.compress(b"poop " * 100)
+with bz2.open("notes.txt.bz2", "rt") as f:
+    print(f.read())
+```
+
+```python
+# POOP
+packed = Bz2.compress(b"poop " * 100)
+With(lambda: Bz2.open("notes.txt.bz2", "rt")).do(lambda f: f.read().print())
+```
+
+> `Bz2` is in scope in every program, with no import. `compress`, `decompress` and `open` are messages of the class, under their names and with their parameters, and `BZ2Compressor` and `BZ2Decompressor` are its attributes. `import bz2` is refused with `import is forbidden — bz2 is already in scope as Bz2, as in Bz2.compress(b"data")`.
+
+## The `lzma` module
+
+```python
+# Python
+import lzma
+
+packed = lzma.compress(b"poop " * 100, preset=9)
+with lzma.open("notes.txt.xz", "rt") as f:
+    print(f.read())
+```
+
+```python
+# POOP
+packed = Lzma.compress(b"poop " * 100, preset=9)
+With(lambda: Lzma.open("notes.txt.xz", "rt")).do(lambda f: f.read().print())
+```
+
+> `Lzma` is in scope in every program, with no import. Its constants are attributes, `compress`, `decompress`, `open` and `is_check_supported` are messages of the class, under their names and with their parameters, and `LZMACompressor`, `LZMADecompressor` and `LZMAError` are its attributes. `import lzma` is refused with `import is forbidden — lzma is already in scope as Lzma, as in Lzma.compress(b"data")`.
+
+## The `tempfile` module
+
+```python
+# Python
+import tempfile
+
+with tempfile.TemporaryDirectory() as name:
+    (Path(name) / "a.txt").write_text("hi")
+with tempfile.NamedTemporaryFile("w", suffix=".txt") as f:
+    f.write("draft")
+```
+
+```python
+# POOP
+With(lambda: Tempfile.TemporaryDirectory()).do(
+    lambda name: Path(name).joinpath("a.txt").write_text("hi")
+)
+With(lambda: Tempfile.NamedTemporaryFile("w", suffix=".txt")).do(
+    lambda f: f.write("draft")
+)
+```
+
+> `Tempfile` is in scope in every program, with no import. Its functions are messages of the class, under their names and with their parameters; a temporary file is a `File`, and `TemporaryDirectory` is an attribute of the class. `mkstemp` and `tempdir` have no POOP form. `import tempfile` is refused with `import is forbidden — tempfile is already in scope as Tempfile, as in Tempfile.TemporaryFile()`.
+
+## The `shutil` module
+
+```python
+# Python
+import shutil
+
+shutil.copy("a.txt", "b.txt")
+shutil.copytree("site", "backup", ignore=shutil.ignore_patterns("*.map"))
+shutil.rmtree("backup")
+```
+
+```python
+# POOP
+Shutil.copy("a.txt", "b.txt")
+Shutil.copytree("site", "backup", ignore=Shutil.ignore_patterns("*.map"))
+Shutil.rmtree("backup")
+```
+
+> `Shutil` is in scope in every program, with no import. Its functions are messages of the class, under their names and with their parameters, and `Error`, `SameFileError` and `SpecialFileError` are its attributes. A block a function calls, `ignore` or `copy_function`, is a `lambda`. The four functions that register archive formats have no POOP form. `import shutil` is refused with `import is forbidden — shutil is already in scope as Shutil, as in Shutil.copy("a.txt", "b.txt")`.
+
+## The `zipfile` module
+
+```python
+# Python
+import zipfile
+
+with zipfile.ZipFile("notes.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    z.write("notes.txt")
+print(zipfile.ZipFile("notes.zip").namelist())
+```
+
+```python
+# POOP
+With(lambda: Zipfile.ZipFile("notes.zip", "w", Zipfile.ZIP_DEFLATED)).do(
+    lambda z: z.write("notes.txt")
+)
+Zipfile.ZipFile("notes.zip").namelist().print()
+```
+
+> `Zipfile` is in scope in every program, with no import. `ZipFile` and `ZipInfo` are its attributes and answer Python's methods, `is_zipfile` is a message of the class, and its constants and exceptions are attributes. `PyZipFile` and `zipfile.Path` have no POOP form. `import zipfile` is refused with `import is forbidden — zipfile is already in scope as Zipfile, as in Zipfile.ZipFile("a.zip")`.
+
+## The `tarfile` module
+
+```python
+# Python
+import tarfile
+
+with tarfile.open("site.tar.gz", "w:gz") as t:
+    t.add("site")
+with tarfile.open("site.tar.gz") as t:
+    t.extractall("unpacked", filter="data")
+```
+
+```python
+# POOP
+With(lambda: Tarfile.open("site.tar.gz", "w:gz")).do(lambda t: t.add("site"))
+With(lambda: Tarfile.open("site.tar.gz")).do(
+    lambda t: t.extractall("unpacked", filter="data")
+)
+```
+
+> `Tarfile` is in scope in every program, with no import. `open` and `is_tarfile` are messages of the class; `TarFile` and `TarInfo` are its attributes and answer Python's methods, and a `TarInfo`'s fields are assigned as Python's are. Its constants, exceptions and the three extraction filters are attributes. `import tarfile` is refused with `import is forbidden — tarfile is already in scope as Tarfile, as in Tarfile.open("a.tar.gz")`.
+
+## The `configparser` module
+
+```python
+# Python
+import configparser
+
+config = configparser.ConfigParser()
+config.read("app.ini")
+port = config.getint("db", "port")
+print(config["db"]["url"])
+```
+
+```python
+# POOP
+config = Configparser.ConfigParser()
+config.read("app.ini")
+port = config.getint("db", "port")
+config.at("db").at("url").print()
+```
+
+> `Configparser` is in scope in every program, with no import. `ConfigParser`, `RawConfigParser`, `SectionProxy` and the three interpolations are its attributes and answer Python's methods; a parser and a section are read with `at` and written with `at_put`, as a `Dict` is. `optionxform` and `BOOLEAN_STATES` are assigned as Python's are, `optionxform` to a block. Its constants and exceptions are attributes. `converters` and `ConverterMapping` have no POOP form. `import configparser` is refused with `import is forbidden — configparser is already in scope as Configparser, as in Configparser.ConfigParser()`.
+
+## The `contextlib` module
+
+```python
+# Python
+from contextlib import suppress, ExitStack
+
+with suppress(KeyError):
+    del settings["debug"]
+with ExitStack() as stack:
+    for name in names:
+        print(stack.enter_context(open(name)).read())
+```
+
+```python
+# POOP
+With(lambda: Contextlib.suppress(KeyError)).do(lambda _: settings.pop("debug"))
+With(lambda: Contextlib.ExitStack()).do(
+    lambda stack: names.do(
+        lambda name: stack.enter_context(Path(name).open()).read().print()
+    )
+)
+```
+
+> `Contextlib` is in scope in every program, with no import. `suppress`, `closing`, `nullcontext`, `chdir`, `redirect_stdout`, `redirect_stderr` and `ExitStack` are its attributes, built by calling them and entered with `With`. `contextmanager`, `asynccontextmanager`, `ContextDecorator`, `aclosing`, `AsyncExitStack` and the two abstract bases have no POOP form. `import contextlib` is refused with `import is forbidden — contextlib is already in scope as Contextlib, as in Contextlib.suppress(KeyError)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1651,7 +1899,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors forty-eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array` and `Http`. |
+| `import anything` | POOP is the language, not the library — it mirrors sixty stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser` and `Contextlib`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -2981,6 +3229,218 @@ Python's `http.server`, as an attribute of `Http` ([ADR 200](doc/adr/0200-http-s
 | `HTTPSServer`, `ThreadingHTTPSServer` | none | not mirrored: POOP has no `ssl` |
 
 A wrong kind of argument is refused in POOP's words: `Http.server.HTTPServer(("127.0.0.1", 0), 1)` answers `#HTTPServer's RequestHandlerClass must be a subclass of BaseHTTPRequestHandler, got an int`. An address in use raises `OSError`, as in Python.
+
+### `Cmath`
+
+Python's `cmath` module, as a class with no instances ([ADR 211](doc/adr/0211-cmath-is-an-injected-class-mirroring-the-cmath-module.md)). Nothing is added to `complex`, since Python's has no `sqrt` or `phase` of its own.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `cmath.pi`, `e`, `tau`, `inf`, `nan` | `Cmath.pi`, and so on | a `float` |
+| `cmath.infj`, `nanj` | `Cmath.infj`, `Cmath.nanj` | a `complex` |
+| `cmath.sqrt(z)`, `exp`, `log(z[, base])`, `log10`, the six trigonometric and six hyperbolic functions | the same, on `Cmath` | a `complex` |
+| `cmath.phase(z)` | `Cmath.phase(z)` | a `float` |
+| `cmath.polar(z)` | `Cmath.polar(z)` | a `tuple` of two `float`s |
+| `cmath.rect(r, phi)` | `Cmath.rect(r, phi)` | a `complex` |
+| `cmath.isfinite(z)`, `isinf`, `isnan`, `isclose(a, b, *, rel_tol, abs_tol)` | the same, on `Cmath` | a `bool` |
+
+A number is an `int`, a `float`, a `bool` or a `complex`; `rect`'s two and `isclose`'s tolerances are real. Another kind is refused in POOP's words: `Cmath.sqrt("x")` answers `#sqrt expects a number, got a str`. A value outside a function's domain keeps `cmath`'s sentence: `Cmath.log(0)` is `ValueError: math domain error`.
+
+### `Copy`
+
+Python's `copy` module, as a class with no instances ([ADR 210](doc/adr/0210-copy-is-an-injected-class-mirroring-the-copy-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `copy.copy(x)` | `Copy.copy(x)` | a new object of `x`'s class sharing what `x` holds |
+| `copy.deepcopy(x)` | `Copy.deepcopy(x)` | a new object of `x`'s class holding copies of what `x` holds |
+| `copy.replace(obj, **changes)` | `Copy.replace(obj, **changes)` | a copy of a dataclass instance, a named tuple, a `Date`, a `Time` or a `DateTime` with the fields named changed |
+| `copy.Error` | `Copy.Error` | the class of `copy`'s own failures |
+
+`deepcopy`'s `memo` is left out: it is the state of the `__deepcopy__` protocol, which a POOP class cannot define. What `copy` cannot rebuild, a `File`, a compiled `Pattern`, an iterator, is refused in POOP's words: `Copy.copy(f)` answers `#copy cannot copy a File`. `Copy.replace(5)` answers `#replace cannot copy an int`, and a field a dataclass does not have, `#replace has no field 'z' to change on a Point`.
+
+### `Binascii`
+
+Python's `binascii` module, as a class with no instances ([ADR 212](doc/adr/0212-binascii-is-an-injected-class-mirroring-the-binascii-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `binascii.hexlify(data, sep, bytes_per_sep)`, `b2a_hex` | `Binascii.hexlify(...)`, `Binascii.b2a_hex(...)` | a `bytes` of hexadecimal digits |
+| `binascii.unhexlify(hexstr, *, ignorechars)`, `a2b_hex` | `Binascii.unhexlify(...)`, `Binascii.a2b_hex(...)` | a `bytes` |
+| `binascii.b2a_base64`, `b2a_base32`, `b2a_base85`, `b2a_ascii85`, `b2a_uu`, `b2a_qp` | the same, on `Binascii`, with the same keywords | a `bytes` of encoded text |
+| `binascii.a2b_base64`, `a2b_base32`, `a2b_base85`, `a2b_ascii85`, `a2b_uu`, `a2b_qp` | the same, on `Binascii`, with the same keywords | a `bytes` |
+| `binascii.crc32(data, crc=0)`, `crc_hqx(data, crc)` | `Binascii.crc32(...)`, `Binascii.crc_hqx(...)` | an `int` |
+| `binascii.BASE64_ALPHABET` and the nine other alphabets | `Binascii.BASE64_ALPHABET`, and so on | a `bytes` |
+| `binascii.Error`, `binascii.Incomplete` | `Binascii.Error`, `Binascii.Incomplete` | the classes of `binascii`'s failures; `Error` is a `ValueError` |
+
+Data is a `bytes`, a `bytearray` or a `memoryview`; a decoder also takes an ASCII `str`, as Python's does. A flag is a `bool`. Another kind is refused in POOP's words: `Binascii.hexlify(5)` answers `#hexlify's data must be a bytes-like object, got an int`, and `Binascii.b2a_base64(b"x", padded=5)` answers `#b2a_base64's padded must be a bool, got an int`. A malformed encoding keeps `binascii`'s sentence: `Binascii.unhexlify("zz")` is `Error: Non-hexadecimal digit found`.
+
+### `Mimetypes`
+
+Python's `mimetypes` module, as a class with no instances ([ADR 213](doc/adr/0213-mimetypes-is-an-injected-class-mirroring-the-mimetypes-module.md)). Its functions read and change the one table the module keeps.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `mimetypes.guess_type(url, strict=True)` | `Mimetypes.guess_type(url, strict=True)` | a `tuple` of the type and the encoding, each a `str` or `None` |
+| `mimetypes.guess_file_type(path, *, strict=True)` | `Mimetypes.guess_file_type(path, strict=True)` | the same `tuple` |
+| `mimetypes.guess_extension(type, strict=True)` | `Mimetypes.guess_extension(type, strict=True)` | a `str`, or `None` |
+| `mimetypes.guess_all_extensions(type, strict=True)` | `Mimetypes.guess_all_extensions(type, strict=True)` | a `list` of `str`s |
+| `mimetypes.add_type(type, ext, strict=True)` | `Mimetypes.add_type(type, ext, strict=True)` | `None`; the table learns the pair |
+| `mimetypes.init(files=None)` | `Mimetypes.init(files=None)` | `None`; the table is rebuilt from the files named, or from the system's |
+| `mimetypes.read_mime_types(file)` | `Mimetypes.read_mime_types(file)` | a `dict` of extensions to types, or `None` when the file cannot be read |
+
+A name or a file is a `str` or a `Path`, and `strict` a `bool`. Another kind is refused in POOP's words: `Mimetypes.guess_type(5)` answers `#guess_type expects a str or a path, got an int`. The `MimeTypes` class, a table of a program's own, and the module's `types_map`, `common_types`, `encodings_map`, `suffix_map`, `knownfiles` and `inited` have no POOP form.
+
+### `Bz2`
+
+Python's `bz2` module, as a class with no instances ([ADR 214](doc/adr/0214-bz2-is-an-injected-class-mirroring-the-bz2-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `bz2.compress(data, compresslevel=9)` | `Bz2.compress(data, compresslevel=9)` | a `bytes` |
+| `bz2.decompress(data)` | `Bz2.decompress(data)` | a `bytes` |
+| `bz2.open(filename, mode="rb", compresslevel=9, encoding, errors, newline)` | `Bz2.open(...)`, with the same parameters | a `File`, binary unless `mode` holds `t` |
+| `bz2.BZ2Compressor(compresslevel=9)` | `Bz2.BZ2Compressor(compresslevel=9)` | a `BZ2Compressor`, answering `compress(data)` and `flush()` |
+| `bz2.BZ2Decompressor()` | `Bz2.BZ2Decompressor()` | a `BZ2Decompressor`, answering `decompress(data, max_length=-1)` and the attributes `eof`, `unused_data` and `needs_input` |
+
+`filename` is a `str`, a `Path` or a `File` already open; the file is read and written with no sandbox, as `Path`'s are. `BZ2File` has no POOP form of its own: `open` answers its instances as a `File`. A wrong kind is refused in POOP's words: `Bz2.compress("x")` answers `#compress expects bytes, got a str`. A stream `bz2` cannot read keeps its sentence: `Bz2.decompress(b"hello")` is `OSError: Invalid data stream`.
+
+### `Lzma`
+
+Python's `lzma` module, as a class with no instances ([ADR 215](doc/adr/0215-lzma-is-an-injected-class-mirroring-the-lzma-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `lzma.compress(data, format, check, preset, filters)` | `Lzma.compress(...)`, with the same parameters | a `bytes` |
+| `lzma.decompress(data, format, memlimit, filters)` | `Lzma.decompress(...)`, with the same parameters | a `bytes` |
+| `lzma.open(filename, mode="rb", *, format, check, preset, filters, encoding, errors, newline)` | `Lzma.open(...)`, with the same parameters | a `File`, binary unless `mode` holds `t` |
+| `lzma.is_check_supported(check_id)` | `Lzma.is_check_supported(check_id)` | a `bool` |
+| `lzma.LZMACompressor(format, check, preset, filters)` | `Lzma.LZMACompressor(...)` | an `LZMACompressor`, answering `compress(data)` and `flush()` |
+| `lzma.LZMADecompressor(format, memlimit, filters)` | `Lzma.LZMADecompressor(...)` | an `LZMADecompressor`, answering `decompress(data, max_length=-1)` and the attributes `check`, `eof`, `unused_data` and `needs_input` |
+| `lzma.FORMAT_XZ`, `CHECK_SHA256`, `FILTER_LZMA2`, `PRESET_EXTREME` and the other constants | `Lzma.FORMAT_XZ`, and so on | an `int` |
+| `lzma.LZMAError` | `Lzma.LZMAError` | the class of `lzma`'s failures, an `Exception` |
+
+A filter chain is a `list` of `dict`s with `str` keys and `int` values, as in Python: `[{"id": Lzma.FILTER_LZMA2, "preset": 6}]`. `filename` is a `str`, a `Path` or a `File` already open; the file is read and written with no sandbox, as `Path`'s are. `LZMAFile` has no POOP form of its own: `open` answers its instances as a `File`. A wrong kind is refused in POOP's words: `Lzma.compress(b"x", filters=[5])` answers `#compress's filters must hold dicts, got an int`. A stream `lzma` cannot read keeps its sentence: `Lzma.decompress(b"nope!nope!nope!")` is `LZMAError: Input format not supported by decoder`.
+
+### `Tempfile`
+
+Python's `tempfile` module, as a class with no instances ([ADR 216](doc/adr/0216-tempfile-is-an-injected-class-mirroring-the-tempfile-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `tempfile.TemporaryFile(mode="w+b", buffering, encoding, newline, suffix, prefix, dir, *, errors)` | `Tempfile.TemporaryFile(...)`, with the same parameters | a `File`, removed when closed |
+| `tempfile.NamedTemporaryFile(..., delete=True, *, errors, delete_on_close=True)` | `Tempfile.NamedTemporaryFile(...)` | a `File` whose `name` is a path on the disk |
+| `tempfile.SpooledTemporaryFile(max_size=0, ...)` | `Tempfile.SpooledTemporaryFile(...)` | a `File` kept in memory until it grows past `max_size` |
+| `tempfile.TemporaryDirectory(suffix, prefix, dir, ignore_cleanup_errors, *, delete)` | `Tempfile.TemporaryDirectory(...)` | a `TemporaryDirectory`, with the attribute `name` and the message `cleanup()`; `With` hands its body the name and removes the directory |
+| `tempfile.mkdtemp(suffix, prefix, dir)` | `Tempfile.mkdtemp(...)` | a `str`, the name of a new directory the program removes itself |
+| `tempfile.mktemp(suffix="", prefix="tmp", dir)` | `Tempfile.mktemp(...)` | a `str`, a name no file has yet |
+| `tempfile.gettempdir()`, `gettempdirb()`, `gettempprefix()`, `gettempprefixb()` | the same, on `Tempfile` | a `str` or a `bytes` |
+| `tempfile.TMP_MAX` | `Tempfile.TMP_MAX` | an `int` |
+
+`dir` is a `str` or a `Path`, and a flag a `bool`. Another kind is refused in POOP's words: `Tempfile.mkdtemp(dir=5)` answers `#mkdtemp's dir must be a str or a path, got an int`. A failure on the disk is worded as `Path`'s are. `mkstemp`, which answers an operating-system file descriptor no POOP message reads, and `tempdir`, the module's setting `gettempdir` reads, have no POOP form.
+
+### `Shutil`
+
+Python's `shutil` module, as a class with no instances ([ADR 217](doc/adr/0217-shutil-is-an-injected-class-mirroring-the-shutil-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `shutil.copy(src, dst, *, follow_symlinks=True)`, `copy2`, `copyfile` | the same, on `Shutil` | the destination, a `str` or a `Path` as it was given |
+| `shutil.copymode(src, dst)`, `copystat` | the same, on `Shutil` | `None` |
+| `shutil.copyfileobj(fsrc, fdst, length=0)` | `Shutil.copyfileobj(fsrc, fdst, length=0)` | `None`; `fsrc` and `fdst` are `File`s |
+| `shutil.copytree(src, dst, symlinks, ignore, copy_function, ignore_dangling_symlinks, dirs_exist_ok)` | `Shutil.copytree(...)`, with the same parameters | the destination |
+| `shutil.ignore_patterns(*patterns)` | `Shutil.ignore_patterns(*patterns)` | a block over a directory and its names, answering the `set` of names to leave out |
+| `shutil.move(src, dst, copy_function=copy2)` | `Shutil.move(...)` | the destination |
+| `shutil.rmtree(path, ignore_errors=False)` | `Shutil.rmtree(path, ignore_errors=False)` | `None` |
+| `shutil.make_archive(base_name, format, root_dir, base_dir, verbose, dry_run, owner, group)` | `Shutil.make_archive(...)` | a `str`, the archive's name |
+| `shutil.unpack_archive(filename, extract_dir, format, *, filter)` | `Shutil.unpack_archive(...)` | `None` |
+| `shutil.get_archive_formats()`, `get_unpack_formats()` | the same, on `Shutil` | a `list` of `tuple`s |
+| `shutil.which(cmd, mode, path)` | `Shutil.which(...)` | a `str`, or `None` |
+| `shutil.chown(path, user, group, *, follow_symlinks=True)` | `Shutil.chown(...)` | `None` |
+| `shutil.disk_usage(path)` | `Shutil.disk_usage(path)` | a named tuple with `total`, `used` and `free` |
+| `shutil.get_terminal_size(fallback=(80, 24))` | `Shutil.get_terminal_size(...)` | a named tuple with `columns` and `lines` |
+| `shutil.Error`, `SameFileError`, `SpecialFileError` | `Shutil.Error`, and so on | the classes of `shutil`'s failures, each an `OSError` |
+
+A path is a `str` or a `Path`; the disk is reached with no sandbox, as `Path` reaches it. `ignore` is a block over a directory and the `list` of its names, answering a collection of the names to leave out; `copy_function` is a block over a source and a destination. A wrong kind is refused in POOP's words: `Shutil.copy(5, "x")` answers `#copy expects a str or a path, got an int`. A failure on the disk is worded as `Path`'s are, and `shutil`'s own keep their sentences: `Shutil.copy("a.txt", "a.txt")` is `SameFileError: 'a.txt' and 'a.txt' are the same file`. `rmtree`'s `onerror`, `onexc` and `dir_fd`, `chown`'s `dir_fd`, `make_archive`'s `logger` and the four functions that register and unregister archive formats have no POOP form.
+
+### `Zipfile`
+
+Python's `zipfile` module, as a class with no instances ([ADR 218](doc/adr/0218-zipfile-is-an-injected-class-mirroring-the-zipfile-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `zipfile.ZipFile(file, mode="r", compression, allowZip64, compresslevel, *, strict_timestamps, metadata_encoding)` | `Zipfile.ZipFile(...)`, with the same parameters | a `ZipFile`; `With` closes it |
+| `z.namelist()`, `z.infolist()`, `z.getinfo(name)` | the same | a `list` of `str`s, a `list` of `ZipInfo`s, a `ZipInfo` |
+| `z.read(name, pwd)`, `z.open(name, mode, pwd, *, force_zip64)` | the same | a `bytes`; a binary `File` |
+| `z.write(filename, arcname, compress_type, compresslevel)`, `z.writestr(zinfo_or_arcname, data, ...)`, `z.mkdir(name, mode)` | the same | `None` |
+| `z.extract(member, path, pwd)`, `z.extractall(path, members, pwd)` | the same | the path written, a `str`; `None` |
+| `z.testzip()`, `z.printdir()`, `z.setpassword(pwd)`, `z.close()` | the same | the first bad member's name or `None`; `None` |
+| `z.comment`, `z.filename` | the same; `comment` is assigned as Python's is | a `bytes`; a `str` |
+| `zipfile.ZipInfo(filename, date_time)`, `ZipInfo.from_file(filename, arcname)` | `Zipfile.ZipInfo(...)`, `Zipfile.ZipInfo.from_file(...)` | a `ZipInfo`, whose `filename`, `date_time`, `file_size`, `compress_size`, `CRC`, `compress_type` and other fields are attributes, read and assigned as Python's are, and which answers `is_dir()` |
+| `zipfile.is_zipfile(filename)` | `Zipfile.is_zipfile(filename)` | a `bool` |
+| `zipfile.ZIP_STORED`, `ZIP_DEFLATED`, `ZIP_BZIP2`, `ZIP_LZMA`, `ZIP_ZSTANDARD` | `Zipfile.ZIP_STORED`, and so on | an `int` |
+| `zipfile.BadZipFile` (`BadZipfile`, `error`), `LargeZipFile` | `Zipfile.BadZipFile`, and so on | the classes of `zipfile`'s failures |
+
+An archive is a `str`, a `Path` or a `File` already open; a member is named by a `str` or a `ZipInfo`; a password is a `bytes`. The disk is reached with no sandbox, as `Path` reaches it. A wrong kind is refused in POOP's words: `Zipfile.ZipFile(5)` answers `#ZipFile expects a str, a path or a file, got an int`. `zipfile`'s own failures keep their sentences: `Zipfile.ZipFile("a.txt")` is `BadZipFile: File is not a zip file`, and a missing member is `KeyError: There is no item named 'nope' in the archive`. `PyZipFile`, which compiles Python modules, and `zipfile.Path` have no POOP form.
+
+### `Tarfile`
+
+Python's `tarfile` module, as a class with no instances ([ADR 219](doc/adr/0219-tarfile-is-an-injected-class-mirroring-the-tarfile-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `tarfile.open(name, mode="r", fileobj, bufsize, *, format, dereference, ignore_zeros, encoding, errors, compresslevel, preset)` | `Tarfile.open(...)`, with the same parameters; also `Tarfile.TarFile.open(...)` | a `TarFile`; `With` closes it |
+| `tarfile.TarFile(name, mode, fileobj, ...)` | `Tarfile.TarFile(...)`, with modes `"r"`, `"a"`, `"w"` and `"x"` | a `TarFile` over an uncompressed archive |
+| `t.getmember(name)`, `t.getmembers()`, `t.getnames()`, `t.next()` | the same | a `TarInfo`, a `list` of them, a `list` of `str`s, the next `TarInfo` or `None` |
+| `t.extractfile(member)` | the same | a binary `File`, or `None` for a member that is not a file |
+| `t.extract(member, path, set_attrs, *, numeric_owner, filter)`, `t.extractall(path, members, *, numeric_owner, filter)` | the same; `filter` is a filter's name, such as `"data"`, or a block over a `TarInfo` and a path | `None` |
+| `t.add(name, arcname, recursive, *, filter)`, `t.addfile(tarinfo, fileobj)`, `t.gettarinfo(name, arcname, fileobj)` | the same; `filter` is a block over a `TarInfo` that answers it or `None` | `None`; `None`; a `TarInfo` |
+| `t.list(verbose, *, members)`, `t.close()`, `t.name` | the same | `None`; `None`; a `str` |
+| `tarfile.TarInfo(name)` | `Tarfile.TarInfo(name)` | a `TarInfo`, whose `name`, `size`, `mtime`, `mode`, `type`, `linkname`, `uid`, `gid`, `uname`, `gname` and other fields are read and assigned as Python's are; it answers `replace(...)`, `get_info()`, `tobuf(...)` and the `is*` messages |
+| `tarfile.fully_trusted_filter`, `tar_filter`, `data_filter` | `Tarfile.data_filter(member, path)`, and so on | a `TarInfo` |
+| `tarfile.is_tarfile(name)` | `Tarfile.is_tarfile(name)` | a `bool` |
+| `tarfile.ENCODING`, `USTAR_FORMAT`, `GNU_FORMAT`, `PAX_FORMAT`, `DEFAULT_FORMAT` | `Tarfile.ENCODING`, and so on | a `str`; an `int` |
+| `tarfile.TarError` and its subclasses, `FilterError` and its six | `Tarfile.TarError`, and so on | the classes of `tarfile`'s failures |
+
+An archive is a `str` or a `Path`, or a `File` already open passed as `fileobj`. The disk is reached with no sandbox, as `Path` reaches it. A wrong kind is refused in POOP's words: `Tarfile.open(fileobj=5)` answers `#open expects a str, a path or a file, got an int`. `tarfile`'s own failures keep their sentences: `Tarfile.open("x.tar", "w:nope")` is `CompressionError: unknown compression type 'nope'`. `Tarfile.TarFile` refuses a compressed mode, which `Tarfile.open` takes. A `ZipInfo`'s fields and a `ZipFile`'s `comment` are assigned as Python's are, from the same ADR.
+
+### `Configparser`
+
+Python's `configparser` module, as a class with no instances ([ADR 220](doc/adr/0220-configparser-is-an-injected-class-mirroring-the-configparser-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `configparser.ConfigParser(defaults, allow_no_value, *, delimiters, comment_prefixes, inline_comment_prefixes, strict, empty_lines_in_values, default_section, interpolation, allow_unnamed_section)` | `Configparser.ConfigParser(...)`, with the same parameters; also `RawConfigParser` | a parser |
+| `c.read(filenames, encoding)`, `c.read_file(f, source)`, `c.read_string(string, source)`, `c.read_dict(dictionary, source)` | the same; `filenames` is a `str`, a `Path` or a `list` of them, `f` a `File` opened as text | a `list` of the names read; `None` |
+| `c.sections()`, `c.options(section)`, `c.defaults()`, `c.has_section(section)`, `c.has_option(section, option)` | the same | a `list` of `str`s, a `Dict`, a `bool` |
+| `c.get(section, option, *, raw, vars, fallback)`, `getint`, `getfloat`, `getboolean` | the same | a `str` (or `None` for an option with no value), an `int`, a `float`, a `bool`; the `fallback` as passed |
+| `c.items(section, raw, vars)`, `c.items()` | the same | a `list` of `(name, value)` tuples; of `(name, SectionProxy)` tuples |
+| `c.add_section(section)`, `c.set(section, option, value)`, `c.remove_option(...)`, `c.remove_section(...)` | the same | `None`; a `bool` for the removals |
+| `c.write(fileobject, space_around_delimiters)` | the same, to a `File` opened as text | `None` |
+| `c["db"]`, `c["db"] = {...}`, `"db" in c`, `list(c)`, `len(c)` | `c.at("db")`, `c.at_put("db", {...})`, `c.includes("db")`, `c.keys()`, `c.len()` | a `SectionProxy`, and so on |
+| `c.optionxform = str`, `c.BOOLEAN_STATES = {...}` | `c.optionxform = lambda option: option`, `c.BOOLEAN_STATES = {...}` | |
+| `s["port"]`, `s["port"] = "1"`, `s.get(option, fallback, *, raw, vars)`, `s.getint(...)`, `s.name`, `s.parser` | `s.at("port")`, `s.at_put("port", "1")`, the same messages, and `includes`, `keys`, `values`, `items`, `len` | |
+| `configparser.Interpolation()`, `BasicInterpolation()`, `ExtendedInterpolation()` | `Configparser.BasicInterpolation()`, and so on | a parser's `interpolation`; `None` interpolates nothing |
+| `configparser.DEFAULTSECT`, `MAX_INTERPOLATION_DEPTH`, `UNNAMED_SECTION` | `Configparser.DEFAULTSECT`, and so on | a `str`, an `int`, the marker of the section before the first header |
+| `configparser.Error` and its subclasses | `Configparser.Error`, `Configparser.NoSectionError`, and so on | the classes of `configparser`'s failures |
+
+Files are read and written with no sandbox, as `Path` reaches them. A wrong kind is refused in POOP's words: `c.set("db", "port", 5)` answers `#set's value must be a str, got an int`. `configparser`'s own failures keep their sentences: `c.get("nope", "x")` is `NoSectionError: No section: 'nope'`, and a value that is no number is `#getint cannot read 'abc' as an int`. `converters`, which adds a `get` message per converter, and `ConverterMapping` have no POOP form, nor have the hooks a Python subclass of `Interpolation` overrides, or `dict_type`.
+
+### `Contextlib`
+
+Python's `contextlib` module, as a class with no instances ([ADR 221](doc/adr/0221-contextlib-is-an-injected-class-mirroring-part-of-the-contextlib-module.md)). Each manager is entered with `With`.
+
+| Python | POOP | The body is handed |
+|---|---|---|
+| `with suppress(*exceptions):` | `With(lambda: Contextlib.suppress(KeyError)).do(...)` | `None`; a failure of a class named is dropped, and `do` answers `None` |
+| `with closing(thing) as t:` | `With(lambda: Contextlib.closing(thing)).do(lambda t: ...)` | `thing`, sent `close` when the body ends |
+| `with nullcontext(enter_result) as v:` | `With(lambda: Contextlib.nullcontext(5)).do(lambda v: ...)` | `enter_result`, or `None` |
+| `with chdir(path):` | `With(lambda: Contextlib.chdir("sub")).do(...)` | `None`; `path` is a `str` or a `Path` |
+| `with redirect_stdout(f):`, `with redirect_stderr(f):` | `With(lambda: Contextlib.redirect_stdout(f)).do(...)` | `f`, a `File` opened as text |
+| `with ExitStack() as stack:` | `With(lambda: Contextlib.ExitStack()).do(lambda stack: ...)` | the stack |
+| `stack.enter_context(cm)`, `stack.push(exit)`, `stack.callback(fn, *args, **kwds)`, `stack.pop_all()`, `stack.close()` | the same; `push` takes a manager or a block over `kind, error, trace`, which answers whether the failure is dropped | what `cm`'s entry answers; `exit`; `fn`; a new `ExitStack`; `None` |
+
+A pushed block is handed what `Try` hands a handler: the failure's class, the error, and `None` for the trace, or three `None`s when the body succeeded. A wrong kind is refused in POOP's words: `Contextlib.suppress(5)` answers `#suppress expects exception classes, got an int`. `contextmanager`, `asynccontextmanager` and `ContextDecorator` need `yield` or a decorator, which POOP bans; `aclosing` closes an async generator, which POOP has no way to write; `AsyncExitStack`, `AbstractContextManager` and `AbstractAsyncContextManager` have no POOP form either.
 
 ### Builtins a program may call
 

@@ -1444,6 +1444,284 @@ hello from /poop
 
 Python's `log_message` writes each request to standard error; `Hello` overrides it to print the status. A template is a `%` string, which POOP's `str` does not answer, so an override reads `args` instead.
 
+## Cmath
+
+Python's `cmath` module is `Cmath`, in scope with no import. Its functions take any number, a `complex` among them, and answer a `complex` where `Math` would refuse:
+
+```python
+Cmath.sqrt(-4).print()
+r, phi = Cmath.polar(1j)
+phi.print()
+Cmath.rect(2, 0).print()
+Cmath.isclose(Cmath.exp(1j * Cmath.pi), -1, abs_tol=1e-9).print()
+```
+
+```console
+$ poop roots.py
+2j
+1.5707963267948966
+(2+0j)
+True
+```
+
+## Copy
+
+Python's `copy` module is `Copy`, in scope with no import. `copy` answers a new object that shares what the original holds, `deepcopy` one that copies it too, and `replace` a copy of a dataclass, a named tuple or a date with some fields changed:
+
+```python
+board = [["x", "o"], ["o", "x"]]
+shallow = Copy.copy(board)
+deep = Copy.deepcopy(board)
+board.at(0).append("x")
+shallow.at(0).len().print()
+deep.at(0).len().print()
+Copy.replace(Date(2026, 12, 8), year=2027).print()
+```
+
+```console
+$ poop board.py
+3
+2
+2027-12-08
+```
+
+## Binascii
+
+Python's `binascii` module is `Binascii`, in scope with no import. It turns bytes into hexadecimal, base 64, base 32, base 85, uuencode or quoted-printable text and back, and answers the CRC checksums:
+
+```python
+digest = Hashlib.sha256(b"poop").digest()
+Binascii.hexlify(digest.slice(0, 4), ":").print()
+Binascii.unhexlify("706f6f70").print()
+Binascii.b2a_base64(b"poop", newline=False).print()
+Binascii.crc32(b"poop").print()
+```
+
+```console
+$ poop hex.py
+b'12:e9:0b:8e'
+b'poop'
+b'cG9vcA=='
+3146839497
+```
+
+## Mimetypes
+
+Python's `mimetypes` module is `Mimetypes`, in scope with no import. It guesses a file's type from its name, and the extension for a type:
+
+```python
+Mimetypes.guess_type("report.tar.gz").repr().print()
+Mimetypes.guess_file_type(Path("photo.jpg")).repr().print()
+Mimetypes.guess_extension("text/html").print()
+Mimetypes.add_type("text/x-poop", ".poop")
+Mimetypes.guess_type("main.poop").repr().print()
+```
+
+```console
+$ poop types.py
+('application/x-tar', 'gzip')
+('image/jpeg', None)
+.html
+('text/x-poop', None)
+```
+
+## Bz2
+
+Python's `bz2` module is `Bz2`, in scope with no import. `compress` and `decompress` work on bytes in memory, `open` answers a `File` that reads and writes a `.bz2` file as any other, and `BZ2Compressor` takes its data one piece at a time:
+
+```python
+packed = Bz2.compress(b"poop " * 100)
+packed.len().print()
+Bz2.decompress(packed).len().print()
+With(lambda: Bz2.open(Path("notes.txt.bz2"), "wt")).do(lambda f: f.write("one\ntwo\n"))
+With(lambda: Bz2.open(Path("notes.txt.bz2"), "rt")).do(
+    lambda f: f.read().split().print()
+)
+```
+
+```console
+$ poop pack.py
+47
+500
+one two
+```
+
+## Lzma
+
+Python's `lzma` module is `Lzma`, in scope with no import. It reads and writes `.xz` files and LZMA streams as `Bz2` does `.bz2` ones, with the presets, checks and filter chains `lzma` takes:
+
+```python
+packed = Lzma.compress(b"poop " * 100, preset=9 | Lzma.PRESET_EXTREME)
+packed.slice(0, 6).print()
+Lzma.decompress(packed).len().print()
+d = Lzma.LZMADecompressor()
+d.decompress(Lzma.compress(b"hi", check=Lzma.CHECK_SHA256)).print()
+d.check.print()
+```
+
+```console
+$ poop pack.py
+b'\xfd7zXZ\x00'
+500
+b'hi'
+10
+```
+
+## Tempfile
+
+Python's `tempfile` module is `Tempfile`, in scope with no import. A temporary file is a `File` that is removed when it is closed, and a temporary directory is removed, with all it holds, when the `With` body that uses it ends:
+
+```python
+With(lambda: Tempfile.TemporaryFile("w+")).do(
+    lambda f: [f.write("draft"), f.seek(0), f.read().print()]
+)
+With(lambda: Tempfile.TemporaryDirectory(prefix="poop-")).do(
+    lambda name: Path(name).joinpath("a.txt").write_text("hi").print()
+)
+Tempfile.gettempdir().print()
+```
+
+```console
+$ poop scratch.py
+draft
+2
+/tmp
+```
+
+## Shutil
+
+Python's `shutil` module is `Shutil`, in scope with no import. It copies, moves and removes files and whole trees, packs and unpacks archives, and finds a program on the `PATH`:
+
+```python
+Path("site/css").mkdir(parents=True, exist_ok=True)
+Path("site/css/a.css").write_text("body {}")
+Path("site/css/a.css.map").write_text("{}")
+Shutil.copytree(
+    "site", "backup", ignore=Shutil.ignore_patterns("*.map"), dirs_exist_ok=True
+).print()
+Glob.glob("backup/**/*", recursive=True).sorted().print()
+Shutil.make_archive("site", "zip", "site").endswith("site.zip").print()
+Shutil.rmtree("backup")
+Shutil.which("sh").print()
+```
+
+```console
+$ poop backup.py
+backup
+backup/css backup/css/a.css
+True
+/usr/bin/sh
+```
+
+## Zipfile
+
+Python's `zipfile` module is `Zipfile`, in scope with no import. `Zipfile.ZipFile` opens an archive to read, write or append to, and `With` closes it; a member read as a stream is a `File`:
+
+```python
+Path("notes.txt").write_text("one\ntwo\n")
+With(lambda: Zipfile.ZipFile("notes.zip", "w", Zipfile.ZIP_DEFLATED)).do(
+    lambda z: [z.write("notes.txt"), z.writestr("readme.txt", "hello")]
+)
+z = Zipfile.ZipFile("notes.zip")
+z.namelist().print()
+z.read("readme.txt").print()
+z.getinfo("notes.txt").file_size.print()
+With(lambda: z.open("notes.txt")).do(lambda f: f.do(lambda line: line.strip().print()))
+z.extractall("unpacked")
+```
+
+```console
+$ poop pack.py
+notes.txt readme.txt
+b'hello'
+8
+b'one'
+b'two'
+```
+
+## Tarfile
+
+Python's `tarfile` module is `Tarfile`, in scope with no import. `Tarfile.open` reads or writes an archive, compressed with gzip, bzip2, xz or zstd as its mode says, and `With` closes it; a member read as a stream is a `File`, and its record is a `TarInfo`:
+
+```python
+Path("site").mkdir()
+Path("site/index.html").write_text("<p>hi</p>\n")
+With(lambda: Tarfile.open("site.tar.gz", "w:gz")).do(lambda t: t.add("site"))
+t = Tarfile.open("site.tar.gz")
+t.getnames().repr().print()
+t.getmember("site/index.html").size.print()
+With(lambda: t.extractfile("site/index.html")).do(lambda f: f.read().print())
+t.extractall("unpacked", filter="data")
+Path("unpacked/site/index.html").read_text().strip().print()
+```
+
+```console
+$ poop pack.py
+['site', 'site/index.html']
+10
+b'<p>hi</p>\n'
+<p>hi</p>
+```
+
+## Configparser
+
+Python's `configparser` module is `Configparser`, in scope with no import. A `ConfigParser` reads `.ini` text from a string, a `Dict`, a `File` or files named by a `str` or a `Path`; a section is a mapping read with `at`, and `%(name)s` is interpolated as Python's is:
+
+```python
+Path("app.ini").write_text(
+    "[DEFAULT]\nhost = localhost\n\n[db]\nport = 5432\nurl = %(host)s:%(port)s\n"
+)
+config = Configparser.ConfigParser()
+config.read("app.ini")
+config.sections().repr().print()
+config.at("db").at("url").print()
+config.getint("db", "port").print()
+config.get("db", "user", fallback="poop").print()
+config.set("db", "port", "6543")
+With(lambda: Path("app.ini").open("w")).do(lambda f: config.write(f))
+```
+
+```console
+$ poop settings.py
+['db']
+localhost:5432
+5432
+poop
+```
+
+## Contextlib
+
+Python's `contextlib` module is `Contextlib`, in scope with no import. Its managers are entered with `With`: `suppress` drops the failures it names, `chdir` moves the working directory for the body, `redirect_stdout` sends what the body prints to a `File`, and an `ExitStack` unwinds managers and blocks together, last in first out:
+
+```python
+With(lambda: Contextlib.suppress(KeyError)).do(lambda _: {}.at("missing"))
+Path("logs").mkdir()
+With(lambda: Contextlib.chdir("logs")).do(lambda _: Path.cwd().name.print())
+With(lambda: Path("out.txt").open("w")).do(
+    lambda out: With(lambda: Contextlib.redirect_stdout(out)).do(
+        lambda _: "captured".print()
+    )
+)
+Path("out.txt").read_text().strip().print()
+With(lambda: Contextlib.ExitStack()).do(
+    lambda stack: [
+        stack.callback(lambda: "cleaned up".print()),
+        stack.enter_context(Path("a.txt").open("w")).write("hi"),
+        "working".print(),
+    ]
+)
+```
+
+```console
+$ poop tidy.py
+logs
+captured
+working
+cleaned up
+```
+
+`contextmanager`, `asynccontextmanager` and `ContextDecorator` have no POOP form: they turn a generator into a manager or decorate a function, and POOP has neither `yield` nor decorators a program writes.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
