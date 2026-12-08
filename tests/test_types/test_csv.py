@@ -1,4 +1,5 @@
 import csv
+lazy import pathlib
 
 import pytest
 
@@ -608,3 +609,32 @@ def test_a_dialect_in_a_list_shows_its_settings(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     assert _printed("[Csv.excel()].repr().print()", capsys) == "[excel()]\n"
+
+
+# --- with a File ---
+
+
+def test_csv_reads_and_writes_a_file(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = tmp_path / "people.csv"
+    source = (
+        f"p = Path({str(target)!r})\n"
+        'With(lambda: p.open("w", newline="")).do(\n'
+        '    lambda f: Csv.writer(f).writerows([["name", "city"], ["Ana", "Rio, RJ"]])\n'
+        ")\n"
+        'With(lambda: p.open(newline="")).do(\n'
+        "    lambda f: Csv.DictReader(f).do(lambda row: row.repr().print())\n"
+        ")\n"
+    )
+    assert _printed(source, capsys) == "{'name': 'Ana', 'city': 'Rio, RJ'}\n"
+    assert target.read_bytes() == b'name,city\r\nAna,"Rio, RJ"\r\n'
+
+
+def test_a_file_opened_in_binary_mode_is_refused(tmp_path: pathlib.Path) -> None:
+    target = tmp_path / "data.csv"
+    target.write_text("a,b\n")
+    source = f'With(lambda: Path({str(target)!r}).open("rb")).do(lambda f: Csv.reader(f).next())'
+    assert (
+        "TypeError: #reader reads lines of str, got a bytes — open the file in text mode"
+    ) in _refusal(source)
