@@ -136,6 +136,7 @@ from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.ftplib_ import FTP, FTP_TLS, Ftplib
 from poop.types.functools_ import Functools
+from poop.types.getpass_ import Getpass
 from poop.types.gettext_ import Gettext, GNUTranslations, NullTranslations
 from poop.types.glob_ import Glob, GlobIterator
 from poop.types.graphlib_ import Graphlib, TopologicalSorter
@@ -796,6 +797,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in class Echo(Socketserver.StreamRequestHandler)",
     # And `Socketserver`'s servers'.
     'as in Socketserver.TCPServer(("127.0.0.1", 9000), MyHandler)',
+    # And `Getpass`'s.
+    "as in Getpass.getuser()",
     # And `Xmlrpc`'s.
     'as in Xmlrpc.client.ServerProxy("http://localhost:8000")',
     # And `Xmlrpc.server`'s.
@@ -1542,6 +1545,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Socket,
         # A server that is never built: `BaseServer` refuses construction.
         BaseServer,
+        Getpass,
         Xmlrpc,
         XmlrpcClientModule,
         XmlrpcServerModule,

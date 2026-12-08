@@ -2168,6 +2168,25 @@ drwxr-x---
 True
 ```
 
+## Getpass
+
+Python's `getpass` module is `Getpass`, in scope with no import. `getpass` reads a line from the terminal without echoing it, where `input` echoes every character, and `getuser` answers the login name:
+
+```python
+Getpass.getuser().print()
+token = Getpass.getpass("Token: ")
+token.len().print()
+```
+
+```console
+$ poop login.py
+ana
+Token:
+7
+```
+
+Without a terminal, as when standard input is a pipe, `getpass` reads standard input and writes `Warning: Password input may be echoed.` before its prompt. The prompt goes to the terminal, or to the `File` passed as `stream`. `echo_char="*"` shows a star for each character typed.
+
 ## Contextvars
 
 Python's `contextvars` module is `Contextvars`, in scope with no import. A `ContextVar` holds one value per context: `set` answers a `Token`, which `reset` takes to put back the old value, and `With` resets it when the body ends. Each task `Async` starts runs in a copy of the context it was started from, so a value set in one task stays in that task:
