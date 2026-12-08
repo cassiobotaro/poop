@@ -2326,6 +2326,27 @@ $ poop codes.py
 EACCES
 ```
 
+## Keyword
+
+Python's `keyword` module is `Keyword`, in scope with no import. It tells a word of Python's grammar from a name a program may use, which is what a program that writes POOP or Python source asks before it names something:
+
+```python
+Keyword.iskeyword("class").print()
+Keyword.iskeyword("print").print()
+Keyword.issoftkeyword("match").print()
+Keyword.softkwlist.print()
+```
+
+```console
+$ poop words.py
+True
+False
+True
+_ case lazy match type
+```
+
+`Keyword.kwlist` holds the keywords and `Keyword.softkwlist` the soft keywords, each a `list` of `str`s.
+
 ## Sched
 
 Python's `sched` module is `Sched`, in scope with no import. `Sched.scheduler()` keeps a queue of calls and runs each one when its time comes. An action is a block, with its arguments given beside it:
