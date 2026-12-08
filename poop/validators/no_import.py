@@ -11,7 +11,7 @@ _MESSAGE = (
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
     "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
     "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-    "dataclass, field, KW_ONLY, InitVar, Dataclasses) "
+    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator) "
     "are already in scope"
 )
 
@@ -65,6 +65,8 @@ _MIRRORED: dict[str, str] = {
     "dataclasses": "import is forbidden — dataclasses is already in scope as "
     "dataclass, field, KW_ONLY, InitVar and Dataclasses, as in @dataclass "
     "over class Point(Object)",
+    "operator": "import is forbidden — operator is already in scope as Operator, "
+    "as in Operator.add(1, 2)",
 }
 
 
