@@ -78,7 +78,7 @@ def test_isdisjoint_dict_keys() -> None:
 
 def test_mapping() -> None:
     keys = DictKeys(_make())
-    mp = keys.mapping()
+    mp = keys.mapping
     assert isinstance(mp, MappingProxy)
     assert mp.at(Str("a")) == Int(1)
 

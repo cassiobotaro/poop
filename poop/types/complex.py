@@ -25,9 +25,11 @@ class Complex(Object, name="complex"):
     def __init__(self, value: complex | Complex) -> None:
         self._value = value._value if isinstance(value, Complex) else value
 
+    @property
     def real(self) -> Float:
         return Float(self._value.real)
 
+    @property
     def imag(self) -> Float:
         return Float(self._value.imag)
 

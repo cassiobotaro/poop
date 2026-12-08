@@ -157,12 +157,11 @@ class MemoryView(_ValueEqMixin, _IterableMixin[Int], Object, name="memoryview"):
         # collection the iterable protocol can keep working on.
         return List(*(Int(b) for b in self._value))
 
+    @property
     def readonly(self) -> Boolean:
-        # `memoryview.readonly` is an attribute in CPython; here it is a
-        # message, by the rule that made `real`, `imag` and `Range.start`
-        # methods ("Python's numeric accessors are messages too"). `true` over
-        # `bytes`, `false` over a `bytearray` — the question `hash` answers in
-        # prose when it refuses a view whose bytes can still change.
+        # An attribute, as in CPython (ADR 115). `true` over `bytes`, `false`
+        # over a `bytearray` — the question `hash` answers in prose when it
+        # refuses a view whose bytes can still change.
         return to_boolean(self._value.readonly)
 
     def __str__(self) -> str:

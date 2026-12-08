@@ -241,33 +241,33 @@ def test_reversed_empty_stays_empty() -> None:
 
 
 def test_start() -> None:
-    assert _range(3, 7).start() == Int(3)
+    assert _range(3, 7).start == Int(3)
 
 
 def test_stop_answers_the_exclusive_bound_like_cpython() -> None:
     # `range(3).stop` is 3 in Python. The inclusive `_stop` slot is how a Range
-    # stores a sequence, not what it answers — `Slice.stop()`, handed its bound
+    # stores a sequence, not what it answers — `Slice.stop`, handed its bound
     # rather than encoding one, already answered the exclusive form.
-    assert _range(3, 7).stop() == Int(8)
-    assert Range(Int(0), Int(4), Int(2)).stop() == Int(5)
+    assert _range(3, 7).stop == Int(8)
+    assert Range(Int(0), Int(4), Int(2)).stop == Int(5)
 
 
 def test_start_and_step_are_answered_from_the_slots() -> None:
     # Neither is re-encoded, so neither needs the materialized range.
-    assert _range(3, 7).start() == Int(3)
-    assert Range(Int(0), Int(4), Int(2)).step() == Int(2)
+    assert _range(3, 7).start == Int(3)
+    assert Range(Int(0), Int(4), Int(2)).step == Int(2)
 
 
 def test_step_default_ascending() -> None:
-    assert _range(1, 5).step() == Int(1)
+    assert _range(1, 5).step == Int(1)
 
 
 def test_step_default_descending() -> None:
-    assert _range(5, 1).step() == Int(-1)
+    assert _range(5, 1).step == Int(-1)
 
 
 def test_step_explicit() -> None:
-    assert Range(Int(1), Int(9), Int(2)).step() == Int(2)
+    assert Range(Int(1), Int(9), Int(2)).step == Int(2)
 
 
 def test_count_present() -> None:

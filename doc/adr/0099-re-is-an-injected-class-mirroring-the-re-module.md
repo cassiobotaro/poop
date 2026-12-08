@@ -6,6 +6,8 @@ Date: 2026-12-07
 
 Accepted
 
+Amended by [115. A Python attribute is an attribute](0115-a-python-attribute-is-an-attribute.md)
+
 ## Context
 
 A POOP program cannot match a regular expression. `import re` is refused (ADR 9), and no POOP type answers one. ADRs 94, 95, 96 and 100 mirror `math`, `random`, `statistics` and `json` and leave every other module to its own decision.

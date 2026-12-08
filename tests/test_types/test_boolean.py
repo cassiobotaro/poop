@@ -428,10 +428,10 @@ def test_the_int_side_messages_answer_what_cpython_answers() -> None:
     assert true.to_bytes() == Bytes(b"\x01")
     assert true.as_integer_ratio() == Tuple(Int(1), Int(1))
     assert true.is_integer() is true
-    assert true.real() == Int(1)
-    assert true.imag() == Int(0)
-    assert true.numerator() == Int(1)
-    assert true.denominator() == Int(1)
+    assert true.real == Int(1)
+    assert true.imag == Int(0)
+    assert true.numerator == Int(1)
+    assert true.denominator == Int(1)
     assert true.conjugate() == Int(1)
 
 
@@ -454,7 +454,7 @@ def test_the_int_side_messages_answer_an_int_not_a_boolean() -> None:
     # `abs(True)` is `1`, not `True`; answering a Boolean would be a quiet
     # type error one message down the chain.
     assert isinstance(true.abs(), Int)
-    assert isinstance(true.real(), Int)
+    assert isinstance(true.real, Int)
     assert true.abs().class_name() == Str("int")
 
 

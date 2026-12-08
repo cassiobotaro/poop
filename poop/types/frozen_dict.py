@@ -17,7 +17,7 @@ class FrozenDict(_MappingMixin, name="frozendict"):
     `fd.is_instance(dict)` is false — and not a `MappingProxy` either: a proxy
     is a live read-only *view* of a mapping that may change under it, and a
     `FrozenDict` is a *value*, which is why it can hash where the proxy cannot.
-    Both exist in CPython; `fd.keys().mapping()` is a proxy over the frozen
+    Both exist in CPython; `fd.keys().mapping` is a proxy over the frozen
     dict, as `frozendict().keys().mapping` is.
 
     Follows CPython on every edge: equality ignores insertion order (as every

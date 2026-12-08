@@ -64,9 +64,9 @@ def _refusal(source: str) -> str:
     [
         (_COLOR, "Color.RED", "Color.RED"),
         (_COLOR, "Color.RED.repr()", "Color.RED"),
-        (_COLOR, "Color.GREEN.value()", "2"),
-        (_COLOR, "Color.GREEN.value().class_name()", "int"),
-        (_COLOR, "Color.RED.name()", "RED"),
+        (_COLOR, "Color.GREEN.value", "2"),
+        (_COLOR, "Color.GREEN.value.class_name()", "int"),
+        (_COLOR, "Color.RED.name", "RED"),
         (_COLOR, "Color.RED.class_name()", "Color"),
         (_COLOR, "Color.RED.is_instance(Color)", "True"),
         (_COLOR, "Color.RED.is_instance(Enum)", "True"),
@@ -90,15 +90,15 @@ def _refusal(source: str) -> str:
         (_PRIO, "Prio.HIGH + 1", "3"),
         (_PRIO, "Prio.LOW < Prio.HIGH", "True"),
         (_PRIO, "Prio.HIGH == 2", "True"),
-        (_PRIO, "Prio(2).name()", "HIGH"),
-        (_PRIO, "Prio.HIGH.value().class_name()", "int"),
+        (_PRIO, "Prio(2).name", "HIGH"),
+        (_PRIO, "Prio.HIGH.value.class_name()", "int"),
         (_MODE, "Mode.WRITE", "write"),
         (_MODE, "Mode.WRITE.upper()", "WRITE"),
         (_MODE, 'Mode.READ == "read"', "True"),
-        (_MODE, 'Mode("write").name()', "WRITE"),
+        (_MODE, 'Mode("write").name', "WRITE"),
         (_PERM, "Perm.R | Perm.W", "Perm.R|W"),
-        (_PERM, "(Perm.R | Perm.W).value()", "6"),
-        (_PERM, "(Perm.R | Perm.W).name()", "R|W"),
+        (_PERM, "(Perm.R | Perm.W).value", "6"),
+        (_PERM, "(Perm.R | Perm.W).name", "R|W"),
         (_PERM, "Perm(6)", "Perm.R|W"),
         (_PERM, "(Perm.R | Perm.W) & Perm.W", "Perm.W"),
         (_PERM, "(Perm.R | Perm.W).contains(Perm.R)", "True"),
@@ -106,7 +106,7 @@ def _refusal(source: str) -> str:
         (_PERM, "(Perm.R | Perm.X).len()", "2"),
         (_PERM, "(Perm.R | Perm.X).list()", "Perm.R Perm.X"),
         (_PERM, "Perm.R.bit_invert()", "Perm.W|X"),
-        (_PERM, "Perm(0).name()", "None"),
+        (_PERM, "Perm(0).name", "None"),
         (_PERM, "Perm.len()", "3"),
         (_PERM, "Perm.contains(6)", "True"),
         (_PERM, "Perm.R.hash() == Perm(4).hash()", "True"),
@@ -115,16 +115,16 @@ def _refusal(source: str) -> str:
         (_BITS, "Bits.A | Bits.B", "3"),
         (_BITS, "(Bits.A | Bits.B).repr()", "Bits.A|B"),
         (_BITS, "(Bits.A | Bits.B) + 1", "4"),
-        (_BITS, "Bits(3).name()", "A|B"),
+        (_BITS, "Bits(3).name", "A|B"),
         (_BITS, "Bits(2) == Bits.B", "True"),
-        (_PLANET, "Planet.EARTH.value()", "5.97 6.37"),
+        (_PLANET, "Planet.EARTH.value", "5.97 6.37"),
         (_PLANET, "Planet.EARTH.mass", "5.97"),
         (_PLANET, "Planet.EARTH.density() > 0.9", "True"),
-        ("", 'Enum("Animal", "ANT BEE").BEE.value()', "2"),
+        ("", 'Enum("Animal", "ANT BEE").BEE.value', "2"),
         ("", 'Enum("Animal", "ANT BEE").BEE', "Animal.BEE"),
-        ("", 'Enum("Animal", ["ANT", "BEE"], start=10).BEE.value()', "11"),
-        ("", 'Enum("Animal", [("ANT", 5)]).ANT.value()', "5"),
-        ("", 'Enum("Animal", {"ANT": "a"}).ANT.value()', "a"),
+        ("", 'Enum("Animal", ["ANT", "BEE"], start=10).BEE.value', "11"),
+        ("", 'Enum("Animal", [("ANT", 5)]).ANT.value', "5"),
+        ("", 'Enum("Animal", {"ANT": "a"}).ANT.value', "a"),
         ("", 'IntEnum("Level", "LOW HIGH").HIGH + 1', "3"),
     ],
 )
@@ -135,12 +135,12 @@ def test_an_enum_answers(
 
 
 def test_an_enum_class_walks_its_members(capsys: pytest.CaptureFixture[str]) -> None:
-    source = f"{_COLOR}\nColor.do(lambda c: c.name().print())"
+    source = f"{_COLOR}\nColor.do(lambda c: c.name.print())"
     assert _printed(source, capsys) == "RED\nGREEN\n"
 
 
 def test_a_flag_walks_its_members(capsys: pytest.CaptureFixture[str]) -> None:
-    source = f"{_PERM}\n(Perm.R | Perm.X).do(lambda p: p.name().print())"
+    source = f"{_PERM}\n(Perm.R | Perm.X).do(lambda p: p.name.print())"
     assert _printed(source, capsys) == "R\nX\n"
 
 
@@ -191,7 +191,7 @@ def test_a_value_no_member_holds_raises_value_error(
             "TypeError: an enum's members are a str of names, a list of names or "
             "of (name, value) pairs, or a dict, got int",
         ),
-        (_COLOR, "Color.RED.value(1)", "takes 1 positional argument"),
+        (_COLOR, "Color.RED.value(1)", "an int cannot be called"),
     ],
 )
 def test_an_enum_refuses(setup: str, send: str, refusal: str) -> None:
