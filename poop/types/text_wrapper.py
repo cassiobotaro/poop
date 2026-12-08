@@ -3,23 +3,21 @@
 Reached as `Textwrap.TextWrapper`
 (`doc/adr/0104-textwrap-is-an-injected-class-mirroring-the-textwrap-module.md`).
 It wraps a native wrapper and answers `wrap` and `fill` as messages. Its
-thirteen settings are messages too, as `range`'s `start` is: a module's
-constants are attributes, a value's fields are messages. They are fixed when
-the wrapper is made, so a different setting is a new wrapper.
+settings are attributes, as `textwrap.TextWrapper`'s are
+(`doc/adr/0115-a-python-attribute-is-an-attribute.md`).
 """
 
 import textwrap
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int, text_like
+from poop.types._bridge import to_poop
 from poop.types._unwrap import _is_absent, _unwrap_bool
-from poop.types.boolean import to_boolean
-from poop.types.int import Int
 from poop.types.list import List
-from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
+lazy from poop.types.int import Int
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -87,6 +85,31 @@ def options(selector: str, given: dict[str, object]) -> dict[str, object]:
     return natives
 
 
+def _native_setting(name: str, value: object) -> object:
+    """The native value `w.name = value` stores, guarded as the constructor
+    guards it. `none` restores a text or flag setting's default and clears
+    `max_lines`, whose default is `None`; `width` and `tabsize` refuse it."""
+    if name == "max_lines" and _is_absent(value):
+        return None
+    if name in _TEXTS:
+        return a_text(value, "TextWrapper", name, cast("str", _DEFAULTS[name]))
+    if name in _INTS:
+        return an_int(value, "TextWrapper", name)
+    return _unwrap_bool(value, bool(_DEFAULTS[name]))
+
+
+def _setting(name: str) -> property:
+    """One setting as an attribute, read and assigned as Python's is."""
+
+    def read(self: TextWrapper) -> object:
+        return to_poop(getattr(self._wrapper, name))
+
+    def write(self: TextWrapper, value: object) -> None:
+        setattr(self._wrapper, name, _native_setting(name, value))
+
+    return property(read, write)
+
+
 class TextWrapper(Object, name="TextWrapper"):
     """A text wrapper: `Textwrap.TextWrapper(width=40).fill(text)`."""
 
@@ -134,44 +157,20 @@ class TextWrapper(Object, name="TextWrapper"):
     def fill(self, text: Str) -> Str:
         return Str(answer(self._wrapper.fill, a_str(text, "fill")))
 
-    # The settings, as `textwrap.TextWrapper`'s attributes name them.
-
-    def width(self) -> Int:
-        return Int(self._wrapper.width)
-
-    def initial_indent(self) -> Str:
-        return Str(self._wrapper.initial_indent)
-
-    def subsequent_indent(self) -> Str:
-        return Str(self._wrapper.subsequent_indent)
-
-    def expand_tabs(self) -> Boolean:
-        return to_boolean(self._wrapper.expand_tabs)
-
-    def replace_whitespace(self) -> Boolean:
-        return to_boolean(self._wrapper.replace_whitespace)
-
-    def fix_sentence_endings(self) -> Boolean:
-        return to_boolean(self._wrapper.fix_sentence_endings)
-
-    def break_long_words(self) -> Boolean:
-        return to_boolean(self._wrapper.break_long_words)
-
-    def drop_whitespace(self) -> Boolean:
-        return to_boolean(self._wrapper.drop_whitespace)
-
-    def break_on_hyphens(self) -> Boolean:
-        return to_boolean(self._wrapper.break_on_hyphens)
-
-    def tabsize(self) -> Int:
-        return Int(self._wrapper.tabsize)
-
-    def max_lines(self) -> Int | NoneClass:
-        lines = self._wrapper.max_lines
-        return none if lines is None else Int(lines)
-
-    def placeholder(self) -> Str:
-        return Str(self._wrapper.placeholder)
+    # The settings, as `textwrap.TextWrapper`'s attributes name them, read and
+    # assigned as in Python.
+    width = _setting("width")
+    initial_indent = _setting("initial_indent")
+    subsequent_indent = _setting("subsequent_indent")
+    expand_tabs = _setting("expand_tabs")
+    replace_whitespace = _setting("replace_whitespace")
+    fix_sentence_endings = _setting("fix_sentence_endings")
+    break_long_words = _setting("break_long_words")
+    drop_whitespace = _setting("drop_whitespace")
+    break_on_hyphens = _setting("break_on_hyphens")
+    tabsize = _setting("tabsize")
+    max_lines = _setting("max_lines")
+    placeholder = _setting("placeholder")
 
     def __str__(self) -> str:
         # The settings that differ from Python's defaults, width always.

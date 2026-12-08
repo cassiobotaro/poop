@@ -1,0 +1,208 @@
+"""`deque`, injected under its own name from Python's `collections`.
+
+A sequence over a native `collections.deque` of POOP elements, so both ends,
+`rotate` and the bound `maxlen` sets are CPython's own. It shares `List`'s
+mixins: `len`, iteration, `in`, `*`, `index`, ordering and equality by value
+read the payload the same way, and a deque compares only with a deque, as in
+Python.
+"""
+
+import collections
+from reprlib import recursive_repr
+from typing import TYPE_CHECKING, ClassVar, Self, final
+
+from poop.types import mirrors
+from poop.types._argument import a_collection, an_int
+from poop.types._at import at_index, indexing, no_element_equal_to, nothing_to_remove
+from poop.types._iterable_mixin import _IterableMixin
+from poop.types._iterator_base import _IteratorBase
+from poop.types._ordered import _OrderedMixin
+from poop.types._repeat import _repeat_count
+from poop.types._sentinel import NOT_A_COUNT
+from poop.types._sequence import _SequenceMixin
+from poop.types._unwrap import _is_absent
+from poop.types._value_eq import _ValueEqMixin
+from poop.types.boolean import to_boolean
+from poop.types.int import Int
+from poop.types.none import none
+from poop.types.object import Object
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from poop.types._index import Index
+    from poop.types.boolean import Boolean
+    from poop.types.none import NoneClass
+    from poop.types.string import Str
+
+
+@final
+class DequeIterator(_IteratorBase[Object], name="deque_iterator", iterating="deque"):
+    __slots__ = ()
+
+
+def _a_maxlen(value: object) -> int | None:
+    if _is_absent(value):
+        return None
+    bound = an_int(value, "deque", "maxlen")
+    if bound < 0:
+        raise mirrors.ValueError("deque's maxlen must not be negative")
+    return bound
+
+
+class Deque(
+    _SequenceMixin,
+    _OrderedMixin,
+    _ValueEqMixin,
+    _IterableMixin[Object],
+    Object,
+    name="deque",
+):
+    __slots__ = ("_items",)
+    _items: collections.deque[Object]  # ty: ignore[incompatible-attribute-override] — the mixins only walk, measure and index it
+    _eq_attr: ClassVar[str] = "_items"
+    __hash__ = None
+
+    def __init__(
+        self,
+        iterable: Object | NoneClass | None = None,
+        maxlen: Int | NoneClass | None = None,
+    ) -> None:
+        elements = () if _is_absent(iterable) else a_collection(iterable, "deque")
+        self._items = collections.deque(elements, _a_maxlen(maxlen))
+
+    def _rewrap(self, raw: Iterable[Object]) -> Self:
+        fresh = type(self)()
+        fresh._items = collections.deque(raw, self._items.maxlen)
+        return fresh
+
+    @property
+    def maxlen(self) -> Int | NoneClass:
+        """An attribute, read-only as Python's is: `d.maxlen`."""
+        bound = self._items.maxlen
+        return none if bound is None else Int(bound)
+
+    def len(self) -> Int:
+        return Int(len(self._items))
+
+    def at(self, index: Index) -> Object:
+        return at_index(self._items, index, self)
+
+    def at_put(self, index: Index, obj: Object) -> Self:
+        with indexing(self, self._items, index, "at_put"):
+            self._items[index] = obj
+        return self
+
+    def iter(self) -> DequeIterator:
+        return DequeIterator(self._items)
+
+    def includes(self, obj: Object) -> Boolean:
+        return to_boolean(obj in self._items)
+
+    def reversed(self) -> Self:
+        return self._rewrap(reversed(self._items))
+
+    def append(self, obj: Object) -> NoneClass:
+        self._items.append(obj)
+        return none
+
+    def appendleft(self, obj: Object) -> NoneClass:
+        self._items.appendleft(obj)
+        return none
+
+    def extend(self, other: Object) -> NoneClass:
+        self._items.extend(a_collection(other, "extend"))
+        return none
+
+    def extendleft(self, other: Object) -> NoneClass:
+        self._items.extendleft(a_collection(other, "extendleft"))
+        return none
+
+    def pop(self) -> Object:
+        try:
+            return self._items.pop()
+        except IndexError:
+            raise nothing_to_remove(self, "IndexError") from None
+
+    def popleft(self) -> Object:
+        try:
+            return self._items.popleft()
+        except IndexError:
+            raise nothing_to_remove(self, "IndexError") from None
+
+    def rotate(self, n: Int | NoneClass | None = None) -> NoneClass:
+        self._items.rotate(an_int(n, "rotate", "n", 1))
+        return none
+
+    def insert(self, i: Index, obj: Object) -> NoneClass:
+        try:
+            self._items.insert(an_int(i, "insert", "index"), obj)
+        except IndexError:
+            raise mirrors.IndexError(
+                f"deque is full — it holds its maxlen of {self._items.maxlen}"
+            ) from None
+        return none
+
+    def remove(self, obj: Object) -> NoneClass:
+        try:
+            self._items.remove(obj)
+        except ValueError:
+            raise no_element_equal_to(self, obj) from None
+        return none
+
+    def clear(self) -> NoneClass:
+        self._items.clear()
+        return none
+
+    def copy(self) -> Self:
+        return self._rewrap(self._items)
+
+    def count(self, obj: Object) -> Int:
+        return Int(self._items.count(obj))
+
+    def index(
+        self,
+        obj: Object,
+        start: Index | NoneClass | None = None,
+        stop: Index | NoneClass | None = None,
+    ) -> Int:
+        return self._index_of(obj, start, stop)
+
+    def reverse(self) -> NoneClass:
+        self._items.reverse()
+        return none
+
+    def __add__(self, other: object) -> Self:
+        if not isinstance(other, Deque):
+            return NotImplemented
+        return self._rewrap([*self._items, *other._items])
+
+    def __iadd__(self, other: object) -> Self:
+        if not isinstance(other, Deque):
+            return NotImplemented
+        self._items.extend(other._items)
+        return self
+
+    def __imul__(self, other: object) -> Self:
+        count = _repeat_count(other)
+        if count is NOT_A_COUNT:
+            return NotImplemented
+        self._items *= count
+        return self
+
+    def print(
+        self,
+        *,
+        sep: Str | NoneClass | None = None,
+        end: Str | NoneClass | None = None,
+        flush: Boolean | NoneClass | None = None,
+    ) -> NoneClass:
+        return self._print_items(sep, end, flush)
+
+    @recursive_repr(fillvalue="[...]")
+    def __str__(self) -> str:
+        items = ", ".join(repr(item) for item in self._items)
+        bound = self._items.maxlen
+        if bound is None:
+            return f"deque([{items}])"
+        return f"deque([{items}], maxlen={bound})"

@@ -318,26 +318,23 @@ def test_tolist_of_an_empty_view() -> None:
 
 
 def test_readonly_is_true_over_bytes(capsys: pytest.CaptureFixture[str]) -> None:
-    assert _mv(b"ab").readonly() is true
-    assert _run('memoryview(b"ab").readonly().print()', capsys) == "True"
+    assert _mv(b"ab").readonly is true
+    assert _run('memoryview(b"ab").readonly.print()', capsys) == "True"
 
 
 def test_readonly_is_false_over_a_bytearray(capsys: pytest.CaptureFixture[str]) -> None:
-    assert MemoryView(memoryview(bytearray(b"ab"))).readonly() is false
-    assert _run('memoryview(bytearray(b"ab")).readonly().print()', capsys) == "False"
+    assert MemoryView(memoryview(bytearray(b"ab"))).readonly is false
+    assert _run('memoryview(bytearray(b"ab")).readonly.print()', capsys) == "False"
 
 
 def test_readonly_of_a_slice_follows_the_view_it_came_from() -> None:
-    assert MemoryView(memoryview(bytearray(b"abc"))).slice(Int(1)).readonly() is false
-    assert _mv(b"abc").slice(Int(1)).readonly() is true
+    assert MemoryView(memoryview(bytearray(b"abc"))).slice(Int(1)).readonly is false
+    assert _mv(b"abc").slice(Int(1)).readonly is true
 
 
-def test_readonly_uncalled_is_the_message_not_the_answer(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    # CPython's `readonly` is an attribute; POOP's is a message, like `real`
-    # and `Range.start`, so the bare name is the block and not a Boolean.
-    assert _run('memoryview(b"ab").readonly.print()', capsys) == "<block>"
+def test_readonly_is_an_attribute(capsys: pytest.CaptureFixture[str]) -> None:
+    # An attribute in CPython and here, as `real` and `Range.start` are.
+    assert _run('memoryview(b"ab").readonly.print()', capsys) == "True"
 
 
 # A `Boolean` needle folds to its int, as `Range`'s searches fold it: a

@@ -50,6 +50,8 @@ class _MappingMixin(_ValueEqMixin, _IterableMixin[Object], Object, name="dict"):
     # `dict == frozendict` is True by value in CPython, both ways, as `set ==
     # frozenset` is; the group is what lets `_ValueEqMixin` say so.
     _eq_group: ClassVar[str | None] = "mapping"
+    # Whether `dict | self` is left to this class's `__ror__`.
+    _reflects_or: ClassVar[bool] = False
 
     @classmethod
     def _wrapping(cls, data: dict[Object, Object]) -> Self:

@@ -186,8 +186,8 @@ class MatchIterator(_IteratorBase["Match"], name="callable_iterator"):
 class Pattern(Object, name="Pattern"):
     """Python's `re.Pattern`: what `Re.compile` answers.
 
-    Its attributes are messages, as on every POOP value: `p.pattern()`,
-    `p.flags()`, `p.groups()`, `p.groupindex()`.
+    Its attributes are read-only attributes, as in Python: `p.pattern`,
+    `p.flags`, `p.groups`, `p.groupindex`.
     """
 
     __slots__ = ("_native",)
@@ -203,15 +203,19 @@ class Pattern(Object, name="Pattern"):
         pattern._native = native
         return pattern
 
+    @property
     def pattern(self) -> Str | Bytes:
         return _text(self._native.pattern)
 
+    @property
     def flags(self) -> Int:
         return Int(self._native.flags)
 
+    @property
     def groups(self) -> Int:
         return Int(self._native.groups)
 
+    @property
     def groupindex(self) -> MappingProxy:
         return MappingProxy(
             Dict._wrapping({Str(k): Int(v) for k, v in self._native.groupindex.items()})
@@ -309,7 +313,8 @@ class Pattern(Object, name="Pattern"):
 class Match(Object, name="Match"):
     """Python's `re.Match`: what a search answers when it finds something.
 
-    Its attributes are messages (`m.pos()`, `m.string()`, `m.re()`), and
+    Its attributes are read-only attributes, as in Python (`m.pos`,
+    `m.string`, `m.re`), and
     `m[g]` is `m.at(g)`, as indexing is on every POOP value.
     """
 
@@ -365,23 +370,29 @@ class Match(Object, name="Match"):
             _answer(self._native.expand, _template(template, "expand", "template"))
         )
 
+    @property
     def pos(self) -> Int:
         return Int(self._native.pos)
 
+    @property
     def endpos(self) -> Int:
         return Int(self._native.endpos)
 
+    @property
     def lastindex(self) -> Int | NoneClass:
         index = self._native.lastindex
         return none if index is None else Int(index)
 
+    @property
     def lastgroup(self) -> Str | NoneClass:
         name = self._native.lastgroup
         return none if name is None else Str(name)
 
+    @property
     def re(self) -> Pattern:
         return Pattern._of(self._native.re)
 
+    @property
     def string(self) -> object:
         return self._searched
 

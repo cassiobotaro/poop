@@ -134,7 +134,7 @@ def test_a_mapping_proxy_splats_too(capsys: pytest.CaptureFixture[str]) -> None:
             "class C:\n"
             "    def m(self, **kw):\n"
             "        return kw\n"
-            "C().m(**{'a': 1}.keys().mapping()).print()",
+            "C().m(**{'a': 1}.keys().mapping).print()",
         )
         == "{'a': 1}"
     )

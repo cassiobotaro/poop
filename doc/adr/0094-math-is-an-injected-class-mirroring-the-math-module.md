@@ -8,6 +8,8 @@ Accepted
 
 Supersedes [67. Single-receiver `math` functions are messages of their type](0067-single-receiver-math-functions-are-messages-of-their-type.md)
 
+Amended by [115. A Python attribute is an attribute](0115-a-python-attribute-is-an-attribute.md)
+
 ## Context
 
 ADR 67 made a `math` function a message of its type when one type was its only receiver: `Int` answered the `math.integer` six and `Float` the six float predicates. Every other `math` function takes any real number, so none of them had a type to live on, and `import math` is refused (ADR 9). A POOP program could not take a square root, a logarithm or a sine, and could not name `pi`.

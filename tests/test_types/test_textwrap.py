@@ -1,3 +1,4 @@
+import re
 import textwrap
 
 import pytest
@@ -132,7 +133,7 @@ w.wrap("{_TEXT}").repr().print()
 w.fill("{_TEXT}").repr().print()
 w.class_name().print()
 w.repr().print()
-Textwrap.TextWrapper(30).width().print()
+Textwrap.TextWrapper(30).width.print()
 Textwrap.TextWrapper().repr().print()
 """
     wrapper = textwrap.TextWrapper(width=20, initial_indent="- ", max_lines=2)
@@ -160,10 +161,10 @@ Textwrap.TextWrapper().repr().print()
         ("placeholder", " [...]"),
     ],
 )
-def test_a_setting_is_a_message(
+def test_a_setting_is_an_attribute(
     setting: str, printed: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    source = f"Textwrap.TextWrapper().{setting}().print()"
+    source = f"Textwrap.TextWrapper().{setting}.print()"
     assert _printed(source, capsys) == f"{printed}\n"
 
 
@@ -173,14 +174,43 @@ w = Textwrap.TextWrapper(
     5, "a", "b", False, False, True, False, False, False, 2,
     max_lines=3, placeholder="~",
 )
-[w.width(), w.initial_indent(), w.subsequent_indent(), w.expand_tabs(),
- w.replace_whitespace(), w.fix_sentence_endings(), w.break_long_words(),
- w.drop_whitespace(), w.break_on_hyphens(), w.tabsize(), w.max_lines(),
- w.placeholder()].repr().print()
+[w.width, w.initial_indent, w.subsequent_indent, w.expand_tabs,
+ w.replace_whitespace, w.fix_sentence_endings, w.break_long_words,
+ w.drop_whitespace, w.break_on_hyphens, w.tabsize, w.max_lines,
+ w.placeholder].repr().print()
 """
     assert _printed(source, capsys) == (
         "[5, 'a', 'b', False, False, True, False, False, False, 2, 3, '~']\n"
     )
+
+
+def test_a_setting_is_assigned_as_in_python(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+w = Textwrap.TextWrapper(width=20, max_lines=2)
+w.width = 3
+w.max_lines = None
+w.placeholder = None
+w.initial_indent = ">"
+w.break_on_hyphens = False
+[w.width, w.max_lines, w.placeholder, w.initial_indent, w.break_on_hyphens].repr().print()
+w.wrap("aa bb").repr().print()
+"""
+    assert _printed(source, capsys) == (
+        "[3, None, ' [...]', '>', False]\n['>aa', 'bb']\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("assignment", "refusal"),
+    [
+        ('w.width = "x"', "TypeError: #TextWrapper's width must be an int, got a str"),
+        ("w.tabsize = None", "TypeError: #TextWrapper's tabsize must be an int"),
+        ("w.placeholder = 1", "TypeError: #TextWrapper's placeholder must be a str"),
+    ],
+)
+def test_an_assigned_setting_is_guarded(assignment: str, refusal: str) -> None:
+    with pytest.raises(ExecutionError, match=re.escape(refusal)):
+        Interpreter().run_source(f"w = Textwrap.TextWrapper()\n{assignment}")
 
 
 @pytest.mark.parametrize(
