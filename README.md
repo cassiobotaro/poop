@@ -137,6 +137,39 @@ $ poop deadline.py
 late
 ```
 
+`Async` also holds what `asyncio` offers for tasks, synchronization and queues, under `asyncio`'s names: `create_task`, `wait_for`, `wait`, `shield`, `as_completed`, `current_task` and `all_tasks` are messages, and `Task`, `Future`, `Lock`, `Event`, `Condition`, `Semaphore`, `BoundedSemaphore`, `Barrier`, `Queue`, `LifoQueue` and `PriorityQueue` are attributes. A block cannot await, so a consumer is an async method that sends itself again:
+
+```python
+class Kitchen(Object):
+    async def cook(self, orders, done):
+        order = orders.get().await_()
+        orders.task_done()
+        return (
+            (order == None)
+            .if_true_if_false(
+                lambda: Async.sleep(0, done),
+                lambda: self.cook(orders, done + [order.upper()]),
+            )
+            .await_()
+        )
+
+    async def main(self):
+        orders = Async.Queue()
+        ["soup", "pie", None].do(lambda o: orders.put_nowait(o))
+        cook = Async.create_task(self.cook(orders, []), name="cook")
+        return Async.wait_for(cook, 1).await_()
+
+
+Async.run(Kitchen().main()).repr().print()
+```
+
+```console
+$ poop kitchen.py
+['SOUP', 'PIE']
+```
+
+A lock is entered with `AsyncWith`, as Python enters it with `async with`: `AsyncWith(lambda: self.lock).do(lambda _: self.add(n))`.
+
 ## Math
 
 Python's `math` module is `Math`, in scope with no import. Its constants are attributes and its functions are messages:

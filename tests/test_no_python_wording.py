@@ -29,7 +29,17 @@ from poop.errors import PoopError
 from poop.types import mirrors
 from poop.types._message import poop_message
 from poop.types._selectors import is_message
-from poop.types.async_ import Async
+from poop.types.async_ import Async, _AsCompleted
+from poop.types.async_future import Future, Task
+from poop.types.async_queue import LifoQueue, PriorityQueue, Queue
+from poop.types.async_sync import (
+    Barrier,
+    BoundedSemaphore,
+    Condition,
+    Event,
+    Lock,
+    Semaphore,
+)
 from poop.types.async_with import AsyncWith
 from poop.types.base64_ import Base64
 from poop.types.bisect_ import Bisect
@@ -39,7 +49,7 @@ from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.chain_map import ChainMap
 from poop.types.complex import Complex
-from poop.types.coroutine import Coroutine
+from poop.types.coroutine import Coroutine, discard
 from poop.types.counter import Counter
 from poop.types.csv_ import Csv
 from poop.types.dataclasses_ import Dataclasses, Field
@@ -503,6 +513,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Heapq.nsmallest(2, [3, 1, 2])",
     # And `Itertools`'s, both the instance refusal and `islice`'s arity one.
     "as in Itertools.count(1)",
+    # And `Async`'s.
+    "as in Async.run(obj.main())",
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
@@ -679,6 +691,17 @@ def _receivers() -> dict[str, object]:
             "coroutine": _closed_coroutine(),
             # Not entered: entering needs a running event loop.
             "Timeout": Timeout._of(1.0),
+            # What `Async` answers that a program builds outside a loop.
+            "Lock": Lock(),
+            "Event": Event(),
+            "Condition": Condition(),
+            "Semaphore": Semaphore(),
+            "BoundedSemaphore": BoundedSemaphore(),
+            "Barrier": Barrier(Int(2)),
+            "Queue": Queue(),
+            "LifoQueue": LifoQueue(),
+            "PriorityQueue": PriorityQueue(),
+            "as_completed": _AsCompleted._of(iter(())),
             "Date": Date(Int(2026), Int(12), Int(7)),
             "Time": Time(Int(9), Int(30)),
             "DateTime": DateTime(Int(2026), Int(12), Int(7), Int(9), Int(30)),
@@ -841,9 +864,13 @@ def _closed_coroutine() -> Coroutine:
 # `Itertools.count` never ends, so every consuming message the sweep sends it
 # would walk forever; both are pinned in `test_itertools.py`. `Dataclasses`
 # has no instances, and a `Field` is answered only by `Dataclasses.fields`;
-# both are pinned in `test_dataclasses.py`.
+# both are pinned in `test_dataclasses.py`. A `Future` and a `Task` are built
+# only inside a running event loop; their refusals are pinned in
+# `test_async_tasks.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Future,
+        Task,
         Csv,
         Zlib,
         Secrets,
@@ -1006,7 +1033,9 @@ def _sweep(receivers: dict[str, object]) -> list[tuple[str, str, str]]:
                 for args in ((bad,), (bad, bad), (bad,) * 6):
                     try:
                         with contextlib.redirect_stdout(io.StringIO()):
-                            message(*args)
+                            # A message that takes the argument answers a
+                            # coroutine, closed so it does not warn unawaited.
+                            discard(message(*args))
                     except BaseException as exc:  # noqa: BLE001
                         leak = _leak(receiver, name, poop_message(exc))
                         if leak is not None:

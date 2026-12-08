@@ -1,20 +1,48 @@
 import asyncio
 from inspect import isawaitable
-from typing import TYPE_CHECKING, Never, cast, final
+from typing import TYPE_CHECKING, Never, Self, cast, final
 
 from poop.types import mirrors
+from poop.types._argument import a_collection
 from poop.types._bridge import to_python
+from poop.types._iterator_base import _IteratorBase
 from poop.types._message import describe_operand
+from poop.types._sentinel import MISSING
+from poop.types._unwrap import _is_absent
+from poop.types.async_future import (
+    Future,
+    Task,
+    a_future,
+    answered,
+    awaitable_of,
+    coroutine_of,
+    new_task,
+    require_loop,
+    wrap,
+)
+from poop.types.async_queue import LifoQueue, PriorityQueue, Queue
+from poop.types.async_sync import (
+    Barrier,
+    BoundedSemaphore,
+    Condition,
+    Event,
+    Lock,
+    Semaphore,
+)
 from poop.types.coroutine import Coroutine, discard
+from poop.types.exceptions import module_mirror
 from poop.types.float import Float
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import NoneClass, none
 from poop.types.object import Object
+from poop.types.set import Set
+from poop.types.string import Str
 from poop.types.timeout import Timeout
+from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable
+    from collections.abc import Awaitable, Iterable, Iterator
 
 
 def _awaitable(value: object, selector: str, expected: str) -> Awaitable[Object]:
@@ -32,6 +60,62 @@ def _loop_is_running() -> bool:
     except RuntimeError:
         return False
     return True
+
+
+def _a_delay(value: object, selector: str, role: str) -> float | None:
+    """A timeout in seconds, or `None` for none."""
+    if _is_absent(value):
+        return None
+    if not isinstance(value, (Int, Float)):
+        raise mirrors.TypeError(
+            f"#{selector}'s {role} must be a number or None, "
+            f"got {describe_operand(value)}"
+        )
+    return cast("float", to_python(value))
+
+
+# The exceptions `asyncio` defines that a program meets through what `Async`
+# answers. Each is reached as an attribute of `Async`, as Python reaches it
+# through the module.
+InvalidStateError = module_mirror(asyncio.InvalidStateError, "Exception")
+QueueEmpty = module_mirror(asyncio.QueueEmpty, "Exception")
+QueueFull = module_mirror(asyncio.QueueFull, "Exception")
+QueueShutDown = module_mirror(asyncio.QueueShutDown, "Exception")
+BrokenBarrierError = module_mirror(asyncio.BrokenBarrierError, "RuntimeError")
+
+_RETURN_WHEN = ("FIRST_COMPLETED", "FIRST_EXCEPTION", "ALL_COMPLETED")
+
+
+class _AsCompleted(_IteratorBase[Coroutine], name="as_completed"):
+    """What `Async.as_completed` answers: one coroutine per awaitable, each
+    answering the next value to finish."""
+
+    __slots__ = ()
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "as_completed has no constructor — Async.as_completed answers one"
+        )
+
+    @classmethod
+    def _of(cls, answers: Iterable[Coroutine]) -> Self:
+        made = object.__new__(cls)
+        _IteratorBase.__init__(made, answers)
+        return made
+
+
+def _answers(natives: object) -> Iterator[Coroutine]:
+    for native in cast("list[object]", natives):
+        yield Coroutine._of(answered(cast("Awaitable[object]", native)))
+
+
+async def _wait(
+    natives: set[asyncio.Future[object]], timeout: float | None, return_when: str
+) -> Tuple:
+    done, pending = await asyncio.wait(
+        natives, timeout=timeout, return_when=return_when
+    )
+    return Tuple(Set(*map(wrap, done)), Set(*map(wrap, pending)))
 
 
 async def _sleep(delay: float, result: object) -> object:
@@ -55,9 +139,33 @@ class Async(Object, name="Async"):
 
     __slots__ = ()
 
+    # Python's classes and constants, as attributes, as in the module.
+    Future = Future
+    Task = Task
+    Lock = Lock
+    Event = Event
+    Condition = Condition
+    Semaphore = Semaphore
+    BoundedSemaphore = BoundedSemaphore
+    Barrier = Barrier
+    Queue = Queue
+    LifoQueue = LifoQueue
+    PriorityQueue = PriorityQueue
+    CancelledError = mirrors.CancelledError
+    TimeoutError = mirrors.TimeoutError
+    InvalidStateError = InvalidStateError
+    QueueEmpty = QueueEmpty
+    QueueFull = QueueFull
+    QueueShutDown = QueueShutDown
+    BrokenBarrierError = BrokenBarrierError
+    FIRST_COMPLETED = Str("FIRST_COMPLETED")
+    FIRST_EXCEPTION = Str("FIRST_EXCEPTION")
+    ALL_COMPLETED = Str("ALL_COMPLETED")
+
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(
-            "Async has no instances — send run, sleep, gather or timeout to the class"
+            "Async has no instances — send its messages to the class, "
+            "as in Async.run(obj.main())"
         )
 
     @staticmethod
@@ -98,3 +206,85 @@ class Async(Object, name="Async"):
                 f"#timeout expects a number or None, got {describe_operand(delay)}"
             )
         return Timeout._of(cast("float", to_python(delay)))
+
+    @staticmethod
+    def create_task(
+        coro: object = MISSING, *, name: object = none, eager_start: object = none
+    ) -> Task:
+        return cast("Task", wrap(new_task(coro, "create_task", name, eager_start)))
+
+    @staticmethod
+    def current_task() -> Task | NoneClass:
+        require_loop("current_task")
+        native = asyncio.current_task()
+        return none if native is None else cast("Task", wrap(native))
+
+    @staticmethod
+    def all_tasks() -> Set:
+        require_loop("all_tasks")
+        return Set(*map(wrap, asyncio.all_tasks()))
+
+    @staticmethod
+    def wait_for(fut: Awaitable[object], timeout: object) -> Coroutine:
+        awaitable = _awaitable(fut, "wait_for", "a coroutine")
+        try:
+            delay = _a_delay(timeout, "wait_for", "timeout")
+        except mirrors.TypeError:
+            discard(awaitable)
+            raise
+        return Coroutine._of(answered(asyncio.wait_for(awaitable_of(awaitable), delay)))
+
+    @staticmethod
+    def wait(
+        fs: object,
+        *,
+        timeout: object = none,
+        return_when: object = ALL_COMPLETED,
+    ) -> Coroutine:
+        handed = list(a_collection(fs, "wait"))
+        try:
+            natives = {a_future(f, "wait") for f in handed}
+        except mirrors.TypeError:
+            for value in handed:
+                discard(value)
+            raise
+        if not natives:
+            raise mirrors.ValueError("#wait expects at least one task or future")
+        when = str(return_when) if isinstance(return_when, Str) else None
+        if when not in _RETURN_WHEN:
+            raise mirrors.ValueError(
+                "#wait's return_when must be Async.FIRST_COMPLETED, "
+                "Async.FIRST_EXCEPTION or Async.ALL_COMPLETED, "
+                f"got {describe_operand(return_when)}"
+            )
+        delay = _a_delay(timeout, "wait", "timeout")
+        return Coroutine._of(_wait(natives, delay, when))
+
+    @staticmethod
+    def shield(arg: Awaitable[object]) -> Future:
+        awaitable = _awaitable(arg, "shield", "a coroutine")
+        require_loop("shield", (awaitable,))
+        inner = (
+            awaitable._raw if isinstance(awaitable, Future) else coroutine_of(awaitable)
+        )
+        return wrap(asyncio.shield(inner))
+
+    @staticmethod
+    def as_completed(fs: object, *, timeout: object = none) -> _AsCompleted:
+        handed = list(a_collection(fs, "as_completed"))
+        try:
+            for value in handed:
+                _awaitable(value, "as_completed", "coroutines")
+            delay = _a_delay(timeout, "as_completed", "timeout")
+        except mirrors.TypeError:
+            for value in handed:
+                discard(value)
+            raise
+        require_loop("as_completed", tuple(handed))
+        natives = [v._raw if isinstance(v, Future) else coroutine_of(v) for v in handed]
+        return _AsCompleted._of(
+            cast(
+                "Iterable[Coroutine]",
+                _answers(asyncio.as_completed(natives, timeout=delay)),
+            )
+        )
