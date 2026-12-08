@@ -51,6 +51,7 @@ from poop.transformers.int import IntTransformer
 from poop.transformers.itertools_ import NAMESPACE as _ITERTOOLS_NAMESPACE
 from poop.transformers.json_ import NAMESPACE as _JSON_NAMESPACE
 from poop.transformers.list import ListTransformer
+from poop.transformers.logging_ import NAMESPACE as _LOGGING_NAMESPACE
 from poop.transformers.math_ import NAMESPACE as _MATH_NAMESPACE
 from poop.transformers.memory_view import MemoryViewTransformer
 from poop.transformers.none import NoneTransformer
@@ -141,8 +142,8 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Tomllib`, `Gzip`, `Csv`, `Zlib`, `Glob`, `Fnmatch`, `Path`, `Secrets`, `ElementTree`, the six enum
 # names, the five datetime types, the six collections names, the five
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Operator`,
-# `Functools`, `Html`, `Shlex`, `Graphlib` and
-# `Pprint`, the fifty-eight names user code can spell,
+# `Functools`, `Html`, `Shlex`, `Graphlib` and `Pprint`, the fifty-nine names
+# user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -190,6 +191,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _FUNCTOOLS_NAMESPACE,
     _ELEMENTTREE_NAMESPACE,
     _EMAIL_NAMESPACE,
+    _LOGGING_NAMESPACE,
     _HTML_NAMESPACE,
     _SHLEX_NAMESPACE,
     _GRAPHLIB_NAMESPACE,
