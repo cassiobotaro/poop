@@ -2148,6 +2148,26 @@ With(lambda: server).do(lambda s: s.serve_forever())
 
 A lambda is registered with a name; a method brings its own. A registered object answers only the public methods its class defines. A failure on the server reaches the caller as `Xmlrpc.client.Fault`. `Xmlrpc.client.MultiCall` gathers calls and answers a list of their results, and `DateTime` and `Binary` cross as POOP values.
 
+## Stat
+
+Python's `stat` module is `Stat`, in scope with no import. Its constants are `Int`s, and its functions read the `st_mode` of a `Path`'s `stat()`: the kind of file, its permission bits, and the `ls -l` spelling of both:
+
+```python
+Path("notes").mkdir()
+Path("notes").chmod(0o750)
+mode = Path("notes").stat().st_mode
+Stat.S_ISDIR(mode).print()
+Stat.filemode(mode).print()
+(Stat.S_IMODE(mode) & Stat.S_IWGRP == 0).print()
+```
+
+```console
+$ poop modes.py
+True
+drwxr-x---
+True
+```
+
 ## Wave
 
 Python's `wave` module is `Wave`, in scope with no import. `open` answers a reader or a writer for a WAV file, over a name, a `Path` or a `File` opened as bytes:

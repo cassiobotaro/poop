@@ -220,6 +220,7 @@ from poop.types.socketserver_ import (
     UnixStreamServer,
 )
 from poop.types.sqlite3_ import Connection, Row, Sqlite3
+from poop.types.stat_ import Stat
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
@@ -757,6 +758,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Wave`'s.
+    'as in Wave.open("tone.wav")',
     # And `Contextlib`'s.
     "as in Contextlib.suppress(KeyError)",
     # And `Configparser`'s.
@@ -795,8 +798,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Xmlrpc.client.ServerProxy("http://localhost:8000")',
     # And `Xmlrpc.server`'s.
     'as in Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))',
-    # And `Wave`'s.
-    'as in Wave.open("tone.wav")',
+    # And `Stat`'s.
+    'as in Stat.filemode(Path("a.txt").stat().st_mode)',
     # And `Shelve`'s.
     'as in Shelve.open("cache")',
     # And `Pickle`'s.
@@ -1259,12 +1262,12 @@ def _receivers() -> dict[str, object]:
             "xmlrpc Binary": Binary(Bytes(b"ab")),
             "xmlrpc DateTime": XmlrpcDateTime(Str("20260101T10:00:00")),
             # What `Shelve.open` answers, here over a `dict` in memory.
-            "Shelf": Shelf._of(
-                shelve.Shelf({}, serializer=dumped, deserializer=loaded)
-            ),
             # What `Wave.open` answers, over files in memory.
             "Wave_read": Wave_read(File._of(io.BytesIO(_sample_wav()), binary=True)),
             "Wave_write": Wave_write(File._of(io.BytesIO(), binary=True)),
+            "Shelf": Shelf._of(
+                shelve.Shelf({}, serializer=dumped, deserializer=loaded)
+            ),
         }
     )
     return _SAMPLES
@@ -1551,6 +1554,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         DocXMLRPCRequestHandler,
         SimpleXMLRPCServer,
         DocXMLRPCServer,
+        Stat,
         Pickle,
         Codecs,
         Gettext,
