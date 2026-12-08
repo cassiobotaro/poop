@@ -25,6 +25,7 @@ import string
 import struct
 import textwrap
 import uuid
+import zoneinfo
 from types import FunctionType
 
 import pytest
@@ -66,6 +67,7 @@ from poop.types.struct_ import Struct
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.uuid_ import UUID
+from poop.types.zoneinfo_ import ZoneInfo
 
 
 class _Color(enum.Enum):
@@ -101,6 +103,7 @@ _MIRRORS: list[tuple[type, object]] = [
     (Time, datetime.time(1, 2)),
     (DateTime, datetime.datetime(2026, 12, 8, 1, 2)),
     (TimeDelta, datetime.timedelta(days=1)),
+    (ZoneInfo, zoneinfo.ZoneInfo("UTC")),
     (Deque, collections.deque(maxlen=3)),
     (DefaultDict, collections.defaultdict(list)),
     (ChainMap, collections.ChainMap({})),
