@@ -40,6 +40,7 @@ from poop.types.argparse_ import (
     RawDescriptionHelpFormatter,
     RawTextHelpFormatter,
 )
+from poop.types.array_ import Array
 from poop.types.async_ import Async, _AsCompleted
 from poop.types.async_future import Future, Task
 from poop.types.async_queue import LifoQueue, PriorityQueue, Queue
@@ -599,6 +600,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in p.add_subparsers()",
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
+    # And `Array`'s.
+    'as in Array("i", [1, 2])',
     # And `Secrets`'s.
     "as in Secrets.token_hex(16)",
     # And `Struct`'s.
@@ -962,6 +965,9 @@ def _receivers() -> dict[str, object]:
             # A compiled format, and the iterator `iter_unpack` hands out.
             "Struct": Struct(Str("<H")),
             "unpack_iterator": Struct(Str("<H")).iter_unpack(Bytes(b"\x01\x00")),
+            # An array, and the iterator `iter` hands out.
+            "array": Array(Str("i"), List(Int(1), Int(2))),
+            "arrayiterator": Array(Str("i"), List(Int(1))).iter(),
         }
     )
     return _SAMPLES

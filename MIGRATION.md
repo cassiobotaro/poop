@@ -1472,6 +1472,37 @@ buf.print()
 
 > `Struct` is in scope in every program, with no import. It is Python's `struct.Struct`, and its class side is the `struct` module: `Struct.pack(">I", 1)` is `struct.pack(">I", 1)`, and `Struct(">I").pack(1)` answers the same `bytes`. `size` is a read-only attribute, and `struct.error` is `Struct.error`. `import struct` is refused with `import is forbidden — struct is already in scope as Struct, as in Struct.pack(">I", 1)`.
 
+## The `array` module
+
+```python
+# Python
+from array import array
+
+samples = array("h", [3, 1, 2])
+samples.append(4)
+print(samples, sum(samples), samples.itemsize)
+print(samples[1], samples.tobytes())
+doubles = array("d")
+doubles.frombytes(array("d", [0.5]).tobytes())
+print(doubles.tolist())
+```
+
+```python
+# POOP
+samples = Array("h", [3, 1, 2])
+samples.append(4)
+samples.print(end=" ")
+samples.sum().print(end=" ")
+samples.itemsize.print()
+samples.at(1).print(end=" ")
+samples.tobytes().print()
+doubles = Array("d")
+doubles.frombytes(Array("d", [0.5]).tobytes())
+doubles.tolist().repr().print()
+```
+
+> `Array` is in scope in every program, with no import. It is Python's `array.array`, printed as Python prints it, `array('h', [3, 1, 2, 4])`, and its class holds the rest of the `array` module: `Array.typecodes` and `Array.ArrayType`. Every method of Python's array is a message under its name, `typecode` and `itemsize` are read-only attributes, and an array answers every collection message a `list` answers. `import array` is refused with `import is forbidden — array is already in scope as Array, as in Array("i", [1, 2])`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1503,7 +1534,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors forty-six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib` and `urllib.parse` as `Urllib.parse`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse` and `Struct`. |
+| `import anything` | POOP is the language, not the library — it mirrors forty-seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib` and `urllib.parse` as `Urllib.parse`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct` and `Array`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -2745,6 +2776,28 @@ Python's `struct.Struct`, with the rest of `struct` on its class side ([ADR 145]
 | `except struct.error` | `.except_(Struct.error, …)` | the exception `struct` raises for a bad format, a buffer of the wrong size or a value out of range |
 
 A buffer is any of `bytes`, `bytearray` and `memoryview`. A wrong kind of argument is refused in POOP's words: `Struct(5)` answers `#Struct expects a format as a str or a bytes, got an int`, and `Struct.unpack("<I", "abcd")` answers `#unpack expects a buffer of bytes, got a str`. A wrong value keeps `struct`'s own sentence, raised as `Struct.error`: `Struct.unpack("<I", b"x")` is `error: unpack requires a buffer of 4 bytes`.
+
+### `Array`
+
+Python's `array.array`, with the rest of `array` on its class side ([ADR 146](doc/adr/0146-array-is-the-array-type-and-carries-the-array-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `array(typecode)`, `array(typecode, initializer)` | `Array(typecode)`, `Array(typecode, initializer)` | an `array`; the initializer is a collection, a `bytes`, a `bytearray`, a `memoryview`, another array, or a `str` for `u` and `w` |
+| `array.typecodes`, `array.ArrayType` | `Array.typecodes`, `Array.ArrayType` | a `tuple` of `str`, and `Array` itself |
+| `a.typecode`, `a.itemsize` | the same, read-only attributes | a `str`, an `int` |
+| `a[i]`, `a[i] = x`, `a[i:j]`, `len(a)`, `x in a`, `reversed(a)` | `a.at(i)`, `a.at_put(i, x)`, `a.slice(i, j)`, `a.len()`, `a.includes(x)`, `a.reversed()` | as on `list`; a slice and `reversed` answer an `array` |
+| `a + b`, `a * n`, `a += b`, `a *= n`, `a == b`, `a < b` | the same | `+` and `+=` take an array of the same type code |
+| `a.append(x)`, `a.insert(i, x)`, `a.extend(xs)`, `a.pop(i)`, `a.remove(x)`, `a.clear()`, `a.reverse()` | the same | as on `list` |
+| `a.count(x)`, `a.index(x, start, stop)` | the same | an `int` |
+| `a.tolist()`, `a.fromlist(xs)` | the same | a `list`; `fromlist` takes a `list` |
+| `a.tobytes()`, `a.frombytes(b)`, `a.byteswap()` | the same | a `bytes`; `frombytes` takes any byte-like |
+| `a.tounicode()`, `a.fromunicode(s)` | the same | a `str`, on an array of type code `u` or `w` |
+| `a.tofile(f)`, `a.fromfile(f, n)` | the same, with a `File` that `Path.open` opened in binary mode | `None` |
+| `a.buffer_info()` | the same | a `tuple` of the address and the length |
+| `sum(a)`, `sorted(a)`, `for x in a` | `a.sum()`, `a.sorted()`, `a.do(…)` | every collection message: `map`, `filter`, `reduce`, `min`, `max`, `any`, `all` and the rest |
+
+An element is an `int`, a `float`, a `complex` or a one-character `str`, by the type code. A wrong kind is refused in POOP's words: `Array("i").append("x")` answers `#append expects an int for an array of typecode 'i', got a str`, and `Array("i").tounicode()` answers `#tounicode is answered by an array of typecode 'u' or 'w' only, got typecode 'i'`. A value out of range keeps CPython's sentence: `Array("b", [300])` is `OverflowError: signed char is greater than maximum`.
 
 ### Builtins a program may call
 

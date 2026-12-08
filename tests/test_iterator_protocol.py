@@ -17,6 +17,7 @@ import pytest
 
 import poop.types
 from poop.types._iterator_base import _IteratorBase
+from poop.types.array_ import Array
 from poop.types.async_ import _AsCompleted
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
@@ -136,6 +137,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ),
     ("TopologicalSorter.static_order", TopologicalSorter().static_order()),
     ("Struct.iter_unpack", Struct.iter_unpack(Str("<B"), Bytes(b"\x01"))),
+    ("array", Array(Str("i"), List(Int(1))).iter()),
     *(
         (f"Itertools.{name}", iterator)
         for name, iterator in {

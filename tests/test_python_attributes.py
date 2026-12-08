@@ -9,6 +9,7 @@ added as a property, fails here whichever side it is written on.
 """
 
 import argparse
+import array
 import calendar
 import collections
 import csv
@@ -45,6 +46,7 @@ from poop import Interpreter
 from poop.errors import ExecutionError
 from poop.types._descriptor import message
 from poop.types.argparse_ import Action, ArgumentGroup, ArgumentParser
+from poop.types.array_ import Array
 from poop.types.boolean import Boolean
 from poop.types.calendar_ import BaseCalendar, HTMLCalendar, TextCalendar
 from poop.types.chain_map import ChainMap
@@ -175,6 +177,7 @@ _MIRRORS: list[tuple[type, object]] = [
     (HASHXOF, hashlib.shake_128()),
     (blake2b, hashlib.blake2b()),
     (blake2s, hashlib.blake2s()),
+    (Array, array.array("i")),
     (Dialect, csv.get_dialect("excel")),
     (excel, csv.excel()),
     (Sniffer, csv.Sniffer()),
