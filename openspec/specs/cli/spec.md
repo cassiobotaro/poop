@@ -86,17 +86,32 @@ named `<string>`.
 - **WHEN** `python -m poop examples/basics/hello_world.py` runs
 - **THEN** stdout is `Hello, World!` and the exit code is 0
 
-### Requirement: A program given twice is a usage error
-The command SHALL refuse `-c` together with a file argument, `-` included, as
-a usage error, and SHALL run neither program.
+### Requirement: The words after the program are its arguments
+The command SHALL hand the words after the program's file, `-` or `-c`
+code to the program, where `Argparse`'s `parse_args()` reads them, and SHALL
+name the program after its file, `-` or `-c`. `poop`'s own options SHALL be
+read wherever they stand, and the words after `--` SHALL all be the
+program's.
 
-#### Scenario: -c with a file
-- **WHEN** `poop -c '"inline".print()' prog.py` is run and `prog.py` prints `file`
-- **THEN** the command exits with code 2, standard error holds `-c and a file cannot be combined`, and neither `inline` nor `file` is printed
+#### Scenario: A file's arguments
+- **WHEN** `poop prog.py ana --times 2` is run and `prog.py` prints the words `parse_known_args` leaves over
+- **THEN** it prints `ana --times 2`
 
-#### Scenario: -c with standard input
-- **WHEN** `poop -c '"inline".print()' -` is run
-- **THEN** the command exits with code 2 and standard error holds `-c and a file cannot be combined`
+#### Scenario: After a double dash
+- **WHEN** `poop prog.py -- --version -c` is run with the same program
+- **THEN** it prints `--version -c`
+
+#### Scenario: -c with words
+- **WHEN** `poop -c code a b` is run
+- **THEN** the code runs with `a b` as its arguments
+
+#### Scenario: A usage error
+- **WHEN** a program's parser needs `name` and `poop prog.py` is run
+- **THEN** the command exits with code 2 and standard error ends with `error: the following arguments are required: name`
+
+#### Scenario: Help
+- **WHEN** `poop prog.py -- --help` is run with a parser described as `Greets.`
+- **THEN** the command exits with code 0 and standard output holds `Greets.`
 
 ### Requirement: A run-time failure is reported as CPython's traceback
 When a program fails at run time, the report on stderr SHALL be laid out as

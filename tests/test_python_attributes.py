@@ -8,23 +8,35 @@ native instance of what it mirrors, so a field added as a message, or a method
 added as a property, fails here whichever side it is written on.
 """
 
+import argparse
 import array
+import calendar
 import collections
 import csv
 import dataclasses
 import datetime
 import decimal
+import difflib
+import email.message
+import email.parser
+import email.policy
 import enum
 import fractions
 import hashlib
+import http
 import inspect
 import io
+import logging
 import pathlib
 import re
+import sqlite3
 import statistics
 import string
+import struct
 import textwrap
+import unicodedata
 import uuid
+import xml.etree.ElementTree as ET
 import zoneinfo
 from types import FunctionType
 
@@ -33,8 +45,10 @@ import pytest
 from poop import Interpreter
 from poop.errors import ExecutionError
 from poop.types._descriptor import message
+from poop.types.argparse_ import Action, ArgumentGroup, ArgumentParser
 from poop.types.array_ import Array
 from poop.types.boolean import Boolean
+from poop.types.calendar_ import BaseCalendar, HTMLCalendar, TextCalendar
 from poop.types.chain_map import ChainMap
 from poop.types.complex import Complex
 from poop.types.counter import Counter
@@ -49,12 +63,34 @@ from poop.types.deque import Deque
 from poop.types.dict_items import DictItems
 from poop.types.dict_keys import DictKeys
 from poop.types.dict_values import DictValues
+from poop.types.difflib_ import Differ, HtmlDiff, SequenceMatcher
+from poop.types.difflib_ import Match as DiffMatch
+from poop.types.elementtree_ import Element, Tree
+from poop.types.email_ import (
+    BytesParser,
+    Compat32,
+    EmailMessage,
+    EmailPolicy,
+    Message,
+    MIMEPart,
+    Parser,
+)
 from poop.types.enum_ import Enum
 from poop.types.file import File
 from poop.types.float import Float
 from poop.types.fraction import Fraction
 from poop.types.hashlib_ import HASH, HASHXOF, blake2b, blake2s
+from poop.types.http_ import HTTPMethod, HTTPStatus
 from poop.types.int import Int
+from poop.types.logging_ import (
+    FileHandler,
+    Filter,
+    Handler,
+    Logger,
+    LogRecord,
+    StreamHandler,
+)
+from poop.types.logging_ import Formatter as LogFormatter
 from poop.types.memory_view import MemoryView
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
@@ -63,9 +99,12 @@ from poop.types.path_ import Path, PurePath, StatResult
 from poop.types.range import Range
 from poop.types.re_ import Match, Pattern
 from poop.types.slice import Slice
+from poop.types.sqlite3_ import Blob, Connection, Cursor, Row
 from poop.types.statistics_ import LinearRegression
+from poop.types.struct_ import Struct
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
+from poop.types.unicodedata_ import UCD, Segment
 from poop.types.uuid_ import UUID
 from poop.types.zoneinfo_ import ZoneInfo
 
@@ -73,6 +112,10 @@ from poop.types.zoneinfo_ import ZoneInfo
 class _Color(enum.Enum):
     RED = 1
 
+
+_DB = sqlite3.connect(":memory:")
+_DB.execute("CREATE TABLE t (data BLOB)")
+_DB.execute("INSERT INTO t VALUES (x'01')")
 
 _MATCH = re.search(r"(?P<x>a)", "a")
 assert _MATCH is not None
@@ -99,6 +142,8 @@ _MIRRORS: list[tuple[type, object]] = [
     (Template, string.Template("$a")),
     (TextWrapper, textwrap.TextWrapper()),
     (Enum, _Color.RED),
+    (HTTPStatus, http.HTTPStatus.OK),
+    (HTTPMethod, http.HTTPMethod.GET),
     (Date, datetime.date(2026, 12, 8)),
     (Time, datetime.time(1, 2)),
     (DateTime, datetime.datetime(2026, 12, 8, 1, 2)),
@@ -112,7 +157,21 @@ _MIRRORS: list[tuple[type, object]] = [
     (PurePath, pathlib.PurePath("a/b.txt")),
     (Path, pathlib.Path("a/b.txt")),
     (StatResult, pathlib.Path().stat()),
+    (Connection, _DB),
+    (Cursor, _DB.cursor()),
+    (Row, sqlite3.Row(_DB.execute("SELECT 1 AS a"), (1,))),
+    (Blob, _DB.blobopen("t", "data", 1)),
     (File, pathlib.Path(__file__).open(encoding="utf-8")),  # noqa: SIM115 — only its names are read
+    (ArgumentParser, argparse.ArgumentParser()),
+    (Action, argparse.ArgumentParser().add_argument("--x")),
+    (ArgumentGroup, argparse.ArgumentParser().add_argument_group("g")),
+    (Logger, logging.getLogger("poop.attributes")),
+    (Handler, logging.Handler()),
+    (StreamHandler, logging.StreamHandler()),
+    (FileHandler, logging.FileHandler(__file__, delay=True)),
+    (LogFormatter, logging.Formatter()),
+    (Filter, logging.Filter()),
+    (LogRecord, logging.makeLogRecord({})),
     (UUID, uuid.NAMESPACE_DNS),
     (HASH, hashlib.sha256()),
     (HASHXOF, hashlib.shake_128()),
@@ -127,6 +186,25 @@ _MIRRORS: list[tuple[type, object]] = [
     (DictReader, csv.DictReader([])),
     (DictWriter, csv.DictWriter(io.StringIO(), ["a"])),
     (Field, dataclasses.field()),
+    (Element, ET.Element("a")),
+    (Tree, ET.ElementTree(ET.Element("a"))),
+    (Message, email.message.Message()),
+    (MIMEPart, email.message.MIMEPart()),
+    (EmailMessage, email.message.EmailMessage()),
+    (EmailPolicy, email.policy.default),
+    (Compat32, email.policy.compat32),
+    (Parser, email.parser.Parser()),
+    (BytesParser, email.parser.BytesParser()),
+    (BaseCalendar, calendar.Calendar()),
+    (TextCalendar, calendar.TextCalendar()),
+    (HTMLCalendar, calendar.HTMLCalendar()),
+    (UCD, unicodedata.ucd_3_2_0),
+    (Segment, next(unicodedata.iter_graphemes("a"))),
+    (SequenceMatcher, difflib.SequenceMatcher(None, "ab", "ac")),
+    (Differ, difflib.Differ()),
+    (HtmlDiff, difflib.HtmlDiff()),
+    (DiffMatch, difflib.Match(1, 2, 3)),
+    (Struct, struct.Struct(">I")),
 ]
 
 
@@ -141,10 +219,17 @@ def _public_names(cls: type) -> set[str]:
 
 
 @pytest.mark.parametrize(
-    ("cls", "native"), _MIRRORS, ids=[cls.__name__ for cls, _ in _MIRRORS]
+    ("cls", "native"),
+    _MIRRORS,
+    # By the native's module too: `re.Match` and `difflib.Match` share a name.
+    ids=[f"{type(native).__module__}.{cls.__name__}" for cls, native in _MIRRORS],
 )
 def test_a_python_attribute_is_not_a_message(cls: type, native: object) -> None:
     for name in sorted(_public_names(cls) & set(dir(native))):
+        # A class Python reaches through the object (`conn.Error`) is the
+        # mirror class itself, neither a field nor a method.
+        if isinstance(getattr(native, name), type):
+            continue
         native_is_attribute = not callable(getattr(native, name))
         entry = inspect.getattr_static(cls, name)
         is_message = isinstance(

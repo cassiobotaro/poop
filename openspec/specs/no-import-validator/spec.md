@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Array) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Array) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -284,6 +284,54 @@ sentence that names `Csv`.
 - **WHEN** a program contains `from csv import reader`
 - **THEN** validation fails with `import is forbidden — csv is already in scope as Csv, as in Csv.reader(["a,b", "1,2"])`
 
+### Requirement: Importing colorsys names Colorsys
+The validator SHALL refuse an import of `colorsys`, or of a name from it, with
+a sentence that names `Colorsys`.
+
+#### Scenario: import colorsys
+- **WHEN** a program contains `import colorsys`
+- **THEN** validation fails with `import is forbidden — colorsys is already in scope as Colorsys, as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)`
+
+#### Scenario: from colorsys import rgb_to_hsv
+- **WHEN** a program contains `from colorsys import rgb_to_hsv`
+- **THEN** validation fails with `import is forbidden — colorsys is already in scope as Colorsys, as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)`
+
+### Requirement: Importing calendar names Calendar
+The validator SHALL refuse an import of `calendar`, or of a name from it, with
+a sentence that names `Calendar`.
+
+#### Scenario: import calendar
+- **WHEN** a program contains `import calendar`
+- **THEN** validation fails with `import is forbidden — calendar is already in scope as Calendar, as in Calendar.isleap(2028)`
+
+#### Scenario: from calendar import isleap
+- **WHEN** a program contains `from calendar import isleap`
+- **THEN** validation fails with `import is forbidden — calendar is already in scope as Calendar, as in Calendar.isleap(2028)`
+
+### Requirement: Importing unicodedata names Unicodedata
+The validator SHALL refuse an import of `unicodedata`, or of a name from it,
+with a sentence that names `Unicodedata`.
+
+#### Scenario: import unicodedata
+- **WHEN** a program contains `import unicodedata`
+- **THEN** validation fails with `import is forbidden — unicodedata is already in scope as Unicodedata, as in Unicodedata.name("é")`
+
+#### Scenario: from unicodedata import name
+- **WHEN** a program contains `from unicodedata import name`
+- **THEN** validation fails with `import is forbidden — unicodedata is already in scope as Unicodedata, as in Unicodedata.name("é")`
+
+### Requirement: Importing difflib names Difflib
+The validator SHALL refuse an import of `difflib`, or of a name from it, with
+a sentence that names `Difflib`.
+
+#### Scenario: import difflib
+- **WHEN** a program contains `import difflib`
+- **THEN** validation fails with `import is forbidden — difflib is already in scope as Difflib, as in Difflib.get_close_matches("appel", ["apple", "ape"])`
+
+#### Scenario: from difflib import ndiff
+- **WHEN** a program contains `from difflib import ndiff`
+- **THEN** validation fails with `import is forbidden — difflib is already in scope as Difflib, as in Difflib.get_close_matches("appel", ["apple", "ape"])`
+
 ### Requirement: Importing dataclasses names its injected names
 The validator SHALL refuse an import of `dataclasses`, or of a name from it,
 with a sentence that names the five injected names.
@@ -319,6 +367,191 @@ a sentence that names `ZoneInfo`.
 #### Scenario: from zoneinfo import ZoneInfo
 - **WHEN** a program contains `from zoneinfo import ZoneInfo`
 - **THEN** validation fails with `import is forbidden — zoneinfo is already in scope as ZoneInfo, as in ZoneInfo("America/Sao_Paulo")`
+
+### Requirement: Importing operator names Operator
+The validator SHALL refuse an import of `operator`, or of a name from it, with
+a sentence that names `Operator`.
+
+#### Scenario: import operator
+- **WHEN** a program contains `import operator`
+- **THEN** validation fails with `import is forbidden — operator is already in scope as Operator, as in Operator.add(1, 2)`
+
+#### Scenario: from operator import itemgetter
+- **WHEN** a program contains `from operator import itemgetter`
+- **THEN** validation fails with `import is forbidden — operator is already in scope as Operator, as in Operator.add(1, 2)`
+
+### Requirement: Importing functools names Functools
+The validator SHALL refuse an import of `functools`, or of a name from it, with
+a sentence that names `Functools`.
+
+#### Scenario: import functools
+- **WHEN** a program contains `import functools`
+- **THEN** validation fails with `import is forbidden — functools is already in scope as Functools, as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])`
+
+#### Scenario: from functools import reduce
+- **WHEN** a program contains `from functools import reduce`
+- **THEN** validation fails with `import is forbidden — functools is already in scope as Functools, as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])`
+
+### Requirement: Importing from xml names ElementTree
+The validator SHALL refuse an import of `xml`, of any of its submodules, or
+of a name from one, with a sentence that names `ElementTree`.
+
+#### Scenario: import xml.etree.ElementTree as ET
+- **WHEN** a program contains `import xml.etree.ElementTree as ET`
+- **THEN** validation fails with `import is forbidden — xml.etree.ElementTree is already in scope as ElementTree, as in ElementTree.fromstring("<a/>")`
+
+#### Scenario: from xml.etree import ElementTree
+- **WHEN** a program contains `from xml.etree import ElementTree`
+- **THEN** validation fails with `import is forbidden — xml.etree.ElementTree is already in scope as ElementTree, as in ElementTree.fromstring("<a/>")`
+
+### Requirement: Importing from email names Email
+The validator SHALL refuse an import of `email`, of any of its submodules,
+or of a name from one, with a sentence that names `Email`.
+
+#### Scenario: import email
+- **WHEN** a program contains `import email`
+- **THEN** validation fails with `import is forbidden — email is already in scope as Email, as in Email.message_from_string(text)`
+
+#### Scenario: from email.message import EmailMessage
+- **WHEN** a program contains `from email.message import EmailMessage`
+- **THEN** validation fails with `import is forbidden — email is already in scope as Email, as in Email.message_from_string(text)`
+
+### Requirement: Importing logging names Logging
+The validator SHALL refuse an import of `logging`, of a name from it, or of a
+submodule of it, with a sentence that names `Logging`.
+
+#### Scenario: import logging
+- **WHEN** a program contains `import logging`
+- **THEN** validation fails with `import is forbidden — logging is already in scope as Logging, as in Logging.getLogger("app")`
+
+#### Scenario: import logging.handlers
+- **WHEN** a program contains `import logging.handlers`
+- **THEN** validation fails with `import is forbidden — logging is already in scope as Logging, as in Logging.getLogger("app")`
+
+### Requirement: Importing sqlite3 names Sqlite3
+The validator SHALL refuse an import of `sqlite3`, or of a name from it, with
+a sentence that names `Sqlite3`.
+
+#### Scenario: import sqlite3
+- **WHEN** a program contains `import sqlite3`
+- **THEN** validation fails with `import is forbidden — sqlite3 is already in scope as Sqlite3, as in Sqlite3.connect(":memory:")`
+
+#### Scenario: from sqlite3 import connect
+- **WHEN** a program contains `from sqlite3 import connect`
+- **THEN** validation fails with `import is forbidden — sqlite3 is already in scope as Sqlite3, as in Sqlite3.connect(":memory:")`
+
+### Requirement: Importing html names Html
+The validator SHALL refuse an import of `html`, of a submodule of it or of a
+name from it, with a sentence that names `Html`, and the sentence for any
+other import SHALL list `Html` among the injected names.
+
+#### Scenario: import html
+- **WHEN** a program contains `import html`
+- **THEN** validation fails with `import is forbidden — html is already in scope as Html, as in Html.escape("<b>")`
+
+#### Scenario: import html.parser
+- **WHEN** a program contains `import html.parser`
+- **THEN** validation fails with `import is forbidden — html is already in scope as Html, as in Html.escape("<b>")`
+
+#### Scenario: Another import
+- **WHEN** a program contains `import os`
+- **THEN** the sentence it fails with lists `Html` among the injected names
+
+### Requirement: Importing shlex names Shlex
+The validator SHALL refuse an import of `shlex` or of a name from it with a
+sentence that names `Shlex`, and the sentence for any other import SHALL list
+`Shlex` among the injected names.
+
+#### Scenario: import shlex
+- **WHEN** a program contains `import shlex`
+- **THEN** validation fails with `import is forbidden — shlex is already in scope as Shlex, as in Shlex.split("cp 'my file' dest")`
+
+#### Scenario: from shlex import split
+- **WHEN** a program contains `from shlex import split`
+- **THEN** validation fails with `import is forbidden — shlex is already in scope as Shlex, as in Shlex.split("cp 'my file' dest")`
+
+#### Scenario: Another import
+- **WHEN** a program contains `import os`
+- **THEN** the sentence it fails with lists `Shlex` among the injected names
+
+### Requirement: Importing graphlib names Graphlib
+The validator SHALL refuse an import of `graphlib` or of a name from it with
+a sentence that names `Graphlib`, and the sentence for any other import SHALL
+list `Graphlib` among the injected names.
+
+#### Scenario: import graphlib
+- **WHEN** a program contains `import graphlib`
+- **THEN** validation fails with `import is forbidden — graphlib is already in scope as Graphlib, as in Graphlib.TopologicalSorter({"b": ["a"]})`
+
+#### Scenario: from graphlib import TopologicalSorter
+- **WHEN** a program contains `from graphlib import TopologicalSorter`
+- **THEN** validation fails with `import is forbidden — graphlib is already in scope as Graphlib, as in Graphlib.TopologicalSorter({"b": ["a"]})`
+
+#### Scenario: Another import
+- **WHEN** a program contains `import os`
+- **THEN** the sentence it fails with lists `Graphlib` among the injected names
+
+### Requirement: Importing pprint names Pprint
+The validator SHALL refuse an import of `pprint` or of a name from it with a
+sentence that names `Pprint`, and the sentence for any other import SHALL
+list `Pprint` among the injected names.
+
+#### Scenario: import pprint
+- **WHEN** a program contains `import pprint`
+- **THEN** validation fails with `import is forbidden — pprint is already in scope as Pprint, as in Pprint.pprint(data, width=40)`
+
+#### Scenario: from pprint import pformat
+- **WHEN** a program contains `from pprint import pformat`
+- **THEN** validation fails with `import is forbidden — pprint is already in scope as Pprint, as in Pprint.pprint(data, width=40)`
+
+#### Scenario: Another import
+- **WHEN** a program contains `import os`
+- **THEN** the sentence it fails with lists `Pprint` among the injected names
+
+### Requirement: Importing http names HTTPStatus and HTTPMethod
+The validator SHALL refuse an import of `http`, of one of its submodules, or
+of a name from either, with a sentence that names `HTTPStatus` and
+`HTTPMethod`.
+
+#### Scenario: from http import HTTPStatus
+- **WHEN** a program contains `from http import HTTPStatus`
+- **THEN** validation fails with `import is forbidden — http is already in scope as HTTPStatus and HTTPMethod, as in HTTPStatus.NOT_FOUND`
+
+#### Scenario: import http.client
+- **WHEN** a program contains `import http.client`
+- **THEN** validation fails with `import is forbidden — http is already in scope as HTTPStatus and HTTPMethod, as in HTTPStatus.NOT_FOUND`
+
+### Requirement: Importing urllib names Urllib
+The validator SHALL refuse an import of `urllib`, of one of its modules, or
+of a name from either, with a sentence that names `Urllib`.
+
+#### Scenario: import urllib.parse
+- **WHEN** a program contains `import urllib.parse`
+- **THEN** validation fails with `import is forbidden — urllib is already in scope as Urllib, as in Urllib.parse.quote("a b")`
+
+#### Scenario: from urllib.parse import quote
+- **WHEN** a program contains `from urllib.parse import quote`
+- **THEN** validation fails with `import is forbidden — urllib is already in scope as Urllib, as in Urllib.parse.quote("a b")`
+
+### Requirement: Importing argparse names Argparse
+The validator SHALL refuse an import of `argparse`, or of a name from it, with
+a sentence that names `Argparse`.
+
+#### Scenario: import argparse
+- **WHEN** a program contains `import argparse`
+- **THEN** validation fails with `import is forbidden — argparse is already in scope as Argparse, as in Argparse.ArgumentParser(prog="app")`
+
+### Requirement: Importing struct names Struct
+The validator SHALL refuse an import of `struct`, or of a name from it,
+with a sentence that names `Struct`.
+
+#### Scenario: import struct
+- **WHEN** a program contains `import struct`
+- **THEN** validation fails with `import is forbidden — struct is already in scope as Struct, as in Struct.pack(">I", 1)`
+
+#### Scenario: from struct import pack
+- **WHEN** a program contains `from struct import pack`
+- **THEN** validation fails with `import is forbidden — struct is already in scope as Struct, as in Struct.pack(">I", 1)`
 
 ### Requirement: Importing array names Array
 The validator SHALL refuse an import of `array`, or of a name from it,
