@@ -98,6 +98,8 @@ from poop.types.contextlib_ import (
     redirect_stdout,
     suppress,
 )
+from poop.types.contextvars_ import Context as VarContext
+from poop.types.contextvars_ import ContextVar, Contextvars
 from poop.types.copy_ import Copy
 from poop.types.coroutine import Coroutine, discard
 from poop.types.counter import Counter
@@ -123,6 +125,7 @@ from poop.types.email_ import (
     UtilsModule,
 )
 from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
+from poop.types.errno_ import Errno
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.file import File
@@ -135,12 +138,14 @@ from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.ftplib_ import FTP, FTP_TLS, Ftplib
 from poop.types.functools_ import Functools
+from poop.types.getpass_ import Getpass
 from poop.types.gettext_ import Gettext, GNUTranslations, NullTranslations
 from poop.types.glob_ import Glob, GlobIterator
 from poop.types.graphlib_ import Graphlib, TopologicalSorter
 from poop.types.gzip_ import Gzip
 from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
+from poop.types.hmac_ import Hmac
 from poop.types.html_ import Html
 from poop.types.http_ import Http, HTTPMethod, HTTPStatus
 from poop.types.http_client import ClientModule, HTTPConnection, HTTPSConnection
@@ -155,8 +160,18 @@ from poop.types.http_server import (
 from poop.types.imaplib_ import IMAP4, IMAP4_SSL, Imaplib
 from poop.types.int import Int
 from poop.types.io_ import BytesIO, Io, StringIO
+from poop.types.ipaddress_ import (
+    Ipaddress,
+    IPv4Address,
+    IPv4Interface,
+    IPv4Network,
+    IPv6Address,
+    IPv6Interface,
+    IPv6Network,
+)
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
+from poop.types.keyword_ import Keyword
 from poop.types.list import List
 from poop.types.locale_ import Locale
 from poop.types.logging_ import (
@@ -171,12 +186,25 @@ from poop.types.logging_ import (
 )
 from poop.types.logging_ import Formatter as LogFormatter
 from poop.types.lzma_ import Lzma, LZMACompressor, LZMADecompressor
+from poop.types.mailbox_ import (
+    MH,
+    MMDF,
+    Mailbox,
+    MailboxMessage,
+    Maildir,
+    MaildirMessage,
+    Mbox,
+    MboxMessage,
+    MHMessage,
+    MMDFMessage,
+)
 from poop.types.mapping_proxy import MappingProxy
 from poop.types.math_ import Math
 from poop.types.memory_view import MemoryView
 from poop.types.meta import PoopMeta
 from poop.types.mimetypes_ import Mimetypes
 from poop.types.named_tuple import namedtuple
+from poop.types.netrc_ import Netrc, netrc
 from poop.types.none import none
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
@@ -193,6 +221,8 @@ from poop.types.random_ import Random
 from poop.types.range import Range
 from poop.types.re_ import Re
 from poop.types.reprlib_ import Repr, Reprlib
+from poop.types.sched_ import Event as SchedEvent
+from poop.types.sched_ import Sched, Scheduler
 from poop.types.secrets_ import Secrets
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
@@ -269,6 +299,15 @@ from poop.types.xmlrpc_server import ServerModule as XmlrpcServerModule
 from poop.types.zipfile_ import ZipFile, Zipfile, ZipInfo
 from poop.types.zlib_ import Zlib
 from poop.types.zoneinfo_ import ZoneInfo
+from poop.types.zstd_ import (
+    CompressionParameter,
+    DecompressionParameter,
+    Strategy,
+    Zstd,
+    ZstdCompressor,
+    ZstdDecompressor,
+    ZstdDict,
+)
 from tests._support import REPO_ROOT, SWEPT_PACKAGES, native_http_response
 
 # Each pattern names a construct POOP does not have. `indices` and `index out
@@ -729,6 +768,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Base64.b64encode(b"hi")',
     # And `Hashlib`'s.
     'as in Hashlib.sha256(b"poop")',
+    # And `Hmac`'s.
+    'as in Hmac.new(b"key", b"msg", "sha256")',
     # And `Uuid`'s.
     "as in Uuid.uuid4()",
     # And `Zlib`'s, and the refusals of the two objects it answers.
@@ -780,6 +821,10 @@ _EXEMPT: tuple[str, ...] = (
     'as in Mimetypes.guess_type("page.html")',
     # And `Binascii`'s.
     'as in Binascii.hexlify(b"hi")',
+    # And `Contextvars`'s.
+    'as in Contextvars.ContextVar("user")',
+    # And `Token`'s.
+    'as in user.set("ana")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
     # And `Poplib`'s.
@@ -794,10 +839,20 @@ _EXEMPT: tuple[str, ...] = (
     "as in class Echo(Socketserver.StreamRequestHandler)",
     # And `Socketserver`'s servers'.
     'as in Socketserver.TCPServer(("127.0.0.1", 9000), MyHandler)',
+    # And `Getpass`'s.
+    "as in Getpass.getuser()",
+    # And `Mailbox`'s.
+    'as in Mailbox.mbox("inbox")',
     # And `Xmlrpc`'s.
     'as in Xmlrpc.client.ServerProxy("http://localhost:8000")',
+    # And `Errno`'s.
+    "as in Errno.ENOENT",
+    # And `Zstd`'s.
+    'as in Zstd.compress(b"data")',
     # And `Xmlrpc.server`'s.
     'as in Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))',
+    # And `Ipaddress`'s.
+    'as in Ipaddress.ip_address("192.0.2.1")',
     # And `Stat`'s.
     'as in Stat.filemode(Path("a.txt").stat().st_mode)',
     # And `Shelve`'s.
@@ -816,14 +871,20 @@ _EXEMPT: tuple[str, ...] = (
     "as in Plistlib.loads(data)",
     # And `Reprlib`'s.
     "as in Reprlib.repr(xs)",
+    # And `Netrc`'s.
+    'as in Netrc.netrc().authenticators("example.com")',
     # And `Quopri`'s.
     'as in Quopri.encodestring(b"a=b")',
+    # And `Keyword`'s.
+    'as in Keyword.iskeyword("class")',
     # And `Filecmp`'s.
     'as in Filecmp.cmp("a.txt", "b.txt")',
     # And `Io`'s.
     "as in Io.StringIO()",
     # And `Cmath`'s.
     "as in Cmath.sqrt(-1)",
+    # And `Sched`'s.
+    "as in Sched.scheduler()",
 )
 
 
@@ -1041,6 +1102,11 @@ def _receivers() -> dict[str, object]:
             "TopologicalSorter": TopologicalSorter(),
             "static_order": TopologicalSorter().static_order(),
             "PrettyPrinter": PrettyPrinter(),
+            # What `Sched` answers: a scheduler and the events it queues.
+            "scheduler": Scheduler(),
+            "Sched.Event": SchedEvent(
+                Int(1), Int(1), Int(0), Block(lambda: none), Tuple(), Dict()
+            ),
             # Every iterator `Itertools` answers, and the two it hands out
             # inside its answers.
             **_itertools_samples(),
@@ -1183,12 +1249,17 @@ def _receivers() -> dict[str, object]:
             "ThreadingHTTPServer": ThreadingHTTPServer(
                 Tuple(Str("127.0.0.1"), Int(0)), BaseHTTPRequestHandler, False
             ),
+            # What `Mailbox` opens, one mailbox of each format, and the
+            # messages each answers.
+            **_mailbox_samples(),
             # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
             # two BLAKE2 classes.
             "HASH": Hashlib.sha256(Bytes(b"a")),
             "HASHXOF": Hashlib.shake_128(Bytes(b"a")),
             "blake2b": Hashlib.blake2b(Bytes(b"a")),
             "blake2s": Hashlib.blake2s(Bytes(b"a")),
+            # What `Hmac` answers.
+            "HMAC": Hmac.new(Bytes(b"k"), Bytes(b"a"), Str("sha256")),
             # What `Uuid` answers.
             "UUID": UUID(Str("12345678-1234-5678-1234-567812345678")),
             # What `Sqlite3` answers, over a database in memory.
@@ -1235,6 +1306,8 @@ def _receivers() -> dict[str, object]:
             "BytesIO": BytesIO(Bytes(b"ab")),
             # What `Filecmp.dircmp` answers.
             "dircmp": dircmp(Str("."), Str(".")),
+            # What `Netrc.netrc` answers, over a file the sweep writes.
+            "netrc": _sample_netrc(),
             # What `Reprlib.Repr` answers.
             "Repr": Repr(),
             # What `Plistlib` answers.
@@ -1258,9 +1331,32 @@ def _receivers() -> dict[str, object]:
             # What `Pickle` answers, over a file in memory.
             "Pickler": Pickler(File._of(io.BytesIO(), binary=True)),
             "Unpickler": Unpickler(File._of(io.BytesIO(), binary=True)),
+            # A program's context variable, the token its `set` answers, and a
+            # context of its own, so the sweep's `set` and `run` leave the
+            # process's context alone.
+            "ContextVar": ContextVar(Str("sweep")),
+            "Token": ContextVar(Str("sweep")).set(Int(1)),
+            "contextvars Context": VarContext(),
             # XML-RPC's own values, which `Xmlrpc.client` builds and answers.
             "xmlrpc Binary": Binary(Bytes(b"ab")),
             "xmlrpc DateTime": XmlrpcDateTime(Str("20260101T10:00:00")),
+            # `Zstd`'s streaming compressor and decompressor, a dictionary
+            # and what `get_frame_info` answers.
+            "ZstdCompressor": ZstdCompressor(),
+            "ZstdDecompressor": ZstdDecompressor(),
+            "ZstdDict": ZstdDict(Bytes(b"0123456789abcdef"), is_raw=True),
+            "FrameInfo": Zstd.get_frame_info(Zstd.compress(Bytes(b"x"))),
+            "CompressionParameter": CompressionParameter.window_log,
+            "DecompressionParameter": DecompressionParameter.window_log_max,
+            "Strategy": Strategy.fast,
+            # What `Ipaddress` answers.
+            "IPv4Address": IPv4Address(Str("192.0.2.1")),
+            "IPv6Address": IPv6Address(Str("2001:db8::1")),
+            "IPv4Network": IPv4Network(Str("192.0.2.0/30")),
+            "IPv6Network": IPv6Network(Str("2001:db8::/126")),
+            "IPv4Interface": IPv4Interface(Str("192.0.2.5/24")),
+            "IPv6Interface": IPv6Interface(Str("2001:db8::1/64")),
+            "AddressIterator": IPv4Network(Str("192.0.2.0/30")).hosts(),
             # What `Shelve.open` answers, here over a `dict` in memory.
             # What `Wave.open` answers, over files in memory.
             "Wave_read": Wave_read(File._of(io.BytesIO(_sample_wav()), binary=True)),
@@ -1304,6 +1400,12 @@ def _sample_text_file() -> File:
     return File._of(io.StringIO(), binary=False)
 
 
+def _sample_netrc() -> netrc:
+    path = pathlib.Path(tempfile.mkdtemp()) / "creds"
+    path.write_text("machine a login b password c\n", encoding="utf-8")
+    return netrc(Str(str(path)))
+
+
 def _sample_config() -> ConfigParser:
     config = ConfigParser()
     config.read_string(Str("[a]\nk = v\nn = 1\n"))
@@ -1337,6 +1439,27 @@ def _sample_file() -> Path:
     native = _SWEEP_DIR / "sample.txt"
     native.write_text("a\n", encoding="utf-8")
     return Path(Str(str(native)))
+
+
+def _mailbox_samples() -> dict[str, object]:
+    def at(name: str) -> Str:
+        return Str(str(_SWEEP_DIR / name))
+
+    box = Mbox(at("mbox"))
+    box.add(Str("Subject: a\n\nb\n"))
+    text = Str("Subject: a\n\nb\n")
+    return {
+        "mbox": box,
+        "Maildir": Maildir(at("maildir")),
+        "MH": MH(at("mh")),
+        "MMDF": MMDF(at("mmdf")),
+        "mailbox_iterator": box.iterkeys(),
+        "mailbox.Message": MailboxMessage(text),
+        "MaildirMessage": MaildirMessage(text),
+        "mboxMessage": MboxMessage(text),
+        "MHMessage": MHMessage(text),
+        "MMDFMessage": MMDFMessage(text),
+    }
 
 
 def _itertools_samples() -> dict[str, object]:
@@ -1457,6 +1580,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Html,
         Shlex,
         Graphlib,
+        Sched,
         Pprint,
         Tomllib,
         Gzip,
@@ -1492,6 +1616,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Glob,
         Base64,
         Hashlib,
+        Hmac,
         Uuid,
         Fnmatch,
         # `Argparse` has no instances, and the classes a program passes it by
@@ -1513,6 +1638,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Unicodedata,
         Difflib,
         Cmath,
+        Contextvars,
         Copy,
         Binascii,
         Mimetypes,
@@ -1525,6 +1651,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Configparser,
         Contextlib,
         Shelve,
+        Mailbox,
         Poplib,
         POP3,
         POP3_SSL,
@@ -1544,7 +1671,11 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Socket,
         # A server that is never built: `BaseServer` refuses construction.
         BaseServer,
+        Getpass,
         Xmlrpc,
+        Ipaddress,
+        Errno,
+        Zstd,
         XmlrpcClientModule,
         XmlrpcServerModule,
         ServerProxy,
@@ -1562,7 +1693,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Dbm,
         Plistlib,
         Reprlib,
+        Netrc,
         Quopri,
+        Keyword,
         Filecmp,
         Io,
         Wave,

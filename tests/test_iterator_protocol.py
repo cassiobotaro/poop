@@ -37,8 +37,10 @@ from poop.types.graphlib_ import TopologicalSorter
 from poop.types.heapq_ import Heapq
 from poop.types.int import Int
 from poop.types.io_ import BytesIO, StringIO
+from poop.types.ipaddress_ import AddressIterator
 from poop.types.itertools_ import Itertools
 from poop.types.list import List
+from poop.types.mailbox_ import MailboxIterator
 from poop.types.map import Map
 from poop.types.memory_view import MemoryView
 from poop.types.none import none
@@ -175,7 +177,9 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Io.BytesIO", BytesIO(Bytes(b"a\n"))),
     ("Path.iterdir", PathIterator(iter(()))),
     ("Glob.iglob", GlobIterator(iter(()))),
+    ("Ipaddress hosts", AddressIterator(iter(()))),
     ("Message.walk", MessageIterator(iter(()))),
+    ("Mailbox.mbox.iterkeys", MailboxIterator(iter(()))),
     ("Element.iter", ElementIterator(iter(()))),
     (
         "ElementTree.iterparse",

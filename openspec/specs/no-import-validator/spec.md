@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc, Stat, Wave) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc, Stat, Getpass, Contextvars, Hmac, Netrc, Zstd, Errno, Keyword, Ipaddress, Sched, Mailbox, Wave) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc, Stat, Wave) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc, Stat, Getpass, Contextvars, Hmac, Netrc, Zstd, Errno, Keyword, Ipaddress, Sched, Mailbox, Wave) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -816,6 +816,95 @@ a sentence that names `Stat`.
 #### Scenario: import stat
 - **WHEN** a program contains `import stat`
 - **THEN** validation fails with `import is forbidden — stat is already in scope as Stat, as in Stat.filemode(Path("a.txt").stat().st_mode)`
+
+### Requirement: Importing getpass names Getpass
+The validator SHALL refuse an import of `getpass`, or of a name from it, with
+a sentence that names `Getpass`.
+
+#### Scenario: import getpass
+- **WHEN** a program contains `import getpass`
+- **THEN** validation fails with `import is forbidden — getpass is already in scope as Getpass, as in Getpass.getuser()`
+
+### Requirement: Importing contextvars names Contextvars
+The validator SHALL refuse an import of `contextvars`, or of a name from it,
+with a sentence that names `Contextvars`.
+
+#### Scenario: import contextvars
+- **WHEN** a program contains `import contextvars`
+- **THEN** validation fails with `import is forbidden — contextvars is already in scope as Contextvars, as in Contextvars.ContextVar("user")`
+
+### Requirement: Importing hmac names Hmac
+The validator SHALL refuse an import of `hmac`, or of a name from it, with
+a sentence that names `Hmac`.
+
+#### Scenario: import hmac
+- **WHEN** a program contains `import hmac`
+- **THEN** validation fails with `import is forbidden — hmac is already in scope as Hmac, as in Hmac.new(b"key", b"msg", "sha256")`
+
+### Requirement: Importing netrc names Netrc
+The validator SHALL refuse an import of `netrc`, or of a name from it, with
+a sentence that names `Netrc`.
+
+#### Scenario: import netrc
+- **WHEN** a program contains `import netrc`
+- **THEN** validation fails with `import is forbidden — netrc is already in scope as Netrc, as in Netrc.netrc().authenticators("example.com")`
+
+### Requirement: Importing compression.zstd names Zstd
+The validator SHALL refuse an import of `compression.zstd`, or of a name from
+it, with a sentence that names `Zstd`. The rest of the `compression` package
+SHALL keep the general sentence.
+
+#### Scenario: import compression.zstd
+- **WHEN** a program contains `import compression.zstd`
+- **THEN** validation fails with `import is forbidden — compression.zstd is already in scope as Zstd, as in Zstd.compress(b"data")`
+
+#### Scenario: from compression import zstd
+- **WHEN** a program contains `from compression import zstd`
+- **THEN** validation fails with `import is forbidden — compression.zstd is already in scope as Zstd, as in Zstd.compress(b"data")`
+
+#### Scenario: Another module of compression
+- **WHEN** a program contains `import compression.gzip`
+- **THEN** validation fails with the general sentence that lists every injected name
+
+### Requirement: Importing errno names Errno
+The validator SHALL refuse an import of `errno`, or of a name from it, with
+a sentence that names `Errno`.
+
+#### Scenario: import errno
+- **WHEN** a program contains `import errno`
+- **THEN** validation fails with `import is forbidden — errno is already in scope as Errno, as in Errno.ENOENT`
+
+### Requirement: Importing keyword names Keyword
+The validator SHALL refuse an import of `keyword`, or of a name from it, with
+a sentence that names `Keyword`.
+
+#### Scenario: import keyword
+- **WHEN** a program contains `import keyword`
+- **THEN** validation fails with `import is forbidden — keyword is already in scope as Keyword, as in Keyword.iskeyword("class")`
+
+### Requirement: Importing ipaddress names Ipaddress
+The validator SHALL refuse an import of `ipaddress`, or of a name from it,
+with a sentence that names `Ipaddress`.
+
+#### Scenario: import ipaddress
+- **WHEN** a program contains `import ipaddress`
+- **THEN** validation fails with `import is forbidden — ipaddress is already in scope as Ipaddress, as in Ipaddress.ip_address("192.0.2.1")`
+
+### Requirement: Importing sched names Sched
+The validator SHALL refuse an import of `sched`, or of a name from it, with
+a sentence that names `Sched`.
+
+#### Scenario: import sched
+- **WHEN** a program contains `import sched`
+- **THEN** validation fails with `import is forbidden — sched is already in scope as Sched, as in Sched.scheduler()`
+
+### Requirement: Importing mailbox names Mailbox
+The validator SHALL refuse an import of `mailbox`, or of a name from it, with
+a sentence that names `Mailbox`.
+
+#### Scenario: import mailbox
+- **WHEN** a program contains `import mailbox`
+- **THEN** validation fails with `import is forbidden — mailbox is already in scope as Mailbox, as in Mailbox.mbox("inbox")`
 
 ### Requirement: Importing wave names Wave
 The validator SHALL refuse an import of `wave`, or of a name from it, with

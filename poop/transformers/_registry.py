@@ -34,6 +34,7 @@ from poop.transformers.colorsys_ import NAMESPACE as _COLORSYS_NAMESPACE
 from poop.transformers.complex import ComplexTransformer
 from poop.transformers.configparser_ import NAMESPACE as _CONFIGPARSER_NAMESPACE
 from poop.transformers.contextlib_ import NAMESPACE as _CONTEXTLIB_NAMESPACE
+from poop.transformers.contextvars_ import NAMESPACE as _CONTEXTVARS_NAMESPACE
 from poop.transformers.copy_ import NAMESPACE as _COPY_NAMESPACE
 from poop.transformers.csv_ import NAMESPACE as _CSV_NAMESPACE
 from poop.transformers.dataclasses_ import NAMESPACE as _DATACLASSES_NAMESPACE
@@ -47,6 +48,7 @@ from poop.transformers.ellipsis import EllipsisTransformer
 from poop.transformers.email_ import NAMESPACE as _EMAIL_NAMESPACE
 from poop.transformers.enum_ import NAMESPACE as _ENUM_NAMESPACE
 from poop.transformers.enumerate import EnumerateTransformer
+from poop.transformers.errno_ import NAMESPACE as _ERRNO_NAMESPACE
 from poop.transformers.exception import ExceptionTransformer
 from poop.transformers.filecmp_ import NAMESPACE as _FILECMP_NAMESPACE
 from poop.transformers.float import FloatTransformer
@@ -56,26 +58,32 @@ from poop.transformers.frozen_dict import FrozenDictTransformer
 from poop.transformers.frozen_set import FrozenSetTransformer
 from poop.transformers.ftplib_ import NAMESPACE as _FTPLIB_NAMESPACE
 from poop.transformers.functools_ import NAMESPACE as _FUNCTOOLS_NAMESPACE
+from poop.transformers.getpass_ import NAMESPACE as _GETPASS_NAMESPACE
 from poop.transformers.gettext_ import NAMESPACE as _GETTEXT_NAMESPACE
 from poop.transformers.glob_ import NAMESPACE as _GLOB_NAMESPACE
 from poop.transformers.graphlib_ import NAMESPACE as _GRAPHLIB_NAMESPACE
 from poop.transformers.gzip_ import NAMESPACE as _GZIP_NAMESPACE
 from poop.transformers.hashlib_ import NAMESPACE as _HASHLIB_NAMESPACE
 from poop.transformers.heapq_ import NAMESPACE as _HEAPQ_NAMESPACE
+from poop.transformers.hmac_ import NAMESPACE as _HMAC_NAMESPACE
 from poop.transformers.html_ import NAMESPACE as _HTML_NAMESPACE
 from poop.transformers.http_ import NAMESPACE as _HTTP_NAMESPACE
 from poop.transformers.imaplib_ import NAMESPACE as _IMAPLIB_NAMESPACE
 from poop.transformers.int import IntTransformer
 from poop.transformers.io_ import NAMESPACE as _IO_NAMESPACE
+from poop.transformers.ipaddress_ import NAMESPACE as _IPADDRESS_NAMESPACE
 from poop.transformers.itertools_ import NAMESPACE as _ITERTOOLS_NAMESPACE
 from poop.transformers.json_ import NAMESPACE as _JSON_NAMESPACE
+from poop.transformers.keyword_ import NAMESPACE as _KEYWORD_NAMESPACE
 from poop.transformers.list import ListTransformer
 from poop.transformers.locale_ import NAMESPACE as _LOCALE_NAMESPACE
 from poop.transformers.logging_ import NAMESPACE as _LOGGING_NAMESPACE
 from poop.transformers.lzma_ import NAMESPACE as _LZMA_NAMESPACE
+from poop.transformers.mailbox_ import NAMESPACE as _MAILBOX_NAMESPACE
 from poop.transformers.math_ import NAMESPACE as _MATH_NAMESPACE
 from poop.transformers.memory_view import MemoryViewTransformer
 from poop.transformers.mimetypes_ import NAMESPACE as _MIMETYPES_NAMESPACE
+from poop.transformers.netrc_ import NAMESPACE as _NETRC_NAMESPACE
 from poop.transformers.none import NoneTransformer
 from poop.transformers.object import ObjectTransformer
 from poop.transformers.operator_ import NAMESPACE as _OPERATOR_NAMESPACE
@@ -90,6 +98,7 @@ from poop.transformers.range import RangeTransformer
 from poop.transformers.re_ import NAMESPACE as _RE_NAMESPACE
 from poop.transformers.reprlib_ import NAMESPACE as _REPRLIB_NAMESPACE
 from poop.transformers.return_ import ReturnTransformer
+from poop.transformers.sched_ import NAMESPACE as _SCHED_NAMESPACE
 from poop.transformers.secrets_ import NAMESPACE as _SECRETS_NAMESPACE
 from poop.transformers.sentinel import SentinelTransformer
 from poop.transformers.set import SetTransformer
@@ -123,6 +132,7 @@ from poop.transformers.zip import ZipTransformer
 from poop.transformers.zipfile_ import NAMESPACE as _ZIPFILE_NAMESPACE
 from poop.transformers.zlib_ import NAMESPACE as _ZLIB_NAMESPACE
 from poop.transformers.zoneinfo_ import NAMESPACE as _ZONEINFO_NAMESPACE
+from poop.transformers.zstd_ import NAMESPACE as _ZSTD_NAMESPACE
 from poop.types._cloak import cloak_callable
 
 if TYPE_CHECKING:
@@ -185,7 +195,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat` and `Wave`, the one hundred and two names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox` and `Wave`, the one hundred and twelve names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -277,7 +287,17 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _FTPLIB_NAMESPACE,
     _SOCKETSERVER_NAMESPACE,
     _XMLRPC_NAMESPACE,
+    _MAILBOX_NAMESPACE,
     _STAT_NAMESPACE,
+    _GETPASS_NAMESPACE,
+    _CONTEXTVARS_NAMESPACE,
+    _HMAC_NAMESPACE,
+    _NETRC_NAMESPACE,
+    _ZSTD_NAMESPACE,
+    _ERRNO_NAMESPACE,
+    _KEYWORD_NAMESPACE,
+    _IPADDRESS_NAMESPACE,
+    _SCHED_NAMESPACE,
     _WAVE_NAMESPACE,
     _spread_namespace,
 ]
