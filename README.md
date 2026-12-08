@@ -774,6 +774,109 @@ Card(rank=14, suit='hearts')
 {'rank': 14, 'suit': 'spades', 'tags': []}
 ```
 
+## Gzip
+
+Python's `gzip` module is `Gzip`, in scope with no import. `Gzip.open` answers the same `File` that `Path.open` answers, so a compressed file is read and written like any other, and `compress` and `decompress` work on `bytes`:
+
+```python
+log = Path("app.log.gz")
+With(lambda: Gzip.open(log, "wt")).do(lambda f: f.write("started
+stopped
+"))
+With(lambda: Gzip.open(log, "rt")).do(lambda f: f.do(lambda line: line.strip().print()))
+packed = Gzip.compress(b"hello " * 100)
+packed.len().print()
+Gzip.decompress(packed).len().print()
+log.unlink()
+```
+
+```console
+$ poop logs.py
+started
+stopped
+32
+600
+```
+
+## Tomllib
+
+Python's `tomllib` module is `Tomllib`, in scope with no import. `loads` reads a TOML `str` and `load` reads a file opened in binary mode; tables answer as `dict`s, arrays as `list`s, and dates and times as `Date`, `Time` and `DateTime`:
+
+```python
+config = Tomllib.loads("""
+title = "POOP"
+[owner]
+name = "Ada"
+born = 1815-12-10
+[server]
+ports = [8000, 8001]
+""")
+config.at("title").print()
+config.at("owner").at("born").class_name().print()
+config.at("server").at("ports").print()
+Path("app.toml").write_text('debug = true
+')
+With(lambda: Path("app.toml").open("rb")).do(lambda f: Tomllib.load(f).print())
+Path("app.toml").unlink()
+```
+
+```console
+$ poop config.py
+POOP
+Date
+8000 8001
+{'debug': True}
+```
+
+## Operator
+
+Python's `operator` module is `Operator`, in scope with no import. Its functions are blocks, ready for any message that takes one:
+
+```python
+[1, 2, 3, 4].reduce(1, Operator.mul).print()
+rows = [("ann", 31), ("bob", 20)]
+rows.sorted(key=Operator.itemgetter(1)).print()
+["b", "A", "c"].sorted(key=Operator.methodcaller("lower")).print()
+Operator.neg(5).print()
+Operator.contains([1, 2], 2).print()
+```
+
+```console
+$ poop operators.py
+24
+('bob', 20) ('ann', 31)
+A b c
+-5
+True
+```
+
+## Functools
+
+Python's `functools` module is `Functools`, in scope with no import. Its decorators are called on a block, as Python can call them too:
+
+```python
+Functools.reduce(lambda a, b: a * b, [1, 2, 3, 4]).print()
+half = Functools.partial(lambda a, b: a / b, Functools.Placeholder, 2)
+half(9).print()
+["bb", "c", "aaa"].sorted(
+    key=Functools.cmp_to_key(lambda a, b: a.len() - b.len())
+).print()
+fib = Functools.cache(
+    lambda n: (n < 2).if_true_if_false(lambda: n, lambda: fib(n - 1) + fib(n - 2))
+)
+fib(80).print()
+fib.cache_info().hits.print()
+```
+
+```console
+$ poop functions.py
+24
+4.5
+c bb aaa
+23416728348467685
+78
+```
+
 ## Sqlite3
 
 Python's `sqlite3` module is `Sqlite3`, in scope with no import. A database on the disk is a file, opened as `Path` reaches the disk, with no sandbox; `":memory:"` keeps it in memory. Rows come back as POOP values, `With` commits a connection or rolls it back, and a block is a SQL function:
@@ -805,11 +908,6 @@ ink
 no such table: nope
 ```
 
-## Learn by example
-
-[`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.## Learn by example
-
-[`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

@@ -11,11 +11,11 @@ _MESSAGE = (
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
     "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
     "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Sqlite3) "
+    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, Sqlite3) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 77 and 140 for asyncio, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130, 108, 109, 110, 147 and 160), each with the sentence that tells
+# The modules POOP mirrors (ADRs 77 and 140 for asyncio, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130, 108, 109, 110, 147, 126, 127, 128, 129 and 160), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -77,6 +77,12 @@ _MIRRORED: dict[str, str] = {
     "as in Operator.add(1, 2)",
     "zoneinfo": "import is forbidden — zoneinfo is already in scope as "
     'ZoneInfo, as in ZoneInfo("America/Sao_Paulo")',
+    "gzip": "import is forbidden — gzip is already in scope as Gzip, "
+    'as in Gzip.compress(b"data")',
+    "tomllib": "import is forbidden — tomllib is already in scope as Tomllib, "
+    "as in Tomllib.loads('a = 1')",
+    "functools": "import is forbidden — functools is already in scope as Functools, "
+    "as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])",
     "sqlite3": "import is forbidden — sqlite3 is already in scope as Sqlite3, "
     'as in Sqlite3.connect(":memory:")',
 }

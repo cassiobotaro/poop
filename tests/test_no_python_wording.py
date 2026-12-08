@@ -70,7 +70,9 @@ from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.functools_ import Functools
 from poop.types.glob_ import Glob, GlobIterator
+from poop.types.gzip_ import Gzip
 from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.int import Int
@@ -103,6 +105,7 @@ from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
 from poop.types.timeout import Timeout
+from poop.types.tomllib_ import Tomllib
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.uuid_ import UUID, Uuid
@@ -520,6 +523,8 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Functools`'s.
+    "as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])",
     # And `Operator`'s.
     "as in Operator.add(1, 2)",
     # And `Csv`'s.
@@ -544,6 +549,10 @@ _EXEMPT: tuple[str, ...] = (
     "as in Zlib.decompressobj()",
     # And `Dataclasses`'.
     "as in Dataclasses.asdict(point)",
+    # And `Gzip`'s,.
+    'as in Gzip.compress(b"data")',
+    # And `Tomllib`'s.
+    "as in Tomllib.loads('a = 1')",
     # And `Sqlite3`'s, and the refusals of the objects it answers.
     'as in Sqlite3.connect(":memory:")',
     "as in conn.cursor()",
@@ -740,6 +749,12 @@ def _receivers() -> dict[str, object]:
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
             "Flag": _member(Flag, "Perm", "R W", "R"),
             "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
+            "partial": Functools.partial(Block(lambda x: x)),
+            "PlaceholderType": Functools.Placeholder,
+            "KeyWrapper": Functools.cmp_to_key(Block(lambda a, b: Int(0)))(Int(1)),
+            "lru_cache_wrapper": Functools.cache(Block(lambda x: x)),
+            "CacheInfo": Functools.cache(Block(lambda x: x)).cache_info(),
+            "singledispatch": Functools.singledispatch(Block(lambda x: x)),
             "attrgetter": Operator.attrgetter(Str("real")),
             "itemgetter": Operator.itemgetter(Int(0)),
             "methodcaller": Operator.methodcaller(Str("upper")),
@@ -878,12 +893,12 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid` and `Sqlite3` have no
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools` and `Sqlite3` have no
 # instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
 # `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py`,
-# `test_secrets.py`, `test_base64.py`, `test_hashlib.py`, `test_uuid.py` and `test_sqlite3.py`. An `auto` lives only in a class body, where `enum`
+# `test_secrets.py`, `test_base64.py`, `test_hashlib.py`, `test_uuid.py`, `test_functools.py` and `test_sqlite3.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -894,6 +909,8 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_tasks.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Tomllib,
+        Gzip,
         Future,
         Task,
         Csv,
@@ -924,6 +941,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Dataclasses,
         Field,
         Operator,
+        Functools,
     }
 )
 
