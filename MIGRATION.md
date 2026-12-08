@@ -673,6 +673,26 @@ Bisect.bisect_left(xs, 4).print()
 
 > `Bisect` is in scope in every program, with no import. Every `bisect` function is a message of the class, under its name and with its parameters; `key` is keyword-only, as in Python. `insort` changes the program's own `list` in place. `import bisect` is refused with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`.
 
+## The `fnmatch` module
+
+```python
+# Python
+import fnmatch
+
+names = ["a.py", "b.txt"]
+print(fnmatch.filter(names, "*.py"))
+print(fnmatch.fnmatch("a.py", "*.py"))
+```
+
+```python
+# POOP
+names = ["a.py", "b.txt"]
+Fnmatch.filter(names, "*.py").print()
+Fnmatch.fnmatch("a.py", "*.py").print()
+```
+
+> `Fnmatch` is in scope in every program, with no import. Every `fnmatch` function is a message of the class, under its name and with its parameters. `import fnmatch` is refused with `import is forbidden — fnmatch is already in scope as Fnmatch, as in Fnmatch.fnmatch("poop.py", "*.py")`.
+
 ## The `datetime` module
 
 ```python
@@ -822,7 +842,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors seventeen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, and `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. |
+| `import anything` | POOP is the language, not the library — it mirrors eighteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, and `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1451,6 +1471,19 @@ Python's `bisect` module, as a class with no instances ([ADR 107](doc/adr/0107-b
 | `bisect.insort_left(a, x)`, `insort_right(a, x)`, `insort(a, x)` | the same, on `Bisect` | `None`; the `list` is changed in place |
 
 A wrong kind of argument is refused in POOP's words: `Bisect.bisect({1}, 1)` answers `#bisect expects a list or a tuple, got a set`, and `Bisect.insort((1,), 1)` answers `#insort expects a list, got a tuple`. A wrong value raises `bisect`'s own exception and sentence: `Bisect.bisect([1], 1, -1)` is `ValueError: lo cannot be negative`. Elements that do not order among themselves are refused as `list.sort` refuses them: `Bisect.bisect([1, 2], "a")` is `TypeError: str does not understand #< with an int`.
+
+### `Fnmatch`
+
+Python's `fnmatch` module, as a class with no instances ([ADR 131](doc/adr/0131-fnmatch-is-an-injected-class-mirroring-the-fnmatch-module.md)). Nothing is added to `str`, since Python's has no `fnmatch` method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `fnmatch.fnmatch(name, pat)` | `Fnmatch.fnmatch(name, pat)` | a `bool`; case follows the platform, as in Python |
+| `fnmatch.fnmatchcase(name, pat)` | `Fnmatch.fnmatchcase(name, pat)` | a `bool`; case always counts |
+| `fnmatch.filter(names, pat)`, `fnmatch.filterfalse(names, pat)` | the same, on `Fnmatch` | a `list` of the names that match, or that do not |
+| `fnmatch.translate(pat)` | `Fnmatch.translate(pat)` | a `str`, the `re` pattern `Re` takes |
+
+Names and patterns are `str` or `bytes`, as in Python; `translate` takes a `str` only. A wrong kind of argument is refused in POOP's words: `Fnmatch.fnmatch(1, "*")` answers `#fnmatch's name must be a str or a bytes, got an int`, and `Fnmatch.translate(b"*")` answers `#translate's pattern must be a str, got a bytes`. A `str` name against a `bytes` pattern raises `fnmatch`'s own sentence: `TypeError: cannot use a bytes pattern on a string-like object`.
 
 ### `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`
 
