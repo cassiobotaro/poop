@@ -48,6 +48,7 @@ from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.heapq_ import Heapq, Merge
 from poop.types.int import Int
 from poop.types.json_ import Json
 from poop.types.list import List
@@ -477,6 +478,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Textwrap.fill("some text", width=40)',
     # And `String`'s.
     'as in String.capwords("hello world")',
+    # And `Heapq`'s.
+    "as in Heapq.nsmallest(2, [3, 1, 2])",
     # And `Secrets`'s.
     "as in Secrets.token_hex(16)",
 )
@@ -639,6 +642,8 @@ def _receivers() -> dict[str, object]:
             "Pattern": Re.compile(Str("(a)(?P<b>b)?")),
             "Match": Re.search(Str("(a)(?P<b>b)?"), Str("xab")),
             "callable_iterator": Re.finditer(Str("a"), Str("aa")),
+            # What `Heapq.merge` answers.
+            "merge": Merge(iter(())),
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
@@ -677,11 +682,11 @@ def _closed_coroutine() -> Coroutine:
 # their refusals are pinned in `test_try_.py`, `test_with_.py` and
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
-# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String` and
-# `Secrets` have no instances at all: their messages are read off the class, and their
+# `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
+# `Heapq` and `Secrets` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
-# `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py` and
-# `test_string_module.py` and `test_secrets.py`. An `auto` lives only in a class body, where `enum`
+# `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
+# `test_string_module.py`, `test_heapq.py` and `test_secrets.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
@@ -697,6 +702,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Re,
         Textwrap,
         String,
+        Heapq,
         Secrets,
         auto,
     }
