@@ -329,6 +329,40 @@ src/main.py
 report[[]2026].txt
 ```
 
+## Logging
+
+Python's `logging` module is `Logging`, in scope with no import. Its functions are messages of the class, its levels are attributes (`Logging.INFO`), and its classes are attributes a program builds and subclasses: `Logging.Handler`, `Logging.StreamHandler`, `Logging.FileHandler`, `Logging.Formatter`, `Logging.Filter`. A record names the program's own line, and a logged exception shows the program's own frames:
+
+```python
+Logging.basicConfig(level=Logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+log = Logging.getLogger("app")
+log.info("starting with %d workers", 4)
+log.debug("not shown: the level is INFO")
+
+class Shout(Logging.Handler):
+    def emit(self, record):
+        self.format(record).upper().print()
+
+audit = Logging.getLogger("app.audit")
+audit.propagate = False
+audit.addHandler(Shout())
+audit.warning("user %s logged in", "ana")
+
+Try(lambda: 1 / 0).except_(ZeroDivisionError, lambda e: log.exception("failed")).run()
+```
+
+```console
+$ poop app.py
+INFO app: starting with 4 workers
+USER ANA LOGGED IN
+ERROR app: failed
+Traceback (most recent call last):
+  File "app.py", line 15, in <block>
+    Try(lambda: 1 / 0).except_(ZeroDivisionError, lambda e: log.exception("failed")).run()
+                ~~^~~
+ZeroDivisionError: division by zero
+```
+
 ## String
 
 Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:

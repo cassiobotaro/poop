@@ -786,6 +786,26 @@ Glob.glob("**/*.txt", recursive=True).print()
 
 > `Glob` is in scope in every program, with no import, and reads the disk as `Path` does, with no sandbox. Every `glob` function is a message of the class, under its name and with its parameters, except `dir_fd`. `import glob` is refused with `import is forbidden — glob is already in scope as Glob, as in Glob.glob("*.txt")`.
 
+## The `logging` module
+
+```python
+# Python
+import logging
+
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("app")
+log.info("starting with %d workers", 4)
+```
+
+```python
+# POOP
+Logging.basicConfig(level=Logging.INFO)
+log = Logging.getLogger("app")
+log.info("starting with %d workers", 4)
+```
+
+> `Logging` is in scope in every program, with no import. Its functions are messages of the class, its levels and its classes are attributes, and a program subclasses `Logging.Handler`, `Logging.Formatter` or `Logging.Filter` as in Python. `import logging` is refused with `import is forbidden — logging is already in scope as Logging, as in Logging.getLogger("app")`.
+
 ## The `collections` module
 
 ```python
@@ -953,7 +973,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-one stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zlib` as `Zlib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib` and `Csv`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-two stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib` and `logging` as `Logging`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv` and `Logging`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1665,6 +1685,31 @@ Python's `glob` module, as a class with no instances ([ADR 132](doc/adr/0132-glo
 | `glob.glob(p, dir_fd=fd)` | none | POOP has no way to open a file descriptor |
 
 The pattern is a `str` or a `bytes`, as in Python, and never a `Path`, which Python's `glob` refuses too; `str(p)` is the pattern to write. A wrong kind of argument is refused in POOP's words: `Glob.glob("*", root_dir=1)` answers `#glob's root_dir must be a str, a bytes or a path, got an int`, and `Glob.translate(b"*")` answers `#translate's pattern must be a str, got a bytes`.
+
+### `Logging`
+
+Python's `logging` module, as a class with no instances ([ADR 181](doc/adr/0181-logging-is-an-injected-class-mirroring-the-logging-module.md)).
+
+| Python | POOP | Notes |
+|---|---|---|
+| `logging.getLogger(name)` | `Logging.getLogger(name)` | the same `Logger` for the same name; `Logging.root` is the root |
+| `logging.basicConfig(**kw)` | `Logging.basicConfig(**kw)` | `filename` takes a `str` or a `Path`, `stream` a `File`, `handlers` a list of handlers |
+| `logging.debug(…)` … `logging.critical(…)`, `fatal`, `exception`, `log` | the same on `Logging` | through the root logger |
+| `logging.DEBUG` … `logging.CRITICAL`, `NOTSET`, `WARN`, `FATAL`, `BASIC_FORMAT` | the same on `Logging` | attributes |
+| `logging.disable`, `getLevelName`, `getLevelNamesMapping`, `addLevelName`, `makeLogRecord`, `getHandlerByName`, `getHandlerNames`, `shutdown` | the same on `Logging` | |
+| `logger.info(msg, *args, exc_info=…, stack_info=…, stacklevel=…, extra=…)` and the other levels | the same | `exc_info` is a flag or a caught `Error`; the record names the program's line, and a block's frame is `<block>` |
+| `logger.setLevel`, `getEffectiveLevel`, `isEnabledFor`, `addHandler`, `removeHandler`, `hasHandlers`, `addFilter`, `removeFilter`, `getChild`, `getChildren`, `handle`, `filter` | the same | a filter is a `Logging.Filter` or a block |
+| `logger.name`, `level`, `parent`, `handlers`, `filters`, `root` | the same | read-only attributes |
+| `logger.propagate`, `logger.disabled` | the same | assignable, as in Python |
+| `logging.Handler`, `StreamHandler(stream)`, `FileHandler(filename, mode, encoding, delay, errors)`, `NullHandler` | `Logging.Handler`, … | `stream` is a `File` or absent for standard error; a subclass defines `emit` |
+| `handler.setLevel`, `setFormatter`, `format`, `emit`, `handle`, `filter`, `flush`, `close`, `get_name`, `set_name` | the same | `name` and `terminator` are assignable attributes, `level` and `formatter` read-only |
+| `logging.Formatter(fmt, datefmt, style, validate, *, defaults)` | `Logging.Formatter(…)` | `format`, `formatTime`, `formatMessage`, `formatStack`, `usesTime`; `datefmt`, `default_time_format` and `default_msec_format` are assignable |
+| `logging.Filter(name)` | `Logging.Filter(name)` | `filter(record)` answers a `bool`; `name` and `nlen` are attributes |
+| `logging.LogRecord(…)` | `Logging.LogRecord(…)` | `getMessage()`; every field is an attribute, and an `extra` key reads as one |
+| `LoggerAdapter`, `BufferingFormatter` | none | left for a later change |
+| `setLoggerClass`, `getLoggerClass`, `setLogRecordFactory`, `getLogRecordFactory`, `raiseExceptions`, `lastResort`, `captureWarnings`, `warn` | none | they replace `logging`'s own machinery, capture a module POOP does not have, or are deprecated |
+
+A logged exception prints the program's own frames and the failure in POOP's words, as an uncaught one is reported. A wrong kind of argument is refused in POOP's words: `log.setLevel([1])` answers `#setLevel's level must be an int or a level name, got a list`; a wrong value in `logging`'s: `log.setLevel("LOUD")` answers `ValueError: Unknown level: 'LOUD'`.
 
 ### `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`
 

@@ -60,6 +60,7 @@ def test_default_namespace_exposes_only_the_thirty_seven_injected_names() -> Non
         "ChainMap",
         "Zlib",
         "Csv",
+        "Logging",
     }
 
 

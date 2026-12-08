@@ -15,6 +15,7 @@ import decimal
 import enum
 import fractions
 import inspect
+import logging
 import io
 import pathlib
 import re
@@ -47,6 +48,15 @@ from poop.types.file import File
 from poop.types.float import Float
 from poop.types.fraction import Fraction
 from poop.types.int import Int
+from poop.types.logging_ import (
+    FileHandler,
+    Filter,
+    Handler,
+    Logger,
+    LogRecord,
+    StreamHandler,
+)
+from poop.types.logging_ import Formatter as LogFormatter
 from poop.types.memory_view import MemoryView
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
@@ -101,7 +111,14 @@ _MIRRORS: list[tuple[type, object]] = [
     (PurePath, pathlib.PurePath("a/b.txt")),
     (Path, pathlib.Path("a/b.txt")),
     (StatResult, pathlib.Path().stat()),
-    (File, pathlib.Path(__file__).open(encoding="utf-8")),  # noqa: SIM115 — only its names are read
+    (File, pathlib.Path(__file__).open(encoding="utf-8")),
+    (Logger, logging.getLogger("poop.attributes")),
+    (Handler, logging.Handler()),
+    (StreamHandler, logging.StreamHandler()),
+    (FileHandler, logging.FileHandler(__file__, delay=True)),
+    (LogFormatter, logging.Formatter()),
+    (Filter, logging.Filter()),
+    (LogRecord, logging.makeLogRecord({})),  # noqa: SIM115 — only its names are read
     (Dialect, csv.get_dialect("excel")),
     (excel, csv.excel()),
     (Sniffer, csv.Sniffer()),
