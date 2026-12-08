@@ -910,6 +910,65 @@ Dataclasses.astuple(p).repr().print()
 
 > `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses` are in scope in every program, with no import. `@dataclass` is the one decorator a class takes, bare or called with its options. A field is an attribute, `p.x`. `import dataclasses` is refused with `import is forbidden — dataclasses is already in scope as dataclass, field, KW_ONLY, InitVar and Dataclasses, as in @dataclass over class Point(Object)`.
 
+## The `base64` module
+
+```python
+# Python
+import base64
+
+token = base64.urlsafe_b64encode(b"hi", padded=False)
+print(base64.urlsafe_b64decode(token))
+```
+
+```python
+# POOP
+token = Base64.urlsafe_b64encode(b"hi", padded=False)
+Base64.urlsafe_b64decode(token).print()
+```
+
+> `Base64` is in scope in every program, with no import. Every `base64` function is a message of the class, under its name and with its parameters, and answers a `bytes`. `import base64` is refused with `import is forbidden — base64 is already in scope as Base64, as in Base64.b64encode(b"hi")`.
+
+## The `hashlib` module
+
+```python
+# Python
+import hashlib
+
+h = hashlib.sha256("poop".encode())
+h.update(b" & more")
+print(h.hexdigest(), h.digest_size)
+```
+
+```python
+# POOP
+h = Hashlib.sha256("poop".encode())
+h.update(b" & more")
+h.hexdigest().print()
+h.digest_size.print()
+```
+
+> `Hashlib` is in scope in every program, with no import. Every `hashlib` constructor and function is a message of the class, under its name and with its parameters, and a hash object answers Python's methods; its data attributes are read-only attributes, as `h.digest_size`. `import hashlib` is refused with `import is forbidden — hashlib is already in scope as Hashlib, as in Hashlib.sha256(b"poop")`.
+
+## The `uuid` module
+
+```python
+# Python
+import uuid
+
+key = uuid.uuid5(uuid.NAMESPACE_DNS, "python.org")
+print(key, key.version, uuid.UUID(key.hex) == key)
+```
+
+```python
+# POOP
+key = Uuid.uuid5(Uuid.NAMESPACE_DNS, "python.org")
+key.print()
+key.version.print()
+(Uuid.UUID(key.hex) == key).print()
+```
+
+> `Uuid` is in scope in every program, with no import. `uuid3`, `uuid4`, `uuid5`, `uuid7` and `uuid8` are messages of the class, its constants are attributes, and a `UUID`'s fields are read-only attributes, as `key.version`. `uuid1`, `uuid6` and `getnode` read the host's hardware address and have no POOP form. `import uuid` is refused with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`.
+
 ## The `operator` module
 
 ```python
@@ -962,7 +1021,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-three stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `operator` as `Operator`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, and `zlib` as `Zlib`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Operator`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid` and `Operator`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1756,6 +1815,59 @@ Python's `dataclasses` module ([ADR 130](doc/adr/0130-dataclass-is-the-one-decor
 | `FrozenInstanceError`, `MISSING`, `Field` | `Dataclasses.FrozenInstanceError`, `Dataclasses.MISSING`, `Dataclasses.Field` | |
 
 A generated comparison answers a POOP `bool`, and a dataclass prints as its `repr` unless the class defines `__str__`, as in Python. Assigning to a field of a frozen instance raises `Dataclasses.FrozenInstanceError`, an `AttributeError`, with `dataclasses`' sentence: `cannot assign to field 'x'`. `InitVar[int]` is refused by `no_subscript`; write `InitVar` bare, as Python also accepts.
+
+### `Base64`
+
+Python's `base64` module, as a class with no instances ([ADR 110](doc/adr/0110-base64-is-an-injected-class-mirroring-the-base64-module.md)). Nothing is added to `bytes`, since Python's has no Base64 method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `base64.b64encode(s, altchars=None, *, padded=True, wrapcol=0)` | the same, on `Base64` | a `bytes`; `s` is a `bytes`, `bytearray` or `memoryview` |
+| `base64.b64decode(s, altchars=None, validate=…, *, padded=True, ignorechars=…, canonical=False)` | the same, on `Base64` | a `bytes`; `s` may also be an ASCII `str` |
+| `standard_b64*`, `urlsafe_b64*`, `b32*`, `b32hex*`, `b16*`, `b85*`, `a85*`, `z85*`, `encodebytes`, `decodebytes` | the same, on `Base64` | a `bytes`; every parameter as in Python |
+| `base64.MAXLINESIZE`, `base64.MAXBINSIZE` | `Base64.MAXLINESIZE`, `Base64.MAXBINSIZE` | an `int` attribute |
+| `except binascii.Error` | `except_(ValueError, …)` | a malformed encoding; `base64` exports no name for it |
+
+A wrong kind of argument is refused in POOP's words: `Base64.b64encode("hi")` answers `#b64encode's s must be a bytes-like object, got a str`, and a flag such as `padded` must be a `bool`. A wrong value raises `base64`'s sentence: `Base64.b64decode("abc")` is `Error: Incorrect padding`.
+
+`base64.encode` and `base64.decode` have no POOP form: they read and write a file, and POOP has no file I/O.
+
+### `Hashlib`
+
+Python's `hashlib` module, as a class with no instances ([ADR 109](doc/adr/0109-hashlib-is-an-injected-class-mirroring-the-hashlib-module.md)). What it answers are POOP types named and behaving as Python's hash objects. Nothing is added to `bytes`, since Python's has no digest method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `hashlib.sha256(data=b"", *, usedforsecurity=True)`, and `md5`, `sha1`, `sha224`, `sha384`, `sha512`, `sha3_*` | the same, on `Hashlib` | a `HASH`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `hashlib.shake_128(data)`, `hashlib.shake_256(data)` | the same, on `Hashlib` | a `HASHXOF`, whose `digest(length)` and `hexdigest(length)` take the length |
+| `hashlib.blake2b(data, *, digest_size, key, salt, person, …)`, `blake2s` | the same, on `Hashlib` | a `blake2b` or `blake2s`; `Hashlib.blake2b.SALT_SIZE` and the other size constants are attributes |
+| `hashlib.new(name, data=b"", **kwargs)` | `Hashlib.new(name, data)` | the hash object of that algorithm; keywords only for BLAKE2 |
+| `h.update(data)`, `h.digest()`, `h.hexdigest()`, `h.copy()` | the same | `None`; a `bytes`; a `str`; a new hash object |
+| `h.name`, `h.digest_size`, `h.block_size` | the same | a read-only attribute, as in Python |
+| `hashlib.pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None)`, `hashlib.scrypt(password, *, salt, n, r, p, maxmem=0, dklen=64)` | the same, on `Hashlib` | a `bytes` |
+| `hashlib.algorithms_guaranteed`, `hashlib.algorithms_available` | `Hashlib.algorithms_guaranteed`, `Hashlib.algorithms_available` | a `frozenset` of `str`, where Python has a `set` |
+
+A wrong kind of argument is refused in POOP's words: `Hashlib.sha256("poop")` answers `#sha256's data must be a bytes-like object, got a str`. A wrong value raises `hashlib`'s sentence: `Hashlib.new("nope")` is `ValueError: unsupported hash algorithm nope`.
+
+`hashlib.file_digest` has no POOP form: it reads a file, and POOP has no file I/O. Nor does the constructors' `string` keyword, a deprecated alias of `data`.
+
+### `Uuid`
+
+Python's `uuid` module, as a class with no instances ([ADR 108](doc/adr/0108-uuid-is-an-injected-class-mirroring-the-uuid-module.md)). What it answers is a POOP `UUID` with the fields of Python's `uuid.UUID`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `uuid.uuid4()`, `uuid.uuid7()`, `uuid.uuid8(a, b, c)` | the same, on `Uuid` | a `UUID` |
+| `uuid.uuid3(namespace, name)`, `uuid.uuid5(namespace, name)` | the same, on `Uuid` | a `UUID`; `name` is a `str` or a `bytes` |
+| `uuid.NAMESPACE_DNS`, `NAMESPACE_URL`, `NAMESPACE_OID`, `NAMESPACE_X500`, `NIL`, `MAX` | the same, on `Uuid` | a `UUID` attribute |
+| `uuid.RFC_4122`, `RESERVED_NCS`, `RESERVED_MICROSOFT`, `RESERVED_FUTURE` | the same, on `Uuid` | a `str` attribute |
+| `uuid.UUID(hex)`, `UUID(bytes=…)`, `UUID(bytes_le=…)`, `UUID(fields=…)`, `UUID(int=…, version=…)` | `Uuid.UUID(…)`, the same keywords | a `UUID` |
+| `u.hex`, `u.int`, `u.bytes`, `u.urn`, `u.version`, `u.variant`, `u.fields`, `u.node`, `u.time`, … | the same | a read-only attribute, as in Python; `u.version` is `None` for `NIL` and `MAX` |
+| `str(u)`, `int(u)`, `u == v`, `u < v`, `{u: …}` | the same | as in Python: the canonical text, the 128-bit value, comparison and hashing by value |
+
+A wrong kind of argument is refused in POOP's words: `Uuid.uuid5("ns", "x")` answers `#uuid5's namespace must be a UUID, got a str`. A wrong value raises `uuid`'s sentence: `Uuid.UUID("nope")` is `ValueError: badly formed hexadecimal UUID string`.
+
+`uuid.uuid1`, `uuid.uuid6` and `uuid.getnode` have no POOP form: without a `node` they read the host's network hardware address, and a POOP program does not reach the machine it runs on. `uuid7` gives a time-ordered UUID without it. Nor do `SafeUUID` and `u.is_safe`, which only `uuid1` sets.
 
 ### `Operator`
 
