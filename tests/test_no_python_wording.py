@@ -61,6 +61,15 @@ from poop.types.deque import Deque
 from poop.types.dict import Dict
 from poop.types.elementtree_ import ElementTree
 from poop.types.ellipsis import ellipsis
+from poop.types.email_ import (
+    Email,
+    EmailMessage,
+    ErrorsModule,
+    MessageModule,
+    ParserModule,
+    PolicyModule,
+    UtilsModule,
+)
 from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
@@ -532,6 +541,10 @@ _EXEMPT: tuple[str, ...] = (
     'as in Csv.reader(["a,b", "1,2"])',
     # And `Glob`'s.
     'as in Glob.glob("*.txt")',
+    # And `Email`'s, and its submodules'.
+    "as in Email.message_from_string(text)",
+    'as in Email.utils.parseaddr("Ana <ana@example.com>")',
+    "as in Email.policy.default.clone(max_line_length=100)",
     # And `ElementTree`'s.
     'as in ElementTree.fromstring("<a/>")',
     # And `Fnmatch`'s.
@@ -788,6 +801,16 @@ def _receivers() -> dict[str, object]:
             "File": File._of(io.StringIO("a\n"), binary=False),
             "path_iterator": PathIterator(iter(())),
             "glob_iterator": GlobIterator(iter(())),
+            "Message": Email.message_from_string(Str("Subject: a\n\nb")),
+            "EmailMessage": _sample_email(),
+            "MIMEPart": MessageModule.MIMEPart(),
+            "message_iterator": _sample_email().walk(),
+            "EmailPolicy": PolicyModule.default,
+            "Compat32": PolicyModule.compat32,
+            "Parser": ParserModule.Parser(),
+            "HeaderParser": ParserModule.HeaderParser(),
+            "BytesParser": ParserModule.BytesParser(),
+            "BytesHeaderParser": ParserModule.BytesHeaderParser(),
             "Element": _sample_element(),
             "element_iterator": _sample_element().iter(),
             "Element.iterfind": _sample_element().iterfind(Str("b")),
@@ -816,6 +839,13 @@ def _receivers() -> dict[str, object]:
 
 def _sample_element() -> object:
     return ElementTree.fromstring(Str('<a k="v">t<b/></a>'))
+
+
+def _sample_email() -> EmailMessage:
+    message = EmailMessage()
+    message.at_put(Str("Subject"), Str("a"))
+    message.set_content(Str("b"))
+    return message
 
 
 def _member(base: type, name: str, members: str, which: str) -> object:
@@ -950,6 +980,12 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Count,
         Bisect,
         ElementTree,
+        Email,
+        MessageModule,
+        ParserModule,
+        PolicyModule,
+        UtilsModule,
+        ErrorsModule,
         Glob,
         Base64,
         Hashlib,

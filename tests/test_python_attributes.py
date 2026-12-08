@@ -13,6 +13,9 @@ import csv
 import dataclasses
 import datetime
 import decimal
+import email.message
+import email.parser
+import email.policy
 import enum
 import fractions
 import hashlib
@@ -50,6 +53,15 @@ from poop.types.dict_items import DictItems
 from poop.types.dict_keys import DictKeys
 from poop.types.dict_values import DictValues
 from poop.types.elementtree_ import Element, Tree
+from poop.types.email_ import (
+    BytesParser,
+    Compat32,
+    EmailMessage,
+    EmailPolicy,
+    Message,
+    MIMEPart,
+    Parser,
+)
 from poop.types.enum_ import Enum
 from poop.types.file import File
 from poop.types.float import Float
@@ -138,6 +150,13 @@ _MIRRORS: list[tuple[type, object]] = [
     (Field, dataclasses.field()),
     (Element, ET.Element("a")),
     (Tree, ET.ElementTree(ET.Element("a"))),
+    (Message, email.message.Message()),
+    (MIMEPart, email.message.MIMEPart()),
+    (EmailMessage, email.message.EmailMessage()),
+    (EmailPolicy, email.policy.default),
+    (Compat32, email.policy.compat32),
+    (Parser, email.parser.Parser()),
+    (BytesParser, email.parser.BytesParser()),
 ]
 
 
