@@ -83,6 +83,7 @@ from poop.types.slice import Slice
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
+from poop.types.struct_ import Struct
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
@@ -505,6 +506,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Secrets`'s.
     "as in Secrets.token_hex(16)",
+    # And `Struct`'s.
+    'as in Struct.pack(">I", 1)',
     # And `File`'s, which shows how a program gets one.
     'as in Path("a.txt").open()',
 )
@@ -703,6 +706,9 @@ def _receivers() -> dict[str, object]:
             "glob_iterator": GlobIterator(iter(())),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
+            # A compiled format, and the iterator `iter_unpack` hands out.
+            "Struct": Struct(Str("<H")),
+            "unpack_iterator": Struct(Str("<H")).iter_unpack(Bytes(b"\x01\x00")),
         }
     )
     return _SAMPLES

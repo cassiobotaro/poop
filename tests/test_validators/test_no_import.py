@@ -38,7 +38,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
-        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob) "
+        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Struct) "
         "are already in scope"
     )
 
@@ -297,4 +297,19 @@ def test_importing_glob_names_glob(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — glob is already in scope as Glob, "
         'as in Glob.glob("*.txt")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import struct",
+        "from struct import pack",
+        "import os, struct",
+    ],
+)
+def test_importing_struct_names_struct(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — struct is already in scope as Struct, "
+        'as in Struct.pack(">I", 1)'
     )

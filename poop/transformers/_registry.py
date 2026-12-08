@@ -57,6 +57,7 @@ from poop.transformers.slice import SliceTransformer
 from poop.transformers.statistics_ import NAMESPACE as _STATISTICS_NAMESPACE
 from poop.transformers.string import StrTransformer
 from poop.transformers.string_ import NAMESPACE as _STRING_NAMESPACE
+from poop.transformers.struct_ import NAMESPACE as _STRUCT_NAMESPACE
 from poop.transformers.textwrap_ import NAMESPACE as _TEXTWRAP_NAMESPACE
 from poop.transformers.try_ import NAMESPACE as _TRY_NAMESPACE
 from poop.transformers.tuple import TupleTransformer
@@ -121,9 +122,9 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
-# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Path`, `Secrets`, the six enum
+# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Path`, `Secrets`, `Struct`, the six enum
 # names, the five datetime types and the six collections names, the
-# thirty-seven names user code can spell,
+# thirty-eight names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -158,6 +159,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _COLLECTIONS_NAMESPACE,
     _FNMATCH_NAMESPACE,
     _GLOB_NAMESPACE,
+    _STRUCT_NAMESPACE,
     _spread_namespace,
 ]
 

@@ -37,6 +37,7 @@ from poop.types.range import Range
 from poop.types.re_ import Re
 from poop.types.set import Set
 from poop.types.string import Str
+from poop.types.struct_ import Struct
 from poop.types.tuple import Tuple
 from poop.types.zip import Zip
 
@@ -96,6 +97,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("filter", Filter(List(Int(1)), lambda x: x)),
     ("Re.finditer", Re.finditer(Str("a"), Str("a"))),
     ("Heapq.merge", Heapq.merge(List(Int(1)))),
+    ("Struct.iter_unpack", Struct.iter_unpack(Str("<B"), Bytes(b"\x01"))),
     *(
         (f"Itertools.{name}", iterator)
         for name, iterator in {

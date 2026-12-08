@@ -829,6 +829,35 @@ ChainMap({"a": 1}, {"a": 2, "b": 3}).at("b").print()
 
 > `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap` are in scope in every program, with no import, under Python's spelling. Each is a collection like `list` and `dict`, so `do`, `map`, `filter`, `sorted` and the rest work on it. What Python reads as an attribute stays one: a named tuple's fields (`p.x`), `d.maxlen`, `d.default_factory`, `cm.maps` and `cm.parents`. `import collections` is refused with `import is forbidden — collections is already in scope as Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, as in Counter("abracadabra")`.
 
+## The `struct` module
+
+```python
+# Python
+import struct
+
+header = struct.Struct(">IH")
+data = header.pack(1, 2)
+print(header.unpack(data), header.size)
+print(struct.unpack("<h", b"\xff\xff"))
+buf = bytearray(4)
+struct.pack_into("<H", buf, 2, 7)
+print(buf)
+```
+
+```python
+# POOP
+header = Struct(">IH")
+data = header.pack(1, 2)
+header.unpack(data).repr().print(end=" ")
+header.size.print()
+Struct.unpack("<h", b"\xff\xff").repr().print()
+buf = bytearray(4)
+Struct.pack_into("<H", buf, 2, 7)
+buf.print()
+```
+
+> `Struct` is in scope in every program, with no import. It is Python's `struct.Struct`, and its class side is the `struct` module: `Struct.pack(">I", 1)` is `struct.pack(">I", 1)`, and `Struct(">I").pack(1)` answers the same `bytes`. `size` is a read-only attribute, and `struct.error` is `Struct.error`. `import struct` is refused with `import is forbidden — struct is already in scope as Struct, as in Struct.pack(">I", 1)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -860,7 +889,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors nineteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, and `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `struct` as `Struct`, and `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap` and `Struct`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1602,6 +1631,25 @@ Python's `collections` module, as the six names a program imports from it ([ADR 
 | `ChainMap(m1, m2)` | the same | a mapping reading every mapping in order and writing to the first; a change to any of them shows at once |
 | `cm[k]`, `cm[k] = v`, `cm.pop(k)`, `cm.update(...)`, `cm.setdefault(k, v)` | `cm.at(k)`, `cm.at_put(k, v)` and the rest | writes reach the first mapping, which must be a `dict`; a `frozendict` there is a `TypeError` |
 | `cm.maps`, `cm.parents`, `cm.new_child(m)` | the same | `maps` and `parents` are attributes; `maps` is the live `list` |
+
+### `Struct`
+
+Python's `struct.Struct`, with the rest of `struct` on its class side ([ADR 145](doc/adr/0145-struct-is-the-struct-type-and-carries-the-struct-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `struct.Struct(fmt)` | `Struct(fmt)` | a `Struct`; `fmt` is a `str` or a `bytes` |
+| `s.size` | the same, a read-only attribute | an `int` |
+| `s.format` | none: `s.format` is `object`'s `format()` builtin (ADR 115); `s.print()` shows `Struct('>I')` | |
+| `s.pack(v1, v2)`, `struct.pack(fmt, v1, v2)` | `s.pack(v1, v2)`, `Struct.pack(fmt, v1, v2)` | a `bytes` |
+| `s.unpack(buf)`, `struct.unpack(fmt, buf)` | `s.unpack(buf)`, `Struct.unpack(fmt, buf)` | a `tuple` of `int`, `float`, `bool` and `bytes` |
+| `s.unpack_from(buf, offset)`, `struct.unpack_from(fmt, buf, offset)` | the same, through `s` or `Struct` | a `tuple` |
+| `s.iter_unpack(buf)`, `struct.iter_unpack(fmt, buf)` | the same, through `s` or `Struct` | a one-shot iterator of `tuple`s, which answers every collection message |
+| `s.pack_into(buf, offset, v)`, `struct.pack_into(fmt, buf, offset, v)` | the same, through `s` or `Struct` | `None`; `buf` is a `bytearray` or a writable `memoryview`, changed in place |
+| `struct.calcsize(fmt)` | `Struct.calcsize(fmt)` | an `int` |
+| `except struct.error` | `.except_(Struct.error, …)` | the exception `struct` raises for a bad format, a buffer of the wrong size or a value out of range |
+
+A buffer is any of `bytes`, `bytearray` and `memoryview`. A wrong kind of argument is refused in POOP's words: `Struct(5)` answers `#Struct expects a format as a str or a bytes, got an int`, and `Struct.unpack("<I", "abcd")` answers `#unpack expects a buffer of bytes, got a str`. A wrong value keeps `struct`'s own sentence, raised as `Struct.error`: `Struct.unpack("<I", b"x")` is `error: unpack requires a buffer of 4 bytes`.
 
 ### Builtins a program may call
 

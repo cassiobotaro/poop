@@ -18,6 +18,7 @@ import pathlib
 import re
 import statistics
 import string
+import struct
 import textwrap
 from types import FunctionType
 
@@ -52,6 +53,7 @@ from poop.types.range import Range
 from poop.types.re_ import Match, Pattern
 from poop.types.slice import Slice
 from poop.types.statistics_ import LinearRegression
+from poop.types.struct_ import Struct
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 
@@ -98,6 +100,7 @@ _MIRRORS: list[tuple[type, object]] = [
     (Path, pathlib.Path("a/b.txt")),
     (StatResult, pathlib.Path().stat()),
     (File, pathlib.Path(__file__).open(encoding="utf-8")),  # noqa: SIM115 — only its names are read
+    (Struct, struct.Struct(">I")),
 ]
 
 
