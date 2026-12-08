@@ -22,6 +22,7 @@ import shelve
 import struct
 import tarfile
 import tempfile
+import wave
 import zipfile
 from typing import Any, cast
 
@@ -277,6 +278,7 @@ from poop.types.urllib_request import (
     RobotParserModule,
 )
 from poop.types.uuid_ import UUID, Uuid
+from poop.types.wave_ import Wave, Wave_read, Wave_write
 from poop.types.with_ import With
 from poop.types.xmlrpc_ import Xmlrpc
 from poop.types.xmlrpc_client import (
@@ -797,6 +799,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Wave`'s.
+    'as in Wave.open("tone.wav")',
     # And `Contextlib`'s.
     "as in Contextlib.suppress(KeyError)",
     # And `Configparser`'s.
@@ -1354,12 +1358,23 @@ def _receivers() -> dict[str, object]:
             "IPv6Interface": IPv6Interface(Str("2001:db8::1/64")),
             "AddressIterator": IPv4Network(Str("192.0.2.0/30")).hosts(),
             # What `Shelve.open` answers, here over a `dict` in memory.
+            # What `Wave.open` answers, over files in memory.
+            "Wave_read": Wave_read(File._of(io.BytesIO(_sample_wav()), binary=True)),
+            "Wave_write": Wave_write(File._of(io.BytesIO(), binary=True)),
             "Shelf": Shelf._of(
                 shelve.Shelf({}, serializer=dumped, deserializer=loaded)
             ),
         }
     )
     return _SAMPLES
+
+
+def _sample_wav() -> bytes:
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as w:
+        w.setparams((1, 1, 8000, 0, "NONE", "not compressed"))
+        w.writeframes(b"ab")
+    return buffer.getvalue()
 
 
 def _sample_database() -> Database:
@@ -1683,6 +1698,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Keyword,
         Filecmp,
         Io,
+        Wave,
     }
 )
 
