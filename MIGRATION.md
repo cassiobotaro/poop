@@ -2029,6 +2029,28 @@ t.ngettext("{} file", "{} files", n).format(n).print()
 
 > `Gettext` is in scope in every program, with no import. Its functions are messages of the class, and `NullTranslations` and `GNUTranslations` are its attributes and answer Python's methods. `install`, which binds `_` into Python's builtins, has no POOP form: bind `_` yourself, as above. `import gettext` is refused with `import is forbidden — gettext is already in scope as Gettext, as in Gettext.translation("app", "locale")`.
 
+## The `codecs` module
+
+```python
+# Python
+import codecs
+
+decoder = codecs.getincrementaldecoder("utf-8")()
+for chunk in chunks:
+    print(decoder.decode(chunk), end="")
+if data.startswith(codecs.BOM_UTF8):
+    data = data[3:]
+```
+
+```python
+# POOP
+decoder = Codecs.getincrementaldecoder("utf-8")()
+chunks.do(lambda chunk: decoder.decode(chunk).print(end=""))
+data = data.removeprefix(Codecs.BOM_UTF8)
+```
+
+> `Codecs` is in scope in every program, with no import, and takes the four encodings and three error handlers every other message takes: `utf-8`, `utf-16`, `latin-1` and `ascii`; `strict`, `ignore` and `replace`. `encode`, `decode`, `lookup`, the incremental codecs and `iterencode` and `iterdecode` are messages of the class, and the byte-order marks are attributes. `register`, `open`, `EncodedFile`, the stream classes and the error-handler functions have no POOP form. `import codecs` is refused with `import is forbidden — codecs is already in scope as Codecs, as in Codecs.encode("olá", "utf-8")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -2060,7 +2082,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
-| `import anything` | POOP is the language, not the library — it mirrors sixty-eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale` and `Gettext`. |
+| `import anything` | POOP is the language, not the library — it mirrors sixty-nine stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext` and `Codecs`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3725,6 +3747,21 @@ Python's `gettext` module, as a class with no instances ([ADR 237](doc/adr/0237-
 | `gettext.gettext`, `dgettext`, `ngettext`, `dngettext`, `pgettext`, `dpgettext`, `npgettext`, `dnpgettext` | `Gettext.gettext(...)`, and so on, over the domain `textdomain` sets | a `str` |
 
 A catalog is read from disk with no sandbox, as `Path` reads it. A missing catalog is `FileNotFoundError: No translation file found for domain: 'app'`, and a damaged one `OSError: Bad magic number: 'bad.mo'`. A wrong kind is refused in POOP's words: `Gettext.gettext(5)` answers `#gettext's message must be a str, got an int`. `install` and `t.install` bind `_` into Python's builtins, which no POOP program reaches; `class_` takes a Python class. Neither has a POOP form.
+
+### `Codecs`
+
+Python's `codecs` module, as a class with no instances, over the four encodings of [ADR 46](doc/adr/0046-text-codecs-are-limited-to-four-encodings-constructors-included.md) ([ADR 238](doc/adr/0238-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `codecs.encode(obj, encoding, errors)`, `codecs.decode(obj, encoding, errors)` | `Codecs.encode(...)`, `Codecs.decode(...)`; `obj` a `str`, or `bytes` to decode | a `bytes`; a `str` |
+| `codecs.lookup(encoding)` | `Codecs.lookup(...)` | a `CodecInfo`, with `name`, and `encode` and `decode` answering `(result, length consumed)` |
+| `codecs.getencoder(encoding)`, `codecs.getdecoder(encoding)` | the same | a block over `input, errors`, answering what `CodecInfo`'s answer |
+| `codecs.getincrementalencoder(encoding)(errors)`, `codecs.getincrementaldecoder(encoding)(errors)` | the same | an `IncrementalEncoder` or `IncrementalDecoder`, answering `encode(input, final)` or `decode(input, final)`, `reset`, and an encoder's `getstate` and `setstate` |
+| `codecs.iterencode(iterator, encoding, errors)`, `codecs.iterdecode(...)` | the same; `iterator` a collection | a `list` of the non-empty pieces |
+| `codecs.BOM_UTF8`, `BOM_UTF16`, `BOM_UTF16_LE`, and the other byte-order marks | `Codecs.BOM_UTF8`, and so on | a `bytes` |
+
+An encoding is `utf-8`, `utf-16`, `latin-1` or `ascii`, under the spellings `str.encode` takes, and an error handler is `strict`, `ignore` or `replace`; anything else is refused as `str.encode` refuses it: `Codecs.encode("a", "rot13")` answers `unknown encoding 'rot13' — POOP encodes utf-8, utf-16, latin-1 and ascii`. Text an encoding cannot carry is a `ValueError` in POOP's words, `ascii cannot encode 'é' at position 0`. `register` and `register_error` would add encodings and handlers past those, `open` and `EncodedFile` open or recode a file, which `Path.open` and `Io.TextIOWrapper` do, the stream classes and the base classes are what a Python class builds on, and the `*_errors` functions and `lookup_error` take a `UnicodeError`, which POOP does not mirror; none has a POOP form.
 
 ### Builtins a program may call
 

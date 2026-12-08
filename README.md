@@ -1891,6 +1891,26 @@ NullTranslations
 
 With a catalog at `locale/pt_BR/LC_MESSAGES/app.mo` that translates these messages, `t` is a `GNUTranslations` and the same lines print its Portuguese.
 
+## Codecs
+
+Python's `codecs` module is `Codecs`, in scope with no import, over the four encodings POOP takes everywhere: `utf-8`, `utf-16`, `latin-1` and `ascii`. Besides `encode` and `decode`, it decodes bytes that arrive in pieces, holding a character split between two of them, and names the byte-order marks:
+
+```python
+Codecs.encode("olá", "latin-1").print()
+decoder = Codecs.getincrementaldecoder("utf-8")()
+list([b"ol", b"\xc3", b"\xa1"].map(lambda piece: decoder.decode(piece))).repr().print()
+Codecs.iterdecode([b"\xc3", b"\xa9!"], "utf-8").repr().print()
+Codecs.BOM_UTF8.print()
+```
+
+```console
+$ poop pieces.py
+b'ol\xe1'
+['ol', '', 'á']
+['é!']
+b'\xef\xbb\xbf'
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

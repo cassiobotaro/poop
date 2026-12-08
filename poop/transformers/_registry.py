@@ -28,6 +28,7 @@ from poop.transformers.bz2_ import NAMESPACE as _BZ2_NAMESPACE
 from poop.transformers.calendar_ import NAMESPACE as _CALENDAR_NAMESPACE
 from poop.transformers.class_ import ClassTransformer
 from poop.transformers.cmath_ import NAMESPACE as _CMATH_NAMESPACE
+from poop.transformers.codecs_ import NAMESPACE as _CODECS_NAMESPACE
 from poop.transformers.collections_ import NAMESPACE as _COLLECTIONS_NAMESPACE
 from poop.transformers.colorsys_ import NAMESPACE as _COLORSYS_NAMESPACE
 from poop.transformers.complex import ComplexTransformer
@@ -174,7 +175,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale` and `Gettext`, the ninety-one names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext` and `Codecs`, the ninety-two names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -257,6 +258,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _DBM_NAMESPACE,
     _LOCALE_NAMESPACE,
     _GETTEXT_NAMESPACE,
+    _CODECS_NAMESPACE,
     _spread_namespace,
 ]
 

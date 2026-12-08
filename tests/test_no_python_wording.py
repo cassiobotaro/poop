@@ -74,6 +74,7 @@ from poop.types.calendar_ import (
 )
 from poop.types.chain_map import ChainMap
 from poop.types.cmath_ import Cmath
+from poop.types.codecs_ import CodecInfo, Codecs, IncrementalDecoder, IncrementalEncoder
 from poop.types.colorsys_ import Colorsys
 from poop.types.complex import Complex
 from poop.types.configparser_ import (
@@ -734,6 +735,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
+    # And `Codecs`'s.
+    'as in Codecs.encode("olá", "utf-8")',
     # And `Gettext`'s.
     'as in Gettext.translation("app", "locale")',
     # And `Locale`'s.
@@ -1154,6 +1157,10 @@ def _receivers() -> dict[str, object]:
                     binary=True,
                 )
             ),
+            # What `Codecs` answers.
+            "CodecInfo": CodecInfo._of("utf-8"),
+            "IncrementalEncoder": IncrementalEncoder._of("utf-8", "strict"),
+            "IncrementalDecoder": IncrementalDecoder._of("utf-8", "strict"),
         }
     )
     return _SAMPLES
@@ -1396,6 +1403,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Tarfile,
         Configparser,
         Contextlib,
+        Codecs,
         Gettext,
         Locale,
         Dbm,
