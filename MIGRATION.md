@@ -633,6 +633,24 @@ Heapq.nlargest(2, heap).print()
 
 > `Heapq` is in scope in every program, with no import. Every `heapq` function is a message of the class, under its name and with its parameters. The heap is the program's own `list`, changed in place, as in Python. `import heapq` is refused with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`.
 
+## The `itertools` module
+
+```python
+# Python
+from itertools import cycle, islice, product
+
+print(*product("ab", [1, 2]))
+print(*islice(cycle("xy"), 5))
+```
+
+```python
+# POOP
+list(Itertools.product("ab", [1, 2])).print()
+list(Itertools.islice(Itertools.cycle("xy"), 5)).print()
+```
+
+> `Itertools` is in scope in every program, with no import. Every `itertools` name is reached through it, under its name and with its parameters, and answers a lazy, one-shot iterator. `import itertools` is refused with `import is forbidden — itertools is already in scope as Itertools, as in Itertools.count(1)`.
+
 ## The `secrets` module
 
 ```python
@@ -688,7 +706,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors twelve stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, and `secrets` as `Secrets`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto` and `Secrets`. |
+| `import anything` | POOP is the language, not the library — it mirrors thirteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, and `secrets` as `Secrets`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools` and `Secrets`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1283,6 +1301,28 @@ Python's `heapq` module, as a class with no instances ([ADR 106](doc/adr/0106-he
 | `heapq.merge(*xs, key=f, reverse=False)` | `Heapq.merge(*xs, key=lambda x: …, reverse=False)` | a lazy `merge` iterator; `list(…)` collects it |
 
 A wrong kind of argument is refused in POOP's words: `Heapq.heappush((1, 2), 3)` answers `#heappush expects a list, got a tuple`. An empty heap raises `heapq`'s own exception and sentence: `Heapq.heappop([])` is `IndexError: index out of range`. Elements that do not order among themselves are refused as `list.sort` refuses them: `Heapq.heapify([1, "a"])` is `TypeError: int does not understand #< with a str`.
+
+### `Itertools`
+
+Python's `itertools` module, as a class with no instances ([ADR 105](doc/adr/0105-itertools-is-an-injected-class-mirroring-the-itertools-module.md)). Each name but `tee` is a class, as in CPython, cloaked under CPython's name: `Itertools.count().class_name()` is `count`. What each answers is a lazy, one-shot iterator that answers `next`, `has_next` and the collection protocol, and prints as `<count>` without being walked. A tuple it yields is a POOP `tuple`.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `count(10, 5)`, `cycle(xs)`, `repeat(x, 3)` | `Itertools.count(10, 5)`, `Itertools.cycle(xs)`, `Itertools.repeat(x, 3)` | an iterator; infinite unless `repeat` is given `times` |
+| `accumulate(xs, func, initial=…)` | `Itertools.accumulate(xs, lambda a, b: …, initial=…)` | running totals, or the block's running answers |
+| `chain(a, b)`, `chain.from_iterable(xss)` | `Itertools.chain(a, b)`, `Itertools.chain.from_iterable(xss)` | the elements of each in turn |
+| `islice(xs, stop)`, `islice(xs, start, stop, step)` | the same, on `Itertools` | the elements in that range; a bound may be `none` |
+| `takewhile(p, xs)`, `dropwhile(p, xs)`, `filterfalse(p, xs)`, `compress(xs, sel)` | the same, on `Itertools`, with a block for `p` | a filtered iterator; `filterfalse(None, xs)` keeps the falsy elements |
+| `groupby(xs, key=f)` | `Itertools.groupby(xs, key=lambda x: …)` | `(key, grouper)` pairs; a `grouper` is CPython's `_grouper` |
+| `starmap(f, rows)` | `Itertools.starmap(lambda a, b: …, rows)` | the block's answer for each row |
+| `pairwise(xs)`, `batched(xs, n, strict=False)` | the same, on `Itertools` | `tuple`s |
+| `product(*xss, repeat=1)`, `permutations(xs, r)`, `combinations(xs, r)`, `combinations_with_replacement(xs, r)` | the same, on `Itertools` | `tuple`s |
+| `zip_longest(*xss, fillvalue=None)` | the same, on `Itertools` | `tuple`s, padded with `fillvalue` |
+| `tee(xs, n=2)` | `Itertools.tee(xs, n)` | a `tuple` of `n` independent `tee` iterators |
+
+Three collection messages overlap these: `col.filter_false(block)` is `filterfalse`, `col.map(lambda a, b: …)` over pairs is `starmap`, and `col.zip(other)` stops where `zip_longest` pads. Both spellings work.
+
+A wrong kind of argument is refused in POOP's words: `Itertools.cycle(5)` answers `#cycle expects a collection, got an int`. A wrong value raises its mirror, in `itertools`'s sentence where that names no call: `Itertools.combinations(xs, -1)` is `ValueError: r cannot be negative`, and a short strict batch is `ValueError: batched is strict: the last batch is incomplete`. Materialising an infinite iterator never ends, as in Python.
 
 ### `Secrets`
 
