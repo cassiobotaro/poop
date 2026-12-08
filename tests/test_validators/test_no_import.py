@@ -276,3 +276,14 @@ def test_importing_collections_names_the_collections_names(source: str) -> None:
         "deque, defaultdict, OrderedDict, namedtuple and ChainMap, "
         'as in Counter("abracadabra")'
     )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import asyncio", "from asyncio import Queue"],
+)
+def test_importing_asyncio_names_async(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — asyncio is already in scope as Async, "
+        "as in Async.run(obj.main())"
+    )

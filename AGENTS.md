@@ -31,8 +31,8 @@ order. Subjects follow `type(scope): ...`, e.g. `feat(types): ...`,
 - New features must be transparent to the end user: lambda transformers,
   `__call__` or syntactic sugar, never an internal name like `Block()`.
 - POOP is the language, not the library. No stdlib mirrors but `Math`,
-  `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Itertools`, `Bisect`, the six enum names, `datetime`'s five types, `Secrets` and the six collections names (ADRs 94, 95, 96, 100, 99, 97, 104, 102, 98, 106, 105, 107, 103, 101, 112, 114) and no file I/O; async methods run through `Async` alone, and no other part of `asyncio` is
-  exposed. Builtins outside `_ALLOWED_BUILTINS` (`poop/executor.py`) answering
+  `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Itertools`, `Bisect`, the six enum names, `datetime`'s five types, `Secrets` and the six collections names (ADRs 94, 95, 96, 100, 99, 97, 104, 102, 98, 106, 105, 107, 103, 101, 112, 114) and no file I/O; async methods run through `Async`, which holds `asyncio`'s tasks,
+  primitives and queues but no `TaskGroup`, threads, network or event loop (ADR 140). Builtins outside `_ALLOWED_BUILTINS` (`poop/executor.py`) answering
   `NameError` is intended. Do not add any of these back without discussion.
 - How to add a validator, transformer or type, including why validators
   collect instead of raise and why transformer order matters, is in

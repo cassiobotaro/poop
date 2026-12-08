@@ -79,6 +79,10 @@ _PYTHON_ATTRIBUTES: dict[str, frozenset[str]] = {
     "deque": frozenset({"maxlen"}),
     "defaultdict": frozenset({"default_factory"}),
     "ChainMap": frozenset({"maps", "parents"}),
+    # `asyncio`'s properties
+    # (`doc/adr/0140-async-exposes-tasks-primitives-and-queues.md`).
+    "Barrier": frozenset({"parties", "n_waiting", "broken"}),
+    "Queue": frozenset({"maxsize"}),
 }
 
 

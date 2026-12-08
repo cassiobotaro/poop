@@ -17,6 +17,7 @@ import pytest
 
 import poop.types
 from poop.types._iterator_base import _IteratorBase
+from poop.types.async_ import _AsCompleted
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.deque import Deque
@@ -127,6 +128,8 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Path.open", File._of(io.StringIO("a\n"), binary=False)),
     ("Path.iterdir", PathIterator(iter(()))),
     ("deque", Deque(List(Int(1))).iter()),
+    # Empty: a real one needs a running event loop.
+    ("as_completed", _AsCompleted._of(iter(()))),
 ]
 
 
