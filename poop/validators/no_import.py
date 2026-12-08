@@ -9,11 +9,11 @@ _MESSAGE = (
     "import is forbidden — POOP is the language, not the library; "
     "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-    "StrEnum, Flag, IntFlag, auto, Heapq, Itertools) "
+    "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 102, 103, 104, 105 and 106), each with the sentence that tells
+# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 102, 103, 104, 105, 106 and 107), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -41,6 +41,8 @@ _MIRRORED: dict[str, str] = {
     "as in Heapq.nsmallest(2, [3, 1, 2])",
     "itertools": "import is forbidden — itertools is already in scope as "
     "Itertools, as in Itertools.count(1)",
+    "bisect": "import is forbidden — bisect is already in scope as Bisect, "
+    "as in Bisect.bisect([1, 3, 5], 4)",
 }
 
 
