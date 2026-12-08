@@ -17,6 +17,7 @@ import pytest
 
 import poop.types
 from poop.types._iterator_base import _IteratorBase
+from poop.types.async_ import _AsCompleted
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.csv_ import Csv
@@ -134,6 +135,8 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("deque", Deque(List(Int(1))).iter()),
     ("Csv.reader", Csv.reader(List(Str("a,b")))),
     ("Csv.DictReader", Csv.DictReader(List(Str("a"), Str("1")))),
+    # Empty: a real one needs a running event loop.
+    ("as_completed", _AsCompleted._of(iter(()))),
 ]
 
 
