@@ -40,6 +40,48 @@ def _classes() -> list[type]:
     return sorted(found.values(), key=lambda cls: (cls.__name__, id(cls)))
 
 
+_PATH_FIELDS = frozenset(
+    {
+        "name",
+        "suffix",
+        "suffixes",
+        "stem",
+        "parent",
+        "parents",
+        "parts",
+        "anchor",
+        "drive",
+        "root",
+    }
+)
+_PYTHON_ATTRIBUTES: dict[str, frozenset[str]] = {
+    "PurePath": _PATH_FIELDS,
+    "File": frozenset({"closed", "name", "mode", "encoding"}),
+    "stat_result": frozenset(
+        {
+            "st_mode",
+            "st_ino",
+            "st_dev",
+            "st_nlink",
+            "st_uid",
+            "st_gid",
+            "st_size",
+            "st_atime",
+            "st_mtime",
+            "st_ctime",
+            "st_atime_ns",
+            "st_mtime_ns",
+            "st_ctime_ns",
+        }
+    ),
+    # The `collections` types' data attributes
+    # (`doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md`).
+    "deque": frozenset({"maxlen"}),
+    "defaultdict": frozenset({"default_factory"}),
+    "ChainMap": frozenset({"maps", "parents"}),
+}
+
+
 @pytest.mark.parametrize(
     ("index", "cls"),
     list(enumerate(_classes())),
@@ -211,14 +253,6 @@ _CONTEXT_ATTRIBUTES = frozenset(
     {"prec", "rounding", "Emin", "Emax", "capitals", "clamp", "flags", "traps"}
 )
 
-# The data attributes of the `collections` types, attributes as Python's are
-# (`doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md`).
-_COLLECTIONS_ATTRIBUTES: dict[str, frozenset[str]] = {
-    "deque": frozenset({"maxlen"}),
-    "defaultdict": frozenset({"default_factory"}),
-    "ChainMap": frozenset({"maps", "parents"}),
-}
-
 
 @pytest.mark.parametrize(
     ("index", "cls"),
@@ -243,7 +277,12 @@ def test_no_public_member_is_a_property(index: int, cls: type) -> None:
             continue
         if cls.__name__ in _DATETIME_TYPES and name in _DATETIME_FIELDS:
             continue
-        if name in _COLLECTIONS_ATTRIBUTES.get(cls.__name__, frozenset()):
+        # Python's data attributes are attributes, as in Python; the rule
+        # that replaces this test lands in its own change.
+        if (
+            cls.__name__ in _PYTHON_ATTRIBUTES
+            and name in _PYTHON_ATTRIBUTES[cls.__name__]
+        ):
             continue
         if not name.startswith("_"):
             assert not isinstance(attr, property), f"{cls.__qualname__}.{name}"
