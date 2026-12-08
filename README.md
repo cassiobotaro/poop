@@ -2148,6 +2148,29 @@ With(lambda: server).do(lambda s: s.serve_forever())
 
 A lambda is registered with a name; a method brings its own. A registered object answers only the public methods its class defines. A failure on the server reaches the caller as `Xmlrpc.client.Fault`. `Xmlrpc.client.MultiCall` gathers calls and answers a list of their results, and `DateTime` and `Binary` cross as POOP values.
 
+## Platform
+
+Python's `platform` module is `Platform`, in scope with no import. It answers what the program runs on, the system and the machine, and which Python runs it:
+
+```python
+Platform.system().print()
+Platform.machine().print()
+Platform.python_version().print()
+Platform.uname().release.print()
+Platform.platform().print()
+Platform.freedesktop_os_release().at("ID").print()
+```
+
+```console
+$ poop where.py
+Linux
+x86_64
+3.15.0b4
+6.18.44-fc-v1362
+Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39
+ubuntu
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

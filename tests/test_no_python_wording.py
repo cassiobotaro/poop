@@ -183,6 +183,7 @@ from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.pickle_ import Pickle, Pickler, Unpickler, dumped, loaded
+from poop.types.platform_ import Platform
 from poop.types.plistlib_ import UID, Plistlib
 from poop.types.plistlib_ import Plistlib as _Plistlib
 from poop.types.poplib_ import POP3, POP3_SSL, Poplib
@@ -793,6 +794,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Xmlrpc.client.ServerProxy("http://localhost:8000")',
     # And `Xmlrpc.server`'s.
     'as in Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))',
+    # And `Platform`'s.
+    "as in Platform.system()",
     # And `Shelve`'s.
     'as in Shelve.open("cache")',
     # And `Pickle`'s.
@@ -1527,6 +1530,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         # A server that is never built: `BaseServer` refuses construction.
         BaseServer,
         Xmlrpc,
+        Platform,
         XmlrpcClientModule,
         XmlrpcServerModule,
         ServerProxy,
