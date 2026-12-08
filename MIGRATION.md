@@ -969,6 +969,32 @@ key.version.print()
 
 > `Uuid` is in scope in every program, with no import. `uuid3`, `uuid4`, `uuid5`, `uuid7` and `uuid8` are messages of the class, its constants are attributes, and a `UUID`'s fields are read-only attributes, as `key.version`. `uuid1`, `uuid6` and `getnode` read the host's hardware address and have no POOP form. `import uuid` is refused with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`.
 
+## The `sqlite3` module
+
+```python
+# Python
+import sqlite3
+
+conn = sqlite3.connect(":memory:")
+conn.execute("CREATE TABLE t (name TEXT)")
+with conn:
+    conn.execute("INSERT INTO t VALUES (?)", ("ana",))
+conn.row_factory = sqlite3.Row
+for row in conn.execute("SELECT * FROM t"):
+    print(row["name"])
+```
+
+```python
+# POOP
+conn = Sqlite3.connect(":memory:")
+conn.execute("CREATE TABLE t (name TEXT)")
+With(lambda: conn).do(lambda c: c.execute("INSERT INTO t VALUES (?)", ("ana",)))
+conn.row_factory = Sqlite3.Row
+conn.execute("SELECT * FROM t").do(lambda row: row.at("name").print())
+```
+
+> `Sqlite3` is in scope in every program, with no import, and opens a database file as `Path` reaches the disk, with no sandbox. Every documented name of `sqlite3` is on it but `PrepareProtocol`, `load_extension` and `connect`'s `factory`. `import sqlite3` is refused with `import is forbidden — sqlite3 is already in scope as Sqlite3, as in Sqlite3.connect(":memory:")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1045,7 +1071,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors twenty-five stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib` and `Uuid`. |
+| `import anything` | POOP is the language, not the library — it mirrors twenty-six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `sqlite3` as `Sqlite3`, and `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid` and `Sqlite3`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1892,6 +1918,34 @@ Python's `uuid` module, as a class with no instances ([ADR 108](doc/adr/0108-uui
 A wrong kind of argument is refused in POOP's words: `Uuid.uuid5("ns", "x")` answers `#uuid5's namespace must be a UUID, got a str`. A wrong value raises `uuid`'s sentence: `Uuid.UUID("nope")` is `ValueError: badly formed hexadecimal UUID string`.
 
 `uuid.uuid1`, `uuid.uuid6` and `uuid.getnode` have no POOP form: without a `node` they read the host's network hardware address, and a POOP program does not reach the machine it runs on. `uuid7` gives a time-ordered UUID without it. Nor do `SafeUUID` and `u.is_safe`, which only `uuid1` sets.
+
+### `Sqlite3`
+
+Python's `sqlite3` module, as a class with no instances ([ADR 160](doc/adr/0160-sqlite3-is-an-injected-class-mirroring-the-sqlite3-module.md)). A database file is opened as `Path` reaches the disk (ADR 111). Python's attributes are attributes, read-only where Python's are (ADR 115).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `sqlite3.SQLITE_OK`, `sqlite3.PARSE_DECLTYPES`, `sqlite3.sqlite_version`, … | `Sqlite3.SQLITE_OK`, `Sqlite3.PARSE_DECLTYPES`, `Sqlite3.sqlite_version`, … | an `int`, a `str` or a `tuple` attribute; every `SQLITE_*` constant is there |
+| `sqlite3.connect(database, timeout=5.0, detect_types=0, isolation_level="DEFERRED", check_same_thread=True, cached_statements=128, uri=False, autocommit=…)` | `Sqlite3.connect(database, timeout=…, …)` | a `Connection`; `database` is a `str`, a `bytes` or a `Path` |
+| `conn.execute(sql, params)`, `executemany`, `executescript`, `cursor()` | the same | a `Cursor`; `params` is a `tuple` or a `list`, or a `dict` for named parameters |
+| `conn.commit()`, `rollback()`, `close()`, `interrupt()` | the same | `None` |
+| `with conn: …` | `With(lambda: conn).do(lambda c: …)` | commits on success, rolls back on failure, leaves the connection open |
+| `conn.row_factory`, `text_factory`, `isolation_level`, `autocommit` | the same, assignable | `row_factory` takes `Sqlite3.Row` or a block of `(cursor, row)`; `text_factory` takes `str`, `bytes` or a block of the `bytes` |
+| `conn.in_transaction`, `total_changes` | the same | read-only attributes |
+| `conn.create_function(name, narg, f, *, deterministic=False)`, `create_collation`, `set_authorizer`, `set_progress_handler`, `set_trace_callback` | the same, with a block | the block is handed POOP values; `None` removes it |
+| `conn.create_aggregate(name, n, cls)`, `create_window_function` | the same, with a class | an instance of `cls` answers `step` and `finalize` (and `value` and `inverse` for a window) |
+| `conn.backup`, `iterdump`, `serialize`, `deserialize`, `blobopen`, `getlimit`, `setlimit`, `getconfig`, `setconfig` | the same | what Python answers, as POOP values; `blobopen` answers a `Blob` |
+| `cur.fetchone()`, `fetchmany(size)`, `fetchall()`, `for row in cur` | the same; `cur.do(lambda row: …)` | a row is a `tuple`, or what the row factory answered; a cursor is its own iterator |
+| `cur.description`, `lastrowid`, `rowcount`, `connection` | the same | read-only attributes; `arraysize` and `row_factory` are assignable |
+| `row["name"]`, `row[0]`, `row.keys()`, `len(row)` | `row.at("name")`, `row.at(0)`, `row.keys()`, `row.len()` | a `Sqlite3.Row`'s columns, by name in any case or by position |
+| `blob.read()`, `write`, `seek`, `tell`, `close`, `blob[0]`, `blob[0] = 1`, `blob[0:2]`, `with blob` | the same; `blob.at(0)`, `blob.at_put(0, 1)`, `blob.slice(0, 2)`, `With` | the column's bytes, read and written in place |
+| `sqlite3.register_adapter(cls, f)`, `register_converter(name, f)` | the same, with a block | a program's class crosses into SQLite as what the block answers, and back as what the converter answers |
+| `sqlite3.Date`, `Time`, `Timestamp`, `Binary`, `DateFromTicks`, … | `Sqlite3.Date`, … | `Date`, `Time`, `DateTime`, `memoryview`, and their values |
+| `except sqlite3.IntegrityError as e: e.sqlite_errorname` | `.except_(Sqlite3.IntegrityError, lambda e: e.sqlite_errorname)` | the mirrors of `sqlite3`'s ten exceptions, also on a connection (`conn.Error`) |
+| `conn.load_extension(path)`, `enable_load_extension` | none | an extension is native code loaded into the interpreter |
+| `sqlite3.connect(db, factory=C)`, `PrepareProtocol` | none | they take a native subclass, or `__conform__`, which a program cannot write |
+
+A wrong kind of argument is refused in POOP's words: `Sqlite3.connect(5)` answers `#connect's database must be a str, a bytes or a path, got an int`, and `conn.execute("SELECT ?", 5)` answers `#execute's parameters must be a tuple, a list or a dict, got an int`. SQLite's own sentences pass through, as the mirror of `sqlite3`'s class: `OperationalError: no such table: t`.
 
 ### Builtins a program may call
 

@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, Sqlite3) "
         "are already in scope"
     )
 
@@ -364,4 +364,15 @@ def test_importing_operator_names_operator(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — operator is already in scope as Operator, "
         "as in Operator.add(1, 2)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import sqlite3", "from sqlite3 import connect", "import os, sqlite3"],
+)
+def test_importing_sqlite3_names_sqlite3(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — sqlite3 is already in scope as Sqlite3, "
+        'as in Sqlite3.connect(":memory:")'
     )
