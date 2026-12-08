@@ -67,7 +67,7 @@ def test_at_missing_key_raises() -> None:
 
 def test_the_views_mapping_is_a_proxy_over_the_frozen_dict() -> None:
     # `frozendict(a=1).keys().mapping` is `mappingproxy(frozendict({'a': 1}))`.
-    proxy = _frozen(a=1).keys().mapping()
+    proxy = _frozen(a=1).keys().mapping
     assert isinstance(proxy, MappingProxy)
     assert str(proxy) == "mappingproxy(frozendict({'a': 1}))"
     assert proxy.copy() is proxy._dict

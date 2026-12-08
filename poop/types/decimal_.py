@@ -349,9 +349,11 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
     def radix(self) -> Decimal:
         return Decimal(self._value.radix())
 
+    @property
     def real(self) -> Decimal:
         return self
 
+    @property
     def imag(self) -> Decimal:
         return Decimal(self._value.imag)
 

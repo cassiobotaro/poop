@@ -83,8 +83,8 @@ answers, as a POOP value.
 - **THEN** it prints `1 3`
 
 ### Requirement: A compiled pattern answers Python's Pattern methods
-`Re.compile` SHALL answer a `Pattern`, which SHALL answer the methods and
-attributes, as messages, of Python's `re.Pattern`, and SHALL compare equal to
+`Re.compile` SHALL answer a `Pattern`, which SHALL answer the methods of Python's
+`re.Pattern` as messages and its attributes as attributes, and SHALL compare equal to
 a pattern compiled from the same source and flags.
 
 #### Scenario: Searching with a pattern
@@ -92,7 +92,7 @@ a pattern compiled from the same source and flags.
 - **THEN** it prints `1 3`
 
 #### Scenario: Its attributes
-- **WHEN** a program runs `p = Re.compile("(?P<y>\\d{4})-(\\d\\d)")` and prints `p.pattern()`, `p.groups()` and `p.groupindex().at("y")`
+- **WHEN** a program runs `p = Re.compile("(?P<y>\\d{4})-(\\d\\d)")` and prints `p.pattern`, `p.groups` and `p.groupindex.at("y")`
 - **THEN** it prints `(?P<y>\d{4})-(\d\d)`, `2` and `1`
 
 #### Scenario: Equality
@@ -104,8 +104,8 @@ a pattern compiled from the same source and flags.
 - **THEN** a `TypeError` is raised reading `Pattern has no constructor — Re.compile answers one`
 
 ### Requirement: A match answers Python's Match methods
-A match SHALL answer the methods and attributes, as messages, of Python's
-`re.Match`, with `at(g)` for `m[g]`.
+A match SHALL answer the methods of Python's `re.Match` as messages and its
+attributes as attributes, with `at(g)` for `m[g]`.
 
 #### Scenario: Groups by number and name
 - **WHEN** a program runs `m = Re.match("(?P<k>\\w+)=(\\w+)", "a=1")` and prints `m.group(1)`, `m.group("k")`, `m.at(2)`, `m.groups()` and `m.groupdict()`
@@ -116,7 +116,7 @@ A match SHALL answer the methods and attributes, as messages, of Python's
 - **THEN** it prints `- b`
 
 #### Scenario: The searched string is the one handed in
-- **WHEN** a program runs `s = "xay"` and `Re.search("a", s).string().is_identical(s).print()`
+- **WHEN** a program runs `s = "xay"` and `Re.search("a", s).string.is_identical(s).print()`
 - **THEN** it prints `True`
 
 #### Scenario: A program cannot build one
