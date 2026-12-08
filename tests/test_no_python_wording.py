@@ -18,6 +18,7 @@ import io
 import pathlib
 import pkgutil
 import re
+import shelve
 import struct
 import tarfile
 import tempfile
@@ -178,7 +179,7 @@ from poop.types.object import Object
 from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
-from poop.types.pickle_ import Pickle, Pickler, Unpickler
+from poop.types.pickle_ import Pickle, Pickler, Unpickler, dumped, loaded
 from poop.types.plistlib_ import UID, Plistlib
 from poop.types.plistlib_ import Plistlib as _Plistlib
 from poop.types.pprint_ import Pprint, PrettyPrinter
@@ -190,6 +191,7 @@ from poop.types.reprlib_ import Repr, Reprlib
 from poop.types.secrets_ import Secrets
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
+from poop.types.shelve_ import Shelf, Shelve
 from poop.types.shlex_ import Shlex
 from poop.types.shutil_ import Shutil
 from poop.types.slice import Slice
@@ -736,6 +738,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
+    # And `Shelve`'s.
+    'as in Shelve.open("cache")',
     # And `Pickle`'s.
     "as in Pickle.dumps(xs)",
     # And `Codecs`'s.
@@ -1167,6 +1171,10 @@ def _receivers() -> dict[str, object]:
             # What `Pickle` answers, over a file in memory.
             "Pickler": Pickler(File._of(io.BytesIO(), binary=True)),
             "Unpickler": Unpickler(File._of(io.BytesIO(), binary=True)),
+            # What `Shelve.open` answers, here over a `dict` in memory.
+            "Shelf": Shelf._of(
+                shelve.Shelf({}, serializer=dumped, deserializer=loaded)
+            ),
         }
     )
     return _SAMPLES
@@ -1409,6 +1417,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Tarfile,
         Configparser,
         Contextlib,
+        Shelve,
         Pickle,
         Codecs,
         Gettext,

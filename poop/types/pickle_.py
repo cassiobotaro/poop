@@ -356,7 +356,7 @@ def _guarded[R](fn: Callable[[], R]) -> R:
         raise UnpicklingError(str(exc)) from None
 
 
-def dumped(obj: object, protocol: int | None) -> bytes:
+def dumped(obj: object, protocol: int | None = None) -> bytes:
     """`obj` written as `pickle.dumps` writes its native twin."""
     buffer = io.BytesIO()
     native = _native(obj, {})

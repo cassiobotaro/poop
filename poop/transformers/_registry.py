@@ -90,6 +90,7 @@ from poop.transformers.return_ import ReturnTransformer
 from poop.transformers.secrets_ import NAMESPACE as _SECRETS_NAMESPACE
 from poop.transformers.sentinel import SentinelTransformer
 from poop.transformers.set import SetTransformer
+from poop.transformers.shelve_ import NAMESPACE as _SHELVE_NAMESPACE
 from poop.transformers.shlex_ import NAMESPACE as _SHLEX_NAMESPACE
 from poop.transformers.shutil_ import NAMESPACE as _SHUTIL_NAMESPACE
 from poop.transformers.slice import SliceTransformer
@@ -176,7 +177,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs` and `Pickle`, the ninety-three names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle` and `Shelve`, the ninety-four names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -261,6 +262,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _GETTEXT_NAMESPACE,
     _CODECS_NAMESPACE,
     _PICKLE_NAMESPACE,
+    _SHELVE_NAMESPACE,
     _spread_namespace,
 ]
 

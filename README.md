@@ -1938,6 +1938,37 @@ $ poop points.py
 refused to load os.system — only POOP's values and the program's own classes are loaded
 ```
 
+## Shelve
+
+Python's `shelve` module is `Shelve`, in scope with no import: a dictionary kept on disk, whose values are written and read by `Pickle`. It is held to what `Pickle` is held to, so a shelf keeps POOP's values and the program's own classes and their instances, and refuses to load any other class. A shelf is read and written with `Dict`'s spelling, and `writeback=True` writes back a value changed in place when the shelf closes:
+
+```python
+class Task(object):
+    def __init__(self, title):
+        self.title = title
+        self.done = False
+
+
+With(lambda: Shelve.open("todo")).do(lambda db: db.at_put("t1", Task("write the ADR")))
+
+db = Shelve.open("todo", writeback=True)
+db.at("t1").done = True
+db.close()
+
+db = Shelve.open("todo", "r")
+db.at("t1").title.print()
+db.at("t1").done.print()
+db.keys().print()
+db.close()
+```
+
+```console
+$ poop todo.py
+write the ADR
+True
+t1
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
