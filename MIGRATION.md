@@ -747,6 +747,26 @@ notes.parent.iterdir().map(lambda p: p.name).sorted().print()
 
 > `Path` is in scope in every program, with no import, and reaches the disk as Python's does, with no sandbox. Every method of Python's `Path` is a message under its name, and Python's properties are read-only attributes, as in Python: `p.name`, `p.suffix`, `p.parent`. `p.open()` answers a `File`, which `With` closes and which walks its lines as a collection. A failure on the disk is raised as Python's class, without the `[Errno N]` prefix: `FileNotFoundError: No such file or directory: 'nope.txt'`. `import pathlib` is refused with `import is forbidden — pathlib is already in scope as Path, as in Path("data.txt")`.
 
+## The `html` module
+
+```python
+# Python
+import html
+
+print(html.escape("<b>Tom & Jerry</b>"))
+print(html.escape("it's", quote=False))
+print(html.unescape("&lt;b&gt;"))
+```
+
+```python
+# POOP
+Html.escape("<b>Tom & Jerry</b>").print()
+Html.escape("it's", quote=False).print()
+Html.unescape("&lt;b&gt;").print()
+```
+
+> `Html` is in scope in every program, with no import. `escape` and `unescape` are messages of the class, under their names and with their parameters. `html.parser` and `html.entities` have no POOP form. `import html` is refused with `import is forbidden — html is already in scope as Html, as in Html.escape("<b>")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -778,7 +798,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors sixteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, and `secrets` as `Secrets`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets` and `Path`. |
+| `import anything` | POOP is the language, not the library — it mirrors seventeen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, and `html` as `Html`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path` and `Html`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1463,6 +1483,19 @@ Python's `pathlib.Path`, with the rest of `pathlib` on its class side ([ADR 111]
 | `PurePath`, `PurePosixPath`, `PureWindowsPath` | `Path.PurePath`, `Path.PurePosixPath`, `Path.PureWindowsPath` | a path that never touches the disk |
 
 A failure on the disk raises the mirror of Python's class, `FileNotFoundError`, `FileExistsError`, `PermissionError`, `IsADirectoryError` or `NotADirectoryError`, all under `OSError`. A wrong kind of argument is refused in POOP's words: `Path(5)` answers `#Path expects a str or a path, got an int`.
+
+### `Html`
+
+Python's `html` module, as a class with no instances ([ADR 150](doc/adr/0150-html-is-an-injected-class-mirroring-the-html-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `html.escape(s)`, `html.escape(s, quote=False)` | `Html.escape(s)`, `Html.escape(s, quote=False)` | a `str` with `&`, `<` and `>` replaced, and `"` and `'` too unless `quote` is `False` |
+| `html.unescape(s)` | `Html.unescape(s)` | a `str` with every named and numeric character reference replaced |
+
+A wrong kind of argument is refused in POOP's words: `Html.escape(5)` answers `#escape expects a str, got an int`, and `Html.escape("<", quote=1)` answers `#escape's quote must be a bool, got an int`, since POOP has no truthiness.
+
+`html.parser.HTMLParser` and the tables of `html.entities` have no POOP form.
 
 ### Builtins a program may call
 

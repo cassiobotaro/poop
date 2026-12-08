@@ -493,6 +493,23 @@ True
 True
 ```
 
+## Html
+
+Python's `html` module is `Html`, in scope with no import. `escape` and `unescape` are messages of the class, since Python's `str` has neither:
+
+```python
+Html.escape("<a href='/x?a=1&b=2'>Tom & \"Jerry\"</a>").print()
+Html.escape("<i>it's</i>", quote=False).print()
+Html.unescape("&lt;p&gt;caf&eacute; &amp; cr&#xE8;me&lt;/p&gt;").print()
+```
+
+```console
+$ poop page.py
+&lt;a href=&#x27;/x?a=1&amp;b=2&#x27;&gt;Tom &amp; &quot;Jerry&quot;&lt;/a&gt;
+&lt;i&gt;it's&lt;/i&gt;
+<p>café & crème</p>
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

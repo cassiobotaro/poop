@@ -53,6 +53,7 @@ from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.heapq_ import Heapq, Merge
+from poop.types.html_ import Html
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
@@ -493,6 +494,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Bisect.bisect([1, 3, 5], 4)",
     # And `Secrets`'s.
     "as in Secrets.token_hex(16)",
+    # And `Html`'s.
+    'as in Html.escape("<b>")',
     # And `File`'s, which shows how a program gets one.
     'as in Path("a.txt").open()',
 )
@@ -756,10 +759,10 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect` and `Secrets` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect`, `Secrets` and `Html` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py` and `test_secrets.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_secrets.py` and `test_html.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -767,6 +770,7 @@ def _closed_coroutine() -> Coroutine:
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         Secrets,
+        Html,
         Try,
         With,
         AsyncWith,
