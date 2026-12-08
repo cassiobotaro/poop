@@ -2461,6 +2461,32 @@ s.run()
 
 > `Sched` is in scope in every program, with no import, and holds `scheduler` and `Event`. An action is a block; the clock and the wait are blocks too, `Time.monotonic` and `Time.sleep` unless the program passes its own. Times, delays and priorities are numbers. An event is a `tuple` whose fields are attributes. `import sched` is refused with `import is forbidden — sched is already in scope as Sched, as in Sched.scheduler()`.
 
+## The `mailbox` module
+
+```python
+# Python
+import mailbox
+
+box = mailbox.mbox("inbox")
+key = box.add("Subject: hi\n\nhello\n")
+print(box[key]["Subject"], len(box))
+for message in box:
+    print(message.get_flags())
+box.close()
+```
+
+```python
+# POOP
+box = Mailbox.mbox("inbox")
+key = box.add("Subject: hi\n\nhello\n")
+box.at(key).at("Subject").print()
+box.len().print()
+box.do(lambda message: message.get_flags().print())
+box.close()
+```
+
+> `Mailbox` is in scope in every program, with no import. `mbox`, `Maildir`, `MH` and `MMDF` are built from a path and read and written with `Dict`'s spelling (`at`, `at_put`, `includes`, `get`, `pop`, `keys`, `len`); a mailbox is a collection of its messages. A message read from one is an `Email` message under its format's name, `mboxMessage`, `MaildirMessage`, `MHMessage` or `MMDFMessage`. `Babyl` and `BabylMessage`, which Python 3.15 cannot read back, and `get_file` have no POOP form. `import mailbox` is refused with `import is forbidden — mailbox is already in scope as Mailbox, as in Mailbox.mbox("inbox")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -2492,7 +2518,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
-| `import anything` | POOP is the language, not the library — it mirrors eighty-seven stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress` and `Sched`. |
+| `import anything` | POOP is the language, not the library — it mirrors eighty-eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`, `mailbox` as `Mailbox`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched` and `Mailbox`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -4474,6 +4500,29 @@ Python's `sched` module, as a class with no instances ([ADR 263](doc/adr/0263-sc
 | `sched.Event(time, priority, sequence, action, argument, kwargs)` | `Sched.Event(...)` | a `tuple`; `time`, `priority`, `sequence`, `action`, `argument` and `kwargs` are attributes |
 
 A time, a delay or a priority that is not a number is refused in POOP's words, as is a clock that answers something else: `#enter's delay must be a number, got a str`. Cancelling an event that has run or was cancelled is `ValueError: #cancel's event is not in the queue`. An error in an action reaches the program from `run`, and the event is gone from the queue, as in Python.
+
+### `Mailbox`
+
+Python's `mailbox` module, as a class with no instances holding its types ([ADR 266](doc/adr/0266-mailbox-is-an-injected-class-mirroring-the-mailbox-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `mailbox.mbox(path, factory=None, create=True)`, `Maildir`, `MH`, `MMDF` | `Mailbox.mbox("inbox")`, and so on; `path` a `str` or a `Path`, `factory` one of `Mailbox`'s message types | a mailbox |
+| `box.add(message)`, `box[key] = message`, `box.remove(key)`, `box.discard(key)` | `box.add(message)`, `box.at_put(key, message)`, the same; `message` an `Email` message, a `str` or a `bytes` | the key; the message; `None` |
+| `box[key]`, `box.get_message(key)`, `box.get_string(key)`, `box.get_bytes(key)` | `box.at(key)`, the same; `from_=True` on `mbox` and `MMDF` | a message; a `str`; a `bytes` |
+| `key in box`, `len(box)`, `box.get(key, default)`, `box.pop(key, default)`, `box.popitem()` | `box.includes(key)`, `box.len()`, the same | a `bool`; an `int`; a message or the default; a `(key, message)` tuple |
+| `box.keys()`, `box.values()`, `box.items()`, `iterkeys()`, `itervalues()`, `iteritems()`, `for m in box:` | the same; `box.do(lambda m: ...)` | a `list`; an iterator |
+| `box.clear()`, `box.update(arg)`, `box.flush()`, `box.lock()`, `box.unlock()`, `box.close()` | the same; `arg` a mailbox, a `dict` or pairs | `None` |
+| `list_folders()`, `get_folder(name)`, `add_folder(name)`, `remove_folder(name)` | the same, on `Maildir` and `MH` | a `list`; a mailbox; `None` |
+| `md.get_flags(key)`, `set_flags`, `add_flag`, `remove_flag`, `get_info`, `set_info`, `clean()` | the same, on `Maildir` | a `str`; `None` |
+| `mh.get_sequences()`, `set_sequences(d)`, `pack()` | the same, on `MH` | a `dict`; `None` |
+| `mailbox.Message(message=None)`, `MaildirMessage`, `mboxMessage`, `MHMessage`, `MMDFMessage` | `Mailbox.Message(text)`, and so on | an `Email` message |
+| `get_flags()`, `set_flags`, `add_flag`, `remove_flag`; `get_from()`, `set_from(from_, time_=None)` | the same; `time_` a time tuple or `True` | a `str`; `None` |
+| `get_subdir()`, `set_subdir`, `get_date()`, `set_date`, `get_info()`, `set_info` | the same, on a `MaildirMessage` | a `str`; a `float`; `None` |
+| `get_sequences()`, `set_sequences`, `add_sequence`, `remove_sequence` | the same, on an `MHMessage` | a `list`; `None` |
+| `Error`, `NoSuchMailboxError`, `NotEmptyError`, `ExternalClashError`, `FormatError` | `Mailbox.Error`, and so on | the exceptions |
+
+A key is an `int`, but a `Maildir`'s is a `str`; a missing one is a `KeyError`, `mbox has no key 9`. A message read from a mailbox is a copy, written back with `at_put`. `Mailbox.Mailbox` is the base type, with no constructor. `Babyl` and `BabylMessage`, which Python 3.15 cannot read back, `get_file`, a block as `factory`, a file as a message and `Maildir.colon` have no POOP form.
 
 ### Builtins a program may call
 
