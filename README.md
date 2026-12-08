@@ -553,6 +553,26 @@ $ poop dates.py
 2026-12-07 12:30:00+00:00
 ```
 
+A `TimeZone` is one fixed offset. A zone with daylight saving time is a `ZoneInfo`, Python's `zoneinfo`, read from the machine's tz database:
+
+```python
+sp = ZoneInfo("America/Sao_Paulo")
+DateTime(2018, 1, 15, 12, tzinfo=sp).tzname().print()
+DateTime(2018, 7, 15, 12, tzinfo=sp).tzname().print()
+DateTime(2026, 12, 7, 12, tzinfo=TimeZone.utc).astimezone(sp).print()
+sp.key.print()
+ZoneInfo.available_timezones().includes("Europe/Lisbon").print()
+```
+
+```console
+$ poop zones.py
+-02
+-03
+2026-12-07 09:00:00-03:00
+America/Sao_Paulo
+True
+```
+
 ## Secrets
 
 Python's `secrets` module is `Secrets`, in scope with no import. Its functions are messages and draw from the operating system's source, so a token is safe to hand out where `Random`'s draws are not:
@@ -752,6 +772,30 @@ Card(rank=14, suit='spades')
 True
 Card(rank=14, suit='hearts')
 {'rank': 14, 'suit': 'spades', 'tags': []}
+```
+
+## Gzip
+
+Python's `gzip` module is `Gzip`, in scope with no import. `Gzip.open` answers the same `File` that `Path.open` answers, so a compressed file is read and written like any other, and `compress` and `decompress` work on `bytes`:
+
+```python
+log = Path("app.log.gz")
+With(lambda: Gzip.open(log, "wt")).do(lambda f: f.write("started
+stopped
+"))
+With(lambda: Gzip.open(log, "rt")).do(lambda f: f.do(lambda line: line.strip().print()))
+packed = Gzip.compress(b"hello " * 100)
+packed.len().print()
+Gzip.decompress(packed).len().print()
+log.unlink()
+```
+
+```console
+$ poop logs.py
+started
+stopped
+32
+600
 ```
 
 ## Operator
