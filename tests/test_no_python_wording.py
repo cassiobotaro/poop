@@ -40,6 +40,7 @@ from poop.types.chain_map import ChainMap
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
 from poop.types.counter import Counter
+from poop.types.csv_ import Csv
 from poop.types.datetime_ import Date, DateTime, Time, TimeDelta, TimeZone
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
@@ -91,6 +92,7 @@ from poop.types.timeout import Timeout
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.with_ import With
+from poop.types.zlib_ import Zlib
 from tests._support import REPO_ROOT, SWEPT_PACKAGES
 
 # Each pattern names a construct POOP does not have. `indices` and `index out
@@ -500,6 +502,8 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Csv`'s.
+    'as in Csv.reader(["a,b", "1,2"])',
     # And `Glob`'s.
     'as in Glob.glob("*.txt")',
     # And `Fnmatch`'s.
@@ -508,6 +512,10 @@ _EXEMPT: tuple[str, ...] = (
     "as in Secrets.token_hex(16)",
     # And `File`'s, which shows how a program gets one.
     'as in Path("a.txt").open()',
+    # And `Zlib`'s, and the refusals of the two objects it answers.
+    'as in Zlib.compress(b"data")',
+    "as in Zlib.compressobj()",
+    "as in Zlib.decompressobj()",
 )
 
 
@@ -675,6 +683,9 @@ def _receivers() -> dict[str, object]:
             "callable_iterator": Re.finditer(Str("a"), Str("aa")),
             # What `Heapq.merge` answers.
             "merge": Merge(iter(())),
+            # What `Zlib.compressobj` and `Zlib.decompressobj` answer.
+            "Compress": Zlib.compressobj(),
+            "Decompress": Zlib.decompressobj(),
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
@@ -686,6 +697,16 @@ def _receivers() -> dict[str, object]:
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
             "Flag": _member(Flag, "Perm", "R W", "R"),
             "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
+            # What `Csv` builds and answers.
+            "Dialect": Csv.get_dialect(Str("excel")),
+            "excel": Csv.excel(),
+            "excel_tab": Csv.excel_tab(),
+            "unix_dialect": Csv.unix_dialect(),
+            "Sniffer": Csv.Sniffer(),
+            "reader": Csv.reader(List(Str("a,b"))),
+            "DictReader": Csv.DictReader(List(Str("a"), Str("1"))),
+            "writer": Csv.writer(_Sink()),
+            "DictWriter": Csv.DictWriter(_Sink(), List(Str("a"))),
             "Counter": Counter(Str("abca")),
             "deque": Deque(xs, Int(5)),
             "deque_iterator": Deque(xs).iter(),
@@ -758,6 +779,13 @@ def _itertools_samples() -> dict[str, object]:
     }
 
 
+class _Sink:
+    """What a `Csv` writer writes to: anything that answers `write`."""
+
+    def write(self, line: object) -> object:
+        return line
+
+
 async def _nothing() -> None:
     pass
 
@@ -789,6 +817,8 @@ def _closed_coroutine() -> Coroutine:
 # would walk forever; both are pinned in `test_itertools.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Csv,
+        Zlib,
         Secrets,
         Try,
         With,

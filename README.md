@@ -577,7 +577,63 @@ M
 blue
 ```
 
-## HTTPStatus and HTTPMethod
+## Zlib
+
+Python's `zlib` module is `Zlib`, in scope with no import. Its constants are attributes, its functions are messages of the class, and `compressobj` and `decompressobj` answer stream objects that take the data one piece at a time:
+
+```python
+text = b"to be or not to be " * 20
+packed = Zlib.compress(text, 9)
+packed.len().print()
+(Zlib.decompress(packed) == text).print()
+Zlib.crc32(b"hello").print()
+stream = Zlib.compressobj()
+data = stream.compress(b"one ") + stream.compress(b"two") + stream.flush()
+unpacker = Zlib.decompressobj()
+unpacker.decompress(data + b"extra").print()
+unpacker.eof.print()
+unpacker.unused_data.print()
+```
+
+```console
+$ poop pack.py
+29
+True
+907060870
+b'one two'
+True
+b'extra'
+```
+
+
+## Csv
+
+Python's `csv` module is `Csv`, in scope with no import. A reader reads any collection of lines, and a writer writes to any object that answers `write`:
+
+```python
+Csv.reader(["name,city", 'Ana,"Rio, RJ"']).do(lambda row: row.repr().print())
+
+
+class Out(Object):
+    def write(self, line):
+        line.print(end="")
+
+
+out = Csv.writer(Out(), quoting=Csv.QUOTE_NONNUMERIC, lineterminator="\n")
+out.writerow(["total", 3])
+people = Csv.DictReader(["name,age", "Ana,30"])
+people.do(lambda person: person.at("age").print())
+people.fieldnames.repr().print()
+```
+
+```console
+$ poop people.py
+['name', 'city']
+['Ana', 'Rio, RJ']
+"total",3
+30
+['name', 'age']
+```## HTTPStatus and HTTPMethod
 
 Python's `http` package is in scope as the two enums a program imports from it, `HTTPStatus` and `HTTPMethod`. A status is an `int` and a method a `str`, and what Python reads as an attribute stays one:
 
@@ -599,6 +655,11 @@ True
 Perform target-specific processing with the request payload.
 ```
 
+## Learn by example
+
+[`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.## Learn by example
+
+[`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
