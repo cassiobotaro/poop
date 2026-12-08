@@ -985,6 +985,26 @@ Dataclasses.astuple(p).repr().print()
 
 > `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses` are in scope in every program, with no import. `@dataclass` is the one decorator a class takes, bare or called with its options. A field is an attribute, `p.x`. `import dataclasses` is refused with `import is forbidden — dataclasses is already in scope as dataclass, field, KW_ONLY, InitVar and Dataclasses, as in @dataclass over class Point(Object)`.
 
+## The `logging` module
+
+```python
+# Python
+import logging
+
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("app")
+log.info("starting with %d workers", 4)
+```
+
+```python
+# POOP
+Logging.basicConfig(level=Logging.INFO)
+log = Logging.getLogger("app")
+log.info("starting with %d workers", 4)
+```
+
+> `Logging` is in scope in every program, with no import. Its functions are messages of the class, its levels and its classes are attributes, and a program subclasses `Logging.Handler`, `Logging.Formatter` or `Logging.Filter` as in Python. `import logging` is refused with `import is forbidden — logging is already in scope as Logging, as in Logging.getLogger("app")`.
+
 ## The `base64` module
 
 ```python
@@ -1213,7 +1233,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors thirty-three stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, and `email` as `Email`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email` and `Sqlite3`. |
+| `import anything` | POOP is the language, not the library — it mirrors thirty-four stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, and `email` as `Email`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging` and `Sqlite3`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -2086,6 +2106,31 @@ Python's `dataclasses` module ([ADR 130](doc/adr/0130-dataclass-is-the-one-decor
 | `FrozenInstanceError`, `MISSING`, `Field` | `Dataclasses.FrozenInstanceError`, `Dataclasses.MISSING`, `Dataclasses.Field` | |
 
 A generated comparison answers a POOP `bool`, and a dataclass prints as its `repr` unless the class defines `__str__`, as in Python. Assigning to a field of a frozen instance raises `Dataclasses.FrozenInstanceError`, an `AttributeError`, with `dataclasses`' sentence: `cannot assign to field 'x'`. `InitVar[int]` is refused by `no_subscript`; write `InitVar` bare, as Python also accepts.
+
+### `Logging`
+
+Python's `logging` module, as a class with no instances ([ADR 181](doc/adr/0181-logging-is-an-injected-class-mirroring-the-logging-module.md)).
+
+| Python | POOP | Notes |
+|---|---|---|
+| `logging.getLogger(name)` | `Logging.getLogger(name)` | the same `Logger` for the same name; `Logging.root` is the root |
+| `logging.basicConfig(**kw)` | `Logging.basicConfig(**kw)` | `filename` takes a `str` or a `Path`, `stream` a `File`, `handlers` a list of handlers |
+| `logging.debug(…)` … `logging.critical(…)`, `fatal`, `exception`, `log` | the same on `Logging` | through the root logger |
+| `logging.DEBUG` … `logging.CRITICAL`, `NOTSET`, `WARN`, `FATAL`, `BASIC_FORMAT` | the same on `Logging` | attributes |
+| `logging.disable`, `getLevelName`, `getLevelNamesMapping`, `addLevelName`, `makeLogRecord`, `getHandlerByName`, `getHandlerNames`, `shutdown` | the same on `Logging` | |
+| `logger.info(msg, *args, exc_info=…, stack_info=…, stacklevel=…, extra=…)` and the other levels | the same | `exc_info` is a flag or a caught `Error`; the record names the program's line, and a block's frame is `<block>` |
+| `logger.setLevel`, `getEffectiveLevel`, `isEnabledFor`, `addHandler`, `removeHandler`, `hasHandlers`, `addFilter`, `removeFilter`, `getChild`, `getChildren`, `handle`, `filter` | the same | a filter is a `Logging.Filter` or a block |
+| `logger.name`, `level`, `parent`, `handlers`, `filters`, `root` | the same | read-only attributes |
+| `logger.propagate`, `logger.disabled` | the same | assignable, as in Python |
+| `logging.Handler`, `StreamHandler(stream)`, `FileHandler(filename, mode, encoding, delay, errors)`, `NullHandler` | `Logging.Handler`, … | `stream` is a `File` or absent for standard error; a subclass defines `emit` |
+| `handler.setLevel`, `setFormatter`, `format`, `emit`, `handle`, `filter`, `flush`, `close`, `get_name`, `set_name` | the same | `name` and `terminator` are assignable attributes, `level` and `formatter` read-only |
+| `logging.Formatter(fmt, datefmt, style, validate, *, defaults)` | `Logging.Formatter(…)` | `format`, `formatTime`, `formatMessage`, `formatStack`, `usesTime`; `datefmt`, `default_time_format` and `default_msec_format` are assignable |
+| `logging.Filter(name)` | `Logging.Filter(name)` | `filter(record)` answers a `bool`; `name` and `nlen` are attributes |
+| `logging.LogRecord(…)` | `Logging.LogRecord(…)` | `getMessage()`; every field is an attribute, and an `extra` key reads as one |
+| `LoggerAdapter`, `BufferingFormatter` | none | left for a later change |
+| `setLoggerClass`, `getLoggerClass`, `setLogRecordFactory`, `getLogRecordFactory`, `raiseExceptions`, `lastResort`, `captureWarnings`, `warn` | none | they replace `logging`'s own machinery, capture a module POOP does not have, or are deprecated |
+
+A logged exception prints the program's own frames and the failure in POOP's words, as an uncaught one is reported. A wrong kind of argument is refused in POOP's words: `log.setLevel([1])` answers `#setLevel's level must be an int or a level name, got a list`; a wrong value in `logging`'s: `log.setLevel("LOUD")` answers `ValueError: Unknown level: 'LOUD'`.
 
 ### `Base64`
 
