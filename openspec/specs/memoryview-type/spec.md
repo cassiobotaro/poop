@@ -30,26 +30,21 @@ takes no argument.
 - **THEN** the answer is the empty list `[]`, whose `len()` is `0`
 
 ### Requirement: A memoryview says whether its bytes can change with readonly
-A `MemoryView` SHALL answer `readonly()` with a `Boolean`: `true` when the
-view is over `bytes`, `false` when it is over a `bytearray`, as CPython's
-`memoryview.readonly` reports. It is a message, not an attribute, like every
-other accessor in the language.
+A `MemoryView` SHALL answer the attribute `readonly` with a `Boolean`: `true`
+when the view is over `bytes`, `false` when it is over a `bytearray`, as
+CPython's `memoryview.readonly` reports. It is an attribute, as in CPython.
 
 #### Scenario: A view over bytes is read-only
-- **WHEN** a program sends `memoryview(b"ab").readonly()`
+- **WHEN** a program reads `memoryview(b"ab").readonly`
 - **THEN** the answer prints `True`
 
 #### Scenario: A view over a bytearray is not
-- **WHEN** a program sends `memoryview(bytearray(b"ab")).readonly()`
+- **WHEN** a program reads `memoryview(bytearray(b"ab")).readonly`
 - **THEN** the answer prints `False`
 
 #### Scenario: A slice keeps the answer of the view it came from
-- **WHEN** a program sends `memoryview(bytearray(b"abc")).slice(1).readonly()`
+- **WHEN** a program reads `memoryview(bytearray(b"abc")).slice(1).readonly`
 - **THEN** the answer prints `False`
-
-#### Scenario: The uncalled spelling is the message itself, not the answer
-- **WHEN** a program sends `memoryview(b"ab").readonly.print()`
-- **THEN** the output is `<block>`, as for any message read off an object without being sent, and no `Boolean` is answered
 
 ### Requirement: A memoryview finds a Boolean needle
 `includes`, `count` and `index` on a `MemoryView` SHALL treat a `Boolean`

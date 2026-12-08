@@ -148,13 +148,13 @@ def test_every_re_function_answers_as_re_does(
         ('Re.compile("o").sub("0", "foo", 1)', "f0o"),
         ('Re.compile("o").subn(lambda m: "0", "foo")', "f00 2"),
         (
-            'Re.compile("(?P<y>\\\\d{4})-(\\\\d\\\\d)").pattern()',
+            'Re.compile("(?P<y>\\\\d{4})-(\\\\d\\\\d)").pattern',
             "(?P<y>\\d{4})-(\\d\\d)",
         ),
-        ('Re.compile("(a)(b)").groups()', "2"),
-        ('Re.compile("(?P<y>a)").groupindex().at("y")', "1"),
-        ('Re.compile("(?P<y>a)").groupindex().class_name()', "mappingproxy"),
-        ('Re.compile("a", Re.I).flags()', "34"),
+        ('Re.compile("(a)(b)").groups', "2"),
+        ('Re.compile("(?P<y>a)").groupindex.at("y")', "1"),
+        ('Re.compile("(?P<y>a)").groupindex.class_name()', "mappingproxy"),
+        ('Re.compile("a", Re.I).flags', "34"),
         ('Re.compile("a") == Re.compile("a")', "True"),
         ('Re.compile("a") == Re.compile("a", Re.I)', "False"),
         ('Re.compile("a") == "a"', "False"),
@@ -191,14 +191,14 @@ _M = 'm = Re.match("(?P<k>\\\\w+)=(\\\\w+)(!)?", "a=1;", 0)\n'
         ("m.end(2)", "3"),
         ('m.span("k")', "0 1"),
         ('m.expand("\\\\2:\\\\g<k>")', "1:a"),
-        ("m.pos()", "0"),
-        ("m.endpos()", "4"),
-        ("m.lastindex()", "2"),
-        ("m.lastgroup()", "None"),
-        ('Re.match("(?P<k>a)", "a").lastgroup()', "k"),
-        ('Re.match("a", "a").lastindex()', "None"),
-        ("m.re().pattern()", "(?P<k>\\w+)=(\\w+)(!)?"),
-        ("m.string()", "a=1;"),
+        ("m.pos", "0"),
+        ("m.endpos", "4"),
+        ("m.lastindex", "2"),
+        ("m.lastgroup", "None"),
+        ('Re.match("(?P<k>a)", "a").lastgroup', "k"),
+        ('Re.match("a", "a").lastindex', "None"),
+        ("m.re.pattern", "(?P<k>\\w+)=(\\w+)(!)?"),
+        ("m.string", "a=1;"),
         ("m", "<re.Match object; span=(0, 3), match='a=1'>"),
         ("m.class_name()", "Match"),
         ("m.is_instance(Re.Match)", "True"),
@@ -213,7 +213,7 @@ def test_a_match_answers_as_re_match_does(
 def test_the_searched_string_is_the_one_handed_in(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    source = 's = "xay"\nRe.search("a", s).string().is_identical(s).print()'
+    source = 's = "xay"\nRe.search("a", s).string.is_identical(s).print()'
     assert _printed(source, capsys) == "True\n"
 
 

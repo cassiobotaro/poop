@@ -205,9 +205,9 @@ def test_find_over_keys() -> None:
 
 
 def test_keys_mapping_map_chain() -> None:
-    # Regression: d.keys().mapping().map(...) raised AttributeError because
+    # Regression: d.keys().mapping.map(...) raised AttributeError because
     # MappingProxy did not inherit _IterableMixin, unlike the dict views.
-    result = _make().keys().mapping().map(lambda k: k)
+    result = _make().keys().mapping.map(lambda k: k)
     assert [str(k) for k in result] == ["a", "b"]
 
 

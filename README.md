@@ -335,7 +335,7 @@ third = Fraction("1/3")
 (half * 3).print()
 (half + 0.25).print()
 Fraction.from_float(0.1).limit_denominator(10).print()
-(half + third).numerator().print()
+(half + third).numerator.print()
 ```
 
 ```console
@@ -364,8 +364,8 @@ class Perm(Flag):
 
 
 Color.RED.print()
-Color(2).name().print()
-Color.do(lambda c: c.value().print())
+Color(2).name.print()
+Color.do(lambda c: c.value.print())
 (Perm.R | Perm.W).print()
 (Perm.R | Perm.W).contains(Perm.X).print()
 ```
@@ -452,6 +452,28 @@ B
 1
 ```
 
+## Fnmatch
+
+Python's `fnmatch` module is `Fnmatch`, in scope with no import. Its messages match names against shell-style patterns (`*`, `?`, `[seq]`, `[!seq]`), and `translate` answers the `re` pattern a program can hand to `Re`:
+
+```python
+files = ["poop.py", "notes.txt", "test_poop.py", "README.md"]
+Fnmatch.filter(files, "*.py").print()
+Fnmatch.filterfalse(files, "*.py").print()
+Fnmatch.fnmatch("test_poop.py", "test_*").print()
+Fnmatch.fnmatchcase("README.md", "*.MD").print()
+Re.match(Fnmatch.translate("test_*.py"), "test_poop.py").is_none().print()
+```
+
+```console
+$ poop patterns.py
+poop.py test_poop.py
+notes.txt README.md
+True
+False
+False
+```
+
 ## Dates and times
 
 Python's `datetime` types are `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, in scope with no import. Calling one builds a value, and its methods are messages:
@@ -491,6 +513,43 @@ $ poop tokens.py
 8
 True
 True
+```
+
+## Collections
+
+Python's `collections` module is in scope with no import, as the six names a program imports from it: `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`. Each one is a collection like any other, and a named tuple's fields are attributes, as in Python:
+
+```python
+words = "the cat and the hat and the bat".split()
+Counter(words).most_common(2).print()
+
+by_letter = defaultdict(list)
+words.do(lambda w: by_letter.at(w.at(0)).append(w))
+by_letter.at("h").print()
+
+recent = deque(maxlen=3)
+range(5).do(lambda n: recent.append(n))
+recent.print()
+
+Point = namedtuple("Point", "x y")
+p = Point(3, 4)
+(p.x * p.y).print()
+p.replace(y=0).repr().print()
+
+settings = ChainMap({"color": "blue"}, {"color": "red", "size": "M"})
+settings.at("size").print()
+settings.at("color").print()
+```
+
+```console
+$ poop words.py
+('the', 3) ('and', 2)
+hat
+2 3 4
+12
+Point(x=3, y=0)
+M
+blue
 ```
 
 ## Operator

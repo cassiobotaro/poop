@@ -37,7 +37,8 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Operator) "
+        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
+        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Operator) "
         "are already in scope"
     )
 
@@ -258,6 +259,33 @@ def test_importing_secrets_names_secrets(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — secrets is already in scope as Secrets, "
         "as in Secrets.token_hex(16)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import collections",
+        "from collections import Counter",
+        "import collections.abc",
+    ],
+)
+def test_importing_collections_names_the_collections_names(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — collections is already in scope as Counter, "
+        "deque, defaultdict, OrderedDict, namedtuple and ChainMap, "
+        'as in Counter("abracadabra")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import fnmatch", "from fnmatch import filter", "import os, fnmatch"],
+)
+def test_importing_fnmatch_names_fnmatch(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — fnmatch is already in scope as Fnmatch, "
+        'as in Fnmatch.fnmatch("poop.py", "*.py")'
     )
 
 

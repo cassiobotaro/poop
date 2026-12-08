@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Operator) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Operator) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Operator) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Operator) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -207,6 +207,30 @@ a sentence that names `Path`.
 #### Scenario: from pathlib import Path
 - **WHEN** a program contains `from pathlib import Path`
 - **THEN** validation fails with `import is forbidden — pathlib is already in scope as Path, as in Path("data.txt")`
+
+### Requirement: Importing collections names the collections names
+The validator SHALL refuse an import of `collections`, of a submodule of it,
+or of a name from it, with a sentence that names the six injected names.
+
+#### Scenario: import collections
+- **WHEN** a program contains `import collections`
+- **THEN** validation fails with `import is forbidden — collections is already in scope as Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, as in Counter("abracadabra")`
+
+#### Scenario: from collections import Counter
+- **WHEN** a program contains `from collections import Counter`
+- **THEN** validation fails with `import is forbidden — collections is already in scope as Counter, deque, defaultdict, OrderedDict, namedtuple and ChainMap, as in Counter("abracadabra")`
+
+### Requirement: Importing fnmatch names Fnmatch
+The validator SHALL refuse an import of `fnmatch`, or of a name from it, with
+a sentence that names `Fnmatch`.
+
+#### Scenario: import fnmatch
+- **WHEN** a program contains `import fnmatch`
+- **THEN** validation fails with `import is forbidden — fnmatch is already in scope as Fnmatch, as in Fnmatch.fnmatch("poop.py", "*.py")`
+
+#### Scenario: from fnmatch import filter
+- **WHEN** a program contains `from fnmatch import filter`
+- **THEN** validation fails with `import is forbidden — fnmatch is already in scope as Fnmatch, as in Fnmatch.fnmatch("poop.py", "*.py")`
 
 ### Requirement: Importing operator names Operator
 The validator SHALL refuse an import of `operator`, or of a name from it, with
