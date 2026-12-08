@@ -488,25 +488,71 @@ def test_the_two_only_flags_cannot_be_combined(source_file: SourceFile) -> None:
     assert result.stdout == ""
 
 
-# --- a program given twice ---
+# --- the program's own arguments ---
+
+_ECHO_ARGV = "Argparse.ArgumentParser().parse_known_args().at(1).print()"
 
 
-def test_c_with_a_file_is_a_usage_error(source_file: SourceFile) -> None:
-    # The file ran and `-c` was dropped in silence.
-    f = source_file('"file".print()\n')
-    result = runner.invoke(app, ["-c", '"inline".print()', str(f)])
-    assert result.exit_code == 2
-    assert "-c and a file cannot be combined" in _plain(result.stderr)
-    assert result.stdout == ""
+def test_the_words_after_the_file_are_the_programs(source_file: SourceFile) -> None:
+    f = source_file(_ECHO_ARGV + "\n")
+    result = runner.invoke(app, [str(f), "ana", "--times", "2"])
+    assert result.exit_code == 0
+    assert result.stdout == "ana --times 2\n"
 
 
-def test_c_with_standard_input_is_a_usage_error() -> None:
-    result = runner.invoke(
-        app, ["-c", '"inline".print()', "-"], input='"piped".print()\n'
+def test_after_a_double_dash_poops_own_options_are_the_programs(
+    source_file: SourceFile,
+) -> None:
+    f = source_file(_ECHO_ARGV + "\n")
+    result = runner.invoke(app, [str(f), "--", "--version", "-c"])
+    assert result.exit_code == 0
+    assert result.stdout == "--version -c\n"
+
+
+def test_with_c_every_word_is_the_programs() -> None:
+    # As `python3 -c code a b` hands the program `a b`.
+    result = runner.invoke(app, ["-c", _ECHO_ARGV, "a", "b"])
+    assert result.exit_code == 0
+    assert result.stdout == "a b\n"
+
+
+def test_the_parser_is_named_after_the_program(source_file: SourceFile) -> None:
+    f = source_file("Argparse.ArgumentParser().prog.print()\n")
+    result = runner.invoke(app, [str(f)])
+    assert result.stdout == f"{f.name}\n"
+    inline = runner.invoke(app, ["-c", "Argparse.ArgumentParser().prog.print()"])
+    assert inline.stdout == "-c\n"
+
+
+def test_a_usage_error_ends_the_program_with_status_2(source_file: SourceFile) -> None:
+    f = source_file(
+        "p = Argparse.ArgumentParser()\n"
+        'p.add_argument("name")\n'
+        "p.parse_args()\n"
+        '"not reached".print()\n'
     )
+    result = runner.invoke(app, [str(f)])
     assert result.exit_code == 2
-    assert "-c and a file cannot be combined" in _plain(result.stderr)
     assert result.stdout == ""
+    assert "error: the following arguments are required: name" in result.stderr
+
+
+def test_help_ends_the_program_with_status_0(source_file: SourceFile) -> None:
+    f = source_file(
+        'p = Argparse.ArgumentParser(description="Greets.")\n'
+        "p.parse_args()\n"
+        '"not reached".print()\n'
+    )
+    result = runner.invoke(app, [str(f), "--", "--help"])
+    assert result.exit_code == 0
+    assert "Greets." in result.stdout
+    assert "not reached" not in result.stdout
+
+
+def test_the_process_arguments_are_restored(source_file: SourceFile) -> None:
+    before = sys.argv[:]
+    runner.invoke(app, [str(source_file('"x".print()\n')), "a"])
+    assert sys.argv == before
 
 
 def test_a_program_that_calls_exit_is_not_told_about_the_repl() -> None:

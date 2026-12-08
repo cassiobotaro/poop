@@ -8,6 +8,7 @@ native instance of what it mirrors, so a field added as a message, or a method
 added as a property, fails here whichever side it is written on.
 """
 
+import argparse
 import calendar
 import collections
 import csv
@@ -42,6 +43,7 @@ import pytest
 from poop import Interpreter
 from poop.errors import ExecutionError
 from poop.types._descriptor import message
+from poop.types.argparse_ import Action, ArgumentGroup, ArgumentParser
 from poop.types.boolean import Boolean
 from poop.types.calendar_ import BaseCalendar, HTMLCalendar, TextCalendar
 from poop.types.chain_map import ChainMap
@@ -156,6 +158,9 @@ _MIRRORS: list[tuple[type, object]] = [
     (Row, sqlite3.Row(_DB.execute("SELECT 1 AS a"), (1,))),
     (Blob, _DB.blobopen("t", "data", 1)),
     (File, pathlib.Path(__file__).open(encoding="utf-8")),  # noqa: SIM115 — only its names are read
+    (ArgumentParser, argparse.ArgumentParser()),
+    (Action, argparse.ArgumentParser().add_argument("--x")),
+    (ArgumentGroup, argparse.ArgumentParser().add_argument_group("g")),
     (Logger, logging.getLogger("poop.attributes")),
     (Handler, logging.Handler()),
     (StreamHandler, logging.StreamHandler()),

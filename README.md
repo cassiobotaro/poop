@@ -843,6 +843,47 @@ Card(rank=14, suit='hearts')
 {'rank': 14, 'suit': 'spades', 'tags': []}
 ```
 
+## Argparse
+
+Python's `argparse` module is `Argparse`, in scope with no import. The words after the program's file are the program's arguments, as with `python3`, and `parse_args()` reads them; each argument's value is an attribute of the namespace it answers. A `type` is any block or class a program can call with the text. `poop`'s own options are read wherever they stand, so a program's `--help` goes after `--`:
+
+```python
+parser = Argparse.ArgumentParser(description="Greets people.")
+parser.add_argument("name", help="who to greet")
+parser.add_argument("-n", "--times", type=int, default=1)
+parser.add_argument("--shout", action="store_true")
+args = parser.parse_args()
+greeting = "hello " + args.name
+range(args.times).do(
+    lambda _: args.shout.if_true_if_false(
+        lambda: greeting.upper(), lambda: greeting
+    ).print()
+)
+```
+
+```console
+$ poop greet.py ana -n 2 --shout
+HELLO ANA
+HELLO ANA
+$ poop greet.py
+usage: greet.py [-h] [-n TIMES] [--shout] name
+greet.py: error: the following arguments are required: name
+$ poop greet.py -- --help
+usage: greet.py [-h] [-n TIMES] [--shout] name
+
+Greets people.
+
+positional arguments:
+  name               who to greet
+
+options:
+  -h, --help         show this help message and exit
+  -n, --times TIMES
+  --shout
+```
+
+A usage error and `--help` end the program as they end a Python one, with status 2 and 0. With `exit_on_error=False`, a parse error is raised as `Argparse.ArgumentError` instead, which `Try` catches.
+
 ## Logging
 
 Python's `logging` module is `Logging`, in scope with no import. Its functions are messages of the class, its levels are attributes (`Logging.INFO`), and its classes are attributes a program builds and subclasses: `Logging.Handler`, `Logging.StreamHandler`, `Logging.FileHandler`, `Logging.Formatter`, `Logging.Filter`. A record names the program's own line, and a logged exception shows the program's own frames:

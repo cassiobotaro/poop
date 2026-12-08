@@ -63,6 +63,7 @@ def test_default_namespace_exposes_only_the_sixty_seven_injected_names() -> None
         "Uuid",
         "Zlib",
         "Csv",
+        "Argparse",
         "Logging",
         "dataclass",
         "field",

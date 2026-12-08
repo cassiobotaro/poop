@@ -12,6 +12,7 @@ from types import FunctionType, MappingProxyType
 from typing import TYPE_CHECKING
 
 from poop.transformers._collection import spread as _spread
+from poop.transformers.argparse_ import NAMESPACE as _ARGPARSE_NAMESPACE
 from poop.transformers.async_ import NAMESPACE as _ASYNC_NAMESPACE
 from poop.transformers.async_with import NAMESPACE as _ASYNC_WITH_NAMESPACE
 from poop.transformers.await_ import AwaitTransformer
@@ -211,6 +212,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _UNICODEDATA_NAMESPACE,
     _DIFFLIB_NAMESPACE,
     _URLLIB_NAMESPACE,
+    _ARGPARSE_NAMESPACE,
     _spread_namespace,
 ]
 

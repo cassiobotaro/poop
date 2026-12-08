@@ -153,7 +153,27 @@ def _transformers_only(interpreter: Interpreter, source: str, filename: str) -> 
         _write(OUT, code)
 
 
-@app.command()
+@contextmanager
+def _program_argv(argv: list[str]) -> Generator[None]:
+    """`sys.argv` as the program sees it, for the length of its run.
+
+    `Argparse.ArgumentParser().parse_args()` reads it, as Python's does, and
+    names the program after its first item. The process's own is put back, so
+    a caller that runs several programs (a test suite) keeps its own.
+    """
+    previous = sys.argv
+    sys.argv = argv
+    try:
+        yield
+    finally:
+        sys.argv = previous
+
+
+# The words after the program's file are the program's: `poop app.py --name x`
+# hands `--name x` to the program, as `python3 app.py --name x` does. `poop`'s
+# own options are still read wherever they stand, so one the program also
+# defines goes after `--`: `poop app.py -- --format csv`.
+@app.command(context_settings={"ignore_unknown_options": True})
 def main(  # noqa: PLR0913, PLR0917 — typer reads the command line off this signature
     file: Annotated[
         Path | None,
@@ -180,6 +200,10 @@ def main(  # noqa: PLR0913, PLR0917 — typer reads the command line off this si
             "--format", help="With --validators-only: the report as text or JSON"
         ),
     ] = "text",
+    args: Annotated[
+        list[str] | None,
+        typer.Argument(help="Arguments for the program, read by Argparse"),
+    ] = None,
     version: Annotated[  # noqa: ARG001 — consumed by its eager callback
         bool,
         typer.Option(
@@ -193,10 +217,12 @@ def main(  # noqa: PLR0913, PLR0917 — typer reads the command line off this si
         )
     if output_format == "json" and not validators_only:
         raise typer.BadParameter("--format json needs --validators-only")
+    argv = list(args or [])
     if code is not None and file is not None:
-        # `_source_from` reads a path first, so the file would run and `-c`
-        # be dropped without a word.
-        raise typer.BadParameter("-c and a file cannot be combined")
+        # With `-c`, every word after the program is an argument, as
+        # `python3 -c code a b` hands the program `a b`.
+        argv.insert(0, str(file))
+        file = None
     interpreter = Interpreter()
 
     program = _source_from(file, code)
@@ -218,7 +244,10 @@ def main(  # noqa: PLR0913, PLR0917 — typer reads the command line off this si
     elif transformers_only:
         _transformers_only(interpreter, source, filename)
     else:
-        with _poop_errors(source):
+        program_name = "-c" if filename == "<string>" else filename
+        if filename == "<stdin>":
+            program_name = "-"
+        with _poop_errors(source), _program_argv([program_name, *argv]):
             interpreter.run_source(source, filename)
 
 
