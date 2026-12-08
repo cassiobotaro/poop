@@ -429,6 +429,28 @@ B
 1
 ```
 
+## Fnmatch
+
+Python's `fnmatch` module is `Fnmatch`, in scope with no import. Its messages match names against shell-style patterns (`*`, `?`, `[seq]`, `[!seq]`), and `translate` answers the `re` pattern a program can hand to `Re`:
+
+```python
+files = ["poop.py", "notes.txt", "test_poop.py", "README.md"]
+Fnmatch.filter(files, "*.py").print()
+Fnmatch.filterfalse(files, "*.py").print()
+Fnmatch.fnmatch("test_poop.py", "test_*").print()
+Fnmatch.fnmatchcase("README.md", "*.MD").print()
+Re.match(Fnmatch.translate("test_*.py"), "test_poop.py").is_none().print()
+```
+
+```console
+$ poop patterns.py
+poop.py test_poop.py
+notes.txt README.md
+True
+False
+False
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
