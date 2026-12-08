@@ -97,6 +97,8 @@ from poop.types.contextlib_ import (
     redirect_stdout,
     suppress,
 )
+from poop.types.contextvars_ import Context as VarContext
+from poop.types.contextvars_ import ContextVar, Contextvars
 from poop.types.copy_ import Copy
 from poop.types.coroutine import Coroutine, discard
 from poop.types.counter import Counter
@@ -775,6 +777,10 @@ _EXEMPT: tuple[str, ...] = (
     'as in Mimetypes.guess_type("page.html")',
     # And `Binascii`'s.
     'as in Binascii.hexlify(b"hi")',
+    # And `Contextvars`'s.
+    'as in Contextvars.ContextVar("user")',
+    # And `Token`'s.
+    'as in user.set("ana")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
     # And `Poplib`'s.
@@ -1251,6 +1257,12 @@ def _receivers() -> dict[str, object]:
             # What `Pickle` answers, over a file in memory.
             "Pickler": Pickler(File._of(io.BytesIO(), binary=True)),
             "Unpickler": Unpickler(File._of(io.BytesIO(), binary=True)),
+            # A program's context variable, the token its `set` answers, and a
+            # context of its own, so the sweep's `set` and `run` leave the
+            # process's context alone.
+            "ContextVar": ContextVar(Str("sweep")),
+            "Token": ContextVar(Str("sweep")).set(Int(1)),
+            "contextvars Context": VarContext(),
             # XML-RPC's own values, which `Xmlrpc.client` builds and answers.
             "xmlrpc Binary": Binary(Bytes(b"ab")),
             "xmlrpc DateTime": XmlrpcDateTime(Str("20260101T10:00:00")),
@@ -1495,6 +1507,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Unicodedata,
         Difflib,
         Cmath,
+        Contextvars,
         Copy,
         Binascii,
         Mimetypes,

@@ -2148,6 +2148,45 @@ With(lambda: server).do(lambda s: s.serve_forever())
 
 A lambda is registered with a name; a method brings its own. A registered object answers only the public methods its class defines. A failure on the server reaches the caller as `Xmlrpc.client.Fault`. `Xmlrpc.client.MultiCall` gathers calls and answers a list of their results, and `DateTime` and `Binary` cross as POOP values.
 
+## Contextvars
+
+Python's `contextvars` module is `Contextvars`, in scope with no import. A `ContextVar` holds one value per context: `set` answers a `Token`, which `reset` takes to put back the old value, and `With` resets it when the body ends. Each task `Async` starts runs in a copy of the context it was started from, so a value set in one task stays in that task:
+
+```python
+user = Contextvars.ContextVar("user", default="nobody")
+With(lambda: user.set("ana")).do(lambda _: user.get().print())
+user.get().print()
+
+
+class Server(object):
+    async def handle(self, name):
+        user.set(name)
+        Async.sleep(0).await_()
+        ("handled " + user.get()).print()
+
+    async def main(self):
+        Async.gather(self.handle("ana"), self.handle("bia")).await_()
+
+
+Async.run(Server().main())
+ctx = Contextvars.copy_context()
+ctx.run(lambda: user.set("caio"))
+ctx.at(user).print()
+user.get().print()
+```
+
+```console
+$ poop users.py
+ana
+nobody
+handled ana
+handled bia
+caio
+nobody
+```
+
+A `Context` is read with `Dict`'s spelling (`at`, `get`, `includes`, `keys`, `len`) and lists only the variables the program built.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
