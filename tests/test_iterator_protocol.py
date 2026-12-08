@@ -24,6 +24,7 @@ from poop.types.enumerate import Enumerate
 from poop.types.file import File
 from poop.types.filter import Filter
 from poop.types.frozen_set import FrozenSet
+from poop.types.heapq_ import Heapq
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.map import Map
@@ -91,6 +92,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("map", Map(List(Int(1)), lambda x: x)),
     ("filter", Filter(List(Int(1)), lambda x: x)),
     ("Re.finditer", Re.finditer(Str("a"), Str("a"))),
+    ("Heapq.merge", Heapq.merge(List(Int(1)))),
     # A file opened on memory: what `Path.open` answers, with no disk.
     ("Path.open", File._of(io.StringIO("a\n"), binary=False)),
     ("Path.iterdir", PathIterator(iter(()))),

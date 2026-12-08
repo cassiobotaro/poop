@@ -78,7 +78,17 @@ def test_unhashable_element_message_names_no_wrapper() -> None:
 
 
 def _own_functions(cls: type) -> list[tuple[str, object]]:
-    return [(name, getattr(attr, "__func__", attr)) for name, attr in vars(cls).items()]
+    # A function a base also holds is the base's: `enum.EnumType` copies the
+    # mixed-in type's `__repr__` into an enum class.
+    inherited = {
+        id(getattr(entry, "__func__", entry))
+        for base in cls.__mro__[1:]
+        for entry in vars(base).values()
+    }
+    owned = (
+        (name, getattr(attr, "__func__", attr)) for name, attr in vars(cls).items()
+    )
+    return [(name, fn) for name, fn in owned if id(fn) not in inherited]
 
 
 @pytest.mark.parametrize(

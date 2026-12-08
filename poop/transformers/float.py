@@ -5,6 +5,7 @@ from poop.types._alias import builtin_alias
 from poop.types.boolean import Boolean
 from poop.types.decimal_ import Decimal
 from poop.types.float import Float
+from poop.types.fraction import Fraction
 from poop.types.int import Int
 from poop.types.string import Str
 
@@ -29,7 +30,7 @@ def _poop_float_from(*args: object, **kwargs: object) -> Float:
             return Float(1.0 if bool(value) else 0.0)
         case Int():
             return Float(float(value._value))
-        case Decimal():
+        case Decimal() | Fraction():
             return Float(float(value))
         case Str():
             try:
