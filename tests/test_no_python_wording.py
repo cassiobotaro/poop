@@ -59,7 +59,17 @@ from poop.types.decimal_context import Context
 from poop.types.default_dict import DefaultDict
 from poop.types.deque import Deque
 from poop.types.dict import Dict
+from poop.types.elementtree_ import ElementTree
 from poop.types.ellipsis import ellipsis
+from poop.types.email_ import (
+    Email,
+    EmailMessage,
+    ErrorsModule,
+    MessageModule,
+    ParserModule,
+    PolicyModule,
+    UtilsModule,
+)
 from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
@@ -70,13 +80,28 @@ from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
+from poop.types.functools_ import Functools
 from poop.types.glob_ import Glob, GlobIterator
+from poop.types.graphlib_ import Graphlib, TopologicalSorter
+from poop.types.gzip_ import Gzip
 from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
+from poop.types.html_ import Html
 from poop.types.int import Int
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
 from poop.types.list import List
+from poop.types.logging_ import (
+    FileHandler,
+    Filter,
+    Handler,
+    Logger,
+    Logging,
+    LogRecord,
+    NullHandler,
+    StreamHandler,
+)
+from poop.types.logging_ import Formatter as LogFormatter
 from poop.types.mapping_proxy import MappingProxy
 from poop.types.math_ import Math
 from poop.types.memory_view import MemoryView
@@ -88,13 +113,16 @@ from poop.types.object import Object
 from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
+from poop.types.pprint_ import Pprint, PrettyPrinter
 from poop.types.random_ import Random
 from poop.types.range import Range
 from poop.types.re_ import Re
 from poop.types.secrets_ import Secrets
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
+from poop.types.shlex_ import Shlex
 from poop.types.slice import Slice
+from poop.types.sqlite3_ import Connection, Row, Sqlite3
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
@@ -104,6 +132,7 @@ from poop.types.textwrap_ import Textwrap
 from poop.types.time_ import get_clock_info as _get_clock_info
 from poop.types.time_ import gmtime as _gmtime
 from poop.types.timeout import Timeout
+from poop.types.tomllib_ import Tomllib
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.uuid_ import UUID, Uuid
@@ -521,12 +550,22 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Functools`'s.
+    "as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])",
     # And `Operator`'s.
     "as in Operator.add(1, 2)",
     # And `Csv`'s.
     'as in Csv.reader(["a,b", "1,2"])',
     # And `Glob`'s.
     'as in Glob.glob("*.txt")',
+    # And `Email`'s, and its submodules'.
+    "as in Email.message_from_string(text)",
+    'as in Email.utils.parseaddr("Ana <ana@example.com>")',
+    "as in Email.policy.default.clone(max_line_length=100)",
+    # And `ElementTree`'s.
+    'as in ElementTree.fromstring("<a/>")',
+    # And `Logging`'s.
+    'as in Logging.getLogger("app")',
     # And `Time`'s, which shows how a program gets a clock's facts.
     'as in Time.get_clock_info("time")',
     # And `Fnmatch`'s.
@@ -547,6 +586,19 @@ _EXEMPT: tuple[str, ...] = (
     "as in Zlib.decompressobj()",
     # And `Dataclasses`'.
     "as in Dataclasses.asdict(point)",
+    # And `Gzip`'s,.
+    'as in Gzip.compress(b"data")',
+    # And `Tomllib`'s.
+    "as in Tomllib.loads('a = 1')",
+    # And `Sqlite3`'s, and the refusals of the objects it answers.
+    'as in Sqlite3.connect(":memory:")',
+    "as in conn.cursor()",
+    'as in conn.blobopen("t", "data", 1)',
+    # And `Html`'s, `Shlex`'s, `Graphlib`'s and `Pprint`'s.
+    'as in Html.escape("<b>")',
+    "as in Shlex.split(\"cp 'my file' dest\")",
+    'as in Graphlib.TopologicalSorter({"b": ["a"]})',
+    "as in Pprint.pprint(data, width=40)",
 )
 
 
@@ -731,6 +783,11 @@ def _receivers() -> dict[str, object]:
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
+            # What `Graphlib` answers: a sorter and the walk `static_order`
+            # hands out; and `Pprint`'s printer.
+            "TopologicalSorter": TopologicalSorter(),
+            "static_order": TopologicalSorter().static_order(),
+            "PrettyPrinter": PrettyPrinter(),
             # Every iterator `Itertools` answers, and the two it hands out
             # inside its answers.
             **_itertools_samples(),
@@ -739,6 +796,12 @@ def _receivers() -> dict[str, object]:
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
             "Flag": _member(Flag, "Perm", "R W", "R"),
             "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
+            "partial": Functools.partial(Block(lambda x: x)),
+            "PlaceholderType": Functools.Placeholder,
+            "KeyWrapper": Functools.cmp_to_key(Block(lambda a, b: Int(0)))(Int(1)),
+            "lru_cache_wrapper": Functools.cache(Block(lambda x: x)),
+            "CacheInfo": Functools.cache(Block(lambda x: x)).cache_info(),
+            "singledispatch": Functools.singledispatch(Block(lambda x: x)),
             "attrgetter": Operator.attrgetter(Str("real")),
             "itemgetter": Operator.itemgetter(Int(0)),
             "methodcaller": Operator.methodcaller(Str("upper")),
@@ -769,11 +832,41 @@ def _receivers() -> dict[str, object]:
             "File": File._of(io.StringIO("a\n"), binary=False),
             "path_iterator": PathIterator(iter(())),
             "glob_iterator": GlobIterator(iter(())),
-            "stat_result": _sample_file().stat(),
-            "PathInfo": _sample_file().info(),
-            # What `Time`'s class side, the `time` module, hands out.
+            "Message": Email.message_from_string(Str("Subject: a\n\nb")),
+            "EmailMessage": _sample_email(),
+            "MIMEPart": MessageModule.MIMEPart(),
+            "message_iterator": _sample_email().walk(),
+            "EmailPolicy": PolicyModule.default,
+            "Compat32": PolicyModule.compat32,
+            "Parser": ParserModule.Parser(),
+            "HeaderParser": ParserModule.HeaderParser(),
+            "BytesParser": ParserModule.BytesParser(),
+            "BytesHeaderParser": ParserModule.BytesHeaderParser(),
+            "Element": _sample_element(),
+            "element_iterator": _sample_element().iter(),
+            "Element.iterfind": _sample_element().iterfind(Str("b")),
+            "ElementTree.parse": ElementTree.parse(
+                File._of(io.StringIO("<a><b/></a>"), binary=False)
+            ),
+            "IterParseIterator": ElementTree.iterparse(
+                File._of(io.StringIO("<a><b/></a>"), binary=False)
+            ),
             "struct_time": _gmtime(Int(0)),
             "ClockInfo": _get_clock_info(Str("time")),
+            "stat_result": _sample_file().stat(),
+            "PathInfo": _sample_file().info(),
+            # What `Logging` hands out. The logger is one of its own, so the
+            # handlers the sweep adds to it reach no other test.
+            "Logger": Logger(Str("sweep")),
+            "Handler": Handler(),
+            "StreamHandler": StreamHandler(),
+            "FileHandler": FileHandler(Str(str(_SWEEP_DIR / "sweep.log"))),
+            "NullHandler": NullHandler(),
+            "logging.Formatter": LogFormatter(),
+            "Filter": Filter(),
+            "LogRecord": LogRecord(
+                Str("sweep"), Int(20), Str("sweep.py"), Int(1), Str("hi"), none, none
+            ),
             # What `Hashlib` answers: a fixed-size hash, a SHAKE, and the
             # two BLAKE2 classes.
             "HASH": Hashlib.sha256(Bytes(b"a")),
@@ -782,9 +875,22 @@ def _receivers() -> dict[str, object]:
             "blake2s": Hashlib.blake2s(Bytes(b"a")),
             # What `Uuid` answers.
             "UUID": UUID(Str("12345678-1234-5678-1234-567812345678")),
+            # What `Sqlite3` answers, over a database in memory.
+            **_sqlite3_samples(),
         }
     )
     return _SAMPLES
+
+
+def _sample_element() -> object:
+    return ElementTree.fromstring(Str('<a k="v">t<b/></a>'))
+
+
+def _sample_email() -> EmailMessage:
+    message = EmailMessage()
+    message.at_put(Str("Subject"), Str("a"))
+    message.set_content(Str("b"))
+    return message
 
 
 def _member(base: type, name: str, members: str, which: str) -> object:
@@ -834,6 +940,22 @@ def _itertools_samples() -> dict[str, object]:
     }
 
 
+def _sqlite3_samples() -> dict[str, object]:
+    conn: Connection = Sqlite3.connect(Str(":memory:"))
+    conn.execute(Str("CREATE TABLE t (data BLOB)"))
+    conn.execute(Str("INSERT INTO t VALUES (x'0102')"))
+    conn.row_factory = Row
+    row = conn.execute(Str("SELECT * FROM t")).fetchone()
+    conn.row_factory = None
+    return {
+        "Connection": conn,
+        "Cursor": conn.execute(Str("SELECT * FROM t")),
+        "Row": row,
+        "Blob": conn.blobopen(Str("t"), Str("data"), Int(1)),
+        "dump_iterator": conn.iterdump(),
+    }
+
+
 class _Sink:
     """What a `Csv` writer writes to: anything that answers `write`."""
 
@@ -862,12 +984,12 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib` and `Uuid` have no
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools` and `Sqlite3` have no
 # instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
 # `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py`,
-# `test_secrets.py`, `test_base64.py`, `test_hashlib.py` and `test_uuid.py`. An `auto` lives only in a class body, where `enum`
+# `test_secrets.py`, `test_base64.py`, `test_hashlib.py`, `test_uuid.py`, `test_functools.py` and `test_sqlite3.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -878,10 +1000,17 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_tasks.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Html,
+        Shlex,
+        Graphlib,
+        Pprint,
+        Tomllib,
+        Gzip,
         Future,
         Task,
         Csv,
         Zlib,
+        Sqlite3,
         Secrets,
         Try,
         With,
@@ -899,14 +1028,23 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Itertools,
         Count,
         Bisect,
+        ElementTree,
+        Email,
+        MessageModule,
+        ParserModule,
+        PolicyModule,
+        UtilsModule,
+        ErrorsModule,
         Glob,
         Base64,
         Hashlib,
         Uuid,
         Fnmatch,
+        Logging,
         Dataclasses,
         Field,
         Operator,
+        Functools,
     }
 )
 

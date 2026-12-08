@@ -362,6 +362,40 @@ src/main.py
 report[[]2026].txt
 ```
 
+## ElementTree
+
+Python's `xml.etree.ElementTree`, the module a program imports as `ET`, is `ElementTree`, in scope with no import. An `Element` is a collection of its children, its `tag`, `text`, `tail` and `attrib` are attributes, and a document is read from and written to the disk by name, by `Path` or through an open file:
+
+```python
+root = ElementTree.fromstring(
+    '<inventory><item sku="A1">pen</item><item sku="B2">ink</item></inventory>'
+)
+root.findall("item").do(lambda item: (item.get("sku") + " " + item.text).print())
+item = ElementTree.SubElement(root, "item", sku="C3")
+item.text = "clip"
+root.at(0).attrib.at_put("sku", "A9")
+root.len().print()
+ElementTree.tostring(root.at(0), encoding="unicode").print()
+ElementTree.indent(root)
+ElementTree.ElementTree(root).write(Path("inventory.xml"), encoding="utf-8")
+ElementTree.parse(Path("inventory.xml")).find("item[@sku='C3']").text.print()
+Try(lambda: ElementTree.fromstring("<a>")).except_(
+    ElementTree.ParseError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop inventory.py
+A1 pen
+B2 ink
+3
+<item sku="A9">pen</item>
+clip
+no element found: line 1, column 3
+```
+
+Parsing is CPython's `expat`: an entity that expands past its amplification limit (the "billion laughs") is refused with `ParseError`, and an external entity is never fetched, so a document from elsewhere is as safe to parse as it is in Python.
+
 ## String
 
 Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
@@ -572,6 +606,41 @@ $ poop zones.py
 America/Sao_Paulo
 True
 ```
+
+## Email
+
+Python's `email` package is `Email`, in scope with no import. Its functions are messages, and its submodules are attributes, as in Python: `Email.message.EmailMessage`, `Email.parser`, `Email.policy.default`, `Email.utils`, `Email.errors`. A message's headers are its collection (`msg.at("Subject")` is `msg["Subject"]`), and a file is read and written through `Path`. Nothing sends a message: `smtplib` is not mirrored.
+
+```python
+msg = Email.message.EmailMessage()
+msg.at_put("From", Email.utils.formataddr(("Ana", "ana@example.com")))
+msg.at_put("To", "bob@example.com")
+msg.at_put("Subject", "Relatório")
+msg.set_content("Segue o relatório.\n")
+msg.add_attachment(b"1,2\n", maintype="text", subtype="csv", filename="dados.csv")
+Path("out.eml").write_bytes(msg.as_bytes())
+back = Email.message_from_bytes(
+    Path("out.eml").read_bytes(), policy=Email.policy.default
+)
+back.at("Subject").print()
+Email.utils.parseaddr(back.at("From")).print()
+back.get_body(["plain"]).get_content().print(end="")
+back.iter_attachments().do(lambda part: part.get_filename().print())
+Try(lambda: msg.at_put("Cc", "x@y.com\nBcc: z@w.com")).except_(
+    ValueError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop mail.py
+Relatório
+Ana ana@example.com
+Segue o relatório.
+dados.csv
+Header values may not contain linefeed or carriage return characters
+```
+
+A header value with a line break is refused, as Python refuses it, so text from elsewhere cannot add a header of its own.
 
 ### The clock
 
@@ -798,11 +867,259 @@ Card(rank=14, suit='hearts')
 {'rank': 14, 'suit': 'spades', 'tags': []}
 ```
 
-## Learn by example
+## Logging
 
-[`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.## Learn by example
+Python's `logging` module is `Logging`, in scope with no import. Its functions are messages of the class, its levels are attributes (`Logging.INFO`), and its classes are attributes a program builds and subclasses: `Logging.Handler`, `Logging.StreamHandler`, `Logging.FileHandler`, `Logging.Formatter`, `Logging.Filter`. A record names the program's own line, and a logged exception shows the program's own frames:
 
-[`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
+```python
+Logging.basicConfig(level=Logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+log = Logging.getLogger("app")
+log.info("starting with %d workers", 4)
+log.debug("not shown: the level is INFO")
+
+
+class Shout(Logging.Handler):
+    def emit(self, record):
+        self.format(record).upper().print()
+
+
+audit = Logging.getLogger("app.audit")
+audit.propagate = False
+audit.addHandler(Shout())
+audit.warning("user %s logged in", "ana")
+
+Try(lambda: 1 / 0).except_(ZeroDivisionError, lambda e: log.exception("failed")).run()
+```
+
+```console
+$ poop app.py
+INFO app: starting with 4 workers
+USER ANA LOGGED IN
+ERROR app: failed
+Traceback (most recent call last):
+  File "app.py", line 15, in <block>
+    Try(lambda: 1 / 0).except_(ZeroDivisionError, lambda e: log.exception("failed")).run()
+                ~~^~~
+ZeroDivisionError: division by zero
+```
+
+## Gzip
+
+Python's `gzip` module is `Gzip`, in scope with no import. `Gzip.open` answers the same `File` that `Path.open` answers, so a compressed file is read and written like any other, and `compress` and `decompress` work on `bytes`:
+
+```python
+log = Path("app.log.gz")
+With(lambda: Gzip.open(log, "wt")).do(lambda f: f.write("started
+stopped
+"))
+With(lambda: Gzip.open(log, "rt")).do(lambda f: f.do(lambda line: line.strip().print()))
+packed = Gzip.compress(b"hello " * 100)
+packed.len().print()
+Gzip.decompress(packed).len().print()
+log.unlink()
+```
+
+```console
+$ poop logs.py
+started
+stopped
+32
+600
+```
+
+## Tomllib
+
+Python's `tomllib` module is `Tomllib`, in scope with no import. `loads` reads a TOML `str` and `load` reads a file opened in binary mode; tables answer as `dict`s, arrays as `list`s, and dates and times as `Date`, `Time` and `DateTime`:
+
+```python
+config = Tomllib.loads("""
+title = "POOP"
+[owner]
+name = "Ada"
+born = 1815-12-10
+[server]
+ports = [8000, 8001]
+""")
+config.at("title").print()
+config.at("owner").at("born").class_name().print()
+config.at("server").at("ports").print()
+Path("app.toml").write_text('debug = true
+')
+With(lambda: Path("app.toml").open("rb")).do(lambda f: Tomllib.load(f).print())
+Path("app.toml").unlink()
+```
+
+```console
+$ poop config.py
+POOP
+Date
+8000 8001
+{'debug': True}
+```
+
+## Operator
+
+Python's `operator` module is `Operator`, in scope with no import. Its functions are blocks, ready for any message that takes one:
+
+```python
+[1, 2, 3, 4].reduce(1, Operator.mul).print()
+rows = [("ann", 31), ("bob", 20)]
+rows.sorted(key=Operator.itemgetter(1)).print()
+["b", "A", "c"].sorted(key=Operator.methodcaller("lower")).print()
+Operator.neg(5).print()
+Operator.contains([1, 2], 2).print()
+```
+
+```console
+$ poop operators.py
+24
+('bob', 20) ('ann', 31)
+A b c
+-5
+True
+```
+
+## Functools
+
+Python's `functools` module is `Functools`, in scope with no import. Its decorators are called on a block, as Python can call them too:
+
+```python
+Functools.reduce(lambda a, b: a * b, [1, 2, 3, 4]).print()
+half = Functools.partial(lambda a, b: a / b, Functools.Placeholder, 2)
+half(9).print()
+["bb", "c", "aaa"].sorted(
+    key=Functools.cmp_to_key(lambda a, b: a.len() - b.len())
+).print()
+fib = Functools.cache(
+    lambda n: (n < 2).if_true_if_false(lambda: n, lambda: fib(n - 1) + fib(n - 2))
+)
+fib(80).print()
+fib.cache_info().hits.print()
+```
+
+```console
+$ poop functions.py
+24
+4.5
+c bb aaa
+23416728348467685
+78
+```
+
+## Sqlite3
+
+Python's `sqlite3` module is `Sqlite3`, in scope with no import. A database on the disk is a file, opened as `Path` reaches the disk, with no sandbox; `":memory:"` keeps it in memory. Rows come back as POOP values, `With` commits a connection or rolls it back, and a block is a SQL function:
+
+```python
+conn = Sqlite3.connect("shop.db")
+conn.execute("CREATE TABLE item (name TEXT, price REAL)")
+With(lambda: conn).do(
+    lambda c: c.executemany(
+        "INSERT INTO item VALUES (?, ?)", [("pen", 2.5), ("ink", 7.0)]
+    )
+)
+conn.row_factory = Sqlite3.Row
+conn.execute("SELECT * FROM item WHERE price > ?", (3,)).do(
+    lambda row: row.at("name").print()
+)
+conn.create_function("with_tax", 1, lambda price: price * 1.1)
+conn.execute("SELECT round(with_tax(sum(price)), 2) FROM item").fetchone().at(0).print()
+Try(lambda: conn.execute("SELECT * FROM nope")).except_(
+    Sqlite3.OperationalError, lambda e: e.message().print()
+).run()
+conn.close()
+```
+
+```console
+$ poop shop.py
+ink
+10.45
+no such table: nope
+```
+
+## Html
+
+Python's `html` module is `Html`, in scope with no import. `escape` and `unescape` are messages of the class, since Python's `str` has neither:
+
+```python
+Html.escape("<a href='/x?a=1&b=2'>Tom & \"Jerry\"</a>").print()
+Html.escape("<i>it's</i>", quote=False).print()
+Html.unescape("&lt;p&gt;caf&eacute; &amp; cr&#xE8;me&lt;/p&gt;").print()
+```
+
+```console
+$ poop page.py
+&lt;a href=&#x27;/x?a=1&amp;b=2&#x27;&gt;Tom &amp; &quot;Jerry&quot;&lt;/a&gt;
+&lt;i&gt;it's&lt;/i&gt;
+<p>café & crème</p>
+```
+
+## Shlex
+
+Python's `shlex` module is `Shlex`, in scope with no import. `split` reads a command line as a shell does, keeping a quoted name whole, and `quote` and `join` write one back:
+
+```python
+words = Shlex.split("convert 'my photo.jpg' -resize 50% \"out dir/small.jpg\"")
+words.len().print()
+words.at(1).print()
+Shlex.quote("it's mine").print()
+Shlex.join(["rm", "-v", "old notes.txt"]).print()
+```
+
+```console
+$ poop command.py
+5
+my photo.jpg
+'it'"'"'s mine'
+rm -v 'old notes.txt'
+```
+
+## Graphlib
+
+Python's `graphlib` module is `Graphlib`, in scope with no import. `TopologicalSorter` and `CycleError` are attributes of it, and a sorter answers its methods as messages:
+
+```python
+recipe = Graphlib.TopologicalSorter(
+    {"pie": ["dough", "apples"], "dough": ["flour", "butter"]}
+)
+list(recipe.static_order()).repr().print()
+
+loop = Graphlib.TopologicalSorter({"egg": ["chicken"], "chicken": ["egg"]})
+Try(lambda: loop.prepare()).except_(
+    Graphlib.CycleError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop recipe.py
+['apples', 'flour', 'butter', 'dough', 'pie']
+nodes are in a cycle: ['egg', 'chicken', 'egg']
+```
+
+## Pprint
+
+Python's `pprint` module is `Pprint`, in scope with no import. It lays a value out over lines, showing each element as `repr` does, and `PrettyPrinter` is a class on it:
+
+```python
+config = {
+    "name": "poop",
+    "deps": ["smalltalk", "python"],
+    "limits": {"depth": 6000, "width": 80},
+}
+Pprint.pprint(config, width=40)
+Pprint.pformat([1, 2, 3], width=5).print()
+```
+
+```console
+$ poop config.py
+{'deps': ['smalltalk', 'python'],
+ 'limits': {'depth': 6000, 'width': 80},
+ 'name': 'poop'}
+[1,
+ 2,
+ 3]
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
