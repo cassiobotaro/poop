@@ -79,6 +79,7 @@ from poop.transformers.quopri_ import NAMESPACE as _QUOPRI_NAMESPACE
 from poop.transformers.random_ import NAMESPACE as _RANDOM_NAMESPACE
 from poop.transformers.range import RangeTransformer
 from poop.transformers.re_ import NAMESPACE as _RE_NAMESPACE
+from poop.transformers.reprlib_ import NAMESPACE as _REPRLIB_NAMESPACE
 from poop.transformers.return_ import ReturnTransformer
 from poop.transformers.secrets_ import NAMESPACE as _SECRETS_NAMESPACE
 from poop.transformers.sentinel import SentinelTransformer
@@ -169,7 +170,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp` and `Quopri`, the eighty-six names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri` and `Reprlib`, the eighty-seven names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -247,6 +248,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _IO_NAMESPACE,
     _FILECMP_NAMESPACE,
     _QUOPRI_NAMESPACE,
+    _REPRLIB_NAMESPACE,
     _spread_namespace,
 ]
 

@@ -1784,6 +1784,27 @@ Olá, mundo
 b'tab=09here'
 ```
 
+## Reprlib
+
+Python's `reprlib` module is `Reprlib`, in scope with no import. `repr` answers a value's text cut down to a readable size, as a log line needs; a `Repr` sets the limits, each an attribute:
+
+```python
+Reprlib.repr(list(range(1000))).print()
+Reprlib.repr("word " * 40).print()
+short = Reprlib.Repr(maxlist=3, fillvalue="…")
+short.repr([1, 2, 3, 4, 5]).print()
+short.maxlist = 4
+short.repr([1, 2, 3, 4, 5]).print()
+```
+
+```console
+$ poop short.py
+[0, 1, 2, 3, 4, 5, ...]
+'word word wo...rd word word '
+[1, 2, 3, …]
+[1, 2, 3, 4, …]
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

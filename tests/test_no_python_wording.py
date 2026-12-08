@@ -178,6 +178,7 @@ from poop.types.quopri_ import Quopri
 from poop.types.random_ import Random
 from poop.types.range import Range
 from poop.types.re_ import Re
+from poop.types.reprlib_ import Repr, Reprlib
 from poop.types.secrets_ import Secrets
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
@@ -727,6 +728,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
+    # And `Reprlib`'s.
+    "as in Reprlib.repr(xs)",
     # And `Quopri`'s.
     'as in Quopri.encodestring(b"a=b")',
     # And `Filecmp`'s.
@@ -1121,6 +1124,8 @@ def _receivers() -> dict[str, object]:
             "BytesIO": BytesIO(Bytes(b"ab")),
             # What `Filecmp.dircmp` answers.
             "dircmp": dircmp(Str("."), Str(".")),
+            # What `Reprlib.Repr` answers.
+            "Repr": Repr(),
         }
     )
     return _SAMPLES
@@ -1355,6 +1360,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Tarfile,
         Configparser,
         Contextlib,
+        Reprlib,
         Quopri,
         Filecmp,
         Io,
