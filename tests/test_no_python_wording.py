@@ -159,6 +159,7 @@ from poop.types.secrets_ import Secrets
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
 from poop.types.shlex_ import Shlex
+from poop.types.shutil_ import Shutil
 from poop.types.slice import Slice
 from poop.types.sqlite3_ import Connection, Row, Sqlite3
 from poop.types.statistics_ import LinearRegression, Statistics
@@ -679,6 +680,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Shlex.split(\"cp 'my file' dest\")",
     'as in Graphlib.TopologicalSorter({"b": ["a"]})',
     "as in Pprint.pprint(data, width=40)",
+    # And `Shutil`'s.
+    'as in Shutil.copy("a.txt", "b.txt")',
     # And `Tempfile`'s.
     "as in Tempfile.TemporaryFile()",
     # And `Lzma`'s.
@@ -1261,6 +1264,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Bz2,
         Lzma,
         Tempfile,
+        Shutil,
     }
 )
 

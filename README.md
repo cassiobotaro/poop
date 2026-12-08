@@ -1588,6 +1588,31 @@ draft
 /tmp
 ```
 
+## Shutil
+
+Python's `shutil` module is `Shutil`, in scope with no import. It copies, moves and removes files and whole trees, packs and unpacks archives, and finds a program on the `PATH`:
+
+```python
+Path("site/css").mkdir(parents=True, exist_ok=True)
+Path("site/css/a.css").write_text("body {}")
+Path("site/css/a.css.map").write_text("{}")
+Shutil.copytree(
+    "site", "backup", ignore=Shutil.ignore_patterns("*.map"), dirs_exist_ok=True
+).print()
+Glob.glob("backup/**/*", recursive=True).sorted().print()
+Shutil.make_archive("site", "zip", "site").endswith("site.zip").print()
+Shutil.rmtree("backup")
+Shutil.which("sh").print()
+```
+
+```console
+$ poop backup.py
+backup
+backup/css backup/css/a.css
+True
+/usr/bin/sh
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
