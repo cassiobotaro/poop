@@ -1,0 +1,528 @@
+import ast
+import pickle
+import pickletools
+import zoneinfo
+
+import pytest
+
+from poop.errors import ExecutionError, ValidationError
+from poop.interpreter import Interpreter
+from poop.types._selectors import is_message
+from poop.types.pickle_ import Pickle, UnpicklingError
+
+# Out-of-band buffers, which no POOP value hands out (ADR 239).
+_LEFT_OUT = {"PickleBuffer"}
+
+_OPCODES = [name for name in pickle.__all__ if isinstance(getattr(pickle, name), bytes)]
+
+_POINT = """
+class Point(object):
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def sum(self):
+        return self.x + self.y
+"""
+
+
+def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
+    Interpreter().run_source(source)
+    return capsys.readouterr().out
+
+
+def _refusal(source: str) -> str:
+    with pytest.raises(ExecutionError) as exc_info:
+        Interpreter().run_source(source)
+    return str(exc_info.value)
+
+
+def _caught(kind: str, send: str, capsys: pytest.CaptureFixture[str]) -> str:
+    return _printed(
+        f"Try(lambda: {send}).except_({kind}, lambda e: e.message().print()).run()",
+        capsys,
+    )
+
+
+def test_pickle_mirrors_pickle_s_all_but_the_buffers() -> None:
+    mirrored = {name for name in vars(Pickle) if is_message(name)}
+    assert mirrored == set(pickle.__all__) - _LEFT_OUT
+
+
+def test_pickle_is_named_pickle(capsys: pytest.CaptureFixture[str]) -> None:
+    assert _printed("Pickle.name().print()", capsys) == "Pickle\n"
+
+
+def test_pickle_has_no_instances() -> None:
+    assert (
+        "TypeError: Pickle has no instances — send its functions to the "
+        "class, as in Pickle.dumps(xs)"
+    ) in _refusal("Pickle()")
+
+
+def test_pickle_cannot_be_shadowed() -> None:
+    with pytest.raises(ValidationError):
+        Interpreter().run_source("Pickle = 1")
+
+
+@pytest.mark.parametrize("name", _OPCODES)
+def test_an_opcode_is_what_pickle_holds(
+    name: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(f"Pickle.{name}.print()", capsys) == (
+        f"{getattr(pickle, name)!r}\n"
+    )
+
+
+def test_the_protocols_are_pickle_s(capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        _printed(
+            "Pickle.HIGHEST_PROTOCOL.print()\nPickle.DEFAULT_PROTOCOL.print()", capsys
+        )
+        == f"{pickle.HIGHEST_PROTOCOL}\n{pickle.DEFAULT_PROTOCOL}\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("source", "native"),
+    [
+        ("[1, 'a', b'b', 2.5, None, True]", [1, "a", b"b", 2.5, None, True]),
+        ("{'k': (1, 2)}", {"k": (1, 2)}),
+        ("{1, 2}", {1, 2}),
+        ("frozenset([1])", frozenset([1])),
+        ("bytearray(b'x')", bytearray(b"x")),
+        ("1 + 2j", 1 + 2j),
+    ],
+)
+def test_dumps_writes_what_python_writes_for_the_twin(
+    source: str, native: object, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(f"Pickle.dumps({source}).print()", capsys) == (
+        f"{pickle.dumps(native)!r}\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "[1, 'a', b'b', 2.5, None, True, False]",
+        "{'k': (1, 2), 3: [4]}",
+        "{1, 2}",
+        "frozenset([1])",
+        "bytearray(b'x')",
+        "1 + 2j",
+        "Decimal('1.5')",
+        "Fraction(1, 3)",
+        "Date(2026, 12, 8)",
+        "TimeDelta(days=1)",
+        "DateTime(2026, 12, 8, tzinfo=ZoneInfo('UTC'))",
+        "DateTime(2026, 12, 8, tzinfo=TimeZone.utc)",
+    ],
+)
+@pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))
+def test_loads_rebuilds_what_dumps_wrote(
+    source: str, protocol: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert (
+        _printed(
+            f"x = {source}\n"
+            f"y = Pickle.loads(Pickle.dumps(x, {protocol}))\n"
+            "(x == y).print()\n"
+            "y.class_().is_identical(x.class_()).print()",
+            capsys,
+        )
+        == "True\nTrue\n"
+    )
+
+
+@pytest.mark.parametrize("protocol", range(2, pickle.HIGHEST_PROTOCOL + 1))
+def test_a_frozendict_comes_back_from_protocol_two_on(
+    protocol: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert (
+        _printed(
+            f"x = frozendict({{'a': [1]}})\n(Pickle.loads(Pickle.dumps(x, {protocol})) == x)"
+            ".print()",
+            capsys,
+        )
+        == "True\n"
+    )
+
+
+def test_loads_reads_what_python_wrote(capsys: pytest.CaptureFixture[str]) -> None:
+    data = pickle.dumps({"a": [1, (2, 3)], "b": {4}})
+    assert _printed(f"Pickle.loads({data!r}).print()", capsys) == (
+        "{'a': [1, (2, 3)], 'b': {4}}\n"
+    )
+
+
+def test_a_value_holding_itself_comes_back_holding_itself(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert (
+        _printed(
+            "xs = [1]\nxs.append(xs)\nd = {}\nd.at_put('d', d)\n"
+            "ys = Pickle.loads(Pickle.dumps([xs, d]))\n"
+            "ys.at(0).at(1).is_identical(ys.at(0)).print()\n"
+            "ys.at(1).at('d').is_identical(ys.at(1)).print()",
+            capsys,
+        )
+        == "True\nTrue\n"
+    )
+
+
+def test_a_value_shared_comes_back_shared(capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        _printed(
+            "xs = [1]\nys = Pickle.loads(Pickle.dumps([xs, xs]))\n"
+            "ys.at(0).is_identical(ys.at(1)).print()",
+            capsys,
+        )
+        == "True\n"
+    )
+
+
+@pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))
+def test_a_program_instance_comes_back_as_its_class(
+    protocol: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert (
+        _printed(
+            _POINT + f"p = Pickle.loads(Pickle.dumps(Point(1, [2]), {protocol}))\n"
+            "p.class_().name().print()\np.x.print()\np.y.at(0).print()\n"
+            "p.class_().is_identical(Point).print()",
+            capsys,
+        )
+        == "Point\n1\n2\nTrue\n"
+    )
+
+
+def test_a_program_instance_holding_itself_comes_back_so(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert (
+        _printed(
+            _POINT + "p = Point(1, 2)\np.y = p\nq = Pickle.loads(Pickle.dumps(p))\n"
+            "q.y.is_identical(q).print()",
+            capsys,
+        )
+        == "True\n"
+    )
+
+
+def test_a_program_class_comes_back_as_itself(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert (
+        _printed(
+            _POINT + "Pickle.loads(Pickle.dumps(Point)).is_identical(Point).print()",
+            capsys,
+        )
+        == "True\n"
+    )
+
+
+def test_a_program_instance_is_written_by_its_class_s_name_and_state(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = ast.literal_eval(
+        _printed(_POINT + "Pickle.dumps(Point(1, 2)).print()", capsys)
+    )
+    ops = [(op.name, arg) for op, arg, _ in pickletools.genops(data)]
+    assert ("SHORT_BINUNICODE", "class:Point") in ops
+    assert [name for name, _ in ops if name in {"BINPERSID", "NEWOBJ", "BUILD"}] == [
+        "BINPERSID",
+        "NEWOBJ",
+        "BUILD",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("source", "kind"),
+    [
+        ("lambda: 1", "block"),
+        ("Counter('ab')", "Counter"),
+        ("namedtuple('P', 'x')(1)", "P"),
+        ("deque([1])", "deque"),
+        ("Io.BytesIO()", "BytesIO"),
+    ],
+)
+def test_dumps_refuses_what_is_no_poop_value(
+    source: str, kind: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _caught("Pickle.PicklingError", f"Pickle.dumps({source})", capsys) == (
+        f"cannot pickle {'an' if kind[0] in 'aeiouAEIOU' else 'a'} {kind} — "
+        "only POOP's values and the program's own classes are pickled\n"
+    )
+
+
+@pytest.mark.parametrize("source", ["Math", "int", "Io.BytesIO"])
+def test_dumps_refuses_a_class_the_program_did_not_define(
+    source: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert "cannot pickle the class " in _caught(
+        "Pickle.PicklingError", f"Pickle.dumps({source})", capsys
+    )
+
+
+def test_dumps_refuses_a_program_class_over_a_builtin(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert _printed(
+        "class Stack(list):\n    pass\n"
+        "Try(lambda: Pickle.dumps(Stack())).except_(Pickle.PicklingError, "
+        "lambda e: e.message().print()).run()",
+        capsys,
+    ) == (
+        "cannot pickle a Stack — only POOP's values and the program's own "
+        "classes are pickled\n"
+    )
+
+
+def test_dumps_refuses_a_class_made_in_a_method(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert _printed(
+        "class Maker(object):\n"
+        "    def make(self):\n"
+        "        class Inner(object):\n"
+        "            pass\n"
+        "        return Inner\n"
+        "Try(lambda: Pickle.dumps(Maker().make())).except_(Pickle.PicklingError, "
+        "lambda e: e.message().print()).run()",
+        capsys,
+    ) == (
+        "cannot pickle the class Inner — only a class the program defines at "
+        "its top level is found again by name\n"
+    )
+
+
+# What a program defining `Point` writes for the class alone.
+_POINT_CLASS = pickle.dumps("class:Point").replace(b"\x94.", b"\x94Q.")
+
+
+def test_loads_refuses_a_class_the_program_does_not_define(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert (
+        _caught("Pickle.UnpicklingError", f"Pickle.loads({_POINT_CLASS!r})", capsys)
+        == "this program defines no class named Point\n"
+    )
+
+
+def test_loads_outside_a_program_finds_no_class() -> None:
+    with pytest.raises(UnpicklingError, match="no class named Point"):
+        Pickle.loads(_POINT_CLASS)
+
+
+def test_the_class_written_is_found_in_the_program(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert (
+        _printed(
+            _POINT + f"Pickle.loads({_POINT_CLASS!r}).is_identical(Point).print()",
+            capsys,
+        )
+        == "True\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("data", "refused"),
+    [
+        (pickle.dumps(pickle.dumps), "_pickle.dumps"),
+        (b"\x80\x04\x8c\x02os\x8c\x06system\x93.", "os.system"),
+        (b"cbuiltins\neval\n.", "builtins.eval"),
+    ],
+)
+def test_loads_refuses_any_other_python_class(
+    data: bytes, refused: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _caught("Pickle.UnpicklingError", f"Pickle.loads({data!r})", capsys) == (
+        f"refused to load {refused} — only POOP's values and the program's own "
+        "classes are loaded\n"
+    )
+
+
+def test_loads_refuses_getattr_but_for_a_zone(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = b"\x80\x04cbuiltins\ngetattr\ncbuiltins\nset\nX\x03\x00\x00\x00add\x86R."
+    assert _caught("Pickle.UnpicklingError", f"Pickle.loads({data!r})", capsys) == (
+        "refused to load builtins.getattr — only POOP's values and the "
+        "program's own classes are loaded\n"
+    )
+
+
+def test_loads_refuses_a_reference_it_did_not_write(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = b"\x80\x04X\x01\x00\x00\x00xQ."
+    assert (
+        _caught("Pickle.UnpicklingError", f"Pickle.loads({data!r})", capsys)
+        == "refused to load the reference 'x'\n"
+    )
+
+
+def test_loads_refuses_truncated_data(capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        _caught(
+            "Pickle.UnpicklingError",
+            "Pickle.loads(Pickle.dumps([1, 2]).slice(0, -3))",
+            capsys,
+        )
+        == "pickle data was truncated\n"
+    )
+
+
+def test_loads_of_nothing_is_an_eof_error(capsys: pytest.CaptureFixture[str]) -> None:
+    assert _caught("EOFError", "Pickle.loads(b'')", capsys) == "Ran out of input\n"
+
+
+def test_loads_refuses_bad_data(capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        _caught("ValueError", "Pickle.loads(b'\\x80\\x09.')", capsys)
+        == "unsupported pickle protocol: 9\n"
+    )
+
+
+def test_dumps_refuses_a_protocol_past_the_highest(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert _caught("ValueError", "Pickle.dumps(1, 9)", capsys) == (
+        f"pickle protocol must be <= {pickle.HIGHEST_PROTOCOL}\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("send", "sentence"),
+    [
+        ("Pickle.dumps(1, 'x')", "#dumps's protocol must be an int, got a str"),
+        (
+            "Pickle.dumps(1, fix_imports=1)",
+            "#dumps's fix_imports must be a bool, got an int",
+        ),
+        ("Pickle.loads(1)", "#loads expects bytes, got an int"),
+        (
+            "Pickle.dump(1, Io.StringIO())",
+            "#Pickler's file must be a file opened as bytes, got a StringIO",
+        ),
+        (
+            "Pickle.load(Io.StringIO())",
+            "#Unpickler's file must be a file opened as bytes, got a StringIO",
+        ),
+    ],
+)
+def test_a_wrong_argument_is_refused_in_poop_s_words(
+    send: str, sentence: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _caught("TypeError", send, capsys) == f"{sentence}\n"
+
+
+def test_loads_takes_the_four_encodings_alone(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert "POOP encodes" in _caught(
+        "ValueError", "Pickle.loads(b'N.', encoding='cp1252')", capsys
+    )
+
+
+def test_loads_takes_an_encoding_and_a_handler(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = b"S'\\xe9'\np0\n."
+    assert (
+        _printed(
+            f"Pickle.loads({data!r}, encoding='latin-1', errors='strict').print()",
+            capsys,
+        )
+        == "é\n"
+    )
+
+
+def test_dump_and_load_go_through_a_file(capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        _printed(
+            _POINT + "f = Io.BytesIO()\nPickle.dump([1, Point(2, 3)], f)\n"
+            "f.seek(0)\nxs = Pickle.load(f)\nxs.at(1).sum().print()",
+            capsys,
+        )
+        == "5\n"
+    )
+
+
+def test_a_pickler_names_a_value_written_twice(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert (
+        _printed(
+            "f = Io.BytesIO()\np = Pickle.Pickler(f, 4)\nxs = [1]\n"
+            "p.dump(xs).print()\np.dump(xs)\nf.seek(0)\n"
+            "u = Pickle.Unpickler(f)\na = u.load()\nb = u.load()\n"
+            "a.is_identical(b).print()",
+            capsys,
+        )
+        == "None\nTrue\n"
+    )
+
+
+def test_clear_memo_writes_a_value_anew(capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        _printed(
+            "f = Io.BytesIO()\np = Pickle.Pickler(f)\nxs = [1]\n"
+            "p.dump(xs)\np.clear_memo().print()\np.dump(xs)\nf.seek(0)\n"
+            "u = Pickle.Unpickler(f, fix_imports=True, encoding='ascii', "
+            "errors='strict')\n"
+            "a = u.load()\nb = u.load()\na.is_identical(b).print()",
+            capsys,
+        )
+        == "None\nFalse\n"
+    )
+
+
+def test_pickler_and_unpickler_print_their_kind(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert (
+        _printed(
+            "Pickle.Pickler(Io.BytesIO()).print()\n"
+            "Pickle.Unpickler(Io.BytesIO()).print()",
+            capsys,
+        )
+        == "<Pickler>\n<Unpickler>\n"
+    )
+
+
+def test_the_errors_descend_as_pickle_s_do(capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        _printed(
+            "Pickle.PicklingError.superclass().name().print()\n"
+            "Pickle.UnpicklingError.superclass().name().print()\n"
+            "Pickle.PickleError.superclass().name().print()",
+            capsys,
+        )
+        == "PickleError\nPickleError\nException\n"
+    )
+
+
+def test_loads_refuses_a_listed_class_refusing_its_data(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = pickle.dumps(zoneinfo.ZoneInfo("UTC")).replace(
+        b"\x8c\x03UTC", b"\x8c\x03XYZ"
+    )
+    assert "XYZ" in _caught("Pickle.UnpicklingError", f"Pickle.loads({data!r})", capsys)
+
+
+def test_loads_without_fix_imports_refuses_python_2_s_names(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = pickle.dumps({1}, 2)
+    assert _caught(
+        "Pickle.UnpicklingError",
+        f"Pickle.loads({data!r}, fix_imports=False)",
+        capsys,
+    ) == (
+        "refused to load __builtin__.set — only POOP's values and the "
+        "program's own classes are loaded\n"
+    )

@@ -1911,6 +1911,33 @@ b'ol\xe1'
 b'\xef\xbb\xbf'
 ```
 
+## Pickle
+
+Python's `pickle` module is `Pickle`, in scope with no import, held to what a POOP program makes. `dumps` writes POOP's values, the program's own classes and their instances, and `loads` rebuilds only those: a class the program did not write is refused before it is imported, so loading never runs code from the data. A program class is written by its name and found again in the program that loads it:
+
+```python
+class Point(object):
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+
+data = Pickle.dumps([Point(1, 2), {"tags": ("a", "b")}])
+saved = Pickle.loads(data)
+saved.at(0).x.print()
+saved.at(1).print()
+Try(lambda: Pickle.loads(b"cos\nsystem\n.")).except_(
+    Pickle.UnpicklingError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop points.py
+1
+{'tags': ('a', 'b')}
+refused to load os.system — only POOP's values and the program's own classes are loaded
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

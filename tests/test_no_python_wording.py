@@ -178,6 +178,7 @@ from poop.types.object import Object
 from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
+from poop.types.pickle_ import Pickle, Pickler, Unpickler
 from poop.types.plistlib_ import UID, Plistlib
 from poop.types.plistlib_ import Plistlib as _Plistlib
 from poop.types.pprint_ import Pprint, PrettyPrinter
@@ -735,6 +736,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Binascii.hexlify(b"hi")',
     # And `Copy`'s.
     "as in Copy.deepcopy(xs)",
+    # And `Pickle`'s.
+    "as in Pickle.dumps(xs)",
     # And `Codecs`'s.
     'as in Codecs.encode("olá", "utf-8")',
     # And `Gettext`'s.
@@ -1161,6 +1164,9 @@ def _receivers() -> dict[str, object]:
             "CodecInfo": CodecInfo._of("utf-8"),
             "IncrementalEncoder": IncrementalEncoder._of("utf-8", "strict"),
             "IncrementalDecoder": IncrementalDecoder._of("utf-8", "strict"),
+            # What `Pickle` answers, over a file in memory.
+            "Pickler": Pickler(File._of(io.BytesIO(), binary=True)),
+            "Unpickler": Unpickler(File._of(io.BytesIO(), binary=True)),
         }
     )
     return _SAMPLES
@@ -1403,6 +1409,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Tarfile,
         Configparser,
         Contextlib,
+        Pickle,
         Codecs,
         Gettext,
         Locale,
