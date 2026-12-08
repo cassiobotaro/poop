@@ -14,11 +14,11 @@ injects into a program.
 
 #### Scenario: A plain import
 - **WHEN** a program contains `import os`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Base64, Hashlib, Uuid) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Base64, Hashlib, Uuid) are already in scope`
 
 #### Scenario: A from-import
 - **WHEN** a program contains `from os import getcwd`
-- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Base64, Hashlib, Uuid) are already in scope`
+- **THEN** validation fails with `import is forbidden — POOP is the language, not the library; the only names it injects (Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Base64, Hashlib, Uuid) are already in scope`
 
 ### Requirement: Importing math names Math
 The validator SHALL refuse an import of `math`, or of a name from it, with a
@@ -247,3 +247,15 @@ sentence that names `Uuid`.
 #### Scenario: import uuid
 - **WHEN** a program contains `import uuid`
 - **THEN** validation fails with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`
+
+### Requirement: Importing fnmatch names Fnmatch
+The validator SHALL refuse an import of `fnmatch`, or of a name from it, with
+a sentence that names `Fnmatch`.
+
+#### Scenario: import fnmatch
+- **WHEN** a program contains `import fnmatch`
+- **THEN** validation fails with `import is forbidden — fnmatch is already in scope as Fnmatch, as in Fnmatch.fnmatch("poop.py", "*.py")`
+
+#### Scenario: from fnmatch import filter
+- **WHEN** a program contains `from fnmatch import filter`
+- **THEN** validation fails with `import is forbidden — fnmatch is already in scope as Fnmatch, as in Fnmatch.fnmatch("poop.py", "*.py")`

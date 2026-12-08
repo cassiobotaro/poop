@@ -10,11 +10,11 @@ _MESSAGE = (
     "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
     "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
-    "OrderedDict, namedtuple, ChainMap, Base64, Hashlib, Uuid) "
+    "OrderedDict, namedtuple, ChainMap, Fnmatch, Base64, Hashlib, Uuid) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112 and 114), each with the sentence that tells
+# The modules POOP mirrors (ADRs 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 114 and 131), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -59,6 +59,8 @@ _MIRRORED: dict[str, str] = {
     'as in Hashlib.sha256(b"poop")',
     "uuid": "import is forbidden — uuid is already in scope as Uuid, "
     "as in Uuid.uuid4()",
+    "fnmatch": "import is forbidden — fnmatch is already in scope as Fnmatch, "
+    'as in Fnmatch.fnmatch("poop.py", "*.py")',
 }
 
 

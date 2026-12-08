@@ -38,7 +38,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
-        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Base64, Hashlib, Uuid) "
+        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Base64, Hashlib, Uuid) "
         "are already in scope"
     )
 
@@ -307,4 +307,15 @@ def test_importing_hashlib_names_hashlib(source: str) -> None:
 def test_importing_uuid_names_uuid(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import fnmatch", "from fnmatch import filter", "import os, fnmatch"],
+)
+def test_importing_fnmatch_names_fnmatch(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — fnmatch is already in scope as Fnmatch, "
+        'as in Fnmatch.fnmatch("poop.py", "*.py")'
     )

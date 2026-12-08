@@ -53,6 +53,7 @@ from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.file import File
 from poop.types.float import Float
+from poop.types.fnmatch_ import Fnmatch
 from poop.types.formatter import Formatter
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
@@ -500,6 +501,8 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Fnmatch`'s.
+    'as in Fnmatch.fnmatch("poop.py", "*.py")',
     # And `Secrets`'s.
     "as in Secrets.token_hex(16)",
     # And `File`'s, which shows how a program gets one.
@@ -786,11 +789,11 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Secrets`, `Base64`, `Hashlib` and `Uuid` have no
+# `Heapq`, `Bisect`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib` and `Uuid` have no
 # instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`,
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_fnmatch.py`,
 # `test_secrets.py`, `test_base64.py`, `test_hashlib.py` and `test_uuid.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
@@ -818,6 +821,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Base64,
         Hashlib,
         Uuid,
+        Fnmatch,
     }
 )
 
