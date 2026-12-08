@@ -606,6 +606,38 @@ b'extra'
 ```
 
 
+## Csv
+
+Python's `csv` module is `Csv`, in scope with no import. A reader reads any collection of lines, and a writer writes to any object that answers `write`:
+
+```python
+Csv.reader(["name,city", 'Ana,"Rio, RJ"']).do(lambda row: row.repr().print())
+
+
+class Out(Object):
+    def write(self, line):
+        line.print(end="")
+
+
+out = Csv.writer(Out(), quoting=Csv.QUOTE_NONNUMERIC, lineterminator="\n")
+out.writerow(["total", 3])
+people = Csv.DictReader(["name,age", "Ana,30"])
+people.do(lambda person: person.at("age").print())
+people.fieldnames.repr().print()
+```
+
+```console
+$ poop people.py
+['name', 'city']
+['Ana', 'Rio, RJ']
+"total",3
+30
+['name', 'age']
+```## Learn by example
+
+[`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.## Learn by example
+
+[`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
 ## Gzip
 
 Python's `gzip` module is `Gzip`, in scope with no import. `Gzip.open` answers the same `File` that `Path.open` answers, so a compressed file is read and written like any other, and `compress` and `decompress` work on `bytes`:
