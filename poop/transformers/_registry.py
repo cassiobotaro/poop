@@ -20,6 +20,7 @@ from poop.transformers.block import BlockTransformer
 from poop.transformers.boolean import BooleanTransformer
 from poop.transformers.byte_array import ByteArrayTransformer
 from poop.transformers.bytes import BytesTransformer
+from poop.transformers.calendar_ import NAMESPACE as _CALENDAR_NAMESPACE
 from poop.transformers.class_ import ClassTransformer
 from poop.transformers.colorsys_ import NAMESPACE as _COLORSYS_NAMESPACE
 from poop.transformers.complex import ComplexTransformer
@@ -116,8 +117,8 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # rewritten into POOP equivalents at parse time) and from
 # namespace-only modules (`Try`, `With`, `Async`, `AsyncWith`, `Math`,
 # `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`,
-# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Colorsys` and the six enum
-# names, the twenty-three names user code can spell,
+# `Fraction`, `Heapq`, `Itertools`, `Bisect`, `Colorsys`, `Calendar` and the six enum
+# names, the twenty-four names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -147,6 +148,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _ITERTOOLS_NAMESPACE,
     _BISECT_NAMESPACE,
     _COLORSYS_NAMESPACE,
+    _CALENDAR_NAMESPACE,
     _spread_namespace,
 ]
 

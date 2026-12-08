@@ -20,6 +20,7 @@ import poop.types
 from poop import Interpreter
 from poop.errors import ExecutionError
 from poop.transformers import DEFAULT_NAMESPACE
+from poop.types.calendar_ import BaseCalendar, HTMLCalendar
 from poop.types.decimal_context import Context
 from poop.types.meta import PoopMeta
 
@@ -191,6 +192,22 @@ _CONTEXT_ATTRIBUTES = frozenset(
 )
 
 
+_PYTHON_ATTRIBUTES: dict[type, frozenset[str]] = {
+    BaseCalendar: frozenset({"firstweekday"}),
+    HTMLCalendar: frozenset(
+        {
+            "cssclasses",
+            "cssclasses_weekday_head",
+            "cssclass_noday",
+            "cssclass_month_head",
+            "cssclass_month",
+            "cssclass_year_head",
+            "cssclass_year",
+        }
+    ),
+}
+
+
 @pytest.mark.parametrize(
     ("index", "cls"),
     list(enumerate(_classes())),
@@ -211,6 +228,10 @@ def test_no_public_member_is_a_property(index: int, cls: type) -> None:
     """
     for name, attr in vars(cls).items():
         if cls is Context and name in _CONTEXT_ATTRIBUTES:
+            continue
+        # Python's data attributes are attributes, as in Python; the rule
+        # that replaces this test lands in its own change.
+        if name in _PYTHON_ATTRIBUTES.get(cls, ()):
             continue
         if not name.startswith("_"):
             assert not isinstance(attr, property), f"{cls.__qualname__}.{name}"

@@ -447,6 +447,33 @@ $ poop colours.py
 (0.6666666666666666, 0.5, 1.0)
 ```
 
+## Calendar
+
+Python's `calendar` module is `Calendar`, in scope with no import. Its functions are messages, its constants are attributes, and `Calendar.TextCalendar` makes a calendar object whose `firstweekday` is an attribute, as in Python:
+
+```python
+Calendar.isleap(2028).print()
+Calendar.weekday(2026, 12, 25).repr().print()
+Calendar.month_name.at(Calendar.FEBRUARY).print()
+Calendar.monthrange(2026, 2).print()
+planner = Calendar.TextCalendar(Calendar.SUNDAY)
+planner.prmonth(2026, 2)
+```
+
+```console
+$ poop planner.py
+True
+Day.FRIDAY
+February
+6 28
+   February 2026
+Su Mo Tu We Th Fr Sa
+ 1  2  3  4  5  6  7
+ 8  9 10 11 12 13 14
+15 16 17 18 19 20 21
+22 23 24 25 26 27 28
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

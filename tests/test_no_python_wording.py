@@ -35,6 +35,14 @@ from poop.types.block import Block
 from poop.types.boolean import true
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
+from poop.types.calendar_ import (
+    BaseCalendar,
+    Calendar,
+    Day,
+    HTMLCalendar,
+    Month,
+    TextCalendar,
+)
 from poop.types.colorsys_ import Colorsys
 from poop.types.complex import Complex
 from poop.types.coroutine import Coroutine
@@ -489,6 +497,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Bisect.bisect([1, 3, 5], 4)",
     # And `Colorsys`'s.
     "as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)",
+    # And `Calendar`'s.
+    "as in Calendar.isleap(2028)",
 )
 
 
@@ -651,6 +661,18 @@ def _receivers() -> dict[str, object]:
             "callable_iterator": Re.finditer(Str("a"), Str("aa")),
             # What `Heapq.merge` answers.
             "merge": Merge(iter(())),
+            # What `Calendar` holds and answers: its calendar classes, the
+            # iterators they hand out, and its two enums' members.
+            "Calendar": BaseCalendar(),
+            "TextCalendar": TextCalendar(),
+            "HTMLCalendar": HTMLCalendar(),
+            "iterweekdays": BaseCalendar().iterweekdays(),
+            "itermonthdays": BaseCalendar().itermonthdays(Int(2026), Int(2)),
+            "itermonthdays2": BaseCalendar().itermonthdays2(Int(2026), Int(2)),
+            "itermonthdays3": BaseCalendar().itermonthdays3(Int(2026), Int(2)),
+            "itermonthdays4": BaseCalendar().itermonthdays4(Int(2026), Int(2)),
+            "Day": Day.MONDAY,
+            "Month": Month.JANUARY,
             "TextWrapper": TextWrapper(),
             "Template": Template(Str("$who")),
             "Formatter": Formatter(),
@@ -726,10 +748,10 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect` and `Colorsys` have no instances at all: their messages are read off the class, and their
+# `Heapq`, `Bisect`, `Colorsys` and `Calendar` have no instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
-# `test_string_module.py`, `test_heapq.py`, `test_bisect.py` and `test_colorsys.py`. An `auto` lives only in a class body, where `enum`
+# `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_colorsys.py` and `test_calendar.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -753,6 +775,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Count,
         Bisect,
         Colorsys,
+        Calendar,
     }
 )
 

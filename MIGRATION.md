@@ -691,6 +691,29 @@ Colorsys.hsv_to_rgb(h, s, v * 0.5).print()
 
 > `Colorsys` is in scope in every program, with no import. Every function in `colorsys.__all__` is a message of the class, under its name and with its parameters, and answers a `tuple`. `import colorsys` is refused with `import is forbidden — colorsys is already in scope as Colorsys, as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)`.
 
+## The `calendar` module
+
+```python
+# Python
+import calendar
+
+print(calendar.isleap(2028), calendar.month_name[calendar.FEBRUARY])
+cal = calendar.TextCalendar(calendar.SUNDAY)
+cal.firstweekday = calendar.MONDAY
+print(cal.formatmonth(2026, 2))
+```
+
+```python
+# POOP
+Calendar.isleap(2028).print()
+Calendar.month_name.at(Calendar.FEBRUARY).print()
+cal = Calendar.TextCalendar(Calendar.SUNDAY)
+cal.firstweekday = Calendar.MONDAY
+cal.formatmonth(2026, 2).print()
+```
+
+> `Calendar` is in scope in every program, with no import. Every function in `calendar.__all__` is a message of the class, under its name and with its parameters; its constants, `Day` and `Month`, its two exceptions and its calendar classes are attributes. A calendar object's `firstweekday` is an attribute, read and assigned as in Python. `import calendar` is refused with `import is forbidden — calendar is already in scope as Calendar, as in Calendar.isleap(2028)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -722,7 +745,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors fourteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `colorsys` as `Colorsys`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect` and `Colorsys`. |
+| `import anything` | POOP is the language, not the library — it mirrors fifteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Colorsys` and `Calendar`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1363,6 +1386,32 @@ Python's `colorsys` module, as a class with no instances ([ADR 120](doc/adr/0120
 | `colorsys.rgb_to_yiq(r, g, b)`, `yiq_to_rgb(y, i, q)` | the same, on `Colorsys` | a `tuple` of three numbers |
 
 Each coordinate is an `int`, a `float` or a `bool`, and each answer keeps the kind `colorsys` answers: `Colorsys.rgb_to_hsv(1, 0, 0)` is `(0.0, 1.0, 1)`, as in Python. `ONE_THIRD`, `ONE_SIXTH` and `TWO_THIRD`, outside `colorsys.__all__`, are not mirrored. A coordinate of another kind is refused in POOP's words: `Colorsys.rgb_to_hsv("1", 0, 0)` answers `#rgb_to_hsv expects a real number, got a str`.
+
+### `Calendar`
+
+Python's `calendar` module, as a class with no instances ([ADR 121](doc/adr/0121-calendar-is-an-injected-class-mirroring-the-calendar-module.md)). Nothing is added to `int`, since Python's has no calendar method.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `calendar.isleap(y)`, `leapdays(y1, y2)` | `Calendar.isleap(y)`, `Calendar.leapdays(y1, y2)` | a `bool`, an `int` |
+| `calendar.weekday(y, m, d)`, `monthrange(y, m)` | the same, on `Calendar` | a `Calendar.Day`; a `tuple` of a `Day` and the month's length |
+| `calendar.monthcalendar(y, m)` | the same, on `Calendar` | a `list` of weeks, each a `list` of seven `int`s |
+| `calendar.month(y, m, w, l)`, `calendar(y, w, l, c, m)`, `weekheader(n)` | the same, on `Calendar` | a `str` |
+| `calendar.prmonth(y, m)`, `prcal(y)` | the same, on `Calendar` | `None`; the layout is printed |
+| `calendar.setfirstweekday(d)`, `firstweekday()` | the same, on `Calendar` | `None`, an `int`; module-wide, as in Python |
+| `calendar.timegm(t)` | `Calendar.timegm((1970, 1, 2, 0, 0, 0))` | an `int`; `t` is a `tuple` or `list` of `int`s |
+| `calendar.month_name`, `month_abbr`, `day_name`, `day_abbr`, `standalone_month_name`, `standalone_month_abbr` | the same, on `Calendar` | a `tuple` of `str`, attributes |
+| `calendar.MONDAY` … `SUNDAY`, `JANUARY` … `DECEMBER`, `Day`, `Month` | the same, on `Calendar` | POOP `IntEnum` members and classes, attributes |
+| `calendar.IllegalMonthError`, `IllegalWeekdayError` | the same, on `Calendar` | exception classes, under `ValueError` (and `IndexError` for a month) |
+| `calendar.Calendar(fwd)`, `TextCalendar(fwd)`, `HTMLCalendar(fwd)` | `Calendar.Calendar(fwd)`, `Calendar.TextCalendar(fwd)`, `Calendar.HTMLCalendar(fwd)` | a calendar object |
+| `cal.firstweekday`, `cal.firstweekday = 6` | the same | an `int` attribute, read and assigned |
+| `cal.itermonthdays(y, m)`, `itermonthdays2` … `itermonthdays4`, `iterweekdays()` | the same | a one-shot iterator named after the message |
+| `cal.monthdayscalendar(y, m)`, `monthdays2calendar`, `yeardayscalendar(y, w)`, `yeardays2calendar` | the same | nested `list`s |
+| `text.formatmonth(y, m)`, `formatyear(y)`, `formatweek(week, w)`, `formatday(d, wd, w)`, … | the same, on a `TextCalendar` | a `str`; `prmonth`, `pryear` and `prweek` print |
+| `html.formatmonth(y, m)`, `formatyear(y)`, … | the same, on an `HTMLCalendar` | a `str`; `formatyearpage` and `formatmonthpage` answer `bytes` |
+| `html.cssclasses`, `cssclass_noday`, … | the same | attributes, read and assigned |
+
+`LocaleTextCalendar`, `LocaleHTMLCalendar` and the three methods that answer `datetime.date`s, `itermonthdates`, `monthdatescalendar` and `yeardatescalendar`, are not mirrored. A wrong kind of argument is refused in POOP's words: `Calendar.isleap("2028")` answers `#isleap's year must be an int, got a str`. A wrong value raises `calendar`'s own exception and sentence: `Calendar.monthrange(2026, 13)` is `IllegalMonthError: bad month number 13; must be 1-12`.
 
 ### Builtins a program may call
 

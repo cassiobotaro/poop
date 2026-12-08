@@ -37,7 +37,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Colorsys) "
+        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Colorsys, Calendar) "
         "are already in scope"
     )
 
@@ -238,4 +238,15 @@ def test_importing_colorsys_names_colorsys(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — colorsys is already in scope as Colorsys, "
         "as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import calendar", "from calendar import isleap", "import os, calendar"],
+)
+def test_importing_calendar_names_calendar(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — calendar is already in scope as Calendar, "
+        "as in Calendar.isleap(2028)"
     )

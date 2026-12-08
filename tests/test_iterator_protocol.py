@@ -18,6 +18,7 @@ import poop.types
 from poop.types._iterator_base import _IteratorBase
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
+from poop.types.calendar_ import BaseCalendar
 from poop.types.dict import Dict
 from poop.types.enumerate import Enumerate
 from poop.types.filter import Filter
@@ -91,6 +92,16 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("filter", Filter(List(Int(1)), lambda x: x)),
     ("Re.finditer", Re.finditer(Str("a"), Str("a"))),
     ("Heapq.merge", Heapq.merge(List(Int(1)))),
+    ("Calendar.iterweekdays", BaseCalendar().iterweekdays()),
+    *(
+        (f"Calendar.{name}", getattr(BaseCalendar(), name)(Int(2026), Int(2)))
+        for name in (
+            "itermonthdays",
+            "itermonthdays2",
+            "itermonthdays3",
+            "itermonthdays4",
+        )
+    ),
     *(
         (f"Itertools.{name}", iterator)
         for name, iterator in {
