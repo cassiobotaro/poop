@@ -14,5 +14,5 @@ Group 1 is one commit, `feat(types): Calendar mirrors the calendar module`.
 
 ## 2. Integration
 
-- [ ] 2.1 Run every program in `examples/`. Verify: each exits as before.
-- [ ] 2.2 Run `openspec validate calendar-module --strict`. Verify: exit 0.
+- [x] 2.1 Run every program in `examples/`. Verify: each exits as before.
+- [x] 2.2 Run `openspec validate calendar-module --strict`. Verify: exit 0.
