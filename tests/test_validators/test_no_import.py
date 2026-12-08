@@ -37,7 +37,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "import is forbidden — POOP is the language, not the library; "
         "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-        "StrEnum, Flag, IntFlag, auto, Heapq) "
+        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools) "
         "are already in scope"
     )
 
@@ -205,4 +205,15 @@ def test_importing_heapq_names_heapq(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — heapq is already in scope as Heapq, "
         "as in Heapq.nsmallest(2, [3, 1, 2])"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import itertools", "from itertools import chain"],
+)
+def test_importing_itertools_names_itertools(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — itertools is already in scope as Itertools, "
+        "as in Itertools.count(1)"
     )
