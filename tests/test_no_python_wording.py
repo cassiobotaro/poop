@@ -75,6 +75,7 @@ from poop.types.named_tuple import namedtuple
 from poop.types.none import none
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
+from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.random_ import Random
@@ -505,6 +506,8 @@ _EXEMPT: tuple[str, ...] = (
     "write Itertools.islice(xs, 5)",
     # And `Bisect`'s.
     "as in Bisect.bisect([1, 3, 5], 4)",
+    # And `Operator`'s.
+    "as in Operator.add(1, 2)",
     # And `Csv`'s.
     'as in Csv.reader(["a,b", "1,2"])',
     # And `Glob`'s.
@@ -708,6 +711,9 @@ def _receivers() -> dict[str, object]:
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
             "Flag": _member(Flag, "Perm", "R W", "R"),
             "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
+            "attrgetter": Operator.attrgetter(Str("real")),
+            "itemgetter": Operator.itemgetter(Int(0)),
+            "methodcaller": Operator.methodcaller(Str("upper")),
             # What `Csv` builds and answers.
             "Dialect": Csv.get_dialect(Str("excel")),
             "excel": Csv.excel(),
@@ -864,6 +870,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Fnmatch,
         Dataclasses,
         Field,
+        Operator,
     }
 )
 
