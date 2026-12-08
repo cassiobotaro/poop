@@ -1396,6 +1396,28 @@ match = sm.find_longest_match()
 
 > `Difflib` is in scope in every program, with no import. Every `difflib` function is a message of the class, under its name and with its parameters, and `SequenceMatcher`, `Differ`, `HtmlDiff` and `Match` are attributes. A junk filter is a block, and a function Python answers as a generator answers a one-shot iterator. A `SequenceMatcher`'s data attributes are read-only: `set_seqs` changes its sequences. `import difflib` is refused with `import is forbidden — difflib is already in scope as Difflib, as in Difflib.get_close_matches("appel", ["apple", "ape"])`.
 
+## The `urllib.parse` module
+
+```python
+# Python
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+url = urlsplit("https://x.org/a?b=1")
+print(url.hostname)
+print(parse_qs(url.query))
+print(urlencode({"q": "a b"}))
+```
+
+```python
+# POOP
+url = Urllib.parse.urlsplit("https://x.org/a?b=1")
+url.hostname.print()
+Urllib.parse.parse_qs(url.query).print()
+Urllib.parse.urlencode({"q": "a b"}).print()
+```
+
+> `Urllib` is in scope in every program, with no import, and `Urllib.parse` is `urllib.parse`. Every name in `urllib.parse.__all__` is a message or an attribute of `Urllib.parse`, under its name and with its parameters. A result's fields, `username`, `password`, `hostname` and `port` are attributes, as in Python, and `_replace` is `replace`, as on every named tuple. `import urllib` and `from urllib.parse import ...` are refused with `import is forbidden — urllib is already in scope as Urllib, as in Urllib.parse.quote("a b")`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -1427,7 +1449,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `io` | A file is opened by a path: `Path("data.txt").open()`. The `io` module is not mirrored. |
-| `import anything` | POOP is the language, not the library — it mirrors forty-three stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata` and `difflib` as `Difflib`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata` and `Difflib`. |
+| `import anything` | POOP is the language, not the library — it mirrors forty-four stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `pathlib` as `Path`, `secrets` as `Secrets`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib` and `urllib.parse` as `Urllib.parse`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib` and `Urllib`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -2610,6 +2632,23 @@ Python's `difflib` module, as a class with no instances ([ADR 123](doc/adr/0123-
 | `difflib.HtmlDiff(…).make_file(a, b, …)`, `make_table(a, b, …)` | the same, on `Difflib` | a `str` of HTML |
 
 A wrong kind of argument is refused in POOP's words: `Difflib.ndiff("a", ["b"])` answers `#ndiff expects a as a list of str, got a str`. A wrong value raises `difflib`'s own exception and sentence: `Difflib.get_close_matches("a", ["a"], 0)` is `ValueError: n must be > 0: 0`.
+
+### `Urllib`
+
+Python's `urllib` package, as a class with no instances whose modules are attributes ([ADR 171](doc/adr/0171-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md)). Only `Urllib.parse` is mirrored; `request`, `error` and `robotparser` reach the network and are a decision of their own. Nothing is added to `str`, since Python's has none of these methods.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `urllib.parse.urlparse(url, scheme, allow_fragments)`, `urlsplit(...)` | `Urllib.parse.urlparse(...)`, `Urllib.parse.urlsplit(...)` | a `ParseResult` or `SplitResult`, a named tuple; from a `bytes` URL, the `...Bytes` twin |
+| `r.scheme`, `r.netloc`, `r.path`, `r.query`, ..., `r.username`, `r.password`, `r.hostname`, `r.port` | the same | attributes; `port` raises `ValueError: Port out of range 0-65535` as in Python |
+| `r.geturl()`, `r.encode()`, `r.decode()`, `r._replace(...)` | `r.geturl()`, `r.encode()`, `r.decode()`, `r.replace(...)` | the URL again, the `bytes` or `str` twin, a changed copy |
+| `urlunparse(parts)`, `urlunsplit(parts)`, `urljoin(base, url)`, `urldefrag(url)` | the same, on `Urllib.parse` | a `str` or `bytes` URL; `urldefrag` a `DefragResult` |
+| `urlencode(query, doseq, safe, encoding, errors, quote_via)` | the same | a `str`; `query` is a `dict` or a collection of pairs, `quote_via` a block of four arguments |
+| `parse_qs(qs, ...)`, `parse_qsl(qs, ...)` | the same | a `dict` of `list`s, a `list` of pairs |
+| `quote`, `quote_plus`, `quote_from_bytes`, `unquote`, `unquote_plus`, `unquote_to_bytes` | the same | a `str`, or a `bytes` from `unquote_to_bytes` |
+| `urllib.parse.ParseResult` and the five other result classes | `Urllib.parse.ParseResult`, ... | attributes: the classes themselves |
+
+A wrong kind of argument is refused in POOP's words: `Urllib.parse.urlparse(1)` answers `#urlparse's url must be a str or a bytes, got an int`. A value `urllib.parse` refuses raises its own exception and sentence: `Urllib.parse.parse_qs("a", strict_parsing=True)` is `ValueError: bad query field: 'a'`, and `Urllib.parse.urljoin("a", b"b")` is `TypeError: Cannot mix str and non-str arguments`.
 
 ### Builtins a program may call
 
