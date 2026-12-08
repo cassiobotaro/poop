@@ -33,5 +33,5 @@ ADR 170 brought Python's `http` package into POOP as the two enums a program imp
 - A program sends a request step by step, reads a status and headers, and builds or parses a `Set-Cookie` header with no import.
 - A handler catching `ValueError` around `Urllib.request.urlopen` no longer catches a malformed response; it catches `Http.client.HTTPException`, as in Python.
 - A handler catching `ConnectionResetError` does not catch `RemoteDisconnected`, which it does in Python.
-- `Http` is one more injected name, the sixty-eighth.
+- `Http` is one more injected name.
 - `http.server` remains out of POOP until a decision of its own.

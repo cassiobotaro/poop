@@ -1,0 +1,848 @@
+"""`Argparse`, the injected class that mirrors Python's `argparse` module.
+
+Built as `Statistics` is
+(`doc/adr/0182-argparse-is-an-injected-class-mirroring-the-argparse-module.md`):
+its classes, `ArgumentParser` and `Namespace`, its exceptions and its
+constants are attributes of the class. A parser reads the arguments the
+program was started with, which `poop app.py a b` hands it.
+
+Each POOP parser wraps a native one. What crosses into `argparse` (defaults,
+choices, constants) crosses as natives, so `argparse` compares and formats
+them as Python's would; what comes back (a namespace's values) crosses back
+as POOP values. A `type` is any block or class a program can call: it gets the
+argument as a `str` and answers the value.
+
+A usage error and `--help` end the program as they end a Python one: the
+message is printed and the program stops with `argparse`'s status (2 and 0).
+With `exit_on_error=False` a parse error is raised as `Argparse.ArgumentError`
+instead, which `Try` catches.
+"""
+
+import argparse
+from collections.abc import Callable, Iterable
+from typing import TYPE_CHECKING, Any, Never, cast, final
+
+from poop.types import mirrors
+from poop.types._bridge import to_poop, to_python
+from poop.types._message import article
+from poop.types._mixin import _Mixin
+from poop.types._raw import _faithful
+from poop.types._unwrap import _is_absent
+from poop.types.boolean import to_boolean
+from poop.types.exceptions import NATIVE_TO_POOP, PoopExcMeta
+from poop.types.file import File
+from poop.types.list import List
+from poop.types.none import none
+from poop.types.object import Object
+from poop.types.string import Str
+from poop.types.tuple import Tuple
+
+if TYPE_CHECKING:
+    from poop.types.boolean import Boolean
+    from poop.types.exceptions import Mirror
+    from poop.types.none import NoneClass
+
+
+def _kind(value: object) -> str:
+    return article(type(value).__name__)
+
+
+# `argparse.ArgumentError` and `ArgumentTypeError` are `Exception`s; their
+# mirrors are built under `Exception`'s, as `Statistics.StatisticsError` is
+# under `ValueError`'s, and are reached as attributes of `Argparse`.
+ArgumentError = cast(
+    "type[Mirror]",
+    PoopExcMeta(
+        "ArgumentError",
+        (mirrors.Exception, argparse.ArgumentError),
+        {"_native": argparse.ArgumentError, "__module__": "builtins", "__slots__": ()},
+    ),
+)
+NATIVE_TO_POOP[argparse.ArgumentError] = ArgumentError
+
+ArgumentTypeError = cast(
+    "type[Mirror]",
+    PoopExcMeta(
+        "ArgumentTypeError",
+        (mirrors.Exception, argparse.ArgumentTypeError),
+        {
+            "_native": argparse.ArgumentTypeError,
+            "__module__": "builtins",
+            "__slots__": (),
+        },
+    ),
+)
+NATIVE_TO_POOP[argparse.ArgumentTypeError] = ArgumentTypeError
+
+
+def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — the answer is the native's
+    """`fn`'s answer, with `argparse`'s refusals raised as their mirrors.
+
+    `argparse`'s sentences name the argument, never a call (`argument n:
+    invalid int value: 'x'`, `conflicting option string: --name`), so they
+    pass through unchanged (ADR 38). An `ArgumentError` becomes the mirror
+    with its whole sentence, the argument's name included.
+    """
+    try:
+        return fn(*args, **kwargs)
+    except argparse.ArgumentError as exc:
+        if isinstance(exc, ArgumentError):
+            raise
+        raise ArgumentError(None, str(exc)) from None
+    except ValueError as exc:
+        if isinstance(exc, mirrors.ValueError):
+            raise
+        raise mirrors.ValueError(str(exc)) from None
+    except TypeError as exc:
+        if isinstance(exc, mirrors.TypeError):
+            raise
+        raise mirrors.TypeError(str(exc)) from None
+
+
+def _text(value: object, selector: str, role: str) -> str:
+    raw = _faithful(value)
+    if isinstance(raw, str):
+        return raw
+    raise mirrors.TypeError(f"#{selector}'s {role} must be a str, got {_kind(value)}")
+
+
+def _optional_text(value: object, selector: str, role: str) -> str | None:
+    return None if _is_absent(value) else _text(value, selector, role)
+
+
+def _texts(value: object, selector: str, role: str) -> list[str]:
+    """A list of `str`, as `parse_args` takes the arguments to parse."""
+    if isinstance(value, Iterable) and not isinstance(value, Str):
+        return [_text(item, selector, role) for item in value]
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be a list of str, got {_kind(value)}"
+    )
+
+
+def _file(value: object, selector: str) -> object:
+    if _is_absent(value):
+        return None
+    if isinstance(value, File):
+        return value._file
+    raise mirrors.TypeError(f"#{selector}'s file must be a file, got {_kind(value)}")
+
+
+# --- the classes a program names but never builds -----------------------------
+
+
+def _marker(name: str, native: type, doc: str) -> type:
+    """A class a program passes to `argparse` by name and never builds."""
+
+    def __new__(_cls: type, *_args: object, **_kwargs: object) -> Never:  # noqa: N807 — the constructor it refuses
+        raise mirrors.TypeError(
+            f"{name} is passed to argparse, never built — "
+            f"as in {_EXAMPLES.get(name, 'ArgumentParser(formatter_class=Argparse.' + name + ')')}"
+        )
+
+    cls: type = type(Object)(
+        name,
+        (Object,),
+        {"__slots__": (), "__new__": __new__, "__doc__": doc, "_native": native},
+        name=name,
+    )
+    _MARKERS[cls] = native
+    return cls
+
+
+_MARKERS: dict[type, type] = {}
+_EXAMPLES = {
+    "BooleanOptionalAction": (
+        'add_argument("--color", action=Argparse.BooleanOptionalAction)'
+    ),
+}
+
+BooleanOptionalAction = _marker(
+    "BooleanOptionalAction",
+    argparse.BooleanOptionalAction,
+    "The action that adds `--flag` and `--no-flag`.",
+)
+HelpFormatter = _marker(
+    "HelpFormatter", argparse.HelpFormatter, "The default help layout."
+)
+RawDescriptionHelpFormatter = _marker(
+    "RawDescriptionHelpFormatter",
+    argparse.RawDescriptionHelpFormatter,
+    "Help that keeps the description's and epilog's own line breaks.",
+)
+RawTextHelpFormatter = _marker(
+    "RawTextHelpFormatter",
+    argparse.RawTextHelpFormatter,
+    "Help that keeps every text's own line breaks.",
+)
+ArgumentDefaultsHelpFormatter = _marker(
+    "ArgumentDefaultsHelpFormatter",
+    argparse.ArgumentDefaultsHelpFormatter,
+    "Help that shows each argument's default.",
+)
+MetavarTypeHelpFormatter = _marker(
+    "MetavarTypeHelpFormatter",
+    argparse.MetavarTypeHelpFormatter,
+    "Help that names each argument by its type.",
+)
+
+
+def _formatter_class(value: object) -> type:
+    if _is_absent(value):
+        return argparse.HelpFormatter
+    native = _MARKERS.get(value) if isinstance(value, type) else None
+    if native is None or not issubclass(native, argparse.HelpFormatter):
+        raise mirrors.TypeError(
+            "#ArgumentParser's formatter_class must be one of Argparse's help "
+            f"formatters, got {_kind(value)}"
+        )
+    return native
+
+
+# --- add_argument -------------------------------------------------------------
+
+
+def _type_name(value: object) -> str:
+    """The name `argparse` gives a type in `invalid int value: 'x'`."""
+    if isinstance(value, type):
+        return value.__name__
+    return "block"
+
+
+def _native_type(value: object) -> object:
+    """A type as `argparse` calls it: a block or class called with a `str`."""
+    if isinstance(value, str):
+        # A name `register` gave, which POOP has no way to add to.
+        return value
+    if not callable(value):
+        raise mirrors.TypeError(
+            f"#add_argument's type must be a block or a class, got {_kind(value)}"
+        )
+
+    def convert(text: str) -> object:
+        return to_python(value(Str(text)))
+
+    convert.__name__ = _type_name(value)
+    cast("Any", convert)._poop = value
+    return convert
+
+
+def _action(value: object) -> object:
+    if isinstance(value, type) and value in _MARKERS:
+        return _MARKERS[value]
+    return _text(value, "add_argument", "action")
+
+
+_ARGUMENT_KEYWORDS: dict[str, Callable[[object], object]] = {
+    "action": _action,
+    "nargs": to_python,
+    "const": to_python,
+    "default": to_python,
+    "type": _native_type,
+    "choices": to_python,
+    "required": bool,
+    "help": lambda value: _text(value, "add_argument", "help"),
+    "metavar": to_python,
+    "dest": lambda value: _text(value, "add_argument", "dest"),
+    "version": lambda value: _text(value, "add_argument", "version"),
+    "deprecated": bool,
+}
+
+
+def _argument(
+    names: tuple[object, ...], given: dict[str, object]
+) -> tuple[list[str], dict[str, object]]:
+    natives: dict[str, object] = {}
+    for name, value in given.items():
+        if name not in _ARGUMENT_KEYWORDS:
+            raise mirrors.TypeError(f"#add_argument has no setting named {name}")
+        if not _is_absent(value) or name in {"default", "const"}:
+            natives[name] = _ARGUMENT_KEYWORDS[name](value)
+    return [_text(name, "add_argument", "name") for name in names], natives
+
+
+@final
+class Action(Object, name="Action"):
+    """What `add_argument` answers: the argument's settings, as attributes."""
+
+    __slots__ = ("_native",)
+
+    _native: argparse.Action
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            'Action has no constructor — a parser answers one, as in p.add_argument("--name")'
+        )
+
+    @classmethod
+    def _of(cls, native: argparse.Action) -> Action:
+        action = object.__new__(cls)
+        action._native = native
+        return action
+
+    @property
+    def option_strings(self) -> List:
+        return List(*(Str(text) for text in self._native.option_strings))
+
+    @property
+    def dest(self) -> Str:
+        return Str(self._native.dest)
+
+    @property
+    def nargs(self) -> object:
+        return to_poop(self._native.nargs)
+
+    @property
+    def const(self) -> object:
+        return to_poop(self._native.const)
+
+    @property
+    def default(self) -> object:
+        return to_poop(self._native.default)
+
+    @property
+    def type(self) -> object:
+        native = self._native.type
+        return none if native is None else getattr(native, "_poop", to_poop(native))
+
+    @property
+    def choices(self) -> object:
+        return to_poop(self._native.choices)
+
+    @property
+    def required(self) -> Boolean:
+        return to_boolean(self._native.required)
+
+    @property
+    def help(self) -> object:
+        return to_poop(self._native.help)
+
+    @property
+    def metavar(self) -> object:
+        return to_poop(self._native.metavar)
+
+    @property
+    def deprecated(self) -> Boolean:
+        return to_boolean(cast("Any", self._native).deprecated)
+
+    def __str__(self) -> str:
+        return f"Action(option_strings={self._native.option_strings!r}, dest={self._native.dest!r})"
+
+    def __repr__(self) -> str:
+        return str(self)
+
+
+class _Container(_Mixin, name="ActionsContainer"):
+    """`add_argument`, shared by a parser and its groups as `argparse` shares it."""
+
+    __slots__ = ()
+
+    _native: Any
+
+    def add_argument(self, *name_or_flags: object, **kwargs: object) -> Action:
+        names, natives = _argument(name_or_flags, kwargs)
+        return Action._of(_answer(self._native.add_argument, *names, **natives))
+
+    def add_mutually_exclusive_group(
+        self, *, required: object = None
+    ) -> MutuallyExclusiveGroup:
+        return MutuallyExclusiveGroup._of(
+            self._native.add_mutually_exclusive_group(
+                required=False if _is_absent(required) else bool(required)
+            )
+        )
+
+
+@final
+class ArgumentGroup(_Container, Object, name="ArgumentGroup"):
+    """A titled section of the help: `p.add_argument_group("output")`."""
+
+    __slots__ = ("_native",)
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            'ArgumentGroup has no constructor — a parser answers one, as in p.add_argument_group("output")'
+        )
+
+    @classmethod
+    def _of(cls, native: object) -> ArgumentGroup:
+        group = object.__new__(cls)
+        group._native = native
+        return group
+
+    @property
+    def title(self) -> object:
+        return to_poop(self._native.title)
+
+    @property
+    def description(self) -> object:
+        return to_poop(self._native.description)
+
+    def __str__(self) -> str:
+        return f"ArgumentGroup({self._native.title!r})"
+
+    def __repr__(self) -> str:
+        return str(self)
+
+
+@final
+class MutuallyExclusiveGroup(Object, name="MutuallyExclusiveGroup"):
+    """Arguments of which at most one is given: `p.add_mutually_exclusive_group()`."""
+
+    __slots__ = ("_native",)
+
+    _native: Any
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "MutuallyExclusiveGroup has no constructor — a parser answers one, "
+            "as in p.add_mutually_exclusive_group()"
+        )
+
+    @classmethod
+    def _of(cls, native: object) -> MutuallyExclusiveGroup:
+        group = object.__new__(cls)
+        group._native = native
+        return group
+
+    def add_argument(self, *name_or_flags: object, **kwargs: object) -> Action:
+        names, natives = _argument(name_or_flags, kwargs)
+        return Action._of(_answer(self._native.add_argument, *names, **natives))
+
+    @property
+    def required(self) -> Boolean:
+        return to_boolean(self._native.required)
+
+    def __str__(self) -> str:
+        return f"MutuallyExclusiveGroup(required={self._native.required})"
+
+    def __repr__(self) -> str:
+        return str(self)
+
+
+# --- Namespace ----------------------------------------------------------------
+
+
+class Namespace(Object, name="Namespace"):
+    """What `parse_args` answers: each argument's value as an attribute."""
+
+    __slots__ = ("_native",)
+
+    _native: argparse.Namespace
+
+    def __init__(self, **kwargs: object) -> None:
+        object.__setattr__(
+            self,
+            "_native",
+            argparse.Namespace(**{k: to_python(v) for k, v in kwargs.items()}),
+        )
+
+    @classmethod
+    def _of(cls, native: argparse.Namespace) -> Namespace:
+        namespace = object.__new__(cls)
+        object.__setattr__(namespace, "_native", native)
+        return namespace
+
+    def __getattr__(self, name: str) -> object:
+        if name.startswith("_"):
+            raise AttributeError(name)
+        values = vars(object.__getattribute__(self, "_native"))
+        if name in values:
+            return to_poop(values[name])
+        raise mirrors.AttributeError(f"Namespace has no argument named {name}")
+
+    def __setattr__(self, name: str, value: object) -> None:
+        if name.startswith("_"):
+            raise mirrors.AttributeError(
+                f"Namespace cannot hold {name} — an argument's name starts with a letter"
+            )
+        setattr(self._native, name, to_python(value))
+
+    def __eq__(self, other: object) -> Boolean:
+        return to_boolean(
+            isinstance(other, Namespace) and self._native == other._native
+        )
+
+    def __ne__(self, other: object) -> Boolean:
+        return to_boolean(
+            not (isinstance(other, Namespace) and self._native == other._native)
+        )
+
+    def __hash__(self) -> int:
+        raise mirrors.TypeError("unhashable type: 'Namespace'")
+
+    def __str__(self) -> str:
+        shown = ", ".join(
+            f"{key}={to_poop(value)!r}" for key, value in vars(self._native).items()
+        )
+        return f"Namespace({shown})"
+
+    def __repr__(self) -> str:
+        return str(self)
+
+
+def _namespace(value: object) -> argparse.Namespace | None:
+    if _is_absent(value):
+        return None
+    if isinstance(value, Namespace):
+        return value._native
+    raise mirrors.TypeError(
+        f"#parse_args's namespace must be a Namespace, got {_kind(value)}"
+    )
+
+
+# --- ArgumentParser -----------------------------------------------------------
+
+
+def _parents(value: object) -> list[argparse.ArgumentParser]:
+    if _is_absent(value):
+        return []
+    if isinstance(value, Iterable) and not isinstance(value, Str):
+        parents = list(value)
+        if all(isinstance(parent, ArgumentParser) for parent in parents):
+            return [cast("ArgumentParser", parent)._native for parent in parents]
+    raise mirrors.TypeError(
+        f"#ArgumentParser's parents must be a list of parsers, got {_kind(value)}"
+    )
+
+
+def _setting(name: str) -> property:
+    """A parser's text setting, read and assigned as Python's is."""
+
+    def read(self: ArgumentParser) -> object:
+        return to_poop(getattr(self._native, name))
+
+    def write(self: ArgumentParser, value: object) -> None:
+        setattr(self._native, name, _optional_text(value, "ArgumentParser", name))
+
+    return property(read, write)
+
+
+def _flag(name: str) -> property:
+    def read(self: ArgumentParser) -> Boolean:
+        return to_boolean(bool(getattr(self._native, name)))
+
+    return property(read)
+
+
+class ArgumentParser(_Container, Object, name="ArgumentParser"):
+    """The program's command line: `Argparse.ArgumentParser(description="…")`."""
+
+    __slots__ = ("_native",)
+
+    _native: argparse.ArgumentParser
+
+    def __init__(  # noqa: PLR0913, PLR0917 — Python's signature
+        self,
+        prog: Str | None = None,
+        usage: Str | None = None,
+        description: Str | None = None,
+        epilog: Str | None = None,
+        parents: object = None,
+        formatter_class: object = None,
+        prefix_chars: Str | None = None,
+        fromfile_prefix_chars: Str | None = None,
+        argument_default: object = None,
+        conflict_handler: Str | None = None,
+        add_help: object = None,
+        allow_abbrev: object = None,
+        exit_on_error: object = None,
+        *,
+        suggest_on_error: object = None,
+        color: object = None,
+    ) -> None:
+        self._native = _answer(
+            argparse.ArgumentParser,
+            prog=_optional_text(prog, "ArgumentParser", "prog"),
+            usage=_optional_text(usage, "ArgumentParser", "usage"),
+            description=_optional_text(description, "ArgumentParser", "description"),
+            epilog=_optional_text(epilog, "ArgumentParser", "epilog"),
+            parents=_parents(parents),
+            formatter_class=_formatter_class(formatter_class),
+            prefix_chars=_optional_text(prefix_chars, "ArgumentParser", "prefix_chars")
+            or "-",
+            fromfile_prefix_chars=_optional_text(
+                fromfile_prefix_chars, "ArgumentParser", "fromfile_prefix_chars"
+            ),
+            argument_default=to_python(argument_default),
+            conflict_handler=_optional_text(
+                conflict_handler, "ArgumentParser", "conflict_handler"
+            )
+            or "error",
+            add_help=_flag_value(add_help),
+            allow_abbrev=_flag_value(allow_abbrev),
+            exit_on_error=_flag_value(exit_on_error),
+            suggest_on_error=_flag_value(suggest_on_error),
+            color=_flag_value(color),
+        )
+
+    @classmethod
+    def _of(cls, native: argparse.ArgumentParser) -> ArgumentParser:
+        parser = object.__new__(cls)
+        parser._native = native
+        return parser
+
+    # --- building ---
+
+    def add_argument_group(
+        self, title: Str | None = None, description: Str | None = None
+    ) -> ArgumentGroup:
+        return ArgumentGroup._of(
+            self._native.add_argument_group(
+                _optional_text(title, "add_argument_group", "title"),
+                _optional_text(description, "add_argument_group", "description"),
+            )
+        )
+
+    def add_subparsers(  # noqa: PLR0913 — `argparse`'s keywords
+        self,
+        *,
+        title: Str | None = None,
+        description: Str | None = None,
+        prog: Str | None = None,
+        dest: Str | None = None,
+        required: object = None,
+        help: Str | None = None,  # noqa: A002 — `argparse`'s name
+        metavar: Str | None = None,
+    ) -> SubParsersAction:
+        given = {
+            "title": _optional_text(title, "add_subparsers", "title"),
+            "description": _optional_text(description, "add_subparsers", "description"),
+            "prog": _optional_text(prog, "add_subparsers", "prog"),
+            "dest": _optional_text(dest, "add_subparsers", "dest"),
+            "help": _optional_text(help, "add_subparsers", "help"),
+            "metavar": _optional_text(metavar, "add_subparsers", "metavar"),
+        }
+        natives: dict[str, object] = {k: v for k, v in given.items() if v is not None}
+        if not _is_absent(required):
+            natives["required"] = bool(required)
+        return SubParsersAction._of(_answer(self._native.add_subparsers, **natives))
+
+    def set_defaults(self, **kwargs: object) -> NoneClass:
+        self._native.set_defaults(**{k: to_python(v) for k, v in kwargs.items()})
+        return none
+
+    def get_default(self, dest: Str) -> object:
+        return to_poop(self._native.get_default(_text(dest, "get_default", "dest")))
+
+    # --- parsing ---
+
+    def _args(self, args: object, selector: str) -> list[str] | None:
+        return None if _is_absent(args) else _texts(args, selector, "args")
+
+    def parse_args(self, args: object = None, namespace: object = None) -> Namespace:
+        native = _answer(
+            self._native.parse_args,
+            self._args(args, "parse_args"),
+            _namespace(namespace),
+        )
+        return _namespace_of(native, namespace)
+
+    def parse_known_args(self, args: object = None, namespace: object = None) -> Tuple:
+        native, rest = _answer(
+            self._native.parse_known_args,
+            self._args(args, "parse_known_args"),
+            _namespace(namespace),
+        )
+        return Tuple(_namespace_of(native, namespace), List(*(Str(a) for a in rest)))
+
+    def parse_intermixed_args(
+        self, args: object = None, namespace: object = None
+    ) -> Namespace:
+        native = _answer(
+            self._native.parse_intermixed_args,
+            self._args(args, "parse_intermixed_args"),
+            _namespace(namespace),
+        )
+        return _namespace_of(native, namespace)
+
+    def parse_known_intermixed_args(
+        self, args: object = None, namespace: object = None
+    ) -> Tuple:
+        native, rest = _answer(
+            self._native.parse_known_intermixed_args,
+            self._args(args, "parse_known_intermixed_args"),
+            _namespace(namespace),
+        )
+        return Tuple(_namespace_of(native, namespace), List(*(Str(a) for a in rest)))
+
+    # --- help ---
+
+    def format_usage(self) -> Str:
+        return Str(self._native.format_usage())
+
+    def format_help(self) -> Str:
+        return Str(self._native.format_help())
+
+    def print_usage(self, file: object = None) -> NoneClass:
+        self._native.print_usage(cast("Any", _file(file, "print_usage")))
+        return none
+
+    def print_help(self, file: object = None) -> NoneClass:
+        self._native.print_help(cast("Any", _file(file, "print_help")))
+        return none
+
+    def error(self, message: Str) -> Never:
+        # Prints the usage and the message to standard error and ends the
+        # program with status 2, as a usage error ends a Python one.
+        self._native.error(_text(message, "error", "message"))
+
+    # --- settings ---
+
+    prog = _setting("prog")
+    usage = _setting("usage")
+    description = _setting("description")
+    epilog = _setting("epilog")
+    prefix_chars = property(lambda self: Str(self._native.prefix_chars))
+    fromfile_prefix_chars = property(
+        lambda self: to_poop(self._native.fromfile_prefix_chars)
+    )
+    argument_default = property(lambda self: to_poop(self._native.argument_default))
+    conflict_handler = property(lambda self: Str(self._native.conflict_handler))
+    add_help = _flag("add_help")
+    allow_abbrev = _flag("allow_abbrev")
+    exit_on_error = _flag("exit_on_error")
+    suggest_on_error = _flag("suggest_on_error")
+    color = _flag("color")
+
+    def __str__(self) -> str:
+        return f"ArgumentParser(prog={self._native.prog!r})"
+
+    def __repr__(self) -> str:
+        return str(self)
+
+
+def _flag_value(value: object) -> bool:
+    return True if _is_absent(value) else bool(value)
+
+
+def _namespace_of(native: argparse.Namespace, given: object) -> Namespace:
+    return given if isinstance(given, Namespace) else Namespace._of(native)
+
+
+_PARSER_KEYWORDS = frozenset(
+    {
+        "prog",
+        "usage",
+        "description",
+        "epilog",
+        "parents",
+        "formatter_class",
+        "prefix_chars",
+        "fromfile_prefix_chars",
+        "argument_default",
+        "conflict_handler",
+        "add_help",
+        "allow_abbrev",
+        "exit_on_error",
+        "suggest_on_error",
+        "color",
+    }
+)
+
+
+@final
+class SubParsersAction(Object, name="SubParsersAction"):
+    """What `add_subparsers` answers: `add_parser` builds one subcommand."""
+
+    __slots__ = ("_native",)
+
+    _native: Any
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "SubParsersAction has no constructor — a parser answers one, "
+            "as in p.add_subparsers()"
+        )
+
+    @classmethod
+    def _of(cls, native: object) -> SubParsersAction:
+        action = object.__new__(cls)
+        action._native = native
+        return action
+
+    def add_parser(self, name: Str, **kwargs: object) -> ArgumentParser:
+        natives: dict[str, object] = {}
+        for key, value in kwargs.items():
+            if key in {"help", "aliases", "deprecated"}:
+                if not _is_absent(value):
+                    natives[key] = (
+                        _texts(value, "add_parser", key)
+                        if key == "aliases"
+                        else to_python(value)
+                    )
+            elif key not in _PARSER_KEYWORDS:
+                raise mirrors.TypeError(f"#add_parser has no setting named {key}")
+        # The parser's own settings are checked as `ArgumentParser` checks them.
+        own: Any = {k: v for k, v in kwargs.items() if k in _PARSER_KEYWORDS}
+        built = ArgumentParser(**own)
+        settings = {
+            key: getattr(built._native, key)
+            for key in _PARSER_KEYWORDS - {"parents"}
+            if key in kwargs
+        }
+        if "parents" in kwargs:
+            settings["parents"] = _parents(kwargs["parents"])
+        native = _answer(
+            self._native.add_parser,
+            _text(name, "add_parser", "name"),
+            **settings,
+            **natives,
+        )
+        return ArgumentParser._of(native)
+
+    @property
+    def dest(self) -> object:
+        return to_poop(self._native.dest)
+
+    @property
+    def required(self) -> Boolean:
+        return to_boolean(self._native.required)
+
+    @property
+    def choices(self) -> List:
+        return List(*(Str(name) for name in self._native.choices))
+
+    def __str__(self) -> str:
+        return f"SubParsersAction(dest={self._native.dest!r})"
+
+    def __repr__(self) -> str:
+        return str(self)
+
+
+# --- the module ---------------------------------------------------------------
+
+
+@final
+class Argparse(Object, name="Argparse"):
+    """Python's `argparse`, as a class: `Argparse.ArgumentParser(prog="app")`.
+
+    `tests/test_types/test_argparse.py` holds the class to `argparse.__all__`:
+    each name is here or listed as left out, so a name a later Python adds
+    fails the suite instead of going unmirrored.
+    """
+
+    __slots__ = ()
+
+    ArgumentParser = ArgumentParser
+    Namespace = Namespace
+    ArgumentError = ArgumentError
+    ArgumentTypeError = ArgumentTypeError
+    BooleanOptionalAction = BooleanOptionalAction
+    HelpFormatter = HelpFormatter
+    RawDescriptionHelpFormatter = RawDescriptionHelpFormatter
+    RawTextHelpFormatter = RawTextHelpFormatter
+    ArgumentDefaultsHelpFormatter = ArgumentDefaultsHelpFormatter
+    MetavarTypeHelpFormatter = MetavarTypeHelpFormatter
+
+    SUPPRESS = Str(argparse.SUPPRESS)
+    OPTIONAL = Str(argparse.OPTIONAL)
+    ZERO_OR_MORE = Str(argparse.ZERO_OR_MORE)
+    ONE_OR_MORE = Str(argparse.ONE_OR_MORE)
+    PARSER = Str(argparse.PARSER)
+    REMAINDER = Str(argparse.REMAINDER)
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "Argparse has no instances — build a parser from it, "
+            'as in Argparse.ArgumentParser(prog="app")'
+        )

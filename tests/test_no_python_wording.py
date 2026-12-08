@@ -29,6 +29,18 @@ from poop.errors import PoopError
 from poop.types import mirrors
 from poop.types._message import poop_message
 from poop.types._selectors import is_message
+from poop.types.argparse_ import (
+    Argparse,
+    ArgumentDefaultsHelpFormatter,
+    ArgumentParser,
+    BooleanOptionalAction,
+    HelpFormatter,
+    MetavarTypeHelpFormatter,
+    Namespace,
+    RawDescriptionHelpFormatter,
+    RawTextHelpFormatter,
+)
+from poop.types.array_ import Array
 from poop.types.async_ import Async, _AsCompleted
 from poop.types.async_future import Future, Task
 from poop.types.async_queue import LifoQueue, PriorityQueue, Queue
@@ -44,7 +56,7 @@ from poop.types.async_with import AsyncWith
 from poop.types.base64_ import Base64
 from poop.types.bisect_ import Bisect
 from poop.types.block import Block
-from poop.types.boolean import true
+from poop.types.boolean import false, true
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.calendar_ import (
@@ -139,6 +151,7 @@ from poop.types.sqlite3_ import Connection, Row, Sqlite3
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
+from poop.types.struct_ import Struct
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
@@ -594,13 +607,23 @@ _EXEMPT: tuple[str, ...] = (
     "as in Urllib.parse.urlencode(d).encode()",
     "as in Try(...).except_(Urllib.error.HTTPError, lambda e: e.code.print())",
     'as in Urllib.robotparser.RobotFileParser("https://example.com/robots.txt")',
+    # And `Argparse`'s, which show how a program gets each of its objects.
+    'as in Argparse.ArgumentParser(prog="app")',
+    'as in p.add_argument("--name")',
+    'as in p.add_argument_group("output")',
+    "as in p.add_mutually_exclusive_group()",
+    "as in p.add_subparsers()",
     # And `Http`'s.
     'as in Http.client.HTTPConnection("example.com")',
     'as in Http.cookies.SimpleCookie("a=1; b=2")',
     # And `Fnmatch`'s.
     'as in Fnmatch.fnmatch("poop.py", "*.py")',
+    # And `Array`'s.
+    'as in Array("i", [1, 2])',
     # And `Secrets`'s.
     "as in Secrets.token_hex(16)",
+    # And `Struct`'s.
+    'as in Struct.pack(">I", 1)',
     # And `File`'s, which shows how a program gets one.
     'as in Path("a.txt").open()',
     # And `Base64`'s.
@@ -918,6 +941,15 @@ def _receivers() -> dict[str, object]:
             ),
             "stat_result": _sample_file().stat(),
             "PathInfo": _sample_file().info(),
+            # What `Argparse` hands out. `parse_args` and `error` end the
+            # program on a usage error, so the parser never raises on parsing:
+            # `exit_on_error` is off.
+            "ArgumentParser": _sample_parser(),
+            "Action": _sample_parser().add_argument(Str("--x")),
+            "ArgumentGroup": _sample_parser().add_argument_group(Str("g")),
+            "MutuallyExclusiveGroup": _sample_parser().add_mutually_exclusive_group(),
+            "SubParsersAction": _sample_parser().add_subparsers(),
+            "Namespace": Namespace(x=Int(1)),
             "ParseResult": Parse.urlparse(Str("https://u:p@x.org:8/a;b?c=1#d")),
             "SplitResult": Parse.urlsplit(Str("https://u:p@x.org:8/a?c=1#d")),
             "DefragResult": Parse.urldefrag(Str("https://x.org/a#d")),
@@ -963,6 +995,12 @@ def _receivers() -> dict[str, object]:
             "UUID": UUID(Str("12345678-1234-5678-1234-567812345678")),
             # What `Sqlite3` answers, over a database in memory.
             **_sqlite3_samples(),
+            # A compiled format, and the iterator `iter_unpack` hands out.
+            "Struct": Struct(Str("<H")),
+            "unpack_iterator": Struct(Str("<H")).iter_unpack(Bytes(b"\x01\x00")),
+            # An array, and the iterator `iter` hands out.
+            "array": Array(Str("i"), List(Int(1), Int(2))),
+            "arrayiterator": Array(Str("i"), List(Int(1))).iter(),
         }
     )
     return _SAMPLES
@@ -977,6 +1015,10 @@ def _sample_email() -> EmailMessage:
     message.at_put(Str("Subject"), Str("a"))
     message.set_content(Str("b"))
     return message
+
+
+def _sample_parser() -> ArgumentParser:
+    return ArgumentParser(exit_on_error=false)
 
 
 def _member(base: type, name: str, members: str, which: str) -> object:
@@ -1137,6 +1179,15 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Hashlib,
         Uuid,
         Fnmatch,
+        # `Argparse` has no instances, and the classes a program passes it by
+        # name have none either.
+        Argparse,
+        BooleanOptionalAction,
+        HelpFormatter,
+        RawDescriptionHelpFormatter,
+        RawTextHelpFormatter,
+        ArgumentDefaultsHelpFormatter,
+        MetavarTypeHelpFormatter,
         Logging,
         Dataclasses,
         Field,
