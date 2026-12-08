@@ -279,6 +279,7 @@ from poop.types.urllib_request import (
     RobotParserModule,
 )
 from poop.types.uuid_ import UUID, Uuid
+from poop.types.warnings_ import WarningMessage, Warnings, catch_warnings
 from poop.types.wave_ import Wave, Wave_read, Wave_write
 from poop.types.with_ import With
 from poop.types.xmlrpc_ import Xmlrpc
@@ -694,6 +695,8 @@ def test_the_sweep_would_catch_a_regression() -> None:
 _EXEMPT: tuple[str, ...] = (
     # `Platform`\'s.
     "as in Platform.system()",
+    # And `Warnings`'.
+    'as in Warnings.warn("careful")',
     "obj.get_attr(...) / obj.at(...)",
     # `Slice` answers a message spelt `indices`; a refusal has to name it.
     "#indices's length",
@@ -1360,6 +1363,11 @@ def _receivers() -> dict[str, object]:
             "IPv4Interface": IPv4Interface(Str("192.0.2.5/24")),
             "IPv6Interface": IPv6Interface(Str("2001:db8::1/64")),
             "AddressIterator": IPv4Network(Str("192.0.2.0/30")).hosts(),
+            # A `Warnings` manager, and what it records.
+            "catch_warnings": catch_warnings(),
+            "WarningMessage": WarningMessage(
+                UserWarning("sweep"), UserWarning, "prog.py", 1, None
+            ),
             # What `Shelve.open` answers, here over a `dict` in memory.
             # What `Wave.open` answers, over files in memory.
             "Wave_read": Wave_read(File._of(io.BytesIO(_sample_wav()), binary=True)),
@@ -1677,6 +1685,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Getpass,
         Xmlrpc,
         Platform,
+        Warnings,
         Ipaddress,
         Errno,
         Zstd,

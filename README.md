@@ -2502,6 +2502,38 @@ Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39
 ubuntu
 ```
 
+## Warnings
+
+Python's `warnings` module is `Warnings`, in scope with no import, and the `Warning` classes are names a program writes, as it writes `ValueError`. `warn` reports a line on standard error and goes on; `simplefilter` and `filterwarnings` decide what a warning does, `"error"` raising it; `catch_warnings`, entered with `With`, puts the filters back when its body ends, and with `record=True` hands the body the warnings instead of printing them:
+
+```python
+class Old:
+    def total(self):
+        Warnings.warn("Old.total is going away, use New.total", DeprecationWarning, 2)
+        return 3
+
+
+Old().total().print()
+Warnings.simplefilter("error", RuntimeWarning)
+Try(lambda: Warnings.warn("disk almost full", RuntimeWarning)).except_(
+    Warning, lambda e: ("caught " + e.kind().name()).print()
+).run()
+With(lambda: Warnings.catch_warnings(record=True, action="always")).do(
+    lambda log: [Warnings.warn("kept"), log.at(0).message.message().print()]
+)
+```
+
+```console
+$ poop careful.py
+careful.py:7: DeprecationWarning: Old.total is going away, use New.total
+  Old().total().print()
+3
+caught RuntimeWarning
+kept
+```
+
+The line a warning names is the program's: `stacklevel` counts the program's own calls, so `2` names the caller. To a filter's `module`, the program is `__main__`.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

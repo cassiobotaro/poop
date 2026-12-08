@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from typing import TextIO
 
 
-GetPassWarning = module_mirror(getpass.GetPassWarning, "Exception")
+GetPassWarning = module_mirror(getpass.GetPassWarning, "UserWarning")
 
 
 def _prompt(value: object) -> str:
