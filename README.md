@@ -429,6 +429,24 @@ B
 1
 ```
 
+## Colorsys
+
+Python's `colorsys` module is `Colorsys`, in scope with no import. Each message converts a colour between RGB and HSV, HLS or YIQ, three numbers in and a `tuple` of three out:
+
+```python
+h, s, v = Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)
+(h * 360).print()
+Colorsys.hsv_to_rgb(h, s, v * 0.5).print()
+Colorsys.rgb_to_hls(0, 0, 1).repr().print()
+```
+
+```console
+$ poop colours.py
+30.0
+0.5 0.25 0.0
+(0.6666666666666666, 0.5, 1.0)
+```
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

@@ -672,6 +672,25 @@ Bisect.bisect_left(xs, 4).print()
 
 > `Bisect` is in scope in every program, with no import. Every `bisect` function is a message of the class, under its name and with its parameters; `key` is keyword-only, as in Python. `insort` changes the program's own `list` in place. `import bisect` is refused with `import is forbidden — bisect is already in scope as Bisect, as in Bisect.bisect([1, 3, 5], 4)`.
 
+## The `colorsys` module
+
+```python
+# Python
+import colorsys
+
+h, s, v = colorsys.rgb_to_hsv(1.0, 0.5, 0.0)
+print(h * 360, colorsys.hsv_to_rgb(h, s, v * 0.5))
+```
+
+```python
+# POOP
+h, s, v = Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)
+(h * 360).print()
+Colorsys.hsv_to_rgb(h, s, v * 0.5).print()
+```
+
+> `Colorsys` is in scope in every program, with no import. Every function in `colorsys.__all__` is a message of the class, under its name and with its parameters, and answers a `tuple`. `import colorsys` is refused with `import is forbidden — colorsys is already in scope as Colorsys, as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -703,7 +722,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)`, `pathlib`, `io` | POOP has no file I/O. A program's only channels are `"prompt".input()` and `obj.print()`. |
-| `import anything` | POOP is the language, not the library — it mirrors thirteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools` and `Bisect`. |
+| `import anything` | POOP is the language, not the library — it mirrors fourteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `colorsys` as `Colorsys`, and `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect` and `Colorsys`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -1332,6 +1351,18 @@ Python's `bisect` module, as a class with no instances ([ADR 107](doc/adr/0107-b
 | `bisect.insort_left(a, x)`, `insort_right(a, x)`, `insort(a, x)` | the same, on `Bisect` | `None`; the `list` is changed in place |
 
 A wrong kind of argument is refused in POOP's words: `Bisect.bisect({1}, 1)` answers `#bisect expects a list or a tuple, got a set`, and `Bisect.insort((1,), 1)` answers `#insort expects a list, got a tuple`. A wrong value raises `bisect`'s own exception and sentence: `Bisect.bisect([1], 1, -1)` is `ValueError: lo cannot be negative`. Elements that do not order among themselves are refused as `list.sort` refuses them: `Bisect.bisect([1, 2], "a")` is `TypeError: str does not understand #< with an int`.
+
+### `Colorsys`
+
+Python's `colorsys` module, as a class with no instances ([ADR 120](doc/adr/0120-colorsys-is-an-injected-class-mirroring-the-colorsys-module.md)). Nothing is added to `float` or `tuple`, since Python's have no colour conversion.
+
+| Python | POOP | Answers |
+|---|---|---|
+| `colorsys.rgb_to_hsv(r, g, b)`, `hsv_to_rgb(h, s, v)` | `Colorsys.rgb_to_hsv(r, g, b)`, `Colorsys.hsv_to_rgb(h, s, v)` | a `tuple` of three numbers |
+| `colorsys.rgb_to_hls(r, g, b)`, `hls_to_rgb(h, l, s)` | the same, on `Colorsys` | a `tuple` of three numbers |
+| `colorsys.rgb_to_yiq(r, g, b)`, `yiq_to_rgb(y, i, q)` | the same, on `Colorsys` | a `tuple` of three numbers |
+
+Each coordinate is an `int`, a `float` or a `bool`, and each answer keeps the kind `colorsys` answers: `Colorsys.rgb_to_hsv(1, 0, 0)` is `(0.0, 1.0, 1)`, as in Python. `ONE_THIRD`, `ONE_SIXTH` and `TWO_THIRD`, outside `colorsys.__all__`, are not mirrored. A coordinate of another kind is refused in POOP's words: `Colorsys.rgb_to_hsv("1", 0, 0)` answers `#rgb_to_hsv expects a real number, got a str`.
 
 ### Builtins a program may call
 
