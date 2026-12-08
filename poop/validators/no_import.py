@@ -11,11 +11,11 @@ _MESSAGE = (
     "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
     "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
     "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Urllib) "
+    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib) "
     "are already in scope"
 )
 
-# The modules POOP mirrors (ADRs 77 and 140 for asyncio, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130, 108, 109, 110, 147, 126, 127, 128, 129, 190, 191, 181, 160, 150, 151, 152, 153, 170 and 171), each with the sentence that tells
+# The modules POOP mirrors (ADRs 77 and 140 for asyncio, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130, 108, 109, 110, 147, 126, 127, 128, 129, 190, 191, 181, 160, 150, 151, 152, 153, 170, 120, 121, 122, 123 and 171), each with the sentence that tells
 # the reader who reaches for one its spelling rather than that it does not
 # exist.
 _MIRRORED: dict[str, str] = {
@@ -101,6 +101,14 @@ _MIRRORED: dict[str, str] = {
     "as in Pprint.pprint(data, width=40)",
     "http": "import is forbidden — http is already in scope as HTTPStatus and "
     "HTTPMethod, as in HTTPStatus.NOT_FOUND",
+    "colorsys": "import is forbidden — colorsys is already in scope as Colorsys, "
+    "as in Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)",
+    "calendar": "import is forbidden — calendar is already in scope as Calendar, "
+    "as in Calendar.isleap(2028)",
+    "unicodedata": "import is forbidden — unicodedata is already in scope as Unicodedata, "
+    'as in Unicodedata.name("é")',
+    "difflib": "import is forbidden — difflib is already in scope as Difflib, "
+    'as in Difflib.get_close_matches("appel", ["apple", "ape"])',
     "urllib": "import is forbidden — urllib is already in scope as Urllib, "
     'as in Urllib.parse.quote("a b")',
 }

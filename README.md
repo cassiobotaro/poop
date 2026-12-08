@@ -1118,6 +1118,108 @@ True
 Perform target-specific processing with the request payload.
 ```
 
+## Colorsys
+
+Python's `colorsys` module is `Colorsys`, in scope with no import. Each message converts a colour between RGB and HSV, HLS or YIQ, three numbers in and a `tuple` of three out:
+
+```python
+h, s, v = Colorsys.rgb_to_hsv(1.0, 0.5, 0.0)
+(h * 360).print()
+Colorsys.hsv_to_rgb(h, s, v * 0.5).print()
+Colorsys.rgb_to_hls(0, 0, 1).repr().print()
+```
+
+```console
+$ poop colours.py
+30.0
+0.5 0.25 0.0
+(0.6666666666666666, 0.5, 1.0)
+```
+
+## Calendar
+
+Python's `calendar` module is `Calendar`, in scope with no import. Its functions are messages, its constants are attributes, and `Calendar.TextCalendar` makes a calendar object whose `firstweekday` is an attribute, as in Python:
+
+```python
+Calendar.isleap(2028).print()
+Calendar.weekday(2026, 12, 25).repr().print()
+Calendar.month_name.at(Calendar.FEBRUARY).print()
+Calendar.monthrange(2026, 2).print()
+planner = Calendar.TextCalendar(Calendar.SUNDAY)
+planner.prmonth(2026, 2)
+```
+
+```console
+$ poop planner.py
+True
+Day.FRIDAY
+February
+6 28
+   February 2026
+Su Mo Tu We Th Fr Sa
+ 1  2  3  4  5  6  7
+ 8  9 10 11 12 13 14
+15 16 17 18 19 20 21
+22 23 24 25 26 27 28
+```
+
+## Unicodedata
+
+Python's `unicodedata` module is `Unicodedata`, in scope with no import. Its functions read the Unicode database, so text that looks the same can be compared after normalizing it:
+
+```python
+cafe = "café"
+(cafe == "café").print()
+(Unicodedata.normalize("NFC", cafe) == "café").print()
+Unicodedata.name("é").print()
+Unicodedata.lookup("SNOWMAN").print()
+Unicodedata.category("7").print()
+Unicodedata.numeric("½").print()
+list(Unicodedata.iter_graphemes(cafe)).len().print()
+```
+
+```console
+$ poop accents.py
+False
+True
+LATIN SMALL LETTER E WITH ACUTE
+☃
+Nd
+0.5
+4
+```
+
+## Difflib
+
+Python's `difflib` module is `Difflib`, in scope with no import. It finds the word a user meant, lays out what changed between two lists of lines, and measures how alike two sequences are:
+
+```python
+Difflib.get_close_matches("appel", ["ape", "apple", "peach"]).print()
+old = ["one\n", "two\n", "three\n"]
+new = ["one\n", "too\n", "three\n"]
+Difflib.unified_diff(old, new, "old.txt", "new.txt").do(lambda line: line.print(end=""))
+sm = Difflib.SequenceMatcher(None, "abcd", "bcde")
+sm.ratio().print()
+match = sm.find_longest_match()
+match.repr().print()
+(match.a, match.size).print()
+```
+
+```console
+$ poop changes.py
+apple ape
+--- old.txt
++++ new.txt
+@@ -1,3 +1,3 @@
+ one
+-two
++too
+ three
+0.75
+Match(a=1, b=0, size=3)
+1 3
+```
+
 ## Urllib
 
 Python's `urllib` package is `Urllib`, in scope with no import, and its `parse` module is the attribute `Urllib.parse`, as `urllib.parse` reads in Python. It splits, joins, quotes and builds URLs without touching the network; a parsed URL is a named tuple whose fields, `hostname` and `port` are attributes:
