@@ -65,6 +65,7 @@ from poop.transformers.secrets_ import NAMESPACE as _SECRETS_NAMESPACE
 from poop.transformers.sentinel import SentinelTransformer
 from poop.transformers.set import SetTransformer
 from poop.transformers.slice import SliceTransformer
+from poop.transformers.sqlite3_ import NAMESPACE as _SQLITE3_NAMESPACE
 from poop.transformers.statistics_ import NAMESPACE as _STATISTICS_NAMESPACE
 from poop.transformers.string import StrTransformer
 from poop.transformers.string_ import NAMESPACE as _STRING_NAMESPACE
@@ -188,6 +189,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _ELEMENTTREE_NAMESPACE,
     _EMAIL_NAMESPACE,
     _LOGGING_NAMESPACE,
+    _SQLITE3_NAMESPACE,
     _ARGPARSE_NAMESPACE,
     _spread_namespace,
 ]

@@ -129,6 +129,7 @@ from poop.types.secrets_ import Secrets
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
 from poop.types.slice import Slice
+from poop.types.sqlite3_ import Connection, Row, Sqlite3
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
@@ -598,6 +599,10 @@ _EXEMPT: tuple[str, ...] = (
     'as in Gzip.compress(b"data")',
     # And `Tomllib`'s.
     "as in Tomllib.loads('a = 1')",
+    # And `Sqlite3`'s, and the refusals of the objects it answers.
+    'as in Sqlite3.connect(":memory:")',
+    "as in conn.cursor()",
+    'as in conn.blobopen("t", "data", 1)',
 )
 
 
@@ -876,6 +881,8 @@ def _receivers() -> dict[str, object]:
             "blake2s": Hashlib.blake2s(Bytes(b"a")),
             # What `Uuid` answers.
             "UUID": UUID(Str("12345678-1234-5678-1234-567812345678")),
+            # What `Sqlite3` answers, over a database in memory.
+            **_sqlite3_samples(),
         }
     )
     return _SAMPLES
@@ -943,6 +950,22 @@ def _itertools_samples() -> dict[str, object]:
     }
 
 
+def _sqlite3_samples() -> dict[str, object]:
+    conn: Connection = Sqlite3.connect(Str(":memory:"))
+    conn.execute(Str("CREATE TABLE t (data BLOB)"))
+    conn.execute(Str("INSERT INTO t VALUES (x'0102')"))
+    conn.row_factory = Row
+    row = conn.execute(Str("SELECT * FROM t")).fetchone()
+    conn.row_factory = None
+    return {
+        "Connection": conn,
+        "Cursor": conn.execute(Str("SELECT * FROM t")),
+        "Row": row,
+        "Blob": conn.blobopen(Str("t"), Str("data"), Int(1)),
+        "dump_iterator": conn.iterdump(),
+    }
+
+
 class _Sink:
     """What a `Csv` writer writes to: anything that answers `write`."""
 
@@ -971,12 +994,12 @@ def _closed_coroutine() -> Coroutine:
 # `test_async_with.py`; the exception mirrors are classes a program raises or
 # catches, met at runtime only as the `Error` that *is* sampled. `Async`,
 # `Math`, `Random`, `Statistics`, `Json`, `Re`, `Textwrap`, `String`,
-# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid` and `Functools` have no
+# `Heapq`, `Bisect`, `Glob`, `Fnmatch`, `Secrets`, `Base64`, `Hashlib`, `Uuid`, `Functools` and `Sqlite3` have no
 # instances at all: their messages are read off the class, and their
 # refusals are pinned in `test_async.py`, `test_math.py`, `test_random.py`,
 # `test_statistics.py`, `test_json.py`, `test_re.py`, `test_textwrap.py`,
 # `test_string_module.py`, `test_heapq.py`, `test_bisect.py`, `test_glob.py`, `test_fnmatch.py`,
-# `test_secrets.py`, `test_base64.py`, `test_hashlib.py`, `test_uuid.py` and `test_functools.py`. An `auto` lives only in a class body, where `enum`
+# `test_secrets.py`, `test_base64.py`, `test_hashlib.py`, `test_uuid.py`, `test_functools.py` and `test_sqlite3.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
 # pinned in `test_enum.py`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
@@ -993,6 +1016,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Task,
         Csv,
         Zlib,
+        Sqlite3,
         Secrets,
         Try,
         With,
