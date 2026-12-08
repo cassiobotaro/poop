@@ -409,3 +409,14 @@ def test_importing_difflib_names_difflib(source: str) -> None:
         "import is forbidden — difflib is already in scope as Difflib, "
         'as in Difflib.get_close_matches("appel", ["apple", "ape"])'
     )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import asyncio", "from asyncio import Queue"],
+)
+def test_importing_asyncio_names_async(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — asyncio is already in scope as Async, "
+        "as in Async.run(obj.main())"
+    )
