@@ -120,6 +120,7 @@ from poop.transformers.subprocess_ import NAMESPACE as _SUBPROCESS_NAMESPACE
 from poop.transformers.tarfile_ import NAMESPACE as _TARFILE_NAMESPACE
 from poop.transformers.tempfile_ import NAMESPACE as _TEMPFILE_NAMESPACE
 from poop.transformers.textwrap_ import NAMESPACE as _TEXTWRAP_NAMESPACE
+from poop.transformers.timeit_ import NAMESPACE as _TIMEIT_NAMESPACE
 from poop.transformers.tomllib_ import NAMESPACE as _TOMLLIB_NAMESPACE
 from poop.transformers.traceback_ import NAMESPACE as _TRACEBACK_NAMESPACE
 from poop.transformers.try_ import NAMESPACE as _TRY_NAMESPACE
@@ -200,7 +201,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings` and `Subprocess`, the one hundred and seventeen names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings`, `Timeit` and `Subprocess`, the one hundred and eighteen names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -308,6 +309,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _TRACEBACK_NAMESPACE,
     _SSL_NAMESPACE,
     _WARNINGS_NAMESPACE,
+    _TIMEIT_NAMESPACE,
     _SUBPROCESS_NAMESPACE,
     _spread_namespace,
 ]
