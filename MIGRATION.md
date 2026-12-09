@@ -2565,6 +2565,30 @@ Urllib.request.urlopen("https://intranet.example", context=context).status.print
 
 > `Ssl` is in scope in every program, with no import. It builds the context a client or a server takes: `create_default_context` and `SSLContext`, its enums and constants, and `ssl`'s exceptions. A client context always verifies the server: `verify_mode = Ssl.CERT_NONE` is a `ValueError`, and `check_hostname` cannot be assigned. Sockets are never wrapped by hand. `import ssl` is refused with `import is forbidden — ssl is already in scope as Ssl, as in Ssl.create_default_context()`.
 
+## The `warnings` module
+
+```python
+# Python
+import warnings
+
+warnings.warn("old API", DeprecationWarning, stacklevel=2)
+warnings.simplefilter("error", RuntimeWarning)
+with warnings.catch_warnings(record=True, action="always") as log:
+    warnings.warn("kept")
+    print(log[0].message)
+```
+
+```python
+# POOP
+Warnings.warn("old API", DeprecationWarning, 2)
+Warnings.simplefilter("error", RuntimeWarning)
+With(lambda: Warnings.catch_warnings(record=True, action="always")).do(
+    lambda log: [Warnings.warn("kept"), log.at(0).message.message().print()]
+)
+```
+
+> `Warnings` is in scope in every program, with no import, and `Warning` and its eleven builtin subclasses are names a program writes, under `Exception` as in Python. A warning names the program's line, and the program is `__main__` to a filter's `module`. `import warnings` is refused with `import is forbidden — warnings is already in scope as Warnings, as in Warnings.warn("careful")`.
+
 ## The `timeit` module
 
 ```python
@@ -2616,7 +2640,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
-| `import anything` | POOP is the language, not the library — it mirrors ninety-three stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`, `mailbox` as `Mailbox`, `wave` as `Wave`, `platform` as `Platform`, `traceback` as `Traceback`, `ssl` as `Ssl`, `timeit` as `Timeit`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl` and `Timeit`. |
+| `import anything` | POOP is the language, not the library — it mirrors ninety-four stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`, `mailbox` as `Mailbox`, `wave` as `Wave`, `platform` as `Platform`, `traceback` as `Traceback`, `ssl` as `Ssl`, `warnings` as `Warnings`, `timeit` as `Timeit`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings` and `Timeit`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -4484,7 +4508,7 @@ Python's `getpass` module, as a class with no instances ([ADR 272](doc/adr/0272-
 |---|---|---|
 | `getpass.getpass(prompt="Password: ", stream=None, *, echo_char=None)` | the same; `stream` a `File` opened as text | the line typed, a `str` |
 | `getpass.getuser()` | `Getpass.getuser()` | the login name, a `str` |
-| `getpass.GetPassWarning` | `Getpass.GetPassWarning` | the class, under `Exception` |
+| `getpass.GetPassWarning` | `Getpass.GetPassWarning` | the class, under `UserWarning` |
 
 The end of input raises `EOFError`, as `"prompt".input()` does, and `getuser` with no user to name raises `OSError`. A wrong kind is refused in POOP's words: `Getpass.getpass(5)` answers `#getpass's prompt must be a str, got an int`.
 
@@ -4689,6 +4713,21 @@ Python's `ssl` module, cut down to its contexts, as a class with no instances ([
 | `ssl.HAS_SNI`, `HAS_ALPN`, `HAS_TLSv1_3`, `OPENSSL_VERSION`, `OPENSSL_VERSION_NUMBER`, `OPENSSL_VERSION_INFO`, `PEM_HEADER`, `PEM_FOOTER` | `Ssl.HAS_SNI`, and so on | a `bool`, a `str`, an `int`, a `tuple` |
 
 A file is a `str` or a `Path`, `cadata` a `str` of PEM or a `bytes` of DER, and a `password` a `str` or a `bytes`, never a block. `wrap_socket`, `wrap_bio`, `SSLSocket`, `SSLObject`, `MemoryBIO`, `_create_unverified_context`, `Options`, `VerifyFlags`, sessions, `keylog_filename` and the callbacks have no POOP form. `SSLCertVerificationError` is not a `ValueError`. A wrong kind is refused in POOP's words: `Ssl.SSLContext(16)` answers `#SSLContext's protocol must be Ssl.PROTOCOL_TLS_CLIENT or Ssl.PROTOCOL_TLS_SERVER, got an int`.
+
+### `Warnings`
+
+Python's `warnings` module, as a class with no instances ([ADR 274](doc/adr/0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `warnings.warn(message, category=None, stacklevel=1, source=None)` | the same; `message` a `str` or a `Warning` | `None` |
+| `warnings.filterwarnings(action, message="", category=Warning, module="", lineno=0, append=False)` | the same | `None` |
+| `warnings.simplefilter(action, category=Warning, lineno=0, append=False)` | the same | `None` |
+| `warnings.resetwarnings()` | the same | `None` |
+| `warnings.catch_warnings(*, record=False, action=None, category=Warning, lineno=0, append=False)` | the same, entered with `With` | to the body, `None`, or with `record=True` a `list` of the warnings raised inside |
+| `WarningMessage.message`, `category`, `filename`, `lineno`, `line` | the same attributes | the warning, its class, a `str`, an `int`, a `str` or `None` |
+
+`Warning`, `UserWarning`, `DeprecationWarning`, `PendingDeprecationWarning`, `SyntaxWarning`, `RuntimeWarning`, `FutureWarning`, `ImportWarning`, `UnicodeWarning`, `BytesWarning`, `ResourceWarning` and `EncodingWarning` are builtin names, as `ValueError` is. `showwarning` and `formatwarning`, hooks a program replaces by assigning to the module, `warn_explicit`, which takes a module's registry by hand, `deprecated`, a decorator, and `catch_warnings`'s `module` are not mirrored. A wrong kind is refused in POOP's words: `Warnings.warn("x", ValueError)` answers `#warn's category must be a Warning class, got the class ValueError`.
 
 ### `Timeit`
 
