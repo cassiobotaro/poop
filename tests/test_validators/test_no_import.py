@@ -9,13 +9,13 @@ from poop.validators.no_import import NoImportValidator
 
 
 def test_import_raises_validation_error() -> None:
-    tree = ast.parse("import os")
+    tree = ast.parse("import sys")
     with pytest.raises(ValidationError, match="import is forbidden"):
         NoImportValidator().validate(tree)
 
 
 def test_import_from_raises_validation_error() -> None:
-    tree = ast.parse("from os import getcwd")
+    tree = ast.parse("from sys import argv")
     with pytest.raises(ValidationError, match="import is forbidden"):
         NoImportValidator().validate(tree)
 
@@ -31,7 +31,7 @@ def _refusal(source: str) -> str:
     return error.message
 
 
-@pytest.mark.parametrize("source", ["import os", "from os import getcwd"])
+@pytest.mark.parametrize("source", ["import sys", "from sys import argv"])
 def test_the_sentence_names_every_injected_name(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — POOP is the language, not the library; "
@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc, Stat, Getpass, Contextvars, Hmac, Netrc, Zstd, Errno, Keyword, Ipaddress, Sched, Mailbox, Wave, Platform, Traceback, Ssl, Warnings, Timeit, Subprocess) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc, Stat, Getpass, Contextvars, Hmac, Netrc, Zstd, Errno, Keyword, Ipaddress, Sched, Mailbox, Wave, Platform, Traceback, Ssl, Warnings, Timeit, Subprocess, Os) "
         "are already in scope"
     )
 
@@ -47,7 +47,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
 def test_the_names_in_the_sentence_are_the_ones_a_program_is_handed() -> None:
     # The sentence said `(Try, With)` after `Async` and `AsyncWith` had joined
     # them: a name added to the namespace has to be added here.
-    listed = re.search(r"\((.+?)\)", _refusal("import os"))
+    listed = re.search(r"\((.+?)\)", _refusal("import sys"))
     assert listed is not None
     injected = {name for name in DEFAULT_NAMESPACE if not name.startswith("_poop_")}
     assert set(listed.group(1).split(", ")) == injected
@@ -55,7 +55,7 @@ def test_the_names_in_the_sentence_are_the_ones_a_program_is_handed() -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["lazy import json", "lazy from os import getcwd"],
+    ["lazy import json", "lazy from sys import argv"],
     ids=["lazy_import", "lazy_import_from"],
 )
 def test_lazy_import_is_the_same_ban(source: str) -> None:
@@ -71,7 +71,7 @@ def test_lazy_import_is_the_same_ban(source: str) -> None:
     [
         "import math",
         "from math import sqrt",
-        "import os, math",
+        "import sys, math",
         "from math.integer import gcd",
     ],
 )
@@ -86,7 +86,7 @@ def test_importing_math_names_math(source: str) -> None:
     [
         "import random",
         "from random import choice",
-        "import os, random",
+        "import sys, random",
         "import random as r",
     ],
 )
@@ -102,7 +102,7 @@ def test_importing_random_names_random(source: str) -> None:
     [
         "import statistics",
         "from statistics import mean",
-        "import os, statistics",
+        "import sys, statistics",
     ],
 )
 def test_importing_statistics_names_statistics(source: str) -> None:
@@ -114,7 +114,7 @@ def test_importing_statistics_names_statistics(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import json", "from json import loads", "import os, json", "import json as j"],
+    ["import json", "from json import loads", "import sys, json", "import json as j"],
 )
 def test_importing_json_names_json(source: str) -> None:
     assert _refusal(source) == (
@@ -125,7 +125,7 @@ def test_importing_json_names_json(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import re", "from re import sub", "import os, re", "import re as regex"],
+    ["import re", "from re import sub", "import sys, re", "import re as regex"],
 )
 def test_importing_re_names_re(source: str) -> None:
     assert _refusal(source) == (
@@ -149,7 +149,7 @@ def test_importing_decimal_names_decimal(source: str) -> None:
     [
         "import textwrap",
         "from textwrap import fill",
-        "import os, textwrap",
+        "import sys, textwrap",
     ],
 )
 def test_importing_textwrap_names_textwrap(source: str) -> None:
@@ -164,7 +164,7 @@ def test_importing_textwrap_names_textwrap(source: str) -> None:
     [
         "import string",
         "from string import Template",
-        "import os, string",
+        "import sys, string",
     ],
 )
 def test_importing_string_names_string(source: str) -> None:
@@ -189,7 +189,7 @@ def test_importing_fractions_names_fraction(source: str) -> None:
     [
         "import enum",
         "from enum import Enum",
-        "import os, enum",
+        "import sys, enum",
     ],
 )
 def test_importing_enum_names_the_enum_names(source: str) -> None:
@@ -201,7 +201,7 @@ def test_importing_enum_names_the_enum_names(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import heapq", "from heapq import heappush, heappop", "import os, heapq"],
+    ["import heapq", "from heapq import heappush, heappop", "import sys, heapq"],
 )
 def test_importing_heapq_names_heapq(source: str) -> None:
     assert _refusal(source) == (
@@ -223,7 +223,7 @@ def test_importing_itertools_names_itertools(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import bisect", "from bisect import insort", "import os, bisect"],
+    ["import bisect", "from bisect import insort", "import sys, bisect"],
 )
 def test_importing_bisect_names_bisect(source: str) -> None:
     assert _refusal(source) == (
@@ -263,7 +263,7 @@ def test_importing_time_names_time(source: str) -> None:
     [
         "import secrets",
         "from secrets import token_hex",
-        "import os, secrets",
+        "import sys, secrets",
     ],
 )
 def test_importing_secrets_names_secrets(source: str) -> None:
@@ -291,7 +291,7 @@ def test_importing_collections_names_the_collections_names(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import base64", "from base64 import b64encode", "import os, base64"],
+    ["import base64", "from base64 import b64encode", "import sys, base64"],
 )
 def test_importing_base64_names_base64(source: str) -> None:
     assert _refusal(source) == (
@@ -323,7 +323,7 @@ def test_importing_uuid_names_uuid(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import fnmatch", "from fnmatch import filter", "import os, fnmatch"],
+    ["import fnmatch", "from fnmatch import filter", "import sys, fnmatch"],
 )
 def test_importing_fnmatch_names_fnmatch(source: str) -> None:
     assert _refusal(source) == (
@@ -334,7 +334,7 @@ def test_importing_fnmatch_names_fnmatch(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import glob", "from glob import glob", "import os, glob"],
+    ["import glob", "from glob import glob", "import sys, glob"],
 )
 def test_importing_glob_names_glob(source: str) -> None:
     assert _refusal(source) == (
@@ -345,7 +345,7 @@ def test_importing_glob_names_glob(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import zlib", "from zlib import compress", "import os, zlib"],
+    ["import zlib", "from zlib import compress", "import sys, zlib"],
 )
 def test_importing_zlib_names_zlib(source: str) -> None:
     assert _refusal(source) == (
@@ -368,7 +368,7 @@ def test_importing_dataclasses_names_dataclass(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import operator", "from operator import itemgetter", "import os, operator"],
+    ["import operator", "from operator import itemgetter", "import sys, operator"],
 )
 def test_importing_operator_names_operator(source: str) -> None:
     assert _refusal(source) == (
@@ -379,7 +379,7 @@ def test_importing_operator_names_operator(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import colorsys", "from colorsys import rgb_to_hsv", "import os, colorsys"],
+    ["import colorsys", "from colorsys import rgb_to_hsv", "import sys, colorsys"],
 )
 def test_importing_colorsys_names_colorsys(source: str) -> None:
     assert _refusal(source) == (
@@ -390,7 +390,7 @@ def test_importing_colorsys_names_colorsys(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import calendar", "from calendar import isleap", "import os, calendar"],
+    ["import calendar", "from calendar import isleap", "import sys, calendar"],
 )
 def test_importing_calendar_names_calendar(source: str) -> None:
     assert _refusal(source) == (
@@ -401,7 +401,7 @@ def test_importing_calendar_names_calendar(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import unicodedata", "from unicodedata import name", "import os, unicodedata"],
+    ["import unicodedata", "from unicodedata import name", "import sys, unicodedata"],
 )
 def test_importing_unicodedata_names_unicodedata(source: str) -> None:
     assert _refusal(source) == (
@@ -412,7 +412,7 @@ def test_importing_unicodedata_names_unicodedata(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import difflib", "from difflib import ndiff", "import os, difflib"],
+    ["import difflib", "from difflib import ndiff", "import sys, difflib"],
 )
 def test_importing_difflib_names_difflib(source: str) -> None:
     assert _refusal(source) == (
@@ -445,7 +445,7 @@ def test_importing_zoneinfo_names_zoneinfo(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import gzip", "from gzip import compress", "import os, gzip"],
+    ["import gzip", "from gzip import compress", "import sys, gzip"],
 )
 def test_importing_gzip_names_gzip(source: str) -> None:
     assert _refusal(source) == (
@@ -456,7 +456,7 @@ def test_importing_gzip_names_gzip(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import tomllib", "from tomllib import compress", "import os, tomllib"],
+    ["import tomllib", "from tomllib import compress", "import sys, tomllib"],
 )
 def test_importing_tomllib_names_tomllib(source: str) -> None:
     assert _refusal(source) == (
@@ -467,7 +467,7 @@ def test_importing_tomllib_names_tomllib(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import functools", "from functools import reduce", "import os, functools"],
+    ["import functools", "from functools import reduce", "import sys, functools"],
 )
 def test_importing_functools_names_functools(source: str) -> None:
     assert _refusal(source) == (
@@ -521,7 +521,7 @@ def test_importing_logging_names_logging(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import sqlite3", "from sqlite3 import connect", "import os, sqlite3"],
+    ["import sqlite3", "from sqlite3 import connect", "import sys, sqlite3"],
 )
 def test_importing_sqlite3_names_sqlite3(source: str) -> None:
     assert _refusal(source) == (
@@ -550,7 +550,7 @@ def test_importing_html_names_html(source: str) -> None:
     [
         "import shlex",
         "from shlex import split",
-        "import os, shlex",
+        "import sys, shlex",
     ],
 )
 def test_importing_shlex_names_shlex(source: str) -> None:
@@ -565,7 +565,7 @@ def test_importing_shlex_names_shlex(source: str) -> None:
     [
         "import graphlib",
         "from graphlib import TopologicalSorter",
-        "import os, graphlib",
+        "import sys, graphlib",
     ],
 )
 def test_importing_graphlib_names_graphlib(source: str) -> None:
@@ -580,7 +580,7 @@ def test_importing_graphlib_names_graphlib(source: str) -> None:
     [
         "import pprint",
         "from pprint import pformat",
-        "import os, pprint",
+        "import sys, pprint",
     ],
 )
 def test_importing_pprint_names_pprint(source: str) -> None:
@@ -596,7 +596,7 @@ def test_importing_pprint_names_pprint(source: str) -> None:
         "import http",
         "from http import HTTPStatus",
         "import http.client",
-        "import os, http",
+        "import sys, http",
     ],
 )
 def test_importing_http_names_http(source: str) -> None:
@@ -612,7 +612,7 @@ def test_importing_http_names_http(source: str) -> None:
         "import urllib",
         "import urllib.parse",
         "from urllib.parse import urlparse",
-        "import os, urllib",
+        "import sys, urllib",
     ],
 )
 def test_importing_urllib_names_urllib(source: str) -> None:
@@ -624,7 +624,7 @@ def test_importing_urllib_names_urllib(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import argparse", "from argparse import ArgumentParser", "import os, argparse"],
+    ["import argparse", "from argparse import ArgumentParser", "import sys, argparse"],
 )
 def test_importing_argparse_names_argparse(source: str) -> None:
     assert _refusal(source) == (
@@ -638,7 +638,7 @@ def test_importing_argparse_names_argparse(source: str) -> None:
     [
         "import struct",
         "from struct import pack",
-        "import os, struct",
+        "import sys, struct",
     ],
 )
 def test_importing_struct_names_struct(source: str) -> None:
@@ -653,7 +653,7 @@ def test_importing_struct_names_struct(source: str) -> None:
     [
         "import array",
         "from array import array",
-        "import os, array",
+        "import sys, array",
     ],
 )
 def test_importing_array_names_array(source: str) -> None:
@@ -665,7 +665,7 @@ def test_importing_array_names_array(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import cmath", "from cmath import x", "import os, cmath"],
+    ["import cmath", "from cmath import x", "import sys, cmath"],
 )
 def test_importing_cmath_names_cmath(source: str) -> None:
     assert _refusal(source) == (
@@ -675,7 +675,7 @@ def test_importing_cmath_names_cmath(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import copy", "from copy import x", "import os, copy"],
+    ["import copy", "from copy import x", "import sys, copy"],
 )
 def test_importing_copy_names_copy(source: str) -> None:
     assert _refusal(source) == (
@@ -686,7 +686,7 @@ def test_importing_copy_names_copy(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import binascii", "from binascii import x", "import os, binascii"],
+    ["import binascii", "from binascii import x", "import sys, binascii"],
 )
 def test_importing_binascii_names_binascii(source: str) -> None:
     assert _refusal(source) == (
@@ -697,7 +697,7 @@ def test_importing_binascii_names_binascii(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import mimetypes", "from mimetypes import x", "import os, mimetypes"],
+    ["import mimetypes", "from mimetypes import x", "import sys, mimetypes"],
 )
 def test_importing_mimetypes_names_mimetypes(source: str) -> None:
     assert _refusal(source) == (
@@ -708,7 +708,7 @@ def test_importing_mimetypes_names_mimetypes(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import bz2", "from bz2 import x", "import os, bz2"],
+    ["import bz2", "from bz2 import x", "import sys, bz2"],
 )
 def test_importing_bz2_names_bz2(source: str) -> None:
     assert _refusal(source) == (
@@ -719,7 +719,7 @@ def test_importing_bz2_names_bz2(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import lzma", "from lzma import x", "import os, lzma"],
+    ["import lzma", "from lzma import x", "import sys, lzma"],
 )
 def test_importing_lzma_names_lzma(source: str) -> None:
     assert _refusal(source) == (
@@ -730,7 +730,7 @@ def test_importing_lzma_names_lzma(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import tempfile", "from tempfile import x", "import os, tempfile"],
+    ["import tempfile", "from tempfile import x", "import sys, tempfile"],
 )
 def test_importing_tempfile_names_tempfile(source: str) -> None:
     assert _refusal(source) == (
@@ -741,7 +741,7 @@ def test_importing_tempfile_names_tempfile(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import shutil", "from shutil import x", "import os, shutil"],
+    ["import shutil", "from shutil import x", "import sys, shutil"],
 )
 def test_importing_shutil_names_shutil(source: str) -> None:
     assert _refusal(source) == (
@@ -752,7 +752,7 @@ def test_importing_shutil_names_shutil(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import zipfile", "from zipfile import x", "import os, zipfile"],
+    ["import zipfile", "from zipfile import x", "import sys, zipfile"],
 )
 def test_importing_zipfile_names_zipfile(source: str) -> None:
     assert _refusal(source) == (
@@ -763,7 +763,7 @@ def test_importing_zipfile_names_zipfile(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import tarfile", "from tarfile import x", "import os, tarfile"],
+    ["import tarfile", "from tarfile import x", "import sys, tarfile"],
 )
 def test_importing_tarfile_names_tarfile(source: str) -> None:
     assert _refusal(source) == (
@@ -774,7 +774,7 @@ def test_importing_tarfile_names_tarfile(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import configparser", "from configparser import x", "import os, configparser"],
+    ["import configparser", "from configparser import x", "import sys, configparser"],
 )
 def test_importing_configparser_names_configparser(source: str) -> None:
     assert _refusal(source) == (
@@ -785,7 +785,7 @@ def test_importing_configparser_names_configparser(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import contextlib", "from contextlib import x", "import os, contextlib"],
+    ["import contextlib", "from contextlib import x", "import sys, contextlib"],
 )
 def test_importing_contextlib_names_contextlib(source: str) -> None:
     assert _refusal(source) == (
@@ -796,7 +796,7 @@ def test_importing_contextlib_names_contextlib(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import io", "from io import x", "import os, io"],
+    ["import io", "from io import x", "import sys, io"],
 )
 def test_importing_io_names_io(source: str) -> None:
     assert _refusal(source) == (
@@ -806,7 +806,7 @@ def test_importing_io_names_io(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import filecmp", "from filecmp import x", "import os, filecmp"],
+    ["import filecmp", "from filecmp import x", "import sys, filecmp"],
 )
 def test_importing_filecmp_names_filecmp(source: str) -> None:
     assert _refusal(source) == (
@@ -817,7 +817,7 @@ def test_importing_filecmp_names_filecmp(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import quopri", "from quopri import x", "import os, quopri"],
+    ["import quopri", "from quopri import x", "import sys, quopri"],
 )
 def test_importing_quopri_names_quopri(source: str) -> None:
     assert _refusal(source) == (
@@ -828,7 +828,7 @@ def test_importing_quopri_names_quopri(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import reprlib", "from reprlib import x", "import os, reprlib"],
+    ["import reprlib", "from reprlib import x", "import sys, reprlib"],
 )
 def test_importing_reprlib_names_reprlib(source: str) -> None:
     assert _refusal(source) == (
@@ -839,7 +839,7 @@ def test_importing_reprlib_names_reprlib(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import plistlib", "from plistlib import x", "import os, plistlib"],
+    ["import plistlib", "from plistlib import x", "import sys, plistlib"],
 )
 def test_importing_plistlib_names_plistlib(source: str) -> None:
     assert _refusal(source) == (
@@ -850,7 +850,7 @@ def test_importing_plistlib_names_plistlib(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import dbm", "from dbm import x", "import os, dbm"],
+    ["import dbm", "from dbm import x", "import sys, dbm"],
 )
 def test_importing_dbm_names_dbm(source: str) -> None:
     assert _refusal(source) == (
@@ -861,7 +861,7 @@ def test_importing_dbm_names_dbm(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import locale", "from locale import x", "import os, locale"],
+    ["import locale", "from locale import x", "import sys, locale"],
 )
 def test_importing_locale_names_locale(source: str) -> None:
     assert _refusal(source) == (
@@ -872,7 +872,7 @@ def test_importing_locale_names_locale(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import gettext", "from gettext import x", "import os, gettext"],
+    ["import gettext", "from gettext import x", "import sys, gettext"],
 )
 def test_importing_gettext_names_gettext(source: str) -> None:
     assert _refusal(source) == (
@@ -883,7 +883,7 @@ def test_importing_gettext_names_gettext(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import codecs", "from codecs import x", "import os, codecs"],
+    ["import codecs", "from codecs import x", "import sys, codecs"],
 )
 def test_importing_codecs_names_codecs(source: str) -> None:
     assert _refusal(source) == (
@@ -894,7 +894,7 @@ def test_importing_codecs_names_codecs(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import pickle", "from pickle import x", "import os, pickle"],
+    ["import pickle", "from pickle import x", "import sys, pickle"],
 )
 def test_importing_pickle_names_pickle(source: str) -> None:
     assert _refusal(source) == (
@@ -905,7 +905,7 @@ def test_importing_pickle_names_pickle(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import shelve", "from shelve import x", "import os, shelve"],
+    ["import shelve", "from shelve import x", "import sys, shelve"],
 )
 def test_importing_shelve_names_shelve(source: str) -> None:
     assert _refusal(source) == (
@@ -916,7 +916,7 @@ def test_importing_shelve_names_shelve(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import poplib", "from poplib import x", "import os, poplib"],
+    ["import poplib", "from poplib import x", "import sys, poplib"],
 )
 def test_importing_poplib_names_poplib(source: str) -> None:
     assert _refusal(source) == (
@@ -927,7 +927,7 @@ def test_importing_poplib_names_poplib(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import smtplib", "from smtplib import x", "import os, smtplib"],
+    ["import smtplib", "from smtplib import x", "import sys, smtplib"],
 )
 def test_importing_smtplib_names_smtplib(source: str) -> None:
     assert _refusal(source) == (
@@ -938,7 +938,7 @@ def test_importing_smtplib_names_smtplib(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import imaplib", "from imaplib import x", "import os, imaplib"],
+    ["import imaplib", "from imaplib import x", "import sys, imaplib"],
 )
 def test_importing_imaplib_names_imaplib(source: str) -> None:
     assert _refusal(source) == (
@@ -949,7 +949,7 @@ def test_importing_imaplib_names_imaplib(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import ftplib", "from ftplib import x", "import os, ftplib"],
+    ["import ftplib", "from ftplib import x", "import sys, ftplib"],
 )
 def test_importing_ftplib_names_ftplib(source: str) -> None:
     assert _refusal(source) == (
@@ -960,7 +960,7 @@ def test_importing_ftplib_names_ftplib(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import socketserver", "from socketserver import x", "import os, socketserver"],
+    ["import socketserver", "from socketserver import x", "import sys, socketserver"],
 )
 def test_importing_socketserver_names_socketserver(source: str) -> None:
     assert _refusal(source) == (
@@ -971,7 +971,7 @@ def test_importing_socketserver_names_socketserver(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import xmlrpc", "from xmlrpc import x", "import os, xmlrpc"],
+    ["import xmlrpc", "from xmlrpc import x", "import sys, xmlrpc"],
 )
 def test_importing_xmlrpc_names_xmlrpc(source: str) -> None:
     assert _refusal(source) == (
@@ -982,7 +982,7 @@ def test_importing_xmlrpc_names_xmlrpc(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import stat", "from stat import S_ISDIR", "import os, stat"],
+    ["import stat", "from stat import S_ISDIR", "import sys, stat"],
 )
 def test_importing_stat_names_stat(source: str) -> None:
     assert _refusal(source) == (
@@ -993,7 +993,7 @@ def test_importing_stat_names_stat(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import getpass", "from getpass import getuser", "import os, getpass"],
+    ["import getpass", "from getpass import getuser", "import sys, getpass"],
 )
 def test_importing_getpass_names_getpass(source: str) -> None:
     assert _refusal(source) == (
@@ -1007,7 +1007,7 @@ def test_importing_getpass_names_getpass(source: str) -> None:
     [
         "import contextvars",
         "from contextvars import ContextVar",
-        "import os, contextvars",
+        "import sys, contextvars",
     ],
 )
 def test_importing_contextvars_names_contextvars(source: str) -> None:
@@ -1019,7 +1019,7 @@ def test_importing_contextvars_names_contextvars(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import hmac", "from hmac import new", "import os, hmac"],
+    ["import hmac", "from hmac import new", "import sys, hmac"],
 )
 def test_importing_hmac_names_hmac(source: str) -> None:
     assert _refusal(source) == (
@@ -1030,7 +1030,7 @@ def test_importing_hmac_names_hmac(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import netrc", "from netrc import netrc", "import os, netrc"],
+    ["import netrc", "from netrc import netrc", "import sys, netrc"],
 )
 def test_importing_netrc_names_netrc(source: str) -> None:
     assert _refusal(source) == (
@@ -1045,7 +1045,7 @@ def test_importing_netrc_names_netrc(source: str) -> None:
         "import compression.zstd",
         "from compression.zstd import compress",
         "from compression import zstd",
-        "import os, compression.zstd",
+        "import sys, compression.zstd",
     ],
 )
 def test_importing_compression_zstd_names_zstd(source: str) -> None:
@@ -1067,7 +1067,7 @@ def test_the_rest_of_compression_is_not_mirrored(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import errno", "from errno import ENOENT", "import os, errno"],
+    ["import errno", "from errno import ENOENT", "import sys, errno"],
 )
 def test_importing_errno_names_errno(source: str) -> None:
     assert _refusal(source) == (
@@ -1077,7 +1077,7 @@ def test_importing_errno_names_errno(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import keyword", "from keyword import kwlist", "import os, keyword"],
+    ["import keyword", "from keyword import kwlist", "import sys, keyword"],
 )
 def test_importing_keyword_names_keyword(source: str) -> None:
     assert _refusal(source) == (
@@ -1088,7 +1088,7 @@ def test_importing_keyword_names_keyword(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import ipaddress", "from ipaddress import ip_address", "import os, ipaddress"],
+    ["import ipaddress", "from ipaddress import ip_address", "import sys, ipaddress"],
 )
 def test_importing_ipaddress_names_ipaddress(source: str) -> None:
     assert _refusal(source) == (
@@ -1102,7 +1102,7 @@ def test_importing_ipaddress_names_ipaddress(source: str) -> None:
     [
         "import sched",
         "from sched import scheduler",
-        "import os, sched",
+        "import sys, sched",
     ],
 )
 def test_importing_sched_names_sched(source: str) -> None:
@@ -1114,7 +1114,7 @@ def test_importing_sched_names_sched(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import mailbox", "from mailbox import x", "import os, mailbox"],
+    ["import mailbox", "from mailbox import x", "import sys, mailbox"],
 )
 def test_importing_mailbox_names_mailbox(source: str) -> None:
     assert _refusal(source) == (
@@ -1125,7 +1125,7 @@ def test_importing_mailbox_names_mailbox(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import wave", "from wave import x", "import os, wave"],
+    ["import wave", "from wave import x", "import sys, wave"],
 )
 def test_importing_wave_names_wave(source: str) -> None:
     assert _refusal(source) == (
@@ -1136,7 +1136,7 @@ def test_importing_wave_names_wave(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import platform", "from platform import system", "import os, platform"],
+    ["import platform", "from platform import system", "import sys, platform"],
 )
 def test_importing_platform_names_platform(source: str) -> None:
     assert _refusal(source) == (
@@ -1147,7 +1147,7 @@ def test_importing_platform_names_platform(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import traceback", "from traceback import format_exc", "import os, traceback"],
+    ["import traceback", "from traceback import format_exc", "import sys, traceback"],
 )
 def test_importing_traceback_names_traceback(source: str) -> None:
     assert _refusal(source) == (
@@ -1158,7 +1158,7 @@ def test_importing_traceback_names_traceback(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import ssl", "from ssl import x", "import os, ssl"],
+    ["import ssl", "from ssl import x", "import sys, ssl"],
 )
 def test_importing_ssl_names_ssl(source: str) -> None:
     assert _refusal(source) == (
@@ -1169,7 +1169,7 @@ def test_importing_ssl_names_ssl(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import warnings", "from warnings import warn", "import os, warnings"],
+    ["import warnings", "from warnings import warn", "import sys, warnings"],
 )
 def test_importing_warnings_names_warnings(source: str) -> None:
     assert _refusal(source) == (
@@ -1183,7 +1183,7 @@ def test_importing_warnings_names_warnings(source: str) -> None:
     [
         "import timeit",
         "from timeit import Timer",
-        "import os, timeit",
+        "import sys, timeit",
     ],
 )
 def test_importing_timeit_names_timeit(source: str) -> None:
@@ -1195,10 +1195,25 @@ def test_importing_timeit_names_timeit(source: str) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["import subprocess", "from subprocess import run", "import os, subprocess"],
+    ["import subprocess", "from subprocess import run", "import sys, subprocess"],
 )
 def test_importing_subprocess_names_subprocess(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — subprocess is already in scope as Subprocess, "
         'as in Subprocess.run(["ls", "-l"])'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import os",
+        "from os import getcwd",
+        "import os.path",
+        "from os.path import join",
+    ],
+)
+def test_importing_os_names_os(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — os is already in scope as Os, as in Os.getcwd()"
     )
