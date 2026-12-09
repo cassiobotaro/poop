@@ -26,6 +26,7 @@ from poop.types.http_message import HTTPMessage
 from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.ssl_ import a_file, a_list_of_str, a_password, an_optional_file
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 from poop.types.urllib_request import _a_str, _kind, answer
@@ -432,11 +433,65 @@ class ThreadingHTTPServer(HTTPServer, name="ThreadingHTTPServer"):
     _native_class = http.server.ThreadingHTTPServer
 
 
+class HTTPSServer(HTTPServer, name="HTTPSServer"):
+    """A server over TLS, with the certificate it presents.
+
+    `HTTPSServer(("127.0.0.1", 8443), Handler, certfile="cert.pem")`. Python's
+    builds its own context from `certfile`, `keyfile` and `password`; there
+    is no `context` to hand it.
+    """
+
+    __slots__ = ()
+
+    _native_class = http.server.HTTPSServer
+
+    def __init__(  # noqa: PLR0913 — Python's own parameters
+        self,
+        server_address: object,
+        RequestHandlerClass: object,  # noqa: N803 — Python's name
+        bind_and_activate: object = True,
+        *,
+        certfile: object = None,
+        keyfile: object = None,
+        password: object = None,
+        alpn_protocols: object = None,
+    ) -> None:
+        selector = type(self).__name__
+        if _is_absent(certfile):
+            raise mirrors.TypeError(
+                f"#{selector}'s certfile is required — the certificate the "
+                f"server presents, as in Http.server.{selector}(address, Handler, "
+                'certfile="cert.pem")'
+            )
+        self._native = answer(
+            type(self)._native_class,
+            _address(server_address, selector),
+            _handler_class(RequestHandlerClass, selector),
+            bool(to_python(bind_and_activate)),
+            certfile=a_file(certfile, selector, "certfile"),
+            keyfile=an_optional_file(keyfile, selector, "keyfile"),
+            password=a_password(password, selector),
+            alpn_protocols=None
+            if _is_absent(alpn_protocols)
+            else a_list_of_str(alpn_protocols, selector, "alpn_protocols"),
+        )
+
+
+@final
+class ThreadingHTTPSServer(HTTPSServer, name="ThreadingHTTPSServer"):
+    """An `HTTPSServer` that answers each request in a thread of its own."""
+
+    __slots__ = ()
+
+    _native_class = http.server.ThreadingHTTPSServer
+
+
 @final
 class ServerModule(Object, name="Http.server"):
     """Python's `http.server`, as a class: `Http.server.HTTPServer(address, Handler)`.
 
-    `HTTPSServer` and `ThreadingHTTPSServer` are left out: POOP has no `ssl`.
+    `HTTPSServer` and `ThreadingHTTPSServer` take a certificate file, as
+    Python's do (ADR 276).
     """
 
     __slots__ = ()
@@ -449,5 +504,7 @@ class ServerModule(Object, name="Http.server"):
 
     HTTPServer = HTTPServer
     ThreadingHTTPServer = ThreadingHTTPServer
+    HTTPSServer = HTTPSServer
+    ThreadingHTTPSServer = ThreadingHTTPSServer
     BaseHTTPRequestHandler = BaseHTTPRequestHandler
     SimpleHTTPRequestHandler = SimpleHTTPRequestHandler

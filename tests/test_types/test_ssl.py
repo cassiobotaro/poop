@@ -1,0 +1,545 @@
+import http.server
+import ssl
+import threading
+import time
+import urllib.error
+import urllib.request
+from typing import TYPE_CHECKING
+
+import pytest
+
+from poop.errors import ExecutionError, ValidationError
+from poop.interpreter import Interpreter
+from poop.types._selectors import is_message
+from poop.types.ssl_ import Ssl
+from tests._servers import TLS, LineServer, free_port, server_context
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+CA = TLS / "ca.pem"
+CERT = TLS / "localhost.pem"
+KEY = TLS / "localhost.key"
+
+# `ssl` has no `__all__`. These are the names a program configuring a context
+# reaches for; the rest are below, each with why it is left out.
+_MIRRORED = {
+    "create_default_context",
+    "get_default_verify_paths",
+    "DER_cert_to_PEM_cert",
+    "PEM_cert_to_DER_cert",
+    "SSLContext",
+    "Purpose",
+    "VerifyMode",
+    "TLSVersion",
+    "PROTOCOL_TLS_CLIENT",
+    "PROTOCOL_TLS_SERVER",
+    "CERT_NONE",
+    "CERT_OPTIONAL",
+    "CERT_REQUIRED",
+    "SSLError",
+    "SSLZeroReturnError",
+    "SSLWantReadError",
+    "SSLWantWriteError",
+    "SSLSyscallError",
+    "SSLEOFError",
+    "SSLCertVerificationError",
+    "CertificateError",
+    "HAS_SNI",
+    "HAS_ALPN",
+    "HAS_TLSv1_3",
+    "OPENSSL_VERSION",
+    "OPENSSL_VERSION_NUMBER",
+    "OPENSSL_VERSION_INFO",
+    "PEM_HEADER",
+    "PEM_FOOTER",
+}
+
+
+def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
+    Interpreter().run_source(source)
+    return capsys.readouterr().out
+
+
+def _refusal(source: str) -> str:
+    with pytest.raises(ExecutionError) as exc_info:
+        Interpreter().run_source(source)
+    return str(exc_info.value)
+
+
+def _caught(kind: str, send: str, capsys: pytest.CaptureFixture[str]) -> str:
+    return _printed(
+        f"Try(lambda: {send}).except_({kind}, lambda e: e.message().print()).run()",
+        capsys,
+    )
+
+
+def _client() -> str:
+    return f'Ssl.create_default_context(cafile="{CA}")'
+
+
+class _Hello(http.server.BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"hello over tls")
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002 — Python's name
+        pass
+
+
+@pytest.fixture
+def https() -> Iterator[int]:
+    """A native HTTPS server on the loopback address, presenting `localhost.pem`."""
+    server = http.server.ThreadingHTTPSServer(
+        ("127.0.0.1", 0), _Hello, certfile=str(CERT), keyfile=str(KEY)
+    )
+    thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
+    thread.start()
+    try:
+        yield server.server_address[1]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_ssl_mirrors_the_names_it_lists() -> None:
+    assert {name for name in vars(Ssl) if is_message(name)} == _MIRRORED
+    assert all(hasattr(ssl, name) for name in _MIRRORED)
+
+
+def test_ssl_is_named_ssl(capsys: pytest.CaptureFixture[str]) -> None:
+    assert _printed("Ssl.name().print()", capsys) == "Ssl\n"
+
+
+def test_ssl_has_no_instances() -> None:
+    assert (
+        "TypeError: Ssl has no instances — send its functions to the class, "
+        "as in Ssl.create_default_context()"
+    ) in _refusal("Ssl()")
+
+
+def test_ssl_cannot_be_shadowed() -> None:
+    with pytest.raises(ValidationError):
+        Interpreter().run_source("Ssl = 1")
+
+
+def test_a_default_context_verifies_the_server(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "c = Ssl.create_default_context()\n"
+        "c.print()\n"
+        "(c.verify_mode == Ssl.CERT_REQUIRED).print()\n"
+        "c.check_hostname.print()\n"
+        "(c.protocol == Ssl.PROTOCOL_TLS_CLIENT).print()\n"
+        "(c.minimum_version == Ssl.TLSVersion.TLSv1_2).print()\n"
+    )
+    assert _printed(source, capsys) == "<SSLContext client>\nTrue\nTrue\nTrue\nTrue\n"
+
+
+def test_a_client_context_cannot_stop_verifying() -> None:
+    for mode in ("CERT_NONE", "CERT_OPTIONAL"):
+        assert (
+            "ValueError: a client context always verifies the server — its "
+            "verify_mode stays Ssl.CERT_REQUIRED"
+        ) in _refusal(f"Ssl.create_default_context().verify_mode = Ssl.{mode}")
+
+
+def test_a_client_context_has_no_check_hostname_to_turn_off() -> None:
+    assert "check_hostname" in _refusal(
+        "Ssl.create_default_context().check_hostname = False"
+    )
+
+
+def test_a_server_context_may_ask_for_a_client_certificate(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "s = Ssl.SSLContext(Ssl.PROTOCOL_TLS_SERVER)\n"
+        "(s.verify_mode == Ssl.CERT_NONE).print()\n"
+        "s.verify_mode = Ssl.CERT_OPTIONAL\n"
+        "(s.verify_mode == Ssl.CERT_OPTIONAL).print()\n"
+        "s.print()\n"
+    )
+    assert _printed(source, capsys) == "True\nTrue\n<SSLContext server>\n"
+
+
+def test_versions_are_set_from_tls_version(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "c = Ssl.create_default_context()\n"
+        "c.minimum_version = Ssl.TLSVersion.TLSv1_3\n"
+        "c.maximum_version = Ssl.TLSVersion.MAXIMUM_SUPPORTED\n"
+        "c.minimum_version.name.print()\n"
+        "c.maximum_version.name.print()\n"
+        "(c.security_level >= 0).print()\n"
+    )
+    assert _printed(source, capsys) == "TLSv1_3\nMAXIMUM_SUPPORTED\nTrue\n"
+
+
+def test_a_private_authority_is_trusted_by_loading_it(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        f"c = {_client()}\n"
+        "c.get_ca_certs().len().print()\n"
+        'c.cert_store_stats().at("x509_ca").print()\n'
+        'c.get_ca_certs().at(0).at("subject").print()\n'
+        f'd = Ssl.create_default_context(cadata=Path("{CA}").read_text())\n'
+        "d.get_ca_certs().len().print()\n"
+    )
+    assert _printed(source, capsys) == ("1\n1\n(('commonName', 'POOP test CA'),)\n1\n")
+
+
+def test_a_server_context_loads_its_chain(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "s = Ssl.create_default_context(Ssl.Purpose.CLIENT_AUTH)\n"
+        f's.load_cert_chain(Path("{CERT}"), Path("{KEY}"))\n'
+        's.set_alpn_protocols(["http/1.1"])\n'
+        's.set_ciphers("ECDHE+AESGCM")\n'
+        "(s.get_ciphers().len() > 0).print()\n"
+        "(s.protocol == Ssl.PROTOCOL_TLS_SERVER).print()\n"
+        "s.load_default_certs(Ssl.Purpose.CLIENT_AUTH)\n"
+        "s.set_default_verify_paths()\n"
+        "Ssl.Purpose.SERVER_AUTH.value.print()\n"
+    )
+    assert _printed(source, capsys) == "True\nTrue\nserverAuth\n"
+
+
+def test_a_certificate_is_converted_between_pem_and_der(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        f'pem = Path("{CA}").read_text()\n'
+        "der = Ssl.PEM_cert_to_DER_cert(pem)\n"
+        "(Ssl.DER_cert_to_PEM_cert(der).strip() == pem.strip()).print()\n"
+        "Ssl.PEM_HEADER.print()\n"
+    )
+    assert _printed(source, capsys) == "True\n-----BEGIN CERTIFICATE-----\n"
+
+
+def test_the_default_verify_paths_are_a_named_tuple(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "Ssl.get_default_verify_paths().openssl_cafile_env.print()"
+    assert _printed(source, capsys) == "SSL_CERT_FILE\n"
+
+
+def test_the_constants_are_python_s(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "Ssl.OPENSSL_VERSION.print()\n"
+        "Ssl.HAS_SNI.print()\n"
+        "(Ssl.OPENSSL_VERSION_INFO.len()).print()\n"
+        "(Ssl.CertificateError == Ssl.SSLCertVerificationError).print()\n"
+    )
+    assert (
+        _printed(source, capsys) == f"{ssl.OPENSSL_VERSION}\n{ssl.HAS_SNI}\n5\nTrue\n"
+    )
+
+
+def test_a_bad_certificate_is_an_ssl_error(capsys: pytest.CaptureFixture[str]) -> None:
+    send = 'Ssl.create_default_context(cadata="junk")'
+    out = _caught("Ssl.SSLError", send, capsys)
+    assert out.startswith("no start line: cadata does not contain a certificate")
+
+
+def test_a_missing_file_is_file_not_found(capsys: pytest.CaptureFixture[str]) -> None:
+    send = 'Ssl.create_default_context(cafile="no-such-ca.pem")'
+    assert _caught("FileNotFoundError", send, capsys) == "No such file or directory\n"
+
+
+def test_ssl_error_answers_its_fields(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        'Try(lambda: Ssl.create_default_context(cadata="junk"))'
+        ".except_(OSError, lambda e: (e.library.print(), e.class_().print())).run()"
+    )
+    assert _printed(source, capsys) == "None\nSSLError\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "message"),
+    [
+        (
+            "Ssl.SSLContext()",
+            "#SSLContext's protocol is required — Ssl.PROTOCOL_TLS_CLIENT or "
+            "Ssl.PROTOCOL_TLS_SERVER",
+        ),
+        (
+            "Ssl.SSLContext(16)",
+            "#SSLContext's protocol must be Ssl.PROTOCOL_TLS_CLIENT or "
+            "Ssl.PROTOCOL_TLS_SERVER, got an int",
+        ),
+        (
+            "Ssl.create_default_context(1)",
+            "#create_default_context's purpose must be a member of Ssl.Purpose, "
+            "got an int",
+        ),
+        (
+            "Ssl.create_default_context(cafile=1)",
+            "#create_default_context's cafile must be a str or a path, got an int",
+        ),
+        (
+            "Ssl.create_default_context(cadata=1)",
+            "#create_default_context's cadata must be a str of PEM, a bytes of DER "
+            "or none, got an int",
+        ),
+        (
+            "Ssl.create_default_context().load_verify_locations()",
+            "#load_verify_locations needs a cafile, a capath or a cadata",
+        ),
+        (
+            "Ssl.create_default_context().load_cert_chain(1)",
+            "#load_cert_chain's certfile must be a str or a path, got an int",
+        ),
+        (
+            'Ssl.create_default_context().load_cert_chain("c", password=1)',
+            "#load_cert_chain's password must be a str, a bytes or none, got an int",
+        ),
+        (
+            "Ssl.create_default_context().set_ciphers(1)",
+            "#set_ciphers's ciphers must be a str, got an int",
+        ),
+        (
+            "Ssl.create_default_context().set_alpn_protocols(1)",
+            "#set_alpn_protocols's alpn_protocols must be a list of str, got an int",
+        ),
+        (
+            'Ssl.create_default_context().get_ca_certs("x")',
+            "#get_ca_certs's binary_form must be a bool, got a str",
+        ),
+        (
+            "Ssl.create_default_context().verify_mode = 2",
+            "#verify_mode's value must be a member of Ssl.VerifyMode, got an int",
+        ),
+        (
+            "Ssl.create_default_context().minimum_version = 771",
+            "#minimum_version's value must be a member of Ssl.TLSVersion, got an int",
+        ),
+        (
+            "Ssl.DER_cert_to_PEM_cert(1)",
+            "#DER_cert_to_PEM_cert's der_cert_bytes must be a bytes, got an int",
+        ),
+        (
+            "Ssl.PEM_cert_to_DER_cert(1)",
+            "#PEM_cert_to_DER_cert's pem_cert_string must be a str, got an int",
+        ),
+    ],
+)
+def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, message: str) -> None:
+    assert message in _refusal(send)
+
+
+def test_import_ssl_names_ssl() -> None:
+    with pytest.raises(ValidationError, match="ssl is already in scope as Ssl"):
+        Interpreter().run_source("import ssl")
+
+
+# --- the clients and servers that take a context ---
+
+
+def test_https_connection_trusts_a_loaded_authority(
+    https: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        f'conn = Http.client.HTTPSConnection("localhost", {https}, '
+        f"context={_client()}, timeout=5)\n"
+        'conn.request("GET", "/")\n'
+        "conn.getresponse().read().print()\n"
+        "conn.close()\n"
+    )
+    assert _printed(source, capsys) == "b'hello over tls'\n"
+
+
+def test_https_connection_refuses_an_unknown_authority(
+    https: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    send = (
+        f'Http.client.HTTPSConnection("localhost", {https}, '
+        'context=Ssl.create_default_context(), timeout=5).request("GET", "/")'
+    )
+    out = _caught("Ssl.SSLCertVerificationError", send, capsys)
+    assert "certificate verify failed" in out
+
+
+def test_urlopen_takes_a_context(
+    https: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        f'Urllib.request.urlopen("https://localhost:{https}/", timeout=5, '
+        f"context={_client()}).read().print()"
+    )
+    assert _printed(source, capsys) == "b'hello over tls'\n"
+
+
+def test_urlopen_raises_the_verification_failure_as_its_reason(
+    https: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        f'Try(lambda: Urllib.request.urlopen("https://localhost:{https}/", '
+        "timeout=5, context=Ssl.create_default_context()))"
+        ".except_(Urllib.error.URLError, "
+        "lambda e: e.reason.is_instance(Ssl.SSLCertVerificationError).print()).run()"
+    )
+    assert _printed(source, capsys) == "True\n"
+
+
+def test_https_server_serves_with_its_certificate(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    port = free_port()
+    answered: list[bytes] = []
+
+    def client() -> None:
+        context = ssl.create_default_context(cafile=str(CA))
+        for _ in range(100):
+            try:
+                with urllib.request.urlopen(
+                    f"https://localhost:{port}/", context=context, timeout=5
+                ) as response:
+                    answered.append(response.read())
+                    return
+            except urllib.error.URLError:
+                time.sleep(0.05)
+
+    thread = threading.Thread(target=client, daemon=True)
+    thread.start()
+    source = (
+        "class Hello(Http.server.BaseHTTPRequestHandler):\n"
+        "    def do_GET(self):\n"
+        "        self.send_response(200)\n"
+        "        self.end_headers()\n"
+        '        self.wfile.write(b"served over tls")\n'
+        "    def log_message(self, format, *args):\n"
+        "        return None\n"
+        f'server = Http.server.HTTPSServer(("127.0.0.1", {port}), Hello, '
+        f'certfile="{CERT}", keyfile=Path("{KEY}"), alpn_protocols=["http/1.1"])\n'
+        "server.print()\n"
+        "server.handle_request()\n"
+        "server.server_close()\n"
+    )
+    assert _printed(source, capsys) == f"<HTTPSServer 127.0.0.1:{port}>\n"
+    thread.join(5)
+    assert answered == [b"served over tls"]
+
+
+@pytest.mark.parametrize(
+    ("send", "message"),
+    [
+        (
+            'Http.server.HTTPSServer(("127.0.0.1", 0), '
+            "Http.server.BaseHTTPRequestHandler)",
+            "#HTTPSServer's certfile is required",
+        ),
+        (
+            'Http.server.ThreadingHTTPSServer(("127.0.0.1", 0), '
+            "Http.server.BaseHTTPRequestHandler, certfile=1)",
+            "#ThreadingHTTPSServer's certfile must be a str or a path, got an int",
+        ),
+        (
+            'Http.server.HTTPSServer(("127.0.0.1", 0), '
+            'Http.server.BaseHTTPRequestHandler, certfile="c", alpn_protocols=1)',
+            "#HTTPSServer's alpn_protocols must be a list of str, got an int",
+        ),
+    ],
+)
+def test_https_server_refuses_a_wrong_kind(send: str, message: str) -> None:
+    assert message in _refusal(send)
+
+
+def test_https_server_with_a_missing_certificate_is_file_not_found(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    send = (
+        'Http.server.HTTPSServer(("127.0.0.1", 0), '
+        'Http.server.BaseHTTPRequestHandler, certfile="no-such-cert.pem")'
+    )
+    assert _caught("FileNotFoundError", send, capsys).startswith(
+        "No such file or directory"
+    )
+
+
+@pytest.fixture
+def pop3s() -> Iterator[LineServer]:
+    def script(_line: str, _session: object) -> bytes:
+        return b"+OK bye\r\n"
+
+    with LineServer(b"+OK ready\r\n", script, server_context()) as running:
+        yield running
+
+
+def test_pop3_ssl_takes_a_context(
+    pop3s: LineServer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        f'pop = Poplib.POP3_SSL("localhost", {pop3s.port}, timeout=5, '
+        f"context={_client()})\n"
+        "pop.getwelcome().print()\n"
+        "pop.quit()\n"
+    )
+    assert _printed(source, capsys) == "b'+OK ready'\n"
+
+
+def test_pop3_ssl_refuses_an_unknown_authority(
+    pop3s: LineServer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    send = f'Poplib.POP3_SSL("localhost", {pop3s.port}, timeout=5)'
+    out = _caught("Ssl.SSLCertVerificationError", send, capsys)
+    assert "certificate verify failed" in out
+
+
+@pytest.mark.parametrize(
+    "send",
+    [
+        'Poplib.POP3_SSL("localhost", {port}, timeout=5)',
+        'Smtplib.SMTP_SSL("localhost", {port}, timeout=5)',
+        'Imaplib.IMAP4_SSL("localhost", {port}, timeout=5)',
+    ],
+)
+def test_a_client_left_without_a_context_still_verifies(
+    pop3s: LineServer, send: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Python's own fall back on a context that checks nothing; POOP's do not."""
+    out = _caught("Ssl.SSLCertVerificationError", send.format(port=pop3s.port), capsys)
+    assert "certificate verify failed" in out
+
+
+def test_smtp_ssl_takes_a_context(capsys: pytest.CaptureFixture[str]) -> None:
+    def script(_line: str, _session: object) -> bytes:
+        return b"221 bye\r\n"
+
+    with LineServer(b"220 ready\r\n", script, server_context()) as server:
+        source = (
+            f'smtp = Smtplib.SMTP_SSL("localhost", {server.port}, timeout=5, '
+            f"context={_client()})\n"
+            "smtp.quit().print()\n"
+        )
+        assert _printed(source, capsys) == "221 b'bye'\n"
+
+
+def test_imap4_ssl_takes_an_ssl_context(capsys: pytest.CaptureFixture[str]) -> None:
+    def script(line: str, _session: object) -> bytes:
+        tag = line.split(" ", 1)[0]
+        if "CAPABILITY" in line:
+            return b"* CAPABILITY IMAP4rev1\r\n" + tag.encode() + b" OK done\r\n"
+        return b"* BYE\r\n" + tag.encode() + b" OK bye\r\n"
+
+    with LineServer(b"* OK ready\r\n", script, server_context()) as server:
+        source = (
+            f'imap = Imaplib.IMAP4_SSL("localhost", {server.port}, timeout=5, '
+            f"ssl_context={_client()})\n"
+            "imap.welcome.print()\n"
+            "imap.logout()\n"
+        )
+        assert _printed(source, capsys) == "b'* OK ready'\n"
+
+
+def test_ftp_tls_and_server_proxy_take_a_context(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        f"c = {_client()}\n"
+        "Ftplib.FTP_TLS(context=c).class_name().print()\n"
+        'Xmlrpc.client.ServerProxy("https://localhost:1/", context=c)'
+        ".class_name().print()\n"
+    )
+    assert _printed(source, capsys) == "FTP_TLS\nServerProxy\n"
