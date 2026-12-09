@@ -2742,6 +2742,49 @@ $ echo $?
 
 The report, the asserts' sentences and the exit status are CPython's, and the traceback shows the program's frames alone. `setUp` and `tearDown` run around each test, on a fresh instance. A decorator cannot be applied, so a test skips itself with `self.skipTest("why")`, and `assertRaises` takes a block and answers the error it caught. `Unittest.main(verbosity=2)` names each test as it runs, and `Unittest.main(exit=False)` answers the run instead of ending the program ([ADR 279](doc/adr/0279-unittest-runs-a-program-s-test-cases.md)).
 
+## Cmd
+
+Python's `cmd` module is `Cmd`, in scope with no import. A program builds a line-oriented shell as a Python program does: it subclasses `Cmd.Cmd` and answers one `do_*` method per command. The rest of the line reaches the method as a `str`, a command's docstring is its help, and a command that answers `True` ends the loop:
+
+```python
+class Todo(Cmd.Cmd):
+    intro = "A to-do list. Type help or ? to list commands."
+    prompt = "(todo) "
+
+    def preloop(self):
+        self.items = []
+
+    def do_add(self, arg):
+        """Add an item: add ITEM."""
+        self.items.append(arg)
+
+    def do_list(self, arg):
+        """List the items."""
+        self.items.do(lambda item: ("- " + item).print())
+
+    def do_quit(self, arg):
+        """Leave."""
+        return True
+
+
+Todo().cmdloop()
+```
+
+```console
+$ poop todo.py
+A to-do list. Type help or ? to list commands.
+(todo) add milk
+(todo) add bread
+(todo) list
+- milk
+- bread
+(todo) help add
+Add an item: add ITEM.
+(todo) quit
+```
+
+A `help_*` method answers `help` for its topic, and `default`, `emptyline`, `precmd`, `postcmd`, `preloop` and `postloop` are overridden as in Python. `Cmd.Cmd(stdin=..., stdout=...)` reads and writes other files, such as `Io.StringIO`, when `use_rawinput` is false.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

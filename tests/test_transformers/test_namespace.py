@@ -143,6 +143,7 @@ def test_default_namespace_exposes_only_the_one_hundred_and_twenty_injected_name
         "Subprocess",
         "Os",
         "Unittest",
+        "Cmd",
     }
 
 
