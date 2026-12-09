@@ -97,6 +97,7 @@ from poop.transformers.platform_ import NAMESPACE as _PLATFORM_NAMESPACE
 from poop.transformers.plistlib_ import NAMESPACE as _PLISTLIB_NAMESPACE
 from poop.transformers.poplib_ import NAMESPACE as _POPLIB_NAMESPACE
 from poop.transformers.pprint_ import NAMESPACE as _PPRINT_NAMESPACE
+from poop.transformers.queue_ import NAMESPACE as _QUEUE_NAMESPACE
 from poop.transformers.quopri_ import NAMESPACE as _QUOPRI_NAMESPACE
 from poop.transformers.random_ import NAMESPACE as _RANDOM_NAMESPACE
 from poop.transformers.range import RangeTransformer
@@ -207,7 +208,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings`, `Timeit`, `Subprocess`, `Os`, `Unittest`, `Cmd`, `Stringprep`, `Pickletools` and `Linecache`, the one hundred and twenty-four names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings`, `Timeit`, `Subprocess`, `Os`, `Unittest`, `Cmd`, `Stringprep`, `Pickletools`, `Linecache` and `Queue`, the one hundred and twenty-five names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -323,6 +324,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _STRINGPREP_NAMESPACE,
     _PICKLETOOLS_NAMESPACE,
     _LINECACHE_NAMESPACE,
+    _QUEUE_NAMESPACE,
     _spread_namespace,
 ]
 

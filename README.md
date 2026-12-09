@@ -2853,6 +2853,29 @@ two
 
 A line keeps its newline, and a line or a file that is not there is the empty `str`. `Linecache.checkcache()` reads again a file that changed on disk, and `Linecache.clearcache()` forgets them all.
 
+## Queue
+
+Python's `queue` module is `Queue`, in scope with no import. It holds four queues, `Queue.Queue`, `Queue.LifoQueue`, `Queue.PriorityQueue` and `Queue.SimpleQueue`, and the three exceptions they raise. A program that hands work from one part to another in order, or by priority, keeps it in one:
+
+```python
+jobs = Queue.PriorityQueue()
+jobs.put((2, "write the report"))
+jobs.put((1, "fix the build"))
+jobs.get().print()
+jobs.task_done()
+Try(lambda: Queue.Queue().get()).except_(
+    Queue.Empty, lambda e: "nothing to do".print()
+).run()
+```
+
+```console
+$ poop jobs.py
+1 fix the build
+nothing to do
+```
+
+POOP has no threads, so no other code can put to a queue while a program waits on it: no message waits. `get` on an empty queue raises `Queue.Empty` at once and `put` on a full one `Queue.Full`, whatever `block` and `timeout` say, and `join` with an item that never got its `task_done` is refused, where Python's would wait forever. `Async.Queue` is the queue to wait on, between coroutines.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

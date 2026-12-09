@@ -224,6 +224,10 @@ from poop.types.plistlib_ import UID, Plistlib
 from poop.types.plistlib_ import Plistlib as _Plistlib
 from poop.types.poplib_ import POP3, POP3_SSL, Poplib
 from poop.types.pprint_ import Pprint, PrettyPrinter
+from poop.types.queue_ import LifoQueue as ThreadLifoQueue
+from poop.types.queue_ import PriorityQueue as ThreadPriorityQueue
+from poop.types.queue_ import Queue as ThreadQueue
+from poop.types.queue_ import QueueModule, SimpleQueue
 from poop.types.quopri_ import Quopri
 from poop.types.random_ import Random
 from poop.types.range import Range
@@ -707,6 +711,8 @@ def test_the_sweep_would_catch_a_regression() -> None:
 # patterns above. Listed as fragments, so an exemption says which *phrase* is
 # sanctioned rather than blessing a whole message forever.
 _EXEMPT: tuple[str, ...] = (
+    # And `QueueModule`'s.
+    "as in Queue.Queue()",
     # And `Linecache`'s.
     'as in Linecache.getline("notes.txt", 1)',
     # And `Pickletools`'s.
@@ -1090,6 +1096,11 @@ def _receivers() -> dict[str, object]:
             "Queue": Queue(),
             "LifoQueue": LifoQueue(),
             "PriorityQueue": PriorityQueue(),
+            # What `Queue` builds: `queue`'s, which never wait.
+            "queue.Queue": ThreadQueue(),
+            "queue.LifoQueue": ThreadLifoQueue(),
+            "queue.PriorityQueue": ThreadPriorityQueue(),
+            "SimpleQueue": SimpleQueue(),
             "as_completed": _AsCompleted._of(iter(())),
             "Date": Date(Int(2026), Int(12), Int(7)),
             "Time": Time(Int(9), Int(30)),
@@ -1645,6 +1656,7 @@ def _closed_coroutine() -> Coroutine:
 # server listens as it is built; all are pinned in `test_xmlrpc.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        QueueModule,
         Linecache,
         Pickletools,
         Stringprep,
