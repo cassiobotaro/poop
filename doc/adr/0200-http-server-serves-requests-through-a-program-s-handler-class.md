@@ -10,6 +10,10 @@ Amends [172. Urllib.request reaches the network as Python does](0172-urllib-requ
 
 Amends [173. Http is an injected class holding client and cookies](0173-http-is-an-injected-class-holding-client-and-cookies.md)
 
+Amended by [255. Socketserver serves through a program's handler class](0255-socketserver-serves-through-a-program-s-handler-class.md)
+
+Amended by [276. Ssl is an injected class mirroring the verifying part of ssl](0276-ssl-is-an-injected-class-mirroring-the-verifying-part-of-ssl.md)
+
 ## Context
 
 ADR 172 let a program reach the network and serve nothing; ADR 173 left `http.server` to a decision of its own. The project owner asked for every module not yet requested, with network access as in Python.

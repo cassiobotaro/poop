@@ -8,6 +8,8 @@ Accepted
 
 Amends [34. Only the exceptions POOP can reach are mirrored](0034-only-the-exceptions-poop-can-reach-are-mirrored.md)
 
+Amended by [111. Path is pathlib's Path and reaches the disk as Python does](0111-path-is-pathlib-s-path-and-reaches-the-disk-as-python-does.md)
+
 ## Context
 
 ADR 34 mirrors the exceptions a program can reach, and leaves out the `OSError` subtree because a language with no files and no modules cannot reach it. `Async.timeout` changes that for one class. `asyncio.timeout` fails a body that outlasts it with `TimeoutError`, a program needs to name that class to catch it, and CPython's `TimeoutError` derives from `OSError`. Run on 3.15.2, its MRO is `TimeoutError`, `OSError`, `Exception`, `BaseException`.

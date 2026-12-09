@@ -971,14 +971,30 @@ print(people.fieldnames)
 
 ```python
 # POOP
-heap = [5, 1, 4]
-Heapq.heapify(heap)
-Heapq.heappush(heap, 2)
-Heapq.heappop(heap).print()
-Heapq.nlargest(2, heap).print()
+Csv.reader(["name,age", 'Ana,"3"']).do(lambda row: row.repr().print())
+
+
+class Out(Object):
+    def __init__(self):
+        self.text = ""
+
+    def write(self, line):
+        self.text = self.text + line
+
+
+out = Out()
+writer = Csv.writer(out, delimiter=";")
+writer.writerow(["a", 1])
+out.text.repr().print()
+people = Csv.DictReader(["name,age", "Ana,30"])
+people.do(lambda person: person.at("age").print())
+people.fieldnames.repr().print()
 ```
 
-> `Heapq` is in scope in every program, with no import. Every `heapq` function is a message of the class, under its name and with its parameters. The heap is the program's own `list`, changed in place, as in Python. `import heapq` is refused with `import is forbidden — heapq is already in scope as Heapq, as in Heapq.nsmallest(2, [3, 1, 2])`.## The `dataclasses` module
+> `Csv` is in scope in every program, with no import. Every `csv` function is a message of the class, under its name and with its parameters, its constants are attributes (`Csv.QUOTE_ALL`), and `DictReader`, `DictWriter`, `Sniffer`, `Dialect`, `excel`, `excel_tab`, `unix_dialect` and `Error` are on it. A reader reads any collection of `str` lines and a writer writes to anything that answers `write`, a file or an object of the program's own class. `import csv` is refused with `import is forbidden — csv is already in scope as Csv, as in Csv.reader(["a,b", "1,2"])`.
+
+
+## The `dataclasses` module
 
 ```python
 # Python
@@ -1145,8 +1161,7 @@ key.version.print()
 import gzip
 
 with gzip.open("notes.txt.gz", "wt") as f:
-    f.write("hello
-")
+    f.write("hello\n")
 with gzip.open("notes.txt.gz", "rt") as f:
     print(f.read())
 print(gzip.decompress(gzip.compress(b"data")))
@@ -1154,8 +1169,7 @@ print(gzip.decompress(gzip.compress(b"data")))
 
 ```python
 # POOP
-With(lambda: Gzip.open("notes.txt.gz", "wt")).do(lambda f: f.write("hello
-"))
+With(lambda: Gzip.open("notes.txt.gz", "wt")).do(lambda f: f.write("hello\n"))
 With(lambda: Gzip.open("notes.txt.gz", "rt")).do(lambda f: f.read().print())
 Gzip.decompress(Gzip.compress(b"data")).print()
 ```
@@ -1169,8 +1183,7 @@ Gzip.decompress(Gzip.compress(b"data")).print()
 # Python
 import tomllib
 
-config = tomllib.loads('name = "poop"
-version = 1')
+config = tomllib.loads('name = "poop"\nversion = 1')
 print(config["name"])
 with open("app.toml", "rb") as f:
     print(tomllib.load(f)["debug"])
@@ -1178,10 +1191,11 @@ with open("app.toml", "rb") as f:
 
 ```python
 # POOP
-config = Tomllib.loads('name = "poop"
-version = 1')
+config = Tomllib.loads('name = "poop"\nversion = 1')
 config.at("name").print()
-With(lambda: Path("app.toml").open("rb")).do(lambda f: Tomllib.load(f).at("debug").print())
+With(lambda: Path("app.toml").open("rb")).do(
+    lambda f: Tomllib.load(f).at("debug").print()
+)
 ```
 
 > `Tomllib` is in scope in every program, with no import. `Tomllib.load` takes a `File` opened in binary mode, as `tomllib.load` does. `import tomllib` is refused with `import is forbidden — tomllib is already in scope as Tomllib, as in Tomllib.loads('a = 1')`.
@@ -2892,7 +2906,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
-| `import anything` | POOP is the language, not the library — it mirrors one hundred and five stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`, `mailbox` as `Mailbox`, `wave` as `Wave`, `platform` as `Platform`, `traceback` as `Traceback`, `ssl` as `Ssl`, `warnings` as `Warnings`, `timeit` as `Timeit`, `subprocess` as `Subprocess`, `os` as `Os`, `unittest` as `Unittest`, `cmd` as `Cmd`, `stringprep` as `Stringprep`, `pickletools` as `Pickletools`, `linecache` as `Linecache`, `queue` as `Queue`, `atexit` as `Atexit`, `webbrowser` as `Webbrowser`, `mmap` as `Mmap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings`, `Timeit`, `Subprocess`, `Os`, `Unittest`, `Cmd`, `Stringprep`, `Pickletools`, `Linecache`, `Queue`, `Atexit`, `Webbrowser` and `Mmap`. |
+| `import anything` | POOP is the language, not the library — it mirrors one hundred and five stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`, `mailbox` as `Mailbox`, `wave` as `Wave`, `platform` as `Platform`, `traceback` as `Traceback`, `ssl` as `Ssl`, `warnings` as `Warnings`, `timeit` as `Timeit`, `subprocess` as `Subprocess`, `os` as `Os`, `unittest` as `Unittest`, `cmd` as `Cmd`, `stringprep` as `Stringprep`, `pickletools` as `Pickletools`, `linecache` as `Linecache`, `queue` as `Queue`, `atexit` as `Atexit`, `webbrowser` as `Webbrowser`, `mmap` as `Mmap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc`, `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings`, `Timeit`, `Subprocess`, `Os`, `Unittest`, `Cmd`, `Stringprep`, `Pickletools`, `Linecache`, `Queue`, `Atexit`, `Webbrowser` and `Mmap`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3750,7 +3764,9 @@ Python's `csv` module, as a class with no instances ([ADR 116](doc/adr/0116-csv-
 | `csv.Sniffer().sniff(sample)`, `.has_header(sample)` | `Csv.Sniffer().sniff(sample)`, `.has_header(sample)` | a `Dialect`, a `bool`; `preferred` is an attribute |
 | `except csv.Error` | `.except_(Csv.Error, …)` | the mirror of `csv.Error` |
 
-A wrong kind of argument is refused in POOP's words: `Csv.reader(5)` answers `#reader reads a collection of str lines, got an int`, a `bytes` line answers `#reader reads lines of str, got a bytes — open the file in text mode`, and `Csv.reader(lines, delimit=",")` answers `#reader has no setting named delimit`. A wrong value raises `csv`'s own sentence, as `Csv.Error` where `csv` raises `csv.Error`: `unexpected end of data`, `unknown dialect`.### Dataclasses
+A wrong kind of argument is refused in POOP's words: `Csv.reader(5)` answers `#reader reads a collection of str lines, got an int`, a `bytes` line answers `#reader reads lines of str, got a bytes — open the file in text mode`, and `Csv.reader(lines, delimit=",")` answers `#reader has no setting named delimit`. A wrong value raises `csv`'s own sentence, as `Csv.Error` where `csv` raises `csv.Error`: `unexpected end of data`, `unknown dialect`.
+
+### `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`
 
 Python's `dataclasses` module ([ADR 130](doc/adr/0130-dataclass-is-the-one-decorator-a-class-takes.md)). The names a class body uses are injected; the module's functions are messages of `Dataclasses`, a class with no instances.
 

@@ -229,6 +229,8 @@ $ poop grades.py
 8.0
 0.9082951062292475
 0.9772498680518208
+```
+
 ## Re
 
 Python's `re` module is `Re`, in scope with no import. Its flags are attributes, its functions are messages, and a match answers what Python's `re.Match` answers:
@@ -607,9 +609,33 @@ America/Sao_Paulo
 True
 ```
 
+### The clock
+
+`Time` also holds Python's `time` module. Its functions are class-side messages and its constants class attributes, while a `Time` value keeps `datetime.time`'s methods. `Time.sleep` blocks the whole program; inside an async method, `Async.sleep` is the one that lets other tasks run:
+
+```python
+start = Time.perf_counter()
+Time.sleep(0.1)
+(Time.perf_counter() - start >= 0.1).print()
+epoch = Time.gmtime(0)
+epoch.tm_year.print()
+Time.strftime("%Y-%m-%d %H:%M", epoch).print()
+Time(9, 30).strftime("%H:%M").print()
+DateTime(2026, 12, 8, 9, 30).timetuple().tm_yday.print()
+```
+
+```console
+$ poop clock.py
+True
+1970
+1970-01-01 00:00
+09:30
+342
+```
+
 ## Email
 
-Python's `email` package is `Email`, in scope with no import. Its functions are messages, and its submodules are attributes, as in Python: `Email.message.EmailMessage`, `Email.parser`, `Email.policy.default`, `Email.utils`, `Email.errors`. A message's headers are its collection (`msg.at("Subject")` is `msg["Subject"]`), and a file is read and written through `Path`. Nothing sends a message: `smtplib` is not mirrored.
+Python's `email` package is `Email`, in scope with no import. Its functions are messages, and its submodules are attributes, as in Python: `Email.message.EmailMessage`, `Email.parser`, `Email.policy.default`, `Email.utils`, `Email.errors`. A message's headers are its collection (`msg.at("Subject")` is `msg["Subject"]`), a file is read and written through `Path`, and `Smtplib` sends a message.
 
 ```python
 msg = Email.message.EmailMessage()
@@ -641,30 +667,6 @@ Header values may not contain linefeed or carriage return characters
 ```
 
 A header value with a line break is refused, as Python refuses it, so text from elsewhere cannot add a header of its own.
-
-### The clock
-
-`Time` also holds Python's `time` module. Its functions are class-side messages and its constants class attributes, while a `Time` value keeps `datetime.time`'s methods. `Time.sleep` blocks the whole program; inside an async method, `Async.sleep` is the one that lets other tasks run:
-
-```python
-start = Time.perf_counter()
-Time.sleep(0.1)
-(Time.perf_counter() - start >= 0.1).print()
-epoch = Time.gmtime(0)
-epoch.tm_year.print()
-Time.strftime("%Y-%m-%d %H:%M", epoch).print()
-Time(9, 30).strftime("%H:%M").print()
-DateTime(2026, 12, 8, 9, 30).timetuple().tm_yday.print()
-```
-
-```console
-$ poop clock.py
-True
-1970
-1970-01-01 00:00
-09:30
-342
-```
 
 ## Secrets
 
@@ -858,7 +860,9 @@ $ poop people.py
 "total",3
 30
 ['name', 'age']
-```## Dataclasses
+```
+
+## Dataclasses
 
 Python's `dataclasses` module is in scope with no import. A class takes `@dataclass`, bare or with its options, and `field`, `KW_ONLY` and `InitVar` work in its body as in Python. The module's functions are messages of `Dataclasses`:
 
@@ -956,7 +960,7 @@ INFO app: starting with 4 workers
 USER ANA LOGGED IN
 ERROR app: failed
 Traceback (most recent call last):
-  File "app.py", line 15, in <block>
+  File "app.py", line 17, in <block>
     Try(lambda: 1 / 0).except_(ZeroDivisionError, lambda e: log.exception("failed")).run()
                 ~~^~~
 ZeroDivisionError: division by zero
@@ -968,9 +972,7 @@ Python's `gzip` module is `Gzip`, in scope with no import. `Gzip.open` answers t
 
 ```python
 log = Path("app.log.gz")
-With(lambda: Gzip.open(log, "wt")).do(lambda f: f.write("started
-stopped
-"))
+With(lambda: Gzip.open(log, "wt")).do(lambda f: f.write("started\nstopped\n"))
 With(lambda: Gzip.open(log, "rt")).do(lambda f: f.do(lambda line: line.strip().print()))
 packed = Gzip.compress(b"hello " * 100)
 packed.len().print()
@@ -1002,8 +1004,7 @@ ports = [8000, 8001]
 config.at("title").print()
 config.at("owner").at("born").class_name().print()
 config.at("server").at("ports").print()
-Path("app.toml").write_text('debug = true
-')
+Path("app.toml").write_text("debug = true\n")
 With(lambda: Path("app.toml").open("rb")).do(lambda f: Tomllib.load(f).print())
 Path("app.toml").unlink()
 ```
@@ -2266,29 +2267,6 @@ dict_keys(['ftp.example.com', 'default'])
 ```
 
 `hosts` and `macros` are `dict`s the program may change. A malformed file raises `Netrc.NetrcParseError`, whose `msg`, `filename` and `lineno` are attributes.
-
-## Zstd
-
-Python's `compression.zstd` module is `Zstd`, in scope with no import. It reads and writes Zstandard streams and `.zst` files as `Bz2` and `Lzma` do theirs, with zstd's levels, its parameters as enums and its trained dictionaries:
-
-```python
-packed = Zstd.compress(b"poop " * 100, level=19)
-packed.slice(0, 4).print()
-Zstd.decompress(packed).len().print()
-Zstd.get_frame_info(packed).decompressed_size.print()
-fast = {Zstd.CompressionParameter.strategy: Zstd.Strategy.fast}
-Zstd.decompress(Zstd.compress(b"hi", options=fast)).print()
-Zstd.CompressionParameter.window_log.bounds().print()
-```
-
-```console
-$ poop pack.py
-b'(\xb5/\xfd'
-500
-500
-b'hi'
-10 31
-```
 
 ## Zstd
 

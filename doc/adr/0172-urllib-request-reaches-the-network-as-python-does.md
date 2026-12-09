@@ -8,6 +8,8 @@ Accepted
 
 Amends [171. Urllib is an injected class and urllib.parse its attribute](0171-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md)
 
+Amended by [200. Http.server serves requests through a program's handler class](0200-http-server-serves-requests-through-a-program-s-handler-class.md)
+
 ## Context
 
 ADR 171 made `Urllib` an injected class and `urllib.parse` its attribute, and left `request`, `error` and `robotparser` out: they open connections, and POOP had no access to the network. ADR 140 kept the network out of `Async` too.
