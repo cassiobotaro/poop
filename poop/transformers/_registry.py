@@ -110,6 +110,7 @@ from poop.transformers.slice import SliceTransformer
 from poop.transformers.smtplib_ import NAMESPACE as _SMTPLIB_NAMESPACE
 from poop.transformers.socketserver_ import NAMESPACE as _SOCKETSERVER_NAMESPACE
 from poop.transformers.sqlite3_ import NAMESPACE as _SQLITE3_NAMESPACE
+from poop.transformers.ssl_ import NAMESPACE as _SSL_NAMESPACE
 from poop.transformers.stat_ import NAMESPACE as _STAT_NAMESPACE
 from poop.transformers.statistics_ import NAMESPACE as _STATISTICS_NAMESPACE
 from poop.transformers.string import StrTransformer
@@ -198,7 +199,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback` and `Subprocess`, the one hundred and fifteen names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl` and `Subprocess`, the one hundred and sixteen names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -304,6 +305,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _WAVE_NAMESPACE,
     _PLATFORM_NAMESPACE,
     _TRACEBACK_NAMESPACE,
+    _SSL_NAMESPACE,
     _SUBPROCESS_NAMESPACE,
     _spread_namespace,
 ]

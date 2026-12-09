@@ -5,11 +5,17 @@ never leaves the machine. Each connection is served in a thread of its own:
 the client runs in the test's thread, inside a POOP program.
 """
 
+import pathlib
 import socket
 import socketserver
+import ssl
 import threading
 from collections.abc import Callable
 from typing import Self
+
+# A certificate authority and the `localhost` certificate it signed, valid
+# until 2126, so a TLS test never reaches a real authority.
+TLS = pathlib.Path(__file__).parent / "_tls"
 
 # What a server answers a command line with: the bytes to send back, or a
 # list of them sent in order. `None` closes the connection.
@@ -37,7 +43,9 @@ class Session:
 class LineServer:
     """A threaded TCP server that greets, then answers each line by `script`."""
 
-    def __init__(self, greeting: bytes, script: Script) -> None:
+    def __init__(
+        self, greeting: bytes, script: Script, context: ssl.SSLContext | None = None
+    ) -> None:
         outer = self
 
         class Handler(socketserver.StreamRequestHandler):
@@ -58,7 +66,11 @@ class LineServer:
                         self.wfile.write(chunk)
 
         self.lines: list[str] = []
-        self._server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler)
+        self._server = (
+            socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler)
+            if context is None
+            else _TLSServer(("127.0.0.1", 0), Handler, context)
+        )
         self._server.daemon_threads = True
         self._thread = threading.Thread(
             target=self._server.serve_forever, args=(0.01,), daemon=True
@@ -75,6 +87,33 @@ class LineServer:
     def __exit__(self, *_exc: object) -> None:
         self._server.shutdown()
         self._server.server_close()
+
+
+class _TLSServer(socketserver.ThreadingTCPServer):
+    """A server that speaks TLS from the first byte, as `POP3_SSL` expects."""
+
+    def __init__(
+        self,
+        address: tuple[str, int],
+        handler: type[socketserver.BaseRequestHandler],
+        context: ssl.SSLContext,
+    ) -> None:
+        self.context = context
+        super().__init__(address, handler)
+
+    def get_request(self) -> tuple[socket.socket, object]:
+        sock, address = super().get_request()
+        return self.context.wrap_socket(sock, server_side=True), address
+
+    def handle_error(self, request: object, client_address: object) -> None:
+        """A client that refuses the certificate is expected, not reported."""
+
+
+def server_context() -> ssl.SSLContext:
+    """A context presenting `tests/_tls/localhost.pem`, signed by `ca.pem`."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(TLS / "localhost.pem", TLS / "localhost.key")
+    return context
 
 
 def free_port() -> int:

@@ -190,7 +190,7 @@ def test_tls_is_spoken_to_a_server_that_does_not(server: LineServer) -> None:
         ('Poplib.POP3("h", 1, timeout="x")', "#POP3's timeout must be an int, a float"),
         (
             'Poplib.POP3_SSL("h", context=1)',
-            "#POP3_SSL's context must be none — POOP has no ssl contexts",
+            "#POP3_SSL's context must be an SSLContext or none, got an int",
         ),
     ],
 )
@@ -211,7 +211,7 @@ def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, message: str) -> Non
         ('pop.top(1, "x")', "#top's howmuch must be an int"),
         ('pop.uidl("x")', "#uidl's which must be an int"),
         ('pop.set_debuglevel("x")', "#set_debuglevel's level must be an int"),
-        ("pop.stls(1)", "#stls's context must be none"),
+        ("pop.stls(1)", "#stls's context must be an SSLContext or none, got an int"),
     ],
 )
 def test_a_session_refuses_a_wrong_kind(

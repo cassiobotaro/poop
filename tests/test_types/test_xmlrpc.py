@@ -329,7 +329,7 @@ def test_dumps_and_loads_marshal_poop_values(
         ),
         (
             'Xmlrpc.client.ServerProxy("https://x", context=1)',
-            "#ServerProxy's context must be none",
+            "#ServerProxy's context must be an SSLContext or none, got an int",
         ),
         (
             'Xmlrpc.client.ServerProxy("http://x", headers=[1])',

@@ -1462,6 +1462,8 @@ hello from /poop
 
 Python's `log_message` writes each request to standard error; `Hello` overrides it to print the status. A template is a `%` string, which POOP's `str` does not answer, so an override reads `args` instead.
 
+`Http.server.HTTPSServer` and `ThreadingHTTPSServer` serve over TLS, presenting the certificate in `certfile`: `Http.server.HTTPSServer(("127.0.0.1", 8443), Hello, certfile="cert.pem", keyfile="key.pem")`.
+
 ## Cmath
 
 Python's `cmath` module is `Cmath`, in scope with no import. Its functions take any number, a `complex` among them, and answer a `complex` where `Math` would refuse:
@@ -2038,7 +2040,7 @@ $ poop inbox.py
 Subject: hi
 ```
 
-`POP3_SSL` and `stls` speak TLS, verified with the system's certificates; they take no `ssl` context, which POOP does not mirror.
+`POP3_SSL` and `stls` speak TLS and verify the server: with the system's certificates by default, or with the `Ssl` context passed as `context`.
 
 ## Smtplib
 
@@ -2061,7 +2063,7 @@ $ poop send.py
 {}
 ```
 
-A refusal is raised as the mirror of its class, with its fields as attributes: `Smtplib.SMTPAuthenticationError`'s `smtp_code` is the server's code. `SMTP_SSL` and `starttls` speak TLS, verified with the system's certificates; they take no `ssl` context.
+A refusal is raised as the mirror of its class, with its fields as attributes: `Smtplib.SMTPAuthenticationError`'s `smtp_code` is the server's code. `SMTP_SSL` and `starttls` speak TLS and verify the server, with the system's certificates or the `Ssl` context passed as `context`.
 
 ## Imaplib
 
@@ -2089,7 +2091,7 @@ $ poop inbox.py
 b'hello world'
 ```
 
-`IMAP4_SSL` and `starttls` speak TLS, verified with the system's certificates, and take no `ssl` context. `IMAP4_stream` has no POOP form: it runs a command.
+`IMAP4_SSL` and `starttls` speak TLS and verify the server, with the system's certificates or the `Ssl` context passed as `ssl_context`. `IMAP4_stream` has no POOP form: it runs a command.
 
 ## Ftplib
 
@@ -2110,7 +2112,7 @@ ONE
 TWO
 ```
 
-`Ftplib.all_errors` is the tuple of classes Python's is, so `Try(...).except_(Ftplib.all_errors, ...)` catches every failure of a session. `FTP_TLS` takes no `ssl` context, and the methods that hand out a socket have no POOP form.
+`Ftplib.all_errors` is the tuple of classes Python's is, so `Try(...).except_(Ftplib.all_errors, ...)` catches every failure of a session. `FTP_TLS` verifies the server, with the system's certificates or the `Ssl` context passed as `context`, and the methods that hand out a socket have no POOP form.
 
 ## Socketserver
 
@@ -2538,6 +2540,31 @@ Still running
 ```
 
 `format_exception(e)` answers the same lines as a `list`, and `print_exc()` writes them to standard error, or to the `File` passed as `file`. `limit` keeps the outermost frames, or the innermost when it is negative, and `chain=False` leaves out the errors this one was raised from or during. No frame or stack object reaches the program: `extract_tb`, `walk_tb` and `extract_stack` are not mirrored.
+
+## Ssl
+
+Python's `ssl` module is `Ssl`, in scope with no import, cut down to the context a client or a server is handed. `create_default_context` answers one that verifies the server; `cafile` adds a private authority to trust:
+
+```python
+context = Ssl.create_default_context(cafile="ca.pem")
+context.minimum_version = Ssl.TLSVersion.TLSv1_3
+context.minimum_version.name.print()
+context.verify_mode.name.print()
+context.get_ca_certs().len().print()
+Try(lambda: context.set_attr("verify_mode", Ssl.CERT_NONE)).except_(
+    ValueError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop tls.py
+TLSv1_3
+CERT_REQUIRED
+1
+a client context always verifies the server — its verify_mode stays Ssl.CERT_REQUIRED; trust a private authority with load_verify_locations("ca.pem")
+```
+
+The context goes to `Urllib.request.urlopen`, `Http.client.HTTPSConnection`, `Poplib.POP3_SSL`, `Smtplib.SMTP_SSL`, `Imaplib.IMAP4_SSL`, `Ftplib.FTP_TLS` and `Xmlrpc.client.ServerProxy` as `context` (`ssl_context` for `Imaplib`). Left out, each verifies the server with the system's certificates, `Poplib`, `Smtplib`, `Imaplib` and `Ftplib` included, though Python's would check nothing. A certificate that fails is `Ssl.SSLCertVerificationError`. A client context cannot stop verifying, and a context never wraps a socket.
 
 ## Subprocess
 

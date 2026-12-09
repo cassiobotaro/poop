@@ -153,9 +153,11 @@ from poop.types.http_cookies import BaseCookie, CookiesModule, SimpleCookie
 from poop.types.http_server import (
     BaseHTTPRequestHandler,
     HTTPServer,
+    HTTPSServer,
     ServerModule,
     SimpleHTTPRequestHandler,
     ThreadingHTTPServer,
+    ThreadingHTTPSServer,
 )
 from poop.types.imaplib_ import IMAP4, IMAP4_SSL, Imaplib
 from poop.types.int import Int
@@ -251,6 +253,7 @@ from poop.types.socketserver_ import (
     UnixStreamServer,
 )
 from poop.types.sqlite3_ import Connection, Row, Sqlite3
+from poop.types.ssl_ import Ssl
 from poop.types.stat_ import Stat
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
@@ -777,6 +780,11 @@ _EXEMPT: tuple[str, ...] = (
     'as in Base64.b64encode(b"hi")',
     # And `Hashlib`'s.
     'as in Hashlib.sha256(b"poop")',
+    # And `Ssl`'s, and the refusals of the context it answers.
+    "as in Ssl.create_default_context()",
+    "as in Ssl.SSLContext(Ssl.PROTOCOL_TLS_CLIENT)",
+    'as in context.load_verify_locations("ca.pem")',
+    'certfile="cert.pem")',
     # And `Hmac`'s.
     'as in Hmac.new(b"key", b"msg", "sha256")',
     # And `Uuid`'s.
@@ -1260,6 +1268,25 @@ def _receivers() -> dict[str, object]:
             "ThreadingHTTPServer": ThreadingHTTPServer(
                 Tuple(Str("127.0.0.1"), Int(0)), BaseHTTPRequestHandler, False
             ),
+            # Never activated, so the certificate is never read.
+            "HTTPSServer": HTTPSServer(
+                Tuple(Str("127.0.0.1"), Int(0)),
+                BaseHTTPRequestHandler,
+                False,
+                certfile=Str("cert.pem"),
+            ),
+            "ThreadingHTTPSServer": ThreadingHTTPSServer(
+                Tuple(Str("127.0.0.1"), Int(0)),
+                BaseHTTPRequestHandler,
+                False,
+                certfile=Str("cert.pem"),
+            ),
+            # What `Ssl` answers, and its enums' members.
+            "SSLContext": Ssl.create_default_context(),
+            "SSLMethod": Ssl.PROTOCOL_TLS_CLIENT,
+            "VerifyMode": Ssl.CERT_REQUIRED,
+            "TLSVersion": Ssl.TLSVersion.TLSv1_2,
+            "Purpose": Ssl.Purpose.SERVER_AUTH,
             # What `Mailbox` opens, one mailbox of each format, and the
             # messages each answers.
             **_mailbox_samples(),
@@ -1713,6 +1740,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Filecmp,
         Io,
         Wave,
+        Ssl,
     }
 )
 

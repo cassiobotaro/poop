@@ -19,7 +19,6 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._network import (
     a_str,
     answer,
-    no_context,
     refuse_instances,
 )
 from poop.types._raw import _faithful
@@ -29,6 +28,7 @@ from poop.types.exceptions import module_mirror
 from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.ssl_ import a_context
 from poop.types.string import Str
 from poop.types.time_ import StructTime
 from poop.types.urllib_request import _kind, _timeout
@@ -244,8 +244,7 @@ class IMAP4(Object, name="IMAP4"):
         )
 
     def starttls(self, ssl_context: object = None) -> Tuple:
-        no_context(ssl_context, "starttls", "ssl_context")
-        return self._send("starttls")
+        return self._send("starttls", a_context(ssl_context, "starttls", "ssl_context"))
 
     def response(self, code: Str) -> Tuple:
         return self._send("response", a_str(code, "response", "code"))
@@ -293,12 +292,12 @@ class IMAP4_SSL(IMAP4, name="IMAP4_SSL"):  # noqa: N801 — Python's spelling
         ssl_context: object = None,
         timeout: object = None,
     ) -> None:
-        no_context(ssl_context, "IMAP4_SSL", "ssl_context")
         self._native = answer(
             _ERRORS,
             imaplib.IMAP4_SSL,
             a_str(host, "IMAP4_SSL", "host"),
             an_int(port, "IMAP4_SSL", "port", _SSL_PORT),
+            ssl_context=a_context(ssl_context, "IMAP4_SSL", "ssl_context"),
             timeout=None if _is_absent(timeout) else _timeout(timeout, "IMAP4_SSL"),
         )
 

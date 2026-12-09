@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
-from poop.types._network import a_flag, a_str, answer, field, no_context
+from poop.types._network import a_flag, a_str, answer, field
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
@@ -26,6 +26,7 @@ from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.ssl_ import a_context
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 from poop.types.urllib_request import _kind
@@ -234,7 +235,7 @@ class ServerProxy(Object, name="ServerProxy"):
                 "#ServerProxy's transport must be none — the transport is chosen "
                 "by the URI's scheme"
             )
-        no_context(context, "ServerProxy")
+        native_context = a_context(context, "ServerProxy")
         native_headers = to_python(headers)
         if not isinstance(native_headers, list | tuple) or not all(
             isinstance(h, tuple) and len(h) == 2 and all(isinstance(p, str) for p in h)
@@ -255,6 +256,7 @@ class ServerProxy(Object, name="ServerProxy"):
             a_flag(use_datetime, "ServerProxy", "use_datetime"),
             a_flag(use_builtin_types, "ServerProxy", "use_builtin_types"),
             headers=list(native_headers),
+            context=native_context,
         )
 
     def does_not_understand(self, name: Str) -> RemoteMethod:

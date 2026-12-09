@@ -43,7 +43,11 @@ as messages and its fields as attributes, and `getresponse` SHALL answer an
 
 #### Scenario: An ssl context
 - **WHEN** a program runs `Http.client.HTTPSConnection("x.org", context=1)`
-- **THEN** a `TypeError` is raised whose sentence begins `#HTTPSConnection's context must be none`
+- **THEN** a `TypeError` is raised whose sentence begins `#HTTPSConnection's context must be an SSLContext or none, got an int`
+
+#### Scenario: A context trusting a private authority
+- **WHEN** a program connects with `Http.client.HTTPSConnection("localhost", port, context=Ssl.create_default_context(cafile="ca.pem"))` to a server whose certificate `ca.pem` signed, and sends `GET /`
+- **THEN** it reads the server's response
 
 ### Requirement: http.client's exceptions are mirrored
 `HTTPException` and its subclasses SHALL be attributes of `Http.client`, in

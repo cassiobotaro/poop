@@ -1641,7 +1641,7 @@ class Hello(Http.server.BaseHTTPRequestHandler):
 Http.server.HTTPServer(("127.0.0.1", 8000), Hello).serve_forever()
 ```
 
-> A handler is a program's subclass of `Http.server.BaseHTTPRequestHandler` or `SimpleHTTPRequestHandler`, as in Python. The server builds an instance per request; `path`, `command`, `headers`, `rfile` and `wfile` are its attributes, and the class attributes Python reads, `server_version` and `protocol_version` among them, are read off the program's class. `SimpleHTTPRequestHandler` serves its class attribute `directory`, the working directory by default. `HTTPSServer` is not mirrored: POOP has no `ssl`.
+> A handler is a program's subclass of `Http.server.BaseHTTPRequestHandler` or `SimpleHTTPRequestHandler`, as in Python. The server builds an instance per request; `path`, `command`, `headers`, `rfile` and `wfile` are its attributes, and the class attributes Python reads, `server_version` and `protocol_version` among them, are read off the program's class. `SimpleHTTPRequestHandler` serves its class attribute `directory`, the working directory by default. `HTTPSServer` and `ThreadingHTTPSServer` take the server's certificate as `certfile`, as Python's do.
 
 ## The `cmath` module
 
@@ -2138,7 +2138,7 @@ pop.stat().at(0).print()
 pop.quit()
 ```
 
-> `Poplib` is in scope in every program, with no import. `POP3` and `POP3_SSL` connect as Python's do, and every command is a message under its name; replies are `bytes`. `POP3_SSL` and `stls` take no `ssl` context: the server is verified with the system's certificates. `import poplib` is refused with `import is forbidden — poplib is already in scope as Poplib, as in Poplib.POP3("mail.example.com")`.
+> `Poplib` is in scope in every program, with no import. `POP3` and `POP3_SSL` connect as Python's do, and every command is a message under its name; replies are `bytes`. `POP3_SSL` and `stls` take an `Ssl` context, and verify the server with the system's certificates when given none, where Python's check nothing. `import poplib` is refused with `import is forbidden — poplib is already in scope as Poplib, as in Poplib.POP3("mail.example.com")`.
 
 ## The `smtplib` module
 
@@ -2164,7 +2164,7 @@ With(lambda: Smtplib.SMTP("mail.example.com")).do(
 ).at(1).print()
 ```
 
-> `Smtplib` is in scope in every program, with no import. `SMTP` and `SMTP_SSL` connect as Python's do, and every command is a message under its name; a reply is a `(code, bytes)` tuple. `send_message` takes a `Message` built by `Email`, and `auth` a block over the server's challenge. `SMTP_SSL` and `starttls` take no `ssl` context. `import smtplib` is refused with `import is forbidden — smtplib is already in scope as Smtplib, as in Smtplib.SMTP("mail.example.com")`.
+> `Smtplib` is in scope in every program, with no import. `SMTP` and `SMTP_SSL` connect as Python's do, and every command is a message under its name; a reply is a `(code, bytes)` tuple. `send_message` takes a `Message` built by `Email`, and `auth` a block over the server's challenge. `SMTP_SSL` and `starttls` take an `Ssl` context, and verify the server when given none, where Python's check nothing. `import smtplib` is refused with `import is forbidden — smtplib is already in scope as Smtplib, as in Smtplib.SMTP("mail.example.com")`.
 
 ## The `imaplib` module
 
@@ -2275,7 +2275,7 @@ server.register_function(lambda a, b: a + b, "add")
 server.serve_forever()
 ```
 
-> `Xmlrpc` is in scope in every program, with no import, and holds `client` and `server` as attributes, as `Http` holds its modules. A `ServerProxy` answers every message it does not understand with the remote method of that name. `register_function` needs a name for a lambda, since POOP has no decorators; `register_instance` exposes only the public methods a program's class defines. A `MultiCall` answers a `list`. `transport` and `context` must be none. `import xmlrpc` is refused with `import is forbidden — xmlrpc is already in scope as Xmlrpc, as in Xmlrpc.client.ServerProxy("http://localhost:8000")`.
+> `Xmlrpc` is in scope in every program, with no import, and holds `client` and `server` as attributes, as `Http` holds its modules. A `ServerProxy` answers every message it does not understand with the remote method of that name. `register_function` needs a name for a lambda, since POOP has no decorators; `register_instance` exposes only the public methods a program's class defines. A `MultiCall` answers a `list`. `transport` must be none, and `context` is an `Ssl` context or none. `import xmlrpc` is refused with `import is forbidden — xmlrpc is already in scope as Xmlrpc, as in Xmlrpc.client.ServerProxy("http://localhost:8000")`.
 
 ## The `stat` module
 
@@ -2545,6 +2545,26 @@ Try(lambda: 1 / 0).except_(ZeroDivisionError, lambda e: Traceback.print_exc()).r
 
 > `Traceback` is in scope in every program, with no import. `format_exception`, `format_exc` and `print_exc` format the error a handler caught as the uncaught report prints it, from the program's own frames. `import traceback` is refused with `import is forbidden — traceback is already in scope as Traceback, as in Traceback.format_exc()`.
 
+## The `ssl` module
+
+```python
+# Python
+import ssl, urllib.request
+
+context = ssl.create_default_context(cafile="ca.pem")
+context.minimum_version = ssl.TLSVersion.TLSv1_3
+print(urllib.request.urlopen("https://intranet.example", context=context).status)
+```
+
+```python
+# POOP
+context = Ssl.create_default_context(cafile="ca.pem")
+context.minimum_version = Ssl.TLSVersion.TLSv1_3
+Urllib.request.urlopen("https://intranet.example", context=context).status.print()
+```
+
+> `Ssl` is in scope in every program, with no import. It builds the context a client or a server takes: `create_default_context` and `SSLContext`, its enums and constants, and `ssl`'s exceptions. A client context always verifies the server: `verify_mode = Ssl.CERT_NONE` is a `ValueError`, and `check_hostname` cannot be assigned. Sockets are never wrapped by hand. `import ssl` is refused with `import is forbidden — ssl is already in scope as Ssl, as in Ssl.create_default_context()`.
+
 ## The `subprocess` module
 
 ```python
@@ -2596,7 +2616,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
-| `import anything` | POOP is the language, not the library — it mirrors ninety-two stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`, `mailbox` as `Mailbox`, `wave` as `Wave`, `platform` as `Platform`, `traceback` as `Traceback`, `subprocess` as `Subprocess`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback` and `Subprocess`. |
+| `import anything` | POOP is the language, not the library — it mirrors ninety-three stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`, `mailbox` as `Mailbox`, `wave` as `Wave`, `platform` as `Platform`, `traceback` as `Traceback`, `ssl` as `Ssl`, `subprocess` as `Subprocess`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl` and `Subprocess`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3885,7 +3905,7 @@ An element is an `int`, a `float`, a `complex` or a one-character `str`, by the 
 
 | Python | POOP | Answers |
 |---|---|---|
-| `urlopen(url, data, timeout)` | `Urllib.request.urlopen(url, data, timeout)` | an `HTTPResponse`, or an `addinfourl` for `file:` and `data:`; `url` is a `str` or a `Request`, `data` a `bytes`; `context` takes none only |
+| `urlopen(url, data, timeout)` | `Urllib.request.urlopen(url, data, timeout)` | an `HTTPResponse`, or an `addinfourl` for `file:` and `data:`; `url` is a `str` or a `Request`, `data` a `bytes`; `context` an `SSLContext` or none |
 | `r.read(n)`, `r.readline()`, `r.readlines()`, `for line in r` | the same, and `r.do(...)` | `bytes`; a response walks its lines with every collection message |
 | `with urlopen(url) as r:` | `With(lambda: Urllib.request.urlopen(url)).do(lambda r: ...)` | the response, closed after the block |
 | `r.status`, `r.reason`, `r.version`, `r.length`, `r.headers`, `r.url`, `r.closed` | the same | attributes |
@@ -3908,7 +3928,7 @@ Python's `http` package, as a class with no instances whose modules and enums ar
 | Python | POOP | Answers |
 |---|---|---|
 | `HTTPConnection(host, port, timeout, source_address, blocksize)` | `Http.client.HTTPConnection(...)` | a connection; nothing is sent until the first request. `host`, `port`, `timeout`, `debuglevel` and `default_port` are attributes |
-| `HTTPSConnection(host, port, *, timeout, source_address, context, blocksize)` | `Http.client.HTTPSConnection(...)` | the same over TLS; `context` takes none only, and the host is verified with the system's certificates |
+| `HTTPSConnection(host, port, *, timeout, source_address, context, blocksize)` | `Http.client.HTTPSConnection(...)` | the same over TLS; `context` an `SSLContext` or none, and the host is verified |
 | `conn.request(method, url, body, headers)` | the same | none; `body` is a `str` or a `bytes`, `headers` a `dict` of `str` |
 | `conn.getresponse()` | the same | the `HTTPResponse` `Urllib.request.urlopen` answers |
 | `putrequest`, `putheader`, `endheaders`, `send`, `connect`, `close`, `set_tunnel`, `set_debuglevel`, `get_proxy_response_headers` | the same | none, or the tunnel's `HTTPMessage`; what goes on the socket is a `bytes` |
@@ -3941,7 +3961,7 @@ Python's `http.server`, as an attribute of `Http` ([ADR 200](doc/adr/0200-http-s
 | `log_message(format, *args)`, `log_request`, `log_error`, `version_string`, `date_time_string`, `log_date_time_string`, `address_string`, `handle_expect_100` | the same | Python's; an override in the program's class is the one the server calls |
 | `server_version = "X/1"`, `protocol_version`, `sys_version`, `error_message_format`, `error_content_type`, `default_request_version` | the same, in the class body | read off the program's class |
 | `SimpleHTTPRequestHandler`, `partial(SimpleHTTPRequestHandler, directory=d)` | `Http.server.SimpleHTTPRequestHandler`, a subclass with `directory = d` | serves the files under `directory`; `translate_path` and `guess_type` |
-| `HTTPSServer`, `ThreadingHTTPSServer` | none | not mirrored: POOP has no `ssl` |
+| `HTTPSServer(server_address, RequestHandlerClass, bind_and_activate=True, *, certfile, keyfile=None, password=None, alpn_protocols=None)`, `ThreadingHTTPSServer(...)` | `Http.server.HTTPSServer(...)`, with the same parameters | a server over TLS; `certfile` is required |
 
 A wrong kind of argument is refused in POOP's words: `Http.server.HTTPServer(("127.0.0.1", 0), 1)` answers `#HTTPServer's RequestHandlerClass must be a subclass of BaseHTTPRequestHandler, got an int`. An address in use raises `OSError`, as in Python.
 
@@ -4334,7 +4354,7 @@ Python's `poplib` module, as a class with no instances ([ADR 251](doc/adr/0251-p
 | Python | POOP | Answers |
 |---|---|---|
 | `poplib.POP3(host, port=110, timeout=...)` | `Poplib.POP3(...)` | a session, connected |
-| `poplib.POP3_SSL(host, port=995, *, timeout=..., context=None)` | `Poplib.POP3_SSL(...)`; `context` none only | a session over TLS |
+| `poplib.POP3_SSL(host, port=995, *, timeout=..., context=None)` | `Poplib.POP3_SSL(...)`; `context` an `SSLContext` or none, which verifies with the system's certificates | a session over TLS |
 | `pop.user(u)`, `pop.pass_(p)`, `pop.apop(u, p)`, `pop.rpop(u)` | the same | the reply, a `bytes` |
 | `pop.stat()` | the same | a `(count, size)` tuple of `int`s |
 | `pop.list(which=None)`, `pop.uidl(which=None)`, `pop.retr(which)`, `pop.top(which, howmuch)` | the same | a `(reply, lines, octets)` tuple, or the reply alone for one message |
@@ -4353,7 +4373,7 @@ Python's `smtplib` module, as a class with no instances ([ADR 252](doc/adr/0252-
 | Python | POOP | Answers |
 |---|---|---|
 | `smtplib.SMTP(host="", port=0, local_hostname=None, timeout=..., source_address=None)` | `Smtplib.SMTP(...)`; `With` sends `QUIT` at the end | a session, connected when given a host |
-| `smtplib.SMTP_SSL(..., *, context=None)` | `Smtplib.SMTP_SSL(...)`; `context` none only | a session over TLS |
+| `smtplib.SMTP_SSL(..., *, context=None)` | `Smtplib.SMTP_SSL(...)`; `context` an `SSLContext` or none, which verifies with the system's certificates | a session over TLS |
 | `s.connect(host, port)`, `s.helo(name)`, `s.ehlo(name)`, `s.login(user, password)`, `s.starttls()` | the same | a `(code, bytes)` reply |
 | `s.auth(mechanism, authobject)` | `s.auth("PLAIN", lambda challenge=None: ...)` | the reply |
 | `s.sendmail(from_addr, to_addrs, msg, mail_options=(), rcpt_options=())`, `s.send_message(msg, ...)` | the same; `msg` a `str` or `bytes`, or a `Message` | a `dict` of refused recipients |
@@ -4372,7 +4392,7 @@ Python's `imaplib` module, as a class with no instances ([ADR 253](doc/adr/0253-
 | Python | POOP | Answers |
 |---|---|---|
 | `imaplib.IMAP4(host="", port=143, timeout=None)` | `Imaplib.IMAP4(...)`; `With` logs out at the end | a session, connected |
-| `imaplib.IMAP4_SSL(host="", port=993, *, ssl_context=None, timeout=None)` | `Imaplib.IMAP4_SSL(...)`; `ssl_context` none only | a session over TLS |
+| `imaplib.IMAP4_SSL(host="", port=993, *, ssl_context=None, timeout=None)` | `Imaplib.IMAP4_SSL(...)`; `ssl_context` an `SSLContext` or none, which verifies with the system's certificates | a session over TLS |
 | `imap.login(user, password)`, `imap.select(mailbox, readonly)`, `imap.search(charset, *criteria)`, `imap.fetch(set, parts)`, `imap.store(set, command, flags)`, `imap.list()`, `imap.status(mailbox, names)`, `imap.logout()`, and the other commands | the same | a `(typ, data)` tuple |
 | `imap.append(mailbox, flags, date_time, message)` | the same; `message` a `bytes` | a `(typ, data)` tuple |
 | `imap.authenticate(mechanism, authobject)` | `imap.authenticate("PLAIN", lambda challenge: ...)` | a `(typ, data)` tuple |
@@ -4391,7 +4411,7 @@ Python's `ftplib` module, as a class with no instances ([ADR 254](doc/adr/0254-f
 | Python | POOP | Answers |
 |---|---|---|
 | `ftplib.FTP(host="", user="", passwd="", acct="", timeout=..., source_address=None, *, encoding="utf-8")` | `Ftplib.FTP(...)`; `With` sends `QUIT` at the end | a session |
-| `ftplib.FTP_TLS(..., *, context=None, ...)`, `ftp.auth()`, `ftp.prot_p()`, `ftp.prot_c()`, `ftp.ccc()` | the same; `context` none only | a session over TLS; the reply |
+| `ftplib.FTP_TLS(..., *, context=None, ...)`, `ftp.auth()`, `ftp.prot_p()`, `ftp.prot_c()`, `ftp.ccc()` | the same; `context` an `SSLContext` or none, which verifies with the system's certificates | a session over TLS; the reply |
 | `ftp.connect(host, port)`, `ftp.login(user, passwd, acct)`, `ftp.acct(p)`, `ftp.sendcmd(cmd)`, `ftp.voidcmd(cmd)`, `ftp.abort()` | the same | the reply, a `str` |
 | `ftp.retrbinary(cmd, callback, blocksize=8192, rest=None)`, `ftp.retrlines(cmd, callback=None)` | the same; `callback` a block over `bytes` or a `str` | the reply |
 | `ftp.storbinary(cmd, fp, blocksize=8192, callback=None, rest=None)`, `ftp.storlines(cmd, fp, callback=None)` | the same; `fp` a `File` opened as binary | the reply |
@@ -4427,7 +4447,7 @@ Python's `xmlrpc` package, as a class with no instances holding `client` and `se
 
 | Python | POOP | Answers |
 |---|---|---|
-| `xmlrpc.client.ServerProxy(uri, allow_none=False, use_datetime=False, use_builtin_types=False, *, headers=())` | `Xmlrpc.client.ServerProxy(uri)`, and so on; `transport` and `context` none | a proxy |
+| `xmlrpc.client.ServerProxy(uri, allow_none=False, use_datetime=False, use_builtin_types=False, *, headers=())` | `Xmlrpc.client.ServerProxy(uri)`, and so on; `transport` none, `context` an `SSLContext` or none | a proxy |
 | `proxy.add(2, 3)`, `proxy.system.listMethods()` | the same | the result, as a POOP value |
 | `proxy("close")()`, `with proxy:` | `proxy("close")()`, `With` | `None` |
 | `xmlrpc.client.MultiCall(proxy)`; `calls.add(1, 2)`; `calls()` | the same | a `list` of the results |
@@ -4648,6 +4668,27 @@ Python's `traceback` module, in part, as a class with no instances ([ADR 273](do
 | `traceback.print_exc(limit=None, file=None, chain=True)` | the same; `file` a `File` opened as text | `None`, after writing to standard error or `file` |
 
 The frames are the program's own, laid out as the uncaught report lays them out: a block's frame is `<block>`, the failing send is underlined, and the chain comes first. Outside a handler, `format_exc` answers `NoneType: None`. The names that hand out frames or stacks, `extract_tb`, `extract_stack`, `walk_tb`, `walk_stack`, `format_tb`, `format_stack`, `print_tb`, `print_stack`, `format_list`, `print_list`, `clear_frames`, `FrameSummary`, `StackSummary` and `TracebackException`, and `print_exception`, `format_exception_only` and `print_last`, are not mirrored. A wrong kind is refused in POOP's words: `Traceback.format_exception(5)` answers `#format_exception's exc must be an error, got an int`.
+
+### `Ssl`
+
+Python's `ssl` module, cut down to its contexts, as a class with no instances ([ADR 276](doc/adr/0276-ssl-is-an-injected-class-mirroring-the-verifying-part-of-ssl.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `ssl.create_default_context(purpose=Purpose.SERVER_AUTH, *, cafile, capath, cadata)` | `Ssl.create_default_context(...)`, with the same parameters | an `SSLContext` |
+| `ssl.SSLContext(protocol)` | `Ssl.SSLContext(Ssl.PROTOCOL_TLS_CLIENT)` or `PROTOCOL_TLS_SERVER`; `protocol` is required | an `SSLContext` |
+| `c.load_verify_locations(cafile, capath, cadata)`, `c.load_cert_chain(certfile, keyfile, password)`, `c.load_default_certs(purpose)`, `c.set_default_verify_paths()` | the same | `None` |
+| `c.set_ciphers(s)`, `c.set_alpn_protocols(names)` | the same | `None` |
+| `c.get_ciphers()`, `c.get_ca_certs(binary_form=False)`, `c.cert_store_stats()` | the same | a `list` of `dict`s; a `dict` |
+| `c.protocol`, `c.check_hostname`, `c.security_level` | the same | read-only attributes |
+| `c.verify_mode`, `c.minimum_version`, `c.maximum_version` | the same, assigned a member of `Ssl.VerifyMode` or `Ssl.TLSVersion` | attributes; a client context's `verify_mode` stays `CERT_REQUIRED` |
+| `ssl.get_default_verify_paths()` | the same | a named tuple, as Python's |
+| `ssl.DER_cert_to_PEM_cert(der)`, `ssl.PEM_cert_to_DER_cert(pem)` | the same | a `str`; a `bytes` |
+| `ssl.Purpose`, `VerifyMode`, `TLSVersion`, `CERT_NONE`, `CERT_OPTIONAL`, `CERT_REQUIRED`, `PROTOCOL_TLS_CLIENT`, `PROTOCOL_TLS_SERVER` | `Ssl.Purpose`, and so on | enums and their members; `TLSVersion` holds `MINIMUM_SUPPORTED`, `TLSv1_2`, `TLSv1_3` and `MAXIMUM_SUPPORTED` |
+| `ssl.SSLError`, `SSLCertVerificationError`, `CertificateError`, `SSLZeroReturnError`, `SSLWantReadError`, `SSLWantWriteError`, `SSLSyscallError`, `SSLEOFError` | `Ssl.SSLError`, and so on | the mirrors, under `OSError` |
+| `ssl.HAS_SNI`, `HAS_ALPN`, `HAS_TLSv1_3`, `OPENSSL_VERSION`, `OPENSSL_VERSION_NUMBER`, `OPENSSL_VERSION_INFO`, `PEM_HEADER`, `PEM_FOOTER` | `Ssl.HAS_SNI`, and so on | a `bool`, a `str`, an `int`, a `tuple` |
+
+A file is a `str` or a `Path`, `cadata` a `str` of PEM or a `bytes` of DER, and a `password` a `str` or a `bytes`, never a block. `wrap_socket`, `wrap_bio`, `SSLSocket`, `SSLObject`, `MemoryBIO`, `_create_unverified_context`, `Options`, `VerifyFlags`, sessions, `keylog_filename` and the callbacks have no POOP form. `SSLCertVerificationError` is not a `ValueError`. A wrong kind is refused in POOP's words: `Ssl.SSLContext(16)` answers `#SSLContext's protocol must be Ssl.PROTOCOL_TLS_CLIENT or Ssl.PROTOCOL_TLS_SERVER, got an int`.
 
 ### `Subprocess`
 
