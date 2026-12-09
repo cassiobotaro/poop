@@ -6,6 +6,8 @@ Date: 2026-12-07
 
 Accepted
 
+Amended by [290. What was left out for want of files, warnings or the machine is mirrored](0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)
+
 ## Context
 
 A POOP program cannot encode bytes as Base64 or read them back. `import base64` is refused (ADR 9). Python's `bytes` has `hex()` and `fromhex()`, which POOP's `bytes` already answers, but no Base64 method. ADRs 94 to 100 mirror `math`, `random`, `statistics`, `decimal`, `re` and `json`, and leave every other module to its own decision.

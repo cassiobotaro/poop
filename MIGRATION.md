@@ -1152,7 +1152,7 @@ key.version.print()
 (Uuid.UUID(key.hex) == key).print()
 ```
 
-> `Uuid` is in scope in every program, with no import. `uuid3`, `uuid4`, `uuid5`, `uuid7` and `uuid8` are messages of the class, its constants are attributes, and a `UUID`'s fields are read-only attributes, as `key.version`. `uuid1`, `uuid6` and `getnode` read the host's hardware address and have no POOP form. `import uuid` is refused with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`.
+> `Uuid` is in scope in every program, with no import. `uuid1`, `uuid3`, `uuid4`, `uuid5`, `uuid6`, `uuid7`, `uuid8` and `getnode` are messages of the class, its constants are attributes, and a `UUID`'s fields are read-only attributes, as `key.version`. `uuid1`, `uuid6` and `getnode` read the host's hardware address, as Python's do. `import uuid` is refused with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`.
 
 ## The `gzip` module
 
@@ -3607,9 +3607,10 @@ Python's `zoneinfo.ZoneInfo`, a zone from the tz database with its daylight savi
 | `zoneinfo.reset_tzpath(to=None)` | `ZoneInfo.reset_tzpath(to=None)` | `None`; `to` is a `list` or `tuple` of `str` or `Path`, and `ZoneInfo.TZPATH` follows |
 | `zoneinfo.TZPATH` | `ZoneInfo.TZPATH` | a `tuple` of `str`, an attribute |
 | `zoneinfo.ZoneInfoNotFoundError` | `ZoneInfo.ZoneInfoNotFoundError` | a `KeyError`, as in Python |
+| `zoneinfo.InvalidTZPathWarning` | `ZoneInfo.InvalidTZPathWarning` | a `RuntimeWarning`, which `Warnings` filters and records ([ADR 290](doc/adr/0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
 | `repr(ZoneInfo("UTC"))` | `ZoneInfo("UTC").repr()` | `ZoneInfo(key='UTC')` |
 
-`InvalidTZPathWarning` has no POOP form: POOP has no warnings. A key the tz database lacks raises `ZoneInfoNotFoundError: No time zone found with key Nope/Zone`, which `except_(KeyError, …)` catches. A wrong kind is refused in POOP's words: `ZoneInfo(5)` answers `ZoneInfo's key must be a str, got an int`.
+A key the tz database lacks raises `ZoneInfoNotFoundError: No time zone found with key Nope/Zone`, which `except_(KeyError, …)` catches. A wrong kind is refused in POOP's words: `ZoneInfo(5)` answers `ZoneInfo's key must be a str, got an int`.
 
 ### `Secrets`
 
@@ -3841,11 +3842,10 @@ Python's `base64` module, as a class with no instances ([ADR 110](doc/adr/0110-b
 | `base64.b64decode(s, altchars=None, validate=…, *, padded=True, ignorechars=…, canonical=False)` | the same, on `Base64` | a `bytes`; `s` may also be an ASCII `str` |
 | `standard_b64*`, `urlsafe_b64*`, `b32*`, `b32hex*`, `b16*`, `b85*`, `a85*`, `z85*`, `encodebytes`, `decodebytes` | the same, on `Base64` | a `bytes`; every parameter as in Python |
 | `base64.MAXLINESIZE`, `base64.MAXBINSIZE` | `Base64.MAXLINESIZE`, `Base64.MAXBINSIZE` | an `int` attribute |
+| `base64.encode(input, output)`, `base64.decode(input, output)` | the same, on `Base64` | `None`; each reads a `File` opened as bytes and writes another ([ADR 290](doc/adr/0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
 | `except binascii.Error` | `except_(ValueError, …)` | a malformed encoding; `base64` exports no name for it |
 
 A wrong kind of argument is refused in POOP's words: `Base64.b64encode("hi")` answers `#b64encode's s must be a bytes-like object, got a str`, and a flag such as `padded` must be a `bool`. A wrong value raises `base64`'s sentence: `Base64.b64decode("abc")` is `Error: Incorrect padding`.
-
-`base64.encode` and `base64.decode` have no POOP form: they read and write a file, and POOP has no file I/O.
 
 ### `Hashlib`
 
@@ -3860,6 +3860,7 @@ Python's `hashlib` module, as a class with no instances ([ADR 109](doc/adr/0109-
 | `h.update(data)`, `h.digest()`, `h.hexdigest()`, `h.copy()` | the same | `None`; a `bytes`; a `str`; a new hash object |
 | `h.name`, `h.digest_size`, `h.block_size` | the same | a read-only attribute, as in Python |
 | `hashlib.pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None)`, `hashlib.scrypt(password, *, salt, n, r, p, maxmem=0, dklen=64)` | the same, on `Hashlib` | a `bytes` |
+| `hashlib.file_digest(f, "sha256")`, `hashlib.file_digest(f, hashlib.sha256)` | `Hashlib.file_digest(f, "sha256")`, `Hashlib.file_digest(f, Hashlib.sha256)` | the hash object; `f` a `File` opened as bytes, the digest a name or one of `Hashlib`'s constructors ([ADR 290](doc/adr/0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
 | `hashlib.algorithms_guaranteed`, `hashlib.algorithms_available` | `Hashlib.algorithms_guaranteed`, `Hashlib.algorithms_available` | a `frozenset` of `str`, where Python has a `set` |
 
 A wrong kind of argument is refused in POOP's words: `Hashlib.sha256("poop")` answers `#sha256's data must be a bytes-like object, got a str`. A wrong value raises `hashlib`'s sentence: `Hashlib.new("nope")` is `ValueError: unsupported hash algorithm nope`.
@@ -3891,6 +3892,8 @@ Python's `uuid` module, as a class with no instances ([ADR 108](doc/adr/0108-uui
 | Python | POOP | Answers |
 |---|---|---|
 | `uuid.uuid4()`, `uuid.uuid7()`, `uuid.uuid8(a, b, c)` | the same, on `Uuid` | a `UUID` |
+| `uuid.uuid1(node=None, clock_seq=None)`, `uuid.uuid6(node=None, clock_seq=None)`, `uuid.getnode()` | the same, on `Uuid` | a `UUID`; an `int`, the host's hardware address ([ADR 290](doc/adr/0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
+| `uuid.SafeUUID`, `u.is_safe` | `Uuid.SafeUUID`, `u.is_safe` | an enum of `safe`, `unsafe` and `unknown`; one of its members |
 | `uuid.uuid3(namespace, name)`, `uuid.uuid5(namespace, name)` | the same, on `Uuid` | a `UUID`; `name` is a `str` or a `bytes` |
 | `uuid.NAMESPACE_DNS`, `NAMESPACE_URL`, `NAMESPACE_OID`, `NAMESPACE_X500`, `NIL`, `MAX` | the same, on `Uuid` | a `UUID` attribute |
 | `uuid.RFC_4122`, `RESERVED_NCS`, `RESERVED_MICROSOFT`, `RESERVED_FUTURE` | the same, on `Uuid` | a `str` attribute |
@@ -3899,8 +3902,6 @@ Python's `uuid` module, as a class with no instances ([ADR 108](doc/adr/0108-uui
 | `str(u)`, `int(u)`, `u == v`, `u < v`, `{u: …}` | the same | as in Python: the canonical text, the 128-bit value, comparison and hashing by value |
 
 A wrong kind of argument is refused in POOP's words: `Uuid.uuid5("ns", "x")` answers `#uuid5's namespace must be a UUID, got a str`. A wrong value raises `uuid`'s sentence: `Uuid.UUID("nope")` is `ValueError: badly formed hexadecimal UUID string`.
-
-`uuid.uuid1`, `uuid.uuid6` and `uuid.getnode` have no POOP form: without a `node` they read the host's network hardware address, and a POOP program does not reach the machine it runs on. `uuid7` gives a time-ordered UUID without it. Nor do `SafeUUID` and `u.is_safe`, which only `uuid1` sets.
 
 ### `Gzip`
 

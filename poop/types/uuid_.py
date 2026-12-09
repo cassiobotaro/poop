@@ -5,8 +5,8 @@ Built as `Re` is
 constants are attributes and its functions are messages of the class, under
 `uuid`'s names and with `uuid`'s parameters. What they answer is POOP's
 `UUID`, which answers what Python's `uuid.UUID` answers, its attributes as
-read-only attributes. `uuid1`, `uuid6` and `getnode` are left out: they read the host's
-hardware address, and a POOP program does not reach the machine it runs on.
+read-only attributes. `uuid1`, `uuid6` and `getnode` read the host's
+hardware address, as Python's do.
 """
 
 import uuid
@@ -20,6 +20,7 @@ from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types._value_eq import _ValueEqMixin
 from poop.types.bytes import Bytes
+from poop.types.enum_ import Enum
 from poop.types.exceptions import PoopExcMeta
 from poop.types.int import Int
 from poop.types.none import none
@@ -112,6 +113,23 @@ def _namespace(value: object, selector: str) -> uuid.UUID:
 
 def _optional_int(value: object, selector: str, role: str) -> int | None:
     return an_int(value, selector, role, None)
+
+
+class SafeUUID(Enum):
+    """`uuid.SafeUUID`: whether the platform made a `uuid1` safely."""
+
+    __slots__ = ()
+
+    safe = Int(uuid.SafeUUID.safe.value)
+    unsafe = Int(uuid.SafeUUID.unsafe.value)
+    unknown = none
+
+
+_SAFETY = {
+    uuid.SafeUUID.safe: SafeUUID.safe,
+    uuid.SafeUUID.unsafe: SafeUUID.unsafe,
+    uuid.SafeUUID.unknown: SafeUUID.unknown,
+}
 
 
 @final
@@ -219,6 +237,10 @@ class UUID(_OrderedMixin, _ValueEqMixin, Object, name="UUID"):
     def clock_seq(self) -> Int:
         return Int(self._value.clock_seq)
 
+    @property
+    def is_safe(self) -> SafeUUID:
+        return _SAFETY[self._value.is_safe]
+
     # `int` names the message above inside this class body.
     def __hash__(self) -> builtins.int:
         return hash(self._value)
@@ -237,9 +259,8 @@ class UUID(_OrderedMixin, _ValueEqMixin, Object, name="UUID"):
 class Uuid(Object, name="Uuid"):
     """Python's `uuid`, as a class: `Uuid.uuid4()`, `Uuid.NAMESPACE_DNS`.
 
-    Every documented name of Python 3.15's `uuid` but `uuid1`, `uuid6` and
-    `getnode`, which read the host's hardware address, and `SafeUUID`, which
-    only `uuid1` sets. `tests/test_types/test_uuid.py` holds the class to
+    Every documented name of Python 3.15's `uuid`; `uuid1`, `uuid6` and
+    `getnode` read the host's hardware address, as Python's do. `tests/test_types/test_uuid.py` holds the class to
     `dir(uuid)`, so a name a later Python adds fails the suite instead of
     going unmirrored.
     """
@@ -247,6 +268,7 @@ class Uuid(Object, name="Uuid"):
     __slots__ = ()
 
     UUID = UUID
+    SafeUUID = SafeUUID
 
     NAMESPACE_DNS = UUID._of(uuid.NAMESPACE_DNS)
     NAMESPACE_URL = UUID._of(uuid.NAMESPACE_URL)
@@ -267,6 +289,20 @@ class Uuid(Object, name="Uuid"):
         )
 
     @staticmethod
+    def getnode() -> Int:
+        return Int(uuid.getnode())
+
+    @staticmethod
+    def uuid1(node: Count | Absent = None, clock_seq: Count | Absent = None) -> UUID:
+        return UUID._of(
+            _answer(
+                uuid.uuid1,
+                _optional_int(node, "uuid1", "node"),
+                _optional_int(clock_seq, "uuid1", "clock_seq"),
+            )
+        )
+
+    @staticmethod
     def uuid3(namespace: UUID, name: Str | Bytes) -> UUID:
         return UUID._of(
             uuid.uuid3(_namespace(namespace, "uuid3"), _name(name, "uuid3"))
@@ -280,6 +316,16 @@ class Uuid(Object, name="Uuid"):
     def uuid5(namespace: UUID, name: Str | Bytes) -> UUID:
         return UUID._of(
             uuid.uuid5(_namespace(namespace, "uuid5"), _name(name, "uuid5"))
+        )
+
+    @staticmethod
+    def uuid6(node: Count | Absent = None, clock_seq: Count | Absent = None) -> UUID:
+        return UUID._of(
+            _answer(
+                uuid.uuid6,
+                _optional_int(node, "uuid6", "node"),
+                _optional_int(clock_seq, "uuid6", "clock_seq"),
+            )
         )
 
     @staticmethod

@@ -22,14 +22,9 @@ def _refusal(source: str) -> str:
     return str(exc_info.value)
 
 
-# `uuid`'s names that `Uuid` leaves out: `uuid1`, `uuid6` and `getnode`, which
-# read the host's hardware address; `SafeUUID`, which only `uuid1` sets; the
-# command line's `main`; and the modules and aliases `uuid` holds for itself.
+# `uuid`'s names that `Uuid` leaves out: the command line's `main`, and the
+# modules and aliases `uuid` holds for itself.
 _UNMIRRORED = {
-    "uuid1",
-    "uuid6",
-    "getnode",
-    "SafeUUID",
     "main",
     "Enum",
     "bytes_",
@@ -231,9 +226,32 @@ def test_a_wrong_value_raises_uuid_s_sentence(source: str, refusal: str) -> None
     assert refusal in _refusal(source)
 
 
-@pytest.mark.parametrize("name", ["uuid1", "uuid6", "getnode"])
-def test_what_reads_the_host_s_address_is_not_understood(name: str) -> None:
-    assert f"Uuid does not understand #{name}" in _refusal(f"Uuid.{name}()")
+def test_uuid1_and_uuid6_take_a_node_and_a_clock_sequence(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "a = Uuid.uuid1(node=1, clock_seq=2)\n"
+        "(a.version, a.node, a.clock_seq).print()\n"
+        "b = Uuid.uuid6(node=5, clock_seq=3)\n"
+        "(b.version, b.node, b.clock_seq).print()\n"
+        "Uuid.uuid1().version.print()\n"
+        "Uuid.getnode().class_name().print()\n"
+    )
+    assert _printed(source, capsys) == "1 1 2\n6 5 3\n1\nint\n"
+
+
+def test_is_safe_answers_a_safe_uuid_member(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "Uuid.uuid4().is_safe.print()\n"
+        "Uuid.SafeUUID.safe.value.print()\n"
+        "Uuid.SafeUUID.unsafe.value.print()\n"
+        "Uuid.uuid1().is_safe.class_name().print()\n"
+    )
+    assert _printed(source, capsys) == "SafeUUID.unknown\n0\n-1\nSafeUUID\n"
+
+
+def test_uuid1_refuses_a_node_of_another_kind() -> None:
+    assert "#uuid1's node must be an int, got a str" in _refusal('Uuid.uuid1(node="x")')
 
 
 def test_an_attribute_is_read_only() -> None:

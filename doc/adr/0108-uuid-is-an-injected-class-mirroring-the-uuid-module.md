@@ -6,6 +6,8 @@ Date: 2026-12-07
 
 Accepted
 
+Amended by [290. What was left out for want of files, warnings or the machine is mirrored](0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)
+
 ## Context
 
 A POOP program cannot make a UUID. `import uuid` is refused (ADR 9), and no POOP type answers one. ADRs 94 to 100, 109 and 110 mirror other modules and leave every further one to its own decision.

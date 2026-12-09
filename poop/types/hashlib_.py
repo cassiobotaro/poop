@@ -7,8 +7,7 @@ of the class, under `hashlib`'s names and with `hashlib`'s parameters. What a
 constructor answers is POOP's: a `HASH`, a `HASHXOF`, a `blake2b` or a
 `blake2s`, each answering the methods of the Python object of that name. Data
 goes in as a `bytes`, a `bytearray` or a `memoryview`, and a digest comes out
-as a `bytes`. `file_digest` is left out, since it reads a file and POOP has
-no file I/O.
+as a `bytes`. `file_digest` reads a `File` opened as bytes.
 """
 
 import hashlib
@@ -31,13 +30,16 @@ from poop.types.string import Str
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from poop.types.block import Block
     from poop.types.byte_array import ByteArray
+    from poop.types.file import File
     from poop.types.memory_view import MemoryView
     from poop.types.none import NoneClass
 
     type Data = Bytes | ByteArray | MemoryView | bytes
     type Flag = Boolean | bool
     type Count = Int | int
+    type Digest = Str | Block[..., object] | type[blake2b | blake2s]
 
 
 _NATIVE_ERRORS: tuple[tuple[type[Exception], type[Exception]], ...] = (
@@ -290,8 +292,8 @@ def _constructor(
 class Hashlib(Object, name="Hashlib"):
     """Python's `hashlib`, as a class: `Hashlib.sha256(b"poop").hexdigest()`.
 
-    Every name of Python 3.15's `hashlib.__all__` but `file_digest`, which
-    reads a file object. `algorithms_guaranteed` and `algorithms_available`
+    Every name of Python 3.15's `hashlib.__all__`; `file_digest` reads a
+    `File` opened as bytes, and takes its digest as a name or a constructor. `algorithms_guaranteed` and `algorithms_available`
     are `frozenset`s: Python's are `set`s, and one shared by every program
     must not be changed by one of them. `tests/test_types/test_hashlib.py`
     holds the class to `hashlib.__all__`.
@@ -395,3 +397,41 @@ class Hashlib(Object, name="Hashlib"):
                 dklen=an_int(dklen, "scrypt", "dklen"),
             )
         )
+
+    @staticmethod
+    def file_digest(fileobj: File, digest: Digest, /) -> HASH | blake2b | blake2s:
+        # circular: path_ imports file, and block imports the types this one does
+        from poop.types.block import Block  # noqa: PLC0415
+        from poop.types.file import File  # noqa: PLC0415
+        from poop.types.path_ import answer  # noqa: PLC0415
+
+        if not (isinstance(fileobj, File) and fileobj._binary):
+            raise mirrors.TypeError(
+                "#file_digest's fileobj must be a file opened as bytes, "
+                f"got {_kind(fileobj)}"
+            )
+        target = digest._fn if isinstance(digest, Block) else digest
+        if isinstance(digest, Str):
+            name = digest._value
+        elif target in (blake2b, blake2s):
+            name = cast("type", target).__name__
+        else:
+            name = next(
+                (
+                    n
+                    for n, v in vars(Hashlib).items()
+                    if n in hashlib.algorithms_guaranteed
+                    and getattr(v, "__func__", None) is target
+                ),
+                "",
+            )
+        if not name:
+            raise mirrors.TypeError(
+                "#file_digest's digest must be a str or one of Hashlib's "
+                f"constructors, got {_kind(digest)}"
+            )
+        made = Hashlib.new(Str(name))
+        native = fileobj._file
+        while chunk := answer(native.read, 2**18):
+            made._native.update(chunk)
+        return cast("HASH | blake2b | blake2s", made)

@@ -6,7 +6,8 @@ A `ZoneInfo` is a `tzinfo` as `TimeZone` is, so `DateTime.now(ZoneInfo(
 (`doc/adr/0147-zoneinfo-is-the-zoneinfo-type-and-carries-the-zoneinfo-module.md`).
 The name is the type and holds what Python keeps beside it in the module, as
 `Decimal` does: `ZoneInfo.available_timezones()`, `ZoneInfo.reset_tzpath()`,
-`ZoneInfo.TZPATH` and `ZoneInfo.ZoneInfoNotFoundError`.
+`ZoneInfo.TZPATH`, `ZoneInfo.ZoneInfoNotFoundError` and
+`ZoneInfo.InvalidTZPathWarning`.
 """
 
 import zoneinfo
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
 
 
 ZoneInfoNotFoundError = module_mirror(zoneinfo.ZoneInfoNotFoundError, "KeyError")
+InvalidTZPathWarning = module_mirror(zoneinfo.InvalidTZPathWarning, "RuntimeWarning")
 
 
 def _found[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
@@ -69,6 +71,7 @@ class ZoneInfo(_Zone, Object, name="ZoneInfo"):
 
     TZPATH: Tuple
     ZoneInfoNotFoundError = ZoneInfoNotFoundError
+    InvalidTZPathWarning = InvalidTZPathWarning
 
     def __init__(self, key: Str) -> None:
         # Python answers the zone it already built for this key, so two
