@@ -1,7 +1,7 @@
 """`Unittest`, the injected class that mirrors part of Python's `unittest`.
 
 Built as `Subprocess` is
-(`doc/adr/0278-unittest-runs-a-program-s-test-cases.md`): `TestCase` and
+(`doc/adr/0279-unittest-runs-a-program-s-test-cases.md`): `TestCase` and
 `SkipTest` are attributes and `main` is a message of the class. A program
 subclasses `TestCase`, as in Python, and names each test `test_…`; `main` finds
 those classes among the program's own names and runs them with Python's own
@@ -120,7 +120,7 @@ class TestCase(Object, name="TestCase"):
     """What a program subclasses to write tests: `def test_sum(self): ...`.
 
     The asserts `unittest.TestCase` answers, under its names and with its
-    parameters, but for the ones ADR 278 leaves out. Each converts its
+    parameters, but for the ones ADR 279 leaves out. Each converts its
     operands to Python values, so `[1, 2]` and a POOP `list` compare and
     print as Python's.
     """
@@ -553,7 +553,7 @@ class Unittest(Object, name="Unittest"):
     """Python's `unittest`, as a class: `class TestSum(Unittest.TestCase): ...`.
 
     `TestCase`, `SkipTest` and `main`. `tests/test_types/test_unittest.py`
-    holds the class to `unittest.__all__`, less what ADR 278 leaves out.
+    holds the class to `unittest.__all__`, less what ADR 279 leaves out.
     """
 
     __slots__ = ()

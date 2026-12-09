@@ -213,6 +213,7 @@ from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
 from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
+from poop.types.os_ import Environ, Os, OsPath
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.pickle_ import Pickle, Pickler, Unpickler, dumped, loaded
 from poop.types.platform_ import Platform
@@ -704,6 +705,10 @@ def test_the_sweep_would_catch_a_regression() -> None:
 _EXEMPT: tuple[str, ...] = (
     # And `Subprocess`'s.
     'as in Subprocess.run(["ls", "-l"])',
+    # And `Os`'s.
+    "as in Os.getcwd()",
+    'as in Os.path.join("a", "b.txt")',
+    'as in Os.environ.at("HOME")',
     # `Platform`\'s.
     "as in Platform.system()",
     # And `Traceback`'s.
@@ -1735,6 +1740,11 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Xmlrpc,
         Platform,
         Subprocess,
+        Os,
+        OsPath,
+        # The sweep's `"zz"` would be written to the process's environment;
+        # `test_os.py` pins its refusals.
+        Environ,
         Traceback,
         Warnings,
         Timeit,

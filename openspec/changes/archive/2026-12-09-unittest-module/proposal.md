@@ -13,7 +13,7 @@ tests as methods whose names begin with `test`, and a `main` that runs them.
   classes, and has no instances.
 - **`TestCase`** is an attribute a program subclasses, with `setUp`,
   `tearDown`, `fail`, `skipTest`, `maxDiff`, `longMessage` and the asserts
-  ADR 278 lists, under `unittest`'s names.
+  ADR 279 lists, under `unittest`'s names.
 - **`assertRaises` and `assertRaisesRegex` take a block** and answer the
   error it raised.
 - **`main`** finds the program's test cases and runs them with CPython's
@@ -21,7 +21,7 @@ tests as methods whose names begin with `test`, and a `main` that runs them.
 - **`SkipTest`** is an attribute of `Unittest`.
 - **`import unittest` is told where unittest is**. Every other import's
   sentence lists `Unittest`.
-- **New ADR 278.**
+- **New ADR 279.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -42,7 +42,7 @@ tests as methods whose names begin with `test`, and a `main` that runs them.
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
 - Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`,
-  `doc/adr/0278-unittest-runs-a-program-s-test-cases.md`.
+  `doc/adr/0279-unittest-runs-a-program-s-test-cases.md`.
 
 ## Out of scope
 

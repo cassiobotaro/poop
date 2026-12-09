@@ -2648,6 +2648,37 @@ hello
 
 `run` answers a `CompletedProcess`, whose `stdout` and `stderr` are `bytes`, or `str`s when `text` is true, and none unless `capture_output` is true. `check_output` answers the output and raises `CalledProcessError` on a status other than 0. A command line is not a list of words: `Subprocess.run("ls -l")` is refused and points to `Shlex.split`, and `shell=True` is refused. The program runs with the user's rights and no sandbox ([ADR 277](doc/adr/0277-subprocess-runs-other-programs-from-a-list-of-words.md)).
 
+## Os
+
+Python's `os` is `Os`, in scope with no import, in part: the working directory, a directory's entries, `mkdir`, `remove` and `rename`, the environment as `environ` and `os.path` as `Os.path`. Nothing in it starts or ends a process; `Subprocess` runs other programs.
+
+```python
+Os.mkdir("notes")
+Os.path.join("notes", "todo.txt").print()
+Path("notes/todo.txt").write_text("buy milk")
+Os.listdir("notes").print()
+Os.rename("notes/todo.txt", "notes/done.txt")
+Os.path.splitext("notes/done.txt").repr().print()
+Os.path.getsize("notes/done.txt").print()
+Os.remove("notes/done.txt")
+
+Os.environ.at_put("GREETING", "hello")
+Os.environ.get("GREETING").print()
+Subprocess.check_output(["sh", "-c", "echo $GREETING"], text=True).strip().print()
+```
+
+```console
+$ poop files.py
+notes/todo.txt
+todo.txt
+('notes/done', '.txt')
+8
+hello
+hello
+```
+
+`Os.environ` is read and written with `Dict`'s spelling, its keys and values `str`s, and a write reaches the programs `Subprocess` runs afterwards. `Os.path` holds `os.path`'s functions and constants. `fork`, `exec`, `system` and the rest of `os` are not mirrored ([ADR 278](doc/adr/0278-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md)).
+
 ## Unittest
 
 Python's `unittest` is `Unittest`, in scope with no import. A program subclasses `Unittest.TestCase`, names each test `test_…`, and `Unittest.main()` runs them all:
@@ -2709,7 +2740,7 @@ $ echo $?
 1
 ```
 
-The report, the asserts' sentences and the exit status are CPython's, and the traceback shows the program's frames alone. `setUp` and `tearDown` run around each test, on a fresh instance. A decorator cannot be applied, so a test skips itself with `self.skipTest("why")`, and `assertRaises` takes a block and answers the error it caught. `Unittest.main(verbosity=2)` names each test as it runs, and `Unittest.main(exit=False)` answers the run instead of ending the program ([ADR 278](doc/adr/0278-unittest-runs-a-program-s-test-cases.md)).
+The report, the asserts' sentences and the exit status are CPython's, and the traceback shows the program's frames alone. `setUp` and `tearDown` run around each test, on a fresh instance. A decorator cannot be applied, so a test skips itself with `self.skipTest("why")`, and `assertRaises` takes a block and answers the error it caught. `Unittest.main(verbosity=2)` names each test as it runs, and `Unittest.main(exit=False)` answers the run instead of ending the program ([ADR 279](doc/adr/0279-unittest-runs-a-program-s-test-cases.md)).
 
 ## Learn by example
 

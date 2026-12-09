@@ -7,7 +7,7 @@ from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
 from poop.types.unittest_ import TestCase, Unittest
 
-# The names `unittest.__all__` holds that ADR 278 leaves out.
+# The names `unittest.__all__` holds that ADR 279 leaves out.
 _LEFT_OUT = {
     "IsolatedAsyncioTestCase",
     "TestSuite",

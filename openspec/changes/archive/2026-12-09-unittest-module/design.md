@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 278
-(`doc/adr/0278-unittest-runs-a-program-s-test-cases.md`). This file keeps
+The decision, its alternatives and its consequences are ADR 279
+(`doc/adr/0279-unittest-runs-a-program-s-test-cases.md`). This file keeps
 what is specific to the change.
 
 ## 1. `Unittest` is built like `Subprocess`
@@ -35,4 +35,4 @@ whose `_exc_info_to_string` is `Traceback`'s formatting.
 ## 4. Holding the class to the module
 
 The test asserts `Unittest`'s names are `unittest.__all__` minus the names
-ADR 278 leaves out, and that every assert is a method of `unittest.TestCase`.
+ADR 279 leaves out, and that every assert is a method of `unittest.TestCase`.

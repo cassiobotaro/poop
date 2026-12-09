@@ -9,7 +9,7 @@ Group 1 is one commit, `feat(types): Unittest runs a program's test cases`.
 - [x] 1.1 Add `poop/types/unittest_.py` (design 1 to 3) and the namespace in `poop/transformers/unittest_.py`, wired into `_registry.py`. Verify: every scenario of `specs/unittest-type/spec.md` holds when run with `uv run poop`.
 - [x] 1.2 Name `Unittest` in `no_import`'s sentence and answer `import unittest` with its own sentence. Verify: `specs/no-import-validator/spec.md`'s scenarios.
 - [x] 1.3 Add `tests/test_types/test_unittest.py` (design 4), and update `test_no_import.py`, `test_namespace.py` and `test_no_python_wording.py`. Verify: they pass.
-- [x] 1.4 Write ADR 278. Add the *Unittest* section to `README.md`, the `unittest` section, the `Unittest` reference and the import row to `MIGRATION.md`, and the name to `AGENTS.md`. Verify: every snippet added prints what the doc shows.
+- [x] 1.4 Write ADR 279. Add the *Unittest* section to `README.md`, the `unittest` section, the `Unittest` reference and the import row to `MIGRATION.md`, and the name to `AGENTS.md`. Verify: every snippet added prints what the doc shows.
 - [x] 1.5 Run the gate and commit group 1.
 
 ## 2. Integration
