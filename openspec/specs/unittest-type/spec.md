@@ -1,0 +1,62 @@
+# unittest-type Specification
+
+## Purpose
+
+Unittest, the injected class mirroring TestCase, SkipTest and main of Python's unittest module.
+
+## Requirements
+
+### Requirement: Unittest is reachable and has no instances
+`Unittest` SHALL be in scope in every program with no import, SHALL answer
+`Unittest` to `name()`, and SHALL refuse to be instantiated.
+
+#### Scenario: Its name
+- **WHEN** a program runs `Unittest.name().print()`
+- **THEN** it prints `Unittest`
+
+#### Scenario: Instantiating it
+- **WHEN** a program runs `Unittest()`
+- **THEN** a `TypeError` is raised reading `Unittest has no instances — send its functions to the class, as in Unittest.main()`
+
+### Requirement: main runs every test of the program's test cases
+`Unittest.main()` SHALL run every method whose name begins with `test` of
+every subclass of `Unittest.TestCase` the program binds, each on a fresh
+instance between `setUp` and `tearDown`, report to standard error as CPython's
+`TextTestRunner` does, and exit with 0 when every test passed, 1 when one
+failed and 5 when none ran.
+
+#### Scenario: Every test passes
+- **WHEN** a program defines `class T(Unittest.TestCase)` with `def test_it(self): self.assertEqual(1, 1)` and runs `Unittest.main()`
+- **THEN** standard error ends with `OK` and the program exits with 0
+
+#### Scenario: A test fails
+- **WHEN** the test runs `self.assertEqual(1, 2)`
+- **THEN** standard error holds `FAIL: test_it (T.test_it)`, a traceback of the program's frames and `AssertionError: 1 != 2`, and the program exits with 1
+
+#### Scenario: No test
+- **WHEN** a program with no test case runs `Unittest.main()`
+- **THEN** standard error ends with `NO TESTS RAN` and the program exits with 5
+
+#### Scenario: Not exiting
+- **WHEN** a program runs `Unittest.main(exit=False).result.wasSuccessful().print()` after one passing test
+- **THEN** it prints `True` and goes on
+
+### Requirement: The asserts are CPython's
+Each assert of `TestCase` SHALL answer none when it holds and SHALL raise
+`AssertionError` with CPython's sentence when it does not.
+
+#### Scenario: Two lists differ
+- **WHEN** a test runs `self.assertEqual([1, 2], [1, 3])`
+- **THEN** the failure reads `AssertionError: Lists differ: [1, 2] != [1, 3]` followed by CPython's diff
+
+#### Scenario: assertRaises answers the error
+- **WHEN** a test runs `self.assertRaises(ZeroDivisionError, lambda: 1 / 0).message().print()`
+- **THEN** it prints `division by zero`
+
+#### Scenario: assertRaises without a block
+- **WHEN** a test runs `self.assertRaises(ValueError)`
+- **THEN** a `TypeError` is raised reading `#assertRaises needs a block that raises, as in self.assertRaises(ZeroDivisionError, lambda: 1 / 0)`
+
+#### Scenario: Skipping a test
+- **WHEN** a test runs `self.skipTest("later")`
+- **THEN** the test is reported as skipped and the program exits with 0

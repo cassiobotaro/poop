@@ -2679,6 +2679,69 @@ hello
 
 `Os.environ` is read and written with `Dict`'s spelling, its keys and values `str`s, and a write reaches the programs `Subprocess` runs afterwards. `Os.path` holds `os.path`'s functions and constants. `fork`, `exec`, `system` and the rest of `os` are not mirrored ([ADR 278](doc/adr/0278-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md)).
 
+## Unittest
+
+Python's `unittest` is `Unittest`, in scope with no import. A program subclasses `Unittest.TestCase`, names each test `test_…`, and `Unittest.main()` runs them all:
+
+```python
+class Stack(object):
+    def __init__(self):
+        self.items = []
+
+    def push(self, item):
+        self.items.append(item)
+        return self
+
+    def pop(self):
+        return self.items.pop()
+
+
+class TestStack(Unittest.TestCase):
+    def setUp(self):
+        self.stack = Stack()
+
+    def test_pop_answers_the_last_push(self):
+        self.assertEqual(self.stack.push(1).push(2).pop(), 2)
+
+    def test_pop_on_empty_fails(self):
+        self.assertRaises(IndexError, lambda: self.stack.pop())
+
+    def test_items_keep_their_order(self):
+        self.assertEqual(self.stack.push(1).push(2).items, [2, 1])
+
+
+Unittest.main()
+```
+
+```console
+$ poop test_stack.py
+F..
+======================================================================
+FAIL: test_items_keep_their_order (TestStack.test_items_keep_their_order)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_stack.py", line 24, in test_items_keep_their_order
+    self.assertEqual(self.stack.push(1).push(2).items, [2, 1])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [1, 2] != [2, 1]
+
+First differing element 0:
+1
+2
+
+- [1, 2]
++ [2, 1]
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+FAILED (failures=1)
+$ echo $?
+1
+```
+
+The report, the asserts' sentences and the exit status are CPython's, and the traceback shows the program's frames alone. `setUp` and `tearDown` run around each test, on a fresh instance. A decorator cannot be applied, so a test skips itself with `self.skipTest("why")`, and `assertRaises` takes a block and answers the error it caught. `Unittest.main(verbosity=2)` names each test as it runs, and `Unittest.main(exit=False)` answers the run instead of ending the program ([ADR 279](doc/adr/0279-unittest-runs-a-program-s-test-cases.md)).
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
