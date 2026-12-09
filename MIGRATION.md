@@ -1193,7 +1193,9 @@ with open("app.toml", "rb") as f:
 # POOP
 config = Tomllib.loads('name = "poop"\nversion = 1')
 config.at("name").print()
-With(lambda: Path("app.toml").open("rb")).do(lambda f: Tomllib.load(f).at("debug").print())
+With(lambda: Path("app.toml").open("rb")).do(
+    lambda f: Tomllib.load(f).at("debug").print()
+)
 ```
 
 > `Tomllib` is in scope in every program, with no import. `Tomllib.load` takes a `File` opened in binary mode, as `tomllib.load` does. `import tomllib` is refused with `import is forbidden — tomllib is already in scope as Tomllib, as in Tomllib.loads('a = 1')`.

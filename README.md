@@ -1004,7 +1004,7 @@ ports = [8000, 8001]
 config.at("title").print()
 config.at("owner").at("born").class_name().print()
 config.at("server").at("ports").print()
-Path("app.toml").write_text('debug = true\n')
+Path("app.toml").write_text("debug = true\n")
 With(lambda: Path("app.toml").open("rb")).do(lambda f: Tomllib.load(f).print())
 Path("app.toml").unlink()
 ```
