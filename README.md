@@ -2876,6 +2876,25 @@ nothing to do
 
 POOP has no threads, so no other code can put to a queue while a program waits on it: no message waits. `get` on an empty queue raises `Queue.Empty` at once and `put` on a full one `Queue.Full`, whatever `block` and `timeout` say, and `join` with an item that never got its `task_done` is refused, where Python's would wait forever. `Async.Queue` is the queue to wait on, between coroutines.
 
+## Atexit
+
+Python's `atexit` module is `Atexit`, in scope with no import. A program registers a block to run when the interpreter exits, after the program ends, whether it ended well or with an error, which is where it writes a summary or tidies what it made:
+
+```python
+Atexit.register(lambda: "saved".print())
+Atexit.register(lambda who: ("bye, " + who).print(), "Ana")
+"working".print()
+```
+
+```console
+$ poop tidy.py
+working
+bye, Ana
+saved
+```
+
+The blocks run last registered first, and take the arguments given to `register`. `Atexit.unregister(block)` takes a block back. A block that fails is reported on standard error, and the others still run.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
