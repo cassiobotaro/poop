@@ -141,3 +141,12 @@ and `NotADirectoryError` SHALL be names a program can write, each under
 #### Scenario: Caught by the parent
 - **WHEN** a program runs `Try(lambda: Path("nope").unlink()).except_(OSError, lambda e: e.message().print()).run()`
 - **THEN** it prints `No such file or directory: 'nope'`
+
+### Requirement: The Warning tree is mirrored under Exception
+`Warning` and its eleven builtin subclasses SHALL be names a program can
+write, `Warning` under `Exception` and the rest under `Warning`, as in
+CPython's tree.
+
+#### Scenario: Caught by its parent
+- **WHEN** a filter set to `error` turns `Warnings.warn("boom", RuntimeWarning)` into an error inside a `Try` with `except_(Warning, lambda e: e.kind().name())`
+- **THEN** it answers `RuntimeWarning`

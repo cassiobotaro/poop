@@ -144,3 +144,12 @@ def test_a_bad_echo_char_is_refused_as_python_refuses_it(
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, sentence: str) -> None:
     assert sentence in _refusal(send)
+
+
+def test_getpasswarning_sits_under_userwarning(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert (
+        _printed("Getpass.GetPassWarning.is_subclass(UserWarning).print()", capsys)
+        == "True\n"
+    )

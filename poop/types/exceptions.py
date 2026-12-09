@@ -7,7 +7,9 @@ exceptions. A language with no modules cannot reach `ImportCycleError`, the
 one 3.15 added under `ImportError`, and of the `OSError` subtree it reaches
 `TimeoutError`, which `Async.timeout` raises, and the five a file operation of
 `Path` raises. What it can reach is the table below
-(`doc/adr/0034-only-the-exceptions-poop-can-reach-are-mirrored.md`).
+(`doc/adr/0034-only-the-exceptions-poop-can-reach-are-mirrored.md`), and the
+`Warning` tree whole, since a program reaches each class of it by warning with
+it (`doc/adr/0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md`).
 
 The `Unicode*` family is reachable — `encode`/`decode` can fail on the text
 they are handed — and is deliberately *not* mirrored: `_codec.py` rewords both
@@ -120,6 +122,18 @@ type MirrorName = Literal[
     "IsADirectoryError",
     "NotADirectoryError",
     "CancelledError",
+    "Warning",
+    "UserWarning",
+    "DeprecationWarning",
+    "PendingDeprecationWarning",
+    "SyntaxWarning",
+    "RuntimeWarning",
+    "FutureWarning",
+    "ImportWarning",
+    "UnicodeWarning",
+    "BytesWarning",
+    "ResourceWarning",
+    "EncodingWarning",
 ]
 MIRROR_NAMES: tuple[MirrorName, ...] = get_args(MirrorName.__value__)
 
@@ -167,6 +181,24 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     # reaches a program, as the cause of the timeout
     # (`doc/adr/0081-cancellederror-is-mirrored-as-a-second-root.md`).
     (asyncio.CancelledError, None),
+    # The `Warning` tree, whole: `Warnings.warn` takes any of them as its
+    # category and a filter names them, and a filter set to "error" raises
+    # one, so each is a class a program writes and a handler catches. Built
+    # whole rather than by reach, unlike the rest of this table, since a
+    # program picks the category it warns with
+    # (`doc/adr/0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md`).
+    (Warning, "Exception"),
+    (UserWarning, "Warning"),
+    (DeprecationWarning, "Warning"),
+    (PendingDeprecationWarning, "Warning"),
+    (SyntaxWarning, "Warning"),
+    (RuntimeWarning, "Warning"),
+    (FutureWarning, "Warning"),
+    (ImportWarning, "Warning"),
+    (UnicodeWarning, "Warning"),
+    (BytesWarning, "Warning"),
+    (ResourceWarning, "Warning"),
+    (EncodingWarning, "Warning"),
 )
 
 if TYPE_CHECKING:
