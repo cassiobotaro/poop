@@ -300,6 +300,7 @@ from poop.types.urllib_request import (
 from poop.types.uuid_ import UUID, Uuid
 from poop.types.warnings_ import WarningMessage, Warnings, catch_warnings
 from poop.types.wave_ import Wave, Wave_read, Wave_write
+from poop.types.webbrowser_ import BaseBrowser, Webbrowser
 from poop.types.with_ import With
 from poop.types.xmlrpc_ import Xmlrpc
 from poop.types.xmlrpc_client import (
@@ -712,6 +713,8 @@ def test_the_sweep_would_catch_a_regression() -> None:
 # patterns above. Listed as fragments, so an exemption says which *phrase* is
 # sanctioned rather than blessing a whole message forever.
 _EXEMPT: tuple[str, ...] = (
+    # And `Webbrowser`'s.
+    'as in Webbrowser.open("https://python.org")',
     # And `Atexit`'s.
     'as in Atexit.register(lambda: "bye".print())',
     # And `QueueModule`'s.
@@ -1659,6 +1662,10 @@ def _closed_coroutine() -> Coroutine:
 # server listens as it is built; all are pinned in `test_xmlrpc.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        # The sweep's `"zz"` would be handed to the user's browser;
+        # `test_webbrowser.py` pins their refusals with a fake one.
+        Webbrowser,
+        BaseBrowser,
         Atexit,
         QueueModule,
         Linecache,

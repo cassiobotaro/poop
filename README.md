@@ -2895,6 +2895,21 @@ saved
 
 The blocks run last registered first, and take the arguments given to `register`. `Atexit.unregister(block)` takes a block back. A block that fails is reported on standard error, and the others still run.
 
+## Webbrowser
+
+Python's `webbrowser` module is `Webbrowser`, in scope with no import. It hands a URL to the user's browser, which is how a program that just served a page, or wrote a report as HTML, shows it:
+
+```python
+Webbrowser.open_new_tab("https://python.org").print()
+```
+
+```console
+$ poop show.py
+True
+```
+
+`open`, `open_new` and `open_new_tab` answer whether a browser took the URL. `Webbrowser.get()` answers the browser itself, or the one named, as in `Webbrowser.get("firefox")`, and raises `Webbrowser.Error` when there is none. The URL goes to the browser with no sandbox.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
