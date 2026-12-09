@@ -266,6 +266,7 @@ from poop.types.time_ import get_clock_info as _get_clock_info
 from poop.types.time_ import gmtime as _gmtime
 from poop.types.timeout import Timeout
 from poop.types.tomllib_ import Tomllib
+from poop.types.traceback_ import Traceback
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.unicodedata_ import Unicodedata
@@ -695,6 +696,8 @@ def test_the_sweep_would_catch_a_regression() -> None:
 _EXEMPT: tuple[str, ...] = (
     # `Platform`\'s.
     "as in Platform.system()",
+    # And `Traceback`'s.
+    "as in Traceback.format_exc()",
     # And `Subprocess`'s.
     'as in Subprocess.run(["ls", "-l"])',
     "obj.get_attr(...) / obj.at(...)",
@@ -1682,6 +1685,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Getpass,
         Xmlrpc,
         Platform,
+        Traceback,
         Subprocess,
         Ipaddress,
         Errno,

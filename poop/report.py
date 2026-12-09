@@ -1,8 +1,9 @@
 """How a POOP error looks on a terminal: a traceback, or the message, the line and a caret.
 
-The exception classes in `poop/errors.py` declare what is read here, and only
-the two front ends, `cli.py` and `repl.py`, import this module, so raising or
-catching an error never loads `rich`.
+The exception classes in `poop/errors.py` declare what is read here. The two
+front ends, `cli.py` and `repl.py`, import this module, and `Traceback` imports
+it only when a program formats a traceback, so raising or catching an error
+never loads `rich`.
 """
 
 import re
@@ -278,6 +279,16 @@ def _traceback_segments(
         segments += _failure_segments(link.frames, link.message, sources)
         segments.append(("\n" + (_CAUSED if link.caused else _HANDLING), ""))
     return segments + _failure_segments(exc.frames, exc.message, sources)
+
+
+def format_traceback(failure: ExecutionError, sources: Mapping[str, str]) -> str:
+    """`failure` as CPython's traceback, in plain text, whatever its frames.
+
+    `Traceback` formats a caught error with it, as the uncaught report would
+    print it. An error with no frame of the program, as one built and never
+    raised, is its sentence alone, as CPython prints one with no traceback.
+    """
+    return "".join(text for text, _ in _traceback_segments(failure, sources))
 
 
 def _sources(

@@ -5,7 +5,7 @@ import sys
 import traceback
 from contextlib import contextmanager
 from itertools import islice
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 from poop.errors import ExecutionError, Frame, Link
 from poop.types._message import too_deep
@@ -117,7 +117,26 @@ def _user_lineno(exc: BaseException, filename: str) -> int | None:
     return user_lines[-1] if user_lines else None
 
 
-def _frames(exc: BaseException, namespace: dict[str, object]) -> tuple[Frame, ...]:
+# Where a program's namespace keeps the text of each source it ran, by
+# filename: the program's, and in the REPL every input of the session. The name
+# is reserved (`no_poop_prefix`), so no program can reach or replace it.
+SOURCES = "_poop_sources"
+
+
+def remember_source(namespace: dict[str, object], filename: str, source: str) -> None:
+    """Keep `source` in `namespace`, for a traceback the program formats itself.
+
+    In the namespace rather than in `linecache`, for ADR 93's reason: the text
+    lives as long as the program that can quote it, and the REPL's namespace,
+    which outlives each input, keeps every input a later frame may come from.
+    """
+    sources = namespace.setdefault(SOURCES, {})
+    cast("dict[str, str]", sources)[filename] = source
+
+
+def program_frames(
+    exc: BaseException, namespace: dict[str, object]
+) -> tuple[Frame, ...]:
     """The program's own frames in `exc`'s traceback, outermost first.
 
     A frame is the program's when its globals are the program's namespace:
@@ -163,9 +182,9 @@ def _failure(
         message,
         _user_lineno(exc, filename),
         tuple(describe_chain(exc)),
-        frames=_frames(exc, namespace),
+        frames=program_frames(exc, namespace),
         links=tuple(
-            Link(caused, describe(link), _frames(link, namespace))
+            Link(caused, describe(link), program_frames(link, namespace))
             for caused, link in chain_links(exc)
         ),
         filename=filename,
