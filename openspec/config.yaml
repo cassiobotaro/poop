@@ -13,7 +13,9 @@ context: |
   Every OpenSpec artifact, like every repository document, is written in
   English, whatever language the conversation uses.
   README.md and MIGRATION.md are updated in the same commit as the code they
-  describe, and so is the ADR a decision needs.
+  describe, and so is the ADR a decision needs. A mirrored stdlib module is
+  shown in doc/stdlib.md and only named in the README's Batteries included
+  table (ADR 292).
   Granularity: one change per theme, one task per finding. An audit with
   twenty findings is one change with twenty tasks, not twenty changes.
 

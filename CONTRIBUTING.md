@@ -117,8 +117,8 @@ today. Test docstrings may name the regression they pin. See
 - OpenSpec artifacts under `openspec/` (proposals, designs, specs, tasks) are
   written in **English**, regardless of the language used in the conversation
   that produced them.
-- `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `MIGRATION.md`, `README.md` and the
-  ADRs in `doc/adr/` are also English.
+- `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `MIGRATION.md`, `README.md`,
+  `doc/stdlib.md` and the ADRs in `doc/adr/` are also English.
 - Code comments are in English.
 
 ### Examples must have a Smalltalk version
