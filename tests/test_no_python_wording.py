@@ -266,6 +266,7 @@ from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
 from poop.types.time_ import get_clock_info as _get_clock_info
 from poop.types.time_ import gmtime as _gmtime
+from poop.types.timeit_ import Timeit, Timer
 from poop.types.timeout import Timeout
 from poop.types.tomllib_ import Tomllib
 from poop.types.traceback_ import Traceback
@@ -703,6 +704,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Traceback.format_exc()",
     # And `Warnings`'.
     'as in Warnings.warn("careful")',
+    # And `Timeit`'s.
+    "as in Timeit.timeit(lambda: 2 ** 10, number=1000)",
     "obj.get_attr(...) / obj.at(...)",
     # `Slice` answers a message spelt `indices`; a refusal has to name it.
     "#indices's length",
@@ -1121,6 +1124,8 @@ def _receivers() -> dict[str, object]:
             "PrettyPrinter": PrettyPrinter(),
             # What `Sched` answers: a scheduler and the events it queues.
             "scheduler": Scheduler(),
+            # What `Timeit` answers: a timer.
+            "Timer": Timer(Block(lambda: none)),
             "Sched.Event": SchedEvent(
                 Int(1), Int(1), Int(0), Block(lambda: none), Tuple(), Dict()
             ),
@@ -1717,6 +1722,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Platform,
         Traceback,
         Warnings,
+        Timeit,
         Ipaddress,
         Errno,
         Zstd,
