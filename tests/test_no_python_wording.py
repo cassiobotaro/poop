@@ -209,6 +209,7 @@ from poop.types.math_ import Math
 from poop.types.memory_view import MemoryView
 from poop.types.meta import PoopMeta
 from poop.types.mimetypes_ import Mimetypes
+from poop.types.mmap_ import Mmap, mmap
 from poop.types.named_tuple import namedtuple
 from poop.types.netrc_ import Netrc, netrc
 from poop.types.none import none
@@ -713,6 +714,8 @@ def test_the_sweep_would_catch_a_regression() -> None:
 # patterns above. Listed as fragments, so an exemption says which *phrase* is
 # sanctioned rather than blessing a whole message forever.
 _EXEMPT: tuple[str, ...] = (
+    # And `Mmap`'s.
+    'as in Mmap.mmap(Path("data.bin").open("r+b"), 0)',
     # And `Webbrowser`'s.
     'as in Webbrowser.open("https://python.org")',
     # And `Atexit`'s.
@@ -1107,6 +1110,8 @@ def _receivers() -> dict[str, object]:
             "queue.LifoQueue": ThreadLifoQueue(),
             "queue.PriorityQueue": ThreadPriorityQueue(),
             "SimpleQueue": SimpleQueue(),
+            # What `Mmap` builds: memory no file backs.
+            "mmap": mmap(Int(-1), Int(4)),
             "as_completed": _AsCompleted._of(iter(())),
             "Date": Date(Int(2026), Int(12), Int(7)),
             "Time": Time(Int(9), Int(30)),
@@ -1662,6 +1667,7 @@ def _closed_coroutine() -> Coroutine:
 # server listens as it is built; all are pinned in `test_xmlrpc.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Mmap,
         # The sweep's `"zz"` would be handed to the user's browser;
         # `test_webbrowser.py` pins their refusals with a fake one.
         Webbrowser,

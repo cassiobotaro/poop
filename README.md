@@ -2910,6 +2910,31 @@ True
 
 `open`, `open_new` and `open_new_tab` answer whether a browser took the URL. `Webbrowser.get()` answers the browser itself, or the one named, as in `Webbrowser.get("firefox")`, and raises `Webbrowser.Error` when there is none. The URL goes to the browser with no sandbox.
 
+## Mmap
+
+Python's `mmap` module is `Mmap`, in scope with no import. It maps a file into memory, so a program reads and changes the file's bytes where they lie, without reading the whole file first or writing it back:
+
+```python
+Path("data.bin").write_bytes(b"hello world")
+f = Path("data.bin").open("r+b")
+m = Mmap.mmap(f, 0)
+m.find(b"world").print()
+m.at_put(0, 72)
+m.slice(0, 5).print()
+m.close()
+f.close()
+Path("data.bin").read_bytes().print()
+```
+
+```console
+$ poop patch.py
+6
+b'Hello'
+b'Hello world'
+```
+
+A map is built from a file opened as bytes, where Python takes the file's descriptor, or from `-1` for memory no file backs. It answers `at`, `at_put` and `slice` where Python subscripts it, and Python's `read`, `write`, `seek`, `find`, `resize` and the rest. `With(lambda: m)` closes it.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
