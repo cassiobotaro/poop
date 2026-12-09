@@ -2648,6 +2648,69 @@ hello
 
 `run` answers a `CompletedProcess`, whose `stdout` and `stderr` are `bytes`, or `str`s when `text` is true, and none unless `capture_output` is true. `check_output` answers the output and raises `CalledProcessError` on a status other than 0. A command line is not a list of words: `Subprocess.run("ls -l")` is refused and points to `Shlex.split`, and `shell=True` is refused. The program runs with the user's rights and no sandbox ([ADR 277](doc/adr/0277-subprocess-runs-other-programs-from-a-list-of-words.md)).
 
+## Unittest
+
+Python's `unittest` is `Unittest`, in scope with no import. A program subclasses `Unittest.TestCase`, names each test `test_…`, and `Unittest.main()` runs them all:
+
+```python
+class Stack(object):
+    def __init__(self):
+        self.items = []
+
+    def push(self, item):
+        self.items.append(item)
+        return self
+
+    def pop(self):
+        return self.items.pop()
+
+
+class TestStack(Unittest.TestCase):
+    def setUp(self):
+        self.stack = Stack()
+
+    def test_pop_answers_the_last_push(self):
+        self.assertEqual(self.stack.push(1).push(2).pop(), 2)
+
+    def test_pop_on_empty_fails(self):
+        self.assertRaises(IndexError, lambda: self.stack.pop())
+
+    def test_items_keep_their_order(self):
+        self.assertEqual(self.stack.push(1).push(2).items, [2, 1])
+
+
+Unittest.main()
+```
+
+```console
+$ poop test_stack.py
+F..
+======================================================================
+FAIL: test_items_keep_their_order (TestStack.test_items_keep_their_order)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_stack.py", line 24, in test_items_keep_their_order
+    self.assertEqual(self.stack.push(1).push(2).items, [2, 1])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [1, 2] != [2, 1]
+
+First differing element 0:
+1
+2
+
+- [1, 2]
++ [2, 1]
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+FAILED (failures=1)
+$ echo $?
+1
+```
+
+The report, the asserts' sentences and the exit status are CPython's, and the traceback shows the program's frames alone. `setUp` and `tearDown` run around each test, on a fresh instance. A decorator cannot be applied, so a test skips itself with `self.skipTest("why")`, and `assertRaises` takes a block and answers the error it caught. `Unittest.main(verbosity=2)` names each test as it runs, and `Unittest.main(exit=False)` answers the run instead of ending the program ([ADR 278](doc/adr/0278-unittest-runs-a-program-s-test-cases.md)).
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

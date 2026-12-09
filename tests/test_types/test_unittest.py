@@ -1,0 +1,491 @@
+import unittest
+
+import pytest
+
+from poop.errors import ExecutionError, ValidationError
+from poop.interpreter import Interpreter
+from poop.types._selectors import is_message
+from poop.types.unittest_ import TestCase, Unittest
+
+# The names `unittest.__all__` holds that ADR 278 leaves out.
+_LEFT_OUT = {
+    "IsolatedAsyncioTestCase",
+    "TestSuite",
+    "TextTestRunner",
+    "TestLoader",
+    "FunctionTestCase",
+    "defaultTestLoader",
+    "skip",
+    "skipIf",
+    "skipUnless",
+    "expectedFailure",
+    "TextTestResult",
+    "installHandler",
+    "registerResult",
+    "removeResult",
+    "removeHandler",
+    "addModuleCleanup",
+    "doModuleCleanups",
+    "enterModuleContext",
+    "TestResult",
+}
+
+_STACK = """
+class Stack(object):
+    def __init__(self):
+        self.items = []
+
+    def push(self, x):
+        self.items.append(x)
+        return self
+
+    def pop(self):
+        return self.items.pop()
+
+"""
+
+
+def _run(source: str, capsys: pytest.CaptureFixture[str]) -> tuple[int, str, str]:
+    """The status `main` exits with, and what the program wrote to each stream."""
+    with pytest.raises(SystemExit) as exc_info:
+        Interpreter().run_source(source, "test_stack.py")
+    out, err = capsys.readouterr()
+    code = exc_info.value.code
+    return (int(code) if isinstance(code, int) else 1), out, err
+
+
+def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
+    Interpreter().run_source(source, "test_stack.py")
+    return capsys.readouterr().out
+
+
+def _refusal(source: str) -> str:
+    with pytest.raises(ExecutionError) as exc_info:
+        Interpreter().run_source(source, "test_stack.py")
+    return str(exc_info.value)
+
+
+def _case(body: str, *, verbosity: int = 1) -> str:
+    return (
+        f"class T(Unittest.TestCase):\n{body}\n\nUnittest.main(verbosity={verbosity})\n"
+    )
+
+
+def _one(line: str) -> str:
+    """A program with one test whose body is `line`."""
+    return _case(f"    def test_it(self):\n        {line}")
+
+
+# --- the class ---
+
+
+def test_unittest_mirrors_part_of_unittest_s_all() -> None:
+    mirrored = {name for name in vars(Unittest) if is_message(name)}
+    assert mirrored == {"TestCase", "SkipTest", "main"}
+    assert mirrored | _LEFT_OUT == set(unittest.__all__)
+
+
+def test_every_assert_is_one_of_unittest_s() -> None:
+    asserts = {name for name in vars(TestCase) if name.startswith("assert")}
+    assert asserts <= set(dir(unittest.TestCase))
+    assert {"assertEqual", "assertRaises", "assertTrue", "assertIn"} <= asserts
+
+
+def test_unittest_is_named_unittest(capsys: pytest.CaptureFixture[str]) -> None:
+    assert _printed("Unittest.name().print()", capsys) == "Unittest\n"
+
+
+def test_unittest_has_no_instances() -> None:
+    assert (
+        "TypeError: Unittest has no instances — send its functions to the "
+        "class, as in Unittest.main()"
+    ) in _refusal("Unittest()")
+
+
+def test_import_unittest_is_refused() -> None:
+    with pytest.raises(ValidationError, match="already in scope as Unittest"):
+        Interpreter().run_source("import unittest")
+
+
+# --- main ---
+
+
+def test_main_runs_every_test_and_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        _STACK
+        + "class TestStack(Unittest.TestCase):\n"
+        + "    def setUp(self):\n"
+        + "        self.stack = Stack()\n\n"
+        + "    def test_push_then_pop(self):\n"
+        + "        self.assertEqual(self.stack.push(1).push(2).pop(), 2)\n\n"
+        + "    def test_empty(self):\n"
+        + "        self.assertRaises(IndexError, lambda: self.stack.pop())\n\n"
+        + '"before".print()\n'
+        + "Unittest.main(verbosity=2)\n"
+    )
+    code, out, err = _run(source, capsys)
+    assert code == 0
+    assert out == "before\n"
+    assert err.startswith(
+        "test_empty (TestStack.test_empty) ... ok\n"
+        "test_push_then_pop (TestStack.test_push_then_pop) ... ok\n"
+        "\n"
+        "-----"
+    )
+    assert "Ran 2 tests in " in err
+    assert err.endswith("\nOK\n")
+
+
+def test_a_failure_shows_the_program_s_frames_and_exits_1(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, _, err = _run(_one("self.assertEqual([1, 2], [1, 3])"), capsys)
+    assert code == 1
+    assert (
+        "======================================================================\n"
+        "FAIL: test_it (T.test_it)\n"
+        "----------------------------------------------------------------------\n"
+        "Traceback (most recent call last):\n"
+        '  File "test_stack.py", line 3, in test_it\n'
+        "    self.assertEqual([1, 2], [1, 3])\n"
+    ) in err
+    assert "AssertionError: Lists differ: [1, 2] != [1, 3]\n" in err
+    assert "unittest" not in err.split("Traceback")[1].split("AssertionError")[0]
+    assert err.endswith("\nFAILED (failures=1)\n")
+
+
+def test_an_error_is_told_apart_from_a_failure(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, _, err = _run(_one("1 / 0"), capsys)
+    assert code == 1
+    assert "ERROR: test_it (T.test_it)" in err
+    assert "ZeroDivisionError: division by zero" in err
+    assert err.endswith("\nFAILED (errors=1)\n")
+
+
+def test_assert_from_poop_is_a_failure(capsys: pytest.CaptureFixture[str]) -> None:
+    _, _, err = _run(_one('(1 == 2).assert_("nope")'), capsys)
+    assert "FAIL: test_it (T.test_it)" in err
+    assert "AssertionError: nope" in err
+
+
+def test_no_tests_exits_5(capsys: pytest.CaptureFixture[str]) -> None:
+    code, _, err = _run("Unittest.main()", capsys)
+    assert code == 5
+    assert err.endswith("\nNO TESTS RAN\n")
+
+
+def test_skip_test(capsys: pytest.CaptureFixture[str]) -> None:
+    code, _, err = _run(
+        _case('    def test_it(self):\n        self.skipTest("later")', verbosity=2),
+        capsys,
+    )
+    assert code == 0
+    assert "test_it (T.test_it) ... skipped 'later'" in err
+    assert err.endswith("\nOK (skipped=1)\n")
+
+
+def test_skip_test_is_catchable_as_unittest_skip_test(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class T(Unittest.TestCase):\n"
+        "    def test_it(self):\n"
+        "        return Try(lambda: self.skipTest('x')).except_(\n"
+        "            Unittest.SkipTest, lambda e: e.message().print()\n"
+        "        ).run()\n\n"
+        "Unittest.main()\n"
+    )
+    code, out, _ = _run(source, capsys)
+    assert (code, out) == (0, "x\n")
+
+
+def test_set_up_and_tear_down_run_around_each_test(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class T(Unittest.TestCase):\n"
+        "    def setUp(self):\n"
+        '        "up".print()\n\n'
+        "    def tearDown(self):\n"
+        '        "down".print()\n\n'
+        "    def test_a(self):\n"
+        '        "a".print()\n\n'
+        "    def test_b(self):\n"
+        '        "b".print()\n\n'
+        "Unittest.main()\n"
+    )
+    _, out, _ = _run(source, capsys)
+    assert out == "up\na\ndown\nup\nb\ndown\n"
+
+
+def test_each_test_has_its_own_instance(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "class T(Unittest.TestCase):\n"
+        "    def test_a(self):\n"
+        "        self.seen = 1\n\n"
+        "    def test_b(self):\n"
+        '        self.has_attr("seen").print()\n\n'
+        "Unittest.main()\n"
+    )
+    _, out, _ = _run(source, capsys)
+    assert out == "False\n"
+
+
+def test_tests_are_inherited_and_found_by_class_name(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Base(Unittest.TestCase):\n"
+        "    def test_shared(self):\n"
+        "        self.assertTrue(True)\n\n"
+        "class Child(Base):\n"
+        "    def test_own(self):\n"
+        "        self.assertFalse(False)\n\n"
+        "    def helper(self):\n"
+        "        return 1\n\n"
+        "Unittest.main(verbosity=2)\n"
+    )
+    _, _, err = _run(source, capsys)
+    assert err.startswith(
+        "test_shared (Base.test_shared) ... ok\n"
+        "test_own (Child.test_own) ... ok\n"
+        "test_shared (Child.test_shared) ... ok\n"
+    )
+
+
+def test_failfast_stops_at_the_first_failure(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class T(Unittest.TestCase):\n"
+        "    def test_a(self):\n"
+        "        self.fail('first')\n\n"
+        "    def test_b(self):\n"
+        "        self.fail('second')\n\n"
+        "Unittest.main(failfast=True)\n"
+    )
+    _, _, err = _run(source, capsys)
+    assert "AssertionError: first" in err
+    assert "second" not in err
+    assert "Ran 1 test in " in err
+
+
+def test_main_without_exit_answers_the_result(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class T(Unittest.TestCase):\n"
+        "    def test_ok(self):\n"
+        "        self.assertEqual(1, 1)\n\n"
+        "    def test_bad(self):\n"
+        "        self.assertEqual(1, 2)\n\n"
+        "    def test_skip(self):\n"
+        "        self.skipTest('why')\n\n"
+        "result = Unittest.main(exit=False).result\n"
+        "result.testsRun.print()\n"
+        "result.wasSuccessful().print()\n"
+        "result.failures.at(0).at(0).print()\n"
+        "result.errors.len().print()\n"
+        "result.skipped.at(0).at(1).print()\n"
+        "result.print()\n"
+        "Unittest.main(exit=False).print()\n"
+    )
+    out = _printed(source, capsys)
+    assert out.startswith(
+        "3\nFalse\ntest_bad (T.test_bad)\n0\nwhy\n"
+        "<TestResult run=3 errors=0 failures=1>\n"
+    )
+
+
+def test_verbosity_must_be_an_int() -> None:
+    assert "#main's verbosity must be an int, got a str" in _refusal(
+        'Unittest.main(verbosity="loud")'
+    )
+
+
+# --- the asserts ---
+
+_PASSING = (
+    "self.assertEqual([1, 2], [1, 2])",
+    "self.assertNotEqual(1, 2)",
+    "self.assertTrue([1])",
+    "self.assertFalse(0)",
+    "self.assertIsNone(None)",
+    "self.assertIsNotNone(1)",
+    "self.assertIn(2, [1, 2])",
+    "self.assertNotIn(3, [1, 2])",
+    'self.assertIsInstance("a", str)',
+    'self.assertIsInstance("a", (int, str))',
+    "self.assertNotIsInstance(1, str)",
+    "self.assertAlmostEqual(0.1 + 0.2, 0.3)",
+    "self.assertAlmostEqual(1.0, 1.04, delta=0.05)",
+    "self.assertNotAlmostEqual(1.0, 1.1, places=2)",
+    "self.assertGreater(2, 1)",
+    "self.assertGreaterEqual(2, 2)",
+    "self.assertLess(1, 2)",
+    "self.assertLessEqual(2, 2)",
+    "self.assertCountEqual([1, 2, 2], [2, 1, 2])",
+    "self.assertSequenceEqual([1, 2], (1, 2))",
+    "self.assertListEqual([1], [1])",
+    "self.assertTupleEqual((1,), (1,))",
+    "self.assertSetEqual({1, 2}, {2, 1})",
+    'self.assertDictEqual({"a": 1}, {"a": 1})',
+    'self.assertMultiLineEqual("a\\nb", "a\\nb")',
+    'self.assertRegex("abc", "b+")',
+    'self.assertRegex("abc", Re.compile("^a"))',
+    'self.assertNotRegex("abc", "z")',
+    'self.assertStartsWith("abc", "ab")',
+    'self.assertNotStartsWith("abc", "b")',
+    'self.assertEndsWith("abc", "bc")',
+    'self.assertNotEndsWith("abc", "b")',
+    "self.assertIs(None, None)",
+    "self.assertIsNot([], [])",
+)
+
+
+@pytest.mark.parametrize("line", _PASSING)
+def test_an_assert_that_holds_passes(
+    line: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, _, err = _run(_one(line), capsys)
+    assert code == 0, err
+
+
+def test_assert_is_compares_the_objects_themselves(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, _, err = _run(_one("xs = [1]\n        self.assertIs(xs, xs)"), capsys)
+    assert code == 0, err
+
+
+_FAILING = (
+    ("self.assertEqual(1, 2)", "AssertionError: 1 != 2"),
+    ('self.assertEqual(1, 2, "numbers")', "AssertionError: 1 != 2 : numbers"),
+    ("self.assertTrue(0)", "AssertionError: 0 is not true"),
+    ("self.assertFalse(1)", "AssertionError: 1 is not false"),
+    ("self.assertIsNone([1])", "AssertionError: [1] is not None"),
+    ("self.assertIsNotNone(None)", "AssertionError: unexpectedly None"),
+    ("self.assertIn(3, [1, 2])", "AssertionError: 3 not found in [1, 2]"),
+    (
+        'self.assertIsInstance("a", int)',
+        "AssertionError: 'a' is not an instance of <class 'int'>",
+    ),
+    ("self.assertGreater(1, 2)", "AssertionError: 1 not greater than 2"),
+    ("self.assertAlmostEqual(1.0, 1.1)", "AssertionError: 1.0 != 1.1 within 7 places"),
+    (
+        'self.assertRegex("abc", "z")',
+        "AssertionError: Regex didn't match: 'z' not found in 'abc'",
+    ),
+    (
+        "self.assertRaises(ValueError, lambda: 1)",
+        "AssertionError: ValueError not raised",
+    ),
+    (
+        "self.assertRaises((ValueError, KeyError), lambda: 1)",
+        "AssertionError: ValueError or KeyError not raised",
+    ),
+    (
+        'self.assertRaisesRegex(ValueError, "x", lambda: ValueError.raise_("y"))',
+        'AssertionError: "x" does not match "y"',
+    ),
+    ('self.fail("why")', "AssertionError: why"),
+    ("self.fail()", "AssertionError: None\n"),
+)
+
+
+@pytest.mark.parametrize(("line", "sentence"), _FAILING)
+def test_an_assert_that_fails_says_cpython_s_sentence(
+    line: str, sentence: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, _, err = _run(_one(line), capsys)
+    assert code == 1
+    assert "FAIL: test_it (T.test_it)" in err
+    assert sentence in err
+
+
+def test_assert_raises_answers_the_caught_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _one(
+        'e = self.assertRaisesRegex(ValueError, "ba", lambda: ValueError.raise_("bad"))'
+        "\n        e.message().print()"
+        "\n        self.assertRaises(KeyError, lambda d: d.at('x'), {}).kind().print()"
+    )
+    code, out, _ = _run(source, capsys)
+    assert (code, out) == (0, "bad\nKeyError\n")
+
+
+def test_assert_raises_lets_another_error_through(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _, _, err = _run(_one("self.assertRaises(KeyError, lambda: 1 / 0)"), capsys)
+    assert "ERROR: test_it (T.test_it)" in err
+    assert "ZeroDivisionError: division by zero" in err
+
+
+def test_max_diff_and_long_message_are_read_off_the_case(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _case(
+        "    maxDiff = None\n"
+        "    longMessage = False\n\n"
+        "    def test_it(self):\n"
+        '        self.assertEqual(1, 2, "only this")'
+    )
+    _, _, err = _run(source, capsys)
+    assert "AssertionError: only this\n" in err
+
+
+def test_max_diff_cuts_a_long_diff(capsys: pytest.CaptureFixture[str]) -> None:
+    source = _case(
+        "    def test_it(self):\n"
+        "        self.maxDiff = 10\n"
+        "        self.assertEqual([1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 7])"
+    )
+    _, _, err = _run(source, capsys)
+    assert "Diff is " in err
+    assert "self.maxDiff to None" in err
+
+
+_REFUSED = (
+    ("self.assertEqual(1, 1, 5)", "#assertEqual's msg must be a str, got an int"),
+    (
+        "self.assertRegex('a', 5)",
+        "#assertRegex's expected_regex must be a str or a Pattern, got an int",
+    ),
+    (
+        "self.assertRaises(5, lambda: 1)",
+        "#assertRaises's expected_exception must be an exception class or a tuple of them, got an int",
+    ),
+    (
+        "self.assertRaises(ValueError)",
+        "#assertRaises needs a block that raises, as in self.assertRaises(ZeroDivisionError, lambda: 1 / 0)",
+    ),
+    ("self.assertIsInstance(1, 5)", "#assertIsInstance expects a class, got an int"),
+)
+
+
+@pytest.mark.parametrize(("line", "sentence"), _REFUSED)
+def test_a_wrong_argument_is_refused_in_poop_s_words(
+    line: str, sentence: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, _, err = _run(_one(line), capsys)
+    assert "ERROR: test_it (T.test_it)" in err
+    assert f"TypeError: {sentence}" in err
+
+
+def test_a_case_can_be_sent_its_asserts_outside_main(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    out = _printed(
+        "class T(Unittest.TestCase):\n    pass\n\n"
+        "T().assertEqual(1, 1).print()\n"
+        "Try(lambda: T().assertEqual(1, 2)).except_(\n"
+        "    AssertionError, lambda e: e.message().print()\n"
+        ").run()\n"
+        "T.maxDiff.print()\n",
+        capsys,
+    )
+    assert out == "None\n1 != 2\n640\n"
