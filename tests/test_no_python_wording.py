@@ -176,6 +176,7 @@ from poop.types.ipaddress_ import (
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
 from poop.types.keyword_ import Keyword
+from poop.types.linecache_ import Linecache
 from poop.types.list import List
 from poop.types.locale_ import Locale
 from poop.types.logging_ import (
@@ -706,6 +707,8 @@ def test_the_sweep_would_catch_a_regression() -> None:
 # patterns above. Listed as fragments, so an exemption says which *phrase* is
 # sanctioned rather than blessing a whole message forever.
 _EXEMPT: tuple[str, ...] = (
+    # And `Linecache`'s.
+    'as in Linecache.getline("notes.txt", 1)',
     # And `Pickletools`'s.
     "as in Pickletools.dis(Pickle.dumps(xs))",
     # And `Stringprep`'s.
@@ -1642,6 +1645,7 @@ def _closed_coroutine() -> Coroutine:
 # server listens as it is built; all are pinned in `test_xmlrpc.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Linecache,
         Pickletools,
         Stringprep,
         RequestModule,

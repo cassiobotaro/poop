@@ -2835,6 +2835,24 @@ BINUNICODE a 8
 
 `genops` answers a `list` of `(name, arg, pos)` tuples, one per opcode. `dis(pickle, out=Io.StringIO())` writes to a file instead.
 
+## Linecache
+
+Python's `linecache` module is `Linecache`, in scope with no import. It answers one line of a text file, read once and kept, which is what a program that quotes a file by line number, as an error report does, asks for:
+
+```python
+Path("notes.txt").write_text("one\ntwo\nthree\n")
+Linecache.getline("notes.txt", 2).strip().print()
+Linecache.getline("notes.txt", 9).len().print()
+```
+
+```console
+$ poop quote.py
+two
+0
+```
+
+A line keeps its newline, and a line or a file that is not there is the empty `str`. `Linecache.checkcache()` reads again a file that changed on disk, and `Linecache.clearcache()` forgets them all.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
