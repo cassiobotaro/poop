@@ -243,7 +243,10 @@ def test_tls_is_spoken_to_a_server_that_does_not(server: LineServer) -> None:
     [
         ("Imaplib.IMAP4(5)", "#IMAP4's host must be a str, got an int"),
         ('Imaplib.IMAP4("h", "x")', "#IMAP4's port must be an int"),
-        ("Imaplib.IMAP4_SSL(ssl_context=1)", "#IMAP4_SSL's ssl_context must be none"),
+        (
+            "Imaplib.IMAP4_SSL(ssl_context=1)",
+            "#IMAP4_SSL's ssl_context must be an SSLContext or none, got an int",
+        ),
         ("Imaplib.Int2AP('x')", "#Int2AP's num must be an int"),
         ("Imaplib.ParseFlags('x')", "#ParseFlags's resp must be a bytes, got a str"),
         ("Imaplib.Internaldate2tuple(1)", "#Internaldate2tuple's resp must be a bytes"),
@@ -271,7 +274,10 @@ def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, message: str) -> Non
             "#authenticate expects a block over a challenge",
         ),
         ("imap.uid(1)", "#uid's command must be a str, got an int"),
-        ("imap.starttls(1)", "#starttls's ssl_context must be none"),
+        (
+            "imap.starttls(1)",
+            "#starttls's ssl_context must be an SSLContext or none, got an int",
+        ),
         ("imap.response(1)", "#response's code must be a str"),
         ('imap.read("x")', "#read's size must be an int"),
         ('imap.send("x")', "#send's data must be a bytes, got a str"),

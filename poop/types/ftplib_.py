@@ -19,7 +19,6 @@ from poop.types._network import (
     a_source,
     a_str,
     answer,
-    no_context,
     refuse_instances,
 )
 from poop.types._unwrap import _is_absent
@@ -29,6 +28,7 @@ from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.ssl_ import a_context
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 from poop.types.urllib_request import _kind, _timeout
@@ -347,7 +347,6 @@ class FTP_TLS(FTP, name="FTP_TLS"):  # noqa: N801 — Python's spelling
         source_address: object = None,
         encoding: object = "utf-8",
     ) -> None:
-        no_context(context, "FTP_TLS")
         self._native = answer(
             _ERRORS,
             ftplib.FTP_TLS,
@@ -355,6 +354,7 @@ class FTP_TLS(FTP, name="FTP_TLS"):  # noqa: N801 — Python's spelling
             a_str(user, "FTP_TLS", "user"),
             a_str(passwd, "FTP_TLS", "passwd"),
             a_str(acct, "FTP_TLS", "acct"),
+            context=a_context(context, "FTP_TLS"),
             timeout=_timeout(timeout, "FTP_TLS"),
             source_address=a_source(source_address, "FTP_TLS"),
             encoding=a_str(encoding, "FTP_TLS", "encoding"),

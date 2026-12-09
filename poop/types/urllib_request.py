@@ -16,6 +16,7 @@ response, as in Python, and answers `code`, `reason`, `headers` and `read`.
 import http.client
 import os
 import socket
+import ssl
 import urllib.error
 import urllib.request
 import urllib.robotparser
@@ -40,6 +41,9 @@ from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
 from poop.types.tuple import Tuple
+
+# circular: ssl_ reaches _network, which imports this module
+lazy from poop.types.ssl_ import a_context, ssl_error
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -189,6 +193,9 @@ def _mirrored(exc: BaseException) -> BaseException:  # noqa: C901, PLR0911 — o
     if isinstance(exc, http.client.HTTPException):
         # Before `OSError`: `RemoteDisconnected` is both, and caught as itself.
         return client_error(exc)
+    if isinstance(exc, ssl.SSLError):
+        # Before `OSError`: `ssl`'s failures are its own mirrors, under `Ssl`.
+        return ssl_error(exc)
     if isinstance(exc, TimeoutError):
         return mirrors.TimeoutError(str(exc) or "timed out")
     if isinstance(exc, OSError):
@@ -556,17 +563,13 @@ class RequestModule(Object, name="Urllib.request"):
         *,
         context: object = None,
     ) -> _Response:
-        if not _is_absent(context):
-            raise mirrors.TypeError(
-                "#urlopen's context must be none — POOP has no ssl contexts; "
-                "an https URL is verified with the system's certificates"
-            )
         return _response(
             answer(
                 urllib.request.urlopen,
                 _target(url),
                 _data(data, "urlopen"),
                 _timeout(timeout, "urlopen"),
+                context=a_context(context, "urlopen"),
             )
         )
 
