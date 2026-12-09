@@ -261,6 +261,7 @@ from poop.types.stat_ import Stat
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
+from poop.types.stringprep_ import Stringprep
 from poop.types.struct_ import Struct
 from poop.types.subprocess_ import CompletedProcess, Subprocess
 from poop.types.tarfile_ import TarFile, Tarfile, TarInfo
@@ -704,6 +705,8 @@ def test_the_sweep_would_catch_a_regression() -> None:
 # patterns above. Listed as fragments, so an exemption says which *phrase* is
 # sanctioned rather than blessing a whole message forever.
 _EXEMPT: tuple[str, ...] = (
+    # And `Stringprep`'s.
+    'as in Stringprep.in_table_c11(" ")',
     # And `Cmd`'s.
     "as in class Shell(Cmd.Cmd)",
     # And `Subprocess`'s.
@@ -1636,6 +1639,7 @@ def _closed_coroutine() -> Coroutine:
 # server listens as it is built; all are pinned in `test_xmlrpc.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Stringprep,
         RequestModule,
         ErrorModule,
         RobotParserModule,

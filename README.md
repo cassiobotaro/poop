@@ -2785,6 +2785,27 @@ Add an item: add ITEM.
 
 A `help_*` method answers `help` for its topic, and `default`, `emptyline`, `precmd`, `postcmd`, `preloop` and `postloop` are overridden as in Python. `Cmd.Cmd(stdin=..., stdout=...)` reads and writes other files, such as `Io.StringIO`, when `use_rawinput` is false.
 
+## Stringprep
+
+Python's `stringprep` module is `Stringprep`, in scope with no import. It holds the tables of RFC 3454, which a program that prepares a user name or a password for comparison reads one character at a time:
+
+```python
+Stringprep.in_table_c11(" ").print()
+Stringprep.in_table_b1("\u00ad").print()
+Stringprep.map_table_b3("ß").print()
+Stringprep.in_table_d1("א").print()
+```
+
+```console
+$ poop prep.py
+True
+True
+ss
+True
+```
+
+Each `in_table_*` answers a `bool` and each `map_table_*` a `str`; every one takes a `str` of one character.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
