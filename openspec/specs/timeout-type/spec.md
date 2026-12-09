@@ -37,7 +37,7 @@ with a `Boolean` and print as `<Timeout>`.
 
 #### Scenario: A delay of the wrong kind
 - **WHEN** a program runs `Async.timeout("1")`
-- **THEN** a `TypeError` is raised reading `#timeout expects a number or None, got a str`
+- **THEN** a `TypeError` is raised reading `#timeout expects a number or none, got a str`
 
 #### Scenario: Entered twice
 - **WHEN** an async method awaits two `AsyncWith`s over the same `Timeout`

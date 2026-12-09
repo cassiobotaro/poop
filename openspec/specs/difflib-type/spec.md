@@ -77,7 +77,7 @@ SHALL raise `difflib`'s own `ValueError`.
 
 #### Scenario: Lines that are a str
 - **WHEN** a program runs `Difflib.ndiff("a", ["b"])`
-- **THEN** a `TypeError` is raised reading `#ndiff expects a as a list of str, got a str`
+- **THEN** a `TypeError` is raised reading `#ndiff expects a as a list of strs, got a str`
 
 #### Scenario: A non-positive n
 - **WHEN** a program runs `Difflib.get_close_matches("a", ["a"], 0)`
