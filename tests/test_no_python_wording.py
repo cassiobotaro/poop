@@ -22,6 +22,7 @@ import shelve
 import struct
 import tarfile
 import tempfile
+import unittest
 import wave
 import zipfile
 from typing import Any, cast
@@ -276,6 +277,8 @@ from poop.types.traceback_ import Traceback
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
 from poop.types.unicodedata_ import Unicodedata
+from poop.types.unittest_ import TestCase as UnittestTestCase
+from poop.types.unittest_ import TestProgram, TestResult, Unittest
 from poop.types.urllib_ import Parse, Urllib
 from poop.types.urllib_request import (
     ErrorModule,
@@ -717,6 +720,9 @@ _EXEMPT: tuple[str, ...] = (
     'as in Warnings.warn("careful")',
     # And `Timeit`'s.
     "as in Timeit.timeit(lambda: 2 ** 10, number=1000)",
+    # And `Unittest`'s, and the block its `assertRaises` asks for.
+    "as in Unittest.main()",
+    "(ZeroDivisionError, lambda: 1 / 0)",
     "obj.get_attr(...) / obj.at(...)",
     # `Slice` answers a message spelt `indices`; a refusal has to name it.
     "#indices's length",
@@ -1139,6 +1145,9 @@ def _receivers() -> dict[str, object]:
             "Cmd": Cmd(),
             # What `Subprocess.run` answers.
             "CompletedProcess": CompletedProcess(List(Str("true")), Int(0)),
+            # What `Unittest.main(exit=False)` answers, and its result.
+            "TestResult": TestResult(unittest.TestResult()),
+            "TestProgram": TestProgram(TestResult(unittest.TestResult())),
             # What `Timeit` answers: a timer.
             "Timer": Timer(Block(lambda: none)),
             "Sched.Event": SchedEvent(
@@ -1745,6 +1754,8 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Traceback,
         Warnings,
         Timeit,
+        Unittest,
+        UnittestTestCase,
         Ipaddress,
         Errno,
         Zstd,

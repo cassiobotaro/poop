@@ -1,0 +1,603 @@
+"""`Unittest`, the injected class that mirrors part of Python's `unittest`.
+
+Built as `Subprocess` is
+(`doc/adr/0279-unittest-runs-a-program-s-test-cases.md`): `TestCase` and
+`SkipTest` are attributes and `main` is a message of the class. A program
+subclasses `TestCase`, as in Python, and names each test `test_…`; `main` finds
+those classes among the program's own names and runs them with Python's own
+runner, so the dots, the report and the summary are CPython's.
+
+The asserts are CPython's too: each converts its operands to Python values and
+hands them to a native `unittest.TestCase`, whose failure class is POOP's
+`AssertionError`, so the sentences and the diffs are the ones a Python test
+prints. A failure's traceback is the uncaught report's (ADR 93): the program's
+own frames, never the runner's.
+"""
+
+import re
+import sys
+import unittest
+from typing import TYPE_CHECKING, Any, ClassVar, Never, cast, final
+
+from poop.types import mirrors
+from poop.types._alias import unalias
+from poop.types._argument import a_class
+from poop.types._bridge import to_python
+from poop.types._descriptor import message
+from poop.types._message import article
+from poop.types._raw import _faithful
+from poop.types._unwrap import _is_absent, _unwrap_bool
+from poop.types.boolean import to_boolean, true
+from poop.types.error import Error
+from poop.types.exceptions import module_mirror
+from poop.types.int import Int
+from poop.types.list import List
+from poop.types.none import none
+from poop.types.object import Object
+from poop.types.re_ import Pattern
+from poop.types.string import Str
+from poop.types.traceback_ import _lines, _program_namespace
+from poop.types.tuple import Tuple
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from poop.types.boolean import Boolean
+    from poop.types.none import NoneClass
+
+SkipTest = module_mirror(unittest.SkipTest, "Exception")
+
+# Python's own defaults, `TestCase.maxDiff` and `TestCase.longMessage`.
+_MAX_DIFF = 80 * 8
+
+# What CPython's `unittest.main` exits with when it ran nothing and skipped
+# nothing; `unittest.main._NO_TESTS_EXITCODE`, which the stubs do not list.
+_NO_TESTS = 5
+
+
+def _kind(value: object) -> str:
+    return article(type(value).__name__)
+
+
+def _msg(value: object, selector: str) -> str | None:
+    if _is_absent(value):
+        return None
+    raw = _faithful(value)
+    if isinstance(raw, str):
+        return raw
+    raise mirrors.TypeError(f"#{selector}'s msg must be a str, got {_kind(value)}")
+
+
+def _pattern(value: object, selector: str) -> str | re.Pattern[str]:
+    if isinstance(value, Pattern) and isinstance(value._native.pattern, str):
+        return cast("re.Pattern[str]", value._native)
+    raw = _faithful(value)
+    if isinstance(raw, str):
+        return raw
+    raise mirrors.TypeError(
+        f"#{selector}'s expected_regex must be a str or a Pattern, got {_kind(value)}"
+    )
+
+
+def _classes(value: object, selector: str) -> tuple[type[BaseException], ...]:
+    """The exception classes `assertRaises` waits for: one, or a tuple of them."""
+    raw = tuple(value) if isinstance(value, (Tuple, tuple)) else (value,)
+    if raw and all(
+        isinstance(each, type) and issubclass(each, BaseException) for each in raw
+    ):
+        return cast("tuple[type[BaseException], ...]", raw)
+    raise mirrors.TypeError(
+        f"#{selector}'s expected_exception must be an exception class "
+        f"or a tuple of them, got {_kind(value)}"
+    )
+
+
+def _a_class(value: object, selector: str) -> type | tuple[type, ...]:
+    """A class, or a tuple of them, as `isinstance` takes it."""
+    if isinstance(value, Tuple):
+        return cast(
+            "tuple[type, ...]",
+            tuple(a_class(unalias(each), selector) for each in value),
+        )
+    return a_class(unalias(value), selector)
+
+
+def _class_name(classes: tuple[type[BaseException], ...]) -> str:
+    return " or ".join(each.__name__ for each in classes)
+
+
+@final
+class _Asserter(unittest.TestCase):
+    """The native case each assert is sent to: CPython's checks and sentences."""
+
+    failureException = mirrors.AssertionError
+
+    def runTest(self) -> None:
+        """Never run: it lets the case be built with no test method."""
+
+
+class TestCase(Object, name="TestCase"):
+    """What a program subclasses to write tests: `def test_sum(self): ...`.
+
+    The asserts `unittest.TestCase` answers, under its names and with its
+    parameters, but for the ones ADR 279 leaves out. Each converts its
+    operands to Python values, so `[1, 2]` and a POOP `list` compare and
+    print as Python's.
+    """
+
+    __slots__ = ()
+
+    maxDiff: ClassVar[object] = Int(_MAX_DIFF)
+    longMessage: ClassVar[object] = true
+
+    # --- fixtures ---
+
+    def setUp(self) -> NoneClass:
+        return none
+
+    def tearDown(self) -> NoneClass:
+        return none
+
+    def skipTest(self, reason: object) -> Never:
+        raise SkipTest(_faithful(reason))
+
+    def fail(self, msg: object = None) -> Never:
+        raise mirrors.AssertionError(_msg(msg, "fail"))
+
+    # --- the native case ---
+
+    def _native(self) -> _Asserter:
+        native = _Asserter()
+        limit = to_python(self.maxDiff)
+        native.maxDiff = limit if isinstance(limit, int) else None
+        native.longMessage = bool(_unwrap_bool(self.longMessage, default=True))
+        return native
+
+    def _check(
+        self, selector: str, *operands: object, msg: object, **options: object
+    ) -> NoneClass:
+        check: Callable[..., object] = getattr(self._native(), selector)
+        check(*operands, msg=_msg(msg, selector), **options)
+        return none
+
+    def _values(
+        self, selector: str, first: object, second: object, msg: object
+    ) -> NoneClass:
+        return self._check(selector, to_python(first), to_python(second), msg=msg)
+
+    # --- equality and order ---
+
+    def assertEqual(
+        self, first: object, second: object, msg: object = None
+    ) -> NoneClass:
+        return self._values("assertEqual", first, second, msg)
+
+    def assertNotEqual(
+        self, first: object, second: object, msg: object = None
+    ) -> NoneClass:
+        return self._values("assertNotEqual", first, second, msg)
+
+    def assertAlmostEqual(
+        self,
+        first: object,
+        second: object,
+        places: object = None,
+        msg: object = None,
+        delta: object = None,
+    ) -> NoneClass:
+        return self._check(
+            "assertAlmostEqual",
+            to_python(first),
+            to_python(second),
+            msg=msg,
+            places=to_python(places),
+            delta=to_python(delta),
+        )
+
+    def assertNotAlmostEqual(
+        self,
+        first: object,
+        second: object,
+        places: object = None,
+        msg: object = None,
+        delta: object = None,
+    ) -> NoneClass:
+        return self._check(
+            "assertNotAlmostEqual",
+            to_python(first),
+            to_python(second),
+            msg=msg,
+            places=to_python(places),
+            delta=to_python(delta),
+        )
+
+    def assertGreater(self, a: object, b: object, msg: object = None) -> NoneClass:
+        return self._values("assertGreater", a, b, msg)
+
+    def assertGreaterEqual(self, a: object, b: object, msg: object = None) -> NoneClass:
+        return self._values("assertGreaterEqual", a, b, msg)
+
+    def assertLess(self, a: object, b: object, msg: object = None) -> NoneClass:
+        return self._values("assertLess", a, b, msg)
+
+    def assertLessEqual(self, a: object, b: object, msg: object = None) -> NoneClass:
+        return self._values("assertLessEqual", a, b, msg)
+
+    # --- truth and identity ---
+
+    def assertTrue(self, expr: object, msg: object = None) -> NoneClass:
+        return self._check("assertTrue", to_python(expr), msg=msg)
+
+    def assertFalse(self, expr: object, msg: object = None) -> NoneClass:
+        return self._check("assertFalse", to_python(expr), msg=msg)
+
+    # Identity is the POOP object's own: `to_python` builds a fresh `list`
+    # for a `List`, so `assertIs(xs, xs)` would fail on the converted pair.
+    def assertIs(self, first: object, second: object, msg: object = None) -> NoneClass:
+        return self._check("assertIs", first, second, msg=msg)
+
+    def assertIsNot(
+        self, first: object, second: object, msg: object = None
+    ) -> NoneClass:
+        return self._check("assertIsNot", first, second, msg=msg)
+
+    def assertIsNone(self, obj: object, msg: object = None) -> NoneClass:
+        return self._check("assertIsNone", None if obj is none else obj, msg=msg)
+
+    def assertIsNotNone(self, obj: object, msg: object = None) -> NoneClass:
+        return self._check("assertIsNotNone", None if obj is none else obj, msg=msg)
+
+    def assertIsInstance(
+        self, obj: object, cls: object, msg: object = None
+    ) -> NoneClass:
+        return self._check(
+            "assertIsInstance", obj, _a_class(cls, "assertIsInstance"), msg=msg
+        )
+
+    def assertNotIsInstance(
+        self, obj: object, cls: object, msg: object = None
+    ) -> NoneClass:
+        return self._check(
+            "assertNotIsInstance",
+            obj,
+            _a_class(cls, "assertNotIsInstance"),
+            msg=msg,
+        )
+
+    # --- containers and text ---
+
+    def assertIn(
+        self, member: object, container: object, msg: object = None
+    ) -> NoneClass:
+        return self._values("assertIn", member, container, msg)
+
+    def assertNotIn(
+        self, member: object, container: object, msg: object = None
+    ) -> NoneClass:
+        return self._values("assertNotIn", member, container, msg)
+
+    def assertCountEqual(
+        self, first: object, second: object, msg: object = None
+    ) -> NoneClass:
+        return self._values("assertCountEqual", first, second, msg)
+
+    def assertSequenceEqual(
+        self, seq1: object, seq2: object, msg: object = None, seq_type: object = None
+    ) -> NoneClass:
+        return self._check(
+            "assertSequenceEqual",
+            to_python(seq1),
+            to_python(seq2),
+            msg=msg,
+            seq_type=to_python(seq_type),
+        )
+
+    def assertListEqual(
+        self, list1: object, list2: object, msg: object = None
+    ) -> NoneClass:
+        return self._values("assertListEqual", list1, list2, msg)
+
+    def assertTupleEqual(
+        self, tuple1: object, tuple2: object, msg: object = None
+    ) -> NoneClass:
+        return self._values("assertTupleEqual", tuple1, tuple2, msg)
+
+    def assertSetEqual(
+        self, set1: object, set2: object, msg: object = None
+    ) -> NoneClass:
+        return self._values("assertSetEqual", set1, set2, msg)
+
+    def assertDictEqual(self, d1: object, d2: object, msg: object = None) -> NoneClass:
+        return self._values("assertDictEqual", d1, d2, msg)
+
+    def assertMultiLineEqual(
+        self, first: object, second: object, msg: object = None
+    ) -> NoneClass:
+        return self._values("assertMultiLineEqual", first, second, msg)
+
+    def assertRegex(
+        self, text: object, expected_regex: object, msg: object = None
+    ) -> NoneClass:
+        return self._check(
+            "assertRegex",
+            to_python(text),
+            _pattern(expected_regex, "assertRegex"),
+            msg=msg,
+        )
+
+    def assertNotRegex(
+        self, text: object, unexpected_regex: object, msg: object = None
+    ) -> NoneClass:
+        return self._check(
+            "assertNotRegex",
+            to_python(text),
+            _pattern(unexpected_regex, "assertNotRegex"),
+            msg=msg,
+        )
+
+    def assertStartsWith(
+        self, s: object, prefix: object, msg: object = None
+    ) -> NoneClass:
+        return self._values("assertStartsWith", s, prefix, msg)
+
+    def assertNotStartsWith(
+        self, s: object, prefix: object, msg: object = None
+    ) -> NoneClass:
+        return self._values("assertNotStartsWith", s, prefix, msg)
+
+    def assertEndsWith(
+        self, s: object, suffix: object, msg: object = None
+    ) -> NoneClass:
+        return self._values("assertEndsWith", s, suffix, msg)
+
+    def assertNotEndsWith(
+        self, s: object, suffix: object, msg: object = None
+    ) -> NoneClass:
+        return self._values("assertNotEndsWith", s, suffix, msg)
+
+    # --- errors ---
+
+    def assertRaises(
+        self, expected_exception: object, *args: object, **kwargs: object
+    ) -> Error:
+        return self._raised("assertRaises", expected_exception, None, args, kwargs)
+
+    def assertRaisesRegex(
+        self,
+        expected_exception: object,
+        expected_regex: object,
+        *args: object,
+        **kwargs: object,
+    ) -> Error:
+        return self._raised(
+            "assertRaisesRegex",
+            expected_exception,
+            _pattern(expected_regex, "assertRaisesRegex"),
+            args,
+            kwargs,
+        )
+
+    def _raised(
+        self,
+        selector: str,
+        expected: object,
+        regex: str | re.Pattern[str] | None,
+        args: tuple[object, ...],
+        kwargs: dict[str, object],
+    ) -> Error:
+        """The error the block raised, as a handler of `Try` is handed it.
+
+        A block is the only form: Python's other one is a `with` statement,
+        which POOP spells as a block anyway.
+        """
+        classes = _classes(expected, selector)
+        if not args or not callable(args[0]):
+            raise mirrors.TypeError(
+                f"#{selector} needs a block that raises, "
+                f"as in self.{selector}(ZeroDivisionError, lambda: 1 / 0)"
+            )
+        block, *rest = args
+        try:
+            cast("Callable[..., object]", block)(*rest, **kwargs)
+        except BaseException as exc:
+            # `isinstance`, never an `except` clause: a mirror matches its
+            # native twin only through its metaclass (`exceptions.py`).
+            if not any(isinstance(exc, each) for each in classes):
+                raise
+            if regex is not None and not re.search(regex, str(exc)):
+                pattern = regex if isinstance(regex, str) else regex.pattern
+                raise mirrors.AssertionError(
+                    f'"{pattern}" does not match "{exc}"'
+                ) from None
+            return Error(exc)
+        raise mirrors.AssertionError(f"{_class_name(classes)} not raised")
+
+
+def _test_names(case: type) -> list[str]:
+    """The test methods of `case`, as CPython's loader orders them: by name."""
+    names = {
+        name
+        for klass in case.__mro__
+        if issubclass(klass, TestCase) and klass is not TestCase
+        for name, value in vars(klass).items()
+        if name.startswith("test") and (isinstance(value, message) or callable(value))
+    }
+    return sorted(names)
+
+
+class _Sent(unittest.TestCase):
+    """A native test that sends itself to an instance of the program's class."""
+
+    _poop: TestCase
+
+
+def _native_case(case: type[TestCase]) -> type[unittest.TestCase]:
+    """A native test class whose tests are sent to a fresh instance of `case`.
+
+    Python's loader builds one instance a test, and so does this: each native
+    test holds its own instance of the program's class.
+    """
+
+    def init(self: _Sent, methodName: str = "runTest") -> None:  # noqa: N803 — `unittest`'s name
+        unittest.TestCase.__init__(self, methodName)
+        self._poop = case()
+
+    def send(name: str) -> Callable[[_Sent], None]:
+        def test(self: _Sent) -> None:
+            getattr(self._poop, name)()
+
+        test.__name__ = name
+        return test
+
+    def describe(self: unittest.TestCase) -> str:
+        return f"{self._testMethodName} ({self.id()})"
+
+    def test_id(self: unittest.TestCase) -> str:
+        # The program's class alone: a POOP program is no module, so the
+        # `__main__.` CPython puts first would name nothing a reader wrote.
+        return f"{case.__name__}.{self._testMethodName}"
+
+    namespace: dict[str, object] = {
+        "__init__": init,
+        "__str__": describe,
+        "id": test_id,
+        "setUp": send("setUp"),
+        "tearDown": send("tearDown"),
+        "shortDescription": lambda _self: None,
+        **{name: send(name) for name in _test_names(case)},
+    }
+    return type(case.__name__, (_Sent,), namespace)
+
+
+class _Result(unittest.TextTestResult):
+    """CPython's text result, with POOP's traceback in place of Python's."""
+
+    def _exc_info_to_string(
+        self,
+        err: tuple[type[BaseException], BaseException, object],
+        test: unittest.TestCase,  # noqa: ARG002 — CPython's signature
+    ) -> str:
+        return "".join(_lines(err[1], None, True))
+
+
+def _cases(namespace: dict[str, object]) -> list[type[TestCase]]:
+    """The program's test classes, by the name each is bound to, as `dir` sorts."""
+    return [
+        value
+        for _, value in sorted(namespace.items())
+        if isinstance(value, type)
+        and issubclass(value, TestCase)
+        and value is not TestCase
+    ]
+
+
+@final
+class TestResult(Object, name="TestResult"):
+    """What `main(exit=False)` answers, as `TestProgram.result` in Python."""
+
+    __slots__ = ("_native",)
+
+    def __init__(self, native: unittest.TestResult) -> None:
+        self._native = native
+
+    @property
+    def testsRun(self) -> Int:
+        return Int(self._native.testsRun)
+
+    @property
+    def failures(self) -> List:
+        return _reports(self._native.failures)
+
+    @property
+    def errors(self) -> List:
+        return _reports(self._native.errors)
+
+    @property
+    def skipped(self) -> List:
+        return _reports(self._native.skipped)
+
+    def wasSuccessful(self) -> Boolean:
+        return to_boolean(self._native.wasSuccessful())
+
+    def __str__(self) -> str:
+        native = self._native
+        return (
+            f"<TestResult run={native.testsRun} errors={len(native.errors)} "
+            f"failures={len(native.failures)}>"
+        )
+
+    def __repr__(self) -> str:
+        return str(self)
+
+
+def _reports(pairs: list[tuple[unittest.TestCase, str]]) -> List:
+    return List(*(Tuple(Str(str(test)), Str(text)) for test, text in pairs))
+
+
+@final
+class TestProgram(Object, name="TestProgram"):
+    """What `main(exit=False)` answers: the run, its `result` an attribute."""
+
+    __slots__ = ("_result",)
+
+    def __init__(self, result: TestResult) -> None:
+        self._result = result
+
+    @property
+    def result(self) -> TestResult:
+        return self._result
+
+
+@final
+class Unittest(Object, name="Unittest"):
+    """Python's `unittest`, as a class: `class TestSum(Unittest.TestCase): ...`.
+
+    `TestCase`, `SkipTest` and `main`. `tests/test_types/test_unittest.py`
+    holds the class to `unittest.__all__`, less what ADR 279 leaves out.
+    """
+
+    __slots__ = ()
+
+    TestCase = TestCase
+    SkipTest = SkipTest
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "Unittest has no instances — send its functions to the class, "
+            "as in Unittest.main()"
+        )
+
+    @staticmethod
+    def main(
+        *,
+        exit: object = True,  # noqa: A002 — Python's own name
+        verbosity: object = 1,
+        failfast: object = False,
+    ) -> TestProgram:
+        namespace = _program_namespace()
+        loader = unittest.TestLoader()
+        suite = unittest.TestSuite(
+            loader.loadTestsFromTestCase(_native_case(case))
+            for case in _cases(namespace)
+        )
+        level = _faithful(verbosity)
+        if not isinstance(level, int) or isinstance(level, bool):
+            raise mirrors.TypeError(
+                f"#main's verbosity must be an int, got {_kind(verbosity)}"
+            )
+        # What the program printed comes before the runner's report.
+        sys.stdout.flush()
+        runner = unittest.TextTestRunner(
+            stream=sys.stderr,
+            verbosity=level,
+            failfast=bool(_unwrap_bool(failfast, default=False)),
+            resultclass=cast("Any", _Result),
+        )
+        native = runner.run(suite)
+        if _unwrap_bool(exit, default=True):
+            if not native.wasSuccessful():
+                sys.exit(1)
+            if native.testsRun == 0 and not native.skipped:
+                sys.exit(_NO_TESTS)
+            sys.exit(0)
+        return TestProgram(TestResult(native))
