@@ -358,7 +358,8 @@ rp.parse("User-agent: *")
         ),
         (
             'Urllib.request.urlopen("http://x.org", context=1)',
-            "#urlopen's context must be none — POOP has no ssl contexts; an https URL is verified with the system's certificates",
+            "#urlopen's context must be an SSLContext or none, got an int — "
+            "as in Ssl.create_default_context()",
         ),
         ("Urllib.request.Request(1)", "#Request's url must be a str, got an int"),
         (

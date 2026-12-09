@@ -16,13 +16,13 @@ from poop.types._bridge import to_poop
 from poop.types._network import (
     a_str,
     answer,
-    no_context,
     refuse_instances,
 )
 from poop.types.exceptions import module_mirror
 from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.ssl_ import a_context
 from poop.types.string import Str
 from poop.types.urllib_request import _timeout
 
@@ -133,8 +133,7 @@ class POP3(Object, name="POP3"):
         return to_poop(self._send("capa"))
 
     def stls(self, context: object = None) -> Bytes:
-        no_context(context, "stls")
-        return to_poop(self._send("stls"))
+        return to_poop(self._send("stls", a_context(context, "stls")))
 
     def quit(self) -> Bytes:
         return to_poop(self._send("quit"))
@@ -161,13 +160,13 @@ class POP3_SSL(POP3, name="POP3_SSL"):  # noqa: N801 — Python's spelling
         timeout: object = None,
         context: object = None,
     ) -> None:
-        no_context(context, "POP3_SSL")
         self._native = answer(
             _ERRORS,
             poplib.POP3_SSL,
             a_str(host, "POP3_SSL", "host"),
             an_int(port, "POP3_SSL", "port", poplib.POP3_SSL_PORT),
             timeout=_timeout(timeout, "POP3_SSL"),
+            context=a_context(context, "POP3_SSL"),
         )
 
 

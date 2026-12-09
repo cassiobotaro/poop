@@ -309,7 +309,10 @@ def test_tls_is_spoken_to_a_server_that_does_not(server: LineServer) -> None:
             'Smtplib.SMTP(source_address=("h",))',
             "#SMTP's source_address must be a (str, int) tuple",
         ),
-        ("Smtplib.SMTP_SSL(context=1)", "#SMTP_SSL's context must be none"),
+        (
+            "Smtplib.SMTP_SSL(context=1)",
+            "#SMTP_SSL's context must be an SSLContext or none, got an int",
+        ),
         ("Smtplib.quoteaddr(1)", "#quoteaddr's addrstring must be a str, got an int"),
         ("Smtplib.quotedata(1)", "#quotedata's data must be a str, got an int"),
     ],
@@ -339,7 +342,10 @@ def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, message: str) -> Non
         ),
         ('smtp.send_message("x")', "#send_message's msg must be a Message, got a str"),
         ("smtp.auth('PLAIN', 5)", "#auth expects a block over a challenge, got an int"),
-        ("smtp.starttls(context=1)", "#starttls's context must be none"),
+        (
+            "smtp.starttls(context=1)",
+            "#starttls's context must be an SSLContext or none, got an int",
+        ),
         ("smtp.login(1, 'p')", "#login's user must be a str, got an int"),
         ("smtp.set_debuglevel('x')", "#set_debuglevel's debuglevel must be an int"),
     ],

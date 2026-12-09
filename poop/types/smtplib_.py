@@ -22,7 +22,6 @@ from poop.types._network import (
     an_optional_str,
     answer,
     field,
-    no_context,
     refuse_instances,
 )
 from poop.types._unwrap import _is_absent
@@ -32,6 +31,7 @@ from poop.types.exceptions import module_mirror
 from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.ssl_ import a_context
 from poop.types.string import Str
 from poop.types.urllib_request import _kind, _timeout
 
@@ -236,8 +236,7 @@ class SMTP(Object, name="SMTP"):
         )
 
     def starttls(self, *, context: object = None) -> Tuple:
-        no_context(context, "starttls")
-        return self._send("starttls")
+        return self._send("starttls", context=a_context(context, "starttls"))
 
     def sendmail(
         self,
@@ -350,7 +349,6 @@ class SMTP_SSL(SMTP, name="SMTP_SSL"):  # noqa: N801 — Python's spelling
         source_address: object = None,
         context: object = None,
     ) -> None:
-        no_context(context, "SMTP_SSL")
         self._native = answer(
             _ERRORS,
             smtplib.SMTP_SSL,
@@ -359,6 +357,7 @@ class SMTP_SSL(SMTP, name="SMTP_SSL"):  # noqa: N801 — Python's spelling
             an_optional_str(local_hostname, "SMTP_SSL", "local_hostname"),
             timeout=_timeout(timeout, "SMTP_SSL"),
             source_address=a_source(source_address, "SMTP_SSL"),
+            context=a_context(context, "SMTP_SSL"),
         )
 
 

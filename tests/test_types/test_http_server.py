@@ -55,12 +55,9 @@ def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
     return capsys.readouterr().out
 
 
-def test_server_mirrors_http_server_but_https() -> None:
+def test_server_mirrors_http_server() -> None:
     mirrored = {name for name in vars(ServerModule) if is_message(name)}
-    assert mirrored == set(http.server.__all__) - {
-        "HTTPSServer",
-        "ThreadingHTTPSServer",
-    }
+    assert mirrored == set(http.server.__all__)
 
 
 def test_the_handler_answers_every_method_a_program_sends_python_s() -> None:

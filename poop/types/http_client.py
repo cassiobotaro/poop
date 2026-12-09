@@ -23,6 +23,7 @@ from poop.types.http_message import HTTPMessage
 from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.ssl_ import a_context
 from poop.types.string import Str
 from poop.types.urllib_request import (
     HTTPResponse,
@@ -244,17 +245,13 @@ class HTTPSConnection(HTTPConnection, name="HTTPSConnection"):
         blocksize: object = None,
         max_response_headers: object = None,
     ) -> None:
-        if not _is_absent(context):
-            raise mirrors.TypeError(
-                "#HTTPSConnection's context must be none — POOP has no ssl "
-                "contexts; the host is verified with the system's certificates"
-            )
         self._native = answer(
             http.client.HTTPSConnection,
             _a_str(host, "HTTPSConnection", "host"),
             _port(port, "HTTPSConnection"),
             timeout=_timeout(timeout, "HTTPSConnection"),
             source_address=_source(source_address, "HTTPSConnection"),
+            context=a_context(context, "HTTPSConnection"),
             blocksize=an_int(blocksize, "HTTPSConnection", "blocksize", 8192),
             max_response_headers=an_int(
                 max_response_headers, "HTTPSConnection", "max_response_headers", None
