@@ -76,6 +76,7 @@ from poop.types.calendar_ import (
 )
 from poop.types.chain_map import ChainMap
 from poop.types.cmath_ import Cmath
+from poop.types.cmd_ import Cmd, CmdModule
 from poop.types.codecs_ import CodecInfo, Codecs, IncrementalDecoder, IncrementalEncoder
 from poop.types.colorsys_ import Colorsys
 from poop.types.complex import Complex
@@ -699,6 +700,8 @@ def test_the_sweep_would_catch_a_regression() -> None:
 # patterns above. Listed as fragments, so an exemption says which *phrase* is
 # sanctioned rather than blessing a whole message forever.
 _EXEMPT: tuple[str, ...] = (
+    # And `Cmd`'s.
+    "as in class Shell(Cmd.Cmd)",
     # And `Subprocess`'s.
     'as in Subprocess.run(["ls", "-l"])',
     # `Platform`\'s.
@@ -1127,6 +1130,8 @@ def _receivers() -> dict[str, object]:
             "PrettyPrinter": PrettyPrinter(),
             # What `Sched` answers: a scheduler and the events it queues.
             "scheduler": Scheduler(),
+            # What a program subclasses from `Cmd`.
+            "Cmd": Cmd(),
             # What `Subprocess.run` answers.
             "CompletedProcess": CompletedProcess(List(Str("true")), Int(0)),
             # What `Timeit` answers: a timer.
@@ -1726,6 +1731,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Xmlrpc,
         Platform,
         Subprocess,
+        CmdModule,
         Traceback,
         Warnings,
         Timeit,

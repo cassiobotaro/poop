@@ -2648,6 +2648,49 @@ hello
 
 `run` answers a `CompletedProcess`, whose `stdout` and `stderr` are `bytes`, or `str`s when `text` is true, and none unless `capture_output` is true. `check_output` answers the output and raises `CalledProcessError` on a status other than 0. A command line is not a list of words: `Subprocess.run("ls -l")` is refused and points to `Shlex.split`, and `shell=True` is refused. The program runs with the user's rights and no sandbox ([ADR 277](doc/adr/0277-subprocess-runs-other-programs-from-a-list-of-words.md)).
 
+## Cmd
+
+Python's `cmd` module is `Cmd`, in scope with no import. A program builds a line-oriented shell as a Python program does: it subclasses `Cmd.Cmd` and answers one `do_*` method per command. The rest of the line reaches the method as a `str`, a command's docstring is its help, and a command that answers `True` ends the loop:
+
+```python
+class Todo(Cmd.Cmd):
+    intro = "A to-do list. Type help or ? to list commands."
+    prompt = "(todo) "
+
+    def preloop(self):
+        self.items = []
+
+    def do_add(self, arg):
+        """Add an item: add ITEM."""
+        self.items.append(arg)
+
+    def do_list(self, arg):
+        """List the items."""
+        self.items.do(lambda item: ("- " + item).print())
+
+    def do_quit(self, arg):
+        """Leave."""
+        return True
+
+
+Todo().cmdloop()
+```
+
+```console
+$ poop todo.py
+A to-do list. Type help or ? to list commands.
+(todo) add milk
+(todo) add bread
+(todo) list
+- milk
+- bread
+(todo) help add
+Add an item: add ITEM.
+(todo) quit
+```
+
+A `help_*` method answers `help` for its topic, and `default`, `emptyline`, `precmd`, `postcmd`, `preloop` and `postloop` are overridden as in Python. `Cmd.Cmd(stdin=..., stdout=...)` reads and writes other files, such as `Io.StringIO`, when `use_rawinput` is false.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
