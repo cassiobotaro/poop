@@ -306,8 +306,8 @@ def test_a_wrong_value_raises_difflib_s_exception(
 @pytest.mark.parametrize(
     ("send", "sentence"),
     [
-        ("Difflib.ndiff('a', ['b'])", "#ndiff expects a as a list of str, got a str"),
-        ("Difflib.ndiff([1], ['b'])", "#ndiff expects a as a list of str, got an int"),
+        ("Difflib.ndiff('a', ['b'])", "#ndiff expects a as a list of strs, got a str"),
+        ("Difflib.ndiff([1], ['b'])", "#ndiff expects a as a list of strs, got an int"),
         (
             "Difflib.diff_bytes(Difflib.unified_diff, 'a', [])",
             "#diff_bytes expects a as a list of bytes, got a str",

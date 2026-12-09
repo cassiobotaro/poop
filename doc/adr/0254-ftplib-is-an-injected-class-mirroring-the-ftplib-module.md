@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [289. A refusal spells none, a file opened as text or bytes, and a list of strs](0289-a-refusal-spells-none-a-file-opened-as-text-or-bytes-and-a-list-of-strs.md)
+
 ## Context
 
 A POOP program that moves files over FTP has no client: `import ftplib` is refused (ADR 9). ADRs 251, 252 and 253 brought the mail clients in, with the network reached as in Python (ADR 172).

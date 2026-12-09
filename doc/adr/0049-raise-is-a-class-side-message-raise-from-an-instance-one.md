@@ -6,6 +6,8 @@ Date: 2026-08-09
 
 Accepted
 
+Amended by [289. A refusal spells none, a file opened as text or bytes, and a list of strs](0289-a-refusal-spells-none-a-file-opened-as-text-or-bytes-and-a-list-of-strs.md)
+
 ## Context
 
 `no_raise` forbids the `raise` statement and names `ExcType.raise_('msg')`. That spelling used to be a parse-time rewrite: `RaiseTransformer` matched a literal uppercase `ast.Name` followed by `.raise_(...)` and produced `_poop_raise(ExcType, ...)`. This had three effects.

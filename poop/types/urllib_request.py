@@ -676,7 +676,7 @@ class RobotFileParser(Object, name="RobotFileParser"):
             isinstance(line, str) for line in native
         ):
             raise mirrors.TypeError(
-                f"#parse expects a str or a list of str, got {_kind(lines)}"
+                f"#parse expects a str or a list of strs, got {_kind(lines)}"
             )
         self._native.parse(list(native))
         return none

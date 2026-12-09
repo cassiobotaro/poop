@@ -502,7 +502,7 @@ def test_raise_from_refuses_anything_but_one_exception_or_none(
     with pytest.raises(ExecutionError) as info:
         Interpreter().run_source(f'KeyError("outer").raise_from({arguments})\n')
     assert info.value.message == (
-        f"TypeError: #raise_from takes an exception or None, got {got}"
+        f"TypeError: #raise_from takes an exception or none, got {got}"
     )
 
 

@@ -121,7 +121,7 @@ class Condition(_Acquirable, name="Condition"):
             self._raw = asyncio.Condition(lock._raw)
         else:
             raise mirrors.TypeError(
-                f"#Condition's lock must be a Lock or None, got {describe_operand(lock)}"
+                f"#Condition's lock must be a Lock or none, got {describe_operand(lock)}"
             )
 
     def wait(self) -> Coroutine:

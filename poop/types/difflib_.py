@@ -51,11 +51,11 @@ def _lines(value: object, selector: str, role: str) -> list[str]:
     """The native `str`s behind a POOP `list` or `tuple` of lines."""
     if isinstance(value, (List, Tuple)):
         return [
-            text_like(line, selector, f"{role} as a list of str", (str,))
+            text_like(line, selector, f"{role} as a list of strs", (str,))
             for line in value._items
         ]
     raise mirrors.TypeError(
-        f"#{selector} expects {role} as a list of str, "
+        f"#{selector} expects {role} as a list of strs, "
         f"got {article(type(value).__name__)}"
     )
 

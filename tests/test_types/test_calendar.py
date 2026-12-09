@@ -359,7 +359,7 @@ def test_a_wrong_value_raises_calendar_s_exception(
         ),
         (
             "Calendar.HTMLCalendar().cssclasses = 5",
-            "#cssclasses expects a list of str, got an int",
+            "#cssclasses expects a list of strs, got an int",
         ),
         (
             "Calendar.TextCalendar(1.5)",

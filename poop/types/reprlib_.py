@@ -123,7 +123,7 @@ class Repr(Object, name="Repr"):
             self._native.indent = raw
         else:
             raise mirrors.TypeError(
-                "#Repr's indent must be an int, a str or None, "
+                "#Repr's indent must be an int, a str or none, "
                 f"got {article(type(value).__name__)}"
             )
 

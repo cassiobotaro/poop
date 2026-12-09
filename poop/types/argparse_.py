@@ -115,7 +115,7 @@ def _texts(value: object, selector: str, role: str) -> list[str]:
     if isinstance(value, Iterable) and not isinstance(value, Str):
         return [_text(item, selector, role) for item in value]
     raise mirrors.TypeError(
-        f"#{selector}'s {role} must be a list of str, got {_kind(value)}"
+        f"#{selector}'s {role} must be a list of strs, got {_kind(value)}"
     )
 
 

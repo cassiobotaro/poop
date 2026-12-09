@@ -483,7 +483,7 @@ def test_a_block_is_a_row_factory(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_a_row_factory_must_be_a_block() -> None:
-    assert "#row_factory expects a block, Sqlite3.Row or None, got an int" in _refusal(
+    assert "#row_factory expects a block, Sqlite3.Row or none, got an int" in _refusal(
         "conn.row_factory = 5"
     )
 
@@ -524,7 +524,7 @@ def test_a_sql_function_answering_a_list_fails_the_statement() -> None:
 
 
 def test_a_sql_function_needs_a_block() -> None:
-    assert "#create_function expects a block or None, got an int" in _refusal(
+    assert "#create_function expects a block or none, got an int" in _refusal(
         'conn.create_function("f", 1, 5)'
     )
 

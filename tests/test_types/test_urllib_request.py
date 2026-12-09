@@ -388,7 +388,7 @@ rp.parse("User-agent: *")
         ),
         (
             "Urllib.robotparser.RobotFileParser().parse(1)",
-            "#parse expects a str or a list of str, got an int",
+            "#parse expects a str or a list of strs, got an int",
         ),
         (
             "Urllib.robotparser.RobotFileParser().can_fetch(1, 2)",

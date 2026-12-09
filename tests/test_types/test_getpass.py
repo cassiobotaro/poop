@@ -130,11 +130,11 @@ def test_a_bad_echo_char_is_refused_as_python_refuses_it(
         ("Getpass.getpass(5)", "#getpass's prompt must be a str, got an int"),
         (
             'Getpass.getpass("p", "x")',
-            "#getpass's stream must be a File opened as text, got a str",
+            "#getpass's stream must be a file opened as text, got a str",
         ),
         (
             'Getpass.getpass("p", Io.BytesIO())',
-            "#getpass's stream must be a File opened as text, got a BytesIO",
+            "#getpass's stream must be a file opened as text, got a BytesIO",
         ),
         (
             'Getpass.getpass("p", echo_char=1)',

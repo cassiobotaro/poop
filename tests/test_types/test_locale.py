@@ -145,7 +145,7 @@ def test_an_overflow_keeps_its_sentence(capsys: pytest.CaptureFixture[str]) -> N
         ('Locale.setlocale("a")', "#setlocale's category must be an int, got a str"),
         (
             "Locale.setlocale(Locale.LC_ALL, 5)",
-            "#setlocale's locale must be a str, a (language, encoding) tuple or None, got an int",
+            "#setlocale's locale must be a str, a (language, encoding) tuple or none, got an int",
         ),
         (
             "Locale.setlocale(Locale.LC_ALL, (1, 2))",

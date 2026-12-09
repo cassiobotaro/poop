@@ -92,7 +92,7 @@ class ZoneInfo(_Zone, Object, name="ZoneInfo"):
     def from_file(cls, file_obj: File, /, key: Str | NoneClass | None = None) -> Self:
         if not isinstance(file_obj, File) or not file_obj._binary:
             raise mirrors.TypeError(
-                "#from_file's file_obj must be a File opened in binary mode, "
+                "#from_file's file_obj must be a file opened as bytes, "
                 f'as in Path("UTC").open("rb"), got {_describe(file_obj)}'
             )
         name = None if _is_absent(key) else _key(key, "from_file")
@@ -138,7 +138,7 @@ class ZoneInfo(_Zone, Object, name="ZoneInfo"):
 
 def _describe(value: object) -> str:
     if isinstance(value, File):
-        return "a File opened in text mode"
+        return "a file opened as text"
     return article(type(value).__name__)
 
 

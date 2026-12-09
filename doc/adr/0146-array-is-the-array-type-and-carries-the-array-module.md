@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [289. A refusal spells none, a file opened as text or bytes, and a list of strs](0289-a-refusal-spells-none-a-file-opened-as-text-or-bytes-and-a-list-of-strs.md)
+
 ## Context
 
 A POOP program has no compact sequence of machine numbers: a `list` holds an object for every element, and a program that reads samples, pixels or the fields of a binary file has no way to say "these are all 16-bit integers" or to turn them into bytes and back. `import array` is refused (ADR 9).

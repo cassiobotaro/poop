@@ -204,7 +204,7 @@ def a_list_of_str(value: object, selector: str, role: str) -> list[str]:
     if isinstance(native, list | tuple) and all(isinstance(s, str) for s in native):
         return list(native)
     raise mirrors.TypeError(
-        f"#{selector}'s {role} must be a list of str, got {_kind(value)}"
+        f"#{selector}'s {role} must be a list of strs, got {_kind(value)}"
     )
 
 

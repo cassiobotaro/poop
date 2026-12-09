@@ -98,7 +98,7 @@ class Tomllib(Object, name="Tomllib"):
     def load(fp: File, /, *, parse_float: Parser = None) -> Dict:
         if not isinstance(fp, File) or not fp._binary:
             raise mirrors.TypeError(
-                "#load expects a file opened in binary mode, "
+                "#load expects a file opened as bytes, "
                 f'as in Path("config.toml").open("rb"), got {_kind(fp)}'
             )
         return answer(

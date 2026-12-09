@@ -50,7 +50,7 @@ def _attrs(value: object, selector: str) -> list[str] | None:
     if isinstance(native, list | tuple) and all(isinstance(a, str) for a in native):
         return list(native)
     raise mirrors.TypeError(
-        f"#{selector}'s attrs must be a list of str or none, got {_kind(value)}"
+        f"#{selector}'s attrs must be a list of strs or none, got {_kind(value)}"
     )
 
 

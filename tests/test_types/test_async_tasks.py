@@ -126,7 +126,7 @@ def test_cancel(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_cancel_msg_must_be_text() -> None:
-    assert "#cancel's msg must be a str or None, got an int" in _refusal(
+    assert "#cancel's msg must be a str or none, got an int" in _refusal(
         _main("t = Async.create_task(self.work(0))", "t.cancel(5)")
     )
 
@@ -180,7 +180,7 @@ def test_current_task_outside_a_loop() -> None:
         ("Async.create_task()", "#create_task expects a coroutine, got nothing"),
         (
             "Async.create_task(self.work(0), name=5)",
-            "#create_task's name must be a str or None, got an int",
+            "#create_task's name must be a str or none, got an int",
         ),
     ],
 )
@@ -290,7 +290,7 @@ def test_wait_for_times_out(capsys: pytest.CaptureFixture[str]) -> None:
 def test_wait_for_refusals() -> None:
     with _no_unawaited_warning():
         refusal = _refusal(_main('Async.wait_for(self.work(0), "1")'))
-    assert "#wait_for's timeout must be a number or None, got a str" in refusal
+    assert "#wait_for's timeout must be a number or none, got a str" in refusal
     assert "#wait_for expects a coroutine, got an int" in _refusal(
         _main("Async.wait_for(5, 1)")
     )
@@ -477,7 +477,7 @@ def test_condition_wait_is_notified(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_condition_refuses_a_value() -> None:
-    assert "#Condition's lock must be a Lock or None, got an int" in _refusal(
+    assert "#Condition's lock must be a Lock or none, got an int" in _refusal(
         "Async.Condition(5)"
     )
 

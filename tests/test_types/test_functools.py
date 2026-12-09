@@ -225,7 +225,7 @@ def test_singledispatch_runs_the_block_for_the_class(
         ("Functools.cache(lambda x: x)([1])", "TypeError: list cannot be hashed"),
         (
             "Functools.lru_cache('a')",
-            "TypeError: #lru_cache's maxsize must be an int, None or a block, got a str",
+            "TypeError: #lru_cache's maxsize must be an int, none or a block, got a str",
         ),
         ("Functools.lru_cache(int)", "#lru_cache's maxsize must be an int"),
         ("Functools.lru_cache(2)(1)", "TypeError: #lru_cache expects a block"),

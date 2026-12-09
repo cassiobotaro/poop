@@ -400,7 +400,7 @@ def _cause_of(causes: tuple[object, ...]) -> BaseException | None:
         got = describe_operand(cause)
     else:
         got = "nothing" if not causes else _count(len(causes))
-    raise MIRRORS["TypeError"](f"#raise_from takes an exception or None, got {got}")
+    raise MIRRORS["TypeError"](f"#raise_from takes an exception or none, got {got}")
 
 
 def _raise_from(self: BaseException, *causes: object) -> Never:

@@ -3926,7 +3926,7 @@ Python's `tomllib` module, as a class with no instances ([ADR 127](doc/adr/0127-
 | `tomllib.load(fp, /, *, parse_float=float)` | `Tomllib.load(f, parse_float=lambda text: …)` | a `dict`; `f` is a `File` opened with `"rb"` |
 | `except tomllib.TOMLDecodeError` | `except_(Tomllib.TOMLDecodeError, …)` | the class of a document that is not TOML, under `ValueError` |
 
-A TOML table answers as a `dict`, an array as a `list`, a string as a `str`, an integer as an `int`, a float as a `float` (or what `parse_float` answers for its text), a boolean as a `bool`, and a date, a time or a date-time as a `Date`, a `Time` or a `DateTime`. A wrong kind of argument is refused in POOP's words: `Tomllib.load(Path("a.toml").open())` answers `#load expects a file opened in binary mode, as in Path("config.toml").open("rb"), got a text file`. A document that is not TOML raises `tomllib`'s own sentence: `Tomllib.loads("a b")` is `TOMLDecodeError: Expected '=' after a key in a key/value pair (at line 1, column 3)`.
+A TOML table answers as a `dict`, an array as a `list`, a string as a `str`, an integer as an `int`, a float as a `float` (or what `parse_float` answers for its text), a boolean as a `bool`, and a date, a time or a date-time as a `Date`, a `Time` or a `DateTime`. A wrong kind of argument is refused in POOP's words: `Tomllib.load(Path("a.toml").open())` answers `#load expects a file opened as bytes, as in Path("config.toml").open("rb"), got a text file`. A document that is not TOML raises `tomllib`'s own sentence: `Tomllib.loads("a b")` is `TOMLDecodeError: Expected '=' after a key in a key/value pair (at line 1, column 3)`.
 
 
 ### `Operator`
@@ -4132,7 +4132,7 @@ Python's `difflib` module, as a class with no instances ([ADR 123](doc/adr/0123-
 | `difflib.Differ(linejunk, charjunk).compare(a, b)` | the same, on `Difflib` | a `compare` iterator of `str`; `linejunk` and `charjunk` are attributes |
 | `difflib.HtmlDiff(…).make_file(a, b, …)`, `make_table(a, b, …)` | the same, on `Difflib` | a `str` of HTML |
 
-A wrong kind of argument is refused in POOP's words: `Difflib.ndiff("a", ["b"])` answers `#ndiff expects a as a list of str, got a str`. A wrong value raises `difflib`'s own exception and sentence: `Difflib.get_close_matches("a", ["a"], 0)` is `ValueError: n must be > 0: 0`.
+A wrong kind of argument is refused in POOP's words: `Difflib.ndiff("a", ["b"])` answers `#ndiff expects a as a list of strs, got a str`. A wrong value raises `difflib`'s own exception and sentence: `Difflib.get_close_matches("a", ["a"], 0)` is `ValueError: n must be > 0: 0`.
 
 ### `Urllib`
 
@@ -4714,7 +4714,7 @@ Python's `ftplib` module, as a class with no instances ([ADR 254](doc/adr/0254-f
 | `ftp.host`, `ftp.port`, `ftp.welcome`, `ftp.encoding`, `ftp.passiveserver` | the same | attributes |
 | `ftplib.Error`, `error_reply`, `error_temp`, `error_perm`, `error_proto`, `all_errors`, `FTP_PORT` | `Ftplib.Error`, and so on | the exceptions; a `tuple` of classes; `21` |
 
-A `4xx` reply is `error_temp`, a `5xx` one `error_perm`, as in Python. A wrong kind is refused in POOP's words: `ftp.storbinary("STOR a", "x")` answers `#storbinary's fp must be a File opened as binary, got a str`.
+A `4xx` reply is `error_temp`, a `5xx` one `error_perm`, as in Python. A wrong kind is refused in POOP's words: `ftp.storbinary("STOR a", "x")` answers `#storbinary's fp must be a file opened as bytes, got a str`.
 
 ### `Socketserver`
 

@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [289. A refusal spells none, a file opened as text or bytes, and a list of strs](0289-a-refusal-spells-none-a-file-opened-as-text-or-bytes-and-a-list-of-strs.md)
+
 ## Context
 
 ADR 94 made `Math` an injected class mirroring Python's `math` module, and later ADRs did the same for other modules; every other module is its own decision. A POOP program that suggests the word a user meant, shows what changed between two versions of a text, or measures how alike two sequences are writes the comparison by hand, and `import difflib` is refused (ADR 9).

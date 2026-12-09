@@ -128,7 +128,7 @@ r.print()
         ("Reprlib.Repr(fillvalue=1)", "#Repr's fillvalue must be a str, got an int"),
         (
             "Reprlib.Repr(indent=1.5)",
-            "#Repr's indent must be an int, a str or None, got a float",
+            "#Repr's indent must be an int, a str or none, got a float",
         ),
         ('Reprlib.Repr().repr1([], "a")', "#repr1's level must be an int, got a str"),
     ],

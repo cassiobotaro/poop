@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [289. A refusal spells none, a file opened as text or bytes, and a list of strs](0289-a-refusal-spells-none-a-file-opened-as-text-or-bytes-and-a-list-of-strs.md)
+
 ## Context
 
 A POOP program cannot reach `functools`. `import functools` is refused (ADR 9). ADRs 94 to 128 mirror other modules and leave every other module to its own decision.

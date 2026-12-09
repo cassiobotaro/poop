@@ -268,7 +268,7 @@ def _a_maxsize(value: object) -> int | None:
     if isinstance(value, Int):
         return max(value._value, 0)
     raise mirrors.TypeError(
-        "#lru_cache's maxsize must be an int, None or a block, "
+        "#lru_cache's maxsize must be an int, none or a block, "
         f"got {article(type(value).__name__)}"
     )
 

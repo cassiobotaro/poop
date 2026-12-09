@@ -330,7 +330,7 @@ def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, message: str) -> Non
         ),
         (
             'smtp.sendmail("a", [1], "x")',
-            "#sendmail's to_addrs must be a str or a list of str",
+            "#sendmail's to_addrs must be a str or a list of strs",
         ),
         (
             'smtp.sendmail("a", "b", 1)',
@@ -338,7 +338,7 @@ def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, message: str) -> Non
         ),
         (
             'smtp.sendmail("a", "b", "x", "o")',
-            "#sendmail's mail_options must be a list of str",
+            "#sendmail's mail_options must be a list of strs",
         ),
         ('smtp.send_message("x")', "#send_message's msg must be a Message, got a str"),
         ("smtp.auth('PLAIN', 5)", "#auth expects a block over a challenge, got an int"),

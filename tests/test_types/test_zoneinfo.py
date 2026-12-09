@@ -203,13 +203,13 @@ def test_reset_tzpath_rebinds_tzpath(
         ),
         (
             'ZoneInfo.from_file("UTC")',
-            "TypeError: #from_file's file_obj must be a File opened in binary mode, "
+            "TypeError: #from_file's file_obj must be a file opened as bytes, "
             'as in Path("UTC").open("rb"), got a str',
         ),
         (
             f'ZoneInfo.from_file(Path("{__file__}").open())',
-            "TypeError: #from_file's file_obj must be a File opened in binary mode, "
-            'as in Path("UTC").open("rb"), got a File opened in text mode',
+            "TypeError: #from_file's file_obj must be a file opened as bytes, "
+            'as in Path("UTC").open("rb"), got a file opened as text',
         ),
         (
             f'ZoneInfo.from_file(Path("{__file__}").open("rb"))',
