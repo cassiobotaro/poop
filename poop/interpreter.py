@@ -2,7 +2,7 @@ from operator import attrgetter
 from typing import TYPE_CHECKING
 
 from poop.errors import ParseError, TransformError, ValidationError
-from poop.executor import execute
+from poop.executor import execute, remember_source
 from poop.explain import forbidden_calls, snippet_for
 from poop.parser import parse, parse_error
 from poop.transformers import DEFAULT_NAMESPACE, DEFAULT_TRANSFORMERS
@@ -51,7 +51,9 @@ class Interpreter:
 
     def run_source(self, source: str, filename: str = "<string>") -> None:
         tree = self.transform_source(source, filename)
-        execute(tree, filename=filename, namespace=self.new_namespace())
+        namespace = self.new_namespace()
+        remember_source(namespace, filename, source)
+        execute(tree, filename=filename, namespace=namespace)
 
     def validate_all(
         self, source: str, filename: str = "<string>"
@@ -127,6 +129,7 @@ class Interpreter:
         # the executor keep only frames from the input being run, so a reported
         # line always exists in the source shown alongside it.
         tree = self.transform_source(source, filename=filename)
+        remember_source(namespace, filename, source)
         execute(tree, filename=filename, namespace=namespace, mode="single")
 
     def transform_source(self, source: str, filename: str = "<string>") -> ast.Module:

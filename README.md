@@ -2502,6 +2502,43 @@ Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39
 ubuntu
 ```
 
+## Traceback
+
+Python's `traceback` module, in part, is `Traceback`, in scope with no import. A handler formats the error it caught as the uncaught report prints it, and the program goes on:
+
+```python
+class Account(object):
+    def withdraw(self, amount):
+        return self.check(amount)
+
+    def check(self, amount):
+        return 100 / amount
+
+
+Try(lambda: Account().withdraw(0)).except_(
+    ZeroDivisionError, lambda e: Traceback.format_exc().print(end="")
+).run()
+"Still running".print()
+```
+
+```console
+$ poop bank.py
+Traceback (most recent call last):
+  File "bank.py", line 9, in <block>
+    Try(lambda: Account().withdraw(0)).except_(
+                ~~~~~~~~~~~~~~~~~~^^^
+  File "bank.py", line 3, in withdraw
+    return self.check(amount)
+           ~~~~~~~~~~^^^^^^^^
+  File "bank.py", line 6, in check
+    return 100 / amount
+           ~~~~^~~~~~~~
+ZeroDivisionError: division by zero
+Still running
+```
+
+`format_exception(e)` answers the same lines as a `list`, and `print_exc()` writes them to standard error, or to the `File` passed as `file`. `limit` keeps the outermost frames, or the innermost when it is negative, and `chain=False` leaves out the errors this one was raised from or during. No frame or stack object reaches the program: `extract_tb`, `walk_tb` and `extract_stack` are not mirrored.
+
 ## Warnings
 
 Python's `warnings` module is `Warnings`, in scope with no import, and the `Warning` classes are names a program writes, as it writes `ValueError`. `warn` reports a line on standard error and goes on; `simplefilter` and `filterwarnings` decide what a warning does, `"error"` raising it; `catch_warnings`, entered with `With`, puts the filters back when its body ends, and with `record=True` hands the body the warnings instead of printing them:

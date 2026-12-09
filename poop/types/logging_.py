@@ -15,15 +15,14 @@ is a shim whose method hands the record to the POOP override when there is one.
 
 import logging
 import sys
-import sysconfig
 import traceback
 import weakref
 from collections.abc import Callable, Iterable
-from pathlib import Path as _NativePath
 from typing import TYPE_CHECKING, Any, ClassVar, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
+from poop.types._internal import internal
 from poop.types._message import article, poop_message
 from poop.types._mixin import _Mixin
 from poop.types._raw import _faithful
@@ -49,19 +48,9 @@ if TYPE_CHECKING:
 # when it runs.
 _logging: Any = logging
 
-_POOP_DIR = str(_NativePath(__file__).resolve().parent.parent)
-_STDLIB_DIRS = tuple(
-    {sysconfig.get_paths()["stdlib"], sysconfig.get_paths()["platstdlib"]}
-)
-
 
 def _kind(value: object) -> str:
     return article(type(value).__name__)
-
-
-def _internal(filename: str) -> bool:
-    """Whether a frame belongs to POOP or the standard library, not a program."""
-    return filename.startswith((_POOP_DIR, *_STDLIB_DIRS, "<frozen "))
 
 
 def _stacklevel(wanted: int) -> int:
@@ -76,7 +65,7 @@ def _stacklevel(wanted: int) -> int:
     level = 0
     while frame is not None:
         level += 1
-        if not _internal(frame.f_code.co_filename):
+        if not internal(frame.f_code.co_filename):
             wanted -= 1
             if wanted <= 0:
                 return level
@@ -182,7 +171,7 @@ def _formatted_exception(ei: Any) -> str:  # noqa: ANN401 — `logging`'s exc_in
     frames = [
         summary
         for summary in traceback.extract_tb(tb)
-        if not _internal(summary.filename)
+        if not internal(summary.filename)
     ]
     for summary in frames:
         if summary.name == "<lambda>":

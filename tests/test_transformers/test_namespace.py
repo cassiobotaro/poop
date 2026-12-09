@@ -136,6 +136,7 @@ def test_default_namespace_exposes_only_the_one_hundred_and_fourteen_injected_na
         "Sched",
         "Wave",
         "Platform",
+        "Traceback",
         "Warnings",
     }
 
