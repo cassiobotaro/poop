@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [172. Urllib.request reaches the network as Python does](0172-urllib-request-reaches-the-network-as-python-does.md)
+
 ## Context
 
 A POOP program that reads the parts of a URL, builds a query string or quotes a path does it by hand, and `import urllib` is refused (ADR 9). The project owner asked for Python's `urllib` and `http` packages.

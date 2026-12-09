@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [250. Contextlib.AsyncExitStack is entered with AsyncWith](0250-contextlib-async-exit-stack-is-entered-with-asyncwith.md)
+
 ## Context
 
 `With` (ADR 26) enters the managers POOP's library types answer: a `File`, a `ZipFile`, a `Connection`. A program that ignores one expected failure, runs a step in another directory, captures what it prints or closes several files together has no spelling for it, and `import contextlib` is refused (ADR 9).

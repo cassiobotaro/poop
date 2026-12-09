@@ -6,6 +6,8 @@ Date: 2026-04-22
 
 Accepted
 
+Amended by [92. A block answers block as its class name](0092-a-block-answers-block-as-its-class-name.md)
+
 ## Context
 
 POOP's types are wrapper classes (`Int`, `List`, …) that must pass for the Python builtins they stand for. Two things can betray them: a program reaching a wrapper by its own name, and a wrapper answering a name that is not the builtin's.

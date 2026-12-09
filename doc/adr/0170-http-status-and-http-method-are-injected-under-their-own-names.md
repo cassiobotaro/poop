@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [173. Http is an injected class holding client and cookies](0173-http-is-an-injected-class-holding-client-and-cookies.md)
+
 ## Context
 
 A POOP program that names an HTTP status or method writes the number or the text by hand, and `import http` is refused (ADR 9). The project owner asked for Python's `http` and `urllib` packages.

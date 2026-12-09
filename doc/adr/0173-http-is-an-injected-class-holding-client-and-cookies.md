@@ -8,6 +8,10 @@ Accepted
 
 Amends [170. HTTPStatus and HTTPMethod are injected under their own names](0170-http-status-and-http-method-are-injected-under-their-own-names.md)
 
+Amended by [200. Http.server serves requests through a program's handler class](0200-http-server-serves-requests-through-a-program-s-handler-class.md)
+
+Amended by [276. Ssl is an injected class mirroring the verifying part of ssl](0276-ssl-is-an-injected-class-mirroring-the-verifying-part-of-ssl.md)
+
 ## Context
 
 ADR 170 brought Python's `http` package into POOP as the two enums a program imports from it, `HTTPStatus` and `HTTPMethod`, and left its modules out. ADR 172 opened the network to `Urllib.request`, with no restriction, as the project owner chose. The owner then asked for the modules not yet requested, and `http.client` and `http.cookies` are the rest of `http` a program sends requests and reads cookies with. `http.server` serves requests: a program subclasses its handler and overrides `do_GET`, a different question, left to a decision of its own.
