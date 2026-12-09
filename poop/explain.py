@@ -74,7 +74,7 @@ SNIPPETS: dict[str, str] = {
     # the one a writer must never be handed. `validate_all` collects every
     # error and `_meta_explain` prints them all, so each spelling is listed.
     "subscript": "x[0]\nx[0] = 1\nx[1:2]\nx[1:2] = y",
-    "import": "import os",
+    "import": "import sys",
     "invert": "~x",
     # `-x` on a Name, not on a literal: no_unary_minus allows `-1`.
     "unary_minus": "-x",
