@@ -72,3 +72,19 @@ def test_the_examples_readme_lists_every_example_it_ships() -> None:
     on_disk = {path.name for path in EXAMPLE_FILES}
     assert set(listed) == on_disk
     assert len(listed) == len(on_disk), "an example is listed twice"
+
+
+def test_the_readme_links_every_section_of_the_stdlib_guide() -> None:
+    """The README's table and `doc/stdlib.md`'s sections must name the same set.
+
+    A module documented only in the guide is invisible from the README, and a
+    link to a section that was renamed lands at the top of a long page.
+    """
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    guide = (REPO_ROOT / "doc" / "stdlib.md").read_text(encoding="utf-8")
+    sections = {
+        re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+        for heading in re.findall(r"^## (.+)$", guide, flags=re.MULTILINE)
+    }
+    linked = set(re.findall(r"\(doc/stdlib\.md#([\w-]+)\)", readme))
+    assert linked == sections
