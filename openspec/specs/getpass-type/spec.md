@@ -44,3 +44,10 @@ message.
 #### Scenario: An int prompt
 - **WHEN** a program runs `Getpass.getpass(5)`
 - **THEN** a `TypeError` is raised reading `#getpass's prompt must be a str, got an int`
+
+### Requirement: GetPassWarning sits under UserWarning
+`Getpass.GetPassWarning` SHALL be a subclass of `UserWarning`, as in Python.
+
+#### Scenario: Its parent
+- **WHEN** a program runs `Getpass.GetPassWarning.is_subclass(UserWarning).print()`
+- **THEN** it prints `True`

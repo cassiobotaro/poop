@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [274. Warnings is an injected class mirroring the warnings module](0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md)
+
 ## Context
 
 A POOP program that asks for a password or a token reads it with `"Password: ".input()` (ADR 9), which echoes every character typed. `import getpass` is refused (ADR 9), and with it the module that reads a line without echo and the one that answers the login name.
