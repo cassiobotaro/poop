@@ -301,7 +301,7 @@ def test_ssl_error_answers_its_fields(capsys: pytest.CaptureFixture[str]) -> Non
         ),
         (
             "Ssl.create_default_context().set_alpn_protocols(1)",
-            "#set_alpn_protocols's alpn_protocols must be a list of str, got an int",
+            "#set_alpn_protocols's alpn_protocols must be a list of strs, got an int",
         ),
         (
             'Ssl.create_default_context().get_ca_certs("x")',
@@ -438,7 +438,7 @@ def test_https_server_serves_with_its_certificate(
         (
             'Http.server.HTTPSServer(("127.0.0.1", 0), '
             'Http.server.BaseHTTPRequestHandler, certfile="c", alpn_protocols=1)',
-            "#HTTPSServer's alpn_protocols must be a list of str, got an int",
+            "#HTTPSServer's alpn_protocols must be a list of strs, got an int",
         ),
     ],
 )

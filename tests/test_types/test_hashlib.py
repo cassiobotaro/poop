@@ -21,8 +21,8 @@ def _refusal(source: str) -> str:
 
 
 def test_hashlib_mirrors_every_name_of_hashlib_all() -> None:
-    # `file_digest` reads a file object. A later Python's new name fails here.
-    expected = set(hashlib.__all__) - {"file_digest"}
+    # A later Python's new name fails here.
+    expected = set(hashlib.__all__)
     assert {name for name in vars(Hashlib) if is_message(name)} == expected
 
 
@@ -313,3 +313,45 @@ def test_an_attribute_is_read_only() -> None:
     assert "AttributeError: HASH computes #name — it cannot be assigned" in _refusal(
         'h = Hashlib.md5()\nh.name = "x"'
     )
+
+
+@pytest.mark.parametrize(
+    ("digest", "name"),
+    [
+        ('"sha256"', "sha256"),
+        ("Hashlib.sha256", "sha256"),
+        ("Hashlib.blake2b", "blake2b"),
+    ],
+)
+def test_file_digest_reads_a_file_opened_as_bytes(
+    digest: str, name: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        f'h = Hashlib.file_digest(Io.BytesIO(b"poop" * 30), {digest})\n'
+        "h.name.print()\n"
+        "h.hexdigest().print()\n"
+    )
+    expected = hashlib.new(name, b"poop" * 30).hexdigest()
+    assert _printed(source, capsys) == f"{name}\n{expected}\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "refusal"),
+    [
+        (
+            'Hashlib.file_digest("a", "md5")',
+            "#file_digest's fileobj must be a file opened as bytes, got a str",
+        ),
+        (
+            'Hashlib.file_digest(Io.BytesIO(b"a"), 5)',
+            "#file_digest's digest must be a str or one of Hashlib's constructors, "
+            "got an int",
+        ),
+        (
+            'Hashlib.file_digest(Io.BytesIO(b"a"), "nope")',
+            "ValueError: unsupported hash algorithm nope",
+        ),
+    ],
+)
+def test_file_digest_refusals(source: str, refusal: str) -> None:
+    assert refusal in _refusal(source)

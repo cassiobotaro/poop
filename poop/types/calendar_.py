@@ -175,7 +175,7 @@ def _texts(value: object, selector: str) -> list[str]:
     if isinstance(value, (List, Tuple)):
         return [a_text(item, selector, "class", "") for item in value._items]
     raise mirrors.TypeError(
-        f"#{selector} expects a list of str, got {article(type(value).__name__)}"
+        f"#{selector} expects a list of strs, got {article(type(value).__name__)}"
     )
 
 

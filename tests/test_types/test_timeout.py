@@ -89,7 +89,7 @@ def test_async_timeout_answers_a_timeout(capsys: pytest.CaptureFixture[str]) -> 
 
 
 def test_a_delay_of_the_wrong_kind_is_refused() -> None:
-    assert "TypeError: #timeout expects a number or None, got a str" in str(
+    assert "TypeError: #timeout expects a number or none, got a str" in str(
         _refusal('Async.timeout("1")')
     )
 

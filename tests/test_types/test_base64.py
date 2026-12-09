@@ -19,10 +19,9 @@ def _refusal(source: str) -> str:
     return str(exc_info.value)
 
 
-# `base64`'s names that `Base64` leaves out: `encode` and `decode`, which read
-# and write file objects; the command line's `main`; and `binascii` and
-# `bytes_types`, which `base64` holds for itself.
-_UNMIRRORED = {"encode", "decode", "main", "binascii", "bytes_types"}
+# `base64`'s names that `Base64` leaves out: the command line's `main`, and
+# `binascii` and `bytes_types`, which `base64` holds for itself.
+_UNMIRRORED = {"main", "binascii", "bytes_types"}
 
 
 def test_base64_mirrors_every_name_of_the_base64_module() -> None:
@@ -182,3 +181,51 @@ def test_a_malformed_encoding_is_a_value_error(
 def test_a_block_s_own_error_passes_through() -> None:
     # Not a `base64` failure: a POOP one raised before the call, kept as is.
     assert "ZeroDivisionError" in _refusal("Base64.b64encode(1 / 0)")
+
+
+def test_encode_and_decode_read_one_file_and_write_another(
+    tmp_path: pytest.TempPathFactory, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = str(tmp_path).replace("\\", "/")
+    source = (
+        f'src = Path("{folder}/in.bin")\n'
+        f'mid = Path("{folder}/mid.txt")\n'
+        f'out = Path("{folder}/out.bin")\n'
+        'src.write_bytes(b"poop" * 30)\n'
+        'With(lambda: src.open("rb")).do(lambda i: With(lambda: mid.open("wb"))'
+        ".do(lambda o: Base64.encode(i, o).print()))\n"
+        'With(lambda: mid.open("rb")).do(lambda i: With(lambda: out.open("wb"))'
+        ".do(lambda o: Base64.decode(i, o)))\n"
+        "mid.read_bytes().slice(0, 8).print()\n"
+        '(out.read_bytes() == b"poop" * 30).print()\n'
+    )
+    assert _printed(source, capsys) == "None\nb'cG9vcHBv'\nTrue\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "refusal"),
+    [
+        (
+            'Base64.encode("a", Io.BytesIO())',
+            "#encode's input must be a file opened as bytes, got a str",
+        ),
+        (
+            "Base64.decode(Io.BytesIO(), Io.StringIO())",
+            "#decode's output must be a file opened as bytes, got a StringIO",
+        ),
+    ],
+)
+def test_encode_and_decode_take_files_opened_as_bytes(
+    source: str, refusal: str
+) -> None:
+    assert refusal in _refusal(source)
+
+
+def test_decode_refuses_a_malformed_file_as_base64_does(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'Try(lambda: Base64.decode(Io.BytesIO(b"abc"), Io.BytesIO()))'
+        ".except_(ValueError, lambda e: e.message()).run().print()"
+    )
+    assert _printed(source, capsys) == "Incorrect padding\n"

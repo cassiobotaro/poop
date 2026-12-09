@@ -5,13 +5,13 @@ Built as `Math` and `Re` are
 its two constants are attributes and its functions are messages of the class,
 under `base64`'s names and with `base64`'s parameters. Data goes in as a
 `bytes`, a `bytearray` or a `memoryview` (a decoder also takes an ASCII `str`,
-as Python's does) and comes out as a `bytes`. `encode` and `decode` are left
-out, since they read and write a file and POOP has no file I/O.
+as Python's does) and comes out as a `bytes`. `encode` and `decode` read one `File` opened as bytes
+and write another, as Python's read and write file objects.
 """
 
 import base64
 import binascii
-from typing import TYPE_CHECKING, Never, final
+from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
@@ -22,7 +22,9 @@ from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean
 from poop.types.bytes import Bytes
 from poop.types.exceptions import PoopExcMeta, module_mirror
+from poop.types.file import File
 from poop.types.int import Int
+from poop.types.none import none
 from poop.types.object import Object
 
 if TYPE_CHECKING:
@@ -78,6 +80,33 @@ def _kind(value: object) -> str:
     return article(type(value).__name__)
 
 
+def _binary(value: object, selector: str, role: str) -> object:
+    """The native file under a `File` opened as bytes, as `encode` reads one."""
+    if isinstance(value, File) and value._binary:
+        return value._file
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be a file opened as bytes, got {_kind(value)}"
+    )
+
+
+def _transcode(
+    fn: Callable[[Any, Any], None], source: object, target: object, selector: str
+) -> NoneClass:
+    """`fn` from `source` to `target`, with `base64`'s refusal as its mirror."""
+    # circular: path_ imports file, which this module imports
+    from poop.types.path_ import _mirrored  # noqa: PLC0415
+
+    native_in = _binary(source, selector, "input")
+    native_out = _binary(target, selector, "output")
+    try:
+        fn(native_in, native_out)
+    except binascii.Error as exc:
+        raise Error(str(exc)) from None
+    except OSError as exc:
+        raise _mirrored(exc) from None
+    return none
+
+
 def _data(value: object, selector: str, role: str) -> bytes | bytearray | memoryview:
     raw = _faithful(value)
     if isinstance(raw, _BYTES_LIKE):
@@ -127,9 +156,9 @@ def _wrapcol(value: object, selector: str) -> int:
 class Base64(Object, name="Base64"):
     """Python's `base64`, as a class: `Base64.b64encode(b"hi")`.
 
-    Every function of Python 3.15's `base64.__all__` but `encode` and
-    `decode`, which take file objects, and its two constants, `MAXLINESIZE`
-    and `MAXBINSIZE`. `tests/test_types/test_base64.py` holds the class to
+    Every function of Python 3.15's `base64.__all__`, `encode` and `decode`
+    over `File`s opened as bytes, and its two constants, `MAXLINESIZE` and
+    `MAXBINSIZE`. `tests/test_types/test_base64.py` holds the class to
     `dir(base64)`, so a function a later Python adds fails the suite instead
     of going unmirrored.
     """
@@ -366,3 +395,11 @@ class Base64(Object, name="Base64"):
     @staticmethod
     def decodebytes(s: Data) -> Bytes:
         return _answer(base64.decodebytes, _data(s, "decodebytes", "s"))
+
+    @staticmethod
+    def encode(input: File, output: File) -> NoneClass:  # noqa: A002 — base64's own name
+        return _transcode(base64.encode, input, output, "encode")
+
+    @staticmethod
+    def decode(input: File, output: File) -> NoneClass:  # noqa: A002 — base64's own name
+        return _transcode(base64.decode, input, output, "decode")

@@ -31,7 +31,7 @@ def _a_factory(value: object) -> Callable[[], Object] | None:
     if callable(value):
         return cast("Callable[[], Object]", value)
     raise mirrors.TypeError(
-        "defaultdict's default_factory must be a class, a block or None, "
+        "defaultdict's default_factory must be a class, a block or none, "
         f"got {article(type(value).__name__)}"
     )
 

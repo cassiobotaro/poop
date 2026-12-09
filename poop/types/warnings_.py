@@ -4,7 +4,8 @@ Built as `Contextlib` is
 (`doc/adr/0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md`):
 `warn`, `filterwarnings`, `simplefilter` and `resetwarnings` are messages of
 the class, under `warnings`'s names and with its parameters, and
-`catch_warnings` is a manager `With` enters. The filters are CPython's own,
+`catch_warnings` is a manager `With` enters. `deprecated` answers a block
+a program sends the block or method to mark, as `Functools.lru_cache` does. The filters are CPython's own,
 so a warning a mirrored module raises is filtered with the program's.
 
 The categories are the `Warning` mirrors in `exceptions.py`, names a program
@@ -21,6 +22,7 @@ from poop.types._argument import an_int
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, _unwrap_bool
+from poop.types.block import Block
 from poop.types.exceptions import PoopExcMeta, poop_class_of
 from poop.types.int import Int
 from poop.types.list import List
@@ -335,3 +337,40 @@ class Warnings(Object, name="Warnings"):
     def resetwarnings() -> NoneClass:
         warnings.resetwarnings()
         return none
+
+    @staticmethod
+    def deprecated(
+        message: object,
+        /,
+        *,
+        category: object = mirrors.DeprecationWarning,
+        stacklevel: Int | int = 1,
+    ) -> Block[..., object]:
+        raw = _faithful(message)
+        if not isinstance(raw, str):
+            raise mirrors.TypeError(
+                f"#deprecated's message must be a str, got {article(type(message).__name__)}"
+            )
+        kind = None if _is_absent(category) else _category(category, "deprecated")
+        level = an_int(stacklevel, "deprecated", "stacklevel", 1)
+
+        def mark(target: object) -> Block[..., object]:
+            fn = target._fn if isinstance(target, Block) else target
+            if not callable(fn) or isinstance(fn, type):
+                got = (
+                    f"the class {fn.__name__}"
+                    if isinstance(fn, type)
+                    else article(type(target).__name__)
+                )
+                raise mirrors.TypeError(
+                    f"#deprecated's block expects a block or a method, got {got}"
+                )
+
+            def warned(*args: object, **kwargs: object) -> object:
+                if kind is not None:
+                    Warnings.warn(Str(raw), kind, level)
+                return fn(*args, **kwargs)
+
+            return Block(warned)
+
+        return Block(mark)

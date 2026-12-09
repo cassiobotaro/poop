@@ -73,19 +73,19 @@ is not an exception and an exception class, naming what it takes.
 
 #### Scenario: A value
 - **WHEN** a program runs `KeyError("outer").raise_from(5)`
-- **THEN** a `TypeError` is raised reading `#raise_from takes an exception or None, got an int`
+- **THEN** a `TypeError` is raised reading `#raise_from takes an exception or none, got an int`
 
 #### Scenario: A class
 - **WHEN** a program runs `KeyError("outer").raise_from(ValueError)`
-- **THEN** a `TypeError` is raised reading `#raise_from takes an exception or None, got the class ValueError`
+- **THEN** a `TypeError` is raised reading `#raise_from takes an exception or none, got the class ValueError`
 
 #### Scenario: Nothing
 - **WHEN** a program runs `KeyError("outer").raise_from()`
-- **THEN** a `TypeError` is raised reading `#raise_from takes an exception or None, got nothing`
+- **THEN** a `TypeError` is raised reading `#raise_from takes an exception or none, got nothing`
 
 #### Scenario: Two causes
 - **WHEN** a program runs `KeyError("outer").raise_from(ValueError("a"), ValueError("b"))`
-- **THEN** a `TypeError` is raised reading `#raise_from takes an exception or None, got 2 arguments`
+- **THEN** a `TypeError` is raised reading `#raise_from takes an exception or none, got 2 arguments`
 
 ### Requirement: raise_ on a built exception takes no argument
 `raise_()` on an exception instance SHALL refuse any argument with CPython's

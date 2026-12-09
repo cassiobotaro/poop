@@ -147,7 +147,7 @@ class Locale(Object, name="Locale"):
             else:
                 raise mirrors.TypeError(
                     "#setlocale's locale must be a str, a (language, encoding) "
-                    f"tuple or None, got {article(type(locale).__name__)}"
+                    f"tuple or none, got {article(type(locale).__name__)}"
                 )
         return Str(
             _answer(

@@ -92,7 +92,7 @@ def test_what_answers_a_defaultdict(capsys: pytest.CaptureFixture[str]) -> None:
         ('defaultdict().at("a")', "defaultdict has no key 'a'"),
         (
             "defaultdict(5)",
-            "defaultdict's default_factory must be a class, a block or None, "
+            "defaultdict's default_factory must be a class, a block or none, "
             "got an int",
         ),
         ("defaultdict() | 1", "defaultdict does not understand #| with an int"),

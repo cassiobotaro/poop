@@ -196,7 +196,7 @@ def _sql_result(answer: object, role: str) -> object:
     if native is None or isinstance(native, int | float | str | bytes):
         return native
     raise mirrors.TypeError(
-        f"{role} must answer an int, a float, a str, a bytes or None, "
+        f"{role} must answer an int, a float, a str, a bytes or none, "
         f"got {_kind(answer)}"
     )
 
@@ -267,7 +267,7 @@ def _optional_block(
     """`None` to clear a callback, as in Python, or the block wrapped."""
     if _is_absent(value):
         return None
-    return wrap(a_block(value, selector, "a block or None", "…"))
+    return wrap(a_block(value, selector, "a block or none", "…"))
 
 
 def _database(value: object) -> str | bytes | object:
@@ -314,7 +314,7 @@ def _factory_of(value: object, selector: str) -> object:
         return None
     if value is Row:
         return sqlite3.Row
-    block = a_block(value, selector, "a block, Sqlite3.Row or None", "cursor, row")
+    block = a_block(value, selector, "a block, Sqlite3.Row or none", "cursor, row")
 
     def build(native: sqlite3.Cursor, row: tuple[object, ...]) -> object:
         return block(_cursor_of(native), Tuple(*(_from_sql(v) for v in row)))

@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [289. A refusal spells none, a file opened as text or bytes, and a list of strs](0289-a-refusal-spells-none-a-file-opened-as-text-or-bytes-and-a-list-of-strs.md)
+
 ## Context
 
 ADR 100 made `Json` an injected class mirroring Python's `json` module, and ADR 111 gave POOP file I/O through `Path`, whose `open` answers a `File`. A POOP program that reads its settings from a `pyproject.toml` or an `app.toml` has no way to parse them, and `import tomllib` is refused (ADR 9).

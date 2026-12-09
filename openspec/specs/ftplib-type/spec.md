@@ -32,4 +32,4 @@ under its Python name; a transfer SHALL send its callback POOP values.
 
 #### Scenario: A wrong kind
 - **WHEN** a program runs `ftp.storbinary("STOR a", "x")`
-- **THEN** a `TypeError` is raised reading `#storbinary's fp must be a File opened as binary, got a str`
+- **THEN** a `TypeError` is raised reading `#storbinary's fp must be a file opened as bytes, got a str`

@@ -132,7 +132,7 @@ def _binary_file(value: object, selector: str) -> object:
     if isinstance(value, File) and value._binary:
         return value._file
     raise mirrors.TypeError(
-        f"#{selector} expects a file opened in binary mode, "
+        f"#{selector} expects a file opened as bytes, "
         f"got {article(type(value).__name__)}"
     )
 

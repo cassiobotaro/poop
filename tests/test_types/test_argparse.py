@@ -260,7 +260,7 @@ def test_a_wrong_kind_is_refused_in_poops_words(
         "#add_argument has no setting named colour\n"
     )
     assert _caught("Argparse.ArgumentParser().parse_args(5)", capsys) == (
-        "#parse_args's args must be a list of str, got an int\n"
+        "#parse_args's args must be a list of strs, got an int\n"
     )
     assert _caught("Argparse.ArgumentParser(formatter_class=5)", capsys) == (
         "#ArgumentParser's formatter_class must be one of Argparse's help "

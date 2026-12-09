@@ -79,4 +79,13 @@ A wrong kind SHALL be refused in POOP's words; a wrong value SHALL raise
 
 #### Scenario: A text file
 - **WHEN** a program runs `ZoneInfo.from_file(Path("a.txt").open())`
-- **THEN** a `TypeError` is raised reading `#from_file's file_obj must be a File opened in binary mode, as in Path("UTC").open("rb"), got a File opened in text mode`
+- **THEN** a `TypeError` is raised reading `#from_file's file_obj must be a file opened as bytes, as in Path("UTC").open("rb"), got a file opened as text`
+
+### Requirement: InvalidTZPathWarning is a RuntimeWarning on ZoneInfo
+`ZoneInfo.InvalidTZPathWarning` SHALL be the mirror of
+`zoneinfo.InvalidTZPathWarning`, under `RuntimeWarning`, which `Warnings`
+filters and records.
+
+#### Scenario: Its parent
+- **WHEN** a program runs `ZoneInfo.InvalidTZPathWarning.superclass().print()`
+- **THEN** it prints `RuntimeWarning`

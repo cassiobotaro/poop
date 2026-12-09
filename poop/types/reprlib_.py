@@ -5,12 +5,13 @@ Built as `Pprint` is
 `repr` is a message of the class, and `Repr` is a POOP type reached through
 it, whose limits are attributes assigned as Python's are (ADR 115). A value
 is shortened as its Python twin is, so `[1, 2, ...]` reads as the list
-prints. `recursive_repr` is a decorator, which POOP bans, and is left out.
+prints. `recursive_repr` is sent the method a class answers `repr` with, as
+`Functools.lru_cache` is sent a block, and answers the block to keep.
 """
 
 import collections
 import reprlib
-from typing import TYPE_CHECKING, Never, final
+from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
@@ -19,6 +20,7 @@ from poop.types._field import field
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
+from poop.types.block import Block
 from poop.types.deque import Deque
 from poop.types.dict import Dict
 from poop.types.int import Int
@@ -123,7 +125,7 @@ class Repr(Object, name="Repr"):
             self._native.indent = raw
         else:
             raise mirrors.TypeError(
-                "#Repr's indent must be an int, a str or None, "
+                "#Repr's indent must be an int, a str or none, "
                 f"got {article(type(value).__name__)}"
             )
 
@@ -168,8 +170,8 @@ class _ReprlibMeta(PoopMeta):
 class Reprlib(Object, metaclass=_ReprlibMeta, name="Reprlib"):
     """Python's `reprlib`, as a class: `Reprlib.repr(xs)`.
 
-    Every name in Python 3.15's `reprlib.__all__` but `recursive_repr`
-    (ADR 233). `tests/test_types/test_reprlib.py` holds the class to the rest,
+    Every name in Python 3.15's `reprlib.__all__`; `recursive_repr` answers a
+    block the program sends its `repr` method to. `tests/test_types/test_reprlib.py` holds the class to the rest,
     so a name a later Python adds fails the suite instead of going unmirrored.
     """
 
@@ -182,3 +184,20 @@ class Reprlib(Object, metaclass=_ReprlibMeta, name="Reprlib"):
             "Reprlib has no instances — send its functions to the class, "
             "as in Reprlib.repr(xs)"
         )
+
+    @staticmethod
+    def recursive_repr(fillvalue: object = "...") -> Block[..., object]:
+        fill = Str(a_text(fillvalue, "recursive_repr", "fillvalue", ""))
+
+        def decorate(user_function: object) -> Block[..., object]:
+            fn = (
+                user_function._fn if isinstance(user_function, Block) else user_function
+            )
+            if not callable(fn) or isinstance(fn, type):
+                raise mirrors.TypeError(
+                    "#recursive_repr's block expects a method, "
+                    f"got {article(type(user_function).__name__)}"
+                )
+            return Block(reprlib.recursive_repr(cast("str", fill))(cast("Any", fn)))
+
+        return Block(decorate)

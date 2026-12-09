@@ -159,7 +159,7 @@ Http.cookies.CookieError.superclass().is_identical(Exception).print()
         ),
         (
             'Http.cookies.SimpleCookie().output(attrs="path")',
-            "#output's attrs must be a list of str or none, got a str",
+            "#output's attrs must be a list of strs or none, got a str",
         ),
         (
             'Http.cookies.Morsel().at_put("path", 1.5)',

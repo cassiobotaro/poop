@@ -155,7 +155,7 @@ def a_message(value: object, selector: str) -> str | None:
     if isinstance(value, Str):
         return str(value)
     raise mirrors.TypeError(
-        f"#{selector}'s msg must be a str or None, got {describe_operand(value)}"
+        f"#{selector}'s msg must be a str or none, got {describe_operand(value)}"
     )
 
 
@@ -278,7 +278,7 @@ def new_task(
     if not _is_absent(name) and not isinstance(name, Str):
         discard(coro)
         raise mirrors.TypeError(
-            f"#{selector}'s name must be a str or None, got {describe_operand(name)}"
+            f"#{selector}'s name must be a str or none, got {describe_operand(name)}"
         )
     require_loop(selector, (coro,))
     eager = False if _is_absent(eager_start) else bool(to_python(eager_start))

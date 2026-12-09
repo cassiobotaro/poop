@@ -88,7 +88,7 @@ def _addresses(value: object, selector: str, role: str) -> str | list[str]:
     if isinstance(native, list | tuple) and all(isinstance(a, str) for a in native):
         return list(native)
     raise mirrors.TypeError(
-        f"#{selector}'s {role} must be a str or a list of str, got {_kind(value)}"
+        f"#{selector}'s {role} must be a str or a list of strs, got {_kind(value)}"
     )
 
 
@@ -97,7 +97,7 @@ def _options(value: object, selector: str, role: str) -> list[str]:
     if isinstance(native, list | tuple) and all(isinstance(o, str) for o in native):
         return list(native)
     raise mirrors.TypeError(
-        f"#{selector}'s {role} must be a list of str, got {_kind(value)}"
+        f"#{selector}'s {role} must be a list of strs, got {_kind(value)}"
     )
 
 

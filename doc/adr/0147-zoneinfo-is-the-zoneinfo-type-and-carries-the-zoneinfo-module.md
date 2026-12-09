@@ -8,6 +8,8 @@ Accepted
 
 Amends [101. datetime's types are injected under their own names](0101-datetime-types-are-injected-under-their-own-names.md)
 
+Amended by [290. What was left out for want of files, warnings or the machine is mirrored](0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)
+
 ## Context
 
 ADR 101 mirrored `datetime` and left `zoneinfo` out, so a `TimeZone`, one fixed offset, is the only zone a program can name. A program that needs daylight saving time cannot express it: `America/Sao_Paulo` was `-02` in the summer of 2018 and `-03` in its winter, and no single `TimeZone` answers both.

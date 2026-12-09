@@ -238,7 +238,7 @@ def test_an_array_round_trips_through_a_binary_file(
         ('Array("i") + [1]', "TypeError: array does not understand #+ with a list"),
         (
             'Array("i").tofile(5)',
-            "TypeError: #tofile expects a file opened in binary mode, got an int",
+            "TypeError: #tofile expects a file opened as bytes, got an int",
         ),
         ('Array("i").typecode = "d"', "AttributeError"),
         ('Array("i") * "x"', "TypeError: array does not understand #* with a str"),
@@ -264,7 +264,7 @@ def test_fromfile_refuses_a_text_file(tmp_path: pathlib.Path) -> None:
         'With(lambda: p.open()).do(lambda f: Array("i").fromfile(f, 1))'
     )
     assert (
-        "TypeError: #fromfile expects a file opened in binary mode, got a File"
+        "TypeError: #fromfile expects a file opened as bytes, got a File"
         in _refusal(source)
     )
 

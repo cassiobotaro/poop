@@ -282,7 +282,7 @@ Try(lambda: 1 / 0).except_(
         ),
         (
             "Traceback.print_exc(file=1)",
-            "#print_exc's file must be a File opened as text, got an int",
+            "#print_exc's file must be a file opened as text, got an int",
         ),
         (
             "Traceback.print_exc('5')",

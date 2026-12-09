@@ -1856,6 +1856,8 @@ $ poop short.py
 [1, 2, 3, 4, …]
 ```
 
+A class whose `repr` walks what it holds sends that walk through `Reprlib.recursive_repr()`, which answers `...` where the object comes round again: `shown = Reprlib.recursive_repr()(lambda self: ...)`, and `def repr(self): return self.shown()`.
+
 ## Plistlib
 
 Python's `plistlib` module is `Plistlib`, in scope with no import. It reads and writes the property lists macOS and iOS keep settings in, XML or binary, as POOP's own values: a `Dict`, a `list`, a `str`, an `int`, a `float`, a `bool`, a `bytes` and a `DateTime`:
@@ -2574,7 +2576,7 @@ caught RuntimeWarning
 kept
 ```
 
-The line a warning names is the program's: `stacklevel` counts the program's own calls, so `2` names the caller. To a filter's `module`, the program is `__main__`.
+The line a warning names is the program's: `stacklevel` counts the program's own calls, so `2` names the caller. To a filter's `module`, the program is `__main__`. `Warnings.deprecated("use New.total")` answers a block that a program sends the block or method to mark, as Python calls the decorator: `total = Warnings.deprecated("use New.total")(lambda self: 3)` warns at each caller's line ([ADR 291](doc/adr/0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)).
 
 ## Timeit
 
@@ -2718,7 +2720,7 @@ $ echo $?
 1
 ```
 
-The report, the asserts' sentences and the exit status are CPython's, and the traceback shows the program's frames alone. `setUp` and `tearDown` run around each test, on a fresh instance. A decorator cannot be applied, so a test skips itself with `self.skipTest("why")`, and `assertRaises` takes a block and answers the error it caught. `Unittest.main(verbosity=2)` names each test as it runs, and `Unittest.main(exit=False)` answers the run instead of ending the program ([ADR 279](doc/adr/0279-unittest-runs-a-program-s-test-cases.md)).
+The report, the asserts' sentences and the exit status are CPython's, and the traceback shows the program's frames alone. `setUp` and `tearDown` run around each test, on a fresh instance. `skip`, `skipIf`, `skipUnless` and `expectedFailure` are sent the test, as Python's decorators are called, `test_later = Unittest.skip("why")(lambda self: ...)`, and `assertRaises` takes a block and answers the error it caught. `Unittest.main(verbosity=2)` names each test as it runs, and `Unittest.main(exit=False)` answers the run instead of ending the program ([ADR 279](doc/adr/0279-unittest-runs-a-program-s-test-cases.md)).
 
 ## Cmd
 

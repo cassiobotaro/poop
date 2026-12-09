@@ -35,7 +35,7 @@ times as `Date`, `Time` and `DateTime`.
 
 #### Scenario: A text file is refused
 - **WHEN** a program runs `Tomllib.load(Path("a.toml").open())`
-- **THEN** it fails with `TypeError: #load expects a file opened in binary mode, as in Path("config.toml").open("rb"), got a text file`
+- **THEN** it fails with `TypeError: #load expects a file opened as bytes, as in Path("config.toml").open("rb"), got a text file`
 
 ### Requirement: A bad document raises TOMLDecodeError
 A document that is not TOML SHALL raise `Tomllib.TOMLDecodeError`, under

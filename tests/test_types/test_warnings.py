@@ -13,9 +13,9 @@ if TYPE_CHECKING:
     import pathlib
     from collections.abc import Iterator
 
-# A hook a program would replace by assignment, the formatter it calls, the
-# call that takes a module's registry by hand, and a decorator.
-_LEFT_OUT = {"showwarning", "formatwarning", "warn_explicit", "deprecated"}
+# A hook a program would replace by assignment, the formatter it calls, and
+# the call that takes a module's registry by hand.
+_LEFT_OUT = {"showwarning", "formatwarning", "warn_explicit"}
 
 _TREE = (
     "UserWarning",
@@ -358,3 +358,59 @@ def test_a_wrong_argument_is_refused_in_poop_s_words(
     source: str, sentence: str
 ) -> None:
     assert sentence in _refusal(source)
+
+
+def test_deprecated_warns_at_the_caller_s_line(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(
+        "class Old(Object):\n"
+        '    total = Warnings.deprecated("use New.total")(lambda self: 3)\n'
+        "\n"
+        "\n"
+        "Old().total().print()\n",
+        tmp_path,
+    )
+    out, err = capsys.readouterr()
+    assert out == "3\n"
+    assert err == (
+        f"{tmp_path / 'prog.py'}:5: DeprecationWarning: use New.total\n"
+        "  Old().total().print()\n"
+    )
+
+
+def test_deprecated_takes_a_category_or_none(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "With(lambda: Warnings.catch_warnings(record=True)).do(lambda log: [\n"
+        '    Warnings.simplefilter("always"),\n'
+        '    Warnings.deprecated("soon", category=FutureWarning)(lambda: 1)(),\n'
+        '    Warnings.deprecated("quiet", category=None)(lambda: 2)(),\n'
+        "    log.len().print(),\n"
+        "    log.at(0).category.print(),\n"
+        "])\n"
+    )
+    assert _printed(source, capsys) == "1\nFutureWarning\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "refusal"),
+    [
+        ("Warnings.deprecated(5)", "#deprecated's message must be a str, got an int"),
+        (
+            'Warnings.deprecated("x", category=5)',
+            "#deprecated's category must be a Warning class, got an int",
+        ),
+        (
+            'Warnings.deprecated("x")(5)',
+            "#deprecated's block expects a block or a method, got an int",
+        ),
+        (
+            'Warnings.deprecated("x")(Object)',
+            "#deprecated's block expects a block or a method, got the class object",
+        ),
+    ],
+)
+def test_deprecated_refusals(source: str, refusal: str) -> None:
+    assert refusal in _refusal(source)

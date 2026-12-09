@@ -50,7 +50,21 @@ def test_zoneinfo_answers_every_name_of_its_python_twin() -> None:
     assert expected <= answered
     # And the module's own names, class-side.
     assert {"available_timezones", "reset_tzpath", "TZPATH"} <= answered
-    assert "ZoneInfoNotFoundError" in answered
+    assert {"ZoneInfoNotFoundError", "InvalidTZPathWarning"} <= answered
+
+
+def test_invalid_tz_path_warning_is_a_runtime_warning(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "ZoneInfo.InvalidTZPathWarning.superclass().print()\n"
+        "With(lambda: Warnings.catch_warnings(record=True)).do(lambda log: [\n"
+        '    Warnings.simplefilter("always"),\n'
+        '    Warnings.warn("bad path", ZoneInfo.InvalidTZPathWarning),\n'
+        "    log.at(0).category.print(),\n"
+        "])\n"
+    )
+    assert _printed(source, capsys) == "RuntimeWarning\nInvalidTZPathWarning\n"
 
 
 def test_zoneinfo_is_named_as_injected(capsys: pytest.CaptureFixture[str]) -> None:
@@ -203,13 +217,13 @@ def test_reset_tzpath_rebinds_tzpath(
         ),
         (
             'ZoneInfo.from_file("UTC")',
-            "TypeError: #from_file's file_obj must be a File opened in binary mode, "
+            "TypeError: #from_file's file_obj must be a file opened as bytes, "
             'as in Path("UTC").open("rb"), got a str',
         ),
         (
             f'ZoneInfo.from_file(Path("{__file__}").open())',
-            "TypeError: #from_file's file_obj must be a File opened in binary mode, "
-            'as in Path("UTC").open("rb"), got a File opened in text mode',
+            "TypeError: #from_file's file_obj must be a file opened as bytes, "
+            'as in Path("UTC").open("rb"), got a file opened as text',
         ),
         (
             f'ZoneInfo.from_file(Path("{__file__}").open("rb"))',

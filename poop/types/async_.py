@@ -68,7 +68,7 @@ def _a_delay(value: object, selector: str, role: str) -> float | None:
         return None
     if not isinstance(value, (Int, Float)):
         raise mirrors.TypeError(
-            f"#{selector}'s {role} must be a number or None, "
+            f"#{selector}'s {role} must be a number or none, "
             f"got {describe_operand(value)}"
         )
     return cast("float", to_python(value))
@@ -203,7 +203,7 @@ class Async(Object, name="Async"):
             return Timeout._of(None)
         if not isinstance(delay, (Int, Float)):
             raise mirrors.TypeError(
-                f"#timeout expects a number or None, got {describe_operand(delay)}"
+                f"#timeout expects a number or none, got {describe_operand(delay)}"
             )
         return Timeout._of(cast("float", to_python(delay)))
 

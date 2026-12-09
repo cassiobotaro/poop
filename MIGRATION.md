@@ -1152,7 +1152,7 @@ key.version.print()
 (Uuid.UUID(key.hex) == key).print()
 ```
 
-> `Uuid` is in scope in every program, with no import. `uuid3`, `uuid4`, `uuid5`, `uuid7` and `uuid8` are messages of the class, its constants are attributes, and a `UUID`'s fields are read-only attributes, as `key.version`. `uuid1`, `uuid6` and `getnode` read the host's hardware address and have no POOP form. `import uuid` is refused with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`.
+> `Uuid` is in scope in every program, with no import. `uuid1`, `uuid3`, `uuid4`, `uuid5`, `uuid6`, `uuid7`, `uuid8` and `getnode` are messages of the class, its constants are attributes, and a `UUID`'s fields are read-only attributes, as `key.version`. `uuid1`, `uuid6` and `getnode` read the host's hardware address, as Python's do. `import uuid` is refused with `import is forbidden — uuid is already in scope as Uuid, as in Uuid.uuid4()`.
 
 ## The `gzip` module
 
@@ -1980,7 +1980,7 @@ short = Reprlib.Repr(maxlist=3)
 short.repr(rows).print()
 ```
 
-> `Reprlib` is in scope in every program, with no import. `repr` is a message of the class; `Repr` is its attribute, and a `Repr`'s limits are attributes assigned as Python's are. `recursive_repr` is a decorator and has no POOP form. `import reprlib` is refused with `import is forbidden — reprlib is already in scope as Reprlib, as in Reprlib.repr(xs)`.
+> `Reprlib` is in scope in every program, with no import. `repr` is a message of the class; `Repr` is its attribute, and a `Repr`'s limits are attributes assigned as Python's are. `recursive_repr(fillvalue)` answers a block a class sends its own repr method to, as in `shown = Reprlib.recursive_repr()(lambda self: ...)`. `import reprlib` is refused with `import is forbidden — reprlib is already in scope as Reprlib, as in Reprlib.repr(xs)`.
 
 ## The `plistlib` module
 
@@ -2703,7 +2703,7 @@ class TestSum(Unittest.TestCase):
 Unittest.main()
 ```
 
-> `Unittest` is in scope in every program, with no import, and holds `TestCase`, `SkipTest` and `main`. `assertRaises` takes a block, since `with` is banned, and answers the error it caught. A decorator cannot be applied, so `skip` and `expectedFailure` have no POOP form; a test skips itself with `self.skipTest("why")`. `import unittest` is refused with `import is forbidden — unittest is already in scope as Unittest, as in class TestSum(Unittest.TestCase)`.
+> `Unittest` is in scope in every program, with no import, and holds `TestCase`, `SkipTest` and `main`. `assertRaises` takes a block, since `with` is banned, and answers the error it caught. `skip`, `skipIf`, `skipUnless` and `expectedFailure` are sent the test, as in `test_later = Unittest.skip("why")(lambda self: ...)`; a test also skips itself with `self.skipTest("why")`. `import unittest` is refused with `import is forbidden — unittest is already in scope as Unittest, as in class TestSum(Unittest.TestCase)`.
 
 ## The `cmd` module
 
@@ -2907,6 +2907,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
 | `import anything` | POOP is the language, not the library — it mirrors one hundred and five stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`, `mailbox` as `Mailbox`, `wave` as `Wave`, `platform` as `Platform`, `traceback` as `Traceback`, `ssl` as `Ssl`, `warnings` as `Warnings`, `timeit` as `Timeit`, `subprocess` as `Subprocess`, `os` as `Os`, `unittest` as `Unittest`, `cmd` as `Cmd`, `stringprep` as `Stringprep`, `pickletools` as `Pickletools`, `linecache` as `Linecache`, `queue` as `Queue`, `atexit` as `Atexit`, `webbrowser` as `Webbrowser`, `mmap` as `Mmap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc`, `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings`, `Timeit`, `Subprocess`, `Os`, `Unittest`, `Cmd`, `Stringprep`, `Pickletools`, `Linecache`, `Queue`, `Atexit`, `Webbrowser` and `Mmap`. |
+| `import numbers`, `threading`, `multiprocessing`, `signal`, `inspect`, `ast`, `typing`, `abc`, `weakref`, `wsgiref`, `turtle` | Left out on purpose ([ADR 288](doc/adr/0288-numbers-threading-inspect-wsgiref-and-turtle-stay-out.md)). `numbers` is abstract classes for `isinstance`, which POOP has no use for: a number answers the messages it understands. `threading`, `multiprocessing` and `signal` run work beside the program; concurrency is `Async`. `inspect` and its neighbours read the interpreter's own objects, which POOP hides. `wsgiref` serves what `Http.server` already serves. `turtle` needs a screen. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -3606,9 +3607,10 @@ Python's `zoneinfo.ZoneInfo`, a zone from the tz database with its daylight savi
 | `zoneinfo.reset_tzpath(to=None)` | `ZoneInfo.reset_tzpath(to=None)` | `None`; `to` is a `list` or `tuple` of `str` or `Path`, and `ZoneInfo.TZPATH` follows |
 | `zoneinfo.TZPATH` | `ZoneInfo.TZPATH` | a `tuple` of `str`, an attribute |
 | `zoneinfo.ZoneInfoNotFoundError` | `ZoneInfo.ZoneInfoNotFoundError` | a `KeyError`, as in Python |
+| `zoneinfo.InvalidTZPathWarning` | `ZoneInfo.InvalidTZPathWarning` | a `RuntimeWarning`, which `Warnings` filters and records ([ADR 290](doc/adr/0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
 | `repr(ZoneInfo("UTC"))` | `ZoneInfo("UTC").repr()` | `ZoneInfo(key='UTC')` |
 
-`InvalidTZPathWarning` has no POOP form: POOP has no warnings. A key the tz database lacks raises `ZoneInfoNotFoundError: No time zone found with key Nope/Zone`, which `except_(KeyError, …)` catches. A wrong kind is refused in POOP's words: `ZoneInfo(5)` answers `ZoneInfo's key must be a str, got an int`.
+A key the tz database lacks raises `ZoneInfoNotFoundError: No time zone found with key Nope/Zone`, which `except_(KeyError, …)` catches. A wrong kind is refused in POOP's words: `ZoneInfo(5)` answers `ZoneInfo's key must be a str, got an int`.
 
 ### `Secrets`
 
@@ -3840,11 +3842,10 @@ Python's `base64` module, as a class with no instances ([ADR 110](doc/adr/0110-b
 | `base64.b64decode(s, altchars=None, validate=…, *, padded=True, ignorechars=…, canonical=False)` | the same, on `Base64` | a `bytes`; `s` may also be an ASCII `str` |
 | `standard_b64*`, `urlsafe_b64*`, `b32*`, `b32hex*`, `b16*`, `b85*`, `a85*`, `z85*`, `encodebytes`, `decodebytes` | the same, on `Base64` | a `bytes`; every parameter as in Python |
 | `base64.MAXLINESIZE`, `base64.MAXBINSIZE` | `Base64.MAXLINESIZE`, `Base64.MAXBINSIZE` | an `int` attribute |
+| `base64.encode(input, output)`, `base64.decode(input, output)` | the same, on `Base64` | `None`; each reads a `File` opened as bytes and writes another ([ADR 290](doc/adr/0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
 | `except binascii.Error` | `except_(ValueError, …)` | a malformed encoding; `base64` exports no name for it |
 
 A wrong kind of argument is refused in POOP's words: `Base64.b64encode("hi")` answers `#b64encode's s must be a bytes-like object, got a str`, and a flag such as `padded` must be a `bool`. A wrong value raises `base64`'s sentence: `Base64.b64decode("abc")` is `Error: Incorrect padding`.
-
-`base64.encode` and `base64.decode` have no POOP form: they read and write a file, and POOP has no file I/O.
 
 ### `Hashlib`
 
@@ -3859,11 +3860,12 @@ Python's `hashlib` module, as a class with no instances ([ADR 109](doc/adr/0109-
 | `h.update(data)`, `h.digest()`, `h.hexdigest()`, `h.copy()` | the same | `None`; a `bytes`; a `str`; a new hash object |
 | `h.name`, `h.digest_size`, `h.block_size` | the same | a read-only attribute, as in Python |
 | `hashlib.pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None)`, `hashlib.scrypt(password, *, salt, n, r, p, maxmem=0, dklen=64)` | the same, on `Hashlib` | a `bytes` |
+| `hashlib.file_digest(f, "sha256")`, `hashlib.file_digest(f, hashlib.sha256)` | `Hashlib.file_digest(f, "sha256")`, `Hashlib.file_digest(f, Hashlib.sha256)` | the hash object; `f` a `File` opened as bytes, the digest a name or one of `Hashlib`'s constructors ([ADR 290](doc/adr/0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
 | `hashlib.algorithms_guaranteed`, `hashlib.algorithms_available` | `Hashlib.algorithms_guaranteed`, `Hashlib.algorithms_available` | a `frozenset` of `str`, where Python has a `set` |
 
 A wrong kind of argument is refused in POOP's words: `Hashlib.sha256("poop")` answers `#sha256's data must be a bytes-like object, got a str`. A wrong value raises `hashlib`'s sentence: `Hashlib.new("nope")` is `ValueError: unsupported hash algorithm nope`.
 
-`hashlib.file_digest` has no POOP form: it reads a file, and POOP has no file I/O. Nor does the constructors' `string` keyword, a deprecated alias of `data`.
+The constructors' `string` keyword, a deprecated alias of `data`, has no POOP form.
 
 ### `Hmac`
 
@@ -3890,6 +3892,8 @@ Python's `uuid` module, as a class with no instances ([ADR 108](doc/adr/0108-uui
 | Python | POOP | Answers |
 |---|---|---|
 | `uuid.uuid4()`, `uuid.uuid7()`, `uuid.uuid8(a, b, c)` | the same, on `Uuid` | a `UUID` |
+| `uuid.uuid1(node=None, clock_seq=None)`, `uuid.uuid6(node=None, clock_seq=None)`, `uuid.getnode()` | the same, on `Uuid` | a `UUID`; an `int`, the host's hardware address ([ADR 290](doc/adr/0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
+| `uuid.SafeUUID`, `u.is_safe` | `Uuid.SafeUUID`, `u.is_safe` | an enum of `safe`, `unsafe` and `unknown`; one of its members |
 | `uuid.uuid3(namespace, name)`, `uuid.uuid5(namespace, name)` | the same, on `Uuid` | a `UUID`; `name` is a `str` or a `bytes` |
 | `uuid.NAMESPACE_DNS`, `NAMESPACE_URL`, `NAMESPACE_OID`, `NAMESPACE_X500`, `NIL`, `MAX` | the same, on `Uuid` | a `UUID` attribute |
 | `uuid.RFC_4122`, `RESERVED_NCS`, `RESERVED_MICROSOFT`, `RESERVED_FUTURE` | the same, on `Uuid` | a `str` attribute |
@@ -3898,8 +3902,6 @@ Python's `uuid` module, as a class with no instances ([ADR 108](doc/adr/0108-uui
 | `str(u)`, `int(u)`, `u == v`, `u < v`, `{u: …}` | the same | as in Python: the canonical text, the 128-bit value, comparison and hashing by value |
 
 A wrong kind of argument is refused in POOP's words: `Uuid.uuid5("ns", "x")` answers `#uuid5's namespace must be a UUID, got a str`. A wrong value raises `uuid`'s sentence: `Uuid.UUID("nope")` is `ValueError: badly formed hexadecimal UUID string`.
-
-`uuid.uuid1`, `uuid.uuid6` and `uuid.getnode` have no POOP form: without a `node` they read the host's network hardware address, and a POOP program does not reach the machine it runs on. `uuid7` gives a time-ordered UUID without it. Nor do `SafeUUID` and `u.is_safe`, which only `uuid1` sets.
 
 ### `Gzip`
 
@@ -3925,7 +3927,7 @@ Python's `tomllib` module, as a class with no instances ([ADR 127](doc/adr/0127-
 | `tomllib.load(fp, /, *, parse_float=float)` | `Tomllib.load(f, parse_float=lambda text: …)` | a `dict`; `f` is a `File` opened with `"rb"` |
 | `except tomllib.TOMLDecodeError` | `except_(Tomllib.TOMLDecodeError, …)` | the class of a document that is not TOML, under `ValueError` |
 
-A TOML table answers as a `dict`, an array as a `list`, a string as a `str`, an integer as an `int`, a float as a `float` (or what `parse_float` answers for its text), a boolean as a `bool`, and a date, a time or a date-time as a `Date`, a `Time` or a `DateTime`. A wrong kind of argument is refused in POOP's words: `Tomllib.load(Path("a.toml").open())` answers `#load expects a file opened in binary mode, as in Path("config.toml").open("rb"), got a text file`. A document that is not TOML raises `tomllib`'s own sentence: `Tomllib.loads("a b")` is `TOMLDecodeError: Expected '=' after a key in a key/value pair (at line 1, column 3)`.
+A TOML table answers as a `dict`, an array as a `list`, a string as a `str`, an integer as an `int`, a float as a `float` (or what `parse_float` answers for its text), a boolean as a `bool`, and a date, a time or a date-time as a `Date`, a `Time` or a `DateTime`. A wrong kind of argument is refused in POOP's words: `Tomllib.load(Path("a.toml").open())` answers `#load expects a file opened as bytes, as in Path("config.toml").open("rb"), got a text file`. A document that is not TOML raises `tomllib`'s own sentence: `Tomllib.loads("a b")` is `TOMLDecodeError: Expected '=' after a key in a key/value pair (at line 1, column 3)`.
 
 
 ### `Operator`
@@ -4131,7 +4133,7 @@ Python's `difflib` module, as a class with no instances ([ADR 123](doc/adr/0123-
 | `difflib.Differ(linejunk, charjunk).compare(a, b)` | the same, on `Difflib` | a `compare` iterator of `str`; `linejunk` and `charjunk` are attributes |
 | `difflib.HtmlDiff(…).make_file(a, b, …)`, `make_table(a, b, …)` | the same, on `Difflib` | a `str` of HTML |
 
-A wrong kind of argument is refused in POOP's words: `Difflib.ndiff("a", ["b"])` answers `#ndiff expects a as a list of str, got a str`. A wrong value raises `difflib`'s own exception and sentence: `Difflib.get_close_matches("a", ["a"], 0)` is `ValueError: n must be > 0: 0`.
+A wrong kind of argument is refused in POOP's words: `Difflib.ndiff("a", ["b"])` answers `#ndiff expects a as a list of strs, got a str`. A wrong value raises `difflib`'s own exception and sentence: `Difflib.get_close_matches("a", ["a"], 0)` is `ValueError: n must be > 0: 0`.
 
 ### `Urllib`
 
@@ -4525,7 +4527,7 @@ Python's `reprlib` module, as a class with no instances ([ADR 233](doc/adr/0233-
 | `r.repr(x)`, `r.repr1(x, level)` | the same | a `str` |
 | `r.maxlist`, `r.maxlist = 3`, and every other limit, `r.fillvalue`, `r.indent` | the same | an `int`; a `str`; `None`, an `int` or a `str` |
 
-A `list` or a `Dict` that holds itself is shortened as Python's is, `[1, [1, [...]]]`. `Reprlib.repr` answers about its argument, where every other class answers `repr()` with its own name, as `Operator.not_` does. A wrong kind is refused in POOP's words: `Reprlib.Repr(maxlist="a")` answers `#Repr's maxlist must be an int, got a str`. `recursive_repr` is a decorator, which POOP bans, and the `repr_TYPE` methods a Python subclass of `Repr` adds have no POOP form.
+A `list` or a `Dict` that holds itself is shortened as Python's is, `[1, [1, [...]]]`. `Reprlib.repr` answers about its argument, where every other class answers `repr()` with its own name, as `Operator.not_` does. A wrong kind is refused in POOP's words: `Reprlib.Repr(maxlist="a")` answers `#Repr's maxlist must be an int, got a str`. `Reprlib.recursive_repr(fillvalue="...")` answers a block: sent a method, it answers a block that answers `fillvalue` when the method is called again on the same object while it runs ([ADR 291](doc/adr/0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)). A class keeps it under a name of its own and sends that name from `repr`. The `repr_TYPE` methods a Python subclass of `Repr` adds have no POOP form.
 
 ### `Plistlib`
 
@@ -4713,7 +4715,7 @@ Python's `ftplib` module, as a class with no instances ([ADR 254](doc/adr/0254-f
 | `ftp.host`, `ftp.port`, `ftp.welcome`, `ftp.encoding`, `ftp.passiveserver` | the same | attributes |
 | `ftplib.Error`, `error_reply`, `error_temp`, `error_perm`, `error_proto`, `all_errors`, `FTP_PORT` | `Ftplib.Error`, and so on | the exceptions; a `tuple` of classes; `21` |
 
-A `4xx` reply is `error_temp`, a `5xx` one `error_perm`, as in Python. A wrong kind is refused in POOP's words: `ftp.storbinary("STOR a", "x")` answers `#storbinary's fp must be a File opened as binary, got a str`.
+A `4xx` reply is `error_temp`, a `5xx` one `error_perm`, as in Python. A wrong kind is refused in POOP's words: `ftp.storbinary("STOR a", "x")` answers `#storbinary's fp must be a file opened as bytes, got a str`.
 
 ### `Socketserver`
 
@@ -4995,7 +4997,7 @@ Python's `warnings` module, as a class with no instances ([ADR 274](doc/adr/0274
 | `warnings.catch_warnings(*, record=False, action=None, category=Warning, lineno=0, append=False)` | the same, entered with `With` | to the body, `None`, or with `record=True` a `list` of the warnings raised inside |
 | `WarningMessage.message`, `category`, `filename`, `lineno`, `line` | the same attributes | the warning, its class, a `str`, an `int`, a `str` or `None` |
 
-`Warning`, `UserWarning`, `DeprecationWarning`, `PendingDeprecationWarning`, `SyntaxWarning`, `RuntimeWarning`, `FutureWarning`, `ImportWarning`, `UnicodeWarning`, `BytesWarning`, `ResourceWarning` and `EncodingWarning` are builtin names, as `ValueError` is. `showwarning` and `formatwarning`, hooks a program replaces by assigning to the module, `warn_explicit`, which takes a module's registry by hand, `deprecated`, a decorator, and `catch_warnings`'s `module` are not mirrored. A wrong kind is refused in POOP's words: `Warnings.warn("x", ValueError)` answers `#warn's category must be a Warning class, got the class ValueError`.
+`Warning`, `UserWarning`, `DeprecationWarning`, `PendingDeprecationWarning`, `SyntaxWarning`, `RuntimeWarning`, `FutureWarning`, `ImportWarning`, `UnicodeWarning`, `BytesWarning`, `ResourceWarning` and `EncodingWarning` are builtin names, as `ValueError` is. `showwarning` and `formatwarning`, hooks a program replaces by assigning to the module, `warn_explicit`, which takes a module's registry by hand, and `catch_warnings`'s `module` are not mirrored. `Warnings.deprecated(message, category=DeprecationWarning, stacklevel=1)` answers a block: sent a block or a method, it answers one that warns at the caller's line and then runs it, as `fn = Warnings.deprecated("use g")(lambda: ...)` ([ADR 291](doc/adr/0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)). A wrong kind is refused in POOP's words: `Warnings.warn("x", ValueError)` answers `#warn's category must be a Warning class, got the class ValueError`.
 
 ### `Timeit`
 
@@ -5057,7 +5059,7 @@ Python's `unittest` module, as a class with no instances, in part ([ADR 279](doc
 | `unittest.main(exit=True, verbosity=1, failfast=None)` | `Unittest.main(...)`, keywords only | ends the program with 0, 1 when a test failed, or 5 when none ran; with `exit=False`, a `TestProgram` whose `result` answers `testsRun`, `failures`, `errors`, `skipped` and `wasSuccessful()` |
 | `unittest.SkipTest` | `Unittest.SkipTest` | an exception |
 
-The asserts are `assertEqual`, `assertNotEqual`, `assertTrue`, `assertFalse`, `assertIs`, `assertIsNot`, `assertIsNone`, `assertIsNotNone`, `assertIn`, `assertNotIn`, `assertIsInstance`, `assertNotIsInstance`, `assertAlmostEqual`, `assertNotAlmostEqual`, `assertGreater`, `assertGreaterEqual`, `assertLess`, `assertLessEqual`, `assertCountEqual`, `assertSequenceEqual`, `assertListEqual`, `assertTupleEqual`, `assertSetEqual`, `assertDictEqual`, `assertMultiLineEqual`, `assertRegex`, `assertNotRegex`, `assertStartsWith`, `assertNotStartsWith`, `assertEndsWith` and `assertNotEndsWith`. `main` writes CPython's report to standard error, and names a test by its class alone: `test_sum (TestSum.test_sum)`. A wrong kind is refused in POOP's words: `self.assertEqual(1, 1, 5)` answers `#assertEqual's msg must be a str, got an int`. The decorators `skip`, `skipIf`, `skipUnless` and `expectedFailure`, `TestSuite`, `TestLoader`, `TextTestRunner`, `IsolatedAsyncioTestCase`, `setUpClass`, `tearDownClass`, `addCleanup`, `subTest`, `assertWarns`, `assertLogs`, and `main`'s `argv` and other parameters are not mirrored.
+The asserts are `assertEqual`, `assertNotEqual`, `assertTrue`, `assertFalse`, `assertIs`, `assertIsNot`, `assertIsNone`, `assertIsNotNone`, `assertIn`, `assertNotIn`, `assertIsInstance`, `assertNotIsInstance`, `assertAlmostEqual`, `assertNotAlmostEqual`, `assertGreater`, `assertGreaterEqual`, `assertLess`, `assertLessEqual`, `assertCountEqual`, `assertSequenceEqual`, `assertListEqual`, `assertTupleEqual`, `assertSetEqual`, `assertDictEqual`, `assertMultiLineEqual`, `assertRegex`, `assertNotRegex`, `assertStartsWith`, `assertNotStartsWith`, `assertEndsWith` and `assertNotEndsWith`. `main` writes CPython's report to standard error, and names a test by its class alone: `test_sum (TestSum.test_sum)`. A wrong kind is refused in POOP's words: `self.assertEqual(1, 1, 5)` answers `#assertEqual's msg must be a str, got an int`. `Unittest.skip(reason)`, `skipIf(condition, reason)` and `skipUnless(condition, reason)` answer a block that marks the test or the `TestCase` class it is sent, and `Unittest.expectedFailure(test)` answers the test marked; the report reads `skipped 'reason'`, `expected failure` or `unexpected success`, as Python's does ([ADR 291](doc/adr/0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)). `TestSuite`, `TestLoader`, `TextTestRunner`, `IsolatedAsyncioTestCase`, `setUpClass`, `tearDownClass`, `addCleanup`, `subTest`, `assertWarns`, `assertLogs`, and `main`'s `argv` and other parameters are not mirrored.
 
 ### `Cmd`
 

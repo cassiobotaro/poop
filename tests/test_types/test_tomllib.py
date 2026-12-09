@@ -111,7 +111,7 @@ def test_load_refuses_a_text_file(
     target.write_text("a = 1\n")
     send = f"Tomllib.load(Path({str(target)!r}).open())"
     assert _caught("TypeError", send, capsys) == (
-        '#load expects a file opened in binary mode, as in Path("config.toml")'
+        '#load expects a file opened as bytes, as in Path("config.toml")'
         '.open("rb"), got a text file\n'
     )
 
@@ -155,7 +155,7 @@ def test_toml_decode_error_is_named_as_python_s(
         ('Tomllib.loads(b"a = 1")', "#loads expects a str, got a bytes"),
         (
             "Tomllib.load(1)",
-            '#load expects a file opened in binary mode, as in Path("config.toml").open("rb"), got an int',
+            '#load expects a file opened as bytes, as in Path("config.toml").open("rb"), got an int',
         ),
         (
             'Tomllib.loads("x = 1.5", parse_float=3)',

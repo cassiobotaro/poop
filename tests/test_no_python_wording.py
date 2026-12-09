@@ -1356,8 +1356,9 @@ def _receivers() -> dict[str, object]:
             "blake2s": Hashlib.blake2s(Bytes(b"a")),
             # What `Hmac` answers.
             "HMAC": Hmac.new(Bytes(b"k"), Bytes(b"a"), Str("sha256")),
-            # What `Uuid` answers.
+            # What `Uuid` answers, and its enum's members.
             "UUID": UUID(Str("12345678-1234-5678-1234-567812345678")),
+            "SafeUUID": Uuid.SafeUUID.safe,
             # What `Sqlite3` answers, over a database in memory.
             **_sqlite3_samples(),
             # A compiled format, and the iterator `iter_unpack` hands out.

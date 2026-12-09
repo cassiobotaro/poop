@@ -2,7 +2,8 @@
 
 Built as `Subprocess` is
 (`doc/adr/0279-unittest-runs-a-program-s-test-cases.md`): `TestCase` and
-`SkipTest` are attributes and `main` is a message of the class. A program
+`SkipTest` are attributes, and `main`, `skip`, `skipIf`, `skipUnless` and
+`expectedFailure` are messages of the class. A program
 subclasses `TestCase`, as in Python, and names each test `test_…`; `main` finds
 those classes among the program's own names and runs them with Python's own
 runner, so the dots, the report and the summary are CPython's.
@@ -27,6 +28,7 @@ from poop.types._descriptor import message
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, _unwrap_bool
+from poop.types.block import Block
 from poop.types.boolean import to_boolean, true
 from poop.types.error import Error
 from poop.types.exceptions import module_mirror
@@ -413,6 +415,67 @@ class TestCase(Object, name="TestCase"):
         raise mirrors.AssertionError(f"{_class_name(classes)} not raised")
 
 
+class _Marked(Block[..., object], name="block"):
+    """A test that `skip` or `expectedFailure` was sent, holding the mark.
+
+    Still a block, so a class body binds it as a method; `_native_case`
+    hands the mark to the native test as Python's decorators set it.
+    """
+
+    __slots__ = ("_expecting", "_why")
+
+    def __init__(
+        self, fn: Callable[..., object], why: str | None, *, expecting: bool
+    ) -> None:
+        super().__init__(fn)
+        self._why = why
+        self._expecting = expecting
+
+
+# The classes `skip` was sent, with its reason: `PoopMeta` keeps a class's
+# attributes to the ones its body wrote.
+_SKIPPED: dict[type, str] = {}
+
+
+def _mark(test: object, selector: str, why: str | None, *, expecting: bool) -> object:
+    """`test` with the mark `selector` gives it: a test method, or a whole case."""
+    if isinstance(test, type) and issubclass(test, TestCase):
+        if expecting:
+            raise mirrors.TypeError(
+                "#expectedFailure expects a test, got the class "
+                f"{test.__name__} — send it each test that is expected to fail"
+            )
+        _SKIPPED[test] = cast("str", why)
+        return test
+    if isinstance(test, _Marked):
+        return _Marked(
+            test._fn,
+            why if why is not None else test._why,
+            expecting=expecting or test._expecting,
+        )
+    if isinstance(test, Block):
+        return _Marked(test._fn, why, expecting=expecting)
+    if callable(test):
+        return _Marked(cast("Callable[..., object]", test), why, expecting=expecting)
+    raise mirrors.TypeError(
+        f"#{selector} expects a test or a TestCase class, got {_kind(test)}"
+    )
+
+
+def _reason(value: object, selector: str) -> str:
+    raw = _faithful(value)
+    if isinstance(raw, str):
+        return raw
+    raise mirrors.TypeError(f"#{selector}'s reason must be a str, got {_kind(value)}")
+
+
+def _skipper(why: str, selector: str) -> Block[..., object]:
+    return Block(lambda test: _mark(test, selector, why, expecting=False))
+
+
+_UNCHANGED: Block[..., object] = Block(lambda test: test)
+
+
 def _test_names(case: type) -> list[str]:
     """The test methods of `case`, as CPython's loader orders them: by name."""
     names = {
@@ -447,6 +510,14 @@ def _native_case(case: type[TestCase]) -> type[unittest.TestCase]:
             getattr(self._poop, name)()
 
         test.__name__ = name
+        entry = next((vars(k)[name] for k in case.__mro__ if name in vars(k)), None)
+        if isinstance(entry, _Marked):
+            # The attributes Python's own decorators set, which its runner reads.
+            if entry._why is not None:
+                test.__unittest_skip__ = True  # ty: ignore[missing-attribute]
+                test.__unittest_skip_why__ = entry._why  # ty: ignore[missing-attribute]
+            if entry._expecting:
+                test.__unittest_expecting_failure__ = True  # ty: ignore[missing-attribute]
         return test
 
     def describe(self: unittest.TestCase) -> str:
@@ -466,6 +537,10 @@ def _native_case(case: type[TestCase]) -> type[unittest.TestCase]:
         "shortDescription": lambda _self: None,
         **{name: send(name) for name in _test_names(case)},
     }
+    why = next((_SKIPPED[k] for k in case.__mro__ if k in _SKIPPED), None)
+    if why is not None:
+        namespace["__unittest_skip__"] = True
+        namespace["__unittest_skip_why__"] = why
     return type(case.__name__, (_Sent,), namespace)
 
 
@@ -552,7 +627,8 @@ class TestProgram(Object, name="TestProgram"):
 class Unittest(Object, name="Unittest"):
     """Python's `unittest`, as a class: `class TestSum(Unittest.TestCase): ...`.
 
-    `TestCase`, `SkipTest` and `main`. `tests/test_types/test_unittest.py`
+    `TestCase`, `SkipTest`, `main`, and the four decorators as messages that
+    answer a block or take the test. `tests/test_types/test_unittest.py`
     holds the class to `unittest.__all__`, less what ADR 279 leaves out.
     """
 
@@ -601,3 +677,25 @@ class Unittest(Object, name="Unittest"):
                 sys.exit(_NO_TESTS)
             sys.exit(0)
         return TestProgram(TestResult(native))
+
+    @staticmethod
+    def skip(reason: object) -> Block[..., object]:
+        return _skipper(_reason(reason, "skip"), "skip")
+
+    @staticmethod
+    def skipIf(condition: object, reason: object) -> Block[..., object]:
+        why = _reason(reason, "skipIf")
+        return _skipper(why, "skipIf") if _unwrap_bool(condition, False) else _UNCHANGED
+
+    @staticmethod
+    def skipUnless(condition: object, reason: object) -> Block[..., object]:
+        why = _reason(reason, "skipUnless")
+        return (
+            _UNCHANGED
+            if _unwrap_bool(condition, False)
+            else _skipper(why, "skipUnless")
+        )
+
+    @staticmethod
+    def expectedFailure(test_item: object) -> object:
+        return _mark(test_item, "expectedFailure", None, expecting=True)

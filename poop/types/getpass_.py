@@ -44,7 +44,7 @@ def _stream(value: object) -> io.IOBase | None:
     if isinstance(value, File) and not value._binary:
         return value._file
     raise mirrors.TypeError(
-        "#getpass's stream must be a File opened as text, "
+        "#getpass's stream must be a file opened as text, "
         f"got {article(type(value).__name__)}"
     )
 

@@ -69,7 +69,7 @@ def _file(value: object, selector: str) -> Any:  # noqa: ANN401 — the file Pyt
     if isinstance(value, File) and value._binary:
         return value._file
     raise mirrors.TypeError(
-        f"#{selector}'s fp must be a File opened as binary, got {_kind(value)} — "
+        f"#{selector}'s fp must be a file opened as bytes, got {_kind(value)} — "
         "a Path opens one with the mode rb, and Io.BytesIO holds one in memory"
     )
 
@@ -278,7 +278,7 @@ class FTP(Object, name="FTP"):
             isinstance(f, str) for f in native_facts
         ):
             raise mirrors.TypeError(
-                f"#mlsd's facts must be a list of str, got {_kind(facts)}"
+                f"#mlsd's facts must be a list of strs, got {_kind(facts)}"
             )
         entries = self._send("mlsd", a_str(path, "mlsd", "path"), list(native_facts))
         return List(

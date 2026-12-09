@@ -7,9 +7,6 @@ from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
 from poop.types.reprlib_ import Reprlib
 
-# A decorator, which POOP bans (ADR 233).
-_LEFT_OUT = {"recursive_repr"}
-
 
 def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
     Interpreter().run_source(source)
@@ -22,11 +19,11 @@ def _refusal(source: str) -> str:
     return str(exc_info.value)
 
 
-def test_reprlib_mirrors_every_name_of_reprlib_s_all_but_recursive_repr() -> None:
+def test_reprlib_mirrors_every_name_of_reprlib_s_all() -> None:
     mirrored = {name for name in vars(Reprlib) if is_message(name)}
     # `repr` is answered class-side, by `Reprlib`'s metaclass.
     mirrored |= {name for name in vars(type(Reprlib)) if is_message(name)}
-    assert mirrored == set(reprlib.__all__) - _LEFT_OUT
+    assert mirrored == set(reprlib.__all__)
 
 
 def test_reprlib_is_named_reprlib(capsys: pytest.CaptureFixture[str]) -> None:
@@ -128,10 +125,69 @@ r.print()
         ("Reprlib.Repr(fillvalue=1)", "#Repr's fillvalue must be a str, got an int"),
         (
             "Reprlib.Repr(indent=1.5)",
-            "#Repr's indent must be an int, a str or None, got a float",
+            "#Repr's indent must be an int, a str or none, got a float",
         ),
         ('Reprlib.Repr().repr1([], "a")', "#repr1's level must be an int, got a str"),
     ],
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, sentence: str) -> None:
     assert sentence in _refusal(send)
+
+
+def test_recursive_repr_answers_the_fill_value_for_a_repeat(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Node(Object):\n"
+        "    def __init__(self, name):\n"
+        "        self.name = name\n"
+        "        self.children = []\n"
+        "\n"
+        "    shown = Reprlib.recursive_repr()(\n"
+        '        lambda self: "Node({}: {})".format(\n'
+        '            self.name, ", ".join(self.children.map(lambda c: c.shown()))\n'
+        "        )\n"
+        "    )\n"
+        "\n"
+        "    def repr(self):\n"
+        "        return self.shown()\n"
+        "\n"
+        "\n"
+        'n = Node("a")\n'
+        "n.children.append(n)\n"
+        'n.children.append(Node("b"))\n'
+        "n.repr().print()\n"
+    )
+    assert _printed(source, capsys) == "Node(a: ..., Node(b: ))\n"
+
+
+def test_recursive_repr_takes_its_fill_value(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Loop(Object):\n"
+        '    shown = Reprlib.recursive_repr("<loop>")(\n'
+        '        lambda self: "Loop({})".format(self.shown())\n'
+        "    )\n"
+        "\n"
+        "\n"
+        "Loop().shown().print()\n"
+    )
+    assert _printed(source, capsys) == "Loop(<loop>)\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "refusal"),
+    [
+        (
+            "Reprlib.recursive_repr(5)",
+            "#recursive_repr's fillvalue must be a str, got an int",
+        ),
+        (
+            "Reprlib.recursive_repr()(5)",
+            "#recursive_repr's block expects a method, got an int",
+        ),
+    ],
+)
+def test_recursive_repr_refusals(source: str, refusal: str) -> None:
+    assert refusal in _refusal(source)
