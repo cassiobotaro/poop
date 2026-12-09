@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [291. A decorator a mirror holds answers a block a program sends the target](0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)
+
 ## Context
 
 A POOP program that logs a value too long to read whole prints all of it, and `import reprlib` is refused (ADR 9).

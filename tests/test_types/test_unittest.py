@@ -7,7 +7,7 @@ from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
 from poop.types.unittest_ import TestCase, Unittest
 
-# The names `unittest.__all__` holds that ADR 279 leaves out.
+# The names `unittest.__all__` holds that ADRs 279 and 291 leave out.
 _LEFT_OUT = {
     "IsolatedAsyncioTestCase",
     "TestSuite",
@@ -15,10 +15,6 @@ _LEFT_OUT = {
     "TestLoader",
     "FunctionTestCase",
     "defaultTestLoader",
-    "skip",
-    "skipIf",
-    "skipUnless",
-    "expectedFailure",
     "TextTestResult",
     "installHandler",
     "registerResult",
@@ -81,7 +77,15 @@ def _one(line: str) -> str:
 
 def test_unittest_mirrors_part_of_unittest_s_all() -> None:
     mirrored = {name for name in vars(Unittest) if is_message(name)}
-    assert mirrored == {"TestCase", "SkipTest", "main"}
+    assert mirrored == {
+        "TestCase",
+        "SkipTest",
+        "main",
+        "skip",
+        "skipIf",
+        "skipUnless",
+        "expectedFailure",
+    }
     assert mirrored | _LEFT_OUT == set(unittest.__all__)
 
 
@@ -489,3 +493,60 @@ def test_a_case_can_be_sent_its_asserts_outside_main(
         capsys,
     )
     assert out == "None\n1 != 2\n640\n"
+
+
+def test_skip_and_expected_failure_mark_tests(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    body = (
+        '    test_a = Unittest.skip("later")(lambda self: self.fail())\n'
+        '    test_b = Unittest.skipIf(True, "on CI")(lambda self: self.fail())\n'
+        '    test_c = Unittest.skipUnless(True, "never")(lambda self: None)\n'
+        "\n"
+        "    def test_d(self):\n"
+        "        self.assertEqual(1, 2)\n"
+        "\n"
+        "    test_d = Unittest.expectedFailure(test_d)\n"
+        "    test_e = Unittest.expectedFailure(lambda self: None)"
+    )
+    code, _, err = _run(_case(body, verbosity=2), capsys)
+    assert code == 1
+    assert "test_a (T.test_a) ... skipped 'later'" in err
+    assert "test_b (T.test_b) ... skipped 'on CI'" in err
+    assert "test_c (T.test_c) ... ok" in err
+    assert "test_d (T.test_d) ... expected failure" in err
+    assert "test_e (T.test_e) ... unexpected success" in err
+    assert "FAILED (skipped=2, expected failures=1, unexpected successes=1)" in err
+
+
+def test_skip_skips_a_whole_case(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "class T(Unittest.TestCase):\n"
+        "    def test_it(self):\n"
+        "        self.fail()\n"
+        "\n"
+        "\n"
+        'T = Unittest.skip("whole")(T)\n'
+        "Unittest.main(verbosity=2)\n"
+    )
+    code, _, err = _run(source, capsys)
+    assert code == 0
+    assert "test_it (T.test_it) ... skipped 'whole'" in err
+
+
+@pytest.mark.parametrize(
+    ("source", "refusal"),
+    [
+        ("Unittest.skip(5)", "#skip's reason must be a str, got an int"),
+        (
+            "Unittest.skip('x')(5)",
+            "#skip expects a test or a TestCase class, got an int",
+        ),
+        (
+            "Unittest.expectedFailure(Unittest.TestCase)",
+            "#expectedFailure expects a test, got the class TestCase",
+        ),
+    ],
+)
+def test_skip_refusals(source: str, refusal: str) -> None:
+    assert refusal in _refusal(source)

@@ -10,6 +10,8 @@ Amends [34. Only the exceptions POOP can reach are mirrored](0034-only-the-excep
 
 Amends [272. Getpass is an injected class mirroring the getpass module](0272-getpass-is-an-injected-class-mirroring-the-getpass-module.md)
 
+Amended by [291. A decorator a mirror holds answers a block a program sends the target](0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)
+
 ## Context
 
 A POOP program that wants to tell its reader that something is off, without stopping, prints a line of its own. `import warnings` is refused (ADR 9), and with it the channel Python programs and the stdlib share: a warning names the line that raised it, is shown once per place by default, and a filter can silence it or turn it into an error.

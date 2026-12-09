@@ -1980,7 +1980,7 @@ short = Reprlib.Repr(maxlist=3)
 short.repr(rows).print()
 ```
 
-> `Reprlib` is in scope in every program, with no import. `repr` is a message of the class; `Repr` is its attribute, and a `Repr`'s limits are attributes assigned as Python's are. `recursive_repr` is a decorator and has no POOP form. `import reprlib` is refused with `import is forbidden — reprlib is already in scope as Reprlib, as in Reprlib.repr(xs)`.
+> `Reprlib` is in scope in every program, with no import. `repr` is a message of the class; `Repr` is its attribute, and a `Repr`'s limits are attributes assigned as Python's are. `recursive_repr(fillvalue)` answers a block a class sends its own repr method to, as in `shown = Reprlib.recursive_repr()(lambda self: ...)`. `import reprlib` is refused with `import is forbidden — reprlib is already in scope as Reprlib, as in Reprlib.repr(xs)`.
 
 ## The `plistlib` module
 
@@ -2703,7 +2703,7 @@ class TestSum(Unittest.TestCase):
 Unittest.main()
 ```
 
-> `Unittest` is in scope in every program, with no import, and holds `TestCase`, `SkipTest` and `main`. `assertRaises` takes a block, since `with` is banned, and answers the error it caught. A decorator cannot be applied, so `skip` and `expectedFailure` have no POOP form; a test skips itself with `self.skipTest("why")`. `import unittest` is refused with `import is forbidden — unittest is already in scope as Unittest, as in class TestSum(Unittest.TestCase)`.
+> `Unittest` is in scope in every program, with no import, and holds `TestCase`, `SkipTest` and `main`. `assertRaises` takes a block, since `with` is banned, and answers the error it caught. `skip`, `skipIf`, `skipUnless` and `expectedFailure` are sent the test, as in `test_later = Unittest.skip("why")(lambda self: ...)`; a test also skips itself with `self.skipTest("why")`. `import unittest` is refused with `import is forbidden — unittest is already in scope as Unittest, as in class TestSum(Unittest.TestCase)`.
 
 ## The `cmd` module
 
@@ -3865,7 +3865,7 @@ Python's `hashlib` module, as a class with no instances ([ADR 109](doc/adr/0109-
 
 A wrong kind of argument is refused in POOP's words: `Hashlib.sha256("poop")` answers `#sha256's data must be a bytes-like object, got a str`. A wrong value raises `hashlib`'s sentence: `Hashlib.new("nope")` is `ValueError: unsupported hash algorithm nope`.
 
-`hashlib.file_digest` has no POOP form: it reads a file, and POOP has no file I/O. Nor does the constructors' `string` keyword, a deprecated alias of `data`.
+The constructors' `string` keyword, a deprecated alias of `data`, has no POOP form.
 
 ### `Hmac`
 
@@ -4527,7 +4527,7 @@ Python's `reprlib` module, as a class with no instances ([ADR 233](doc/adr/0233-
 | `r.repr(x)`, `r.repr1(x, level)` | the same | a `str` |
 | `r.maxlist`, `r.maxlist = 3`, and every other limit, `r.fillvalue`, `r.indent` | the same | an `int`; a `str`; `None`, an `int` or a `str` |
 
-A `list` or a `Dict` that holds itself is shortened as Python's is, `[1, [1, [...]]]`. `Reprlib.repr` answers about its argument, where every other class answers `repr()` with its own name, as `Operator.not_` does. A wrong kind is refused in POOP's words: `Reprlib.Repr(maxlist="a")` answers `#Repr's maxlist must be an int, got a str`. `recursive_repr` is a decorator, which POOP bans, and the `repr_TYPE` methods a Python subclass of `Repr` adds have no POOP form.
+A `list` or a `Dict` that holds itself is shortened as Python's is, `[1, [1, [...]]]`. `Reprlib.repr` answers about its argument, where every other class answers `repr()` with its own name, as `Operator.not_` does. A wrong kind is refused in POOP's words: `Reprlib.Repr(maxlist="a")` answers `#Repr's maxlist must be an int, got a str`. `Reprlib.recursive_repr(fillvalue="...")` answers a block: sent a method, it answers a block that answers `fillvalue` when the method is called again on the same object while it runs ([ADR 291](doc/adr/0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)). A class keeps it under a name of its own and sends that name from `repr`. The `repr_TYPE` methods a Python subclass of `Repr` adds have no POOP form.
 
 ### `Plistlib`
 
@@ -4997,7 +4997,7 @@ Python's `warnings` module, as a class with no instances ([ADR 274](doc/adr/0274
 | `warnings.catch_warnings(*, record=False, action=None, category=Warning, lineno=0, append=False)` | the same, entered with `With` | to the body, `None`, or with `record=True` a `list` of the warnings raised inside |
 | `WarningMessage.message`, `category`, `filename`, `lineno`, `line` | the same attributes | the warning, its class, a `str`, an `int`, a `str` or `None` |
 
-`Warning`, `UserWarning`, `DeprecationWarning`, `PendingDeprecationWarning`, `SyntaxWarning`, `RuntimeWarning`, `FutureWarning`, `ImportWarning`, `UnicodeWarning`, `BytesWarning`, `ResourceWarning` and `EncodingWarning` are builtin names, as `ValueError` is. `showwarning` and `formatwarning`, hooks a program replaces by assigning to the module, `warn_explicit`, which takes a module's registry by hand, `deprecated`, a decorator, and `catch_warnings`'s `module` are not mirrored. A wrong kind is refused in POOP's words: `Warnings.warn("x", ValueError)` answers `#warn's category must be a Warning class, got the class ValueError`.
+`Warning`, `UserWarning`, `DeprecationWarning`, `PendingDeprecationWarning`, `SyntaxWarning`, `RuntimeWarning`, `FutureWarning`, `ImportWarning`, `UnicodeWarning`, `BytesWarning`, `ResourceWarning` and `EncodingWarning` are builtin names, as `ValueError` is. `showwarning` and `formatwarning`, hooks a program replaces by assigning to the module, `warn_explicit`, which takes a module's registry by hand, and `catch_warnings`'s `module` are not mirrored. `Warnings.deprecated(message, category=DeprecationWarning, stacklevel=1)` answers a block: sent a block or a method, it answers one that warns at the caller's line and then runs it, as `fn = Warnings.deprecated("use g")(lambda: ...)` ([ADR 291](doc/adr/0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)). A wrong kind is refused in POOP's words: `Warnings.warn("x", ValueError)` answers `#warn's category must be a Warning class, got the class ValueError`.
 
 ### `Timeit`
 
@@ -5059,7 +5059,7 @@ Python's `unittest` module, as a class with no instances, in part ([ADR 279](doc
 | `unittest.main(exit=True, verbosity=1, failfast=None)` | `Unittest.main(...)`, keywords only | ends the program with 0, 1 when a test failed, or 5 when none ran; with `exit=False`, a `TestProgram` whose `result` answers `testsRun`, `failures`, `errors`, `skipped` and `wasSuccessful()` |
 | `unittest.SkipTest` | `Unittest.SkipTest` | an exception |
 
-The asserts are `assertEqual`, `assertNotEqual`, `assertTrue`, `assertFalse`, `assertIs`, `assertIsNot`, `assertIsNone`, `assertIsNotNone`, `assertIn`, `assertNotIn`, `assertIsInstance`, `assertNotIsInstance`, `assertAlmostEqual`, `assertNotAlmostEqual`, `assertGreater`, `assertGreaterEqual`, `assertLess`, `assertLessEqual`, `assertCountEqual`, `assertSequenceEqual`, `assertListEqual`, `assertTupleEqual`, `assertSetEqual`, `assertDictEqual`, `assertMultiLineEqual`, `assertRegex`, `assertNotRegex`, `assertStartsWith`, `assertNotStartsWith`, `assertEndsWith` and `assertNotEndsWith`. `main` writes CPython's report to standard error, and names a test by its class alone: `test_sum (TestSum.test_sum)`. A wrong kind is refused in POOP's words: `self.assertEqual(1, 1, 5)` answers `#assertEqual's msg must be a str, got an int`. The decorators `skip`, `skipIf`, `skipUnless` and `expectedFailure`, `TestSuite`, `TestLoader`, `TextTestRunner`, `IsolatedAsyncioTestCase`, `setUpClass`, `tearDownClass`, `addCleanup`, `subTest`, `assertWarns`, `assertLogs`, and `main`'s `argv` and other parameters are not mirrored.
+The asserts are `assertEqual`, `assertNotEqual`, `assertTrue`, `assertFalse`, `assertIs`, `assertIsNot`, `assertIsNone`, `assertIsNotNone`, `assertIn`, `assertNotIn`, `assertIsInstance`, `assertNotIsInstance`, `assertAlmostEqual`, `assertNotAlmostEqual`, `assertGreater`, `assertGreaterEqual`, `assertLess`, `assertLessEqual`, `assertCountEqual`, `assertSequenceEqual`, `assertListEqual`, `assertTupleEqual`, `assertSetEqual`, `assertDictEqual`, `assertMultiLineEqual`, `assertRegex`, `assertNotRegex`, `assertStartsWith`, `assertNotStartsWith`, `assertEndsWith` and `assertNotEndsWith`. `main` writes CPython's report to standard error, and names a test by its class alone: `test_sum (TestSum.test_sum)`. A wrong kind is refused in POOP's words: `self.assertEqual(1, 1, 5)` answers `#assertEqual's msg must be a str, got an int`. `Unittest.skip(reason)`, `skipIf(condition, reason)` and `skipUnless(condition, reason)` answer a block that marks the test or the `TestCase` class it is sent, and `Unittest.expectedFailure(test)` answers the test marked; the report reads `skipped 'reason'`, `expected failure` or `unexpected success`, as Python's does ([ADR 291](doc/adr/0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)). `TestSuite`, `TestLoader`, `TextTestRunner`, `IsolatedAsyncioTestCase`, `setUpClass`, `tearDownClass`, `addCleanup`, `subTest`, `assertWarns`, `assertLogs`, and `main`'s `argv` and other parameters are not mirrored.
 
 ### `Cmd`
 
