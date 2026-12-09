@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc, Stat, Getpass, Contextvars, Hmac, Netrc, Zstd, Errno, Keyword, Ipaddress, Sched, Mailbox, Wave, Platform, Traceback, Ssl, Warnings, Timeit, Subprocess, Os, Unittest, Cmd, Stringprep) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc, Stat, Getpass, Contextvars, Hmac, Netrc, Zstd, Errno, Keyword, Ipaddress, Sched, Mailbox, Wave, Platform, Traceback, Ssl, Warnings, Timeit, Subprocess, Os, Unittest, Cmd, Stringprep, Pickletools) "
         "are already in scope"
     )
 
@@ -1248,4 +1248,15 @@ def test_importing_stringprep_names_stringprep(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — stringprep is already in scope as Stringprep, "
         'as in Stringprep.in_table_c11(" ")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import pickletools", "from pickletools import *", "import sys, pickletools"],
+)
+def test_importing_pickletools_names_pickletools(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — pickletools is already in scope as Pickletools, "
+        "as in Pickletools.dis(Pickle.dumps(xs))"
     )

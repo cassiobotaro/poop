@@ -217,6 +217,7 @@ from poop.types.ordered_dict import OrderedDict
 from poop.types.os_ import Environ, Os, OsPath
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.pickle_ import Pickle, Pickler, Unpickler, dumped, loaded
+from poop.types.pickletools_ import Pickletools
 from poop.types.platform_ import Platform
 from poop.types.plistlib_ import UID, Plistlib
 from poop.types.plistlib_ import Plistlib as _Plistlib
@@ -705,6 +706,8 @@ def test_the_sweep_would_catch_a_regression() -> None:
 # patterns above. Listed as fragments, so an exemption says which *phrase* is
 # sanctioned rather than blessing a whole message forever.
 _EXEMPT: tuple[str, ...] = (
+    # And `Pickletools`'s.
+    "as in Pickletools.dis(Pickle.dumps(xs))",
     # And `Stringprep`'s.
     'as in Stringprep.in_table_c11(" ")',
     # And `Cmd`'s.
@@ -1639,6 +1642,7 @@ def _closed_coroutine() -> Coroutine:
 # server listens as it is built; all are pinned in `test_xmlrpc.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Pickletools,
         Stringprep,
         RequestModule,
         ErrorModule,

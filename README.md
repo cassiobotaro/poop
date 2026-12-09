@@ -2806,6 +2806,35 @@ True
 
 Each `in_table_*` answers a `bool` and each `map_table_*` a `str`; every one takes a `str` of one character.
 
+## Pickletools
+
+Python's `pickletools` module is `Pickletools`, in scope with no import. It reads the `bytes` `Pickle.dumps` answers, for a program that wants to see what a pickle holds before it loads one, or to make one smaller:
+
+```python
+p = Pickle.dumps([1, "a"], 2)
+Pickletools.dis(p)
+Pickletools.genops(p).at(5).print()
+Pickletools.optimize(p).len().print()
+```
+
+```console
+$ poop ops.py
+    0: \x80 PROTO      2
+    2: ]    EMPTY_LIST
+    3: q    BINPUT     0
+    5: (    MARK
+    6: K        BININT1    1
+    8: X        BINUNICODE 'a'
+   14: q        BINPUT     1
+   16: e        APPENDS    (MARK at 5)
+   17: .    STOP
+highest protocol among opcodes = 2
+BINUNICODE a 8
+14
+```
+
+`genops` answers a `list` of `(name, arg, pos)` tuples, one per opcode. `dis(pickle, out=Io.StringIO())` writes to a file instead.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.
