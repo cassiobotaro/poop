@@ -59,6 +59,7 @@ from poop.types.async_sync import (
     Semaphore,
 )
 from poop.types.async_with import AsyncWith
+from poop.types.atexit_ import Atexit
 from poop.types.base64_ import Base64
 from poop.types.binascii_ import Binascii
 from poop.types.bisect_ import Bisect
@@ -176,6 +177,7 @@ from poop.types.ipaddress_ import (
 from poop.types.itertools_ import Count, Itertools
 from poop.types.json_ import Json
 from poop.types.keyword_ import Keyword
+from poop.types.linecache_ import Linecache
 from poop.types.list import List
 from poop.types.locale_ import Locale
 from poop.types.logging_ import (
@@ -207,6 +209,7 @@ from poop.types.math_ import Math
 from poop.types.memory_view import MemoryView
 from poop.types.meta import PoopMeta
 from poop.types.mimetypes_ import Mimetypes
+from poop.types.mmap_ import Mmap, mmap
 from poop.types.named_tuple import namedtuple
 from poop.types.netrc_ import Netrc, netrc
 from poop.types.none import none
@@ -217,11 +220,16 @@ from poop.types.ordered_dict import OrderedDict
 from poop.types.os_ import Environ, Os, OsPath
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.pickle_ import Pickle, Pickler, Unpickler, dumped, loaded
+from poop.types.pickletools_ import Pickletools
 from poop.types.platform_ import Platform
 from poop.types.plistlib_ import UID, Plistlib
 from poop.types.plistlib_ import Plistlib as _Plistlib
 from poop.types.poplib_ import POP3, POP3_SSL, Poplib
 from poop.types.pprint_ import Pprint, PrettyPrinter
+from poop.types.queue_ import LifoQueue as ThreadLifoQueue
+from poop.types.queue_ import PriorityQueue as ThreadPriorityQueue
+from poop.types.queue_ import Queue as ThreadQueue
+from poop.types.queue_ import QueueModule, SimpleQueue
 from poop.types.quopri_ import Quopri
 from poop.types.random_ import Random
 from poop.types.range import Range
@@ -261,6 +269,7 @@ from poop.types.stat_ import Stat
 from poop.types.statistics_ import LinearRegression, Statistics
 from poop.types.string import Str
 from poop.types.string_ import String
+from poop.types.stringprep_ import Stringprep
 from poop.types.struct_ import Struct
 from poop.types.subprocess_ import CompletedProcess, Subprocess
 from poop.types.tarfile_ import TarFile, Tarfile, TarInfo
@@ -292,6 +301,7 @@ from poop.types.urllib_request import (
 from poop.types.uuid_ import UUID, Uuid
 from poop.types.warnings_ import WarningMessage, Warnings, catch_warnings
 from poop.types.wave_ import Wave, Wave_read, Wave_write
+from poop.types.webbrowser_ import BaseBrowser, Webbrowser
 from poop.types.with_ import With
 from poop.types.xmlrpc_ import Xmlrpc
 from poop.types.xmlrpc_client import (
@@ -704,6 +714,20 @@ def test_the_sweep_would_catch_a_regression() -> None:
 # patterns above. Listed as fragments, so an exemption says which *phrase* is
 # sanctioned rather than blessing a whole message forever.
 _EXEMPT: tuple[str, ...] = (
+    # And `Mmap`'s.
+    'as in Mmap.mmap(Path("data.bin").open("r+b"), 0)',
+    # And `Webbrowser`'s.
+    'as in Webbrowser.open("https://python.org")',
+    # And `Atexit`'s.
+    'as in Atexit.register(lambda: "bye".print())',
+    # And `QueueModule`'s.
+    "as in Queue.Queue()",
+    # And `Linecache`'s.
+    'as in Linecache.getline("notes.txt", 1)',
+    # And `Pickletools`'s.
+    "as in Pickletools.dis(Pickle.dumps(xs))",
+    # And `Stringprep`'s.
+    'as in Stringprep.in_table_c11(" ")',
     # And `Cmd`'s.
     "as in class Shell(Cmd.Cmd)",
     # And `Subprocess`'s.
@@ -1081,6 +1105,13 @@ def _receivers() -> dict[str, object]:
             "Queue": Queue(),
             "LifoQueue": LifoQueue(),
             "PriorityQueue": PriorityQueue(),
+            # What `Queue` builds: `queue`'s, which never wait.
+            "queue.Queue": ThreadQueue(),
+            "queue.LifoQueue": ThreadLifoQueue(),
+            "queue.PriorityQueue": ThreadPriorityQueue(),
+            "SimpleQueue": SimpleQueue(),
+            # What `Mmap` builds: memory no file backs.
+            "mmap": mmap(Int(-1), Int(4)),
             "as_completed": _AsCompleted._of(iter(())),
             "Date": Date(Int(2026), Int(12), Int(7)),
             "Time": Time(Int(9), Int(30)),
@@ -1636,6 +1667,16 @@ def _closed_coroutine() -> Coroutine:
 # server listens as it is built; all are pinned in `test_xmlrpc.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        Mmap,
+        # The sweep's `"zz"` would be handed to the user's browser;
+        # `test_webbrowser.py` pins their refusals with a fake one.
+        Webbrowser,
+        BaseBrowser,
+        Atexit,
+        QueueModule,
+        Linecache,
+        Pickletools,
+        Stringprep,
         RequestModule,
         ErrorModule,
         RobotParserModule,

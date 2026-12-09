@@ -2785,6 +2785,156 @@ Add an item: add ITEM.
 
 A `help_*` method answers `help` for its topic, and `default`, `emptyline`, `precmd`, `postcmd`, `preloop` and `postloop` are overridden as in Python. `Cmd.Cmd(stdin=..., stdout=...)` reads and writes other files, such as `Io.StringIO`, when `use_rawinput` is false.
 
+## Stringprep
+
+Python's `stringprep` module is `Stringprep`, in scope with no import. It holds the tables of RFC 3454, which a program that prepares a user name or a password for comparison reads one character at a time:
+
+```python
+Stringprep.in_table_c11(" ").print()
+Stringprep.in_table_b1("\u00ad").print()
+Stringprep.map_table_b3("ß").print()
+Stringprep.in_table_d1("א").print()
+```
+
+```console
+$ poop prep.py
+True
+True
+ss
+True
+```
+
+Each `in_table_*` answers a `bool` and each `map_table_*` a `str`; every one takes a `str` of one character.
+
+## Pickletools
+
+Python's `pickletools` module is `Pickletools`, in scope with no import. It reads the `bytes` `Pickle.dumps` answers, for a program that wants to see what a pickle holds before it loads one, or to make one smaller:
+
+```python
+p = Pickle.dumps([1, "a"], 2)
+Pickletools.dis(p)
+Pickletools.genops(p).at(5).print()
+Pickletools.optimize(p).len().print()
+```
+
+```console
+$ poop ops.py
+    0: \x80 PROTO      2
+    2: ]    EMPTY_LIST
+    3: q    BINPUT     0
+    5: (    MARK
+    6: K        BININT1    1
+    8: X        BINUNICODE 'a'
+   14: q        BINPUT     1
+   16: e        APPENDS    (MARK at 5)
+   17: .    STOP
+highest protocol among opcodes = 2
+BINUNICODE a 8
+14
+```
+
+`genops` answers a `list` of `(name, arg, pos)` tuples, one per opcode. `dis(pickle, out=Io.StringIO())` writes to a file instead.
+
+## Linecache
+
+Python's `linecache` module is `Linecache`, in scope with no import. It answers one line of a text file, read once and kept, which is what a program that quotes a file by line number, as an error report does, asks for:
+
+```python
+Path("notes.txt").write_text("one\ntwo\nthree\n")
+Linecache.getline("notes.txt", 2).strip().print()
+Linecache.getline("notes.txt", 9).len().print()
+```
+
+```console
+$ poop quote.py
+two
+0
+```
+
+A line keeps its newline, and a line or a file that is not there is the empty `str`. `Linecache.checkcache()` reads again a file that changed on disk, and `Linecache.clearcache()` forgets them all.
+
+## Queue
+
+Python's `queue` module is `Queue`, in scope with no import. It holds four queues, `Queue.Queue`, `Queue.LifoQueue`, `Queue.PriorityQueue` and `Queue.SimpleQueue`, and the three exceptions they raise. A program that hands work from one part to another in order, or by priority, keeps it in one:
+
+```python
+jobs = Queue.PriorityQueue()
+jobs.put((2, "write the report"))
+jobs.put((1, "fix the build"))
+jobs.get().print()
+jobs.task_done()
+Try(lambda: Queue.Queue().get()).except_(
+    Queue.Empty, lambda e: "nothing to do".print()
+).run()
+```
+
+```console
+$ poop jobs.py
+1 fix the build
+nothing to do
+```
+
+POOP has no threads, so no other code can put to a queue while a program waits on it: no message waits. `get` on an empty queue raises `Queue.Empty` at once and `put` on a full one `Queue.Full`, whatever `block` and `timeout` say, and `join` with an item that never got its `task_done` is refused, where Python's would wait forever. `Async.Queue` is the queue to wait on, between coroutines.
+
+## Atexit
+
+Python's `atexit` module is `Atexit`, in scope with no import. A program registers a block to run when the interpreter exits, after the program ends, whether it ended well or with an error, which is where it writes a summary or tidies what it made:
+
+```python
+Atexit.register(lambda: "saved".print())
+Atexit.register(lambda who: ("bye, " + who).print(), "Ana")
+"working".print()
+```
+
+```console
+$ poop tidy.py
+working
+bye, Ana
+saved
+```
+
+The blocks run last registered first, and take the arguments given to `register`. `Atexit.unregister(block)` takes a block back. A block that fails is reported on standard error, and the others still run.
+
+## Webbrowser
+
+Python's `webbrowser` module is `Webbrowser`, in scope with no import. It hands a URL to the user's browser, which is how a program that just served a page, or wrote a report as HTML, shows it:
+
+```python
+Webbrowser.open_new_tab("https://python.org").print()
+```
+
+```console
+$ poop show.py
+True
+```
+
+`open`, `open_new` and `open_new_tab` answer whether a browser took the URL. `Webbrowser.get()` answers the browser itself, or the one named, as in `Webbrowser.get("firefox")`, and raises `Webbrowser.Error` when there is none. The URL goes to the browser with no sandbox.
+
+## Mmap
+
+Python's `mmap` module is `Mmap`, in scope with no import. It maps a file into memory, so a program reads and changes the file's bytes where they lie, without reading the whole file first or writing it back:
+
+```python
+Path("data.bin").write_bytes(b"hello world")
+f = Path("data.bin").open("r+b")
+m = Mmap.mmap(f, 0)
+m.find(b"world").print()
+m.at_put(0, 72)
+m.slice(0, 5).print()
+m.close()
+f.close()
+Path("data.bin").read_bytes().print()
+```
+
+```console
+$ poop patch.py
+6
+b'Hello'
+b'Hello world'
+```
+
+A map is built from a file opened as bytes, where Python takes the file's descriptor, or from `-1` for memory no file backs. It answers `at`, `at_put` and `slice` where Python subscripts it, and Python's `read`, `write`, `seek`, `find`, `resize` and the rest. `With(lambda: m)` closes it.
+
 ## Learn by example
 
 [`examples/`](examples/) goes from hello world to the whole Gang of Four catalogue: Composite in place of `isinstance`, State in place of `if`, Null Object in place of `None` checks.

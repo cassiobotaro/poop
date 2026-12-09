@@ -2730,6 +2730,137 @@ Shell().cmdloop()
 
 > `Cmd` is in scope in every program, with no import, and holds `Cmd.Cmd`, which a program subclasses. `import cmd` is refused with `import is forbidden — cmd is already in scope as Cmd, as in class Shell(Cmd.Cmd)`.
 
+## The `stringprep` module
+
+```python
+# Python
+import stringprep
+
+if stringprep.in_table_c11(c):
+    c = ""
+```
+
+```python
+# POOP
+c = Stringprep.in_table_c11(c).if_true_if_false(lambda: "", lambda: c)
+```
+
+> `Stringprep` is in scope in every program, with no import. Its eighteen table lookups are messages of the class and take a `str` of one character. `import stringprep` is refused with `import is forbidden — stringprep is already in scope as Stringprep, as in Stringprep.in_table_c11(" ")`.
+
+## The `pickletools` module
+
+```python
+# Python
+import pickletools
+
+for opcode, arg, pos in pickletools.genops(data):
+    print(opcode.name, arg)
+```
+
+```python
+# POOP
+Pickletools.genops(data).do(lambda op: "{} {}".format(op.at(0), op.at(1)).print())
+```
+
+> `Pickletools` is in scope in every program, with no import. `genops` answers a `list` of tuples whose first item is the opcode's name, a `str`, where Python's generator yields an `OpcodeInfo`. `import pickletools` is refused with `import is forbidden — pickletools is already in scope as Pickletools, as in Pickletools.dis(Pickle.dumps(xs))`.
+
+## The `linecache` module
+
+```python
+# Python
+import linecache
+
+line = linecache.getline("notes.txt", 2)
+```
+
+```python
+# POOP
+line = Linecache.getline("notes.txt", 2)
+```
+
+> `Linecache` is in scope in every program, with no import. `getline`, `clearcache` and `checkcache` are messages of the class; a file is a `str` or a `Path`. `import linecache` is refused with `import is forbidden — linecache is already in scope as Linecache, as in Linecache.getline("notes.txt", 1)`.
+
+## The `queue` module
+
+```python
+# Python
+import queue
+
+q = queue.Queue()
+q.put(job)
+try:
+    job = q.get(timeout=1)
+except queue.Empty:
+    job = None
+```
+
+```python
+# POOP
+q = Queue.Queue()
+q.put(job)
+job = Try(lambda: q.get(True, 1)).except_(Queue.Empty, lambda e: None).run()
+```
+
+> `Queue` is in scope in every program, with no import, and holds `queue.__all__`: `Queue.Queue`, `Queue.LifoQueue`, `Queue.PriorityQueue`, `Queue.SimpleQueue`, `Queue.Empty`, `Queue.Full` and `Queue.ShutDown`. No message waits, since POOP has no threads that could put or take meanwhile: an empty `get` raises `Queue.Empty` at once, a full `put` raises `Queue.Full`, and `join` with a task undone is a `RuntimeError`. `import queue` is refused with `import is forbidden — queue is already in scope as Queue, as in Queue.Queue()`.
+
+## The `atexit` module
+
+```python
+# Python
+import atexit
+
+
+@atexit.register
+def goodbye():
+    print("bye")
+```
+
+```python
+# POOP
+Atexit.register(lambda: "bye".print())
+```
+
+> `Atexit` is in scope in every program, with no import. POOP has no decorators: `register` is sent the block, and answers it, as Python's does. The blocks run when the interpreter exits, last registered first. `import atexit` is refused with `import is forbidden — atexit is already in scope as Atexit, as in Atexit.register(lambda: "bye".print())`.
+
+## The `webbrowser` module
+
+```python
+# Python
+import webbrowser
+
+webbrowser.get("firefox").open_new_tab("https://python.org")
+```
+
+```python
+# POOP
+Webbrowser.get("firefox").open_new_tab("https://python.org")
+```
+
+> `Webbrowser` is in scope in every program, with no import. `get` answers a `BaseBrowser`, and `register` takes one `get` answered as its `instance`, with no class. `import webbrowser` is refused with `import is forbidden — webbrowser is already in scope as Webbrowser, as in Webbrowser.open("https://python.org")`.
+
+## The `mmap` module
+
+```python
+# Python
+import mmap
+
+with open("data.bin", "r+b") as f:
+    m = mmap.mmap(f.fileno(), 0)
+    m[0] = 72
+    m.close()
+```
+
+```python
+# POOP
+f = Path("data.bin").open("r+b")
+m = Mmap.mmap(f, 0)
+m.at_put(0, 72)
+m.close()
+f.close()
+```
+
+> `Mmap` is in scope in every program, with no import, and holds `Mmap.mmap`. A map is built from the file itself, opened as bytes, since a POOP program never holds a descriptor, or from `-1`. `m[i]`, `m[i] = b` and `m[a:b]` are `m.at(i)`, `m.at_put(i, b)` and `m.slice(a, b)`. `import mmap` is refused with `import is forbidden — mmap is already in scope as Mmap, as in Mmap.mmap(Path("data.bin").open("r+b"), 0)`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -2761,7 +2892,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
-| `import anything` | POOP is the language, not the library — it mirrors ninety-eight stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`, `mailbox` as `Mailbox`, `wave` as `Wave`, `platform` as `Platform`, `traceback` as `Traceback`, `ssl` as `Ssl`, `warnings` as `Warnings`, `timeit` as `Timeit`, `subprocess` as `Subprocess`, `os` as `Os`, `unittest` as `Unittest`, `cmd` as `Cmd`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings`, `Timeit`, `Subprocess`, `Os`, `Unittest` and `Cmd`. |
+| `import anything` | POOP is the language, not the library — it mirrors one hundred and five stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`, `mailbox` as `Mailbox`, `wave` as `Wave`, `platform` as `Platform`, `traceback` as `Traceback`, `ssl` as `Ssl`, `warnings` as `Warnings`, `timeit` as `Timeit`, `subprocess` as `Subprocess`, `os` as `Os`, `unittest` as `Unittest`, `cmd` as `Cmd`, `stringprep` as `Stringprep`, `pickletools` as `Pickletools`, `linecache` as `Linecache`, `queue` as `Queue`, `atexit` as `Atexit`, `webbrowser` as `Webbrowser`, `mmap` as `Mmap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings`, `Timeit`, `Subprocess`, `Os`, `Unittest`, `Cmd`, `Stringprep`, `Pickletools`, `Linecache`, `Queue`, `Atexit`, `Webbrowser` and `Mmap`. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -4927,6 +5058,102 @@ Python's `cmd` module, as a class with no instances that holds `Cmd.Cmd` ([ADR 2
 | `lastcmd`, `cmdqueue`, `completekey`, `stdin`, `stdout` | attributes of a shell | `cmdqueue` is a `list` of lines read before the input |
 
 `cmd.PROMPT` and `cmd.IDENTCHARS`, outside `cmd.__all__`, and `complete`, `completenames` and `get_names`, which readline calls, are not mirrored. A wrong kind is refused in POOP's words: `Cmd.Cmd(stdin=1)` answers `#Cmd's stdin must be a file opened as text or none, got an int`.
+
+### `Stringprep`
+
+Python's `stringprep` module, as a class with no instances ([ADR 281](doc/adr/0281-stringprep-is-an-injected-class-mirroring-the-stringprep-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `stringprep.in_table_a1(c)`, `in_table_b1`, `in_table_c11`, `in_table_c12`, `in_table_c11_c12`, `in_table_c21`, `in_table_c22`, `in_table_c21_c22`, `in_table_c3` to `in_table_c9`, `in_table_d1`, `in_table_d2` | `Stringprep.in_table_a1(c)` and so on; `c` a `str` of one character | a `bool` |
+| `stringprep.map_table_b2(c)`, `stringprep.map_table_b3(c)` | `Stringprep.map_table_b2(c)`, `Stringprep.map_table_b3(c)` | a `str` |
+
+The sets the lookups read, `b1_set`, `b3_exceptions`, `c22_specials` and `c6_set` to `c9_set`, are not mirrored. A wrong kind is refused in POOP's words: `Stringprep.in_table_a1("ab")` answers `#in_table_a1 expects a str of one character, got a str of length 2`.
+
+### `Pickletools`
+
+Python's `pickletools` module, as a class with no instances ([ADR 282](doc/adr/0282-pickletools-is-an-injected-class-mirroring-the-pickletools-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `pickletools.dis(pickle, out=None, memo=None, indentlevel=4, annotate=0)` | `Pickletools.dis(pickle, out=None, indentlevel=4, annotate=0)`; `pickle` a `bytes`, `out` a file opened as text or none | none; prints the opcodes |
+| `pickletools.genops(pickle)` | `Pickletools.genops(pickle)` | a `list` of `(name, arg, pos)` tuples |
+| `pickletools.optimize(p)` | `Pickletools.optimize(p)` | a `bytes` |
+
+A pickle is a `bytes`, never a file. `dis` has no `memo`, which only carries Python's objects from one call to the next. A pickle `pickletools` cannot read is refused as a `ValueError` in its own words: `Pickletools.dis(b"")` answers `pickle exhausted before seeing STOP`.
+
+### `Linecache`
+
+Python's `linecache` module, as a class with no instances ([ADR 283](doc/adr/0283-linecache-is-an-injected-class-mirroring-the-linecache-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `linecache.getline(filename, lineno, module_globals=None)` | `Linecache.getline(filename, lineno)`; `filename` a `str` or a `Path` | a `str`, empty when the line is not there |
+| `linecache.checkcache(filename=None)` | `Linecache.checkcache(filename=None)` | none |
+| `linecache.clearcache()` | `Linecache.clearcache()` | none |
+
+`lazycache` and `getline`'s `module_globals` are not mirrored: both read a module's loader, and a POOP program has no modules. The disk is reached with no sandbox (ADR 111). A wrong kind is refused in POOP's words: `Linecache.getline(5, 1)` answers `#getline expects a str or a path, got an int`.
+
+### `Queue`
+
+Python's `queue` module, as a class with no instances that holds its queues and exceptions ([ADR 284](doc/adr/0284-queue-is-an-injected-class-whose-queues-never-wait.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `queue.Queue(maxsize=0)`, `queue.LifoQueue(maxsize=0)`, `queue.PriorityQueue(maxsize=0)` | `Queue.Queue(maxsize=0)` and so on | a queue |
+| `queue.SimpleQueue()` | `Queue.SimpleQueue()` | a queue with no bound and no task count |
+| `q.put(item, block=True, timeout=None)`, `q.put_nowait(item)` | the same | none; `Queue.Full` at once when full |
+| `q.get(block=True, timeout=None)`, `q.get_nowait()` | the same | the item; `Queue.Empty` at once when empty |
+| `q.task_done()`, `q.join()` | the same | none; `join` with a task undone is a `RuntimeError` |
+| `q.qsize()`, `q.empty()`, `q.full()`, `q.maxsize` | the same | an `int`, a `bool`, a `bool`, an `int` |
+| `q.shutdown(immediate=False)` | the same | none; then `put` raises `Queue.ShutDown`, and so does `get` once the queue is empty |
+| `queue.Empty`, `queue.Full`, `queue.ShutDown` | `Queue.Empty`, `Queue.Full`, `Queue.ShutDown` | exceptions `except_` catches |
+
+`block` and `timeout` are checked, a `bool` and a non-negative number or none, and never wait. `Queue.Queue().join()` with one item put and not marked done answers `#join would wait forever: 1 item has no task_done, and no other thread can send it`.
+
+### `Atexit`
+
+Python's `atexit` module, as a class with no instances ([ADR 285](doc/adr/0285-atexit-runs-a-program-s-handlers-when-the-interpreter-exits.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `atexit.register(func, *args, **kwargs)` | `Atexit.register(block, *args, **kwargs)` | the block |
+| `atexit.unregister(func)` | `Atexit.unregister(block)` | none |
+
+The blocks run when the interpreter exits, after the report of an error that ended the program, last registered first. One that fails is reported on standard error as `Exception ignored in an Atexit handler: ValueError: boom`, and the others still run. A handler that is not a block is refused: `Atexit.register(5)` answers `#register expects a block, got an int — write .register(lambda: …)`.
+
+### `Webbrowser`
+
+Python's `webbrowser` module, as a class with no instances ([ADR 286](doc/adr/0286-webbrowser-is-an-injected-class-mirroring-the-webbrowser-module.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `webbrowser.open(url, new=0, autoraise=True)`, `open_new(url)`, `open_new_tab(url)` | `Webbrowser.open(url, new=0, autoraise=True)` and so on | a `bool`: whether a browser took the URL |
+| `webbrowser.get(using=None)` | `Webbrowser.get(using=None)` | a `BaseBrowser`; `Webbrowser.Error` when none is found |
+| `webbrowser.register(name, klass, instance=None, *, preferred=False)` | `Webbrowser.register(name, None, browser, preferred=False)`; `browser` one `get` answered | none |
+| `webbrowser.Error` | `Webbrowser.Error` | the exception `except_` catches |
+| `controller.name`, `controller.open(...)`, `open_new`, `open_new_tab` | the same on a `BaseBrowser` | a `str`; a `bool` |
+
+`register` takes no class: a program has no browser class of its own to give, so `klass` must be none. The URL goes to the browser with no sandbox, as `Subprocess` runs a program (ADR 277). A wrong kind is refused in POOP's words: `Webbrowser.open(5)` answers `#open's url must be a str, got an int`.
+
+### `Mmap`
+
+Python's `mmap` module, as a class with no instances that holds `Mmap.mmap` ([ADR 287](doc/adr/0287-mmap-maps-a-file-opened-as-bytes.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `mmap.mmap(fileno, length, access=ACCESS_DEFAULT, offset=0)` | `Mmap.mmap(file, length, access=Mmap.ACCESS_DEFAULT, offset=0)`; `file` a file opened as bytes, or `-1` | an `mmap` |
+| `mmap.ACCESS_DEFAULT`, `ACCESS_READ`, `ACCESS_WRITE`, `ACCESS_COPY`, `PAGESIZE`, `ALLOCATIONGRANULARITY` | `Mmap.ACCESS_DEFAULT` and so on | an `int` |
+| `mmap.error` | `Mmap.error` | `OSError` |
+| `len(m)`, `m[i]`, `m[i] = b`, `m[a:b]` | `m.len()`, `m.at(i)`, `m.at_put(i, b)`, `m.slice(a, b)` | an `int`, an `int`, the map, a `bytes` |
+| `m.read(n=None)`, `m.readline()`, `m.read_byte()` | the same | a `bytes`, a `bytes`, an `int` |
+| `m.write(data)`, `m.write_byte(b)` | the same | an `int`, none |
+| `m.find(sub, start, end)`, `m.rfind(sub, start, end)` | the same | an `int`, `-1` when not found |
+| `m.seek(pos, whence=0)`, `m.tell()`, `m.seekable()`, `m.size()` | the same | an `int`, an `int`, a `bool`, an `int` |
+| `m.flush(offset=0, size=-1)`, `m.move(dest, src, count)`, `m.resize(newsize)`, `m.close()` | the same | none |
+| `m.closed`, `with m:` | `m.closed`, `With(lambda: m)` | a `bool`; the map, closed after |
+
+The Unix constructor's `flags` and `prot`, and the `MAP_*`, `PROT_*`, `MADV_*` and `MS_*` constants, `madvise` and `set_name`, are not mirrored: `access` says what a program needs, on every system. The disk is reached with no sandbox (ADR 111). `Mmap.mmap(5, 4)` answers `#mmap's file must be a file opened as bytes, or -1 for memory no file backs, got an int`.
 
 ### Builtins a program may call
 

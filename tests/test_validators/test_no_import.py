@@ -39,7 +39,7 @@ def test_the_sentence_names_every_injected_name(source: str) -> None:
         "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
         "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
         "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc, Stat, Getpass, Contextvars, Hmac, Netrc, Zstd, Errno, Keyword, Ipaddress, Sched, Mailbox, Wave, Platform, Traceback, Ssl, Warnings, Timeit, Subprocess, Os, Unittest, Cmd) "
+        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc, Stat, Getpass, Contextvars, Hmac, Netrc, Zstd, Errno, Keyword, Ipaddress, Sched, Mailbox, Wave, Platform, Traceback, Ssl, Warnings, Timeit, Subprocess, Os, Unittest, Cmd, Stringprep, Pickletools, Linecache, Queue, Atexit, Webbrowser, Mmap) "
         "are already in scope"
     )
 
@@ -1237,4 +1237,76 @@ def test_importing_cmd_names_cmd(source: str) -> None:
     assert _refusal(source) == (
         "import is forbidden — cmd is already in scope as Cmd, "
         "as in class Shell(Cmd.Cmd)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import stringprep", "from stringprep import *", "import sys, stringprep"],
+)
+def test_importing_stringprep_names_stringprep(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — stringprep is already in scope as Stringprep, "
+        'as in Stringprep.in_table_c11(" ")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import pickletools", "from pickletools import *", "import sys, pickletools"],
+)
+def test_importing_pickletools_names_pickletools(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — pickletools is already in scope as Pickletools, "
+        "as in Pickletools.dis(Pickle.dumps(xs))"
+    )
+
+
+@pytest.mark.parametrize(
+    "source", ["import linecache", "from linecache import *", "import sys, linecache"]
+)
+def test_importing_linecache_names_linecache(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — linecache is already in scope as Linecache, "
+        'as in Linecache.getline("notes.txt", 1)'
+    )
+
+
+@pytest.mark.parametrize(
+    "source", ["import queue", "from queue import *", "import sys, queue"]
+)
+def test_importing_queue_names_queue(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — queue is already in scope as Queue, as in Queue.Queue()"
+    )
+
+
+@pytest.mark.parametrize(
+    "source", ["import atexit", "from atexit import *", "import sys, atexit"]
+)
+def test_importing_atexit_names_atexit(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — atexit is already in scope as Atexit, "
+        'as in Atexit.register(lambda: "bye".print())'
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import webbrowser", "from webbrowser import *", "import sys, webbrowser"],
+)
+def test_importing_webbrowser_names_webbrowser(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — webbrowser is already in scope as Webbrowser, "
+        'as in Webbrowser.open("https://python.org")'
+    )
+
+
+@pytest.mark.parametrize(
+    "source", ["import mmap", "from mmap import *", "import sys, mmap"]
+)
+def test_importing_mmap_names_mmap(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — mmap is already in scope as Mmap, "
+        'as in Mmap.mmap(Path("data.bin").open("r+b"), 0)'
     )
