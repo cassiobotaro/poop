@@ -164,3 +164,17 @@ def test_a_counter_is_a_collection(capsys: pytest.CaptureFixture[str]) -> None:
 )
 def test_refusals(source: str, sentence: str) -> None:
     assert sentence in _refusal(source)
+
+
+def test_threads_counting_into_one_counter_lose_no_count(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+c = Counter()
+work = lambda: range(5000).do(lambda i: [c.update("a"), c.subtract({"b": 1})])
+ts = list(range(4).map(lambda k: Threading.Thread(target=work)))
+ts.do(lambda t: t.start())
+ts.do(lambda t: t.join())
+[c.at("a"), c.at("b")].print()
+"""
+    assert _printed(source, capsys) == "20000 -20000\n"

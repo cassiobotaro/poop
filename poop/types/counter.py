@@ -8,6 +8,7 @@ count. The keys never cross; they are hashed and compared as they are.
 """
 
 import collections
+import threading
 from reprlib import recursive_repr
 from typing import TYPE_CHECKING, Never, Self, cast
 
@@ -34,6 +35,12 @@ if TYPE_CHECKING:
 
 
 type _Native = collections.Counter[Object]
+
+# Held while a count is read, done and written back. Python's `update` and
+# `subtract` of an iterable count in C, so threads counting into one
+# `Counter` lose no count; here the count crosses to natives and back, which
+# a thread switch could split.
+_COUNTING = threading.RLock()
 
 
 def _counts(data: Mapping[Object, Object]) -> _Native:
@@ -71,15 +78,22 @@ class Counter(Dict, name="Counter"):
         pairs: dict[str, Object],
         apply: Callable[[_Native, Mapping[Object, object] | Iterable[Object]], None],
     ) -> None:
-        native = self._native()
+        sources: list[Mapping[Object, object] | Iterable[Object]] = []
         other_data = _mapping_data(other)
         if other_data is not None:
-            apply(native, _counts(other_data))
+            sources.append(_counts(other_data))
         elif not _is_absent(other):
-            apply(native, list(a_collection(other, selector)))
+            sources.append(list(a_collection(other, selector)))
         if pairs:
-            apply(native, _counts({Str(k): v for k, v in pairs.items()}))
-        self._load(native)
+            sources.append(_counts({Str(k): v for k, v in pairs.items()}))
+        with _COUNTING:
+            native = self._native()
+            for source in sources:
+                apply(native, source)
+            # In place, key by key: a count only grows or shrinks here, so
+            # no key leaves, and a thread reading meanwhile sees each one.
+            for key, count in native.items():
+                self._data[key] = to_poop(count)
 
     def update(
         self, other: Object | NoneClass | None = None, /, **pairs: Object
