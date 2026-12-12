@@ -6,6 +6,7 @@ import pytest
 from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
+from poop.types.exceptions import PoopExcMeta
 from poop.types.locale_ import Locale
 
 if TYPE_CHECKING:
@@ -186,3 +187,30 @@ def test_an_overflow_keeps_its_sentence(capsys: pytest.CaptureFixture[str]) -> N
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, sentence: str) -> None:
     assert sentence in _refusal(send)
+
+
+@pytest.mark.parametrize(
+    ("source", "sentence"),
+    [
+        (
+            'Locale.format_string("%d %d", 1)',
+            "TypeError: #format_string's f has more conversions than val has "
+            "values: '%d %d'",
+        ),
+        (
+            'Locale.format_string("%(x)s", {"y": 1})',
+            "KeyError: #format_string's f names 'x', which val does not hold",
+        ),
+        (
+            'Locale.format_string("%d", "a")',
+            "TypeError: format argument: %d requires a real number, not str",
+        ),
+    ],
+)
+def test_values_that_do_not_fit_the_format_raise_mirrors(
+    source: str, sentence: str
+) -> None:
+    with pytest.raises(ExecutionError) as exc_info:
+        Interpreter().run_source(source)
+    assert sentence in str(exc_info.value)
+    assert isinstance(type(exc_info.value.__cause__), PoopExcMeta)
