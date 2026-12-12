@@ -12,6 +12,8 @@ Amends [238. Codecs is an injected class mirroring part of the codecs module](02
 
 Amends [34. Only the exceptions POOP can reach are mirrored](0034-only-the-exceptions-poop-can-reach-are-mirrored.md)
 
+Amended by [298. A program registers its own codec](0298-a-program-registers-its-own-codec.md)
+
 ## Context
 
 ADR 46 held every encoding and decoding to four encodings, `utf-8`, `utf-16`, `latin-1` and `ascii`, and three error handlers, `strict`, `ignore` and `replace`. A program could not read a file in `cp1252`, write `utf-32`, or keep a character with `backslashreplace`, though Python does all three. `Codecs` (ADR 238) followed the same table, so `Codecs.encode(text, "rot13")` was refused too.

@@ -2086,7 +2086,7 @@ chunks.do(lambda chunk: decoder.decode(chunk).print(end=""))
 data = data.removeprefix(Codecs.BOM_UTF8)
 ```
 
-> `Codecs` is in scope in every program, with no import, and takes every codec and error handler Python has, `rot13` and `base64` as well as the text encodings. `encode`, `decode`, `lookup`, the incremental codecs and `iterencode` and `iterdecode` are messages of the class, and the byte-order marks are attributes. `register`, `open`, `EncodedFile`, the stream classes and the error-handler functions have no POOP form. `import codecs` is refused with `import is forbidden — codecs is already in scope as Codecs, as in Codecs.encode("olá", "utf-8")`.
+> `Codecs` is in scope in every program, with no import, and takes every codec and error handler Python has, `rot13` and `base64` as well as the text encodings. `encode`, `decode`, `lookup`, `register`, `unregister`, the incremental codecs and `iterencode` and `iterdecode` are messages of the class, and `CodecInfo` and the byte-order marks are attributes. `open`, `EncodedFile`, the stream classes and the error-handler functions have no POOP form. `import codecs` is refused with `import is forbidden — codecs is already in scope as Codecs, as in Codecs.encode("olá", "utf-8")`.
 
 ## The `pickle` module
 
@@ -4598,7 +4598,7 @@ A catalog is read from disk with no sandbox, as `Path` reads it. A missing catal
 
 ### `Codecs`
 
-Python's `codecs` module, as a class with no instances, over every codec Python has ([ADR 238](doc/adr/0238-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md), [ADR 297](doc/adr/0297-text-is-coded-in-every-encoding-python-has.md)).
+Python's `codecs` module, as a class with no instances, over every codec Python has and every codec a program registers ([ADR 238](doc/adr/0238-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md), [ADR 297](doc/adr/0297-text-is-coded-in-every-encoding-python-has.md), [ADR 298](doc/adr/0298-a-program-registers-its-own-codec.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4608,8 +4608,12 @@ Python's `codecs` module, as a class with no instances, over every codec Python 
 | `codecs.getincrementalencoder(encoding)(errors)`, `codecs.getincrementaldecoder(encoding)(errors)` | the same | an `IncrementalEncoder` or `IncrementalDecoder`, answering `encode(input, final)` or `decode(input, final)`, `reset`, and an encoder's `getstate` and `setstate` |
 | `codecs.iterencode(iterator, encoding, errors)`, `codecs.iterdecode(...)` | the same; `iterator` a collection | a `list` of the non-empty pieces |
 | `codecs.BOM_UTF8`, `BOM_UTF16`, `BOM_UTF16_LE`, and the other byte-order marks | `Codecs.BOM_UTF8`, and so on | a `bytes` |
+| `codecs.CodecInfo(encode, decode, streamreader, streamwriter, incrementalencoder, incrementaldecoder, name)` | `Codecs.CodecInfo(...)`; `encode` and `decode` blocks answering `(result, length consumed)`, the incremental coders blocks or classes over `errors`; no stream reader or writer | a `CodecInfo` |
+| `codecs.register(search_function)`, `codecs.unregister(search_function)` | `Codecs.register(...)`, `Codecs.unregister(...)`; a block over the encoding's name answering a `CodecInfo` or `None` | `None` |
 
-An encoding or error handler is any Python's registry holds, as `str.encode` takes. A codec takes text or bytes as Python's does, `rot13` text and `base64` bytes, and the wrong one is refused in POOP's words: `Codecs.encode(b"x", "utf-8")` answers `#encode: this codec does not take a Bytes`. A failure is Python's: `Codecs.encode("a", "nope")` is `LookupError: unknown encoding: nope`, and text an encoding cannot carry is a `UnicodeEncodeError`, which a handler reads `encoding`, `object`, `start`, `end` and `reason` from. `register` and `register_error` add a codec or handler, `lookup_error` and the `*_errors` functions answer one, `open` and `EncodedFile` open or recode a file, which `Path.open` and `Io.TextIOWrapper` do, and the stream classes and the base classes are what a Python class builds on; none has a POOP form.
+An encoding or error handler is any Python's registry holds, as `str.encode` takes. A codec takes text or bytes as Python's does, `rot13` text and `base64` bytes, and the wrong one is refused in POOP's words: `Codecs.encode(b"x", "utf-8")` answers `#encode: this codec does not take a Bytes`. A failure is Python's: `Codecs.encode("a", "nope")` is `LookupError: unknown encoding: nope`, and text an encoding cannot carry is a `UnicodeEncodeError`, which a handler reads `encoding`, `object`, `start`, `end` and `reason` from.
+
+A program's codec is two blocks: each is handed the text or bytes, and the error handler only when the caller named one, as Python hands its codec functions. Once registered it is found by name by `str.encode`, `bytes.decode`, `Codecs` and `Path.open`, for the rest of the process unless it is unregistered, as in Python. An incremental coder is any object that answers `encode(input, final)` or `decode(input, final)`; `reset`, `getstate` and `setstate` are optional. `register_error` adds a handler, `lookup_error` and the `*_errors` functions answer one, `open` and `EncodedFile` open or recode a file, which `Path.open` and `Io.TextIOWrapper` do, and the stream classes and the base classes are what a Python class builds on; none has a POOP form.
 
 ### `Pickle`
 

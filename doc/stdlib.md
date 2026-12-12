@@ -1898,6 +1898,32 @@ b'ol\xe1'
 b'\xef\xbb\xbf'
 ```
 
+A program builds its own codec as a `CodecInfo` over two blocks, each answering `(result, length consumed)`, and registers a block that finds it by name. From then on `str.encode`, `bytes.decode`, `Codecs` and `Path.open` take it, as Python's take a registered codec:
+
+```python
+class Shout:
+    def search(self, name):
+        return (name == "shout").if_true_if_false(
+            lambda: Codecs.CodecInfo(
+                lambda text, errors="strict": (text.upper().encode(), text.len()),
+                lambda data, errors="strict": (data.decode().lower(), data.len()),
+                name="shout",
+            ),
+            lambda: None,
+        )
+search = Shout().search
+Codecs.register(search)
+"hello".encode("shout").print()
+b"HELLO".decode("shout").print()
+Codecs.unregister(search)
+```
+
+```console
+$ poop shout.py
+b'HELLO'
+hello
+```
+
 ## Pickle
 
 Python's `pickle` module is `Pickle`, in scope with no import, held to what a POOP program makes. `dumps` writes POOP's values, the program's own classes and their instances, and `loads` rebuilds only those: a class the program did not write is refused before it is imported, so loading never runs code from the data. A program class is written by its name and found again in the program that loads it:

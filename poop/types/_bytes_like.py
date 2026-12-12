@@ -155,7 +155,7 @@ class _BytesLikeMixin[B: Object](_Mixin, name="bytes"):
             decoded(
                 self._value,
                 _unwrap(encoding, "utf-8"),
-                _unwrap(errors, "strict"),
+                _unwrap(errors, None),
             )
         )
 

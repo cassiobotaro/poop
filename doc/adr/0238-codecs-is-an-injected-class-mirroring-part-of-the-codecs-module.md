@@ -8,6 +8,8 @@ Accepted
 
 Amended by [297. Text is coded in every encoding Python has](0297-text-is-coded-in-every-encoding-python-has.md)
 
+Amended by [298. A program registers its own codec](0298-a-program-registers-its-own-codec.md)
+
 ## Context
 
 A POOP program that decodes bytes arriving in pieces, such as a stream read a block at a time, splits a character between two pieces and fails on both, and one that strips a byte-order mark spells the mark's bytes by hand. `import codecs` is refused (ADR 9).

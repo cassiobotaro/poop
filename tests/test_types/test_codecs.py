@@ -1,19 +1,20 @@
 import codecs
+lazy import pathlib
+lazy from collections.abc import Iterator
 
 import pytest
 
 from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
+from poop.types import codecs_
 from poop.types._selectors import is_message
 from poop.types.codecs_ import Codecs
 
-# Each reaches past the four encodings and three handlers POOP takes, or opens
-# a file by its name (ADR 238).
+# Each opens or wraps a file, which `Path.open` does, or is a class a Python
+# codec extends (ADR 238); the error handlers are ADR 297's to take.
 _LEFT_OUT = {
-    "register",
     "open",
     "EncodedFile",
-    "CodecInfo",
     "Codec",
     "IncrementalEncoder",
     "IncrementalDecoder",
@@ -33,7 +34,24 @@ _LEFT_OUT = {
     "lookup_error",
 }
 
+# `codecs.unregister` is no name of `codecs.__all__`, but a program removes
+# the codec it registered with it, as a Python program does (ADR 298).
+_BEYOND_ALL = {"unregister"}
+
 _BOMS = [name for name in codecs.__all__ if name.startswith("BOM")]
+
+
+@pytest.fixture(autouse=True)
+def _registry_left_as_found() -> Iterator[None]:
+    """Unregister what a test's program registered and left registered.
+
+    Python's codec registry is the process's, so a search block one program
+    leaves behind answers every later lookup in the suite.
+    """
+    yield
+    for search in list(codecs_._searches):
+        codecs_._searches.remove(search)
+        codecs.unregister(search)
 
 
 def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
@@ -54,9 +72,9 @@ def _caught(kind: str, send: str, capsys: pytest.CaptureFixture[str]) -> str:
     )
 
 
-def test_codecs_mirrors_codecs_s_all_but_what_reaches_past_four_encodings() -> None:
+def test_codecs_mirrors_codecs_s_all_but_files_and_base_classes() -> None:
     mirrored = {name for name in vars(Codecs) if is_message(name)}
-    assert mirrored == set(codecs.__all__) - _LEFT_OUT
+    assert mirrored == (set(codecs.__all__) | _BEYOND_ALL) - _LEFT_OUT
 
 
 def test_codecs_is_named_codecs(capsys: pytest.CaptureFixture[str]) -> None:
@@ -219,7 +237,6 @@ def test_a_failure_is_python_s_and_answers_where(
             'Codecs.iterencode(5, "utf-8")',
             "#iterencode expects a collection, got an int",
         ),
-        ('Codecs.lookup("utf-8").class_()()', "CodecInfo has no constructor"),
         (
             'Codecs.getincrementalencoder("utf-8")().class_()()',
             "IncrementalEncoder has no constructor",
@@ -231,4 +248,238 @@ def test_a_failure_is_python_s_and_answers_where(
     ],
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, sentence: str) -> None:
+    assert sentence in _refusal(send)
+
+
+# A codec a program builds: text upper-cased as UTF-8 bytes, read back lower.
+_SHOUT = """
+class Up:
+    def __init__(self, errors):
+        self.errors = errors
+    def encode(self, text, final):
+        return text.upper().encode()
+    def setstate(self, state):
+        state.print()
+class Down:
+    def __init__(self, errors):
+        self.seen = 0
+    def decode(self, data, final):
+        self.seen = self.seen + data.len()
+        return data.decode().lower()
+    def getstate(self):
+        return (b"", self.seen)
+    def reset(self):
+        self.seen = 0
+class Shout:
+    def info(self):
+        return Codecs.CodecInfo(
+            lambda text, errors="strict": (text.upper().encode(), text.len()),
+            lambda data, errors="strict": (data.decode().lower(), data.len()),
+            incrementalencoder=Up,
+            incrementaldecoder=lambda errors: Down(errors),
+            name="shout",
+        )
+    def search(self, name):
+        return (name == "shout").if_true_if_false(lambda: self.info(), lambda: None)
+search = Shout().search
+Codecs.register(search)
+"""
+
+
+def test_a_program_registers_its_own_codec(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _SHOUT + "\n".join(
+        [
+            '"abc".encode("shout").print()',
+            'b"ABC".decode("shout").print()',
+            'bytearray(b"ABC").decode("shout").print()',
+            'bytes("hi", "shout").print()',
+            'Codecs.encode("abc", "shout").print()',
+            'Codecs.decode(b"ABC", "shout", "strict").print()',
+            'Codecs.lookup("SHOUT").print()',
+            'Codecs.lookup("shout").name.print()',
+            'Codecs.lookup("shout").encode("ab").repr().print()',
+            'Codecs.getdecoder("shout")(b"AB").repr().print()',
+            # A name the block answers None for is looked up past it.
+            'Try(lambda: Codecs.lookup("whisper"))'
+            ".except_(LookupError, lambda e: e.message().print()).run()",
+            "other = lambda name: None",
+            "Codecs.register(other)",
+            "Codecs.unregister(other)",
+            "Codecs.unregister(search)",
+            'Try(lambda: "a".encode("shout"))'
+            ".except_(LookupError, lambda e: e.message().print()).run()",
+            # Removing what is not registered does nothing, as in Python.
+            "Codecs.unregister(search).print()",
+        ]
+    )
+    assert _printed(source, capsys) == (
+        "b'ABC'\nabc\nabc\nb'HI'\nb'ABC'\nabc\n<CodecInfo 'shout'>\nshout\n"
+        "(b'AB', 2)\n('ab', 2)\nunknown encoding: whisper\nunknown encoding: shout\nNone\n"
+    )
+    assert codecs_._searches == []
+
+
+def test_a_program_s_codec_codes_in_pieces(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _SHOUT + "\n".join(
+        [
+            'Codecs.iterencode(["a", "b"], "shout").repr().print()',
+            'Codecs.iterdecode([b"A", b"B"], "shout").repr().print()',
+            'e = Codecs.getincrementalencoder("shout")()',
+            'e.encode("x").print()',
+            # What the program's coder does not answer is Python's base's.
+            "e.getstate().print()",
+            "e.reset().print()",
+            "e.setstate(7).print()",
+            'd = Codecs.getincrementaldecoder("shout")("ignore")',
+            'd.decode(b"XY").print()',
+            "d.reset().print()",
+        ]
+    )
+    assert _printed(source, capsys) == (
+        "[b'A', b'B']\n['a', 'b']\nb'X'\n0\nNone\n7\nNone\nxy\nNone\n"
+    )
+
+
+def test_a_file_is_read_and_written_in_a_program_s_codec(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = tmp_path / "shout.txt"
+    source = _SHOUT + "\n".join(
+        [
+            f"p = Path({str(target)!r})",
+            'p.write_text("hello", encoding="shout")',
+            "p.read_bytes().print()",
+            'p.read_text(encoding="shout").print()',
+            'f = p.open(encoding="shout")',
+            "f.read().print()",
+            "f.close()",
+        ]
+    )
+    assert _printed(source, capsys) == "b'HELLO'\nhello\nhello\n"
+
+
+def test_a_codec_is_handed_the_handler_only_when_one_is_named(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "\n".join(
+        [
+            "only = lambda name: Codecs.CodecInfo("
+            "lambda text: (text.encode(), 1), lambda data: (data.decode(), 1))",
+            "Codecs.register(only)",
+            '"ab".encode("only").print()',
+            'b"ab".decode("only").print()',
+            'Codecs.encode("ab", "only").print()',
+            'Codecs.lookup("only").encode("ab").repr().print()',
+            'Codecs.lookup("only").name.print()',
+            'Codecs.lookup("only").print()',
+            'Try(lambda: "ab".encode("only", "strict"))'
+            ".except_(TypeError, lambda e: e.message().print()).run()",
+            "Codecs.unregister(only)",
+        ]
+    )
+    assert _printed(source, capsys) == (
+        "b'ab'\nab\nb'ab'\n(b'ab', 1)\nNone\n<CodecInfo None>\n"
+        "block expects 1 argument, got 2\n"
+    )
+
+
+def test_a_codec_answers_what_its_blocks_answer(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "\n".join(
+        [
+            "odd = lambda name: Codecs.CodecInfo("
+            "lambda text: (text, 1), lambda data: (5, 1))",
+            "Codecs.register(odd)",
+            'Codecs.encode("ab", "odd").print()',
+            'Codecs.decode(b"ab", "odd").print()',
+            'Try(lambda: "ab".encode("odd"))'
+            ".except_(TypeError, lambda e: e.message().print()).run()",
+            'Try(lambda: b"ab".decode("odd"))'
+            ".except_(TypeError, lambda e: e.message().print()).run()",
+            "Codecs.unregister(odd)",
+        ]
+    )
+    assert _printed(source, capsys) == (
+        "ab\n5\n'odd' encoder returned 'str' instead of 'bytes' — the Codecs "
+        "message encode answers what the codec answers\n'odd' decoder returned "
+        "'int' instead of 'str' — the Codecs message decode answers what the "
+        "codec answers\n"
+    )
+
+
+def test_a_failure_in_a_program_s_codec_is_the_program_s(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "\n".join(
+        [
+            "bad = lambda name: Codecs.CodecInfo("
+            'lambda text: TypeError.raise_("mine"), '
+            'lambda data: TypeError.raise_("also mine"))',
+            "Codecs.register(bad)",
+            'Try(lambda: b"ab".decode("bad"))'
+            ".except_(TypeError, lambda e: e.message().print()).run()",
+            'Try(lambda: Codecs.encode("ab", "bad"))'
+            ".except_(TypeError, lambda e: e.message().print()).run()",
+            'Try(lambda: "ab".encode("bad"))'
+            ".except_(TypeError, lambda e: e.message().print()).run()",
+            "Codecs.unregister(bad)",
+        ]
+    )
+    assert _printed(source, capsys) == "also mine\nmine\nmine\n"
+
+
+def test_a_search_block_answers_a_codec_info_or_none(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "\n".join(
+        [
+            "five = lambda name: 5",
+            "Codecs.register(five)",
+            'Try(lambda: "ab".encode("anything"))'
+            ".except_(TypeError, lambda e: e.message().print()).run()",
+            "Codecs.unregister(five)",
+        ]
+    )
+    assert _printed(source, capsys) == (
+        "a search block Codecs.register was handed must answer a CodecInfo "
+        "or None, got an int\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("send", "sentence"),
+    [
+        (
+            "Codecs.register(5)",
+            "#register expects a block over an encoding's name, got an int",
+        ),
+        (
+            "Codecs.CodecInfo(5, lambda data: data)",
+            "#CodecInfo expects an encoder, got an int",
+        ),
+        (
+            "Codecs.CodecInfo(lambda text: text, 5)",
+            "#CodecInfo expects a decoder, got an int",
+        ),
+        (
+            "Codecs.CodecInfo(lambda t: t, lambda d: d, incrementalencoder=5)",
+            "#CodecInfo expects an incremental encoder, got an int",
+        ),
+        (
+            "Codecs.CodecInfo(lambda t: t, lambda d: d, name=5)",
+            "#CodecInfo expects a str, got an int",
+        ),
+        (
+            "Codecs.CodecInfo(lambda t: t, lambda d: d, 5)",
+            "#CodecInfo takes no stream reader or writer — "
+            "Path.open reads and writes a file in any codec",
+        ),
+    ],
+)
+def test_a_codec_is_built_from_blocks(send: str, sentence: str) -> None:
     assert sentence in _refusal(send)

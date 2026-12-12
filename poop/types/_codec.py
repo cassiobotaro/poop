@@ -46,19 +46,61 @@ def _not_text(exc: LookupError, name: str, selector: str) -> Exception:
     )
 
 
+def _not_answered(exc: TypeError, selector: str) -> Exception:
+    """CPython's refusal of a codec that answered the wrong kind, in POOP's words.
+
+    A program's own codec (`doc/adr/0298-a-program-registers-its-own-codec.md`)
+    may answer text where `encode` wants bytes; CPython's sentence advises
+    `codecs.encode()`, a call, and POOP's names the message that takes any
+    answer.
+    """
+    sentence, advice, _ = str(exc).partition("; use codecs.")
+    if not advice:
+        return exc
+    return mirrors.TypeError(
+        f"{sentence} — the Codecs message {selector} answers what the codec answers"
+    )
+
+
+def named_handler(errors: object, selector: str) -> tuple[str, ...]:
+    """The error handler a coder is handed: none when the program named none.
+
+    Python hands a codec's function the handler only when its caller named
+    one, so a program's own codec may take the text alone
+    (`doc/adr/0298-a-program-registers-its-own-codec.md`).
+    """
+    return () if errors is None else (handler_name(errors, selector),)
+
+
 def encoded(text: str, encoding: object, errors: object) -> bytes:
-    """`text` as bytes, with both arguments checked for their kind."""
+    """`text` as bytes, with both arguments checked for their kind.
+
+    `errors` is `None` when the program named no handler.
+    """
     name = encoding_name(encoding, "encode")
     try:
-        return text.encode(name, handler_name(errors, "encode"))
+        return text.encode(name, *named_handler(errors, "encode"))
     except LookupError as exc:
         raise _not_text(exc, name, "encode") from None
+    except TypeError as exc:
+        reworded = _not_answered(exc, "encode")
+        if reworded is exc:
+            raise
+        raise reworded from None
 
 
 def decoded(data: bytes | bytearray, encoding: object, errors: object) -> str:
-    """`data` as text, with both arguments checked for their kind."""
+    """`data` as text, with both arguments checked for their kind.
+
+    `errors` is `None` when the program named no handler.
+    """
     name = encoding_name(encoding, "decode")
     try:
-        return data.decode(name, handler_name(errors, "decode"))
+        return data.decode(name, *named_handler(errors, "decode"))
     except LookupError as exc:
         raise _not_text(exc, name, "decode") from None
+    except TypeError as exc:
+        reworded = _not_answered(exc, "decode")
+        if reworded is exc:
+            raise
+        raise reworded from None

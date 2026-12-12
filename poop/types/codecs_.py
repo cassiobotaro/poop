@@ -4,8 +4,11 @@ Built as `Base64` is
 (`doc/adr/0238-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md`),
 over every codec Python's registry holds, as `str.encode` is
 (`doc/adr/0297-text-is-coded-in-every-encoding-python-has.md`): `encode`,
-`decode`, `lookup`, the incremental codecs and the byte-order marks. `open`
-and the stream classes are left out, since a file is opened by its `Path`.
+`decode`, `lookup`, the incremental codecs and the byte-order marks. A
+program builds its own codec as a `CodecInfo` over its blocks and adds it with
+`register`
+(`doc/adr/0298-a-program-registers-its-own-codec.md`). `open` and the stream
+classes are left out, since a file is opened by its `Path`.
 """
 
 import codecs
@@ -13,22 +16,22 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 lazy from collections.abc import Callable
 
 from poop.types import mirrors
-from poop.types._argument import a_collection, an_int
-from poop.types._bridge import to_poop
-from poop.types._codec import encoding_name, handler_name
+from poop.types._argument import a_block, a_collection, an_int
+from poop.types._bridge import to_poop, to_python
+from poop.types._codec import encoding_name, handler_name, named_handler
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.block import Block
 from poop.types.boolean import Boolean
 from poop.types.bytes import Bytes
-from poop.types.int import Int
 from poop.types.list import List
+from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
-from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
+    from poop.types.int import Int
     from poop.types.none import NoneClass
 
     type Flag = Boolean | bool
@@ -63,7 +66,9 @@ def _coded(
     data = _data(value, selector)
     try:
         return coder(data, *rest)
-    except TypeError:
+    except TypeError as exc:
+        if _raised_by_a_program(exc):
+            raise
         kind = "Str" if isinstance(data, str) else "Bytes"
         raise mirrors.TypeError(
             f"#{selector}: this codec does not take {article(kind)}"
@@ -73,6 +78,164 @@ def _coded(
 def _poop(value: object) -> Object:
     """A codec's answer as the POOP value it is."""
     return cast("Object", to_poop(value))
+
+
+def _handed(value: object) -> Object:
+    """What the codec machinery hands a program's block, as a POOP value.
+
+    `bytes.decode` hands a codec a `memoryview` over its bytes, which POOP
+    does not mirror: the block is handed the bytes.
+    """
+    return _poop(bytes(value) if isinstance(value, memoryview) else value)
+
+
+class _Coding:
+    """A program's `encode` or `decode` block, as the codec machinery calls it.
+
+    Handed the text or bytes and, when the caller named one, the error
+    handler, as Python hands its codec functions; the block's answer, a
+    `(result, length consumed)` tuple, crosses back as the natives it holds.
+    """
+
+    __slots__ = ("block",)
+
+    def __init__(self, block: Callable[..., object]) -> None:
+        self.block = block
+
+    def __call__(self, *arguments: object) -> object:
+        return to_python(self.block(*(_handed(a) for a in arguments)))
+
+
+class _Incremental:
+    """A program's incremental coder, as the codec machinery calls it.
+
+    The program's object answers `encode(input, final)` or
+    `decode(input, final)`; `reset`, `getstate` and `setstate` are optional,
+    and default to what Python's base classes do when the object does not
+    answer them.
+    """
+
+    __slots__ = ("_coder", "errors")
+
+    _state: object = 0
+
+    def __init__(self, coder: object, errors: str) -> None:
+        self._coder = coder
+        self.errors = errors
+
+    def encode(self, input: object, final: bool = False) -> object:  # noqa: A002 — the codec protocol's names
+        return to_python(
+            cast("Any", self._coder).encode(_handed(input), to_poop(final))
+        )
+
+    def decode(self, input: object, final: bool = False) -> object:  # noqa: A002 — the codec protocol's names
+        return to_python(
+            cast("Any", self._coder).decode(_handed(input), to_poop(final))
+        )
+
+    def reset(self) -> None:
+        reset = getattr(self._coder, "reset", None)
+        if reset is not None:
+            reset()
+
+    def getstate(self) -> object:
+        getstate = getattr(self._coder, "getstate", None)
+        return self._state if getstate is None else to_python(getstate())
+
+    def setstate(self, state: object) -> None:
+        setstate = getattr(self._coder, "setstate", None)
+        if setstate is not None:
+            setstate(_poop(state))
+
+
+class _IncrementalDecoding(_Incremental):
+    """A decoder's state is `(buffered bytes, flags)`, as Python's base says."""
+
+    __slots__ = ()
+
+    _state = (b"", 0)
+
+
+class _Factory:
+    """A program's incremental coder factory: called with the error handler."""
+
+    __slots__ = ("block", "kind")
+
+    def __init__(self, block: Callable[..., object], kind: type[_Incremental]) -> None:
+        self.block = block
+        self.kind = kind
+
+    def __call__(self, errors: str = "strict") -> _Incremental:
+        return self.kind(self.block(Str(errors)), errors)
+
+
+class _Search:
+    """A program's search block, as Python's codec registry calls it."""
+
+    __slots__ = ("block",)
+
+    def __init__(self, block: Callable[..., object]) -> None:
+        self.block = block
+
+    def __call__(self, name: str) -> codecs.CodecInfo | None:
+        answer = self.block(Str(name))
+        if _is_absent(answer):
+            return None
+        if isinstance(answer, CodecInfo):
+            return answer._native
+        raise mirrors.TypeError(
+            "a search block Codecs.register was handed must answer a CodecInfo "
+            f"or None, got {article(type(answer).__name__)}"
+        )
+
+
+# What runs a program's block inside the codec machinery: a `TypeError` with
+# one of these frames in its traceback was raised by the program, not by a
+# codec refusing the kind of data it was handed.
+_PROGRAM_FRAMES = frozenset(
+    {
+        _Coding.__call__.__code__,
+        _Incremental.encode.__code__,
+        _Incremental.decode.__code__,
+        _Incremental.reset.__code__,
+        _Incremental.getstate.__code__,
+        _Incremental.setstate.__code__,
+        _Factory.__call__.__code__,
+        _Search.__call__.__code__,
+    }
+)
+
+
+def _raised_by_a_program(exc: BaseException) -> bool:
+    traceback = exc.__traceback__
+    while traceback is not None:
+        if traceback.tb_frame.f_code in _PROGRAM_FRAMES:
+            return True
+        traceback = traceback.tb_next
+    return False
+
+
+# What `Codecs.register` added, in order, so `unregister` removes the search
+# function registered for the block it is handed, as Python's removes the
+# function itself.
+_searches: list[_Search] = []
+
+
+# How a program writes a codec, for the refusal of an argument that is none.
+_CODEC_INFO = "lambda text: …, lambda data: …"
+
+
+def _incremental(
+    value: object, role: str, keyword: str
+) -> Callable[..., object] | None:
+    if _is_absent(value):
+        return None
+    return a_block(
+        value,
+        "CodecInfo",
+        role,
+        spelt=f"{_CODEC_INFO}, {keyword}=lambda errors: …",
+    )
 
 
 def _filled(piece: object) -> bool:
@@ -97,15 +260,57 @@ def _flag(value: object, selector: str, role: str) -> bool:
 
 @final
 class CodecInfo(Object, name="CodecInfo"):
-    """What `Codecs.lookup` answers about a codec."""
+    """A codec: what `Codecs.lookup` answers, and what a program builds.
+
+    `Codecs.CodecInfo(encode, decode, name="mine")` builds one over two
+    blocks, as Python's `codecs.CodecInfo` does over two functions: each is
+    handed the text or bytes, and the error handler when the caller named
+    one, and answers a `(result, length consumed)` tuple. The incremental
+    coders are blocks over the error handler answering an object that answers
+    `encode(input, final)` or `decode(input, final)`. The stream reader and
+    writer take a class POOP does not mirror, and are left out
+    (`doc/adr/0298-a-program-registers-its-own-codec.md`).
+    """
 
     __slots__ = ("_native",)
 
     _native: codecs.CodecInfo
 
-    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
-        raise mirrors.TypeError(
-            "CodecInfo has no constructor — Codecs.lookup answers one"
+    def __init__(  # noqa: PLR0913, PLR0917 — Python's seven arguments, in its order
+        self,
+        encode: object,
+        decode: object,
+        streamreader: object = None,
+        streamwriter: object = None,
+        incrementalencoder: object = None,
+        incrementaldecoder: object = None,
+        name: object = None,
+    ) -> None:
+        if not (_is_absent(streamreader) and _is_absent(streamwriter)):
+            raise mirrors.TypeError(
+                "#CodecInfo takes no stream reader or writer — "
+                "Path.open reads and writes a file in any codec"
+            )
+        encoder = _incremental(
+            incrementalencoder, "an incremental encoder", "incrementalencoder"
+        )
+        decoder = _incremental(
+            incrementaldecoder, "an incremental decoder", "incrementaldecoder"
+        )
+        # The adapters answer what the program's blocks answer, which the
+        # codec machinery checks as it would a Python codec's; typeshed's
+        # protocols promise the kinds before that check.
+        native: Any = codecs.CodecInfo
+        self._native = native(
+            _Coding(a_block(encode, "CodecInfo", "an encoder", spelt=_CODEC_INFO)),
+            _Coding(a_block(decode, "CodecInfo", "a decoder", spelt=_CODEC_INFO)),
+            incrementalencoder=(
+                None if encoder is None else _Factory(encoder, _Incremental)
+            ),
+            incrementaldecoder=(
+                None if decoder is None else _Factory(decoder, _IncrementalDecoding)
+            ),
+            name=None if _is_absent(name) else encoding_name(name, "CodecInfo"),
         )
 
     @classmethod
@@ -115,24 +320,28 @@ class CodecInfo(Object, name="CodecInfo"):
         return info
 
     @property
-    def name(self) -> Str:
-        return Str(self._native.name)
+    def name(self) -> Str | NoneClass:
+        name = self._native.name
+        return none if name is None else Str(name)
 
-    def encode(self, input: object, errors: object = "strict") -> Tuple:  # noqa: A002 — codecs' own name
+    def encode(self, input: object, errors: object = None) -> Object:  # noqa: A002 — codecs' own name
         return self._coding(self._native.encode, input, errors, "encode")
 
-    def decode(self, input: object, errors: object = "strict") -> Tuple:  # noqa: A002 — codecs' own name
+    def decode(self, input: object, errors: object = None) -> Object:  # noqa: A002 — codecs' own name
         return self._coding(self._native.decode, input, errors, "decode")
 
     @staticmethod
     def _coding(
-        coder: Callable[..., tuple[object, int]],
+        coder: Callable[..., object],
         data: object,
         errors: object,
         selector: str,
-    ) -> Tuple:
-        answer = _coded(coder, data, selector, _errors(errors, selector))
-        return Tuple(*(_poop(part) for part in answer))
+    ) -> Object:
+        # The handler goes to the codec only when the program named one, as
+        # Python's `info.encode(text)` calls the codec's function with the
+        # text alone.
+        handler = named_handler(None if _is_absent(errors) else errors, selector)
+        return _poop(_coded(coder, data, selector, *handler))
 
     def __str__(self) -> str:
         return f"<CodecInfo {self._native.name!r}>"
@@ -166,18 +375,13 @@ class IncrementalEncoder(Object, name="IncrementalEncoder"):
         )
 
     def reset(self) -> NoneClass:
-        from poop.types.none import none  # noqa: PLC0415 — only here
-
         self._native.reset()
         return none
 
-    def getstate(self) -> Int | Str:
-        state = self._native.getstate()
-        return Int(state) if isinstance(state, int) else Str(state)
+    def getstate(self) -> Object:
+        return _poop(self._native.getstate())
 
     def setstate(self, state: Int | int) -> NoneClass:
-        from poop.types.none import none  # noqa: PLC0415 — only here
-
         self._native.setstate(an_int(state, "setstate", "state"))
         return none
 
@@ -217,8 +421,6 @@ class IncrementalDecoder(Object, name="IncrementalDecoder"):
         )
 
     def reset(self) -> NoneClass:
-        from poop.types.none import none  # noqa: PLC0415 — only here
-
         self._native.reset()
         return none
 
@@ -230,7 +432,8 @@ class IncrementalDecoder(Object, name="IncrementalDecoder"):
 class Codecs(Object, name="Codecs"):
     """Python's `codecs`, as a class: `Codecs.encode("olá", "utf-8")`.
 
-    Every name in Python 3.15's `codecs.__all__` but those ADR 238 leaves out.
+    Every name in Python 3.15's `codecs.__all__` but those ADR 238 leaves out,
+    and `unregister`.
     `tests/test_types/test_codecs.py` holds the class to the rest, so a name a
     later Python adds fails the suite instead of going unmirrored.
     """
@@ -252,6 +455,8 @@ class Codecs(Object, name="Codecs"):
     BOM_UTF32_LE = Bytes(codecs.BOM_UTF32_LE)
     BOM_UTF32_BE = Bytes(codecs.BOM_UTF32_BE)
 
+    CodecInfo = CodecInfo
+
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(
             "Codecs has no instances — send its functions to the class, "
@@ -260,7 +465,7 @@ class Codecs(Object, name="Codecs"):
 
     @staticmethod
     def encode(
-        obj: object, encoding: object = "utf-8", errors: object = "strict"
+        obj: object, encoding: object = "utf-8", errors: object = None
     ) -> Object:
         return _poop(
             _coded(
@@ -268,13 +473,13 @@ class Codecs(Object, name="Codecs"):
                 obj,
                 "encode",
                 encoding_name(encoding, "encode"),
-                _errors(errors, "encode"),
+                *named_handler(None if _is_absent(errors) else errors, "encode"),
             )
         )
 
     @staticmethod
     def decode(
-        obj: object, encoding: object = "utf-8", errors: object = "strict"
+        obj: object, encoding: object = "utf-8", errors: object = None
     ) -> Object:
         return _poop(
             _coded(
@@ -282,9 +487,38 @@ class Codecs(Object, name="Codecs"):
                 obj,
                 "decode",
                 encoding_name(encoding, "decode"),
-                _errors(errors, "decode"),
+                *named_handler(None if _is_absent(errors) else errors, "decode"),
             )
         )
+
+    @staticmethod
+    def register(search_function: object) -> NoneClass:
+        """Add a search block to Python's codec registry, as Python does.
+
+        The registry is the process's, as Python's is: a codec a program
+        registers is found by every later lookup until it is unregistered.
+        """
+        search = _Search(
+            a_block(
+                search_function,
+                "register",
+                "a block over an encoding's name",
+                param="name",
+            )
+        )
+        _searches.append(search)
+        codecs.register(search)
+        return none
+
+    @staticmethod
+    def unregister(search_function: object) -> NoneClass:
+        """Remove the search block `register` added; nothing when there is none."""
+        for search in _searches:
+            if search.block is search_function:
+                _searches.remove(search)
+                codecs.unregister(search)
+                break
+        return none
 
     @staticmethod
     def lookup(encoding: object) -> CodecInfo:

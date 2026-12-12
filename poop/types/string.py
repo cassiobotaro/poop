@@ -558,7 +558,7 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
             encoded(
                 self._value,
                 _unwrap(encoding, "utf-8"),
-                _unwrap(errors, "strict"),
+                _unwrap(errors, None),
             )
         )
 

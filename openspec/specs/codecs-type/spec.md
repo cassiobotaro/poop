@@ -34,6 +34,29 @@ whole or in pieces, and SHALL refuse an unknown one as Python does.
 - **WHEN** a program runs `Codecs.encode("a", "nope")`
 - **THEN** a `LookupError` is raised reading `unknown encoding: nope`
 
+### Requirement: A program registers its own codec
+`Codecs.CodecInfo` SHALL build a codec over a program's `encode` and `decode`
+blocks, `Codecs.register` SHALL add a search block to Python's registry so
+every later lookup finds the codec, and `Codecs.unregister` SHALL remove it.
+A codec block SHALL be handed the error handler only when the caller named
+one.
+
+#### Scenario: Encoding with a registered codec
+- **WHEN** a program registers `search`, a block answering `Codecs.CodecInfo(lambda text: (text.upper().encode(), text.len()), lambda data: (data.decode().lower(), data.len()), name="shout")` for `"shout"` and `None` otherwise, and runs `"abc".encode("shout").print()`
+- **THEN** it prints `b'ABC'`
+
+#### Scenario: After unregistering
+- **WHEN** the same program runs `Codecs.unregister(search)` and then `"abc".encode("shout")`
+- **THEN** a `LookupError` is raised reading `unknown encoding: shout`
+
+#### Scenario: A search block that answers neither
+- **WHEN** a program registers `lambda name: 5` and runs `"ab".encode("anything")`
+- **THEN** a `TypeError` is raised reading `a search block Codecs.register was handed must answer a CodecInfo or None, got an int`
+
+#### Scenario: A stream reader
+- **WHEN** a program runs `Codecs.CodecInfo(lambda t: t, lambda d: d, 5)`
+- **THEN** a `TypeError` is raised reading `#CodecInfo takes no stream reader or writer — Path.open reads and writes a file in any codec`
+
 ### Requirement: Refusals are POOP's
 An argument of the wrong kind SHALL be refused as a `TypeError` naming the
 message.
