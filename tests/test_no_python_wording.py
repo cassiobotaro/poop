@@ -212,6 +212,23 @@ from poop.types.memory_view import MemoryView
 from poop.types.meta import PoopMeta
 from poop.types.mimetypes_ import Mimetypes
 from poop.types.mmap_ import Mmap, mmap
+from poop.types.multiprocessing_ import Barrier as ProcessBarrier
+from poop.types.multiprocessing_ import BoundedSemaphore as ProcessBoundedSemaphore
+from poop.types.multiprocessing_ import Condition as ProcessCondition
+from poop.types.multiprocessing_ import Connection as ProcessConnection
+from poop.types.multiprocessing_ import Event as ProcessEvent
+from poop.types.multiprocessing_ import (
+    ForkContext,
+    ForkServerContext,
+    MultiprocessingModule,
+    SpawnContext,
+)
+from poop.types.multiprocessing_ import JoinableQueue as ProcessJoinableQueue
+from poop.types.multiprocessing_ import Lock as ProcessLock
+from poop.types.multiprocessing_ import Queue as ProcessQueue
+from poop.types.multiprocessing_ import RLock as ProcessRLock
+from poop.types.multiprocessing_ import Semaphore as ProcessSemaphore
+from poop.types.multiprocessing_ import SimpleQueue as ProcessSimpleQueue
 from poop.types.named_tuple import namedtuple
 from poop.types.netrc_ import Netrc, netrc
 from poop.types.none import none
@@ -737,6 +754,8 @@ def test_the_sweep_would_catch_a_regression() -> None:
 # patterns above. Listed as fragments, so an exemption says which *phrase* is
 # sanctioned rather than blessing a whole message forever.
 _EXEMPT: tuple[str, ...] = (
+    # And `MultiprocessingModule`'s.
+    'as in Multiprocessing.get_context("fork")',
     # And `SignalModule`'s.
     'as in Signal.signal(Signal.SIGTERM, lambda signum, frame: "bye".print())',
     # And `ThreadingModule`'s.
@@ -1168,6 +1187,20 @@ def _receivers() -> dict[str, object]:
             "local": Local(),
             "ExceptHookArgs": ExceptHookArgs._caught(mirrors.ValueError("boom"), none),
             "serialize_iterator": SerializeIterator(xs),
+            # What `Multiprocessing` builds that answers at once: a process
+            # not yet started, and the locks a second acquire
+            # does not wait on.
+            "multiprocessing.Process": MultiprocessingModule.Process(),
+            "ForkProcess": MultiprocessingModule.get_context(Str("fork")).Process(),
+            "SpawnProcess": MultiprocessingModule.get_context(Str("spawn")).Process(),
+            "ForkServerProcess": MultiprocessingModule.get_context(
+                Str("forkserver")
+            ).Process(),
+            "multiprocessing.RLock": ProcessRLock(),
+            "multiprocessing.Semaphore": ProcessSemaphore(Int(100)),
+            "multiprocessing.BoundedSemaphore": ProcessBoundedSemaphore(Int(100)),
+            "multiprocessing.Event": _set_process_event(),
+            "multiprocessing.Barrier": ProcessBarrier(Int(1)),
             # `Signal`'s enums' members, and what `sigwaitinfo` answers.
             "Signals": SignalModule.SIGUSR1,
             "Handlers": SignalModule.SIG_DFL,
@@ -1546,6 +1579,13 @@ def _receivers() -> dict[str, object]:
     return _SAMPLES
 
 
+def _set_process_event() -> ProcessEvent:
+    """A set `Multiprocessing.Event`, whose `wait` answers at once."""
+    event = ProcessEvent()
+    event.set()
+    return event
+
+
 def _set_event() -> ThreadEvent:
     event = ThreadEvent()
     event.set()
@@ -1751,6 +1791,23 @@ _UNSAMPLED: frozenset[type] = frozenset(
     {
         ThreadingModule,
         SignalModule,
+        MultiprocessingModule,
+        # A context holds its `Process` class, which the sweep would call
+        # as a message and CPython's arity sentence names by its
+        # initializer's class; `test_multiprocessing.py` pins the contexts.
+        ForkContext,
+        SpawnContext,
+        ForkServerContext,
+        # A lock or condition the sweep's `acquire` holds, as `Threading`'s
+        # below; and the queues and pipe ends, whose `get`, `recv` and
+        # `join` wait for a value no one sends. `test_multiprocessing.py`
+        # pins their refusals.
+        ProcessLock,
+        ProcessCondition,
+        ProcessQueue,
+        ProcessJoinableQueue,
+        ProcessSimpleQueue,
+        ProcessConnection,
         # The sweep's `acquire` holds each, and its `acquire(True, True)`
         # and `wait(3)` would then wait out their timeouts;
         # `test_threading.py` pins their refusals.

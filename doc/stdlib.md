@@ -2982,3 +2982,33 @@ TypeError: #signal's handler must be Signal.SIG_IGN, Signal.SIG_DFL or a block t
 ```
 
 `Signal.SIG_IGN` and `Signal.SIG_DFL` ignore a signal or put its default back, and `Signal.default_int_handler` is the one that turns Ctrl-C into `KeyboardInterrupt`. `Signals`, `Handlers` and `Sigmasks` are Python's enums, and every member is also an attribute of `Signal`. The masks, the waits and the interval timers are Python's too; `set_wakeup_fd` and `pidfd_send_signal`, which take a file descriptor, are left out.
+
+## Multiprocessing
+
+Python's `multiprocessing` module is `Multiprocessing`, in scope with no import. A process runs a block in a child of the program, beside it, and sends its results back through a `Queue` or a `Pipe`:
+
+```python
+ctx = Multiprocessing.get_context("fork")
+results = ctx.Queue()
+work = lambda n: results.put([n, n * n, Multiprocessing.current_process().name])
+workers = list(range(3).map(lambda n: ctx.Process(target=work, args=(n,))))
+workers.do(lambda p: p.start())
+got = list(range(3).map(lambda _: results.get()))
+workers.do(lambda p: p.join())
+got.sorted().do(lambda row: row.print())
+Multiprocessing.Process(target=work, args=(9,)).start()
+```
+
+```console
+$ poop squares.py
+0 0 ForkProcess-1
+1 1 ForkProcess-2
+2 4 ForkProcess-3
+Traceback (most recent call last):
+  File "squares.py", line 9, in <module>
+    Multiprocessing.Process(target=work, args=(9,)).start()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+PicklingError: a 'forkserver' process is sent its target pickled, and a block does not pickle — a block runs in a 'fork' process, from Multiprocessing.get_context('fork')
+```
+
+A block runs in a "fork" process, a copy of the program. Python sends a "spawn" or "forkserver" child its target pickled, and a block does not pickle, so the last line fails on Linux, where Python 3.14 made "forkserver" the default; `Multiprocessing.set_start_method("fork")` makes "fork" the default instead. A value on a queue or a pipe crosses as `Pickle` writes it. `Lock`, `RLock`, `Semaphore`, `BoundedSemaphore`, `Condition`, `Event` and `Barrier` are Python's and shared by the processes. `Pool` and `Manager`, which pickle functions and values with CPython's own pickler, are left out.
