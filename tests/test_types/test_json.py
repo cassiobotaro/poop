@@ -149,9 +149,12 @@ def test_dumps_refuses_a_list_that_holds_itself() -> None:
     assert "ValueError: Circular reference detected" in _refusal(source)
 
 
-def test_dumps_refuses_a_cycle_even_with_check_circular_off() -> None:
+def test_dumps_walks_a_cycle_until_recursion_with_check_circular_off() -> None:
+    # Python's `json` recurses until the stack gives out, and so does POOP's.
     source = "xs = [1]\nxs.append(xs)\nJson.dumps(xs, check_circular=False)"
-    assert "ValueError: Circular reference detected" in _refusal(source)
+    refusal = _refusal(source)
+    assert "RecursionError" in refusal
+    assert "Circular reference detected" not in refusal
 
 
 def test_dumps_encodes_a_value_shared_but_not_circular(

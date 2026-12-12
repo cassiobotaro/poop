@@ -80,7 +80,7 @@ def _kind(value: object) -> str:
     return article(type(value).__name__)
 
 
-def _encodable(value: object, inside: set[int]) -> object:
+def _encodable(value: object, inside: set[int] | None) -> object:
     """`value` as the natives `json` encodes, or the POOP object it is.
 
     POOP's wrappers do not subclass the natives, so `json` would hand every
@@ -88,8 +88,8 @@ def _encodable(value: object, inside: set[int]) -> object:
     `json` hands it to `default` as the POOP object the program holds.
 
     `inside` is the ids of the containers being walked: a list that holds
-    itself is refused in `json`'s sentence rather than walked until the stack
-    gives out, which is what `json` itself does with `check_circular=False`.
+    itself is refused in `json`'s sentence. `None` is `check_circular=False`,
+    and a cycle is walked until the stack gives out, as `json` walks it.
     """
     match value:
         case NoneClass():
@@ -99,21 +99,29 @@ def _encodable(value: object, inside: set[int]) -> object:
         case Int() | Float() | Str():
             return value._value
         case List() | Tuple() | Dict() | FrozenDict():
+            if inside is None:
+                return _contents(value, inside)
             if id(value) in inside:
                 raise mirrors.ValueError("Circular reference detected")
             inside.add(id(value))
             try:
-                if isinstance(value, (Dict, FrozenDict)):
-                    return {
-                        _encodable(k, inside): _encodable(v, inside)
-                        for k, v in value._data.items()
-                    }
-                items = [_encodable(item, inside) for item in value._items]
-                return items if isinstance(value, List) else tuple(items)
+                return _contents(value, inside)
             finally:
                 inside.discard(id(value))
         case _:
             return value
+
+
+def _contents(
+    value: List | Tuple | Dict | FrozenDict, inside: set[int] | None
+) -> object:
+    """A container's elements as natives, in the container's own shape."""
+    if isinstance(value, (Dict, FrozenDict)):
+        return {
+            _encodable(k, inside): _encodable(v, inside) for k, v in value._data.items()
+        }
+    items = [_encodable(item, inside) for item in value._items]
+    return items if isinstance(value, List) else tuple(items)
 
 
 def _unencodable(value: object) -> Never:
@@ -245,21 +253,20 @@ class Json(Object, name="Json"):
         sort_keys: Flag = False,
     ) -> Str:
         block = _block(default, "dumps", "default")
+        circular = _flag(check_circular, "dumps", "check_circular")
 
         def fallback(value: object) -> object:
             if block is None:
                 _unencodable(value)
-            return _encodable(block(value), set())
+            return _encodable(block(value), set() if circular else None)
 
         return Str(
             _answer(
                 json.dumps,
-                _encodable(obj, set()),
+                _encodable(obj, set() if circular else None),
                 skipkeys=_flag(skipkeys, "dumps", "skipkeys"),
                 ensure_ascii=_flag(ensure_ascii, "dumps", "ensure_ascii"),
-                # Always checked, by `_encodable`, whatever the flag says; the
-                # flag is guarded so a wrong kind is refused as the others are.
-                check_circular=_flag(check_circular, "dumps", "check_circular"),
+                check_circular=circular,
                 allow_nan=_flag(allow_nan, "dumps", "allow_nan"),
                 indent=_indent(indent),
                 separators=_separators(separators),

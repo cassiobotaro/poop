@@ -6,6 +6,8 @@ Date: 2026-12-07
 
 Accepted
 
+Amended by [296. Json checks a cycle only when check_circular asks](0296-json-checks-a-cycle-only-when-check-circular-asks.md)
+
 ## Context
 
 A POOP program cannot read or write JSON. `import json` is refused (ADR 9), and no POOP type answers a JSON text. ADRs 94 and 95 mirrored `math` and `random` as injected classes and left any other module to its own decision.
