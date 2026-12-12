@@ -2906,6 +2906,46 @@ f.close()
 
 > `Mmap` is in scope in every program, with no import, and holds `Mmap.mmap`. A map is built from the file itself, opened as bytes, since a POOP program never holds a descriptor, or from `-1`. `m[i]`, `m[i] = b` and `m[a:b]` are `m.at(i)`, `m.at_put(i, b)` and `m.slice(a, b)`. `import mmap` is refused with `import is forbidden — mmap is already in scope as Mmap, as in Mmap.mmap(Path("data.bin").open("r+b"), 0)`.
 
+## The `threading` module
+
+```python
+# Python
+import threading
+
+lock = threading.Lock()
+done = []
+
+
+def work(n):
+    with lock:
+        done.append(n)
+
+
+threads = [threading.Thread(target=work, args=(n,)) for n in range(3)]
+for t in threads:
+    t.start()
+for t in threads:
+    t.join()
+```
+
+```python
+# POOP
+lock = Threading.Lock()
+done = []
+threads = list(
+    range(3).map(
+        lambda n: Threading.Thread(
+            target=lambda n: With(lambda: lock).do(lambda _: done.append(n)),
+            args=(n,),
+        )
+    )
+)
+threads.do(lambda t: t.start())
+threads.do(lambda t: t.join())
+```
+
+> `Threading` is in scope in every program, with no import, and holds `threading.__all__` but the tracing and profiling hooks. A thread runs a block, or a subclass's `run`, and the block is handed the POOP values the program gave. A lock, a condition or a semaphore is entered with `With`. `threading.excepthook = hook` is `Threading.excepthook = lambda args: …`. `import threading` is refused with `import is forbidden — threading is already in scope as Threading, as in Threading.Thread(target=lambda: "hi".print()).start()`.
+
 ## Coming from Smalltalk
 
 POOP is read by Python's parser, so Smalltalk's own spellings are syntax errors. The hint on each one names what replaces it:
@@ -2937,8 +2977,8 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | Python | Why there is no POOP form |
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
-| `import anything` | POOP is the language, not the library — it mirrors one hundred and five stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`, `mailbox` as `Mailbox`, `wave` as `Wave`, `platform` as `Platform`, `traceback` as `Traceback`, `ssl` as `Ssl`, `warnings` as `Warnings`, `timeit` as `Timeit`, `subprocess` as `Subprocess`, `os` as `Os`, `unittest` as `Unittest`, `cmd` as `Cmd`, `stringprep` as `Stringprep`, `pickletools` as `Pickletools`, `linecache` as `Linecache`, `queue` as `Queue`, `atexit` as `Atexit`, `webbrowser` as `Webbrowser`, `mmap` as `Mmap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc`, `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings`, `Timeit`, `Subprocess`, `Os`, `Unittest`, `Cmd`, `Stringprep`, `Pickletools`, `Linecache`, `Queue`, `Atexit`, `Webbrowser` and `Mmap`. |
-| `import numbers`, `threading`, `multiprocessing`, `signal`, `inspect`, `ast`, `typing`, `abc`, `weakref`, `wsgiref`, `turtle` | Left out on purpose ([ADR 288](doc/adr/0288-numbers-threading-inspect-wsgiref-and-turtle-stay-out.md)). `numbers` is abstract classes for `isinstance`, which POOP has no use for: a number answers the messages it understands. `threading`, `multiprocessing` and `signal` run work beside the program; concurrency is `Async`. `inspect` and its neighbours read the interpreter's own objects, which POOP hides. `wsgiref` serves what `Http.server` already serves. `turtle` needs a screen. |
+| `import anything` | POOP is the language, not the library — it mirrors one hundred and six stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`, `mailbox` as `Mailbox`, `wave` as `Wave`, `platform` as `Platform`, `traceback` as `Traceback`, `ssl` as `Ssl`, `warnings` as `Warnings`, `timeit` as `Timeit`, `subprocess` as `Subprocess`, `os` as `Os`, `unittest` as `Unittest`, `cmd` as `Cmd`, `stringprep` as `Stringprep`, `pickletools` as `Pickletools`, `linecache` as `Linecache`, `queue` as `Queue`, `atexit` as `Atexit`, `webbrowser` as `Webbrowser`, `mmap` as `Mmap`, `threading` as `Threading`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc`, `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings`, `Timeit`, `Subprocess`, `Os`, `Unittest`, `Cmd`, `Stringprep`, `Pickletools`, `Linecache`, `Queue`, `Atexit`, `Webbrowser`, `Mmap` and `Threading`. |
+| `import numbers`, `multiprocessing`, `signal`, `inspect`, `ast`, `typing`, `abc`, `weakref`, `wsgiref`, `turtle` | Left out on purpose ([ADR 288](doc/adr/0288-numbers-threading-inspect-wsgiref-and-turtle-stay-out.md)). `numbers` is abstract classes for `isinstance`, which POOP has no use for: a number answers the messages it understands. `multiprocessing` and `signal` run work beside the program; threads are `Threading` ([ADR 310](doc/adr/0310-threading-runs-a-program-s-blocks-on-threads.md)). `inspect` and its neighbours read the interpreter's own objects, which POOP hides. `wsgiref` serves what `Http.server` already serves. `turtle` needs a screen. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
@@ -5228,6 +5268,36 @@ Python's `mmap` module, as a class with no instances that holds `Mmap.mmap` ([AD
 | `m.closed`, `with m:` | `m.closed`, `With(lambda: m)` | a `bool`; the map, closed after |
 
 The Unix constructor's `flags` and `prot`, and the `MAP_*`, `PROT_*`, `MADV_*` and `MS_*` constants, `madvise` and `set_name`, are not mirrored: `access` says what a program needs, on every system. The disk is reached with no sandbox (ADR 111). `Mmap.mmap(5, 4)` answers `#mmap's file must be a file opened as bytes, or -1 for memory no file backs, got an int`.
+
+### `Threading`
+
+Python's `threading` module, as a class with no instances that holds its classes, functions and constants ([ADR 310](doc/adr/0310-threading-runs-a-program-s-blocks-on-threads.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `threading.Thread(group=None, target=None, name=None, args=(), kwargs=None, *, daemon=None, context=None)` | `Threading.Thread(target=block, …)` and so on; `context` a `Contextvars.Context` | a `Thread` |
+| `t.start()`, `t.run()`, `t.join(timeout=None)`, `t.is_alive()` | the same | none, none, none, a `bool` |
+| `t.name`, `t.daemon`, `t.ident`, `t.native_id` | the same; `name` and `daemon` can be assigned | a `str`, a `bool`, an `int` or none, an `int` or none |
+| `class Worker(threading.Thread): def run(self): …` | the same, with `Threading.Thread` | a `Thread` that runs its own `run` |
+| `threading.Timer(interval, function, args=None, kwargs=None)`, `t.cancel()` | `Threading.Timer(interval, block, …)` | a `Timer`, a `Thread`; none |
+| `threading.Lock()`, `threading.RLock()` | `Threading.Lock()`, `Threading.RLock()` | a `lock`, an `RLock` |
+| `l.acquire(blocking=True, timeout=-1)`, `l.release()`, `l.locked()` | the same | a `bool`, none, a `bool` |
+| `with lock:` | `With(lambda: lock).do(lambda held: …)` | `held` is `True`; released after |
+| `threading.Condition(lock=None)` | `Threading.Condition(lock=None)`; `lock` a `Lock` or an `RLock` | a `Condition` |
+| `c.wait(timeout=None)`, `c.wait_for(predicate, timeout=None)`, `c.notify(n=1)`, `c.notify_all()` | the same; `predicate` a block | a `bool`, what the block last answered, none, none |
+| `threading.Semaphore(value=1)`, `threading.BoundedSemaphore(value=1)` | `Threading.Semaphore(value=1)` and so on | a semaphore |
+| `s.acquire(blocking=True, timeout=None)`, `s.release(n=1)` | the same | a `bool`, none |
+| `threading.Event()`, `e.set()`, `e.clear()`, `e.is_set()`, `e.wait(timeout=None)` | `Threading.Event()` and the same | an `Event`, none, none, a `bool`, a `bool` |
+| `threading.Barrier(parties, action=None, timeout=None)` | the same; `action` a block | a `Barrier` |
+| `b.wait(timeout=None)`, `b.reset()`, `b.abort()`, `b.parties`, `b.n_waiting`, `b.broken` | the same | an `int`, none, none, an `int`, an `int`, a `bool` |
+| `threading.local()` | `Threading.local()`, or a subclass of it | an object each thread sees its own attributes of |
+| `threading.current_thread()`, `main_thread()`, `enumerate()`, `active_count()` | `Threading.current_thread()` and so on | a `Thread`, a `Thread`, a `list`, an `int` |
+| `threading.get_ident()`, `get_native_id()`, `stack_size(size=0)` | the same | an `int` |
+| `threading.excepthook = hook`, `threading.ExceptHookArgs` | `Threading.excepthook = lambda args: …`, `Threading.ExceptHookArgs` | `args.exc_type`, `args.exc_value`, `args.exc_traceback`, `args.thread` |
+| `threading.serialize_iterator(it)`, `synchronized_iterator(func)`, `concurrent_tee(it, n=2)` | the same; `func` a block | an iterator, a block, a `tuple` of iterators |
+| `threading.TIMEOUT_MAX`, `ThreadError`, `BrokenBarrierError` | `Threading.TIMEOUT_MAX` and so on | a `float`; `RuntimeError`; the exception `except_` catches |
+
+`settrace`, `setprofile`, `gettrace`, `getprofile`, `settrace_all_threads` and `setprofile_all_threads` are not mirrored: they hand a program the interpreter's frames. A thread's error is printed on standard error as `Exception in thread <name>:` and the uncaught report's traceback, unless the program assigned its own hook; `Threading.excepthook = None` puts the default back. A program ends when its last thread that is not a daemon ends. Python's refusals are raised as their mirrors: `Threading.Lock().release()` answers `RuntimeError: release unlocked lock`, and `Threading.Lock().acquire(1)` answers `#acquire's blocking must be a bool, got an int`.
 
 ### Builtins a program may call
 

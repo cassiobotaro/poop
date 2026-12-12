@@ -6,6 +6,8 @@ Date: 2026-12-09
 
 Accepted
 
+Amended by [310. Threading runs a program's blocks on threads](0310-threading-runs-a-program-s-blocks-on-threads.md)
+
 ## Context
 
 POOP mirrors one hundred and five standard library modules, each under its own decision (ADRs 94 to 287). Each of those ADRs records what it leaves out of its own module, but no decision records the modules the project owner looked at and declined. A reader who reaches for one gets the general sentence of `no_import` and has no record of why.

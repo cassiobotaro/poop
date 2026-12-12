@@ -52,6 +52,7 @@ from poop.types.set import Set
 from poop.types.sqlite3_ import Sqlite3
 from poop.types.string import Str
 from poop.types.struct_ import Struct
+from poop.types.threading_ import ThreadingModule
 from poop.types.tuple import Tuple
 from poop.types.unicodedata_ import Unicodedata
 from poop.types.urllib_request import HTTPResponse, RequestModule
@@ -144,6 +145,11 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("TopologicalSorter.static_order", TopologicalSorter().static_order()),
     ("Struct.iter_unpack", Struct.iter_unpack(Str("<B"), Bytes(b"\x01"))),
     ("array", Array(Str("i"), List(Int(1))).iter()),
+    ("Threading.serialize_iterator", ThreadingModule.serialize_iterator(List(Int(1)))),
+    (
+        "Threading.concurrent_tee",
+        ThreadingModule.concurrent_tee(List(Int(1))).at(Int(0)),
+    ),
     *(
         (f"Itertools.{name}", iterator)
         for name, iterator in {

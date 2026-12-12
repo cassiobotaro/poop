@@ -2930,3 +2930,30 @@ b'Hello world'
 
 A map is built from a file opened as bytes, where Python takes the file's descriptor, or from `-1` for memory no file backs. It answers `at`, `at_put` and `slice` where Python subscripts it, and Python's `read`, `write`, `seek`, `find`, `resize` and the rest. `With(lambda: m)` closes it.
 
+## Threading
+
+Python's `threading` module is `Threading`, in scope with no import. A thread runs a block beside the program, which is how a program waits on several slow things at once, and a lock keeps two threads from changing the same value together:
+
+```python
+lock = Threading.Lock()
+squares = []
+work = lambda n: With(lambda: lock).do(lambda _: squares.append(n * n))
+threads = list(range(4).map(lambda n: Threading.Thread(target=work, args=(n,))))
+threads.do(lambda t: t.start())
+threads.do(lambda t: t.join())
+squares.sorted().print()
+Threading.Thread(target=lambda: 1 / 0, name="worker-1").start()
+```
+
+```console
+$ poop squares.py
+0 1 4 9
+Exception in thread worker-1:
+Traceback (most recent call last):
+  File "squares.py", line 8, in <block>
+    Threading.Thread(target=lambda: 1 / 0, name="worker-1").start()
+                                    ~~^~~
+ZeroDivisionError: division by zero
+```
+
+A thread's block is handed the POOP values in `args` and `kwargs`, and a subclass of `Threading.Thread` overrides `run` instead. `Lock`, `RLock`, `Condition`, `Semaphore`, `BoundedSemaphore`, `Event`, `Barrier`, `Timer` and `local` are Python's. An error a thread raises is printed as the uncaught report prints one, or handed to the block a program assigns to `Threading.excepthook`. The program ends when its last thread that is not a daemon ends.

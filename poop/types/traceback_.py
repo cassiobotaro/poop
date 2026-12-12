@@ -112,12 +112,43 @@ def _failure(
     )
 
 
-def _lines(exc: BaseException, limit: int | None, chain: bool) -> list[str]:
+def _raised_in(exc: BaseException) -> dict[str, object]:
+    """The namespace of the program whose frames `exc` passed through.
+
+    For an error no program frame is waiting on, as one a thread's `run`
+    raised: the frames outward of it are POOP's and the standard library's,
+    so the program is found in the error's own traceback instead, by the
+    sources every program's namespace keeps.
+    """
+    tb = exc.__traceback__
+    while tb is not None:
+        if SOURCES in tb.tb_frame.f_globals:
+            return tb.tb_frame.f_globals
+        tb = tb.tb_next
+    return {}
+
+
+def report(exc: BaseException) -> str:
+    """`exc` as the uncaught report prints it, ending in a newline.
+
+    What a thread or a signal handler prints for an error nothing caught,
+    as Python's own hooks print its traceback.
+    """
+    return "".join(_lines(exc, None, chain=True, namespace=_raised_in(exc)))
+
+
+def _lines(
+    exc: BaseException,
+    limit: int | None,
+    chain: bool,
+    namespace: dict[str, object] | None = None,
+) -> list[str]:
     """The traceback of `exc`, one line to an item, each ending in a newline."""
     # `report` loads `rich`; a program that formats no traceback never pays.
     from poop.report import format_traceback  # noqa: PLC0415
 
-    namespace = _program_namespace()
+    if namespace is None:
+        namespace = _program_namespace()
     sources = cast("Mapping[str, str]", namespace.get(SOURCES, {}))
     text = format_traceback(_failure(exc, namespace, limit, chain), sources)
     return (text + "\n").splitlines(keepends=True)

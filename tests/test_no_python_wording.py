@@ -284,6 +284,21 @@ from poop.types.tempfile_ import Tempfile, TemporaryDirectory
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
+from poop.types.threading_ import Barrier as ThreadBarrier
+from poop.types.threading_ import BoundedSemaphore as ThreadBoundedSemaphore
+from poop.types.threading_ import Condition as ThreadCondition
+from poop.types.threading_ import Event as ThreadEvent
+from poop.types.threading_ import (
+    ExceptHookArgs,
+    Local,
+    RLock,
+    SerializeIterator,
+    Thread,
+    ThreadingModule,
+)
+from poop.types.threading_ import Lock as ThreadLock
+from poop.types.threading_ import Semaphore as ThreadSemaphore
+from poop.types.threading_ import Timer as ThreadTimer
 from poop.types.time_ import get_clock_info as _get_clock_info
 from poop.types.time_ import gmtime as _gmtime
 from poop.types.timeit_ import Timeit, Timer
@@ -721,6 +736,9 @@ def test_the_sweep_would_catch_a_regression() -> None:
 # patterns above. Listed as fragments, so an exemption says which *phrase* is
 # sanctioned rather than blessing a whole message forever.
 _EXEMPT: tuple[str, ...] = (
+    # And `ThreadingModule`'s.
+    "as in Threading.current_thread()",
+    'as in Threading.Thread(target=lambda: "hi".print()).start()',
     # And `Mmap`'s.
     'as in Mmap.mmap(Path("data.bin").open("r+b"), 0)',
     # And `Webbrowser`'s.
@@ -1133,6 +1151,20 @@ def _receivers() -> dict[str, object]:
             "queue.LifoQueue": ThreadLifoQueue(),
             "queue.PriorityQueue": ThreadPriorityQueue(),
             "SimpleQueue": SimpleQueue(),
+            # What `Threading` builds. None is started, and each is built so
+            # the sweep's arguments find nothing to wait for: the event is
+            # set, the semaphores hold more than the sweep takes, and the
+            # barrier lets one party through.
+            "Thread": Thread(),
+            "threading.Timer": ThreadTimer(Int(5), Block(lambda: none)),
+            "RLock": RLock(),
+            "threading.Semaphore": ThreadSemaphore(Int(100)),
+            "threading.BoundedSemaphore": ThreadBoundedSemaphore(Int(100)),
+            "threading.Event": _set_event(),
+            "threading.Barrier": ThreadBarrier(Int(1)),
+            "local": Local(),
+            "ExceptHookArgs": ExceptHookArgs._caught(mirrors.ValueError("boom"), none),
+            "serialize_iterator": SerializeIterator(xs),
             # What `Mmap` builds: memory no file backs.
             "mmap": mmap(Int(-1), Int(4)),
             "as_completed": _AsCompleted._of(iter(())),
@@ -1506,6 +1538,12 @@ def _receivers() -> dict[str, object]:
     return _SAMPLES
 
 
+def _set_event() -> ThreadEvent:
+    event = ThreadEvent()
+    event.set()
+    return event
+
+
 def _sample_wav() -> bytes:
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as w:
@@ -1703,6 +1741,12 @@ def _closed_coroutine() -> Coroutine:
 # server listens as it is built; all are pinned in `test_xmlrpc.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        ThreadingModule,
+        # The sweep's `acquire` holds each, and its `acquire(True, True)`
+        # and `wait(3)` would then wait out their timeouts;
+        # `test_threading.py` pins their refusals.
+        ThreadLock,
+        ThreadCondition,
         Mmap,
         # The sweep's `"zz"` would be handed to the user's browser;
         # `test_webbrowser.py` pins their refusals with a fake one.

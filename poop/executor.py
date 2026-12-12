@@ -14,6 +14,10 @@ from poop.types.exceptions import chain_links, describe, describe_chain
 from poop.types.quitter import exit as _exit
 from poop.types.quitter import quit as _quit
 
+# circular: threading_ formats a thread's error through traceback_, which
+# imports this module. Read once a program's own code is done.
+lazy from poop.types.threading_ import wait_for_threads
+
 if TYPE_CHECKING:
     from collections.abc import Generator
     from types import CodeType
@@ -248,6 +252,12 @@ def execute(
     try:
         with _recursion_budget():
             exec(code, ns)  # noqa: S102
+            # A program ends when its last thread that is not a daemon ends,
+            # as Python's interpreter waits for them before it exits: inside
+            # the budget, so those threads recurse as deep as the program.
+            # The REPL's prompt returns at once, as Python's does.
+            if mode == "exec":
+                wait_for_threads()
     except SystemExit as exc:
         # The program's exit, left to end the process with its status as
         # Python's does. A code built by `SystemExit.raise_(3)` is a POOP
