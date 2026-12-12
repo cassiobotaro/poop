@@ -2678,6 +2678,11 @@ home = os.environ.get("HOME", "/")
 print(os.path.join(home, "notes.txt"))
 print(os.path.exists("build"))
 os.rename("build", "dist")
+status = os.system("make")
+pid = os.fork()
+if pid == 0:
+    os.execvp("echo", ["echo", "child"])
+print(os.waitpid(pid, 0))
 ```
 
 ```python
@@ -2689,9 +2694,13 @@ home = Os.environ.get("HOME", "/")
 Os.path.join(home, "notes.txt").print()
 Os.path.exists("build").print()
 Os.rename("build", "dist")
+status = Os.system("make")
+pid = Os.fork()
+(pid == 0).if_true(lambda: Os.execvp("echo", ["echo", "child"]))
+Os.waitpid(pid, 0).repr().print()
 ```
 
-> `Os` is in scope in every program, with no import, and holds `getcwd`, `listdir`, `mkdir`, `remove`, `rename`, `environ` and `path` alone. `os.environ["HOME"]` is `Os.environ.at("HOME")`, and `os.environ["X"] = "1"` is `Os.environ.at_put("X", "1")`. Nothing that starts or ends a process is mirrored: `Subprocess.run` runs another program. `import os` is refused with `import is forbidden — os is already in scope as Os, as in Os.getcwd()`.
+> `Os` is in scope in every program, with no import, and holds `getcwd`, `listdir`, `mkdir`, `remove`, `rename`, `environ` and `path`, and the calls that start, replace, signal and wait for a process: `system`, `popen`, `fork`, the `exec*` and `spawn*` families, `kill`, `waitpid` and the rest. `os.environ["HOME"]` is `Os.environ.at("HOME")`, and `os.environ["X"] = "1"` is `Os.environ.at_put("X", "1")`. `os._exit` has no POOP form: a leading underscore is never sent. `import os` is refused with `import is forbidden — os is already in scope as Os, as in Os.getcwd()`.
 
 ## The `unittest` module
 
@@ -5061,7 +5070,7 @@ Python's `subprocess` module, as a class with no instances ([ADR 277](doc/adr/02
 
 ### `Os`
 
-Python's `os` module, as a class with no instances, in part ([ADR 278](doc/adr/0278-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md)).
+Python's `os` module, as a class with no instances, in part ([ADR 278](doc/adr/0278-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md), [ADR 306](doc/adr/0306-os-starts-replaces-signals-and-waits-for-processes.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5072,8 +5081,19 @@ Python's `os` module, as a class with no instances, in part ([ADR 278](doc/adr/0
 | `os.environ[key]`, `os.environ[key] = value` | `Os.environ.at(key)`, `Os.environ.at_put(key, value)` | a `str` |
 | `os.environ.get`, `setdefault`, `pop`, `keys`, `values`, `items`, `copy`, `len(os.environ)`, `key in os.environ` | `Os.environ.get`, and so on, `Os.environ.len()`, `Os.environ.includes(key)` | `keys`, `values` and `items` answer `list`s, `copy` a `dict` |
 | `os.path.join`, `split`, `splitext`, `basename`, `dirname`, `exists`, `isdir`, `getsize`, and the rest of `os.path` | `Os.path.join`, and so on | `str`s, `tuple`s of `str`s, `bool`s or numbers, as `os.path` answers |
+| `os.getpid()`, `os.getppid()` | `Os.getpid()`, `Os.getppid()` | an `int` |
+| `os.system(command)` | `Os.system(command)` | an `int`, the wait status |
+| `os.popen(cmd, mode="r", buffering=-1)` | `Os.popen(...)`, the same | a `File` whose `close` answers the wait status, or none for 0 |
+| `os.fork()`, `os.abort()` | `Os.fork()`, `Os.abort()` | the child's pid in the parent, 0 in the child |
+| `os.execv(path, args)`, `execve`, `execvp`, `execvpe`, `execl`, `execle`, `execlp`, `execlpe` | `Os.execv(...)`, and so on | nothing: the program replaces the process |
+| `os.spawnv(mode, file, args)`, `spawnve`, `spawnvp`, `spawnvpe`, `spawnl`, `spawnle`, `spawnlp`, `spawnlpe`; `os.P_WAIT`, `P_NOWAIT`, `P_NOWAITO` | `Os.spawnv(...)`, and so on; `Os.P_WAIT`, and so on | the exit status with `P_WAIT`, the pid with `P_NOWAIT` |
+| `os.kill(pid, sig)`, `os.killpg(pgid, sig)` | `Os.kill(...)`, `Os.killpg(...)` | none |
+| `os.wait()`, `os.waitpid(pid, options)`; `os.WNOHANG`, `WUNTRACED`, `WCONTINUED` | `Os.wait()`, `Os.waitpid(...)`; `Os.WNOHANG`, and so on | a `tuple` of the pid and the wait status |
+| `os.WIFEXITED(status)`, `WEXITSTATUS`, `WIFSIGNALED`, `WTERMSIG`, `WIFSTOPPED`, `WSTOPSIG`, `WCOREDUMP`, `WIFCONTINUED`, `waitstatus_to_exitcode` | `Os.WIFEXITED(status)`, and so on | a `bool` or an `int` |
+| `os.open(path, flags, mode=0o777)`, `os.close(fd)`, `os.read(fd, n)`, `os.write(fd, data)`, `os.pipe()`; `os.O_RDONLY`, `O_WRONLY`, `O_RDWR`, `O_APPEND`, `O_CREAT`, `O_EXCL`, `O_TRUNC`, `O_NONBLOCK`, `O_CLOEXEC`, `O_NOCTTY`, `O_SYNC` | `Os.open(...)`, and so on | a descriptor, an `int`; `read` answers `bytes`, `pipe` a `tuple` of two descriptors |
+| `os.fdopen(fd, mode="r", buffering=-1, encoding=None, errors=None, newline=None, closefd=True)` | `Os.fdopen(...)`, the same | a `File` |
 
-A path is a `str` or a `Path`. A failure is `OSError`'s mirror, as in `No such file or directory: 'notes.txt'`, and a missing variable is `KeyError`, as in `Os.environ has no key 'HOME'`. The environment's keys and values are `str`s: `Os.environ.at_put("X", 1)` answers `#at_put's value must be a str, got an int`. `os.path`'s `sameopenfile`, `samestat` and the deprecated `commonprefix`, `realpath`'s `ALLOW_MISSING` and `ALL_BUT_LAST`, `dir_fd`, and every other name of `os`, among them `fork`, `exec*`, `spawn*`, `system`, `popen`, `kill`, `_exit`, `getenv`, `putenv`, `makedirs`, `rmdir`, `walk` and `stat`, are not mirrored.
+A path is a `str` or a `Path`. A failure is `OSError`'s mirror, as in `No such file or directory: 'notes.txt'`, and a missing variable is `KeyError`, as in `Os.environ has no key 'HOME'`. The environment's keys and values are `str`s: `Os.environ.at_put("X", 1)` answers `#at_put's value must be a str, got an int`. A program, its arguments and its environment are `str`s or `Path`s: `Os.execv("/bin/true", "true")` answers `#execv's args must be a list of strs, got a str`. POOP flushes what the program printed before `Os.fork`, `Os.system`, `Os.popen` or an `exec*` or `spawn*` call, so it is printed once and before the child's output. `os._exit` is a `_private` name, which no program sends; a forked child that must not run the rest of the program replaces itself with an `exec*` call. `os.path`'s `sameopenfile`, `samestat` and the deprecated `commonprefix`, `realpath`'s `ALLOW_MISSING` and `ALL_BUT_LAST`, `dir_fd`, and every other name of `os`, among them `posix_spawn`, `wait3`, `wait4`, `waitid`, `getenv`, `putenv`, `makedirs`, `rmdir`, `walk` and `stat`, are not mirrored.
 
 ### `Unittest`
 

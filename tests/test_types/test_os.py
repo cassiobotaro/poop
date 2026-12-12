@@ -1,19 +1,93 @@
 # ruff: noqa: PTH109 — `Os.getcwd` is held to `os.getcwd`
 import os
 import posixpath
+import subprocess
+import sys
 lazy import pathlib
 
 import pytest
 
-from poop.errors import ExecutionError
+from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
 from poop.types.exceptions import PoopExcMeta
+from poop.types.int import Int
 from poop.types.os_ import Os, OsPath
 
-# The names ADR 278 mirrors from `os`; everything else in the module, `fork`,
-# the `exec*` family, `system` and `kill` among them, stays out.
-_OS_NAMES = {"getcwd", "listdir", "mkdir", "remove", "rename", "environ", "path"}
+# The names ADRs 278 and 306 mirror from `os`: the disk and the environment,
+# then the process and the descriptors it hands around. `_exit` stays out, as
+# every `_private` name does.
+_OS_NAMES = {
+    "getcwd",
+    "listdir",
+    "mkdir",
+    "remove",
+    "rename",
+    "environ",
+    "path",
+    "getpid",
+    "getppid",
+    "system",
+    "popen",
+    "fork",
+    "abort",
+    "kill",
+    "killpg",
+    "wait",
+    "waitpid",
+    "waitstatus_to_exitcode",
+    "WIFEXITED",
+    "WEXITSTATUS",
+    "WIFSIGNALED",
+    "WTERMSIG",
+    "WIFSTOPPED",
+    "WSTOPSIG",
+    "WCOREDUMP",
+    "WIFCONTINUED",
+    "WNOHANG",
+    "WUNTRACED",
+    "WCONTINUED",
+    "execv",
+    "execve",
+    "execvp",
+    "execvpe",
+    "execl",
+    "execle",
+    "execlp",
+    "execlpe",
+    "spawnv",
+    "spawnve",
+    "spawnvp",
+    "spawnvpe",
+    "spawnl",
+    "spawnle",
+    "spawnlp",
+    "spawnlpe",
+    "P_WAIT",
+    "P_NOWAIT",
+    "P_NOWAITO",
+    "open",
+    "close",
+    "read",
+    "write",
+    "pipe",
+    "fdopen",
+    "O_RDONLY",
+    "O_WRONLY",
+    "O_RDWR",
+    "O_APPEND",
+    "O_CREAT",
+    "O_EXCL",
+    "O_TRUNC",
+    "O_NONBLOCK",
+    "O_CLOEXEC",
+    "O_NOCTTY",
+    "O_SYNC",
+}
+
+# The child every test of a process that replaces or ends itself runs in: a
+# POOP program of its own, so pytest is never forked, replaced or aborted.
+_POOP = [sys.executable, "-m", "poop"]
 
 # `os.path`'s names left out: a descriptor and a stat result POOP does not
 # hand out, `commonprefix`, deprecated in 3.15, and `realpath`'s third and
@@ -45,9 +119,14 @@ def _caught(send: str, kind: str, capsys: pytest.CaptureFixture[str]) -> str:
     )
 
 
-def test_os_mirrors_only_the_names_adr_278_keeps() -> None:
+def test_os_mirrors_only_the_names_adrs_278_and_306_keep() -> None:
     assert {name for name in vars(Os) if is_message(name)} == _OS_NAMES
     assert set(dir(os)) >= _OS_NAMES
+    # Each constant is Python's own value.
+    for name in _OS_NAMES:
+        value = getattr(Os, name)
+        if isinstance(value, Int):
+            assert value._value == getattr(os, name)
 
 
 def test_os_path_mirrors_posixpath_but_what_it_leaves_out() -> None:
@@ -56,11 +135,11 @@ def test_os_path_mirrors_posixpath_but_what_it_leaves_out() -> None:
     assert set(posixpath.__all__) >= _PATH_LEFT_OUT
 
 
-@pytest.mark.parametrize(
-    "name", ["system", "fork", "execv", "kill", "popen", "spawnv", "_exit"]
-)
-def test_nothing_that_runs_a_process_is_reachable(name: str) -> None:
-    assert not hasattr(Os, name)
+def test_exit_stays_out_as_a_private_name() -> None:
+    # `os._exit` is spelled with a leading underscore, which no program sends.
+    assert not hasattr(Os, "_exit")
+    with pytest.raises(ValidationError, match="._exit is forbidden"):
+        Interpreter().run_source("Os._exit(0)")
 
 
 @pytest.mark.parametrize(
@@ -323,3 +402,269 @@ Os.path.expandvars("$POOP_DIR/x").print()
         "True\nTrue\nTrue\nTrue\nTrue\nTrue\nFalse\nFalse\n5\n"
         "True\nTrue\nTrue\nTrue\nTrue\nTrue\nf.txt\nhere/x\n"
     )
+
+
+def _ran(source: str, tmp_path: pathlib.Path) -> subprocess.CompletedProcess[str]:
+    """`source` run as a POOP program of its own, its output captured."""
+    program = tmp_path / "child.poop"
+    program.write_text(source)
+    return subprocess.run(  # noqa: S603 — this interpreter, on a file the test wrote
+        [*_POOP, str(program)], capture_output=True, text=True, check=False
+    )
+
+
+def test_getpid_and_getppid(capsys: pytest.CaptureFixture[str]) -> None:
+    source = "Os.getpid().print()\nOs.getppid().print()"
+    assert _printed(source, capsys) == f"{os.getpid()}\n{os.getppid()}\n"
+
+
+def test_system_answers_the_wait_status(capfd: pytest.CaptureFixture[str]) -> None:
+    source = """
+"before".print()
+Os.system("echo from the shell").print()
+status = Os.system("exit 3")
+status.print()
+Os.waitstatus_to_exitcode(status).print()
+Os.WIFEXITED(status).print()
+Os.WEXITSTATUS(status).print()
+"""
+    Interpreter().run_source(source)
+    assert capfd.readouterr().out == "before\nfrom the shell\n0\n768\n3\nTrue\n3\n"
+
+
+def test_popen_reads_and_writes_a_command_s_pipe(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = tmp_path / "out.txt"
+    source = f"""
+f = Os.popen("echo hi; exit 2")
+f.class_name().print()
+f.read().print()
+f.close().print()
+Os.popen("true").close().print()
+w = Os.popen("cat > {out}", "w")
+w.write("written").print()
+w.close().print()
+Path({str(out)!r}).read_text().print()
+With(lambda: Os.popen("printf 'a\\nb\\n'")).do(lambda f: f.readlines().repr().print())
+"""
+    assert _printed(source, capsys) == (
+        "PipeFile\nhi\n\n512\nNone\n7\nNone\nwritten\n['a\\n', 'b\\n']\n"
+    )
+
+
+def test_spawn_runs_a_program_beside_this_one(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+Os.spawnv(Os.P_WAIT, "/bin/sh", ["sh", "-c", "exit 4"]).print()
+Os.spawnve(Os.P_WAIT, "/bin/sh", ["sh", "-c", "exit $X"], {"X": "5"}).print()
+Os.spawnvp(Os.P_WAIT, "sh", ["sh", "-c", "exit 6"]).print()
+Os.spawnvpe(Os.P_WAIT, "sh", ("sh", "-c", "exit $X"), {"X": "7", "PATH": "/bin:/usr/bin"}).print()
+Os.spawnl(Os.P_WAIT, "/bin/sh", "sh", "-c", "exit 8").print()
+Os.spawnle(Os.P_WAIT, Path("/bin/sh"), "sh", "-c", "exit $X", {"X": "9"}).print()
+Os.spawnlp(Os.P_WAIT, "sh", "sh", "-c", "exit 10").print()
+Os.spawnlpe(Os.P_WAIT, "sh", "sh", "-c", "exit $X", {"X": "11", "PATH": "/bin:/usr/bin"}).print()
+pid = Os.spawnvp(Os.P_NOWAIT, "sh", ["sh", "-c", "kill -9 $$"])
+found = Os.waitpid(pid, 0)
+(found.at(0) == pid).print()
+Os.WIFSIGNALED(found.at(1)).print()
+Os.WTERMSIG(found.at(1)).print()
+Os.WIFEXITED(found.at(1)).print()
+Os.WCOREDUMP(found.at(1)).print()
+Os.WIFSTOPPED(found.at(1)).print()
+Os.WSTOPSIG(found.at(1)).print()
+Os.WIFCONTINUED(found.at(1)).print()
+Os.waitstatus_to_exitcode(found.at(1)).print()
+"""
+    assert _printed(source, capsys) == (
+        "4\n5\n6\n7\n8\n9\n10\n11\nTrue\nTrue\n9\nFalse\nFalse\nFalse\n0\nFalse\n-9\n"
+    )
+
+
+def test_kill_and_wait(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+pid = Os.spawnvp(Os.P_NOWAIT, "sleep", ["sleep", "10"])
+Os.waitpid(pid, Os.WNOHANG).repr().print()
+Os.kill(pid, 15).print()
+found = Os.wait()
+(found.at(0) == pid).print()
+Os.WTERMSIG(found.at(1)).print()
+Try(lambda: Os.waitpid(-12345, 0)).except_(OSError, lambda e: e.print()).run()
+other = Os.spawnvp(Os.P_NOWAIT, "sleep", ["sleep", "10"])
+Os.kill(other, 9)
+Os.waitpid(other, 0).at(0).class_name().print()
+Try(lambda: Os.killpg(999999999, 9)).except_(OSError, lambda e: e.kind().name().print()).run()
+"""
+    assert _printed(source, capsys) == (
+        "(0, 0)\nNone\nTrue\n15\nOSError: No child processes\nint\nOSError\n"
+    )
+
+
+def test_fork_copies_the_process(capsys: pytest.CaptureFixture[str]) -> None:
+    parent = os.getpid()
+    source = """
+pid = Os.fork()
+(pid == 0).if_true(lambda: Os.execv("/bin/sh", ["sh", "-c", "exit 9"]))
+Os.WEXITSTATUS(Os.waitpid(pid, 0).at(1)).print()
+"""
+    try:
+        printed = _printed(source, capsys)
+    finally:
+        # The child runs `/bin/sh`; were the exec ever to fail, it must not go
+        # on as a second pytest.
+        if os.getpid() != parent:
+            os._exit(1)
+    assert printed == "9\n"
+
+
+def test_a_forked_child_runs_the_rest_of_the_program(tmp_path: pathlib.Path) -> None:
+    source = """
+"once".print()
+pid = Os.fork()
+(pid == 0).if_true_if_false(
+    lambda: "child".print(),
+    lambda: (Os.waitpid(pid, 0), "parent".print()),
+)
+"""
+    done = _ran(source, tmp_path)
+    assert done.returncode == 0
+    assert done.stdout == "once\nchild\nparent\n"
+
+
+@pytest.mark.parametrize(
+    ("call", "printed"),
+    [
+        ('Os.execv("/bin/sh", ["sh", "-c", "echo replaced"])', "replaced\n"),
+        ('Os.execve("/bin/sh", ["sh", "-c", "echo $X"], {"X": "env"})', "env\n"),
+        ('Os.execvp("echo", ["echo", "found"])', "found\n"),
+        (
+            'Os.execvpe("sh", ["sh", "-c", "echo $X"], {"X": "pe", "PATH": "/bin:/usr/bin"})',
+            "pe\n",
+        ),
+        ('Os.execl("/bin/echo", "echo", "listed")', "listed\n"),
+        ('Os.execle("/bin/sh", "sh", "-c", "echo $X", {"X": "le"})', "le\n"),
+        ('Os.execlp("echo", "echo", "lp")', "lp\n"),
+        (
+            'Os.execlpe("sh", "sh", "-c", "echo $X", {"X": "lpe", "PATH": "/bin:/usr/bin"})',
+            "lpe\n",
+        ),
+    ],
+)
+def test_exec_replaces_the_process(
+    call: str, printed: str, tmp_path: pathlib.Path
+) -> None:
+    done = _ran(f'"before".print()\n{call}\n"never".print()\n', tmp_path)
+    assert done.stdout == f"before\n{printed}"
+
+
+def test_abort_ends_the_process(tmp_path: pathlib.Path) -> None:
+    done = _ran('"before".print()\nOs.abort()\n"never".print()\n', tmp_path)
+    assert done.returncode == -6
+    assert done.stdout == "before\n"
+
+
+def test_descriptors_are_opened_read_written_and_closed(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = str(tmp_path / "fd.txt")
+    source = f"""
+fd = Os.open({target!r}, Os.O_WRONLY | Os.O_CREAT | Os.O_TRUNC, 0o644)
+Os.write(fd, b"by fd").print()
+Os.close(fd)
+fd = Os.open(Path({target!r}), Os.O_RDONLY)
+Os.read(fd, 100).print()
+Os.close(fd)
+ends = Os.pipe()
+Os.write(ends.at(1), bytearray(b"piped"))
+Os.close(ends.at(1))
+Os.read(ends.at(0), 100).print()
+Os.close(ends.at(0))
+fd = Os.open({target!r}, Os.O_WRONLY | Os.O_APPEND)
+With(lambda: Os.fdopen(fd, "a")).do(lambda f: f.write(" and fdopen"))
+fd = Os.open({target!r}, Os.O_RDONLY)
+With(lambda: Os.fdopen(fd, "rb", -1, None, None, None, True)).do(lambda f: f.read().print())
+fd = Os.open({target!r}, Os.O_RDONLY)
+f = Os.fdopen(fd, encoding="utf-8", errors="strict", newline="", closefd=False)
+f.read().print()
+f.close()
+Os.close(fd)
+Try(lambda: Os.close(fd)).except_(OSError, lambda e: e.print()).run()
+"""
+    assert _printed(source, capsys) == (
+        "5\nb'by fd'\nb'piped'\nb'by fd and fdopen'\nby fd and fdopen\n"
+        "OSError: Bad file descriptor\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("source", "sentence"),
+    [
+        (
+            "Os.system(1)",
+            "TypeError: #system's command must be a str or a path, got an int",
+        ),
+        ("Os.popen(1)", "TypeError: #popen's cmd must be a str, got an int"),
+        ('Os.popen("true", 1)', "TypeError: #popen's mode must be a str, got an int"),
+        (
+            'Os.popen("true", "r", 0)',
+            "ValueError: #popen does not support unbuffered streams",
+        ),
+        ('Os.popen("true", "x")', "ValueError: invalid mode 'x'"),
+        ('Os.kill("1", 9)', "TypeError: #kill's pid must be an int, got a str"),
+        ('Os.killpg(1, "9")', "TypeError: #killpg's signal must be an int, got a str"),
+        (
+            'Os.waitpid(1, "0")',
+            "TypeError: #waitpid's options must be an int, got a str",
+        ),
+        (
+            'Os.WIFEXITED("0")',
+            "TypeError: #WIFEXITED's status must be an int, got a str",
+        ),
+        (
+            "Os.execv(1, [])",
+            "TypeError: #execv's path must be a str or a path, got an int",
+        ),
+        (
+            'Os.execv("/bin/true", "true")',
+            "TypeError: #execv's args must be a list of strs, got a str",
+        ),
+        (
+            'Os.execv("/bin/true", ["true", 1])',
+            "TypeError: #execv's args must be a list of strs, got an int among them",
+        ),
+        ('Os.execv("/bin/true", [])', "ValueError: #execv's args must not be empty"),
+        (
+            'Os.execv("/bin/true", [""])',
+            "ValueError: #execv's args' first element cannot be empty",
+        ),
+        (
+            'Os.execve("/bin/true", ["true"], {"A": 1})',
+            "TypeError: #execve's env must be a dict of strs to strs, got a dict",
+        ),
+        (
+            'Os.execle("/bin/true")',
+            "TypeError: #execle needs an environment as its last argument",
+        ),
+        (
+            'Os.spawnv("0", "/bin/true", ["true"])',
+            "TypeError: #spawnv's mode must be an int, got a str",
+        ),
+        ('Os.open("x", "r")', "TypeError: #open's flags must be an int, got a str"),
+        ('Os.read(0, "1")', "TypeError: #read's length must be an int, got a str"),
+        ('Os.write(1, "x")', "TypeError: #write expects bytes, got a str"),
+        ("Os.fdopen(0, 1)", "TypeError: #fdopen's mode must be a str, got an int"),
+        (
+            'Os.fdopen(0, "r", -1, 1)',
+            "TypeError: #fdopen's encoding must be a str, got an int",
+        ),
+        (
+            "Os.fdopen(0, closefd=1)",
+            "TypeError: #fdopen's closefd must be a bool, got an int",
+        ),
+    ],
+)
+def test_the_process_calls_refuse_a_wrong_kind_in_poops_words(
+    source: str, sentence: str
+) -> None:
+    assert _refusal(source) == f"{sentence} (line 1)"

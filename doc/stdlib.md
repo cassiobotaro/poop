@@ -2618,7 +2618,7 @@ hello
 
 ## Os
 
-Python's `os` is `Os`, in scope with no import, in part: the working directory, a directory's entries, `mkdir`, `remove` and `rename`, the environment as `environ` and `os.path` as `Os.path`. Nothing in it starts or ends a process; `Subprocess` runs other programs.
+Python's `os` is `Os`, in scope with no import, in part: the working directory, a directory's entries, `mkdir`, `remove` and `rename`, the environment as `environ`, `os.path` as `Os.path`, and the calls that start, replace, signal and wait for a process, with the file descriptors they pass around.
 
 ```python
 Os.mkdir("notes")
@@ -2645,7 +2645,32 @@ hello
 hello
 ```
 
-`Os.environ` is read and written with `Dict`'s spelling, its keys and values `str`s, and a write reaches the programs `Subprocess` runs afterwards. `Os.path` holds `os.path`'s functions and constants. `fork`, `exec`, `system` and the rest of `os` are not mirrored ([ADR 278](adr/0278-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md)).
+`Os.environ` is read and written with `Dict`'s spelling, its keys and values `str`s, and a write reaches the programs `Subprocess` runs afterwards. `Os.path` holds `os.path`'s functions and constants ([ADR 278](adr/0278-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md)).
+
+A process is started, replaced and waited for as in Python:
+
+```python
+Os.system("exit 3").print()
+pid = Os.fork()
+(pid == 0).if_true(lambda: Os.execvp("echo", ["echo", "from the child"]))
+Os.WEXITSTATUS(Os.waitpid(pid, 0).at(1)).print()
+Os.spawnlp(Os.P_WAIT, "sh", "sh", "-c", "exit 4").print()
+ends = Os.pipe()
+Os.write(ends.at(1), b"through a pipe")
+Os.close(ends.at(1))
+With(lambda: Os.fdopen(ends.at(0), "rb")).do(lambda f: f.read().print())
+```
+
+```console
+$ poop processes.py
+768
+from the child
+0
+4
+b'through a pipe'
+```
+
+`system`, `popen`, `fork`, `abort`, the `exec*` and `spawn*` families, `kill`, `killpg`, `wait`, `waitpid`, the `W*` helpers, `getpid`, `getppid`, and the descriptors' `open`, `close`, `read`, `write`, `pipe` and `fdopen` answer as `os`'s do. `os._exit` has no POOP form, since a leading underscore is never sent: a forked child that must not run the rest of the program replaces itself with an `exec*` call ([ADR 306](adr/0306-os-starts-replaces-signals-and-waits-for-processes.md)).
 
 ## Unittest
 

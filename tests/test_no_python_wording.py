@@ -219,7 +219,7 @@ from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
 from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
-from poop.types.os_ import Environ, Os, OsPath
+from poop.types.os_ import Environ, Os, OsPath, PipeFile
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.pickle_ import Pickle, Pickler, Unpickler, dumped, loaded
 from poop.types.pickletools_ import Pickletools
@@ -1811,6 +1811,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Popen,
         Os,
         OsPath,
+        # What `Os.popen` answers runs a command as it is built;
+        # `test_os.py` pins its refusals.
+        PipeFile,
         # The sweep's `"zz"` would be written to the process's environment;
         # `test_os.py` pins its refusals.
         Environ,

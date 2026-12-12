@@ -6,6 +6,8 @@ Date: 2026-12-09
 
 Accepted
 
+Amended by [306. Os starts, replaces, signals and waits for processes](0306-os-starts-replaces-signals-and-waits-for-processes.md)
+
 ## Context
 
 `import os` is refused (ADR 9), and so far a POOP program reached the disk through `Path`, `Shutil` and the other modules ADR 111 lists, and ran other programs through `Subprocess` (ADR 277). Python's `os` holds over three hundred names: the working directory, a directory's entries, making, removing and renaming files, the process's environment, `os.path`, and the calls that start, replace, signal or end a process (`fork`, the `exec*` and `spawn*` families, `system`, `popen`, `kill`, `_exit`), besides file descriptors, users, groups and the terminal.

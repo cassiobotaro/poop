@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Os, the injected class mirroring the working directory, a directory's entries, mkdir, remove, rename, environ and os.path of Python's os module.
+Os, the injected class mirroring the working directory, a directory's entries, mkdir, remove, rename, environ, os.path, and the process and file-descriptor calls of Python's os module.
 
 ## Requirements
 
@@ -18,9 +18,9 @@ Os, the injected class mirroring the working directory, a directory's entries, m
 - **WHEN** a program runs `Os()`
 - **THEN** a `TypeError` is raised reading `Os has no instances — send its functions to the class, as in Os.getcwd()`
 
-### Requirement: Os holds files and directories, and nothing that runs a process
+### Requirement: Os holds files and directories
 `Os` SHALL answer `getcwd`, `listdir`, `mkdir`, `remove` and `rename` as `os`
-does, taking a `str` or a `Path`, and SHALL answer no other function of `os`.
+does, taking a `str` or a `Path`.
 
 #### Scenario: A directory's entries
 - **WHEN** a program runs `Os.mkdir("d")`, writes `d/a.txt` and runs `Os.listdir("d").repr().print()`
@@ -30,9 +30,24 @@ does, taking a `str` or a `Path`, and SHALL answer no other function of `os`.
 - **WHEN** a program runs `Os.remove("nope.txt")`
 - **THEN** a `FileNotFoundError` is raised reading `No such file or directory: 'nope.txt'`
 
-#### Scenario: No system
-- **WHEN** a program runs `Os.system("ls")`
-- **THEN** an `AttributeError` is raised reading `Os does not understand #system — try :methods to list its messages`
+### Requirement: Os starts, replaces, signals and waits for processes
+`Os` SHALL answer `system`, `popen`, `fork`, `abort`, the `exec*` and `spawn*`
+families with `P_WAIT`, `P_NOWAIT` and `P_NOWAITO`, `kill`, `killpg`, `wait`,
+`waitpid`, the wait-status helpers, `getpid`, `getppid`, and `open`, `close`,
+`read`, `write`, `pipe` and `fdopen`, as `os` does. `_exit` SHALL stay out,
+as every `_private` name does.
+
+#### Scenario: system
+- **WHEN** a program runs `Os.waitstatus_to_exitcode(Os.system("exit 3")).print()`
+- **THEN** it prints `3`
+
+#### Scenario: spawn and wait
+- **WHEN** a program runs `Os.spawnlp(Os.P_WAIT, "sh", "sh", "-c", "exit 4").print()`
+- **THEN** it prints `4`
+
+#### Scenario: A list that is not one
+- **WHEN** a program runs `Os.execv("/bin/true", "true")`
+- **THEN** a `TypeError` is raised reading `#execv's args must be a list of strs, got a str`
 
 ### Requirement: Os.environ is the process's environment
 `Os.environ` SHALL be read and written with `Dict`'s spelling, with `str` keys
