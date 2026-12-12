@@ -1168,11 +1168,12 @@ def _receivers() -> dict[str, object]:
             "Queue": Queue(),
             "LifoQueue": LifoQueue(),
             "PriorityQueue": PriorityQueue(),
-            # What `Queue` builds: `queue`'s, which never wait.
-            "queue.Queue": ThreadQueue(),
-            "queue.LifoQueue": ThreadLifoQueue(),
-            "queue.PriorityQueue": ThreadPriorityQueue(),
-            "SimpleQueue": SimpleQueue(),
+            # What `Queue` builds: `queue`'s, which wait as Python's do, so
+            # each holds more than the sweep's `get(True)` takes.
+            "queue.Queue": _stocked(ThreadQueue()),
+            "queue.LifoQueue": _stocked(ThreadLifoQueue()),
+            "queue.PriorityQueue": _stocked(ThreadPriorityQueue()),
+            "SimpleQueue": _stocked(SimpleQueue()),
             # What `Threading` builds. None is started, and each is built so
             # the sweep's arguments find nothing to wait for: the event is
             # set, the semaphores hold more than the sweep takes, and the
@@ -1577,6 +1578,13 @@ def _receivers() -> dict[str, object]:
         }
     )
     return _SAMPLES
+
+
+def _stocked[Q: ThreadQueue | SimpleQueue](sample: Q) -> Q:
+    """`sample` holding more items than the sweep's sends take."""
+    for n in range(50):
+        sample.put(Int(n))
+    return sample
 
 
 def _set_process_event() -> ProcessEvent:

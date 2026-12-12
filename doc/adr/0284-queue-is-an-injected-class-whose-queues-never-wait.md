@@ -6,6 +6,8 @@ Date: 2026-12-09
 
 Accepted
 
+Amended by [313. A queue waits as Python's does](0313-a-queue-waits-as-python-s-does.md)
+
 ## Context
 
 A program that hands work from one part to another, in order, last first or by priority, keeps it in a queue. `Async` holds `asyncio`'s queues (ADR 140), which a coroutine waits on; outside a coroutine a program has `deque` and `Heapq`, but nothing that counts the tasks done or refuses a put past a bound. `import queue` is refused (ADR 9).

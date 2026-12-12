@@ -2858,7 +2858,7 @@ jobs.put((2, "write the report"))
 jobs.put((1, "fix the build"))
 jobs.get().print()
 jobs.task_done()
-Try(lambda: Queue.Queue().get()).except_(
+Try(lambda: Queue.Queue().get(False)).except_(
     Queue.Empty, lambda e: "nothing to do".print()
 ).run()
 ```
@@ -2869,7 +2869,7 @@ $ poop jobs.py
 nothing to do
 ```
 
-POOP has no threads, so no other code can put to a queue while a program waits on it: no message waits. `get` on an empty queue raises `Queue.Empty` at once and `put` on a full one `Queue.Full`, whatever `block` and `timeout` say, and `join` with an item that never got its `task_done` is refused, where Python's would wait forever. `Async.Queue` is the queue to wait on, between coroutines.
+A queue is how `Threading` threads hand each other work, and it waits as Python's does: `get` on an empty queue waits until another thread puts, `put` on a full one until another thread takes, each for `timeout` seconds when one is given, and `join` until every item put has had its `task_done`. `get(False)` and `get_nowait` raise `Queue.Empty` at once instead. `Async.Queue` is the queue to wait on between coroutines.
 
 ## Atexit
 

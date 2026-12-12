@@ -5,12 +5,12 @@ Built as `Cmd` is
 class holds `queue.__all__`, the four queues and the three exceptions, as
 attributes. A queue wraps Python's own and holds POOP values untouched.
 
-POOP has no threads, so no other code can put to a queue while a program
-waits on it, nor take from one: a wait could only end with the answer it
-would give at once. No message waits. `get` on an empty queue raises
-`Queue.Empty` and `put` on a full one `Queue.Full` at once, whatever
-`block` and `timeout` say, and `join` with a task left undone is refused
-where Python's would wait forever.
+A queue waits as Python's does
+(`doc/adr/0313-a-queue-waits-as-python-s-does.md`): another thread
+(`Threading`) puts to it or takes from it while a program waits, so `get`
+on an empty queue and `put` on a full one wait for `timeout` seconds, or
+until another thread acts when `block` is true and `timeout` none, and
+`join` waits until every item put has had its `task_done`.
 """
 
 import queue
@@ -49,21 +49,21 @@ def _flag(value: object, selector: str, role: str, default: bool) -> bool:
     )
 
 
-def _no_wait(selector: str, block: object, timeout: object) -> None:
-    """Guard `block` and `timeout`, which only say how long to wait.
+def _wait(selector: str, block: object, timeout: object) -> tuple[bool, float | None]:
+    """`block` and `timeout` as Python's queue reads them, or POOP's refusal.
 
-    A queue never waits (the module docstring), so both are read only to
-    refuse what Python refuses: a `timeout` that is not a number, or is
-    negative.
+    Python refuses a `timeout` that is not a number, or is negative, only
+    when `block` is true; POOP refuses it either way, as ADR 284 did.
     """
-    _flag(block, selector, "block", True)
+    flag = _flag(block, selector, "block", True)
     if _is_absent(timeout):
-        return
+        return flag, None
     seconds = a_number(timeout, selector, real=True)
     if seconds < 0:
         raise mirrors.ValueError(
             f"#{selector}'s timeout must be non-negative, got {seconds}"
         )
+    return flag, seconds
 
 
 def _taken[R](fn: Callable[[], R]) -> R:
@@ -76,6 +76,11 @@ def _taken[R](fn: Callable[[], R]) -> R:
         raise Full() from None
     except queue.ShutDown:
         raise ShutDown() from None
+    except OverflowError:
+        # Only a timeout overflows, and CPython names its C clock type.
+        raise mirrors.OverflowError(
+            "timeout is longer than Threading.TIMEOUT_MAX seconds"
+        ) from None
 
 
 class Queue(Object, name="Queue"):
@@ -94,8 +99,8 @@ class Queue(Object, name="Queue"):
     def put(
         self, item: object, block: object = True, timeout: object = None
     ) -> NoneClass:
-        _no_wait("put", block, timeout)
-        _taken(lambda: self._raw.put(item, block=False))
+        flag, seconds = _wait("put", block, timeout)
+        _taken(lambda: self._raw.put(item, flag, seconds))
         return none
 
     def put_nowait(self, item: object) -> NoneClass:
@@ -103,8 +108,8 @@ class Queue(Object, name="Queue"):
         return none
 
     def get(self, block: object = True, timeout: object = None) -> object:
-        _no_wait("get", block, timeout)
-        return _taken(lambda: self._raw.get(block=False))
+        flag, seconds = _wait("get", block, timeout)
+        return _taken(lambda: self._raw.get(flag, seconds))
 
     def get_nowait(self) -> object:
         return _taken(self._raw.get_nowait)
@@ -119,13 +124,7 @@ class Queue(Object, name="Queue"):
         return none
 
     def join(self) -> NoneClass:
-        undone = self._raw.unfinished_tasks
-        if undone:
-            raise mirrors.RuntimeError(
-                f"#join would wait forever: {undone} "
-                f"{'item has' if undone == 1 else 'items have'} no task_done, "
-                "and no other thread can send it"
-            )
+        self._raw.join()
         return none
 
     def qsize(self) -> Int:
@@ -174,7 +173,8 @@ class SimpleQueue(Object, name="SimpleQueue"):
     def put(
         self, item: object, block: object = True, timeout: object = None
     ) -> NoneClass:
-        _no_wait("put", block, timeout)
+        # Python's never waits: an unbounded queue is never full.
+        _wait("put", block, timeout)
         self._raw.put(item)
         return none
 
@@ -183,8 +183,8 @@ class SimpleQueue(Object, name="SimpleQueue"):
         return none
 
     def get(self, block: object = True, timeout: object = None) -> object:
-        _no_wait("get", block, timeout)
-        return _taken(lambda: self._raw.get(block=False))
+        flag, seconds = _wait("get", block, timeout)
+        return _taken(lambda: self._raw.get(flag, seconds))
 
     def get_nowait(self) -> object:
         return _taken(self._raw.get_nowait)

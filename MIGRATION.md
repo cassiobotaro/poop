@@ -2846,7 +2846,7 @@ q.put(job)
 job = Try(lambda: q.get(True, 1)).except_(Queue.Empty, lambda e: None).run()
 ```
 
-> `Queue` is in scope in every program, with no import, and holds `queue.__all__`: `Queue.Queue`, `Queue.LifoQueue`, `Queue.PriorityQueue`, `Queue.SimpleQueue`, `Queue.Empty`, `Queue.Full` and `Queue.ShutDown`. No message waits, since POOP has no threads that could put or take meanwhile: an empty `get` raises `Queue.Empty` at once, a full `put` raises `Queue.Full`, and `join` with a task undone is a `RuntimeError`. `import queue` is refused with `import is forbidden — queue is already in scope as Queue, as in Queue.Queue()`.
+> `Queue` is in scope in every program, with no import, and holds `queue.__all__`: `Queue.Queue`, `Queue.LifoQueue`, `Queue.PriorityQueue`, `Queue.SimpleQueue`, `Queue.Empty`, `Queue.Full` and `Queue.ShutDown`. A queue waits as Python's does, for another `Threading` thread to put, take or mark a task done: `get` on an empty queue and `put` on a full one wait for `timeout` seconds, or until another thread acts, and `join` waits for every `task_done`. `import queue` is refused with `import is forbidden — queue is already in scope as Queue, as in Queue.Queue()`.
 
 ## The `atexit` module
 
@@ -5267,20 +5267,20 @@ Python's `linecache` module, as a class with no instances ([ADR 283](doc/adr/028
 
 ### `Queue`
 
-Python's `queue` module, as a class with no instances that holds its queues and exceptions ([ADR 284](doc/adr/0284-queue-is-an-injected-class-whose-queues-never-wait.md)).
+Python's `queue` module, as a class with no instances that holds its queues and exceptions ([ADR 284](doc/adr/0284-queue-is-an-injected-class-whose-queues-never-wait.md), [ADR 313](doc/adr/0313-a-queue-waits-as-python-s-does.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
 | `queue.Queue(maxsize=0)`, `queue.LifoQueue(maxsize=0)`, `queue.PriorityQueue(maxsize=0)` | `Queue.Queue(maxsize=0)` and so on | a queue |
 | `queue.SimpleQueue()` | `Queue.SimpleQueue()` | a queue with no bound and no task count |
-| `q.put(item, block=True, timeout=None)`, `q.put_nowait(item)` | the same | none; `Queue.Full` at once when full |
-| `q.get(block=True, timeout=None)`, `q.get_nowait()` | the same | the item; `Queue.Empty` at once when empty |
-| `q.task_done()`, `q.join()` | the same | none; `join` with a task undone is a `RuntimeError` |
+| `q.put(item, block=True, timeout=None)`, `q.put_nowait(item)` | the same | none; when full, waits for `timeout` seconds or until another thread takes, then `Queue.Full` |
+| `q.get(block=True, timeout=None)`, `q.get_nowait()` | the same | the item; when empty, waits for `timeout` seconds or until another thread puts, then `Queue.Empty` |
+| `q.task_done()`, `q.join()` | the same | none; `join` waits until every item put has had its `task_done` |
 | `q.qsize()`, `q.empty()`, `q.full()`, `q.maxsize` | the same | an `int`, a `bool`, a `bool`, an `int` |
 | `q.shutdown(immediate=False)` | the same | none; then `put` raises `Queue.ShutDown`, and so does `get` once the queue is empty |
 | `queue.Empty`, `queue.Full`, `queue.ShutDown` | `Queue.Empty`, `Queue.Full`, `Queue.ShutDown` | exceptions `except_` catches |
 
-`block` and `timeout` are checked, a `bool` and a non-negative number or none, and never wait. `Queue.Queue().join()` with one item put and not marked done answers `#join would wait forever: 1 item has no task_done, and no other thread can send it`.
+`block` and `timeout` are checked, a `bool` and a non-negative number or none. With `block` true and no `timeout`, `get` on an empty queue waits until another thread puts, forever if none does, as in Python. `Queue.Queue().get(True, -1)` answers `#get's timeout must be non-negative, got -1`.
 
 ### `Atexit`
 
