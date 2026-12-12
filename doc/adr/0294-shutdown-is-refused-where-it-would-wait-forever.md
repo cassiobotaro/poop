@@ -4,7 +4,7 @@ Date: 2026-12-12
 
 ## Status
 
-Accepted
+Superseded by [314. Shutdown waits as Python's does](0314-shutdown-waits-as-python-s-does.md)
 
 Amends [200. Http.server serves requests through a program's handler class](0200-http-server-serves-requests-through-a-program-s-handler-class.md)
 

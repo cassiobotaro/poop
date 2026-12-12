@@ -8,7 +8,6 @@ import pytest
 
 from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
-from poop.types._network import is_serving
 from poop.types._selectors import is_message
 from poop.types.boolean import false
 from poop.types.float import Float
@@ -556,87 +555,32 @@ def test_a_doc_server_serves_its_documentation(
 
 
 def test_serve_forever_answers_until_shut_down(
-    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # POOP has no threads to shut a server down from, so the test does it.
-    built: list[xmlrpc.server.SimpleXMLRPCServer] = []
-
-    class Recorded(xmlrpc.server.SimpleXMLRPCServer):
-        def server_activate(self) -> None:
-            built.append(self)
-            super().server_activate()
-
-    monkeypatch.setattr(SimpleXMLRPCServer, "_native_class", Recorded)
-    port = free_port()
     source = (
-        "server = Xmlrpc.server.SimpleXMLRPCServer("
-        f'("127.0.0.1", {port}), logRequests=False)\n'
+        'server = Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 0), logRequests=False)\n'
         'server.register_function(lambda: "pong", "ping")\n'
-        "server.serve_forever(0.01)\n"
+        "loop = Threading.Thread(target=lambda: server.serve_forever(0.01))\n"
+        "loop.start()\n"
+        'url = "http://127.0.0.1:{}/".format(server.server_address.at(1))\n'
+        "Xmlrpc.client.ServerProxy(url).ping().print()\n"
+        "server.shutdown()\n"
+        "loop.join(5)\n"
+        "loop.is_alive().print()\n"
         "server.server_close()\n"
-        '"stopped".print()\n'
     )
-
-    def calls(proxy: Any) -> list[object]:
-        answer = proxy.ping()
-        threading.Thread(target=built[0].shutdown, daemon=True).start()
-        return [answer]
-
-    with _Caller(port, calls) as caller:
-        printed = _printed(source, capsys)
-    assert caller.results == ["pong"]
-    assert printed == "stopped\n"
+    assert _printed(source, capsys) == "pong\nFalse\n"
 
 
 def test_shutdown_stops_serve_forever_from_another_thread() -> None:
     server = SimpleXMLRPCServer(Tuple(Str("127.0.0.1"), Int(0)), logRequests=false)
     thread = threading.Thread(target=server.serve_forever, args=(Float(0.01),))
     thread.start()
-    # Sent before the loop starts, shutdown would find nothing to stop.
-    deadline = time.monotonic() + 5
-    while not is_serving(server._native) and time.monotonic() < deadline:
-        time.sleep(0.01)
+    # Sent before the loop starts, shutdown waits until it has started and stopped.
     assert server.shutdown() is none
     thread.join(5)
     assert not thread.is_alive()
     server.server_close()
-
-
-def test_shutdown_from_inside_serve_forever_is_refused(
-    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # Python's would wait for the loop the method runs in, forever.
-    built: list[xmlrpc.server.SimpleXMLRPCServer] = []
-
-    class Recorded(xmlrpc.server.SimpleXMLRPCServer):
-        def server_activate(self) -> None:
-            built.append(self)
-            super().server_activate()
-
-    monkeypatch.setattr(SimpleXMLRPCServer, "_native_class", Recorded)
-    port = free_port()
-    source = (
-        "server = Xmlrpc.server.SimpleXMLRPCServer("
-        f'("127.0.0.1", {port}), logRequests=False)\n'
-        "server.register_function(lambda: Try(lambda: server.shutdown())"
-        '.except_(RuntimeError, lambda e: e.message()).run(), "stop")\n'
-        "server.serve_forever(0.01)\n"
-        "server.server_close()\n"
-        '"stopped".print()\n'
-    )
-
-    def calls(proxy: Any) -> list[object]:
-        answer = proxy.stop()
-        threading.Thread(target=built[0].shutdown, daemon=True).start()
-        return [answer]
-
-    with _Caller(port, calls) as caller:
-        printed = _printed(source, capsys)
-    assert caller.results == [
-        "#shutdown would wait forever: it was sent from inside the "
-        "serve_forever it waits on, which cannot stop while it waits"
-    ]
-    assert printed == "stopped\n"
 
 
 @pytest.mark.parametrize(

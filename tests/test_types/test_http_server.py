@@ -261,19 +261,66 @@ def test_a_wrong_argument_is_refused_in_poop_s_words(source: str, refusal: str) 
     "server",
     [
         'Http.server.HTTPServer(("127.0.0.1", 0), Http.server.BaseHTTPRequestHandler)',
+        'Http.server.ThreadingHTTPServer(("127.0.0.1", 0), Http.server.BaseHTTPRequestHandler)',
         'Socketserver.TCPServer(("127.0.0.1", 0), Socketserver.BaseRequestHandler)',
+        'Socketserver.ThreadingTCPServer(("127.0.0.1", 0), Socketserver.BaseRequestHandler)',
+        'Socketserver.ThreadingUDPServer(("127.0.0.1", 0), Socketserver.BaseRequestHandler)',
         'Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 0), logRequests=False)',
     ],
 )
-def test_shutdown_with_no_serve_forever_running_is_refused(server: str) -> None:
-    # Python's waits for a loop that never started, forever.
+def test_shutdown_stops_serve_forever_on_another_thread(
+    server: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Sent before the loop has started, too: Python's loop then stops at once.
     source = (
         f"server = {server}\n"
-        "Try(lambda: server.shutdown()).finally_(lambda: server.server_close())\n"
+        "loop = Threading.Thread(target=lambda: server.serve_forever(0.01))\n"
+        "loop.start()\n"
+        "server.shutdown().print()\n"
+        "loop.join(5)\n"
+        "loop.is_alive().print()\n"
+        "server.server_close()\n"
     )
-    with pytest.raises(ExecutionError, match="serve_forever is not running") as exc:
-        Interpreter().run_source(source)
-    assert str(exc.value).startswith("RuntimeError: #shutdown would wait forever")
+    assert _printed(source, capsys) == "None\nFalse\n"
+
+
+def test_a_threading_server_answers_requests_made_at_once(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Hello(Http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Length", "2")
+        self.end_headers()
+        self.wfile.write(b"ok")
+
+    def log_message(self, fmt, *args):
+        pass
+
+server = Http.server.ThreadingHTTPServer(("127.0.0.1", 0), Hello)
+loop = Threading.Thread(target=lambda: server.serve_forever(0.01))
+loop.start()
+answers = Queue.Queue()
+
+class Asker(Threading.Thread):
+    def run(self):
+        conn = Http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        conn.request("GET", "/")
+        answers.put(conn.getresponse().read())
+        conn.close()
+
+askers = [Asker(), Asker(), Asker(), Asker()]
+askers.do(lambda a: a.start())
+askers.do(lambda a: a.join())
+server.shutdown()
+loop.join(5)
+server.server_close()
+answers.qsize().print()
+answers.get().print()
+loop.is_alive().print()
+"""
+    assert _printed(source, capsys) == "4\nb'ok'\nFalse\n"
 
 
 def test_a_wrong_header_value_is_refused(capsys: pytest.CaptureFixture[str]) -> None:

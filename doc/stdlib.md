@@ -1366,7 +1366,7 @@ A request is `conn.request("GET", "/")`, then `conn.getresponse().read()`; a fai
 
 ### Serving requests
 
-`Http.server` serves them. A program subclasses `BaseHTTPRequestHandler` and answers `do_GET`, `do_POST` and the rest, as in Python; the server builds an instance of the class for each request. `serve_forever` serves until the program stops, and `handle_request` serves one, which lets a program answer its own request:
+`Http.server` serves them. A program subclasses `BaseHTTPRequestHandler` and answers `do_GET`, `do_POST` and the rest, as in Python; the server builds an instance of the class for each request. `serve_forever` serves until `shutdown` is sent from another thread, and `handle_request` serves one, which lets a program answer its own request:
 
 ```python
 class Hello(Http.server.BaseHTTPRequestHandler):
@@ -2119,6 +2119,17 @@ HELLO
 ```
 
 A `BaseRequestHandler` reads its connection as `self.request`, a `socket` that answers `recv`, `sendall` and their siblings; a datagram handler's `request` is the data and the socket. The Unix servers take a path. The forking servers, and a program's server that puts `Socketserver.ForkingMixIn` before a server class, handle each request in a child process, as Python's do ([ADR 307](adr/0307-socketserver-forks-a-child-per-request.md)). `ThreadingMixIn` has no POOP form: the threading servers are mirrored already composed.
+
+A server serves on a `Threading.Thread` while the program goes on, and `shutdown`, sent from another thread, waits until that `serve_forever` has stopped, as in Python:
+
+```python
+server = Socketserver.ThreadingTCPServer(("127.0.0.1", 9000), Echo)
+loop = Threading.Thread(target=lambda: server.serve_forever())
+loop.start()
+Time.sleep(60)
+server.shutdown()
+server.server_close()
+```
 
 ## Xmlrpc
 

@@ -21,8 +21,6 @@ from poop.types._network import (
     an_address,
     an_optional_str,
     answer,
-    serving,
-    shut_down,
 )
 from poop.types._unwrap import _is_absent
 from poop.types.int import Int
@@ -247,8 +245,7 @@ class SimpleXMLRPCServer(Object, name="SimpleXMLRPCServer"):
                 "#serve_forever's poll_interval must be an int or a float, "
                 f"got {_kind(poll_interval)}"
             )
-        with serving(self._native):
-            answer(ERRORS, self._native.serve_forever, raw)
+        answer(ERRORS, self._native.serve_forever, raw)
         return none
 
     def handle_request(self) -> NoneClass:
@@ -256,7 +253,7 @@ class SimpleXMLRPCServer(Object, name="SimpleXMLRPCServer"):
         return none
 
     def shutdown(self) -> NoneClass:
-        shut_down(self._native)
+        self._native.shutdown()
         return none
 
     def server_close(self) -> NoneClass:

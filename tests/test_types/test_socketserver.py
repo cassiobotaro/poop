@@ -138,6 +138,31 @@ def test_a_base_handler_answers_on_its_request(
     assert set(printed.split()) == {"setup", "True", "1", "finish"}
 
 
+def test_a_threading_server_serves_on_a_thread_until_shut_down(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    port = free_port()
+    source = (
+        "served = Queue.Queue()\n"
+        "class Up(Socketserver.StreamRequestHandler):\n"
+        "    def handle(self):\n"
+        "        self.wfile.write(self.rfile.readline().upper())\n"
+        "        served.put(Threading.current_thread().name)\n"
+        f'server = Socketserver.ThreadingTCPServer(("127.0.0.1", {port}), Up)\n'
+        "loop = Threading.Thread(target=lambda: server.serve_forever(0.01), name='loop')\n"
+        "loop.start()\n"
+        "(served.get(timeout=10) != 'loop').print()\n"
+        "server.shutdown()\n"
+        "loop.join(5)\n"
+        "loop.is_alive().print()\n"
+        "server.server_close()\n"
+    )
+    with Client(("127.0.0.1", port), b"hi\n", kind=socket.SOCK_STREAM) as client:
+        printed = _printed(source, capsys)
+    assert client.reply == b"HI\n"
+    assert printed == "True\nFalse\n"
+
+
 def test_a_udp_server_answers_a_datagram(capsys: pytest.CaptureFixture[str]) -> None:
     port = free_port()
     source = (
