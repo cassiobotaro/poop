@@ -17,6 +17,7 @@ from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._network import a_flag, a_str, answer, field
 from poop.types._raw import _faithful
+from poop.types._selectors import explain
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
@@ -25,7 +26,7 @@ from poop.types.exceptions import module_mirror
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import none
-from poop.types.object import Object
+from poop.types.object import MessageNotUnderstood, Object
 from poop.types.ssl_ import a_context
 from poop.types.string import Str
 from poop.types.tuple import Tuple
@@ -173,6 +174,23 @@ def _optional_str(value: object, selector: str, role: str) -> str | None:
     return None if _is_absent(value) else a_str(value, selector, role)
 
 
+def _remote(send: Any, name: Str, receiver: Object) -> RemoteMethod:  # noqa: ANN401 — a native proxy or method
+    """The remote method `name` of `send`, unless the name is private.
+
+    `does_not_understand` is a public message, so a program can send it with
+    any string, past the validators that refuse `._x` and the guard in
+    `Object.__getattr__` that keeps dunders from the hook. A name that starts
+    with `_` would read the native proxy's own attributes, `__init__` and its
+    `__globals__` among them, and from there every module `xmlrpc.client`
+    imports. Python's own server refuses such a name too: `SimpleXMLRPCServer`
+    dispatches no method whose name starts with `_`.
+    """
+    raw = str(name)
+    if raw.startswith("_"):
+        raise MessageNotUnderstood(explain(receiver, raw), name=raw, obj=receiver)
+    return RemoteMethod._of(send, raw)
+
+
 @final
 class RemoteMethod(Object, name="method"):
     """A remote method, called with its arguments: `proxy.add` before `(2, 3)`.
@@ -201,7 +219,7 @@ class RemoteMethod(Object, name="method"):
         )
 
     def does_not_understand(self, name: Str) -> RemoteMethod:
-        return RemoteMethod._of(getattr(self._send, self._name), str(name))
+        return _remote(getattr(self._send, self._name), name, self)
 
     def __str__(self) -> str:
         return f"<method {self._name}>"
@@ -261,7 +279,7 @@ class ServerProxy(Object, name="ServerProxy"):
 
     def does_not_understand(self, name: Str) -> RemoteMethod:
         """Every message the proxy does not answer is the server's method."""
-        return RemoteMethod._of(self._native, str(name))
+        return _remote(self._native, name, self)
 
     def __call__(self, attr: Str) -> object:
         """`proxy("close")` answers the block that closes the proxy, as in Python."""
@@ -307,7 +325,7 @@ class MultiCall(Object, name="MultiCall"):
         self._native = xmlrpc.client.MultiCall(server._native)
 
     def does_not_understand(self, name: Str) -> RemoteMethod:
-        return RemoteMethod._of(self._native, str(name))
+        return _remote(self._native, name, self)
 
     def __call__(self) -> List:
         return List(*(poop(r) for r in answer(ERRORS, lambda: list(self._native()))))

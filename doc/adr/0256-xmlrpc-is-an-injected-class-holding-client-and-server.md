@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [293. A proxy answers no private name as a remote method](0293-a-proxy-answers-no-private-name-as-a-remote-method.md)
+
 ## Context
 
 A Python program calls a remote procedure over XML-RPC with `xmlrpc.client.ServerProxy`, and serves one with `xmlrpc.server.SimpleXMLRPCServer`. `import xmlrpc` is refused (ADR 9). The project owner chose network access as in Python (ADR 172), and asked for more modules.
