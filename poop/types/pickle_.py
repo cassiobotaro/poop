@@ -6,18 +6,33 @@ Built as `Json` is
 instances, as the Python twin of the value would be written. `loads` finds
 every global the data names as Python's `pickle` finds it, so data that calls
 `os.system` runs it, as it does in Python
-(`doc/adr/0300-pickle-loads-any-global-python-s-pickle-loads.md`). What was
-read comes back as POOP values; a value with no POOP twin is refused at that
-boundary, as `dumps` refuses one on the way out. A program class is written by
-its name and found again in the running program. `PickleBuffer` and the hooks
-a subclass of `Pickler` or `Unpickler` overrides are left out.
+(`doc/adr/0300-pickle-loads-any-global-python-s-pickle-loads.md`). Data that
+names only the natives POOP's values are written as is read here; data that
+names any other global is read in a Python process of its own, so what it
+calls runs outside the interpreter that runs the program
+(`doc/adr/0315-pickle-runs-a-foreign-global-in-a-process-of-its-own.md`).
+What was read comes back as POOP values; a value with no POOP twin is refused
+at that boundary, as `dumps` refuses one on the way out. A program class is
+written by its name and found again in the running program, and its instances
+are built there from POOP values. `PickleBuffer` and the hooks a subclass of
+`Pickler` or `Unpickler` overrides are left out.
 """
 
+import _compat_pickle
+import builtins
+import contextlib
 import copyreg
+import datetime
+import decimal
+import fractions
 import io
+import json
+import os
 import pickle
+import subprocess
 import sys
-from typing import TYPE_CHECKING, Any, Never, final
+import zoneinfo
+from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int, bytes_like
@@ -132,6 +147,11 @@ def _unloadable(value: object) -> Never:
     raise UnpicklingError(f"cannot load {_described(value)} — {_ONLY} loaded")
 
 
+def _unloadable_named(is_class: bool, name: str) -> Never:
+    described = f"the class {name}" if is_class else article(name)
+    raise UnpicklingError(f"cannot load {described} — {_ONLY} loaded")
+
+
 def _native(value: object, memo: Memo) -> object:
     """`value` as the native `pickle` writes, walked with a memo for cycles.
 
@@ -180,15 +200,29 @@ def _native_container(value: object, memo: Memo) -> object:
 
 
 def _poop(native: object, memo: Memo) -> object:
-    """The POOP value for what `pickle` read, walked with a memo for cycles."""
+    """The POOP value for what `pickle` read, walked with a memo for cycles.
+
+    The reader only ever rebuilds the natives `_LOADABLE` names and the
+    stand-ins it makes for the program's classes, so a POOP value or a native
+    of the interpreter's never arrives here; one that did would be refused.
+    """
     if id(native) in memo:
         return memo[id(native)][1]
-    if type(native) in (list, dict) or _program_class(type(native)):
+    if type(native) in (list, dict):
         return _poop_container(native, memo)
+    if isinstance(native, _Ghost):
+        return _rebuilt(native, memo)
     if isinstance(native, type):
-        if not _program_class(native):
-            _unloadable(native)
-        return native
+        if issubclass(native, _Ghost):
+            return native._cls
+        _unloadable(native)
+    value = _poop_value(native, memo)
+    memo[id(native)] = (native, value)
+    return value
+
+
+def _poop_value(native: object, memo: Memo) -> object:
+    """The POOP value for a native that holds no cycle: a scalar or a set."""
     if isinstance(native, tuple):
         value: object = Tuple(*(_poop(item, memo) for item in native))  # ty: ignore[invalid-argument-type]
     elif isinstance(native, set):
@@ -200,31 +234,97 @@ def _poop(native: object, memo: Memo) -> object:
             {_poop(k, memo): _poop(v, memo) for k, v in native.items()}  # ty: ignore[invalid-argument-type]
         )
     else:
+        if isinstance(type(native), PoopMeta) or _tampered(native):
+            _unloadable(native)
         value = to_poop(native)
         if not isinstance(type(value), PoopMeta):
             _unloadable(native)
-    memo[id(native)] = (native, value)
     return value
 
 
+def _tampered(native: object) -> bool:
+    """Whether the data set a `Fraction`'s parts to something but `int`s.
+
+    `pickle`'s `BUILD` sets the attributes of the value it last made, and a
+    `Fraction`'s are the two slots its arithmetic reads.
+    """
+    return isinstance(native, fractions.Fraction) and not (
+        type(native.numerator) is int and type(native.denominator) is int
+    )
+
+
 def _poop_container(native: object, memo: Memo) -> object:
-    """A list, a dict or a program instance, entered in the memo before its parts."""
+    """A list or a dict, entered in the memo before its parts."""
     if isinstance(native, list):
         xs = List()
         memo[id(native)] = (native, xs)
         xs._items.extend(_poop(item, memo) for item in native)  # ty: ignore[invalid-argument-type]
         return xs
-    if isinstance(native, dict):
-        mapping = Dict()
-        memo[id(native)] = (native, mapping)
-        for key, item in native.items():
-            mapping._data[_poop(key, memo)] = _poop(item, memo)  # ty: ignore[invalid-assignment]
-        return mapping
-    memo[id(native)] = (native, native)
-    state = vars(native)
-    for name, item in list(state.items()):
-        state[name] = _poop(item, memo)
-    return native
+    mapping = Dict()
+    memo[id(native)] = (native, mapping)
+    for key, item in native.items():  # ty: ignore[missing-attribute]
+        mapping._data[_poop(key, memo)] = _poop(item, memo)  # ty: ignore[invalid-assignment]
+    return mapping
+
+
+def _rebuilt(ghost: _Ghost, memo: Memo) -> object:
+    """The program instance `ghost` recorded, built from POOP values.
+
+    Called if the data called the class, made by `__new__` if it only made
+    one, then given its state: through the class's `__setstate__` if it has
+    one, and into its attributes if not, as `pickle`'s `BUILD` gives it.
+    """
+    cls: Any = type(ghost)._cls
+    args = [_poop(item, memo) for item in ghost._args]
+    kwargs = {key: _poop(item, memo) for key, item in ghost._kwargs.items()}
+    # A part of the arguments may hold an instance whose state holds this one.
+    if id(ghost) in memo:
+        return memo[id(ghost)][1]
+    if ghost._called:
+        instance = cls(*args, **kwargs)
+    else:
+        instance = cls.__new__(cls, *args, **kwargs)
+    memo[id(ghost)] = (ghost, instance)
+    if ghost._stated:
+        _restore(instance, ghost._state, memo)
+    return instance
+
+
+def _restore(instance: object, state: object, memo: Memo) -> None:
+    setstate = getattr(instance, "__setstate__", None)
+    if setstate is not None:
+        setstate(_poop(state, memo))
+        return
+    slots: object = None
+    if isinstance(state, tuple) and len(state) == 2:
+        state, slots = state
+    attributes, slot_values = (_state_part(part, instance) for part in (state, slots))
+    for key, item in attributes.items():
+        _named(key, instance)
+        vars(instance)[sys.intern(key)] = _poop(item, memo)
+    for key, item in slot_values.items():
+        _named(key, instance)
+        setattr(instance, key, _poop(item, memo))
+
+
+def _state_part(part: object, instance: object) -> dict[Any, object]:
+    """A part of the state `BUILD` sets, a `dict` or nothing, as `pickle` takes it."""
+    if part is None:
+        return {}
+    if type(part) is dict:
+        return cast("dict[Any, object]", part)
+    raise UnpicklingError(
+        f"cannot load the state of {article(type(instance).__name__)} "
+        f"— it is {article(type(part).__name__)}, not a dict"
+    )
+
+
+def _named(key: object, instance: object) -> None:
+    if type(key) is not str:
+        raise UnpicklingError(
+            f"cannot load the state of {article(type(instance).__name__)} "
+            f"— an attribute is named by {article(type(key).__name__)}"
+        )
 
 
 def _program_namespace() -> dict[str, Any] | None:
@@ -263,20 +363,413 @@ class _Pickler(pickle.Pickler):
         return None
 
 
+class _Foreign(Exception):
+    """A global the data names that is read in a process of its own."""
+
+
+class _Sealed(type):
+    """A class the data's `BUILD` cannot change, as it can change a Python class.
+
+    `pickle`'s `BUILD` hands the value it last made its state, a class
+    included: to its `__setstate__` if it has one, and into its attributes if
+    not. This one is found on the class before the class's own, so the
+    classes made here are refused it, and stay as they were made.
+    """
+
+    @property
+    def __setstate__(cls) -> Callable[[object], Never]:  # noqa: PLE0302 — a property, read on the class
+        def changed(_state: object) -> Never:
+            raise UnpicklingError(
+                f"cannot load data that changes the class {cls.__name__}"
+            )
+
+        return changed
+
+
+class _Ghost:
+    """An instance of a program class the data makes, recorded and not made.
+
+    `pickle` calls the class, or its `__new__`, and hands the instance its
+    state, with the natives it read. The program's code is run with POOP
+    values instead, once the data is read: `_rebuilt` makes the instance.
+    """
+
+    __slots__ = ("_args", "_called", "_kwargs", "_state", "_stated")
+
+    # The program class, and whether the state is the record `_elsewhere`
+    # writes; set when each `_Sealed` class is made.
+    _cls: type
+    _records: bool
+
+    _args: tuple[object, ...]
+    _called: bool
+    _kwargs: dict[str, object]
+    _stated: bool
+    _state: object
+
+    def __new__(cls, *args: object, **kwargs: object) -> Self:
+        ghost = object.__new__(cls)
+        ghost._args = args
+        ghost._kwargs = kwargs
+        ghost._called = False
+        ghost._stated = False
+        ghost._state = None
+        return ghost
+
+    def __init__(self, *_args: object, **_kwargs: object) -> None:
+        self._called = True
+
+    def __setstate__(self, state: object) -> None:
+        if type(self)._records:
+            called, args, kwargs, stated, state = _record(state)
+            self._called = called
+            self._args = args
+            self._kwargs = kwargs
+        else:
+            stated = True
+        self._stated = stated
+        self._state = state
+
+
+def _record(
+    state: object,
+) -> tuple[bool, tuple[object, ...], dict[str, object], bool, object]:
+    """The record the process of its own writes of an instance it read."""
+    if isinstance(state, tuple) and len(state) == 5:
+        called, args, kwargs, stated, value = state
+        if (
+            type(called) is bool
+            and type(args) is tuple
+            and type(kwargs) is dict
+            and all(type(key) is str for key in kwargs)
+            and type(stated) is bool
+        ):
+            return called, args, kwargs, stated, value
+    raise UnpicklingError("cannot load what the process that read the data answered")
+
+
+# The natives POOP's values are written as, by module, and the two functions
+# older protocols write `bytes` and an instance with: what is read here.
+_LOADABLE: dict[str, frozenset[str]] = {
+    "builtins": frozenset(
+        {"bytearray", "bytes", "complex", "frozendict", "frozenset", "set"}
+    ),
+    "_codecs": frozenset({"encode"}),
+    "datetime": frozenset({"date", "datetime", "time", "timedelta", "timezone"}),
+    "decimal": frozenset({"Decimal"}),
+    "zoneinfo": frozenset({"ZoneInfo"}),
+}
+
+_NATIVES: dict[str, object] = {
+    "builtins": builtins,
+    "_codecs": sys.modules["_codecs"],
+    "datetime": datetime,
+    "decimal": decimal,
+    "zoneinfo": zoneinfo,
+}
+
+
+def _loadable(module: str, name: str) -> object | None:
+    """What the data's `module.name` is read as here, or `None` if not here.
+
+    The classes are immutable, so the data's `BUILD` cannot change them. The
+    two Python functions and `Fraction`, a Python class, are answered by
+    stand-ins made for this one name, so a change the data makes to one
+    reaches nothing else.
+    """
+    if name in _LOADABLE.get(module, ()):
+        return getattr(_NATIVES[module], name)
+    if (module, name) == ("copyreg", "__newobj__"):
+        return _newobj()
+    if (module, name) == ("builtins", "getattr"):
+        return _zone_getattr()
+    if (module, name) == ("fractions", "Fraction"):
+        return _Sealed("Fraction", (), {"__slots__": (), "__new__": _fraction})
+    return None
+
+
+def _newobj() -> Callable[..., object]:
+    def newobj(cls: Any, *args: object) -> object:  # noqa: ANN401 — whatever the data names
+        return cls.__new__(cls, *args)
+
+    return newobj
+
+
+def _zone_getattr() -> Callable[[object, object], object]:
+    """`getattr` as a `ZoneInfo` is written with; for any other, read elsewhere."""
+
+    def zone_getattr(owner: object, name: object) -> object:
+        if owner is zoneinfo.ZoneInfo and name == "_unpickle":
+            return zoneinfo.ZoneInfo._unpickle  # ty: ignore[missing-attribute]
+        raise _Foreign("builtins.getattr")
+
+    return zone_getattr
+
+
+def _fraction(_cls: type, *args: object, **kwargs: object) -> fractions.Fraction:
+    return fractions.Fraction(*args, **kwargs)  # ty: ignore[no-matching-overload]
+
+
 class _Unpickler(pickle.Unpickler):
-    """`pickle`'s own reader, finding a Python program's `__main__` in this one."""
+    """`pickle`'s own reader, reading only the natives POOP's values are written as.
+
+    Any other global is `_Foreign`, read in a process of its own; reading
+    what that process answers (`records`), it is refused. A name `__main__`
+    holds is a program class, answered by a `_Sealed` class whose instances
+    are `_Ghost`s.
+    """
+
+    def __init__(
+        self,
+        file: Any,  # noqa: ANN401 — a native file
+        *,
+        fix_imports: bool = True,
+        encoding: str = "ASCII",
+        errors: str = "strict",
+        records: bool = False,
+    ) -> None:
+        super().__init__(
+            file, fix_imports=fix_imports, encoding=encoding, errors=errors
+        )
+        self._fix_imports = fix_imports
+        self._records = records
+        self._ghosts: dict[str, type] = {}
 
     def find_class(self, module: str, name: str) -> object:
         # Python finds `__main__.Point` in the script that runs; the script
         # here is the POOP program, not the interpreter's own `__main__`.
         if module == _PROGRAM_MODULE:
-            return _program_class_named(name)
-        return super().find_class(module, name)
+            return self._ghost(name)
+        # Python 2's names, which protocols 0 to 2 write, mapped as `pickle`'s
+        # own `find_class` maps them.
+        if self._fix_imports:
+            module, name = _compat_pickle.NAME_MAPPING.get(
+                (module, name),
+                (_compat_pickle.IMPORT_MAPPING.get(module, module), name),
+            )
+        found = _loadable(module, name)
+        if found is not None:
+            return found
+        if self._records:
+            raise UnpicklingError(f"cannot load {module}.{name} — {_ONLY} loaded")
+        raise _Foreign(f"{module}.{name}")
 
     def persistent_load(self, pid: object) -> object:
         if isinstance(pid, str) and pid.startswith(_CLASS):
-            return _program_class_named(pid.removeprefix(_CLASS))
+            return self._ghost(pid.removeprefix(_CLASS))
         raise UnpicklingError(f"refused to load the reference {pid!r}")
+
+    def _ghost(self, name: str) -> type:
+        if name not in self._ghosts:
+            cls = _program_class_named(name)
+            self._ghosts[name] = _Sealed(
+                cls.__name__,
+                (_Ghost,),
+                {"__slots__": (), "_cls": cls, "_records": self._records},
+            )
+        return self._ghosts[name]
+
+
+# The process that reads data naming a foreign global: Python's own reader,
+# isolated (`-I`), with every `__main__` name and class reference a stand-in
+# that records how the data made it. It answers one line of JSON, then what
+# it read, written again for `_Unpickler` to read with `records`: only the
+# natives `_LOADABLE` names, and each stand-in as a `copyreg.__newobj__` of
+# its class and its record.
+_ELSEWHERE = r"""
+import copyreg, datetime, decimal, fractions, io, json, os, pickle, sys, zoneinfo
+
+data_fd, answer_fd = int(sys.argv[1]), int(sys.argv[2])
+os.set_inheritable(data_fd, False)
+os.set_inheritable(answer_fd, False)
+chunks = []
+while chunk := os.read(data_fd, 65536):
+    chunks.append(chunk)
+os.close(data_fd)
+
+
+class Ghost:
+    called, args, kwargs, stated, state = False, (), {}, False, None
+
+    def __new__(cls, *args, **kwargs):
+        ghost = object.__new__(cls)
+        ghost.args, ghost.kwargs = args, kwargs
+        return ghost
+
+    def __init__(self, *args, **kwargs):
+        self.called = True
+
+    def __setstate__(self, state):
+        self.stated, self.state = True, state
+
+    def __reduce_ex__(self, protocol):
+        record = (self.called, self.args, self.kwargs, self.stated, self.state)
+        return (copyreg.__newobj__, (type(self),), record)
+
+
+ghosts = {}
+
+
+def ghost(name):
+    if name not in ghosts:
+        ghosts[name] = type(name, (Ghost,), {"__module__": "__main__"})
+    return ghosts[name]
+
+
+class Reader(pickle.Unpickler):
+    def find_class(self, module, name):
+        if module == "__main__":
+            return ghost(name)
+        return super().find_class(module, name)
+
+    def persistent_load(self, pid):
+        if isinstance(pid, str) and pid.startswith("class:"):
+            return ghost(pid.removeprefix("class:"))
+        raise pickle.UnpicklingError(f"refused to load the reference {pid!r}")
+
+
+class Writer(pickle.Pickler):
+    def persistent_id(self, obj):
+        if isinstance(obj, type) and obj in ghosts.values():
+            return "class:" + obj.__name__
+        return None
+
+
+LEAVES = {
+    type(None), bool, int, float, complex, str, bytes, bytearray,
+    decimal.Decimal, fractions.Fraction, datetime.date, datetime.datetime,
+    datetime.time, datetime.timedelta, datetime.timezone, zoneinfo.ZoneInfo,
+}
+
+
+def refused(value):
+    seen, waiting = set(), [value]
+    while waiting:
+        item = waiting.pop()
+        if id(item) in seen:
+            continue
+        seen.add(id(item))
+        kind = type(item)
+        if kind in LEAVES or (isinstance(item, type) and item in ghosts.values()):
+            continue
+        if kind in (list, tuple, set, frozenset):
+            waiting.extend(item)
+        elif kind in (dict, frozendict):
+            waiting.extend(item.keys())
+            waiting.extend(item.values())
+        elif kind in ghosts.values():
+            waiting.extend((item.args, item.kwargs, item.state))
+        elif isinstance(item, type):
+            return {"refused": [True, item.__name__]}
+        else:
+            return {"refused": [False, kind.__name__]}
+    return None
+
+
+def raised(exc):
+    kind, args = type(exc), list(exc.args)
+    try:
+        json.dumps(args)
+        same = str(kind(*args)) == str(exc)
+    except Exception:
+        same = False
+    return {"raised": [kind.__module__, kind.__qualname__, args if same else [str(exc)]]}
+
+
+stream, written = io.BytesIO(b"".join(chunks)), b""
+try:
+    value = Reader(
+        stream,
+        fix_imports=sys.argv[3] == "1",
+        encoding=sys.argv[4],
+        errors=sys.argv[5],
+    ).load()
+    answer = refused(value)
+    if answer is None:
+        out = io.BytesIO()
+        Writer(out, 5).dump(value)
+        answer, written = {"loaded": stream.tell()}, out.getvalue()
+except BaseException as exc:
+    answer = raised(exc)
+with open(answer_fd, "wb") as sink:
+    sink.write(json.dumps(answer).encode() + b"\n" + written)
+"""
+
+
+def _elsewhere(
+    data: bytes, *, fix_imports: bool, encoding: str, errors: str
+) -> tuple[object, int]:
+    """What `data` holds, read in a Python process of its own, and its length.
+
+    What the data calls runs there, so it reaches the system as it does in
+    Python and nothing of the interpreter that runs the program. The process
+    shares the program's standard streams and directory.
+    """
+    data_read, data_write = os.pipe()
+    answer_read, answer_write = os.pipe()
+    for stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(Exception):
+            stream.flush()
+    try:
+        reader = subprocess.Popen(  # noqa: S603 — the interpreter itself, with a fixed script
+            [
+                sys.executable,
+                "-I",
+                "-c",
+                _ELSEWHERE,
+                str(data_read),
+                str(answer_write),
+                "1" if fix_imports else "0",
+                encoding,
+                errors,
+            ],
+            pass_fds=(data_read, answer_write),
+        )
+    except BaseException:
+        os.close(data_write)
+        os.close(answer_read)
+        raise
+    finally:
+        os.close(data_read)
+        os.close(answer_write)
+    with os.fdopen(data_write, "wb") as sink, contextlib.suppress(BrokenPipeError):
+        sink.write(data)
+    with os.fdopen(answer_read, "rb") as source:
+        answer = source.read()
+    code = reader.wait()
+    head, _, written = answer.partition(b"\n")
+    try:
+        told = json.loads(head)
+    except ValueError:
+        raise UnpicklingError(
+            f"the process that read the data ended with code {code}"
+        ) from None
+    if "raised" in told:
+        _raise(*told["raised"])
+    if "refused" in told:
+        _unloadable_named(*told["refused"])
+    native = _Unpickler(io.BytesIO(written), records=True).load()
+    return native, told["loaded"]
+
+
+def _raise(module: str, name: str, args: list[object]) -> Never:
+    """Raise what reading the data raised in the process of its own.
+
+    A builtin exception is raised as it was, and `pickle`'s own failure as
+    its mirror; any other is named in a `Pickle.UnpicklingError`.
+    """
+    if module in ("pickle", "_pickle") and name == "UnpicklingError":
+        raise UnpicklingError(*args)
+    kind = getattr(builtins, name, None) if module == "builtins" else None
+    if isinstance(kind, type) and issubclass(kind, BaseException):
+        try:
+            error = kind(*args)
+        except Exception:  # noqa: BLE001 — a class its message alone does not make
+            error = None
+        if error is not None:
+            raise error
+    message = ": ".join([name, *(str(arg) for arg in args[:1])])
+    raise UnpicklingError(f"reading the data raised {message}")
 
 
 def _protocol(value: object, selector: str) -> int | None:
@@ -344,7 +837,16 @@ def loaded(
     reader = _Unpickler(
         io.BytesIO(data), fix_imports=fix_imports, encoding=encoding, errors=errors
     )
-    return _poop(_read(reader.load), {})
+    try:
+        native = _read(reader.load)
+    except _Foreign as foreign:
+        native = foreign
+    # Read outside the handler, so a failure there is not told as following one.
+    if isinstance(native, _Foreign):
+        native, _ = _elsewhere(
+            data, fix_imports=fix_imports, encoding=encoding, errors=errors
+        )
+    return _poop(native, {})
 
 
 @final
@@ -399,10 +901,12 @@ class Unpickler(Object, name="Unpickler"):
     does, and answers it as POOP values.
     """
 
-    __slots__ = ("_memo", "_native")
+    __slots__ = ("_file", "_memo", "_native", "_options")
 
     _native: _Unpickler
     _memo: Memo
+    _file: Any
+    _options: dict[str, Any]
 
     def __new__(
         cls,
@@ -413,13 +917,13 @@ class Unpickler(Object, name="Unpickler"):
         errors: object = "strict",
     ) -> Unpickler:
         unpickler = object.__new__(cls)
-        native = _binary(file, "Unpickler")
-        unpickler._native = _Unpickler(
-            native,
-            fix_imports=_flag(fix_imports, "Unpickler", "fix_imports"),
-            encoding=encoding_name(encoding, "Unpickler"),
-            errors=handler_name(errors, "Unpickler"),
-        )
+        unpickler._file = _binary(file, "Unpickler")
+        unpickler._options = {
+            "fix_imports": _flag(fix_imports, "Unpickler", "fix_imports"),
+            "encoding": encoding_name(encoding, "Unpickler"),
+            "errors": handler_name(errors, "Unpickler"),
+        }
+        unpickler._native = _Unpickler(unpickler._file, **unpickler._options)
         unpickler._memo = {}
         return unpickler
 
@@ -427,7 +931,24 @@ class Unpickler(Object, name="Unpickler"):
         pass
 
     def load(self) -> object:
-        return _poop(_read(self._native.load), self._memo)
+        """The next value, read elsewhere from where it starts if it names a
+        foreign global, and the file left where that value ends."""
+        file = self._file
+        start = file.tell() if file.seekable() else None
+        try:
+            native = _read(self._native.load)
+        except _Foreign as foreign:
+            native = foreign
+        if isinstance(native, _Foreign):
+            if start is None:
+                raise UnpicklingError(
+                    f"cannot load {native} from a file that cannot seek back — "
+                    "data that names it is read again, in a process of its own"
+                )
+            file.seek(start)
+            native, length = _elsewhere(file.read(), **self._options)
+            file.seek(start + length)
+        return _poop(native, self._memo)
 
     def __str__(self) -> str:
         return "<Unpickler>"

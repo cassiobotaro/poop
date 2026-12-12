@@ -33,9 +33,12 @@ cycles and shared parts kept, and instances of the program's own classes.
 ### Requirement: Loading finds any global, as Python's does
 `Pickle.loads` SHALL find every global the data names as Python's
 `Unpickler.find_class` finds it, and run what the data calls; a name under
-`__main__` SHALL be found among the running program's top-level classes. What
-was read SHALL come back as POOP values, and a value no POOP type twins SHALL
-be refused with `Pickle.UnpicklingError`.
+`__main__` SHALL be found among the running program's top-level classes. Data
+that names a global other than the natives POOP's values are written as SHALL
+be read in a Python process of its own, so what it calls never reaches the
+interpreter that runs the program. A program class SHALL be handed POOP values
+only. What was read SHALL come back as POOP values, and a value no POOP type
+twins SHALL be refused with `Pickle.UnpicklingError`.
 
 #### Scenario: os.system
 - **WHEN** a program runs `Pickle.loads(b"cos\nsystem\n(S'echo hi'\ntR.").print()`
@@ -44,6 +47,14 @@ be refused with `Pickle.UnpicklingError`.
 #### Scenario: A Python function
 - **WHEN** a program runs `Pickle.loads(b"cbuiltins\nprint\n.")`
 - **THEN** a `Pickle.UnpicklingError` is raised reading `cannot load a builtin_function_or_method — only POOP's values and the program's own classes are loaded`
+
+#### Scenario: Data that changes the interpreter
+- **WHEN** a program runs `Pickle.loads(b"cbuiltins\nexec\n(S'import poop.types.int as m; m.Int.__add__ = lambda a, b: m.Int(42)'\n(dtR.")`, then `(1 + 1).print()`
+- **THEN** it prints `2`
+
+#### Scenario: A value of the interpreter's own
+- **WHEN** a program runs `Pickle.loads(b"cbuiltins\n__import__\n(S'sys'\ntR.")`
+- **THEN** a `Pickle.UnpicklingError` is raised reading `cannot load a module — only POOP's values and the program's own classes are loaded`
 
 #### Scenario: A module no one has
 - **WHEN** a program runs `Pickle.loads(b"cnope\nx\n.")`

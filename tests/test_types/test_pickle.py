@@ -1,12 +1,15 @@
 import ast
+import io
 import pickle
 import pickletools
+import sys
 import zoneinfo
 
 import pytest
 
 from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
+from poop.types import pickle_
 from poop.types._selectors import is_message
 from poop.types.pickle_ import Pickle, UnpicklingError
 
@@ -37,9 +40,12 @@ def _refusal(source: str) -> str:
     return str(exc_info.value)
 
 
-def _caught(kind: str, send: str, capsys: pytest.CaptureFixture[str]) -> str:
+def _caught(
+    kind: str, send: str, capsys: pytest.CaptureFixture[str], program: str = ""
+) -> str:
     return _printed(
-        f"Try(lambda: {send}).except_({kind}, lambda e: e.message().print()).run()",
+        program
+        + f"Try(lambda: {send}).except_({kind}, lambda e: e.message().print()).run()",
         capsys,
     )
 
@@ -597,3 +603,328 @@ def test_loads_without_fix_imports_finds_no_python_2_name(
         _caught("Exception", f"Pickle.loads({data!r}, fix_imports=False)", capsys)
         == "No module named '__builtin__'\n"
     )
+
+
+# ADR 315: a global no POOP value is written as is read in a process of its
+# own, so what the data calls reaches nothing of the running interpreter.
+
+
+def test_data_that_runs_code_cannot_change_the_interpreter(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    patch = "import poop.types.int as m; m.Int.__add__ = lambda a, b: m.Int(42)"
+    data = f"cbuiltins\nexec\n(S'{patch}'\n(dtR.".encode()
+    assert _printed(f"Pickle.loads({data!r}).print()\n(1 + 1).print()", capsys) == (
+        "None\n2\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("data", "what"),
+    [
+        (
+            b"cpoop.types.block\nBlock\n(cfunctools\npartial\n(cbuiltins\neval\n"
+            b"S\"__import__('sys')\"\ntRtR.",
+            "a block",
+        ),
+        (b"cbuiltins\n__import__\n(S'sys'\ntR.", "a module"),
+        (b"cbuiltins\neval\n(S'lambda: 0'\ntR.", "a function"),
+        (b"c_codecs\nencode\n.", "a builtin_function_or_method"),
+    ],
+)
+def test_a_value_of_the_interpreter_s_own_is_refused(
+    data: bytes, what: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _caught("Pickle.UnpicklingError", f"Pickle.loads({data!r})", capsys) == (
+        f"cannot load {what} — only POOP's values and the program's own "
+        "classes are loaded\n"
+    )
+
+
+def test_a_program_class_the_data_changes_is_left_as_it_was(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = (
+        b"cbuiltins\nsetattr\n(c__main__\nPoint\nS'sys'\n"
+        b"cbuiltins\n__import__\n(S'sys'\ntRtR."
+    )
+    assert (
+        _printed(
+            _POINT + f"Pickle.loads({data!r}).print()\nPoint.has_attr('sys').print()",
+            capsys,
+        )
+        == "None\nFalse\n"
+    )
+
+
+_STATED = """
+class Box(object):
+    def __setstate__(self, state):
+        self.kind = state.class_().name()
+"""
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"c__main__\nBox\n)\x81I7\nb.",
+        b"c__main__\nBox\n)\x81coperator\nadd\n(I3\nI4\ntRb.",
+    ],
+)
+def test_a_program_class_is_handed_poop_values(
+    data: bytes, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(_STATED + f"Pickle.loads({data!r}).kind.print()", capsys) == "int\n"
+
+
+def test_a_program_class_never_sees_what_it_would_refuse(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = (
+        b"\x80\x02c__main__\nBox\n)\x81cbuiltins\neval\n"
+        b"X\x15\x00\x00\x00__import__('sys')    \x86b."
+    )
+    assert _caught(
+        "Pickle.UnpicklingError", f"Pickle.loads({data!r})", capsys, _STATED
+    ) == (
+        "cannot load a builtin_function_or_method — only POOP's values and the "
+        "program's own classes are loaded\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("data", "total"),
+    [
+        (b"c__main__\nPoint\n(I1\nI2\ntR.", "3"),
+        (b"c__main__\nPoint\n(coperator\nadd\n(I1\nI2\ntRI3\ntR.", "6"),
+    ],
+)
+def test_a_class_the_data_calls_is_called_with_poop_values(
+    data: bytes, total: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert (
+        _printed(_POINT + f"Pickle.loads({data!r}).sum().print()", capsys)
+        == f"{total}\n"
+    )
+
+
+def test_instances_that_hold_each_other_load_once(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        _POINT + "a = Point(1, 2)\nb = Point(a, 3)\na.x = b\n"
+        "c = Pickle.loads(Pickle.dumps(b))\n"
+        "c.x.x.is_identical(c).print()"
+    )
+    assert _printed(source, capsys) == "True\n"
+
+
+@pytest.mark.parametrize(
+    ("data", "sentence"),
+    [
+        (b"c__main__\nPoint\n)\x81I3\nb.", "it is an int, not a dict"),
+        (b"c__main__\nPoint\n)\x81}I1\nI2\nsb.", "an attribute is named by an int"),
+        (
+            b"c__main__\nPoint\n)\x81(N(I1\nI2\ndtb.",
+            "an attribute is named by an int",
+        ),
+    ],
+)
+def test_a_state_pickle_cannot_set_is_refused(
+    data: bytes, sentence: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _caught(
+        "Pickle.UnpicklingError", f"Pickle.loads({data!r})", capsys, _POINT
+    ) == (f"cannot load the state of a Point — {sentence}\n")
+
+
+def test_a_state_of_attributes_and_slots_sets_both(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = b"c__main__\nPoint\n)\x81((dS'x'\nI1\ns(dS'y'\nI2\nstb."
+    assert _printed(_POINT + f"Pickle.loads({data!r}).sum().print()", capsys) == "3\n"
+
+
+@pytest.mark.parametrize(
+    ("data", "sentence"),
+    [
+        (b"c__main__\nPoint\n(N(dS'x'\nI1\nstb.", "the class Point"),
+        (b"cfractions\nFraction\n(N(dS'x'\nI1\nstb.", "the class Fraction"),
+    ],
+)
+def test_data_cannot_change_a_class_or_a_stand_in(
+    data: bytes, sentence: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _caught(
+        "Pickle.UnpicklingError", f"Pickle.loads({data!r})", capsys, _POINT
+    ) == (f"cannot load data that changes {sentence}\n")
+
+
+def test_a_fraction_whose_parts_the_data_changed_is_refused(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = b"cfractions\nFraction\n(S'1/2'\ntR(N(dS'_numerator'\nS'x'\nstb."
+    assert _caught("Pickle.UnpicklingError", f"Pickle.loads({data!r})", capsys) == (
+        "cannot load a Fraction — only POOP's values and the program's own "
+        "classes are loaded\n"
+    )
+
+
+def test_a_fraction_loads_and_its_class_is_refused(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert _printed(
+        "Pickle.loads(Pickle.dumps(Fraction(1, 3))).print()\n"
+        "Try(lambda: Pickle.loads(b'cfractions\\nFraction\\n.')).except_("
+        "Pickle.UnpicklingError, lambda e: e.message().print()).run()",
+        capsys,
+    ) == (
+        "1/3\ncannot load the class Fraction — only POOP's values and the "
+        "program's own classes are loaded\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("data", "kind", "sentence"),
+    [
+        (
+            b"cjson\nloads\n(S'{'\ntR.",
+            "Pickle.UnpicklingError",
+            "reading the data raised JSONDecodeError: Expecting property name "
+            "enclosed in double quotes: line 1 column 2 (char 1)",
+        ),
+        (
+            b"c_codecs\nutf_8_decode\n(C\x01\xffN\x88tR.",
+            "Pickle.UnpicklingError",
+            "reading the data raised UnicodeDecodeError: 'utf-8' codec can't "
+            "decode byte 0xff in position 0: invalid start byte",
+        ),
+        (b"cos\nstat\n(S'/no/such/path'\ntR.", "FileNotFoundError", None),
+        (b"cpickle\nloads\n(C\x01xtR.", "Pickle.UnpicklingError", None),
+        (
+            b"cos\n_exit\n(I3\ntR.",
+            "Pickle.UnpicklingError",
+            "the process that read the data ended with code 3",
+        ),
+    ],
+)
+def test_a_failure_elsewhere_is_raised_here(
+    data: bytes, kind: str, sentence: str | None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    caught = _caught(kind, f"Pickle.loads({data!r})", capsys)
+    assert caught if sentence is None else caught == f"{sentence}\n"
+
+
+def test_data_that_exits_exits_the_program() -> None:
+    data = b"csys\nexit\n(I3\ntR."
+    with pytest.raises(SystemExit) as exc_info:
+        Interpreter().run_source(f"Pickle.loads({data!r})")
+    assert exc_info.value.code == 3
+
+
+def test_an_unpickler_reads_on_after_data_read_elsewhere(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = b"cos\ngetcwd\n)R." + pickle.dumps([1, 2]) + b"coperator\nadd\n(I1\nI2\ntR."
+    assert (
+        _printed(
+            f"f = Io.BytesIO({data!r})\nu = Pickle.Unpickler(f)\n"
+            "(u.load() == Os.getcwd()).print()\nu.load().print()\n"
+            "u.load().print()\n(f.tell() == f.getvalue().len()).print()",
+            capsys,
+        )
+        == "True\n1 2\n3\nTrue\n"
+    )
+
+
+def test_an_unpickler_cannot_read_elsewhere_from_a_pipe(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "r, w = Os.pipe()\nOs.write(w, b'cos\\ngetcwd\\n)R.')\nOs.close(w)\n"
+        "f = Os.fdopen(r, 'rb')\n"
+        "Try(lambda: Pickle.Unpickler(f).load()).except_("
+        "Pickle.UnpicklingError, lambda e: e.message().print()).run()\n"
+        "f.close()"
+    )
+    assert _printed(source, capsys) == (
+        "cannot load os.getcwd from a file that cannot seek back — data that "
+        "names it is read again, in a process of its own\n"
+    )
+
+
+def test_getattr_of_any_other_class_is_read_elsewhere(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = b"cbuiltins\ngetattr\n(cdecimal\nDecimal\nS'from_float'\ntR(F0.5\ntR."
+    assert _printed(f"Pickle.loads({data!r}).print()", capsys) == "0.5\n"
+
+
+def _node_init(self: object, other: object) -> None:
+    vars(self)["other"] = other
+
+
+def _node_reduce(self: object, protocol: int) -> object:
+    # Called with the instance it was made with, when it was made by a call.
+    if "other" in vars(self):
+        return (type(self), (vars(self)["other"],))
+    return object.__reduce_ex__(self, protocol)
+
+
+# A Python class a script's `__main__` holds, called with another instance.
+_Node = type(
+    "Node",
+    (),
+    {"__module__": "__main__", "__init__": _node_init, "__reduce_ex__": _node_reduce},
+)
+
+
+def test_an_instance_its_own_argument_s_state_holds_loads_once(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(sys.modules["__main__"], "Node", _Node, raising=False)
+    inner = object.__new__(_Node)
+    outer = _Node(inner)
+    vars(inner)["back"] = outer
+    data = pickle.dumps(outer, 2)
+    program = (
+        "class Node(object):\n    def __init__(self, other):\n"
+        "        self.other = other\n"
+    )
+    assert (
+        _printed(
+            program
+            + f"a = Pickle.loads({data!r})\na.other.back.is_identical(a).print()",
+            capsys,
+        )
+        == "True\n"
+    )
+
+
+# What the process of its own answers is read with `records`; a global or a
+# record no such process writes is refused there.
+
+
+def test_an_answer_naming_a_foreign_global_is_refused() -> None:
+    reader = pickle_._Unpickler(io.BytesIO(b"cos\nsystem\n."), records=True)
+    with pytest.raises(UnpicklingError, match=r"cannot load os\.system"):
+        reader.load()
+
+
+def test_an_answer_with_a_record_no_process_writes_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(pickle_, "_program_class_named", lambda _name: _Node)
+    reader = pickle_._Unpickler(
+        io.BytesIO(b"c__main__\nNode\n)\x81I1\nb."), records=True
+    )
+    with pytest.raises(UnpicklingError, match="cannot load what the process"):
+        reader.load()
+
+
+def test_a_process_that_cannot_start_fails_as_python_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(sys, "executable", "/no/such/python")
+    with pytest.raises(FileNotFoundError):
+        pickle_.loaded(b"cos\ngetcwd\n)R.")

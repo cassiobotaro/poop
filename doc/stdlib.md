@@ -1944,7 +1944,7 @@ b'a<2>'
 
 ## Pickle
 
-Python's `pickle` module is `Pickle`, in scope with no import. `dumps` writes POOP's values, the program's own classes and their instances. `loads` finds every global the data names as Python's `pickle` finds it, so data from elsewhere runs what it calls, as it does in Python, and what it rebuilds comes back as POOP values: a value no POOP type twins, such as a Python function, is refused when it reaches the program. A program class is written by its name and found again in the program that loads it:
+Python's `pickle` module is `Pickle`, in scope with no import. `dumps` writes POOP's values, the program's own classes and their instances. `loads` finds every global the data names as Python's `pickle` finds it, so data from elsewhere runs what it calls, as it does in Python. Data that names a global other than the natives POOP's values are written as is read in a Python process of its own, which shares the program's output and directory, so what it calls never reaches the interpreter that runs the program. What it rebuilds comes back as POOP values, and the program's classes are handed nothing else: a value no POOP type twins, such as a Python function, is refused when it reaches the program. A program class is written by its name and found again in the program that loads it:
 
 ```python
 class Point(object):

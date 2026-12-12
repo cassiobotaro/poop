@@ -10,6 +10,8 @@ Amends [239. Pickle is an injected class mirroring part of the pickle module](02
 
 Amends [240. Shelve is an injected class mirroring part of the shelve module](0240-shelve-is-an-injected-class-mirroring-part-of-the-shelve-module.md)
 
+Amended by [315. Pickle runs a foreign global in a process of its own](0315-pickle-runs-a-foreign-global-in-a-process-of-its-own.md)
+
 ## Context
 
 ADR 239 held `Pickle.loads` to an allow-list: the natives POOP's values are written as, and the running program's own classes. Every other name the data spelt was refused before it was imported, with `refused to load os.system — only POOP's values and the program's own classes are loaded`. ADR 240 read a shelf through the same reader. A pickle a Python program wrote of a `collections.OrderedDict`, or one that rebuilds a value through `operator` or `getattr`, did not load, though Python loads it.
