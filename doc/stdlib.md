@@ -2584,7 +2584,7 @@ The timings change from one run to the next. The clock is `Timeit.default_timer`
 
 ## Subprocess
 
-Python's `subprocess` is `Subprocess`, in scope with no import. It runs another program, named by a list of words, the program first, and never through a shell:
+Python's `subprocess` is `Subprocess`, in scope with no import. It runs another program, named by a list of words, the program first, or by a line the shell reads:
 
 ```python
 done = Subprocess.run(["git", "--version"], capture_output=True, text=True)
@@ -2596,6 +2596,11 @@ Subprocess.check_output(["echo", "hello"], text=True).strip().print()
 Try(lambda: Subprocess.run(["false"], check=True)).except_(
     Subprocess.CalledProcessError, lambda e: e.returncode.print()
 ).run()
+
+Subprocess.getstatusoutput("echo shell; exit 3").repr().print()
+cat = Subprocess.Popen(["cat"], stdin=Subprocess.PIPE, stdout=Subprocess.PIPE, text=True)
+cat.communicate("piped").repr().print()
+cat.returncode.print()
 ```
 
 ```console
@@ -2604,9 +2609,12 @@ $ poop run.py
 git version 2.43.0
 hello
 1
+(3, 'shell')
+('piped', None)
+0
 ```
 
-`run` answers a `CompletedProcess`, whose `stdout` and `stderr` are `bytes`, or `str`s when `text` is true, and none unless `capture_output` is true. `check_output` answers the output and raises `CalledProcessError` on a status other than 0. A command line is not a list of words: `Subprocess.run("ls -l")` is refused and points to `Shlex.split`, and `shell=True` is refused. The program runs with the user's rights and no sandbox ([ADR 277](adr/0277-subprocess-runs-other-programs-from-a-list-of-words.md)).
+`run` answers a `CompletedProcess`, whose `stdout` and `stderr` are `bytes`, or `str`s when `text` is true, and none unless they were captured. `check_output` answers the output and raises `CalledProcessError` on a status other than 0; `call` and `check_call` answer the exit status. A lone `str` is a program's name, as in Python, unless `shell=True` hands it to `/bin/sh`; `getoutput` and `getstatusoutput` always do. `Subprocess.Popen` holds a running program: its `stdin`, `stdout` and `stderr` are `File`s when they are `Subprocess.PIPE`, and it answers `poll`, `wait`, `communicate`, `send_signal`, `terminate` and `kill`. The program runs with the user's rights and no sandbox ([ADR 277](adr/0277-subprocess-runs-other-programs-from-a-list-of-words.md), [ADR 305](adr/0305-subprocess-runs-a-command-line-a-shell-and-popen.md)).
 
 ## Os
 

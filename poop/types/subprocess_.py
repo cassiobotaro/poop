@@ -1,17 +1,19 @@
-"""`Subprocess`, the injected class that mirrors part of Python's `subprocess`.
+"""`Subprocess`, the injected class that mirrors Python's `subprocess`.
 
-Built as `Platform` is
-(`doc/adr/0277-subprocess-runs-other-programs-from-a-list-of-words.md`):
-`run` and `check_output` are messages of the class, under `subprocess`'s names
-and with the parameters ADR 277 keeps, and `CompletedProcess` and the three
-exceptions are attributes. A program is named by a list of words, never by a
-line a shell reads, and runs with no sandbox, as the disk and the network are
-reached (ADRs 111 and 172).
+Built as `Platform` is (`doc/adr/0277-subprocess-runs-other-programs-from-a-list-of-words.md`,
+amended by `doc/adr/0305-subprocess-runs-a-command-line-a-shell-and-popen.md`):
+every name of `subprocess.__all__` is a message or an attribute of the class.
+A program is named by a list of words or by a `str`, and `shell=True` hands
+the line to `/bin/sh`, as in Python. `Popen` is a POOP object over the native
+process, whose pipes are `File`s. Programs run with no sandbox, as the disk
+and the network are reached (ADRs 111 and 172).
 """
 
+import inspect
+import re
 import subprocess
 import sys
-from typing import TYPE_CHECKING, Any, Never, final
+from typing import IO, TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
@@ -20,7 +22,9 @@ from poop.types._network import copied, mirror_of
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.base64_ import _flag
+from poop.types.block import Block
 from poop.types.exceptions import module_mirror
+from poop.types.file import File
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import none
@@ -30,7 +34,9 @@ from poop.types.path_ import answer as on_disk
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
+    import io
     import pathlib
+    from collections.abc import Callable
 
     from poop.types.boolean import Boolean
     from poop.types.exceptions import Mirror
@@ -104,45 +110,250 @@ _ERRORS: dict[type, type[Mirror]] = {
 }
 
 
-def _words(value: object, selector: str) -> list[str | pathlib.PurePath]:
-    """The program and its arguments, one word each, or POOP's refusal.
+def _popen_parameters(  # noqa: PLR0913, PLR0917 — `Popen`'s own parameters, bound by name
+    args: object,
+    bufsize: object = None,
+    executable: object = None,
+    stdin: object = None,
+    stdout: object = None,
+    stderr: object = None,
+    preexec_fn: object = None,
+    close_fds: object = None,
+    shell: object = None,
+    cwd: object = None,
+    env: object = None,
+    universal_newlines: object = None,
+    startupinfo: object = None,
+    creationflags: object = None,
+    restore_signals: object = None,
+    start_new_session: object = None,
+    pass_fds: object = None,
+    *,
+    user: object = None,
+    group: object = None,
+    extra_groups: object = None,
+    encoding: object = None,
+    errors: object = None,
+    text: object = None,
+    umask: object = None,
+    pipesize: object = None,
+    process_group: object = None,
+) -> None:
+    """`subprocess.Popen`'s parameters, in its order, to bind a call against.
 
-    A `str` is refused: Python reads a lone `str` as the name of a program with
-    no arguments, and a reader who writes `"ls -l"` means a command line, which
-    only a shell would split. `Shlex.split` splits one into words.
+    `run`, `call`, `check_call` and `check_output` hand their positional
+    arguments and the keywords they do not name to `Popen`, as Python's do.
     """
+
+
+_POPEN = inspect.signature(_popen_parameters)
+
+_CALL = re.compile(r"^\w+\(\): ")
+
+type Word = str | bytes | pathlib.PurePath
+
+
+def _word(value: object) -> Word | None:
+    if isinstance(value, PurePath):
+        return value._native
+    raw = _faithful(value)
+    return raw if isinstance(raw, str | bytes) else None
+
+
+def _args(value: object, selector: str) -> Word | list[Word]:
+    """The command: a `str`, a `bytes` or a path, or a list or tuple of them.
+
+    A lone `str` is a program's name, or the whole line when `shell` is true,
+    as in Python.
+    """
+    word = _word(value)
+    if word is not None:
+        return word
     if not isinstance(value, (List, Tuple)):
-        hint = (
-            " — split a command line with Shlex.split"
-            if isinstance(_faithful(value), str)
-            else ""
-        )
         raise mirrors.TypeError(
-            f"#{selector}'s args must be a list of strs, got {_kind(value)}{hint}"
+            f"#{selector}'s args must be a str or a list of strs, got {_kind(value)}"
         )
-    words: list[str | pathlib.PurePath] = []
-    for word in value:
-        if isinstance(word, PurePath):
-            words.append(word._native)
-            continue
-        raw = _faithful(word)
-        if not isinstance(raw, str):
+    words: list[Word] = []
+    for item in value:
+        word = _word(item)
+        if word is None:
             raise mirrors.TypeError(
-                f"#{selector}'s args must be a list of strs, "
-                f"got {_kind(word)} among them"
+                f"#{selector}'s args must be a str or a list of strs, "
+                f"got {_kind(item)} among them"
             )
-        words.append(raw)
-    if not words:
-        raise mirrors.ValueError(f"#{selector}'s args must name a program")
+        words.append(word)
     return words
 
 
-def _no_shell(value: object, selector: str) -> None:
-    if _flag(value, selector, "shell"):
-        raise mirrors.ValueError(
-            f"#{selector}'s shell must be False — POOP runs a program from a "
-            "list of words, never a line a shell reads"
-        )
+def _a_flag(value: object, selector: str, role: str) -> bool:
+    return _flag(value, selector, role)
+
+
+def _an_optional_flag(value: object, selector: str, role: str) -> bool | None:
+    return None if _is_absent(value) else _flag(value, selector, role)
+
+
+def _an_int(value: object, selector: str, role: str) -> int:
+    raw = _faithful(value)
+    if isinstance(raw, int) and not isinstance(raw, bool):
+        return raw
+    raise mirrors.TypeError(f"#{selector}'s {role} must be an int, got {_kind(value)}")
+
+
+def _an_optional_int(value: object, selector: str, role: str) -> int | None:
+    return None if _is_absent(value) else _an_int(value, selector, role)
+
+
+def _an_optional_str(value: object, selector: str, role: str) -> str | None:
+    if _is_absent(value):
+        return None
+    raw = _faithful(value)
+    if isinstance(raw, str):
+        return raw
+    raise mirrors.TypeError(f"#{selector}'s {role} must be a str, got {_kind(value)}")
+
+
+def _a_place(value: object, selector: str, role: str) -> Word | None:
+    if _is_absent(value):
+        return None
+    word = _word(value)
+    if word is not None:
+        return word
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be a str or a path, got {_kind(value)}"
+    )
+
+
+def _a_stream(value: object, selector: str, role: str) -> int | io.IOBase | None:
+    """`PIPE`, `STDOUT`, `DEVNULL`, a descriptor, a `File`, or none."""
+    if _is_absent(value):
+        return None
+    if isinstance(value, File):
+        return value._file
+    raw = _faithful(value)
+    if isinstance(raw, int) and not isinstance(raw, bool):
+        return raw
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be none, an int or a file, got {_kind(value)}"
+    )
+
+
+def _a_hook(value: object, selector: str, role: str) -> Callable[[], object] | None:
+    """A block the child runs before the program, as `preexec_fn` is."""
+    if _is_absent(value):
+        return None
+    if isinstance(value, Block):
+        return value
+    raise mirrors.TypeError(f"#{selector}'s {role} must be a block, got {_kind(value)}")
+
+
+def _an_env(value: object, selector: str, role: str) -> dict[Any, Any] | None:
+    if _is_absent(value):
+        return None
+    native = to_python(value)
+    if isinstance(native, dict) and all(
+        isinstance(k, str | bytes) and isinstance(v, str | bytes)
+        for k, v in native.items()
+    ):
+        return native
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be a dict of strs to strs, got {_kind(value)}"
+    )
+
+
+def _ints(value: object, selector: str, role: str) -> tuple[int, ...]:
+    if isinstance(value, (List, Tuple)):
+        fds = [r for r in map(_faithful, value) if isinstance(r, int)]
+        if len(fds) == len(value) and not any(isinstance(r, bool) for r in fds):
+            return tuple(fds)
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be a list of ints, got {_kind(value)}"
+    )
+
+
+def _an_id(value: object, selector: str, role: str) -> str | int | None:
+    if _is_absent(value):
+        return None
+    raw = _faithful(value)
+    if isinstance(raw, str | int) and not isinstance(raw, bool):
+        return raw
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be a str or an int, got {_kind(value)}"
+    )
+
+
+def _ids(value: object, selector: str, role: str) -> list[str | int] | None:
+    if _is_absent(value):
+        return None
+    if isinstance(value, (List, Tuple)):
+        ids = [r for r in map(_faithful, value) if isinstance(r, str | int)]
+        if len(ids) == len(value) and not any(isinstance(r, bool) for r in ids):
+            return ids
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be a list of strs or ints, got {_kind(value)}"
+    )
+
+
+def _as_is(value: object, _selector: str, _role: str) -> object:
+    """`startupinfo`, which `subprocess` refuses on POSIX unless it is none."""
+    return None if _is_absent(value) else to_python(value)
+
+
+_CONVERTERS: dict[str, Callable[[object, str, str], object]] = {
+    "bufsize": _an_int,
+    "executable": _a_place,
+    "stdin": _a_stream,
+    "stdout": _a_stream,
+    "stderr": _a_stream,
+    "preexec_fn": _a_hook,
+    "close_fds": _a_flag,
+    "shell": _a_flag,
+    "cwd": _a_place,
+    "env": _an_env,
+    "universal_newlines": _an_optional_flag,
+    "startupinfo": _as_is,
+    "creationflags": _an_int,
+    "restore_signals": _a_flag,
+    "start_new_session": _a_flag,
+    "pass_fds": _ints,
+    "user": _an_id,
+    "group": _an_id,
+    "extra_groups": _ids,
+    "encoding": _an_optional_str,
+    "errors": _an_optional_str,
+    "text": _an_optional_flag,
+    "umask": _an_int,
+    "pipesize": _an_int,
+    "process_group": _an_optional_int,
+}
+
+
+def _options(
+    selector: str, popenargs: tuple[object, ...], kwargs: dict[str, object]
+) -> tuple[object, dict[str, Any]]:
+    """The command as the program wrote it, and `Popen`'s natives by name.
+
+    Only the parameters the program passed are handed on, so the rest keep
+    `subprocess`'s own defaults.
+    """
+    try:
+        bound = _POPEN.bind(*popenargs, **kwargs)
+    except TypeError as exc:
+        raise mirrors.TypeError(f"Subprocess.{selector}() {exc}") from None
+    supplied = dict(bound.arguments)
+    command = supplied.pop("args")
+    natives: dict[str, Any] = {"args": _args(command, selector)}
+    for name, value in supplied.items():
+        natives[name] = _CONVERTERS[name](value, selector, name)
+    return command, natives
+
+
+def _text_mode(natives: dict[str, Any]) -> bool:
+    """Whether the pipes carry `str`s: `text`, `encoding`, `errors` or `universal_newlines`."""
+    return any(
+        natives.get(name)
+        for name in ("text", "universal_newlines", "encoding", "errors")
+    )
 
 
 def _input(value: object, text: bool, selector: str) -> str | bytes | None:
@@ -169,48 +380,30 @@ def _timeout(value: object, selector: str) -> float | None:
     )
 
 
-def _cwd(value: object, selector: str) -> str | pathlib.PurePath | None:
-    if _is_absent(value):
-        return None
-    if isinstance(value, PurePath):
-        return value._native
-    raw = _faithful(value)
-    if isinstance(raw, str):
-        return raw
-    raise mirrors.TypeError(
-        f"#{selector}'s cwd must be a str or a path, got {_kind(value)}"
-    )
-
-
-def _env(value: object, selector: str) -> dict[str, str] | None:
-    if _is_absent(value):
-        return None
-    native = to_python(value)
-    if isinstance(native, dict) and all(
-        isinstance(k, str) and isinstance(v, str) for k, v in native.items()
-    ):
-        return native
-    raise mirrors.TypeError(
-        f"#{selector}'s env must be a dict of strs to strs, got {_kind(value)}"
-    )
-
-
-def _ran(
-    selector: str,
-    args: object,
-    **kwargs: Any,  # noqa: ANN401 — `run`'s own parameters
-) -> subprocess.CompletedProcess[Any]:
-    """`subprocess.run`'s answer, with its failures raised as their mirrors.
+def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
+    """`fn`'s answer, with `subprocess`'s failures raised as their mirrors.
 
     POOP's own output is flushed first, so what the program printed before
-    precedes what the child prints to the same terminal or file.
+    precedes what a child prints to the same terminal or file. A program that
+    cannot be found is `OSError`'s mirror, as the disk raises it.
     """
     sys.stdout.flush()
     sys.stderr.flush()
     try:
-        return on_disk(subprocess.run, _words(args, selector), **kwargs)
+        return on_disk(fn, *args, **kwargs)
     except subprocess.SubprocessError as exc:
         raise copied(mirror_of(_ERRORS, exc) or SubprocessError, exc) from None
+    except KeyError as exc:
+        # A `user` or a group that is not on the system: `pwd` and `grp` name
+        # the C call, `getpwnam(): name not found: 'nobody2'`, which is
+        # worded without it.
+        raise mirrors.KeyError(_CALL.sub("", str(exc.args[0]))) from None
+
+
+def _pipe(native: IO[Any] | None, text: bool) -> File | NoneClass:
+    return (
+        none if native is None else File._of(cast("io.IOBase", native), binary=not text)
+    )
 
 
 @final
@@ -286,17 +479,124 @@ class CompletedProcess(Object, name="CompletedProcess"):
 
 
 @final
+class Popen(Object, name="Popen"):
+    """A running program: `Subprocess.Popen(["cat"], stdin=Subprocess.PIPE)`.
+
+    A POOP object over `subprocess.Popen`: its pipes are `File`s, `bytes` or
+    `str`s as the program asked, and `returncode` is none until it has ended.
+    It is a context manager for `With`, which closes the pipes and waits.
+    """
+
+    __slots__ = ("_args", "_native", "_stderr", "_stdin", "_stdout", "_text")
+
+    def __init__(self, *popenargs: object, **kwargs: object) -> None:
+        self._args, natives = _options("Popen", popenargs, kwargs)
+        self._text = _text_mode(natives)
+        self._native: subprocess.Popen[Any] = _answer(subprocess.Popen, **natives)
+        self._stdin = _pipe(self._native.stdin, self._text)
+        self._stdout = _pipe(self._native.stdout, self._text)
+        self._stderr = _pipe(self._native.stderr, self._text)
+
+    @property
+    def args(self) -> object:
+        return self._args
+
+    @property
+    def pid(self) -> Int:
+        return Int(self._native.pid)
+
+    @property
+    def returncode(self) -> Int | NoneClass:
+        code = self._native.returncode
+        return none if code is None else Int(code)
+
+    @property
+    def stdin(self) -> File | NoneClass:
+        return self._stdin
+
+    @property
+    def stdout(self) -> File | NoneClass:
+        return self._stdout
+
+    @property
+    def stderr(self) -> File | NoneClass:
+        return self._stderr
+
+    @property
+    def text_mode(self) -> object:
+        return to_poop(self._text)
+
+    @property
+    def universal_newlines(self) -> object:
+        return to_poop(self._text)
+
+    @property
+    def encoding(self) -> object:
+        return to_poop(cast("Any", self._native).encoding)
+
+    @property
+    def errors(self) -> object:
+        return to_poop(cast("Any", self._native).errors)
+
+    def poll(self) -> Int | NoneClass:
+        """The exit status if the program has ended, none if it still runs."""
+        _answer(self._native.poll)
+        return self.returncode
+
+    def wait(self, timeout: object = None) -> Int:
+        return Int(_answer(self._native.wait, _timeout(timeout, "wait")))
+
+    def communicate(self, input: object = None, timeout: object = None) -> Tuple:  # noqa: A002 — Python's own name
+        """Send `input`, read both pipes to their end, wait, and answer `(out, err)`."""
+        out, err = _answer(
+            self._native.communicate,
+            _input(input, self._text, "communicate"),
+            _timeout(timeout, "communicate"),
+        )
+        return Tuple(to_poop(out), to_poop(err))
+
+    def send_signal(self, sig: object) -> NoneClass:
+        _answer(self._native.send_signal, _an_int(sig, "send_signal", "sig"))
+        return none
+
+    def terminate(self) -> NoneClass:
+        _answer(self._native.terminate)
+        return none
+
+    def kill(self) -> NoneClass:
+        _answer(self._native.kill)
+        return none
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        _answer(self._native.__exit__, None, None, None)
+
+    def __str__(self) -> str:
+        return f"<Popen: returncode: {self.returncode!r} args: {self._args!r}>"
+
+    def __repr__(self) -> str:
+        return str(self)
+
+
+@final
 class Subprocess(Object, name="Subprocess"):
     """Python's `subprocess`, as a class: `Subprocess.run(["ls", "-l"])`.
 
-    `run` and `check_output`, with `CompletedProcess` and the three exceptions
-    as attributes. `tests/test_types/test_subprocess.py` holds the class to
-    `subprocess.__all__`, less what ADR 277 leaves out, so a name a later
-    Python adds fails the suite instead of going unmirrored or unmentioned.
+    Every name of `subprocess.__all__`: the five functions that run a program
+    to its end, the two that read a line through the shell, `Popen` and its
+    three constants, `CompletedProcess` and the three exceptions.
+    `tests/test_types/test_subprocess.py` holds the class to it, so a name a
+    later Python adds fails the suite instead of going unmirrored.
     """
 
     __slots__ = ()
 
+    PIPE = Int(subprocess.PIPE)
+    STDOUT = Int(subprocess.STDOUT)
+    DEVNULL = Int(subprocess.DEVNULL)
+    Popen = Popen
     CompletedProcess = CompletedProcess
     SubprocessError = SubprocessError
     CalledProcessError = CalledProcessError
@@ -309,60 +609,88 @@ class Subprocess(Object, name="Subprocess"):
         )
 
     @staticmethod
-    def run(  # noqa: PLR0913 — Python's own parameters
-        args: object,
-        *,
+    def run(
+        *popenargs: object,
         input: object = None,  # noqa: A002 — Python's own name
         capture_output: Flag = False,
         timeout: object = None,
         check: Flag = False,
-        cwd: object = None,
-        env: object = None,
-        text: Flag = False,
-        shell: Flag = False,
+        **kwargs: object,
     ) -> CompletedProcess:
-        _no_shell(shell, "run")
-        as_text = _flag(text, "run", "text")
-        done = _ran(
-            "run",
-            args,
-            input=_input(input, as_text, "run"),
+        command, natives = _options("run", popenargs, kwargs)
+        done = _answer(
+            subprocess.run,
+            input=_input(input, _text_mode(natives), "run"),
             capture_output=_flag(capture_output, "run", "capture_output"),
             timeout=_timeout(timeout, "run"),
             check=_flag(check, "run", "check"),
-            cwd=_cwd(cwd, "run"),
-            env=_env(env, "run"),
-            text=as_text,
+            **natives,
         )
         return CompletedProcess(
-            args,
+            command,
             Int(done.returncode),
             to_poop(done.stdout),
             to_poop(done.stderr),
         )
 
     @staticmethod
-    def check_output(  # noqa: PLR0913 — Python's own parameters
-        args: object,
-        *,
+    def call(*popenargs: object, timeout: object = None, **kwargs: object) -> Int:
+        _, natives = _options("call", popenargs, kwargs)
+        return Int(
+            _answer(subprocess.call, timeout=_timeout(timeout, "call"), **natives)
+        )
+
+    @staticmethod
+    def check_call(*popenargs: object, timeout: object = None, **kwargs: object) -> Int:
+        _, natives = _options("check_call", popenargs, kwargs)
+        return Int(
+            _answer(
+                subprocess.check_call,
+                timeout=_timeout(timeout, "check_call"),
+                **natives,
+            )
+        )
+
+    @staticmethod
+    def check_output(
+        *popenargs: object,
         input: object = None,  # noqa: A002 — Python's own name
         timeout: object = None,
-        cwd: object = None,
-        env: object = None,
-        text: Flag = False,
-        shell: Flag = False,
+        **kwargs: object,
     ) -> object:
-        _no_shell(shell, "check_output")
-        as_text = _flag(text, "check_output", "text")
-        done = _ran(
-            "check_output",
-            args,
-            input=_input(input, as_text, "check_output"),
-            stdout=subprocess.PIPE,
-            timeout=_timeout(timeout, "check_output"),
-            check=True,
-            cwd=_cwd(cwd, "check_output"),
-            env=_env(env, "check_output"),
-            text=as_text,
+        _, natives = _options("check_output", popenargs, kwargs)
+        return to_poop(
+            _answer(
+                subprocess.check_output,
+                input=_input(input, _text_mode(natives), "check_output"),
+                timeout=_timeout(timeout, "check_output"),
+                **natives,
+            )
         )
-        return to_poop(done.stdout)
+
+    @staticmethod
+    def getoutput(
+        cmd: object, *, encoding: object = None, errors: object = None
+    ) -> object:
+        """What the shell's line printed, its last newline cut, as a `str`."""
+        return to_poop(
+            _answer(
+                subprocess.getoutput,
+                _args(cmd, "getoutput"),
+                encoding=_an_optional_str(encoding, "getoutput", "encoding"),
+                errors=_an_optional_str(errors, "getoutput", "errors"),
+            )
+        )
+
+    @staticmethod
+    def getstatusoutput(
+        cmd: object, *, encoding: object = None, errors: object = None
+    ) -> Tuple:
+        """`(status, output)` of the shell's line, as `getoutput` reads it."""
+        status, output = _answer(
+            subprocess.getstatusoutput,
+            _args(cmd, "getstatusoutput"),
+            encoding=_an_optional_str(encoding, "getstatusoutput", "encoding"),
+            errors=_an_optional_str(errors, "getstatusoutput", "errors"),
+        )
+        return Tuple(Int(status), to_poop(output))

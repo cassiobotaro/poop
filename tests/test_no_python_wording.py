@@ -274,7 +274,7 @@ from poop.types.string import Str
 from poop.types.string_ import String
 from poop.types.stringprep_ import Stringprep
 from poop.types.struct_ import Struct
-from poop.types.subprocess_ import CompletedProcess, Subprocess
+from poop.types.subprocess_ import CompletedProcess, Popen, Subprocess
 from poop.types.tarfile_ import TarFile, Tarfile, TarInfo
 from poop.types.tempfile_ import Tempfile, TemporaryDirectory
 from poop.types.template import Template
@@ -1806,6 +1806,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Xmlrpc,
         Platform,
         Subprocess,
+        # A `Popen` starts a program as it is built; `test_subprocess.py`
+        # pins its refusals.
+        Popen,
         Os,
         OsPath,
         # The sweep's `"zz"` would be written to the process's environment;

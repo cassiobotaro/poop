@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [305. Subprocess runs a command line, a shell and Popen](0305-subprocess-runs-a-command-line-a-shell-and-popen.md)
+
 ## Context
 
 A POOP program cannot run another program: `import subprocess` is refused (ADR 9), and ADR 140 kept `asyncio`'s subprocesses out of `Async`, since they reach other programs.

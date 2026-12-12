@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Subprocess, the injected class mirroring run and check_output of Python's subprocess module.
+Subprocess, the injected class mirroring Python's subprocess module.
 
 ## Requirements
 
@@ -35,14 +35,28 @@ than 0.
 - **WHEN** a program runs `Subprocess.check_output(["echo", "hi"]).print()`
 - **THEN** it prints `b'hi\n'`
 
-### Requirement: No shell is reached
-`args` SHALL be a list or tuple of words, and `shell` SHALL be refused unless
-false.
+### Requirement: A command is a list of words or a line, as in Python
+`args` SHALL be a str, a path, or a list or tuple of them. Without `shell` a
+lone str SHALL name a program; with `shell=True` it SHALL be read by
+`/bin/sh`.
 
-#### Scenario: A command line
+#### Scenario: A command line without a shell
 - **WHEN** a program runs `Subprocess.run("ls -l")`
-- **THEN** a `TypeError` is raised reading `#run's args must be a list of strs, got a str — split a command line with Shlex.split`
+- **THEN** a `FileNotFoundError` is raised reading `No such file or directory: 'ls -l'`
 
 #### Scenario: shell=True
-- **WHEN** a program runs `Subprocess.run(["ls"], shell=True)`
-- **THEN** a `ValueError` is raised reading `#run's shell must be False — POOP runs a program from a list of words, never a line a shell reads`
+- **WHEN** a program runs `Subprocess.run("exit 3", shell=True).returncode.print()`
+- **THEN** it prints `3`
+
+#### Scenario: getoutput
+- **WHEN** a program runs `Subprocess.getoutput("echo a; echo b").repr().print()`
+- **THEN** it prints `'a\nb'`
+
+### Requirement: Popen holds a running program
+`Subprocess.Popen` SHALL start a program and answer a POOP object whose pipes
+are `File`s, with `poll`, `wait`, `communicate`, `send_signal`, `terminate`
+and `kill`; `PIPE`, `STDOUT` and `DEVNULL` SHALL be `-1`, `-2` and `-3`.
+
+#### Scenario: Communicating
+- **WHEN** a program runs `Subprocess.Popen(["cat"], stdin=Subprocess.PIPE, stdout=Subprocess.PIPE).communicate(b"hi").repr().print()`
+- **THEN** it prints `(b'hi', None)`

@@ -2647,6 +2647,9 @@ import subprocess
 done = subprocess.run(["git", "status", "--short"], capture_output=True, text=True)
 print(len(done.stdout.splitlines()))
 print(subprocess.check_output(["echo", "hi"]))
+print(subprocess.getoutput("ls | wc -l"))
+with subprocess.Popen(["cat"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as p:
+    print(p.communicate(b"hi"))
 ```
 
 ```python
@@ -2654,9 +2657,13 @@ print(subprocess.check_output(["echo", "hi"]))
 done = Subprocess.run(["git", "status", "--short"], capture_output=True, text=True)
 done.stdout.splitlines().len().print()
 Subprocess.check_output(["echo", "hi"]).print()
+Subprocess.getoutput("ls | wc -l").print()
+With(lambda: Subprocess.Popen(["cat"], stdin=Subprocess.PIPE, stdout=Subprocess.PIPE)).do(
+    lambda p: p.communicate(b"hi").repr().print()
+)
 ```
 
-> `Subprocess` is in scope in every program, with no import, and answers `run` and `check_output` alone. The program is a list of words: a `str` is refused, and so is `shell=True`. `import subprocess` is refused with `import is forbidden — subprocess is already in scope as Subprocess, as in Subprocess.run(["ls", "-l"])`.
+> `Subprocess` is in scope in every program, with no import, and answers every name of `subprocess`. The program is a list of words or a `str`, and `shell=True` hands a line to the shell, as in Python. A `Popen`'s pipes are `File`s. `import subprocess` is refused with `import is forbidden — subprocess is already in scope as Subprocess, as in Subprocess.run(["ls", "-l"])`.
 
 ## The `os` module
 
@@ -5037,16 +5044,20 @@ A string as `stmt` or `setup` is refused, since running it would be `exec`, and 
 
 ### `Subprocess`
 
-Python's `subprocess` module, as a class with no instances, in part ([ADR 277](doc/adr/0277-subprocess-runs-other-programs-from-a-list-of-words.md)).
+Python's `subprocess` module, as a class with no instances ([ADR 277](doc/adr/0277-subprocess-runs-other-programs-from-a-list-of-words.md), [ADR 305](doc/adr/0305-subprocess-runs-a-command-line-a-shell-and-popen.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
-| `subprocess.run(args, *, input=None, capture_output=False, timeout=None, check=False, cwd=None, env=None, text=False)` | `Subprocess.run(...)`, the same | a `CompletedProcess` |
-| `subprocess.check_output(args, *, input=None, timeout=None, cwd=None, env=None, text=False)` | `Subprocess.check_output(...)`, the same | `bytes`, or a `str` when `text` is true |
+| `subprocess.run(*popenargs, input=None, capture_output=False, timeout=None, check=False, **kwargs)` | `Subprocess.run(...)`, the same | a `CompletedProcess` |
+| `subprocess.call(*popenargs, timeout=None, **kwargs)`, `check_call(...)` | `Subprocess.call(...)`, `Subprocess.check_call(...)` | an `int`, the exit status; `check_call` raises `CalledProcessError` on a status other than 0 |
+| `subprocess.check_output(*popenargs, input=None, timeout=None, **kwargs)` | `Subprocess.check_output(...)`, the same | `bytes`, or a `str` in text mode |
+| `subprocess.getoutput(cmd, *, encoding=None, errors=None)`, `getstatusoutput(...)` | `Subprocess.getoutput(...)`, `Subprocess.getstatusoutput(...)` | a `str`; a `tuple` of the status and the `str` |
+| `subprocess.Popen(args, bufsize=-1, executable=None, stdin=None, stdout=None, stderr=None, ...)` | `Subprocess.Popen(...)`, the same parameters | a `Popen`: `args`, `pid`, `returncode`, `stdin`, `stdout`, `stderr` (`File`s or none), `poll()`, `wait(timeout)`, `communicate(input, timeout)`, `send_signal(sig)`, `terminate()`, `kill()`; a context manager for `With` |
+| `subprocess.PIPE`, `STDOUT`, `DEVNULL` | `Subprocess.PIPE`, and so on | the `int`s `-1`, `-2` and `-3` |
 | `subprocess.CompletedProcess(args, returncode, stdout=None, stderr=None)` | `Subprocess.CompletedProcess(...)` | its `args`, `returncode`, `stdout` and `stderr` as attributes, and `check_returncode()` |
 | `subprocess.SubprocessError`, `CalledProcessError`, `TimeoutExpired` | `Subprocess.SubprocessError`, and so on | exceptions with `returncode`, `cmd`, `output`, `stdout`, `stderr` and `timeout` as attributes |
 
-`args` is a `list` or `tuple` of `str`s or `Path`s, the program first. A `str` is refused (`#run's args must be a list of strs, got a str — split a command line with Shlex.split`), and so is `shell=True`. A program that is not found is `FileNotFoundError`. `Popen`, `PIPE`, `STDOUT`, `DEVNULL`, `call`, `check_call`, `getoutput`, `getstatusoutput`, and `run`'s `stdin`, `stdout`, `stderr` and the other parameters of `Popen` are not mirrored.
+`args` is a `str`, a `Path`, or a `list` or `tuple` of them, the program first, as in Python: without `shell` a lone `str` is a program's name, and with `shell=True` it is a line `/bin/sh` reads. A stream argument is `Subprocess.PIPE`, `STDOUT`, `DEVNULL`, a file descriptor, a `File` or none, and `preexec_fn` is a block. A program that is not found is `FileNotFoundError`. A wrong kind is refused in POOP's words: `Subprocess.Popen(["ls"], stdout="x")` answers `#Popen's stdout must be none, an int or a file, got a str`.
 
 ### `Os`
 
