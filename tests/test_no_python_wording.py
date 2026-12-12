@@ -26,6 +26,7 @@ import unittest
 import wave
 import zipfile
 from typing import Any, cast
+lazy from collections.abc import Iterator
 
 import pytest
 
@@ -1031,6 +1032,20 @@ def test_no_poop_authored_message_names_a_forbidden_construct(
 # fifteen were clean the day they were added, which is the point of checking.
 
 _SAMPLES: dict[str, object] = {}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _close_the_sample_archive() -> Iterator[None]:
+    """Close the sample `ZipFile` once the sweep is done.
+
+    Left open, it is closed by `ZipFile.__del__` at interpreter exit, after
+    the codecs it writes with are gone, and the run ends on an ignored
+    `AttributeError`.
+    """
+    yield
+    archive = _SAMPLES.get("ZipFile")
+    if isinstance(archive, ZipFile):
+        archive._native.close()
 
 
 def _receivers() -> dict[str, object]:
