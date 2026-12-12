@@ -2289,7 +2289,7 @@ server.register_function(lambda a, b: a + b, "add")
 server.serve_forever()
 ```
 
-> `Xmlrpc` is in scope in every program, with no import, and holds `client` and `server` as attributes, as `Http` holds its modules. A `ServerProxy` answers every message it does not understand with the remote method of that name. `register_function` needs a name for a lambda, since POOP has no decorators; `register_instance` exposes only the public methods a program's class defines. A `MultiCall` answers a `list`. `transport` must be none, and `context` is an `Ssl` context or none. `import xmlrpc` is refused with `import is forbidden — xmlrpc is already in scope as Xmlrpc, as in Xmlrpc.client.ServerProxy("http://localhost:8000")`.
+> `Xmlrpc` is in scope in every program, with no import, and holds `client` and `server` as attributes, as `Http` holds its modules. A `ServerProxy` answers every message it does not understand with the remote method of that name, except a name that starts with `_`, which Python's server would refuse too (ADR 293). `register_function` needs a name for a lambda, since POOP has no decorators; `register_instance` exposes only the public methods a program's class defines. A `MultiCall` answers a `list`. `transport` must be none, and `context` is an `Ssl` context or none. `import xmlrpc` is refused with `import is forbidden — xmlrpc is already in scope as Xmlrpc, as in Xmlrpc.client.ServerProxy("http://localhost:8000")`.
 
 ## The `stat` module
 
