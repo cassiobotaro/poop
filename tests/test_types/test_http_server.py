@@ -257,6 +257,25 @@ def test_a_wrong_argument_is_refused_in_poop_s_words(source: str, refusal: str) 
         Interpreter().run_source(source)
 
 
+@pytest.mark.parametrize(
+    "server",
+    [
+        'Http.server.HTTPServer(("127.0.0.1", 0), Http.server.BaseHTTPRequestHandler)',
+        'Socketserver.TCPServer(("127.0.0.1", 0), Socketserver.BaseRequestHandler)',
+        'Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 0), logRequests=False)',
+    ],
+)
+def test_shutdown_with_no_serve_forever_running_is_refused(server: str) -> None:
+    # Python's waits for a loop that never started, forever.
+    source = (
+        f"server = {server}\n"
+        "Try(lambda: server.shutdown()).finally_(lambda: server.server_close())\n"
+    )
+    with pytest.raises(ExecutionError, match="serve_forever is not running") as exc:
+        Interpreter().run_source(source)
+    assert str(exc.value).startswith("RuntimeError: #shutdown would wait forever")
+
+
 def test_a_wrong_header_value_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
     source = """
 class Bad(Http.server.BaseHTTPRequestHandler):
