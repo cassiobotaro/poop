@@ -410,3 +410,39 @@ def test_the_root_functions_and_handler_names(
     out, err = _run(source, capsys)
     assert err == "CRITICAL c\nCRITICAL f\nERROR e\nERROR l\nNOTICE n\n"
     assert out == "35\nTrue\nTrue\nTrue\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "field"),
+    [
+        (
+            'Logging.Formatter("{msg.__init__.__globals__}", style="{")',
+            "msg.__init__.__globals__",
+        ),
+        ('Logging.Formatter("{args[0]}", style="{")', "args[0]"),
+        ('Logging.Formatter("{message:{msg.__class__}}", style="{")', "msg.__class__"),
+        (
+            'Logging.basicConfig(format="{msg.__init__}", style="{", force=True)',
+            "msg.__init__",
+        ),
+    ],
+)
+def test_a_brace_field_reaching_an_attribute_or_an_item_is_refused(
+    send: str, field: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # `str.format` walks `.` and `[` at runtime, so the `{` style would print
+    # what a dunder holds; it is refused as `Str.format` refuses it.
+    assert _caught(send, capsys, "ValueError") == (
+        f"{{{field}}} is forbidden — a format field reaching an attribute or an "
+        "item bypasses obj.get_attr(...) / obj.at(...); send the message and "
+        "format the answer\n"
+    )
+
+
+def test_a_dot_that_reads_no_attribute_is_kept() -> None:
+    # A dot outside a `{` field, or in a format spec, reads no attribute.
+    Interpreter().run_source(
+        'Logging.Formatter("%(name)s.%(message)s", style="%")\n'
+        'Logging.Formatter("${name}.${message}", style="$")\n'
+        'Logging.Formatter("{name}.{message:.5}", style="{")\n'
+    )

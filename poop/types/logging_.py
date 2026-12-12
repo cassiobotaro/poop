@@ -14,6 +14,7 @@ is a shim whose method hands the record to the POOP override when there is one.
 """
 
 import logging
+import string
 import sys
 import traceback
 import weakref
@@ -37,7 +38,7 @@ from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath
-from poop.types.string import Str
+from poop.types.string import Str, _reject_field_access
 
 if TYPE_CHECKING:
     from poop.types.boolean import Boolean
@@ -458,6 +459,27 @@ def _args(value: object) -> object:
 _STYLES = frozenset({"%", "{", "$"})
 
 
+def _fields_checked(fmt: str | None, style: str) -> str | None:
+    """`fmt`, once its `{` fields are known to read no attribute or item.
+
+    The `{` style formats a record with `str.format`, which walks `.` and `[`
+    at runtime: `{msg.__init__.__globals__}` would print what a dunder holds,
+    reopening what `Str.format` closes for the same spelling. A template
+    `str.format` cannot read is left to `logging`'s own check.
+    """
+    if fmt is not None and style == "{" and _readable(fmt):
+        _reject_field_access(fmt)
+    return fmt
+
+
+def _readable(template: str) -> bool:
+    try:
+        list(string.Formatter().parse(template))
+    except ValueError:
+        return False
+    return True
+
+
 def _style(value: object, selector: str) -> str:
     style = "%" if _is_absent(value) else _text(value, selector, "style")
     if style not in _STYLES:
@@ -500,11 +522,12 @@ class Formatter(Object, name="Formatter"):
                     f"#Formatter's defaults must be a dict, got {_kind(defaults)}"
                 )
             native_defaults = cast("dict[str, object]", to_python(defaults))
+        chosen = _style(style, "Formatter")
         self._native = _answer(
             _FormatterShim,
-            _optional_text(fmt, "Formatter", "fmt"),
+            _fields_checked(_optional_text(fmt, "Formatter", "fmt"), chosen),
             _optional_text(datefmt, "Formatter", "datefmt"),
-            _style(style, "Formatter"),
+            chosen,
             _unwrap_bool(validate, True),
             defaults=native_defaults,
         )
@@ -1167,6 +1190,10 @@ def _basic_config(given: dict[str, object]) -> dict[str, object]:
             raise mirrors.ValueError(f"Unrecognised argument(s): {name}")
         if not _is_absent(value):
             natives[name] = _BASIC_CONFIG[name](value, "basicConfig")
+    _fields_checked(
+        cast("str | None", natives.get("format")),
+        cast("str", natives.get("style", "%")),
+    )
     return natives
 
 

@@ -3824,7 +3824,7 @@ Python's `logging` module, as a class with no instances ([ADR 181](doc/adr/0181-
 | `logger.propagate`, `logger.disabled` | the same | assignable, as in Python |
 | `logging.Handler`, `StreamHandler(stream)`, `FileHandler(filename, mode, encoding, delay, errors)`, `NullHandler` | `Logging.Handler`, … | `stream` is a `File` or absent for standard error; a subclass defines `emit` |
 | `handler.setLevel`, `setFormatter`, `format`, `emit`, `handle`, `filter`, `flush`, `close`, `get_name`, `set_name` | the same | `name` and `terminator` are assignable attributes, `level` and `formatter` read-only |
-| `logging.Formatter(fmt, datefmt, style, validate, *, defaults)` | `Logging.Formatter(…)` | `format`, `formatTime`, `formatMessage`, `formatStack`, `usesTime`; `datefmt`, `default_time_format` and `default_msec_format` are assignable |
+| `logging.Formatter(fmt, datefmt, style, validate, *, defaults)` | `Logging.Formatter(…)` | `format`, `formatTime`, `formatMessage`, `formatStack`, `usesTime`; `datefmt`, `default_time_format` and `default_msec_format` are assignable; a `{`-style field that reads an attribute or an item (`{msg.__class__}`) is refused, as in `Str.format` (ADR 295) |
 | `logging.Filter(name)` | `Logging.Filter(name)` | `filter(record)` answers a `bool`; `name` and `nlen` are attributes |
 | `logging.LogRecord(…)` | `Logging.LogRecord(…)` | `getMessage()`; every field is an attribute, and an `extra` key reads as one |
 | `LoggerAdapter`, `BufferingFormatter` | none | left for a later change |

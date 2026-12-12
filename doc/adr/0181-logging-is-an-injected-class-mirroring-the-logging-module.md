@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [295. A Logging brace field reads no attribute or item](0295-a-logging-brace-field-reads-no-attribute-or-item.md)
+
 ## Context
 
 A POOP program can print, but it cannot log: `import logging` is refused (ADR 9), so it has no levels, no named loggers, and no handler that sends a message to a file or to standard error. ADR 94 mirrored `math` as an injected class, and ADR 96 put `statistics`'s classes on its mirror as attributes. ADR 115 made what is an attribute in Python an attribute in POOP.
