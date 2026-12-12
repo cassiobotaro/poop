@@ -5,6 +5,7 @@ import pytest
 from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
+from poop.types.exceptions import PoopExcMeta
 from poop.types.webbrowser_ import Webbrowser
 
 
@@ -160,3 +161,45 @@ def test_a_browser_has_no_constructor() -> None:
 )
 def test_wrong_kinds_are_refused_in_poop_s_words(source: str, sentence: str) -> None:
     assert sentence in _refusal(source)
+
+
+class _Refusing(webbrowser.BaseBrowser):
+    """A browser that refuses as Python's do: a dash-led URL, a `new` it lacks."""
+
+    def open(self, url: str, new: int = 0, autoraise: bool = True) -> bool:
+        self._check_url(url)
+        if new not in {0, 1, 2}:
+            raise webbrowser.Error(
+                f"Bad 'new' parameter to open(); expected 0, 1, or 2, got {new}"
+            )
+        return True
+
+
+@pytest.mark.parametrize(
+    ("source", "sentence"),
+    [
+        (
+            'Webbrowser.open("-x")',
+            "ValueError: Invalid URL (leading dash disallowed): '-x'",
+        ),
+        (
+            'Webbrowser.get().open("-x")',
+            "ValueError: Invalid URL (leading dash disallowed): '-x'",
+        ),
+        ('Webbrowser.get().open_new("-x")', "ValueError: Invalid URL"),
+        ('Webbrowser.get().open_new_tab("-x")', "ValueError: Invalid URL"),
+        ('Webbrowser.get().open("https://a.example", 5)', "Error: Bad 'new' parameter"),
+    ],
+)
+def test_a_browser_s_refusal_is_raised_as_its_mirror(
+    monkeypatch: pytest.MonkeyPatch, source: str, sentence: str
+) -> None:
+    monkeypatch.setattr(
+        webbrowser, "_browsers", {"refusing": [None, _Refusing("refusing")]}
+    )
+    monkeypatch.setattr(webbrowser, "_tryorder", ["refusing"])
+    monkeypatch.setattr(webbrowser, "_os_preferred_browser", None)
+    with pytest.raises(ExecutionError) as exc_info:
+        Interpreter().run_source(source)
+    assert sentence in str(exc_info.value)
+    assert isinstance(type(exc_info.value.__cause__), PoopExcMeta)
