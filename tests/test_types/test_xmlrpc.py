@@ -361,6 +361,30 @@ def test_the_client_refuses_a_wrong_kind(source: str, sentence: str) -> None:
     assert sentence in _refusal(source)
 
 
+@pytest.mark.parametrize(
+    ("receiver", "label"),
+    [
+        ('Xmlrpc.client.ServerProxy("http://127.0.0.1:1")', "ServerProxy"),
+        ('Xmlrpc.client.ServerProxy("http://127.0.0.1:1").add', "method"),
+        (
+            'Xmlrpc.client.MultiCall(Xmlrpc.client.ServerProxy("http://127.0.0.1:1"))',
+            "MultiCall",
+        ),
+    ],
+)
+@pytest.mark.parametrize("name", ["__init__", "_ServerProxy__request", "_x"])
+def test_a_private_name_is_not_a_remote_method(
+    receiver: str, label: str, name: str
+) -> None:
+    # `does_not_understand` is a public message a program can send with any
+    # string. A private name would read the native proxy's own attributes:
+    # `__init__`, then its `__globals__`, reached every module `xmlrpc.client`
+    # imports, `os.system` included.
+    assert f"{label} does not understand #{name}" in _refusal(
+        f'{receiver}.does_not_understand("{name}")'
+    )
+
+
 def test_a_remote_method_has_no_constructor() -> None:
     assert "method has no constructor" in _refusal(
         'Xmlrpc.client.ServerProxy("http://x").add.class_()()'
