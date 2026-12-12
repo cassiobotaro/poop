@@ -364,6 +364,21 @@ def test_loads_refuses_a_reference_it_did_not_write(
     )
 
 
+@pytest.mark.parametrize(
+    "reader", ["Pickle.loads(data)", "Pickle.Unpickler(Io.BytesIO(data)).load()"]
+)
+def test_data_a_listed_class_refuses_is_a_failed_load(
+    reader: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # `Decimal(1, 2)`: the class is listed, the arguments are not its. A
+    # `TypeError` while reading is the data's fault, never a failed dump.
+    data = b"cdecimal\nDecimal\n(I1\nI2\ntR."
+    assert (
+        _caught("Pickle.UnpicklingError", reader.replace("data", repr(data)), capsys)
+        == "optional argument must be a context\n"
+    )
+
+
 def test_loads_refuses_truncated_data(capsys: pytest.CaptureFixture[str]) -> None:
     assert (
         _caught(

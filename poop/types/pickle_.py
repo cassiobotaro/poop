@@ -338,14 +338,21 @@ def _binary(value: object, selector: str) -> Any:  # noqa: ANN401 — a native f
     )
 
 
-def _guarded[R](fn: Callable[[], R]) -> R:
-    """`fn`'s answer, with `pickle`'s failure raised as its mirror."""
+def _guarded[R](fn: Callable[[], R], *, reading: bool = False) -> R:
+    """`fn`'s answer, with `pickle`'s failure raised as its mirror.
+
+    A `TypeError` or `AttributeError` is a value `pickle` cannot write when
+    writing, and data a listed class refuses when `reading`: `Decimal(1, 2)`
+    rebuilt from crafted bytes is a failed load, not a failed dump.
+    """
     try:
         return fn()
     except pickle.UnpicklingError as exc:
         raise UnpicklingError(str(exc)) from None
-    except (pickle.PicklingError, TypeError, AttributeError) as exc:
+    except pickle.PicklingError as exc:
         raise PicklingError(str(exc)) from None
+    except (TypeError, AttributeError) as exc:
+        raise (UnpicklingError if reading else PicklingError)(str(exc)) from None
     except EOFError as exc:
         raise mirrors.EOFError(str(exc)) from None
     except ValueError as exc:
@@ -375,7 +382,7 @@ def loaded(
     reader = _Unpickler(
         io.BytesIO(data), fix_imports=fix_imports, encoding=encoding, errors=errors
     )
-    return _poop(_guarded(reader.load), {})
+    return _poop(_guarded(reader.load, reading=True), {})
 
 
 @final
@@ -458,7 +465,7 @@ class Unpickler(Object, name="Unpickler"):
         pass
 
     def load(self) -> object:
-        return _poop(_guarded(self._native.load), self._memo)
+        return _poop(_guarded(self._native.load, reading=True), self._memo)
 
     def __str__(self) -> str:
         return "<Unpickler>"
