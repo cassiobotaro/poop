@@ -21,7 +21,8 @@ to `name()`, and SHALL refuse to be instantiated.
 ### Requirement: A context is built and configured as ssl does it
 `Ssl.create_default_context` and `Ssl.SSLContext` SHALL answer an
 `SSLContext` that answers the methods and attributes ADR 276 lists, as POOP
-values.
+values. `Ssl.SSLContext` SHALL take every `Ssl.PROTOCOL_` constant Python
+has, and none, as Python does.
 
 #### Scenario: A default context
 - **WHEN** a program runs `(Ssl.create_default_context().verify_mode == Ssl.CERT_REQUIRED).print()`
@@ -32,16 +33,26 @@ values.
 - **THEN** it prints `1`
 
 #### Scenario: A protocol left out
-- **WHEN** a program runs `Ssl.SSLContext()`
-- **THEN** a `TypeError` is raised whose sentence begins `#SSLContext's protocol is required`
+- **WHEN** a program runs `Ssl.SSLContext().protocol.name.print()`
+- **THEN** it prints `PROTOCOL_TLS`
 
-### Requirement: A client context always verifies
-A client context's `verify_mode` SHALL stay `CERT_REQUIRED` and its
-`check_hostname` SHALL stay true. A server context MAY set `verify_mode`.
+### Requirement: A context is configured as Python's is
+`check_hostname` and `verify_mode` SHALL be assigned as Python's are, so a
+program MAY turn verification off; `minimum_version` and `maximum_version`
+SHALL take every member of `Ssl.TLSVersion`, and `set_ciphers` any string
+`ssl` accepts (ADR 303).
 
 #### Scenario: Turning verification off
+- **WHEN** a program runs `c = Ssl.create_default_context()`, then `c.check_hostname = False` and `c.verify_mode = Ssl.CERT_NONE`
+- **THEN** `c.verify_mode.name.print()` prints `CERT_NONE`
+
+#### Scenario: CERT_NONE while check_hostname is on
 - **WHEN** a program runs `Ssl.create_default_context().verify_mode = Ssl.CERT_NONE`
-- **THEN** a `ValueError` is raised whose sentence begins `a client context always verifies the server`
+- **THEN** a `ValueError` is raised reading `Cannot set verify_mode to CERT_NONE when check_hostname is enabled.`
+
+#### Scenario: An old TLS version
+- **WHEN** a program runs `c = Ssl.create_default_context()` then `c.minimum_version = Ssl.TLSVersion.TLSv1`
+- **THEN** `c.minimum_version.name.print()` prints `TLSv1`
 
 #### Scenario: A server asking for a client certificate
 - **WHEN** a program runs `s = Ssl.SSLContext(Ssl.PROTOCOL_TLS_SERVER)` then `s.verify_mode = Ssl.CERT_OPTIONAL`

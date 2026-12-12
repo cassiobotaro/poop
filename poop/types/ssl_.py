@@ -4,10 +4,9 @@ Built as `Hmac` is
 (`doc/adr/0276-ssl-is-an-injected-class-mirroring-the-verifying-part-of-ssl.md`):
 a program builds an `SSLContext` and hands it to the clients and servers that
 take one, as `context` or `ssl_context`. A context never wraps a socket
-itself, since POOP has no raw sockets, and a client context always verifies
-the server: its `verify_mode` stays `CERT_REQUIRED` and its `check_hostname`
-stays true. A program trusts a private certificate authority by loading it,
-never by turning the check off.
+itself, since POOP has no raw sockets. A context is configured as Python's is
+(`doc/adr/0303-an-ssl-context-is-configured-as-python-s-is.md`): a program may
+turn verification off, allow an old TLS version or pick any ciphers.
 """
 
 import os
@@ -85,14 +84,18 @@ def ssl_error(exc: ssl.SSLError) -> BaseException:
 
 
 class SSLMethod(IntEnum, name="SSLMethod"):
-    """The two protocols a context is built for, as Python 3.15 recommends.
+    """The protocols a context is built for, the deprecated ones included.
 
     Python's `_SSLMethod`, under a public name: a program reaches its members
-    as `Ssl.PROTOCOL_TLS_CLIENT` and `Ssl.PROTOCOL_TLS_SERVER` alone.
+    as `Ssl.PROTOCOL_TLS_CLIENT` and the other `Ssl.PROTOCOL_` constants.
     """
 
     __slots__ = ()
 
+    PROTOCOL_TLS = Int(int(ssl.PROTOCOL_TLS))
+    PROTOCOL_TLSv1 = Int(int(ssl.PROTOCOL_TLSv1))
+    PROTOCOL_TLSv1_1 = Int(int(ssl.PROTOCOL_TLSv1_1))
+    PROTOCOL_TLSv1_2 = Int(int(ssl.PROTOCOL_TLSv1_2))
     PROTOCOL_TLS_CLIENT = Int(int(ssl.PROTOCOL_TLS_CLIENT))
     PROTOCOL_TLS_SERVER = Int(int(ssl.PROTOCOL_TLS_SERVER))
 
@@ -108,11 +111,14 @@ class VerifyMode(IntEnum):
 
 
 class TLSVersion(IntEnum):
-    """`ssl.TLSVersion`, without the versions Python deprecates."""
+    """`ssl.TLSVersion`, the versions Python deprecates included."""
 
     __slots__ = ()
 
     MINIMUM_SUPPORTED = Int(int(ssl.TLSVersion.MINIMUM_SUPPORTED))
+    SSLv3 = Int(int(ssl.TLSVersion.SSLv3))
+    TLSv1 = Int(int(ssl.TLSVersion.TLSv1))
+    TLSv1_1 = Int(int(ssl.TLSVersion.TLSv1_1))
     TLSv1_2 = Int(int(ssl.TLSVersion.TLSv1_2))
     TLSv1_3 = Int(int(ssl.TLSVersion.TLSv1_3))
     MAXIMUM_SUPPORTED = Int(int(ssl.TLSVersion.MAXIMUM_SUPPORTED))
@@ -217,8 +223,8 @@ def _version(value: object, role: str) -> ssl.TLSVersion:
 class SSLContext(Object, name="SSLContext"):
     """Python's `ssl.SSLContext`: `Ssl.SSLContext(Ssl.PROTOCOL_TLS_CLIENT)`.
 
-    A client context verifies the server, and nothing turns that off. A server
-    context may ask the client for a certificate, through `verify_mode`.
+    Configured as Python's is: `check_hostname` and `verify_mode` may turn
+    verification off, in the order Python requires.
     """
 
     __slots__ = ("_native",)
@@ -227,27 +233,21 @@ class SSLContext(Object, name="SSLContext"):
 
     def __init__(self, protocol: object = None) -> None:
         if _is_absent(protocol):
-            raise mirrors.TypeError(
-                "#SSLContext's protocol is required — Ssl.PROTOCOL_TLS_CLIENT "
-                "or Ssl.PROTOCOL_TLS_SERVER, as in "
-                "Ssl.SSLContext(Ssl.PROTOCOL_TLS_CLIENT)"
-            )
+            # Python's default, `PROTOCOL_TLS`, with its `DeprecationWarning`.
+            self._native = _call(ssl.SSLContext)
+            return
         if not isinstance(protocol, SSLMethod):
             raise mirrors.TypeError(
-                "#SSLContext's protocol must be Ssl.PROTOCOL_TLS_CLIENT or "
-                f"Ssl.PROTOCOL_TLS_SERVER, got {_kind(protocol)}"
+                "#SSLContext's protocol must be one of the Ssl.PROTOCOL_ constants, "
+                f"got {_kind(protocol)} — as in Ssl.SSLContext(Ssl.PROTOCOL_TLS_CLIENT)"
             )
-        member = protocol
-        self._native = _call(ssl.SSLContext, ssl._SSLMethod(int(member._value_)))
+        self._native = _call(ssl.SSLContext, ssl._SSLMethod(int(protocol._value_)))
 
     @classmethod
     def _of(cls, native: ssl.SSLContext) -> Self:
         made = object.__new__(cls)
         made._native = native
         return made
-
-    def _is_client(self) -> bool:
-        return self._native.protocol == ssl.PROTOCOL_TLS_CLIENT
 
     @property
     def protocol(self) -> SSLMethod:
@@ -260,17 +260,17 @@ class SSLContext(Object, name="SSLContext"):
     @verify_mode.setter
     def verify_mode(self, value: VerifyMode) -> None:
         member = _member(value, VerifyMode, "verify_mode", "value")
-        if self._is_client() and member is not VerifyMode.CERT_REQUIRED:
-            raise mirrors.ValueError(
-                "a client context always verifies the server — its verify_mode "
-                "stays Ssl.CERT_REQUIRED; trust a private authority with "
-                'load_verify_locations("ca.pem")'
-            )
-        self._native.verify_mode = ssl.VerifyMode(int(member._value_))
+        # `ssl` refuses `CERT_NONE` while `check_hostname` is true, in its words.
+        _call(setattr, self._native, "verify_mode", ssl.VerifyMode(int(member._value_)))
 
     @property
     def check_hostname(self) -> Boolean:
         return to_boolean(self._native.check_hostname)
+
+    @check_hostname.setter
+    def check_hostname(self, value: Boolean) -> None:
+        # Turned on, `ssl` raises `CERT_NONE` to `CERT_REQUIRED`, as in Python.
+        self._native.check_hostname = a_flag(value, "check_hostname", "value")
 
     @property
     def minimum_version(self) -> TLSVersion:
@@ -360,7 +360,11 @@ class SSLContext(Object, name="SSLContext"):
         return to_poop(self._native.cert_store_stats())
 
     def __str__(self) -> str:
-        side = "client" if self._is_client() else "server"
+        protocol = self._native.protocol
+        side = {
+            ssl.PROTOCOL_TLS_CLIENT: "client",
+            ssl.PROTOCOL_TLS_SERVER: "server",
+        }.get(protocol, protocol.name)
         return f"<SSLContext {side}>"
 
 
@@ -445,6 +449,12 @@ class Ssl(Object, name="Ssl"):
     Purpose = Purpose
     VerifyMode = VerifyMode
     TLSVersion = TLSVersion
+    PROTOCOL_TLS = SSLMethod.PROTOCOL_TLS
+    # Python's alias of `PROTOCOL_TLS`, the same member.
+    PROTOCOL_SSLv23 = SSLMethod.PROTOCOL_TLS
+    PROTOCOL_TLSv1 = SSLMethod.PROTOCOL_TLSv1
+    PROTOCOL_TLSv1_1 = SSLMethod.PROTOCOL_TLSv1_1
+    PROTOCOL_TLSv1_2 = SSLMethod.PROTOCOL_TLSv1_2
     PROTOCOL_TLS_CLIENT = SSLMethod.PROTOCOL_TLS_CLIENT
     PROTOCOL_TLS_SERVER = SSLMethod.PROTOCOL_TLS_SERVER
     CERT_NONE = VerifyMode.CERT_NONE

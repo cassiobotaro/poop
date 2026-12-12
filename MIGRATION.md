@@ -2592,7 +2592,7 @@ context.minimum_version = Ssl.TLSVersion.TLSv1_3
 Urllib.request.urlopen("https://intranet.example", context=context).status.print()
 ```
 
-> `Ssl` is in scope in every program, with no import. It builds the context a client or a server takes: `create_default_context` and `SSLContext`, its enums and constants, and `ssl`'s exceptions. A client context always verifies the server: `verify_mode = Ssl.CERT_NONE` is a `ValueError`, and `check_hostname` cannot be assigned. Sockets are never wrapped by hand. `import ssl` is refused with `import is forbidden — ssl is already in scope as Ssl, as in Ssl.create_default_context()`.
+> `Ssl` is in scope in every program, with no import. It builds the context a client or a server takes: `create_default_context` and `SSLContext`, its enums and constants, and `ssl`'s exceptions. A context is configured as Python's is: `check_hostname = False` and then `verify_mode = Ssl.CERT_NONE` turn verification off, and an old `TLSVersion` or any cipher string is taken. Sockets are never wrapped by hand. `import ssl` is refused with `import is forbidden — ssl is already in scope as Ssl, as in Ssl.create_default_context()`.
 
 ## The `warnings` module
 
@@ -4986,24 +4986,24 @@ The frames are the program's own, laid out as the uncaught report lays them out:
 
 ### `Ssl`
 
-Python's `ssl` module, cut down to its contexts, as a class with no instances ([ADR 276](doc/adr/0276-ssl-is-an-injected-class-mirroring-the-verifying-part-of-ssl.md)).
+Python's `ssl` module, cut down to its contexts, as a class with no instances ([ADR 276](doc/adr/0276-ssl-is-an-injected-class-mirroring-the-verifying-part-of-ssl.md)). A context is configured as Python's is ([ADR 303](doc/adr/0303-an-ssl-context-is-configured-as-python-s-is.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
 | `ssl.create_default_context(purpose=Purpose.SERVER_AUTH, *, cafile, capath, cadata)` | `Ssl.create_default_context(...)`, with the same parameters | an `SSLContext` |
-| `ssl.SSLContext(protocol)` | `Ssl.SSLContext(Ssl.PROTOCOL_TLS_CLIENT)` or `PROTOCOL_TLS_SERVER`; `protocol` is required | an `SSLContext` |
+| `ssl.SSLContext(protocol)` | `Ssl.SSLContext(Ssl.PROTOCOL_TLS_CLIENT)`, or any other `Ssl.PROTOCOL_` constant; left out, `PROTOCOL_TLS`, with Python's `DeprecationWarning` | an `SSLContext` |
 | `c.load_verify_locations(cafile, capath, cadata)`, `c.load_cert_chain(certfile, keyfile, password)`, `c.load_default_certs(purpose)`, `c.set_default_verify_paths()` | the same | `None` |
 | `c.set_ciphers(s)`, `c.set_alpn_protocols(names)` | the same | `None` |
 | `c.get_ciphers()`, `c.get_ca_certs(binary_form=False)`, `c.cert_store_stats()` | the same | a `list` of `dict`s; a `dict` |
-| `c.protocol`, `c.check_hostname`, `c.security_level` | the same | read-only attributes |
-| `c.verify_mode`, `c.minimum_version`, `c.maximum_version` | the same, assigned a member of `Ssl.VerifyMode` or `Ssl.TLSVersion` | attributes; a client context's `verify_mode` stays `CERT_REQUIRED` |
+| `c.protocol`, `c.security_level` | the same | read-only attributes |
+| `c.check_hostname`, `c.verify_mode`, `c.minimum_version`, `c.maximum_version` | the same, assigned a `bool` or a member of `Ssl.VerifyMode` or `Ssl.TLSVersion` | attributes; `verify_mode = Ssl.CERT_NONE` while `check_hostname` is true is `ssl`'s `ValueError`, as in Python |
 | `ssl.get_default_verify_paths()` | the same | a named tuple, as Python's |
 | `ssl.DER_cert_to_PEM_cert(der)`, `ssl.PEM_cert_to_DER_cert(pem)` | the same | a `str`; a `bytes` |
-| `ssl.Purpose`, `VerifyMode`, `TLSVersion`, `CERT_NONE`, `CERT_OPTIONAL`, `CERT_REQUIRED`, `PROTOCOL_TLS_CLIENT`, `PROTOCOL_TLS_SERVER` | `Ssl.Purpose`, and so on | enums and their members; `TLSVersion` holds `MINIMUM_SUPPORTED`, `TLSv1_2`, `TLSv1_3` and `MAXIMUM_SUPPORTED` |
+| `ssl.Purpose`, `VerifyMode`, `TLSVersion`, `CERT_NONE`, `CERT_OPTIONAL`, `CERT_REQUIRED`, `PROTOCOL_TLS`, `PROTOCOL_SSLv23`, `PROTOCOL_TLSv1`, `PROTOCOL_TLSv1_1`, `PROTOCOL_TLSv1_2`, `PROTOCOL_TLS_CLIENT`, `PROTOCOL_TLS_SERVER` | `Ssl.Purpose`, and so on | enums and their members; `TLSVersion` holds every member Python's does, `SSLv3`, `TLSv1` and `TLSv1_1` included |
 | `ssl.SSLError`, `SSLCertVerificationError`, `CertificateError`, `SSLZeroReturnError`, `SSLWantReadError`, `SSLWantWriteError`, `SSLSyscallError`, `SSLEOFError` | `Ssl.SSLError`, and so on | the mirrors, under `OSError` |
 | `ssl.HAS_SNI`, `HAS_ALPN`, `HAS_TLSv1_3`, `OPENSSL_VERSION`, `OPENSSL_VERSION_NUMBER`, `OPENSSL_VERSION_INFO`, `PEM_HEADER`, `PEM_FOOTER` | `Ssl.HAS_SNI`, and so on | a `bool`, a `str`, an `int`, a `tuple` |
 
-A file is a `str` or a `Path`, `cadata` a `str` of PEM or a `bytes` of DER, and a `password` a `str` or a `bytes`, never a block. `wrap_socket`, `wrap_bio`, `SSLSocket`, `SSLObject`, `MemoryBIO`, `_create_unverified_context`, `Options`, `VerifyFlags`, sessions, `keylog_filename` and the callbacks have no POOP form. `SSLCertVerificationError` is not a `ValueError`. A wrong kind is refused in POOP's words: `Ssl.SSLContext(16)` answers `#SSLContext's protocol must be Ssl.PROTOCOL_TLS_CLIENT or Ssl.PROTOCOL_TLS_SERVER, got an int`.
+A file is a `str` or a `Path`, `cadata` a `str` of PEM or a `bytes` of DER, and a `password` a `str` or a `bytes`, never a block. `wrap_socket`, `wrap_bio`, `SSLSocket`, `SSLObject`, `MemoryBIO`, `_create_unverified_context`, `Options`, `VerifyFlags`, sessions, `keylog_filename` and the callbacks have no POOP form. `SSLCertVerificationError` is not a `ValueError`. A deprecated protocol or version warns as Python's does, with `ssl`'s `DeprecationWarning`. A wrong kind is refused in POOP's words: `Ssl.SSLContext(16)` answers `#SSLContext's protocol must be one of the Ssl.PROTOCOL_ constants, got an int — as in Ssl.SSLContext(Ssl.PROTOCOL_TLS_CLIENT)`.
 
 ### `Warnings`
 

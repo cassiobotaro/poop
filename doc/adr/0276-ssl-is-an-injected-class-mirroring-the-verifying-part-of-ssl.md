@@ -10,6 +10,8 @@ Amends [173. Http is an injected class holding client and cookies](0173-http-is-
 
 Amends [200. Http.server serves requests through a program's handler class](0200-http-server-serves-requests-through-a-program-s-handler-class.md)
 
+Amended by [303. An Ssl context is configured as Python's is](0303-an-ssl-context-is-configured-as-python-s-is.md)
+
 ## Context
 
 A POOP program reaches TLS through `Urllib.request.urlopen`, `Http.client.HTTPSConnection`, `Poplib.POP3_SSL`, `Smtplib.SMTP_SSL`, `Imaplib.IMAP4_SSL`, `Ftplib.FTP_TLS` and `Xmlrpc.client.ServerProxy` (ADRs 172, 173, 251, 252, 253, 254 and 256). Each takes Python's `context` (`ssl_context` for `imaplib`), and each refused anything but none, since `import ssl` is refused (ADR 9) and POOP had no context to hand them. A program could not trust a private certificate authority, present a client certificate, or raise the minimum TLS version. `Http.server`'s `HTTPSServer` and `ThreadingHTTPSServer` were left out for the same reason (ADR 200). The project owner asked for a minimal `ssl`, with verification, to open these.

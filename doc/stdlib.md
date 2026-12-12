@@ -2510,6 +2510,9 @@ context.get_ca_certs().len().print()
 Try(lambda: context.set_attr("verify_mode", Ssl.CERT_NONE)).except_(
     ValueError, lambda e: e.message().print()
 ).run()
+context.check_hostname = False
+context.verify_mode = Ssl.CERT_NONE
+context.verify_mode.name.print()
 ```
 
 ```console
@@ -2517,10 +2520,11 @@ $ poop tls.py
 TLSv1_3
 CERT_REQUIRED
 1
-a client context always verifies the server — its verify_mode stays Ssl.CERT_REQUIRED; trust a private authority with load_verify_locations("ca.pem")
+Cannot set verify_mode to CERT_NONE when check_hostname is enabled.
+CERT_NONE
 ```
 
-The context goes to `Urllib.request.urlopen`, `Http.client.HTTPSConnection`, `Poplib.POP3_SSL`, `Smtplib.SMTP_SSL`, `Imaplib.IMAP4_SSL`, `Ftplib.FTP_TLS` and `Xmlrpc.client.ServerProxy` as `context` (`ssl_context` for `Imaplib`). Left out, each verifies the server with the system's certificates, `Poplib`, `Smtplib`, `Imaplib` and `Ftplib` included, though Python's would check nothing. A certificate that fails is `Ssl.SSLCertVerificationError`. A client context cannot stop verifying, and a context never wraps a socket.
+The context goes to `Urllib.request.urlopen`, `Http.client.HTTPSConnection`, `Poplib.POP3_SSL`, `Smtplib.SMTP_SSL`, `Imaplib.IMAP4_SSL`, `Ftplib.FTP_TLS` and `Xmlrpc.client.ServerProxy` as `context` (`ssl_context` for `Imaplib`). Left out, each verifies the server with the system's certificates, `Poplib`, `Smtplib`, `Imaplib` and `Ftplib` included, though Python's would check nothing. A certificate that fails is `Ssl.SSLCertVerificationError`. A context is configured as Python's is: verification is turned off with `check_hostname = False` and then `verify_mode = Ssl.CERT_NONE`, `minimum_version` takes any `Ssl.TLSVersion`, the old ones included, `set_ciphers` any string, and `SSLContext` any `Ssl.PROTOCOL_` constant. A context never wraps a socket.
 
 ## Warnings
 

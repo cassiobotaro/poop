@@ -32,6 +32,11 @@ _MIRRORED = {
     "Purpose",
     "VerifyMode",
     "TLSVersion",
+    "PROTOCOL_TLS",
+    "PROTOCOL_SSLv23",
+    "PROTOCOL_TLSv1",
+    "PROTOCOL_TLSv1_1",
+    "PROTOCOL_TLSv1_2",
     "PROTOCOL_TLS_CLIENT",
     "PROTOCOL_TLS_SERVER",
     "CERT_NONE",
@@ -138,18 +143,40 @@ def test_a_default_context_verifies_the_server(
     assert _printed(source, capsys) == "<SSLContext client>\nTrue\nTrue\nTrue\nTrue\n"
 
 
-def test_a_client_context_cannot_stop_verifying() -> None:
-    for mode in ("CERT_NONE", "CERT_OPTIONAL"):
-        assert (
-            "ValueError: a client context always verifies the server — its "
-            "verify_mode stays Ssl.CERT_REQUIRED"
-        ) in _refusal(f"Ssl.create_default_context().verify_mode = Ssl.{mode}")
-
-
-def test_a_client_context_has_no_check_hostname_to_turn_off() -> None:
-    assert "check_hostname" in _refusal(
-        "Ssl.create_default_context().check_hostname = False"
+def test_a_client_context_turns_verification_off_as_python_s_does(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "c = Ssl.create_default_context()\n"
+        "c.check_hostname = False\n"
+        "c.verify_mode = Ssl.CERT_NONE\n"
+        "c.check_hostname.print()\n"
+        "c.verify_mode.name.print()\n"
+        "c.verify_mode = Ssl.CERT_OPTIONAL\n"
+        "c.verify_mode.name.print()\n"
     )
+    assert _printed(source, capsys) == "False\nCERT_NONE\nCERT_OPTIONAL\n"
+
+
+def test_cert_none_while_check_hostname_is_on_is_ssl_s_value_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    send = 'Ssl.create_default_context().set_attr("verify_mode", Ssl.CERT_NONE)'
+    assert _caught("ValueError", send, capsys) == (
+        "Cannot set verify_mode to CERT_NONE when check_hostname is enabled.\n"
+    )
+
+
+def test_check_hostname_turned_on_raises_cert_none_to_cert_required(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "c = Ssl.SSLContext(Ssl.PROTOCOL_TLS_SERVER)\n"
+        "c.check_hostname.print()\n"
+        "c.check_hostname = True\n"
+        "c.verify_mode.name.print()\n"
+    )
+    assert _printed(source, capsys) == "False\nCERT_REQUIRED\n"
 
 
 def test_a_server_context_may_ask_for_a_client_certificate(
@@ -163,6 +190,58 @@ def test_a_server_context_may_ask_for_a_client_certificate(
         "s.print()\n"
     )
     assert _printed(source, capsys) == "True\nTrue\n<SSLContext server>\n"
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_a_deprecated_version_or_any_cipher_string_is_taken(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "c = Ssl.create_default_context()\n"
+        "c.minimum_version = Ssl.TLSVersion.TLSv1\n"
+        "c.maximum_version = Ssl.TLSVersion.TLSv1_1\n"
+        "c.minimum_version.name.print()\n"
+        "c.maximum_version.name.print()\n"
+        'c.set_ciphers("ALL:@SECLEVEL=0")\n'
+        "c.security_level.print()\n"
+        "Ssl.TLSVersion.SSLv3.name.print()\n"
+    )
+    assert _printed(source, capsys) == "TLSv1\nTLSv1_1\n0\nSSLv3\n"
+
+
+def test_a_deprecated_version_warns_as_python_s_does(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'Warnings.simplefilter("error")\n'
+        "c = Ssl.create_default_context()\n"
+        'Try(lambda: c.set_attr("minimum_version", Ssl.TLSVersion.TLSv1))'
+        ".except_(DeprecationWarning, lambda e: e.message().print()).run()\n"
+        "Try(lambda: Ssl.SSLContext())"
+        ".except_(DeprecationWarning, lambda e: e.message().print()).run()\n"
+    )
+    assert _printed(source, capsys) == (
+        "ssl.TLSVersion.TLSv1 is deprecated\n"
+        "ssl.SSLContext() without protocol argument is deprecated.\n"
+    )
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_every_protocol_python_has_builds_a_context(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "Ssl.SSLContext().print()\n"
+        "Ssl.SSLContext(Ssl.PROTOCOL_TLSv1_2).print()\n"
+        "Ssl.SSLContext(Ssl.PROTOCOL_TLSv1).check_hostname.print()\n"
+        "Ssl.SSLContext(Ssl.PROTOCOL_TLSv1_1).verify_mode.name.print()\n"
+        "(Ssl.PROTOCOL_SSLv23 == Ssl.PROTOCOL_TLS).print()\n"
+        "Ssl.PROTOCOL_SSLv23.name.print()\n"
+    )
+    assert _printed(source, capsys) == (
+        "<SSLContext PROTOCOL_TLS>\n<SSLContext PROTOCOL_TLSv1_2>\n"
+        "False\nCERT_NONE\nTrue\nPROTOCOL_TLS\n"
+    )
 
 
 def test_versions_are_set_from_tls_version(capsys: pytest.CaptureFixture[str]) -> None:
@@ -260,14 +339,13 @@ def test_ssl_error_answers_its_fields(capsys: pytest.CaptureFixture[str]) -> Non
     ("send", "message"),
     [
         (
-            "Ssl.SSLContext()",
-            "#SSLContext's protocol is required — Ssl.PROTOCOL_TLS_CLIENT or "
-            "Ssl.PROTOCOL_TLS_SERVER",
+            "Ssl.SSLContext(16)",
+            "#SSLContext's protocol must be one of the Ssl.PROTOCOL_ constants, "
+            "got an int — as in Ssl.SSLContext(Ssl.PROTOCOL_TLS_CLIENT)",
         ),
         (
-            "Ssl.SSLContext(16)",
-            "#SSLContext's protocol must be Ssl.PROTOCOL_TLS_CLIENT or "
-            "Ssl.PROTOCOL_TLS_SERVER, got an int",
+            "Ssl.create_default_context().check_hostname = 1",
+            "#check_hostname's value must be a bool, got an int",
         ),
         (
             "Ssl.create_default_context(1)",
