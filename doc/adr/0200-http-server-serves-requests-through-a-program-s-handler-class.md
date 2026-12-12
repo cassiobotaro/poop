@@ -14,6 +14,8 @@ Amended by [255. Socketserver serves through a program's handler class](0255-soc
 
 Amended by [276. Ssl is an injected class mirroring the verifying part of ssl](0276-ssl-is-an-injected-class-mirroring-the-verifying-part-of-ssl.md)
 
+Amended by [294. Shutdown is refused where it would wait forever](0294-shutdown-is-refused-where-it-would-wait-forever.md)
+
 ## Context
 
 ADR 172 let a program reach the network and serve nothing; ADR 173 left `http.server` to a decision of its own. The project owner asked for every module not yet requested, with network access as in Python.

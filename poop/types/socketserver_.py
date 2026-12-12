@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
-from poop.types._network import a_str_or_bytes, an_address
+from poop.types._network import a_str_or_bytes, an_address, serving, shut_down
 from poop.types._raw import _faithful
 from poop.types.bytes import Bytes
 from poop.types.file import File
@@ -340,7 +340,8 @@ class BaseServer(Object, name="BaseServer"):
                 "#serve_forever's poll_interval must be an int or a float, "
                 f"got {_kind(poll_interval)}"
             )
-        answer(self._native.serve_forever, raw)
+        with serving(self._native):
+            answer(self._native.serve_forever, raw)
         return none
 
     def handle_request(self) -> NoneClass:
@@ -348,7 +349,7 @@ class BaseServer(Object, name="BaseServer"):
         return none
 
     def shutdown(self) -> NoneClass:
-        self._native.shutdown()
+        shut_down(self._native)
         return none
 
     def server_close(self) -> NoneClass:

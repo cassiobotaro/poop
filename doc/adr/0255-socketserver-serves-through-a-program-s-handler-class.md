@@ -8,6 +8,8 @@ Accepted
 
 Amends [200. Http.server serves requests through a program's handler class](0200-http-server-serves-requests-through-a-program-s-handler-class.md)
 
+Amended by [294. Shutdown is refused where it would wait forever](0294-shutdown-is-refused-where-it-would-wait-forever.md)
+
 ## Context
 
 ADR 200 let a program serve HTTP by subclassing `Http.server.BaseHTTPRequestHandler`. A program that serves another protocol, over TCP, UDP or a Unix socket, reaches for `socketserver`, which `http.server` is built on, and `import socketserver` is refused (ADR 9). The project owner chose network access as in Python (ADR 172).

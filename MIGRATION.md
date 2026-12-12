@@ -4247,7 +4247,7 @@ Python's `http.server`, as an attribute of `Http` ([ADR 200](doc/adr/0200-http-s
 |---|---|---|
 | `class H(BaseHTTPRequestHandler): def do_GET(self): ...` | `class H(Http.server.BaseHTTPRequestHandler): ...` | a handler; a method the class lacks answers `501`, as in Python |
 | `HTTPServer(address, H)`, `ThreadingHTTPServer(address, H)` | `Http.server.HTTPServer(address, H)`, ... | a server, listening; `address` is a `(str, int)` tuple; a context manager for `With` |
-| `serve_forever(poll_interval)`, `handle_request()`, `shutdown()`, `server_close()`, `fileno()` | the same | none, or the socket's number |
+| `serve_forever(poll_interval)`, `handle_request()`, `shutdown()`, `server_close()`, `fileno()` | the same; `shutdown` is refused unless `serve_forever` runs in another thread (ADR 294) | none, or the socket's number |
 | `server.server_address`, `server_name`, `server_port`, `timeout` | the same | attributes; `timeout` may be assigned |
 | `self.command`, `path`, `request_version`, `requestline`, `headers`, `client_address`, `close_connection` | the same | attributes; `headers` is an `HTTPMessage`, `close_connection` may be assigned |
 | `self.rfile.read(n)`, `self.wfile.write(b)` | the same | `rfile` and `wfile` are binary `File`s |
@@ -4726,7 +4726,7 @@ Python's `socketserver` module, as a class with no instances ([ADR 255](doc/adr/
 | `TCPServer(server_address, RequestHandlerClass, bind_and_activate=True)`, `UDPServer`, `ThreadingTCPServer`, `ThreadingUDPServer` | `Socketserver.TCPServer(("127.0.0.1", 9000), Handler)`, and so on | a server, listening |
 | `UnixStreamServer(path, ...)`, `UnixDatagramServer`, `ThreadingUnixStreamServer`, `ThreadingUnixDatagramServer` | the same; `path` a `str`, a `bytes` or a `Path` | a server, bound to the path |
 | `class S(TCPServer): allow_reuse_address = True` | the same; also `allow_reuse_port`, `request_queue_size`, `timeout`, `max_packet_size`, `daemon_threads`, `block_on_close` | a server class |
-| `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `server_bind()`, `server_activate()`, `fileno()` | the same; `With` closes it | `None`; an `int` |
+| `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `server_bind()`, `server_activate()`, `fileno()` | the same; `With` closes it; `shutdown` is refused unless `serve_forever` runs in another thread (ADR 294) | `None`; an `int` |
 | `server.server_address`, `server.timeout` | the same | attributes |
 | `class H(BaseRequestHandler): def handle(self): ...`, and `setup`, `finish` | the same, with `StreamRequestHandler` and `DatagramRequestHandler` | a handler class |
 | `self.request`, `self.client_address`, `self.server` | the same | a `socket`, or a `(bytes, socket)` tuple for a datagram; the address; the server |
@@ -4750,7 +4750,7 @@ Python's `xmlrpc` package, as a class with no instances holding `client` and `se
 | `dumps(params, methodname=None, methodresponse=None, encoding=None, allow_none=False)`, `loads(data)` | the same; `params` a `tuple` | a `str`; a `(params, methodname)` tuple |
 | `xmlrpc.server.SimpleXMLRPCServer(addr, requestHandler=None, logRequests=True, allow_none=False, encoding=None, bind_and_activate=True, use_builtin_types=False)`, `DocXMLRPCServer` | `Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))`, and so on | a server, listening |
 | `server.register_function(f, name)`, `register_instance(obj, allow_dotted_names=False)`, `register_introspection_functions()`, `register_multicall_functions()` | the same; `name` required for a lambda | the block; `None` |
-| `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `fileno()` | the same; `With` closes it | `None`; an `int` |
+| `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `fileno()` | the same; `With` closes it; `shutdown` is refused unless `serve_forever` runs in another thread (ADR 294) | `None`; an `int` |
 | `server.server_address`, `server.timeout` | the same | attributes |
 | `set_server_title(t)`, `set_server_name(n)`, `set_server_documentation(d)` | the same, on a `DocXMLRPCServer` | `None` |
 | `class H(SimpleXMLRPCRequestHandler): rpc_paths = ("/api",)` | the same, with `DocXMLRPCRequestHandler` too | a handler class |

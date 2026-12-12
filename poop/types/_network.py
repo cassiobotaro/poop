@@ -7,7 +7,10 @@ failure as `Urllib.request` raises it (ADR 172), so a connection refused is
 """
 
 import http.client
+import threading
+from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, Never, cast
+from weakref import WeakKeyDictionary
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
@@ -16,7 +19,8 @@ from poop.types._unwrap import _is_absent
 from poop.types.urllib_request import _kind, _mirrored
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    import socketserver
+    from collections.abc import Callable, Generator, Mapping
 
     from poop.types.exceptions import Mirror
 
@@ -126,3 +130,55 @@ def refuse_instances(name: str, example: str) -> Never:
     raise mirrors.TypeError(
         f"{name} has no instances — send its functions to the class, as in {example}"
     )
+
+
+# The thread running each native server's `serve_forever`, while it runs.
+# Weak, so a server a program drops is not kept alive by having once served.
+_SERVING: WeakKeyDictionary[socketserver.BaseServer, int] = WeakKeyDictionary()
+_SERVING_LOCK = threading.Lock()
+
+
+@contextmanager
+def serving(native: socketserver.BaseServer) -> Generator[None]:
+    """`native` marked as served by this thread, for as long as the block runs.
+
+    Wraps the native `serve_forever`, so `shut_down` can tell whether there is
+    a loop to stop, and whether it is the caller's own.
+    """
+    with _SERVING_LOCK:
+        _SERVING[native] = threading.get_ident()
+    try:
+        yield
+    finally:
+        with _SERVING_LOCK:
+            _SERVING.pop(native, None)
+
+
+def is_serving(native: socketserver.BaseServer) -> bool:
+    with _SERVING_LOCK:
+        return native in _SERVING
+
+
+def shut_down(native: socketserver.BaseServer) -> None:
+    """Python's `shutdown`, refused where it would wait forever.
+
+    `socketserver.BaseServer.shutdown` asks the `serve_forever` loop to stop
+    and waits until it has. With no loop running it waits forever, and so it
+    does when sent from a handler, inside the loop it waits on. POOP has no
+    threads (ADR 140), so a program can reach only those two cases, and a
+    hang reports nothing; each is refused instead, as `Queue`'s `join` is
+    (ADR 284).
+    """
+    with _SERVING_LOCK:
+        thread = _SERVING.get(native)
+    if thread is None:
+        raise mirrors.RuntimeError(
+            "#shutdown would wait forever: serve_forever is not running, so "
+            "there is nothing to stop — send server_close to release the server"
+        )
+    if thread == threading.get_ident():
+        raise mirrors.RuntimeError(
+            "#shutdown would wait forever: it was sent from inside the "
+            "serve_forever it waits on, which cannot stop while it waits"
+        )
+    native.shutdown()
