@@ -8,6 +8,7 @@ import pytest
 from poop.errors import ExecutionError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
+from poop.types.exceptions import PoopExcMeta
 from poop.types.os_ import Os, OsPath
 
 # The names ADR 278 mirrors from `os`; everything else in the module, `fork`,
@@ -230,6 +231,24 @@ def test_a_missing_variable_is_a_key_error(
         _caught(f"Os.environ.{send}", "KeyError", capsys)
         == "Os.environ has no key 'POOP_NONE'\n"
     )
+
+
+@pytest.mark.parametrize(
+    ("send", "sentence"),
+    [
+        ('at_put("POOP=A", "1")', "ValueError: illegal environment variable name"),
+        ('at_put("POOP_A", "1\\x00")', "ValueError: embedded null byte"),
+        ('setdefault("POOP=A", "1")', "ValueError: illegal environment variable name"),
+        ('at_put("", "1")', "OSError: Invalid argument"),
+    ],
+)
+def test_a_variable_the_system_refuses_is_raised_as_its_mirror(
+    send: str, sentence: str
+) -> None:
+    with pytest.raises(ExecutionError) as exc_info:
+        Interpreter().run_source(f"Os.environ.{send}")
+    assert str(exc_info.value).startswith(sentence)
+    assert isinstance(type(exc_info.value.__cause__), PoopExcMeta)
 
 
 def test_environ_prints_as_python_does() -> None:

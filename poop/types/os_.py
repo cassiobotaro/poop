@@ -84,8 +84,17 @@ class Environ(Object, name="Os.environ"):
             raise no_key(self, native)
         return Str(os.environ[native])
 
+    @staticmethod
+    def _put(key: str, value: str) -> None:
+        """`key` set to `value`, with the system's refusal raised as its mirror.
+
+        `illegal environment variable name` for a key holding `=`, `embedded
+        null byte` for a NUL, and `Invalid argument` for an empty key.
+        """
+        on_disk(os.environ.__setitem__, key, value)
+
     def at_put(self, key: object, value: object) -> object:
-        os.environ[_text(key, "at_put", "key")] = _text(value, "at_put", "value")
+        self._put(_text(key, "at_put", "key"), _text(value, "at_put", "value"))
         return value
 
     def includes(self, key: object) -> Boolean:
@@ -100,7 +109,7 @@ class Environ(Object, name="Os.environ"):
     def setdefault(self, key: object, default: object) -> Str:
         native = _text(key, "setdefault", "key")
         if native not in os.environ:
-            os.environ[native] = _text(default, "setdefault", "default")
+            self._put(native, _text(default, "setdefault", "default"))
         return Str(os.environ[native])
 
     def pop(self, key: object, default: object = MISSING) -> object:
