@@ -2106,7 +2106,7 @@ Path("scores.pkl").write_bytes(Pickle.dumps(scores))
 scores = Pickle.loads(Path("scores.pkl").read_bytes())
 ```
 
-> `Pickle` is in scope in every program, with no import. `dumps` and `dump` write POOP's values, the program's own classes and their instances, as Python writes their twins; `loads` and `load` rebuild only those, and refuse any other class the data names with `Pickle.UnpicklingError`. A program class is written by its name and found again in the program that loads the data, so a class made inside a method, or one built over `list` or an exception, is refused. `PickleBuffer` and the hooks a `Pickler` subclass overrides have no POOP form. `import pickle` is refused with `import is forbidden — pickle is already in scope as Pickle, as in Pickle.dumps(xs)`.
+> `Pickle` is in scope in every program, with no import. `dumps` and `dump` write POOP's values, the program's own classes and their instances, as Python writes their twins; `loads` and `load` find every global the data names as Python's do, so data that calls `os.system` runs it, and refuse with `Pickle.UnpicklingError` a value they rebuild that no POOP type twins. A program class is written by its name and found again in the program that loads the data, so a class made inside a method, or one built over `list` or an exception, is refused. `PickleBuffer` and the hooks a `Pickler` subclass overrides have no POOP form. `import pickle` is refused with `import is forbidden — pickle is already in scope as Pickle, as in Pickle.dumps(xs)`.
 
 ## The `shelve` module
 
@@ -2128,7 +2128,7 @@ db.includes("user").print()
 db.close()
 ```
 
-> `Shelve` is in scope in every program, with no import. `open` answers a `Shelf`, read and written with `Dict`'s spelling (`at`, `at_put`, `includes`, `get`, `pop`, `keys`, `len`) and closed by `close` or by `With`. Its keys are `str`, and its values are written and read through `Pickle`, so a shelf keeps POOP's values and the program's own classes and their instances, and refuses to load any other class with `Pickle.UnpicklingError`. `Shelf`'s constructor over a mapping, `BsdDbShelf` and `DbfilenameShelf` have no POOP form, nor do `serializer` and `deserializer`. `import shelve` is refused with `import is forbidden — shelve is already in scope as Shelve, as in Shelve.open("cache")`.
+> `Shelve` is in scope in every program, with no import. `open` answers a `Shelf`, read and written with `Dict`'s spelling (`at`, `at_put`, `includes`, `get`, `pop`, `keys`, `len`) and closed by `close` or by `With`. Its keys are `str`, and its values are written and read through `Pickle`, so a shelf keeps POOP's values and the program's own classes and their instances, and refuses to load a value no POOP type twins with `Pickle.UnpicklingError`. `Shelf`'s constructor over a mapping, `BsdDbShelf` and `DbfilenameShelf` have no POOP form, nor do `serializer` and `deserializer`. `import shelve` is refused with `import is forbidden — shelve is already in scope as Shelve, as in Shelve.open("cache")`.
 
 ## The `poplib` module
 
@@ -4620,7 +4620,7 @@ A program's codec is two blocks: each is handed the text or bytes, and the error
 
 ### `Pickle`
 
-Python's `pickle` module, as a class with no instances, restricted to POOP's values and the program's own classes ([ADR 239](doc/adr/0239-pickle-is-an-injected-class-mirroring-part-of-the-pickle-module.md)).
+Python's `pickle` module, as a class with no instances ([ADR 239](doc/adr/0239-pickle-is-an-injected-class-mirroring-part-of-the-pickle-module.md), [ADR 300](doc/adr/0300-pickle-loads-any-global-python-s-pickle-loads.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4631,11 +4631,11 @@ Python's `pickle` module, as a class with no instances, restricted to POOP's val
 | `pickle.PickleError`, `PicklingError`, `UnpicklingError` | `Pickle.PickleError`, and so on | the exceptions |
 | `pickle.HIGHEST_PROTOCOL`, `DEFAULT_PROTOCOL`, and the opcodes, `pickle.STOP` and the rest | `Pickle.HIGHEST_PROTOCOL`, and so on | an `int`; a `bytes` |
 
-A value is written as Python writes its native twin, so `Pickle.dumps([1, "a"])` is the bytes `pickle.dumps([1, "a"])` answers, and a pickle of Python's builtins loads as POOP values. An instance of a program class is written as Python writes an instance, its class named by a reference and its attributes as a `dict`. Loading takes the natives POOP's values are written as (the builtins, `datetime`'s types, `Decimal`, `Fraction` and `ZoneInfo`) and the classes the running program defines at its top level; any other name is refused, as in `refused to load os.system — only POOP's values and the program's own classes are loaded`. A value no POOP type twins, such as a block, a `Counter` or a `deque`, is refused by `dumps` with `Pickle.PicklingError`. The encoding `loads` takes is any Python has. `PickleBuffer`, `buffer_callback`, `buffers` and the hooks a subclass overrides (`persistent_id`, `find_class`, `reducer_override`, `dispatch_table`) have no POOP form.
+A value is written as Python writes its native twin, so `Pickle.dumps([1, "a"])` is the bytes `pickle.dumps([1, "a"])` answers, and a pickle of Python's builtins loads as POOP values. An instance of a program class is written as Python writes an instance, its class named by a reference and its attributes as a `dict`. Loading finds every global the data names as Python's `pickle` finds it, and runs what the data calls, `os.system` included; a name `__main__` holds is found among the running program's top-level classes, as Python finds it in the script that runs. A failure is Python's: a module no one has is `ModuleNotFoundError`, a name the module lacks `AttributeError`. What was read comes back as POOP values, and a value no POOP type twins, such as a Python function or a class the program did not write, is refused, as in `cannot load a builtin_function_or_method — only POOP's values and the program's own classes are loaded`. A value no POOP type twins, such as a block, a `Counter` or a `deque`, is refused by `dumps` with `Pickle.PicklingError`. The encoding `loads` takes is any Python has. `PickleBuffer`, `buffer_callback`, `buffers` and the hooks a subclass overrides (`persistent_id`, `find_class`, `reducer_override`, `dispatch_table`) have no POOP form.
 
 ### `Shelve`
 
-Python's `shelve` module, as a class with no instances, over `Pickle`'s restriction ([ADR 240](doc/adr/0240-shelve-is-an-injected-class-mirroring-part-of-the-shelve-module.md)).
+Python's `shelve` module, as a class with no instances, written and read by `Pickle` ([ADR 240](doc/adr/0240-shelve-is-an-injected-class-mirroring-part-of-the-shelve-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4646,7 +4646,7 @@ Python's `shelve` module, as a class with no instances, over `Pickle`'s restrict
 | `db.sync()`, `db.close()`, `with shelve.open(...) as db:` | the same; `With(lambda: Shelve.open(...)).do(lambda db: ...)` | `None` |
 | `shelve.ShelveError` | `Shelve.ShelveError` | the exception |
 
-A key is a `str`, and a value anything `Pickle.dumps` writes: POOP's values and the program's own classes and their instances. Loading refuses any other class the shelf names, as `Pickle.loads` does. A missing key is a `KeyError`, `Shelf has no key 'z'`; a closed shelf refuses with `invalid operation on closed shelf`; and the database's own failures are `Dbm.error`, as `Dbm`'s are. `Shelf`'s constructor over a mapping, `BsdDbShelf` and `DbfilenameShelf` have no POOP form, nor do `serializer` and `deserializer`, which would replace the restricted reader.
+A key is a `str`, and a value anything `Pickle.dumps` writes: POOP's values and the program's own classes and their instances. Loading reads what `Pickle.loads` reads, and refuses a value no POOP type twins. A missing key is a `KeyError`, `Shelf has no key 'z'`; a closed shelf refuses with `invalid operation on closed shelf`; and the database's own failures are `Dbm.error`, as `Dbm`'s are. `Shelf`'s constructor over a mapping, `BsdDbShelf` and `DbfilenameShelf` have no POOP form, nor do `serializer` and `deserializer`.
 
 ### `Poplib`
 

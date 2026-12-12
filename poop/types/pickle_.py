@@ -1,25 +1,22 @@
 """`Pickle`, the injected class that mirrors Python's `pickle` module.
 
 Built as `Json` is
-(`doc/adr/0239-pickle-is-an-injected-class-mirroring-part-of-the-pickle-module.md`),
-and held to what a POOP program can make: `dumps` writes the POOP values and
-the program's own classes and their instances, as the Python twin of the value
-would be written, and `loads` rebuilds only those. Any other Python class in
-the data is refused, so loading never runs code the program did not write. A
-program class is written by its name and found again in the running program.
-`PickleBuffer` and the hooks a subclass of `Pickler` or `Unpickler` overrides
-are left out.
+(`doc/adr/0239-pickle-is-an-injected-class-mirroring-part-of-the-pickle-module.md`):
+`dumps` writes the POOP values and the program's own classes and their
+instances, as the Python twin of the value would be written. `loads` finds
+every global the data names as Python's `pickle` finds it, so data that calls
+`os.system` runs it, as it does in Python
+(`doc/adr/0300-pickle-loads-any-global-python-s-pickle-loads.md`). What was
+read comes back as POOP values; a value with no POOP twin is refused at that
+boundary, as `dumps` refuses one on the way out. A program class is written by
+its name and found again in the running program. `PickleBuffer` and the hooks
+a subclass of `Pickler` or `Unpickler` overrides are left out.
 """
 
-import _compat_pickle
 import copyreg
-import datetime
-import decimal
-import fractions
 import io
 import pickle
 import sys
-import zoneinfo
 from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
@@ -73,37 +70,9 @@ _NEWOBJ = vars(copyreg)["__newobj__"]
 
 _ONLY = "only POOP's values and the program's own classes are"
 
-# The classes the data may name, by module: the natives POOP's values are
-# written as, and the two functions older protocols write `bytes` and an
-# instance with. Every other name is refused before it is imported.
-_LOADABLE: dict[str, frozenset[str]] = {
-    "builtins": frozenset(
-        {"bytearray", "bytes", "complex", "frozendict", "frozenset", "getattr", "set"}
-    ),
-    "_codecs": frozenset({"encode"}),
-    "copyreg": frozenset({"__newobj__"}),
-    "datetime": frozenset({"date", "datetime", "time", "timedelta", "timezone"}),
-    "decimal": frozenset({"Decimal"}),
-    "fractions": frozenset({"Fraction"}),
-    "zoneinfo": frozenset({"ZoneInfo"}),
-}
-
-_NATIVES: dict[str, object] = {
-    "builtins": __builtins__,
-    "_codecs": sys.modules["_codecs"],
-    "copyreg": copyreg,
-    "datetime": datetime,
-    "decimal": decimal,
-    "fractions": fractions,
-    "zoneinfo": zoneinfo,
-}
-
-
-def _zone_getattr(owner: object, name: object) -> object:
-    """`getattr` as a `ZoneInfo` is written with, and for nothing else."""
-    if owner is zoneinfo.ZoneInfo and name == "_unpickle":
-        return zoneinfo.ZoneInfo._unpickle  # ty: ignore[missing-attribute]
-    raise UnpicklingError(f"refused to load builtins.getattr — {_ONLY} loaded")
+# The module a Python program's own classes are written under, which `loads`
+# finds among the running program's names.
+_PROGRAM_MODULE = "__main__"
 
 
 def _program_class(cls: type) -> bool:
@@ -142,13 +111,25 @@ class _Saved:
         return (_NEWOBJ, (self.cls,), self.state)
 
 
-def _refused(value: object) -> Never:
-    what = (
+def _described(value: object) -> str:
+    return (
         f"the class {value.__name__}"
         if isinstance(value, type)
         else article(type(value).__name__)
     )
-    raise PicklingError(f"cannot pickle {what} — {_ONLY} pickled")
+
+
+def _refused(value: object) -> Never:
+    raise PicklingError(f"cannot pickle {_described(value)} — {_ONLY} pickled")
+
+
+def _unloadable(value: object) -> Never:
+    """Refuse a value the data rebuilt that no POOP type twins.
+
+    The boundary every value crosses into a program: a native Python object
+    is never handed to one, so `loads` refuses it as `dumps` refuses one.
+    """
+    raise UnpicklingError(f"cannot load {_described(value)} — {_ONLY} loaded")
 
 
 def _native(value: object, memo: Memo) -> object:
@@ -205,6 +186,8 @@ def _poop(native: object, memo: Memo) -> object:
     if type(native) in (list, dict) or _program_class(type(native)):
         return _poop_container(native, memo)
     if isinstance(native, type):
+        if not _program_class(native):
+            _unloadable(native)
         return native
     if isinstance(native, tuple):
         value: object = Tuple(*(_poop(item, memo) for item in native))  # ty: ignore[invalid-argument-type]
@@ -218,6 +201,8 @@ def _poop(native: object, memo: Memo) -> object:
         )
     else:
         value = to_poop(native)
+        if not isinstance(type(value), PoopMeta):
+            _unloadable(native)
     memo[id(native)] = (native, value)
     return value
 
@@ -279,37 +264,14 @@ class _Pickler(pickle.Pickler):
 
 
 class _Unpickler(pickle.Unpickler):
-    """`pickle`'s own reader, refusing every class but the listed natives."""
-
-    def __init__(
-        self,
-        file: io.IOBase,
-        *,
-        fix_imports: bool,
-        encoding: str,
-        errors: str,
-    ) -> None:
-        super().__init__(
-            file, fix_imports=fix_imports, encoding=encoding, errors=errors
-        )
-        self._fix_imports = fix_imports
+    """`pickle`'s own reader, finding a Python program's `__main__` in this one."""
 
     def find_class(self, module: str, name: str) -> object:
-        # Python 2's names, which protocols 0 to 2 write, mapped as `pickle`'s
-        # own `find_class` maps them.
-        if self._fix_imports:
-            module, name = _compat_pickle.NAME_MAPPING.get(
-                (module, name),
-                (_compat_pickle.IMPORT_MAPPING.get(module, module), name),
-            )
-        if name in _LOADABLE.get(module, ()):
-            if (module, name) == ("builtins", "getattr"):
-                return _zone_getattr
-            source = _NATIVES[module]
-            if isinstance(source, dict):
-                return source[name]
-            return getattr(source, name)
-        raise UnpicklingError(f"refused to load {module}.{name} — {_ONLY} loaded")
+        # Python finds `__main__.Point` in the script that runs; the script
+        # here is the POOP program, not the interpreter's own `__main__`.
+        if module == _PROGRAM_MODULE:
+            return _program_class_named(name)
+        return super().find_class(module, name)
 
     def persistent_load(self, pid: object) -> object:
         if isinstance(pid, str) and pid.startswith(_CLASS):
@@ -338,28 +300,28 @@ def _binary(value: object, selector: str) -> Any:  # noqa: ANN401 — a native f
     )
 
 
-def _guarded[R](fn: Callable[[], R], *, reading: bool = False) -> R:
-    """`fn`'s answer, with `pickle`'s failure raised as its mirror.
+def _guarded[R](fn: Callable[[], R]) -> R:
+    """`fn`'s answer, with `pickle`'s failure to write raised as its mirror.
 
-    A `TypeError` or `AttributeError` is a value `pickle` cannot write when
-    writing, and data a listed class refuses when `reading`: `Decimal(1, 2)`
-    rebuilt from crafted bytes is a failed load, not a failed dump.
+    A `TypeError` or `AttributeError` is a value `pickle` cannot write.
+    """
+    try:
+        return fn()
+    except (pickle.PicklingError, TypeError, AttributeError) as exc:
+        raise PicklingError(str(exc)) from None
+    except ValueError as exc:
+        raise mirrors.ValueError(str(exc)) from None
+
+
+def _read[R](fn: Callable[[], R]) -> R:
+    """`fn`'s answer, with `pickle`'s failure to read raised as its mirror.
+
+    Anything else is the data's: a global it names that no module holds, or a
+    function it calls that fails, is raised as Python raises it.
     """
     try:
         return fn()
     except pickle.UnpicklingError as exc:
-        raise UnpicklingError(str(exc)) from None
-    except pickle.PicklingError as exc:
-        raise PicklingError(str(exc)) from None
-    except (TypeError, AttributeError) as exc:
-        raise (UnpicklingError if reading else PicklingError)(str(exc)) from None
-    except EOFError as exc:
-        raise mirrors.EOFError(str(exc)) from None
-    except ValueError as exc:
-        raise mirrors.ValueError(str(exc)) from None
-    # A listed class refusing what the data hands it: a zone no database
-    # holds, a `Decimal` built from bad text.
-    except (ArithmeticError, LookupError) as exc:
         raise UnpicklingError(str(exc)) from None
 
 
@@ -378,11 +340,11 @@ def loaded(
     encoding: str = "ascii",
     errors: str = "strict",
 ) -> object:
-    """The POOP value `data` holds, read with the program's classes alone."""
+    """The POOP value `data` holds, its globals found as Python finds them."""
     reader = _Unpickler(
         io.BytesIO(data), fix_imports=fix_imports, encoding=encoding, errors=errors
     )
-    return _poop(_guarded(reader.load, reading=True), {})
+    return _poop(_read(reader.load), {})
 
 
 @final
@@ -433,8 +395,8 @@ class Pickler(Object, name="Pickler"):
 class Unpickler(Object, name="Unpickler"):
     """A reader from a file opened as bytes: `Pickle.Unpickler(f)`.
 
-    Each `load` reads one value, rebuilding only POOP's values and the
-    program's own classes.
+    Each `load` reads one value, finding its globals as Python's unpickler
+    does, and answers it as POOP values.
     """
 
     __slots__ = ("_memo", "_native")
@@ -465,7 +427,7 @@ class Unpickler(Object, name="Unpickler"):
         pass
 
     def load(self) -> object:
-        return _poop(_guarded(self._native.load, reading=True), self._memo)
+        return _poop(_read(self._native.load), self._memo)
 
     def __str__(self) -> str:
         return "<Unpickler>"

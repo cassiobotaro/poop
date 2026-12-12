@@ -1942,7 +1942,7 @@ b'a<2>'
 
 ## Pickle
 
-Python's `pickle` module is `Pickle`, in scope with no import, held to what a POOP program makes. `dumps` writes POOP's values, the program's own classes and their instances, and `loads` rebuilds only those: a class the program did not write is refused before it is imported, so loading never runs code from the data. A program class is written by its name and found again in the program that loads it:
+Python's `pickle` module is `Pickle`, in scope with no import. `dumps` writes POOP's values, the program's own classes and their instances. `loads` finds every global the data names as Python's `pickle` finds it, so data from elsewhere runs what it calls, as it does in Python, and what it rebuilds comes back as POOP values: a value no POOP type twins, such as a Python function, is refused when it reaches the program. A program class is written by its name and found again in the program that loads it:
 
 ```python
 class Point(object):
@@ -1955,7 +1955,7 @@ data = Pickle.dumps([Point(1, 2), {"tags": ("a", "b")}])
 saved = Pickle.loads(data)
 saved.at(0).x.print()
 saved.at(1).print()
-Try(lambda: Pickle.loads(b"cos\nsystem\n.")).except_(
+Try(lambda: Pickle.loads(b"cbuiltins\nprint\n.")).except_(
     Pickle.UnpicklingError, lambda e: e.message().print()
 ).run()
 ```
@@ -1964,12 +1964,12 @@ Try(lambda: Pickle.loads(b"cos\nsystem\n.")).except_(
 $ poop points.py
 1
 {'tags': ('a', 'b')}
-refused to load os.system — only POOP's values and the program's own classes are loaded
+cannot load a builtin_function_or_method — only POOP's values and the program's own classes are loaded
 ```
 
 ## Shelve
 
-Python's `shelve` module is `Shelve`, in scope with no import: a dictionary kept on disk, whose values are written and read by `Pickle`. It is held to what `Pickle` is held to, so a shelf keeps POOP's values and the program's own classes and their instances, and refuses to load any other class. A shelf is read and written with `Dict`'s spelling, and `writeback=True` writes back a value changed in place when the shelf closes:
+Python's `shelve` module is `Shelve`, in scope with no import: a dictionary kept on disk, whose values are written and read by `Pickle`. It keeps what `Pickle` writes, POOP's values and the program's own classes and their instances, and reads what `Pickle` reads, refusing a value no POOP type twins. A shelf is read and written with `Dict`'s spelling, and `writeback=True` writes back a value changed in place when the shelf closes:
 
 ```python
 class Task(object):

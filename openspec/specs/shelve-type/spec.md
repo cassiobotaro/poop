@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`Shelve`, the injected class that mirrors Python's `shelve` module, over `Pickle`'s restriction: what it answers and what it refuses.
+`Shelve`, the injected class that mirrors Python's `shelve` module, written and read by `Pickle`: what it answers and what it refuses.
 
 ## Requirements
 
@@ -26,12 +26,12 @@ whose values are written and read through `Pickle`.
 - **WHEN** a program defining `class Point(object)` with `x` runs `db = Shelve.open("points")`, `db.at_put("p", Point(3))`, `db.close()`, then reopens it and runs `db.at("p").x.print()`
 - **THEN** it prints `3`
 
-### Requirement: A shelf refuses every other class
-A `Shelf` SHALL refuse to load a value naming a class `Pickle.loads` refuses.
+### Requirement: A shelf refuses a value no POOP type twins
+A `Shelf` SHALL refuse to load a value `Pickle.loads` refuses.
 
 #### Scenario: A shelf written by Python with a builtin function
 - **WHEN** a program reads a key that Python stored as `print`
-- **THEN** a `Pickle.UnpicklingError` is raised reading `refused to load builtins.print — only POOP's values and the program's own classes are loaded`
+- **THEN** a `Pickle.UnpicklingError` is raised reading `cannot load a builtin_function_or_method — only POOP's values and the program's own classes are loaded`
 
 ### Requirement: Refusals are POOP's
 An argument of the wrong kind SHALL be refused as a `TypeError` naming the

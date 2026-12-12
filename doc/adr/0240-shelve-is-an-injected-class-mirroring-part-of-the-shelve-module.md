@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [300. Pickle loads any global Python's pickle loads](0300-pickle-loads-any-global-python-s-pickle-loads.md)
+
 ## Context
 
 A POOP program that keeps a dictionary of objects on disk has `Dbm` (ADR 235), whose keys and values are bytes, so every value is encoded by hand. `import shelve` is refused (ADR 9).

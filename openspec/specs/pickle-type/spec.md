@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`Pickle`, the injected class that mirrors Python's `pickle` module, held to POOP's values and the program's own classes: what it answers and what it refuses.
+`Pickle`, the injected class that mirrors Python's `pickle` module: what it answers and what it refuses.
 
 ## Requirements
 
@@ -30,13 +30,24 @@ cycles and shared parts kept, and instances of the program's own classes.
 - **WHEN** a program runs `xs = [1]`, `xs.append(xs)` and `ys = Pickle.loads(Pickle.dumps(xs))`, then `ys.at(1).is_identical(ys).print()`
 - **THEN** it prints `True`
 
-### Requirement: Loading refuses every other class
-`Pickle.loads` SHALL refuse any class the data names that is neither a native
-POOP's values are written as nor a class of the running program.
+### Requirement: Loading finds any global, as Python's does
+`Pickle.loads` SHALL find every global the data names as Python's
+`Unpickler.find_class` finds it, and run what the data calls; a name under
+`__main__` SHALL be found among the running program's top-level classes. What
+was read SHALL come back as POOP values, and a value no POOP type twins SHALL
+be refused with `Pickle.UnpicklingError`.
 
 #### Scenario: os.system
-- **WHEN** a program runs `Pickle.loads(b"cos\nsystem\n.")`
-- **THEN** a `Pickle.UnpicklingError` is raised reading `refused to load os.system — only POOP's values and the program's own classes are loaded`
+- **WHEN** a program runs `Pickle.loads(b"cos\nsystem\n(S'echo hi'\ntR.").print()`
+- **THEN** the command runs, printing `hi`, and `0` is printed
+
+#### Scenario: A Python function
+- **WHEN** a program runs `Pickle.loads(b"cbuiltins\nprint\n.")`
+- **THEN** a `Pickle.UnpicklingError` is raised reading `cannot load a builtin_function_or_method — only POOP's values and the program's own classes are loaded`
+
+#### Scenario: A module no one has
+- **WHEN** a program runs `Pickle.loads(b"cnope\nx\n.")`
+- **THEN** a `ModuleNotFoundError` is raised reading `No module named 'nope'`
 
 ### Requirement: Dumping refuses what is no POOP value
 `Pickle.dumps` SHALL refuse a value that no POOP type twins.

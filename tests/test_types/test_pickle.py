@@ -327,30 +327,90 @@ def test_the_class_written_is_found_in_the_program(
     )
 
 
+def test_loads_runs_what_the_data_calls_as_python_does(
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    data = b"cos\nsystem\n(S'echo from the pickle'\ntR."
+    Interpreter().run_source(f"Pickle.loads({data!r}).print()")
+    assert capfd.readouterr().out == "from the pickle\n0\n"
+
+
 @pytest.mark.parametrize(
-    ("data", "refused"),
+    ("data", "answer"),
     [
-        (pickle.dumps(pickle.dumps), "_pickle.dumps"),
-        (b"\x80\x04\x8c\x02os\x8c\x06system\x93.", "os.system"),
-        (b"cbuiltins\neval\n.", "builtins.eval"),
+        (b"cbuiltins\neval\n(S'1 + 2'\ntR.", "3"),
+        (b"cbuiltins\ngetattr\n(cbuiltins\nint\nS'bit_length'\ntR(I5\ntR.", "3"),
+        (b"\x80\x04\x8c\x08operator\x8c\x03add\x93K\x01K\x02\x86R.", "3"),
     ],
 )
-def test_loads_refuses_any_other_python_class(
-    data: bytes, refused: str, capsys: pytest.CaptureFixture[str]
+def test_loads_finds_any_global_as_python_does(
+    data: bytes, answer: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(f"Pickle.loads({data!r}).print()", capsys) == f"{answer}\n"
+
+
+@pytest.mark.parametrize(
+    ("data", "what"),
+    [
+        (pickle.dumps(pickle.dumps), "a builtin_function_or_method"),
+        (b"\x80\x04\x8c\x02os\x8c\x06system\x93.", "a builtin_function_or_method"),
+        (b"ccollections\nOrderedDict\n.", "the class OrderedDict"),
+        (b"cbuiltins\nset\n.", "the class set"),
+        (b"cbuiltins\nValueError\n(S'x'\ntR.", "a ValueError"),
+    ],
+)
+def test_loads_refuses_a_value_no_poop_type_twins(
+    data: bytes, what: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert _caught("Pickle.UnpicklingError", f"Pickle.loads({data!r})", capsys) == (
-        f"refused to load {refused} — only POOP's values and the program's own "
+        f"cannot load {what} — only POOP's values and the program's own "
         "classes are loaded\n"
     )
 
 
-def test_loads_refuses_getattr_but_for_a_zone(
+def test_loads_refuses_a_native_inside_a_list(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    data = b"\x80\x04cbuiltins\ngetattr\ncbuiltins\nset\nX\x03\x00\x00\x00add\x86R."
-    assert _caught("Pickle.UnpicklingError", f"Pickle.loads({data!r})", capsys) == (
-        "refused to load builtins.getattr — only POOP's values and the "
-        "program's own classes are loaded\n"
+    data = pickle.dumps([1, len])
+    assert "cannot load a builtin_function_or_method" in _caught(
+        "Pickle.UnpicklingError", f"Pickle.loads({data!r})", capsys
+    )
+
+
+@pytest.mark.parametrize(
+    ("data", "kind", "sentence"),
+    [
+        (b"cnope\nx\n.", "Exception", "No module named 'nope'"),
+        (b"cos\nnope\n.", "AttributeError", "module 'os' has no attribute 'nope'"),
+    ],
+)
+def test_a_global_python_cannot_find_fails_as_in_python(
+    data: bytes, kind: str, sentence: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _caught(kind, f"Pickle.loads({data!r})", capsys) == f"{sentence}\n"
+
+
+# What Python writes for `Point(1)` when its script defines `Point`.
+_PYTHON_POINT = (
+    b"\x80\x05\x95#\x00\x00\x00\x00\x00\x00\x00\x8c\x08__main__\x94\x8c"
+    b"\x05Point\x94\x93\x94)\x81\x94}\x94\x8c\x01x\x94K\x01sb."
+)
+
+
+def test_python_s_pickle_of_a_main_class_loads_in_the_program(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert (
+        _printed(_POINT + f"Pickle.loads({_PYTHON_POINT!r}).x.print()", capsys) == "1\n"
+    )
+
+
+def test_a_main_class_the_program_does_not_define_is_refused(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert (
+        _caught("Pickle.UnpicklingError", f"Pickle.loads({_PYTHON_POINT!r})", capsys)
+        == "this program defines no class named Point\n"
     )
 
 
@@ -367,14 +427,13 @@ def test_loads_refuses_a_reference_it_did_not_write(
 @pytest.mark.parametrize(
     "reader", ["Pickle.loads(data)", "Pickle.Unpickler(Io.BytesIO(data)).load()"]
 )
-def test_data_a_listed_class_refuses_is_a_failed_load(
+def test_data_a_class_refuses_fails_as_in_python(
     reader: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # `Decimal(1, 2)`: the class is listed, the arguments are not its. A
-    # `TypeError` while reading is the data's fault, never a failed dump.
+    # `Decimal(1, 2)`: Python's `TypeError`, never a failed dump.
     data = b"cdecimal\nDecimal\n(I1\nI2\ntR."
     assert (
-        _caught("Pickle.UnpicklingError", reader.replace("data", repr(data)), capsys)
+        _caught("TypeError", reader.replace("data", repr(data)), capsys)
         == "optional argument must be a context\n"
     )
 
@@ -521,24 +580,20 @@ def test_the_errors_descend_as_pickle_s_do(capsys: pytest.CaptureFixture[str]) -
     )
 
 
-def test_loads_refuses_a_listed_class_refusing_its_data(
+def test_a_zone_no_database_holds_fails_as_in_python(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     data = pickle.dumps(zoneinfo.ZoneInfo("UTC")).replace(
         b"\x8c\x03UTC", b"\x8c\x03XYZ"
     )
-    assert "XYZ" in _caught("Pickle.UnpicklingError", f"Pickle.loads({data!r})", capsys)
+    assert "XYZ" in _caught("KeyError", f"Pickle.loads({data!r})", capsys)
 
 
-def test_loads_without_fix_imports_refuses_python_2_s_names(
+def test_loads_without_fix_imports_finds_no_python_2_name(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     data = pickle.dumps({1}, 2)
-    assert _caught(
-        "Pickle.UnpicklingError",
-        f"Pickle.loads({data!r}, fix_imports=False)",
-        capsys,
-    ) == (
-        "refused to load __builtin__.set — only POOP's values and the "
-        "program's own classes are loaded\n"
+    assert (
+        _caught("Exception", f"Pickle.loads({data!r}, fix_imports=False)", capsys)
+        == "No module named '__builtin__'\n"
     )

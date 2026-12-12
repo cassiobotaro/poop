@@ -221,7 +221,7 @@ def test_a_closed_shelf_refuses_a_read(
     )
 
 
-def test_a_shelf_refuses_another_python_class(
+def test_a_shelf_refuses_a_value_no_poop_type_twins(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     path = str(tmp_path / "unsafe")
@@ -232,8 +232,8 @@ def test_a_shelf_refuses_another_python_class(
         f"With(lambda: Shelve.open({path!r})).do(lambda db: db.at('f'))",
         capsys,
     ) == (
-        "refused to load builtins.print — only POOP's values and the program's "
-        "own classes are loaded\n"
+        "cannot load a builtin_function_or_method — only POOP's values and the "
+        "program's own classes are loaded\n"
     )
 
 
