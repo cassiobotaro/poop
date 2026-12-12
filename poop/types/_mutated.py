@@ -12,18 +12,20 @@ iteration site came from CPython.
 """
 
 from poop.types import mirrors
-from poop.types.exceptions import PoopExcMeta
 
 
 def reword_if_native(exc: RuntimeError, label: str) -> Exception:
-    """`exc` itself when it is already POOP's, or the mirrored rewording.
+    """`exc` itself unless it is CPython's own change-mid-walk sentence.
 
     The test is on `type(exc)`, not `isinstance`: `PoopExcMeta` makes a mirror
     match its native twin on purpose — that is how `except_(RuntimeError, h)`
     catches a raw one — so `isinstance(exc, mirrors.RuntimeError)` is true
-    of *every* RuntimeError and would reword POOP's own messages.
+    of *every* RuntimeError, POOP's own messages included.
     """
-    if isinstance(type(exc), PoopExcMeta):
+    # Only CPython's sentence for a collection changed mid-walk, `dictionary
+    # changed size during iteration` and its kin: a `RecursionError`, or any
+    # other the walk raised, is left as raised.
+    if type(exc) is not RuntimeError or "during iteration" not in str(exc):
         return exc
     return mirrors.RuntimeError(
         f"{label} changed while it was being iterated — "

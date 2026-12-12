@@ -191,3 +191,33 @@ def test_a_view_changed_during_a_walk_is_named_as_do_names_it() -> None:
 def test_a_runtime_error_the_block_raised_is_not_reworded(message: str) -> None:
     source = f'[1, 2].{message}(lambda x: RuntimeError.raise_("mine"))'
     assert _failure(source) == "RuntimeError: mine"
+
+
+_DEEP = """class Deep(Object):
+    def down(self, n):
+        return (n == 0).if_true_if_false(lambda: 0, lambda: self.down(n - 1) + 1)
+
+
+"""
+
+
+@pytest.mark.parametrize("message", ["do", "all", "any", "find", "reduce"])
+def test_a_recursion_too_deep_in_the_block_is_not_a_change(message: str) -> None:
+    block = (
+        "lambda a, x: Deep().down(100000)"
+        if message == "reduce"
+        else ("lambda x: Deep().down(100000)")
+    )
+    send = (
+        f"[1].reduce(0, {block})" if message == "reduce" else f"[1].{message}({block})"
+    )
+    failure = _failure(_DEEP + send)
+    assert failure.startswith("RecursionError")
+    assert _CHANGED not in failure
+
+
+def test_a_change_to_another_dict_in_the_block_names_that_dict() -> None:
+    source = (
+        "d = {1: 2}\n[1, 2].do(lambda x: d.keys().do(lambda k: d.at_put(k + 10, 0)))"
+    )
+    assert _failure(source) == f"RuntimeError: dict_keys {_CHANGED}"
