@@ -2658,9 +2658,9 @@ done = Subprocess.run(["git", "status", "--short"], capture_output=True, text=Tr
 done.stdout.splitlines().len().print()
 Subprocess.check_output(["echo", "hi"]).print()
 Subprocess.getoutput("ls | wc -l").print()
-With(lambda: Subprocess.Popen(["cat"], stdin=Subprocess.PIPE, stdout=Subprocess.PIPE)).do(
-    lambda p: p.communicate(b"hi").repr().print()
-)
+With(
+    lambda: Subprocess.Popen(["cat"], stdin=Subprocess.PIPE, stdout=Subprocess.PIPE)
+).do(lambda p: p.communicate(b"hi").repr().print())
 ```
 
 > `Subprocess` is in scope in every program, with no import, and answers every name of `subprocess`. The program is a list of words or a `str`, and `shell=True` hands a line to the shell, as in Python. A `Popen`'s pipes are `File`s. `import subprocess` is refused with `import is forbidden — subprocess is already in scope as Subprocess, as in Subprocess.run(["ls", "-l"])`.
@@ -2995,7 +2995,9 @@ for p in workers:
 # POOP
 ctx = Multiprocessing.get_context("fork")
 results = ctx.Queue()
-workers = list(range(3).map(lambda n: ctx.Process(target=lambda n: results.put(n * n), args=(n,))))
+workers = list(
+    range(3).map(lambda n: ctx.Process(target=lambda n: results.put(n * n), args=(n,)))
+)
 workers.do(lambda p: p.start())
 [list(range(3).map(lambda _: results.get())).sorted()].print()
 workers.do(lambda p: p.join())

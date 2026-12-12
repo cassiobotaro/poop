@@ -1911,6 +1911,8 @@ class Shout:
             ),
             lambda: None,
         )
+
+
 search = Shout().search
 Codecs.register(search)
 "hello".encode("shout").print()
@@ -2611,7 +2613,9 @@ Try(lambda: Subprocess.run(["false"], check=True)).except_(
 ).run()
 
 Subprocess.getstatusoutput("echo shell; exit 3").repr().print()
-cat = Subprocess.Popen(["cat"], stdin=Subprocess.PIPE, stdout=Subprocess.PIPE, text=True)
+cat = Subprocess.Popen(
+    ["cat"], stdin=Subprocess.PIPE, stdout=Subprocess.PIPE, text=True
+)
 cat.communicate("piped").repr().print()
 cat.returncode.print()
 ```
@@ -2974,7 +2978,9 @@ A thread's block is handed the POOP values in `args` and `kwargs`, and a subclas
 Python's `signal` module is `Signal`, in scope with no import. A handler is a block, called on the main thread with the signal's number and `None` where Python passes the frame, so a program can stop cleanly when it is asked to, or wake when a timer fires:
 
 ```python
-Signal.signal(Signal.SIGALRM, lambda signum, frame: ("got " + Signal.Signals(signum).name).print())
+Signal.signal(
+    Signal.SIGALRM, lambda signum, frame: ("got " + Signal.Signals(signum).name).print()
+)
 Signal.setitimer(Signal.ITIMER_REAL, 0.1)
 Signal.pause()
 Signal.strsignal(Signal.SIGALRM).print()
