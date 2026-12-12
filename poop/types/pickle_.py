@@ -39,6 +39,7 @@ from poop.types._argument import an_int, bytes_like
 from poop.types._bridge import to_poop, to_python
 from poop.types._codec import encoding_name, handler_name
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types.boolean import Boolean
 from poop.types.bytes import Bytes
 from poop.types.dict import Dict
@@ -740,7 +741,8 @@ def _elsewhere(
     head, _, written = answer.partition(b"\n")
     try:
         told = json.loads(head)
-    except ValueError:
+    except ValueError as exc:
+        reraise_programs_own(exc)
         raise UnpicklingError(
             f"the process that read the data ended with code {code}"
         ) from None
@@ -801,8 +803,10 @@ def _guarded[R](fn: Callable[[], R]) -> R:
     try:
         return fn()
     except (pickle.PicklingError, TypeError, AttributeError) as exc:
+        reraise_programs_own(exc)
         raise PicklingError(str(exc)) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
 
 
@@ -815,6 +819,7 @@ def _read[R](fn: Callable[[], R]) -> R:
     try:
         return fn()
     except pickle.UnpicklingError as exc:
+        reraise_programs_own(exc)
         raise UnpicklingError(str(exc)) from None
 
 

@@ -17,6 +17,7 @@ from poop.types._at import at_index, indexing, no_element_equal_to, nothing_to_r
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._ordered import _OrderedMixin
+from poop.types._raised import reraise_programs_own
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
 from poop.types._sequence import _SequenceMixin
@@ -121,13 +122,15 @@ class Deque(
     def pop(self) -> Object:
         try:
             return self._items.pop()
-        except IndexError:
+        except IndexError as exc:
+            reraise_programs_own(exc)
             raise nothing_to_remove(self, "IndexError") from None
 
     def popleft(self) -> Object:
         try:
             return self._items.popleft()
-        except IndexError:
+        except IndexError as exc:
+            reraise_programs_own(exc)
             raise nothing_to_remove(self, "IndexError") from None
 
     def rotate(self, n: Int | NoneClass | None = None) -> NoneClass:
@@ -137,7 +140,8 @@ class Deque(
     def insert(self, i: Index, obj: Object) -> NoneClass:
         try:
             self._items.insert(an_int(i, "insert", "index"), obj)
-        except IndexError:
+        except IndexError as exc:
+            reraise_programs_own(exc)
             raise mirrors.IndexError(
                 f"deque is full — it holds its maxlen of {self._items.maxlen}"
             ) from None
@@ -146,7 +150,8 @@ class Deque(
     def remove(self, obj: Object) -> NoneClass:
         try:
             self._items.remove(obj)
-        except ValueError:
+        except ValueError as exc:
+            reraise_programs_own(exc)
             raise no_element_equal_to(self, obj) from None
         return none
 

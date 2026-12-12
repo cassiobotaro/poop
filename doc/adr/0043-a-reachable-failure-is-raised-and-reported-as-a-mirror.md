@@ -6,6 +6,8 @@ Date: 2026-07-27
 
 Accepted
 
+Amended by [316. A wrapper lets the program's own error through](0316-a-wrapper-lets-the-program-s-own-error-through.md)
+
 ## Context
 
 POOP mirrors the exceptions a program can reach (ADR 34), and a mirror matches its native twin (ADR 35). Two paths still put a class a program cannot spell in front of the reader.

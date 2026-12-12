@@ -18,6 +18,7 @@ from poop.types import mirrors
 from poop.types._argument import a_block, an_int
 from poop.types._bridge import to_poop
 from poop.types._message import describe_operand
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.async_future import later
@@ -62,6 +63,7 @@ class _Acquirable(Object, name="object"):
         try:
             self._raw.release()
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise _value_error(exc) from None
         return none
 
@@ -97,6 +99,7 @@ class Semaphore(_Acquirable, name="Semaphore"):
         try:
             self._raw = self._native(count)
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise _value_error(exc) from None
 
 
@@ -174,6 +177,7 @@ class Barrier(Object, name="Barrier"):
         try:
             self._raw = asyncio.Barrier(an_int(parties, "Barrier", "parties"))
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise _value_error(exc) from None
 
     def wait(self) -> Coroutine:

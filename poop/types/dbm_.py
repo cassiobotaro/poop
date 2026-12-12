@@ -16,6 +16,7 @@ from poop.types import mirrors
 from poop.types._argument import a_text, an_int
 from poop.types._at import no_key, nothing_to_remove
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 from poop.types.boolean import Boolean, to_boolean
@@ -67,10 +68,13 @@ def answer(fn: Callable[..., Any], *args: object) -> Any:  # noqa: ANN401 — db
     try:
         return fn(*args)
     except (dbm.error[0], *_BACKEND) as exc:
+        reraise_programs_own(exc)
         raise error(str(exc)) from None
     except OSError as exc:
+        reraise_programs_own(exc)
         raise _mirrored(exc) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
 
 
@@ -112,7 +116,8 @@ class Database(Object, name="Database"):
         native = _key(key, "at")
         try:
             return Bytes(answer(self._native.__getitem__, native))
-        except KeyError:
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise no_key(self, native) from None
 
     def at_put(self, key: object, value: object) -> object:

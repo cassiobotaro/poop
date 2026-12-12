@@ -21,6 +21,7 @@ from poop.types import mirrors
 from poop.types._alias import unalias
 from poop.types._argument import a_block, a_class, a_collection
 from poop.types._message import article, cannot_be_hashed
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.block import Block
@@ -43,6 +44,7 @@ def _answer(fn: Callable[..., object], *args: object, **kwargs: object) -> Any: 
     try:
         return fn(*args, **kwargs)
     except TypeError as exc:
+        reraise_programs_own(exc)
         worded = cannot_be_hashed(exc)
         if worded is None:
             raise
@@ -98,12 +100,14 @@ class Partial(Object, name="partial"):
             self._native = functools.partial(block, *_native_args(args), **keywords)
         except TypeError as exc:
             # `trailing Placeholders are not allowed` names nothing POOP forbids.
+            reraise_programs_own(exc)
             raise mirrors.TypeError(str(exc)) from None
 
     def __call__(self, *args: object, **kwargs: object) -> object:
         try:
             return self._native(*args, **kwargs)
         except TypeError as exc:
+            reraise_programs_own(exc)
             if "missing positional arguments" not in str(exc):
                 raise
             raise mirrors.TypeError(

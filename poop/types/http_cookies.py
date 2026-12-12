@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._at import no_key
 from poop.types._bridge import to_poop, to_python
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -40,6 +41,7 @@ def _cookie_answer[R](fn: Callable[..., R], *args: object) -> R:
     try:
         return fn(*args)
     except http.cookies.CookieError as exc:
+        reraise_programs_own(exc)
         raise CookieError(*exc.args) from None
 
 

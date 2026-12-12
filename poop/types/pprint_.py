@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.byte_array import ByteArray
@@ -162,6 +163,7 @@ def _printer(  # noqa: PLR0913 — PrettyPrinter's own settings
             ),
         )
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(f"#{selector}'s {exc}") from None
 
 

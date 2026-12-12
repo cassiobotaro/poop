@@ -23,6 +23,7 @@ from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types.bytes import Bytes
 from poop.types.exceptions import module_mirror
@@ -58,6 +59,7 @@ def _answer[R](fn: Callable[..., R], *args: object) -> R:
     try:
         return fn(*args)
     except Exception as exc:
+        reraise_programs_own(exc)
         if isinstance(exc, struct.error):
             raise StructError(str(exc)) from None
         if isinstance(exc, OverflowError):

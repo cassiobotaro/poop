@@ -17,6 +17,7 @@ from poop.types._argument import a_text
 from poop.types._bridge import to_poop, to_python
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.csv_dialect import Dialect, answer, native_dialect, settings
@@ -39,7 +40,8 @@ def lines(source: object, selector: str) -> Iterator[str]:
     """The `str` lines behind a POOP iterable, each guarded as it is read."""
     try:
         items = iter(source)  # ty: ignore[no-matching-overload]
-    except TypeError:
+    except TypeError as exc:
+        reraise_programs_own(exc)
         raise mirrors.TypeError(
             f"#{selector} reads a collection of str lines, got {_kind(source)}"
         ) from None
@@ -92,7 +94,8 @@ def _fields(row: object, selector: str) -> list[object]:
         raise mirrors.TypeError(f"#{selector} expects a row of fields, got a str")
     try:
         items = iter(row)  # ty: ignore[no-matching-overload]
-    except TypeError:
+    except TypeError as exc:
+        reraise_programs_own(exc)
         raise mirrors.TypeError(
             f"#{selector} expects a row of fields, got {_kind(row)}"
         ) from None
@@ -159,7 +162,8 @@ class Writer(Object, name="writer"):
 def lines_of(rows: object, selector: str) -> Iterable[object]:
     try:
         return iter(rows)  # ty: ignore[no-matching-overload]
-    except TypeError:
+    except TypeError as exc:
+        reraise_programs_own(exc)
         raise mirrors.TypeError(
             f"#{selector} expects a collection of rows, got {_kind(rows)}"
         ) from None

@@ -20,6 +20,7 @@ from poop.types import mirrors
 from poop.types._argument import a_number, an_int
 from poop.types._bridge import to_poop
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
@@ -70,14 +71,18 @@ def _taken[R](fn: Callable[[], R]) -> R:
     """Python's answer to `fn`, with its native exceptions raised as mirrors."""
     try:
         return fn()
-    except queue.Empty:
+    except queue.Empty as exc:
+        reraise_programs_own(exc)
         raise Empty() from None
-    except queue.Full:
+    except queue.Full as exc:
+        reraise_programs_own(exc)
         raise Full() from None
-    except queue.ShutDown:
+    except queue.ShutDown as exc:
+        reraise_programs_own(exc)
         raise ShutDown() from None
-    except OverflowError:
+    except OverflowError as exc:
         # Only a timeout overflows, and CPython names its C clock type.
+        reraise_programs_own(exc)
         raise mirrors.OverflowError(
             "timeout is longer than Threading.TIMEOUT_MAX seconds"
         ) from None
@@ -117,7 +122,8 @@ class Queue(Object, name="Queue"):
     def task_done(self) -> NoneClass:
         try:
             self._raw.task_done()
-        except ValueError:
+        except ValueError as exc:
+            reraise_programs_own(exc)
             raise mirrors.ValueError(
                 "#task_done was sent more times than items were put"
             ) from None

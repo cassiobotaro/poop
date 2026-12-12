@@ -29,6 +29,7 @@ from poop.types._argument import (
 from poop.types._at import at_index, no_element_equal_to
 from poop.types._codec import decoded
 from poop.types._mixin import _Mixin
+from poop.types._raised import reraise_programs_own
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
 from poop.types._unwrap import _is_absent, _unwrap, _unwrap_bool
@@ -87,7 +88,8 @@ def _from_hex[B](cls: type[B], native: type[bytes | bytearray], s: object) -> B:
     """
     try:
         return wrapped_instance(cls, native.fromhex(text_like(s, "fromhex", "a str")))
-    except ValueError:
+    except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(
             f"{s!r} is not hexadecimal — #fromhex reads pairs of hex digits"
         ) from None
@@ -169,10 +171,11 @@ class _BytesLikeMixin[B: Object](_Mixin, name="bytes"):
         # that is not exactly one byte long gets the TypeError below.
         try:
             return Int(ord(self._value))
-        except TypeError:
+        except TypeError as exc:
             # CPython answers `ord() expected a character, but string of
             # length 2 found`: the builtin as a call, and `string` for a
             # receiver that prints as bytes.
+            reraise_programs_own(exc)
             raise mirrors.TypeError(
                 f"#ord expects a single byte, got {len(self._value)}"
             ) from None
@@ -239,10 +242,11 @@ class _BytesLikeMixin[B: Object](_Mixin, name="bytes"):
                     a_bound(end, selector, "end"),
                 )
             )
-        except ValueError:
+        except ValueError as exc:
             # Only `index` and `rindex` raise: CPython's `substring not found`
             # / `subsection not found` names neither the receiver nor the
             # value, where every other sequence's `index` names both.
+            reraise_programs_own(exc)
             raise no_element_equal_to(self, sub) from None
 
     def _affix(

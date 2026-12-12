@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Protocol, SupportsIndex
 
 from poop.types import mirrors
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types.exceptions import MIRRORS, MirrorName, PoopExcMeta
 
 if TYPE_CHECKING:
@@ -126,7 +127,8 @@ def indexing(
     """
     try:
         yield
-    except IndexError:
+    except IndexError as caught:
+        reraise_programs_own(caught)
         raise no_element_at(receiver, items, index) from None
     except TypeError as exc:
         # A refusal POOP wrote passes through: an index whose own answer was
@@ -158,5 +160,6 @@ def at_key[K, V](data: Mapping[K, V], key: K, receiver: object) -> V:
     """
     try:
         return data[key]
-    except KeyError:
+    except KeyError as exc:
+        reraise_programs_own(exc)
         raise no_key(receiver, key) from None

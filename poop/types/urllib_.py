@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.named_tuple import _NamedTuple, namedtuple
@@ -76,8 +77,10 @@ def _answer(fn: Callable[..., object], *args: object, **kwargs: object) -> objec
     try:
         native = fn(*args, **kwargs)
     except TypeError as exc:
+        reraise_programs_own(exc)
         raise mirrors.TypeError(str(exc)) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
     return _result(native)
 
@@ -126,6 +129,7 @@ class _NetlocMixin(_ResultMixin):
         try:
             return to_poop(self._native().port)
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise mirrors.ValueError(str(exc)) from None
 
 

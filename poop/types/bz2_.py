@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int, bytes_like
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
@@ -46,6 +47,7 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
     try:
         return on_disk(fn, *args, **kwargs)
     except EOFError as exc:
+        reraise_programs_own(exc)
         raise mirrors.EOFError(str(exc)) from None
 
 

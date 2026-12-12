@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, override
 from poop.types import mirrors
 from poop.types._argument import a_collection, a_mapping, text_like
 from poop.types._bridge import to_poop, to_python
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.int import Int
 from poop.types.none import none
@@ -134,6 +135,7 @@ class Formatter(Object, name="Formatter"):
         try:
             return Str(_Engine(self).vformat(template, positional, named))
         except (ValueError, TypeError) as exc:
+            reraise_programs_own(exc)
             raise _template_refusal(exc) from None
 
     def parse(self, format_string: Str) -> List:
@@ -141,6 +143,7 @@ class Formatter(Object, name="Formatter"):
         try:
             return to_poop(list(string.Formatter().parse(template)))
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise _template_refusal(exc) from None
 
     def get_field(self, field_name: Str, args: Object, kwargs: Object) -> Tuple:
@@ -184,6 +187,7 @@ class Formatter(Object, name="Formatter"):
                 builtins.format(to_python(value), _text(format_spec, "format_field"))
             )
         except (ValueError, TypeError) as exc:
+            reraise_programs_own(exc)
             raise _template_refusal(exc) from None
 
     def convert_field(

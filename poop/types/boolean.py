@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, final
 from poop.types._argument import Key, a_block, a_boolean, no_arguments, text_like
 from poop.types._minmax import _minmax
 from poop.types._numeric_compare import _NumericCompareMixin
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types.object import Object
 
@@ -246,6 +247,7 @@ class Boolean(_NumericCompareMixin, Object, name="bool"):
             # The same reword `Object.format` applies, so a rejected spec
             # answers POOP's sentence, as the template spelling does, and not
             # `Unknown format code 's' for object of type 'bool'`.
+            reraise_programs_own(exc)
             raise _template_refusal(exc) from None
 
     def as_integer_ratio(self) -> Tuple:

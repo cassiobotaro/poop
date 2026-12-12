@@ -19,6 +19,7 @@ from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
 from poop.types._network import copied, mirror_of
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.base64_ import _flag
@@ -339,6 +340,7 @@ def _options(
     try:
         bound = _POPEN.bind(*popenargs, **kwargs)
     except TypeError as exc:
+        reraise_programs_own(exc)
         raise mirrors.TypeError(f"Subprocess.{selector}() {exc}") from None
     supplied = dict(bound.arguments)
     command = supplied.pop("args")
@@ -392,11 +394,13 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
     try:
         return on_disk(fn, *args, **kwargs)
     except subprocess.SubprocessError as exc:
+        reraise_programs_own(exc)
         raise copied(mirror_of(_ERRORS, exc) or SubprocessError, exc) from None
     except KeyError as exc:
         # A `user` or a group that is not on the system: `pwd` and `grp` name
         # the C call, `getpwnam(): name not found: 'nobody2'`, which is
         # worded without it.
+        reraise_programs_own(exc)
         raise mirrors.KeyError(_CALL.sub("", str(exc.args[0]))) from None
 
 

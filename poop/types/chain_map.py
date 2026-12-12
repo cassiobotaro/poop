@@ -15,6 +15,7 @@ from poop.types import mirrors
 from poop.types._at import no_key
 from poop.types._mapping import _MappingMixin
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.dict import Dict
@@ -104,7 +105,8 @@ class ChainMap(_MappingMixin, name="ChainMap"):
     def popitem(self) -> Tuple:
         try:
             k, v = self._first().popitem()
-        except KeyError:
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise mirrors.KeyError(
                 "ChainMap has no element to remove — its first mapping is empty"
             ) from None

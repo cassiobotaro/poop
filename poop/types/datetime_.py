@@ -23,6 +23,7 @@ from poop.types import mirrors
 from poop.types._message import answered, article
 from poop.types._mixin import _Mixin
 from poop.types._numeric_compare import _num_value
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING, NOT_NUMERIC
 from poop.types._unwrap import _is_absent
@@ -119,12 +120,16 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
     try:
         return fn(*args, **kwargs)
     except ZeroDivisionError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ZeroDivisionError(str(exc)) from None
     except OverflowError as exc:
+        reraise_programs_own(exc)
         raise mirrors.OverflowError(str(exc)) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
     except TypeError as exc:
+        reraise_programs_own(exc)
         raise mirrors.TypeError(str(exc)) from None
     except OSError as exc:
         if isinstance(type(exc), PoopExcMeta):
@@ -254,12 +259,15 @@ class _Temporal(_Mixin):
         except TypeError as exc:
             # Two `datetime`s refuse only a naive one against an aware one,
             # and CPython's sentence says so.
+            reraise_programs_own(exc)
             if isinstance(self, DateTime) and isinstance(other, DateTime):
                 raise mirrors.TypeError(str(exc)) from None
             return NotImplemented
         except ZeroDivisionError as exc:
+            reraise_programs_own(exc)
             raise mirrors.ZeroDivisionError(str(exc)) from None
         except OverflowError as exc:
+            reraise_programs_own(exc)
             raise mirrors.OverflowError(str(exc)) from None
         return _poop_answer(native)
 

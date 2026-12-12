@@ -17,6 +17,7 @@ from poop.types._argument import a_block, a_collection, an_int
 from poop.types._bridge import to_poop
 from poop.types._mapping import _MappingMixin
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.block import Block
@@ -245,7 +246,8 @@ class Scheduler(Object, name="scheduler"):
             )
         try:
             self._native.cancel(event._native)
-        except ValueError:
+        except ValueError as exc:
+            reraise_programs_own(exc)
             raise mirrors.ValueError("#cancel's event is not in the queue") from None
         return none
 

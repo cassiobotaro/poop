@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Never, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop
+from poop.types._raised import reraise_programs_own
 from poop.types.int import Int
 from poop.types.object import Object
 
@@ -33,8 +34,9 @@ def _answer[T](fn: Callable[[int], T], selector: str, mode: object) -> T:
         )
     try:
         return fn(raw)
-    except OverflowError:
+    except OverflowError as exc:
         # `_stat` reads the mode as a C unsigned integer, as wide as the platform says.
+        reraise_programs_own(exc)
         raise mirrors.OverflowError(
             f"#{selector}'s mode is too large, got {raw}"
         ) from None

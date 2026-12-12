@@ -2967,7 +2967,7 @@ Signal.raise_signal(Signal.SIGTERM)
 stopping.is_set().print()
 ```
 
-> `Signal` is in scope in every program, with no import, and holds `signal`'s public names but `set_wakeup_fd` and `pidfd_send_signal`, which take a file descriptor. A handler is a block, called with the signal's number and `None` where Python passes the frame. `import signal` is refused with `import is forbidden — signal is already in scope as Signal, as in Signal.signal(Signal.SIGTERM, lambda signum, frame: "bye".print())`.
+> `Signal` is in scope in every program, with no import, and holds `signal`'s public names but `set_wakeup_fd` and `pidfd_send_signal`, which take a file descriptor. A handler is a block, called with the signal's number and `None` where Python passes the frame. An error it raises reaches the program as raised, with its class and its cause, whatever call it interrupted. `import signal` is refused with `import is forbidden — signal is already in scope as Signal, as in Signal.signal(Signal.SIGTERM, lambda signum, frame: "bye".print())`.
 
 ## The `multiprocessing` module
 

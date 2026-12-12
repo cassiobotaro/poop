@@ -186,3 +186,18 @@ SHALL build one from POOP values, as a Python program builds one.
 #### Scenario: Building one from the wrong kind
 - **WHEN** a program runs `UnicodeEncodeError(1, "é", 0, 1, "bad")`
 - **THEN** a `TypeError` is raised reading `#UnicodeEncodeError's encoding must be a str, got an int`
+
+### Requirement: The program's own error passes a wrapper as raised
+An error the program's code raised inside a call POOP wraps — in a block the
+call takes, a method Python's protocol reaches or a signal handler that fires
+while the call waits — SHALL reach the program with its class, its message and
+its cause. A wrapper SHALL word only the errors Python's or POOP's own code
+raised under the call.
+
+#### Scenario: Raised by a signal handler while sleeping
+- **WHEN** a program defines `class Bad(ValueError)`, installs a `SIGALRM` handler that runs `Bad("late").raise_from(KeyError("why"))`, sets a timer and calls `Time.sleep(3)` inside a `Try` that prints `e.kind().name()` and `e.cause().message()`
+- **THEN** it prints `Bad why`
+
+#### Scenario: A nested refusal keeps POOP's words
+- **WHEN** a program reads an option holding `localhost:5432` with `getint`
+- **THEN** a `ValueError` is raised reading `#getint cannot read 'localhost:5432' as an int`

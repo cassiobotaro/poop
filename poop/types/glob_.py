@@ -15,6 +15,7 @@ from poop.types import mirrors
 from poop.types._bridge import to_poop
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.list import List
@@ -92,6 +93,7 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
     try:
         return answer(fn, *args, **kwargs)
     except TypeError as exc:
+        reraise_programs_own(exc)
         raise mirrors.TypeError(str(exc)) from None
 
 

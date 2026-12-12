@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, ClassVar, Self
 
 from poop.types._at import no_element_equal_to, nothing_to_remove
 from poop.types._iterable_mixin import _IterableMixin
+from poop.types._raised import reraise_programs_own
 from poop.types._set_algebra import (
     _elements,
     _other_set,
@@ -43,7 +44,8 @@ class Set(_SetAlgebraMixin, _ValueEqMixin, _IterableMixin[Object], Object, name=
         # one can fail. CPython answers the element's bare repr.
         try:
             self._data.remove(probed(obj))
-        except KeyError:
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise no_element_equal_to(self, obj, "KeyError") from None
         return none
 
@@ -61,7 +63,8 @@ class Set(_SetAlgebraMixin, _ValueEqMixin, _IterableMixin[Object], Object, name=
     def pop(self) -> Object:
         try:
             return self._data.pop()
-        except KeyError:
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise nothing_to_remove(self) from None
 
     def union(self, *others: Object) -> Set:

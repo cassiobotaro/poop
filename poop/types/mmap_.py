@@ -17,6 +17,7 @@ from poop.types import mirrors
 from poop.types._argument import an_int, bytes_like
 from poop.types._at import at_index, indexing
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
@@ -45,6 +46,7 @@ def _answer(fn: Any, *args: object, **kwargs: object) -> Any:  # noqa: ANN401 â€
     try:
         return answer(fn, *args, **kwargs)
     except OverflowError as exc:
+        reraise_programs_own(exc)
         raise mirrors.OverflowError(str(exc)) from None
 
 

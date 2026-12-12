@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, ClassVar, Self, cast
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, text_like
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.dict import Dict
 from poop.types.string import Str
@@ -121,6 +122,7 @@ def namedtuple(
             defaults=range(len(given)) if given else None,
         )
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
     fields: tuple[str, ...] = native._fields
     if hidden := sorted(set(fields) & _RESERVED):

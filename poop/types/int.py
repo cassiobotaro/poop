@@ -12,6 +12,7 @@ from poop.types._numeric_compare import (
     _NumericCompareMixin,
 )
 from poop.types._pow import reflected_pow
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING, NOT_INTEGRAL, NOT_NUMERIC
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import Boolean, true
@@ -336,9 +337,10 @@ class Int(_NumericCompareMixin, Object, name="int"):
     def chr(self) -> Str:
         try:
             return Str(chr(self._value))
-        except ValueError:
+        except ValueError as exc:
             # CPython answers `chr() arg not in range(0x110000)` — the builtin
             # `no_chr` forbids, spelled as a call, with the bound in hex.
+            reraise_programs_own(exc)
             raise mirrors.ValueError(
                 f"{self._value} is not a character code — codes run from 0 to 1114111"
             ) from None

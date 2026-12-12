@@ -16,6 +16,7 @@ from poop.types import mirrors
 from poop.types._argument import a_collection, a_text, an_int, bytes_like
 from poop.types._field import field
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
@@ -56,16 +57,22 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
     try:
         return on_disk(fn, *args, **kwargs)
     except zipfile.BadZipFile as exc:
+        reraise_programs_own(exc)
         raise BadZipFile(str(exc)) from None
     except zipfile.LargeZipFile as exc:
+        reraise_programs_own(exc)
         raise LargeZipFile(str(exc)) from None
     except KeyError as exc:
+        reraise_programs_own(exc)
         raise mirrors.KeyError(exc.args[0] if exc.args else "") from None
     except RuntimeError as exc:
+        reraise_programs_own(exc)
         raise mirrors.RuntimeError(str(exc)) from None
     except NotImplementedError as exc:
+        reraise_programs_own(exc)
         raise mirrors.NotImplementedError(str(exc)) from None
     except EOFError as exc:
+        reraise_programs_own(exc)
         raise mirrors.EOFError(str(exc)) from None
 
 

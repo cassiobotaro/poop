@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 from poop.types import mirrors
 from poop.types._argument import an_int, text_like
 from poop.types._iterator_base import _IteratorBase
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types.boolean import to_boolean
 from poop.types.float import Float
@@ -65,8 +66,10 @@ def _answer[R](fn: Callable[..., R], *args: object) -> R:
     try:
         return fn(*args)
     except KeyError as exc:
+        reraise_programs_own(exc)
         raise mirrors.KeyError(exc.args[0]) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
 
 

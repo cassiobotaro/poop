@@ -18,6 +18,7 @@ from poop.types._argument import a_block, a_collection, a_text
 from poop.types._at import no_key
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
@@ -125,6 +126,7 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
     try:
         return on_disk(fn, *args, **kwargs)
     except configparser.Error as exc:
+        reraise_programs_own(exc)
         mirror = next(m for native, m in _MIRRORS if isinstance(exc, native))
         raise mirror(str(exc)) from None
 
@@ -184,12 +186,14 @@ def _number[N](read: Callable[[], N], selector: str, kind: str) -> N:
     """`read`'s number, or POOP's sentence for a value that is not one."""
     try:
         return answer(read)
-    except TypeError:
+    except TypeError as caught:
         # An option written with no value (`allow_no_value`) holds `None`.
+        reraise_programs_own(caught)
         raise mirrors.ValueError(
             f"#{selector} cannot read None as {article(kind)}"
         ) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         found = _UNREADABLE.search(str(exc))
         if found is None:
             raise

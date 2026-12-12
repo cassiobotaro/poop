@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any, Self
 from poop.types._attr_guard import _checked_name
 from poop.types._cloak import cloak
 from poop.types._message import cannot_be_hashed, holds_no_state, is_computed
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._selectors import explain, is_dunder, is_message
 from poop.types._sentinel import MISSING
@@ -183,6 +184,7 @@ class Object(metaclass=PoopMeta):
             # 2)` answer for the same condition one level in, not CPython's bare
             # sentence. Unmatched text passes through, on the rule `_message`'s module
             # docstring sets for every rewrite here.
+            reraise_programs_own(exc)
             reworded = cannot_be_hashed(exc)
             if reworded is None:
                 raise
@@ -233,6 +235,7 @@ class Object(metaclass=PoopMeta):
             # `_template_refusal` is receiver-independent — it reads the class
             # name out of CPython's text — so both spellings compose the same
             # sentence.
+            reraise_programs_own(exc)
             raise _template_refusal(exc) from None
         except TypeError as exc:
             # A receiver with no `_value` falls through to
@@ -242,6 +245,7 @@ class Object(metaclass=PoopMeta):
             # is POOP's to write. `_template_refusal` rewords that sentence
             # alone, so a refusal raised by a class's own format is not
             # replaced with it.
+            reraise_programs_own(exc)
             raise _template_refusal(exc) from None
 
     def get_attr(self, name: Str, default: object = MISSING) -> object:
@@ -268,12 +272,13 @@ class Object(metaclass=PoopMeta):
             # A frozen dataclass's own refusal, `cannot assign to field 'x'`,
             # already names the field and is the class a program catches.
             raise
-        except AttributeError:
+        except AttributeError as exc:
             # Two failures, two sentences, composed here as `del_attr`
             # composes its own, since `Object` defines no `__setattr__` to
             # reword them. A property refuses the assignment on any object;
             # otherwise the receiver is a value, which declares `__slots__`
             # and holds no attached state.
+            reraise_programs_own(exc)
             if isinstance(_own_entry(type(self), raw), property):
                 raise mirrors.AttributeError(
                     is_computed(type(self).__name__, raw)
@@ -289,13 +294,14 @@ class Object(metaclass=PoopMeta):
             builtins.delattr(self, raw)
         except FrozenInstanceError:
             raise
-        except AttributeError:
+        except AttributeError as exc:
             # Two failures, two sentences. An object that *can* hold state
             # simply does not hold this name; one that cannot is a value, and
             # CPython says so by naming `no __dict__ for setting new
             # attributes` — the dunder `_reject_dunder` will not even let a
             # program spell. `set_attr` needs only the second, since a
             # receiver with a `__dict__` never fails there.
+            reraise_programs_own(exc)
             if builtins.hasattr(self, "__dict__"):
                 raise mirrors.AttributeError(
                     f"{type(self).__name__} has no attribute {raw!r} to remove"

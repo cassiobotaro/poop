@@ -12,6 +12,7 @@ from reprlib import recursive_repr
 from typing import TYPE_CHECKING, Self, cast
 
 from poop.types._at import no_key, nothing_to_remove
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _unwrap_bool
 from poop.types.dict import Dict
 from poop.types.mapping_proxy import _mapping_data
@@ -68,14 +69,16 @@ class OrderedDict(Dict, name="OrderedDict"):
     ) -> NoneClass:
         try:
             self._native().move_to_end(key, last=_unwrap_bool(last, True))
-        except KeyError:
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise no_key(self, key) from None
         return none
 
     def popitem(self, last: Boolean | NoneClass | None = None) -> Tuple:
         try:
             k, v = self._native().popitem(last=_unwrap_bool(last, True))
-        except KeyError:
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise nothing_to_remove(self) from None
         return Tuple(k, v)
 

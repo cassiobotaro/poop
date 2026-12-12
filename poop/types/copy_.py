@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Never, final
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types.exceptions import module_mirror
 from poop.types.named_tuple import _NamedTuple
 from poop.types.object import Object
@@ -49,8 +50,10 @@ def _answer[R](
     try:
         return fn(x, **changes)
     except copy.Error as exc:
+        reraise_programs_own(exc)
         raise Error(str(exc)) from None
     except (TypeError, mirrors.TypeError) as exc:
+        reraise_programs_own(exc)
         text = str(exc)
         unexpected = _UNEXPECTED.search(text)
         if unexpected:
@@ -64,6 +67,7 @@ def _answer[R](
             ) from None
         raise
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
 
 

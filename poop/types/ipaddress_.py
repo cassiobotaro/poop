@@ -19,6 +19,7 @@ from poop.types._bridge import to_poop
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, false, to_boolean
@@ -85,6 +86,7 @@ def _walk(natives: Iterable[object]) -> Iterator[object]:
         except StopIteration:
             return
         except (ValueError, TypeError) as exc:
+            reraise_programs_own(exc)
             raise poop_class_of(exc)(str(exc)) from None
         yield _poop(native)
 

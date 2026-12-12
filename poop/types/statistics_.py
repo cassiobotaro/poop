@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_collection, a_number, an_int, text_like
 from poop.types._bridge import to_poop, to_python
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.block import Block
@@ -67,12 +68,16 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
     try:
         return fn(*args, **kwargs)
     except statistics.StatisticsError as exc:
+        reraise_programs_own(exc)
         raise StatisticsError(str(exc)) from None
     except ZeroDivisionError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ZeroDivisionError(str(exc)) from None
     except OverflowError as exc:
+        reraise_programs_own(exc)
         raise mirrors.OverflowError(str(exc)) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
 
 
@@ -93,7 +98,8 @@ def _ordered(fn: Callable[..., Any], data: object, selector: str) -> Any:  # noq
     # an operator and Python's word for a class.
     try:
         return answer(fn, _elements(data, selector))
-    except TypeError:
+    except TypeError as exc:
+        reraise_programs_own(exc)
         raise mirrors.TypeError(
             f"#{selector} expects elements that can be ordered among themselves"
         ) from None

@@ -26,6 +26,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._internal import internal
 from poop.types._message import article, poop_message
 from poop.types._mixin import _Mixin
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
@@ -118,10 +119,13 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
     try:
         return answer(fn, *args, **kwargs)
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
     except TypeError as exc:
+        reraise_programs_own(exc)
         raise mirrors.TypeError(str(exc)) from None
     except KeyError as exc:
+        reraise_programs_own(exc)
         raise mirrors.KeyError(*exc.args) from None
 
 
@@ -329,7 +333,8 @@ def _field(name: str) -> property:
     def read(self: LogRecord) -> object:
         try:
             value = getattr(self._native, name)
-        except AttributeError:
+        except AttributeError as exc:
+            reraise_programs_own(exc)
             raise mirrors.AttributeError(
                 f"LogRecord has no {name} until a formatter has set it"
             ) from None

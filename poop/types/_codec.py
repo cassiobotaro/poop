@@ -11,6 +11,7 @@ happens to call. Past that, CPython decides: an unknown encoding is its
 
 from poop.types import mirrors
 from poop.types._argument import text_like
+from poop.types._raised import reraise_programs_own
 
 
 def encoding_name(name: object, selector: str) -> str:
@@ -81,8 +82,10 @@ def encoded(text: str, encoding: object, errors: object) -> bytes:
     try:
         return text.encode(name, *named_handler(errors, "encode"))
     except LookupError as exc:
+        reraise_programs_own(exc)
         raise _not_text(exc, name, "encode") from None
     except TypeError as exc:
+        reraise_programs_own(exc)
         reworded = _not_answered(exc, "encode")
         if reworded is exc:
             raise
@@ -98,8 +101,10 @@ def decoded(data: bytes | bytearray, encoding: object, errors: object) -> str:
     try:
         return data.decode(name, *named_handler(errors, "decode"))
     except LookupError as exc:
+        reraise_programs_own(exc)
         raise _not_text(exc, name, "decode") from None
     except TypeError as exc:
+        reraise_programs_own(exc)
         reworded = _not_answered(exc, "decode")
         if reworded is exc:
             raise

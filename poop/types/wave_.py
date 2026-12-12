@@ -18,6 +18,7 @@ from poop.types import mirrors
 from poop.types._argument import a_collection, a_number, a_text, an_int, bytes_like
 from poop.types._message import article
 from poop.types._mixin import _Mixin
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.bytes import Bytes
 from poop.types.exceptions import module_mirror
@@ -59,8 +60,10 @@ def answer(fn: Callable[..., Any], *args: object) -> Any:  # noqa: ANN401 — wa
     try:
         return on_disk(fn, *args)
     except wave.Error as exc:
+        reraise_programs_own(exc)
         raise Error(str(exc)) from None
     except EOFError as exc:
+        reraise_programs_own(exc)
         raise mirrors.EOFError(str(exc)) from None
 
 

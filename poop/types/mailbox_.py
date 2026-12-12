@@ -17,6 +17,7 @@ from poop.types._bridge import to_poop
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import Boolean, to_boolean
@@ -372,7 +373,8 @@ class BaseMailbox(_IterableMixin[Object], Object, name="Mailbox"):
         native = self._key(key, "remove")
         try:
             _answer(self._native.remove, native)
-        except KeyError:
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise no_key(self, native) from None
         return none
 
@@ -384,7 +386,8 @@ class BaseMailbox(_IterableMixin[Object], Object, name="Mailbox"):
         native = self._key(key, "at_put")
         try:
             _answer(self._native.__setitem__, native, _a_message(message, "at_put"))
-        except KeyError:
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise no_key(self, native) from None
         return message
 
@@ -394,7 +397,8 @@ class BaseMailbox(_IterableMixin[Object], Object, name="Mailbox"):
         native = self._key(key, selector)
         try:
             return _answer(fn, native)
-        except KeyError:
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise no_key(self, native) from None
 
     def at(self, key: object) -> Message:
@@ -520,7 +524,8 @@ class _SingleFile(BaseMailbox, name="Mailbox"):
             return Str(
                 _answer(self._native.get_string, native, _unwrap_bool(from_, False))
             )
-        except KeyError:
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise no_key(self, native) from None
 
     def get_bytes(self, key: object, from_: Flag = None) -> Bytes:
@@ -529,7 +534,8 @@ class _SingleFile(BaseMailbox, name="Mailbox"):
             return Bytes(
                 _answer(self._native.get_bytes, native, _unwrap_bool(from_, False))
             )
-        except KeyError:
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise no_key(self, native) from None
 
 
@@ -607,7 +613,8 @@ class Maildir(_Folders, name="Maildir"):
         text = _a_str(value, selector, role)
         try:
             _answer(getattr(self._native, selector), native, text)
-        except KeyError:
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise no_key(self, native) from None
         return none
 

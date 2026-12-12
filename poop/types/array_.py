@@ -28,6 +28,7 @@ from poop.types._iterable_mixin import _IterableMixin, _sorted
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._ordered import _OrderedMixin
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
@@ -73,10 +74,13 @@ def _answer[R](fn: Callable[..., R], *args: object) -> R:
     try:
         return fn(*args)
     except OverflowError as exc:
+        reraise_programs_own(exc)
         raise mirrors.OverflowError(str(exc)) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
     except TypeError as exc:
+        reraise_programs_own(exc)
         raise mirrors.TypeError(str(exc)) from None
 
 
@@ -321,14 +325,16 @@ class Array(
         count = an_int(n, "fromfile", "n")
         try:
             self._value.fromfile(cast("Any", native), count)
-        except EOFError:
+        except EOFError as caught:
             # CPython: `read() didn't return enough bytes`, a call to a method
             # POOP's `File` answers as a message. The items read are kept, as
             # in Python.
+            reraise_programs_own(caught)
             raise mirrors.EOFError(
                 f"#fromfile read fewer than {count} items — the file ended"
             ) from None
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise mirrors.ValueError(str(exc)) from None
         return none
 
@@ -363,7 +369,8 @@ class Array(
         end = an_int(stop, "index", "stop", len(self._value))
         try:
             return Int(self._value.index(_searched(x), begin, end))
-        except ValueError:
+        except ValueError as exc:
+            reraise_programs_own(exc)
             raise no_element_equal_to(self, x) from None
 
     def insert(self, i: Index, x: Object, /) -> NoneClass:
@@ -376,7 +383,8 @@ class Array(
             if _is_absent(i):
                 return cast("Object", to_poop(self._value.pop()))
             return cast("Object", to_poop(self._value.pop(an_int(i, "pop", "i"))))
-        except IndexError:
+        except IndexError as exc:
+            reraise_programs_own(exc)
             if not self._value:
                 raise nothing_to_remove(self, "IndexError") from None
             raise no_element_at(self, self._value, i) from None
@@ -384,7 +392,8 @@ class Array(
     def remove(self, x: Object, /) -> NoneClass:
         try:
             self._value.remove(_searched(x))
-        except ValueError:
+        except ValueError as exc:
+            reraise_programs_own(exc)
             raise no_element_equal_to(self, x) from None
         return none
 

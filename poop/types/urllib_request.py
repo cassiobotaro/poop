@@ -27,6 +27,7 @@ from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -221,6 +222,7 @@ def answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
     try:
         return fn(*args, **kwargs)
     except (OSError, http.client.HTTPException, TypeError, ValueError) as exc:
+        reraise_programs_own(exc)
         raise _mirrored(exc) from None
 
 

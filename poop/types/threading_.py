@@ -26,6 +26,7 @@ from poop.types._bridge import to_poop
 from poop.types._iterator_base import _IteratorBase
 from poop.types._mapping import _MappingMixin
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.block import Block
@@ -127,6 +128,7 @@ def _natively[R](fn: Callable[[], R]) -> R:
     try:
         return fn()
     except (RuntimeError, ValueError, OverflowError) as exc:
+        reraise_programs_own(exc)
         raise _as_mirror(exc) from None
 
 
@@ -251,7 +253,8 @@ class Thread(Object, name="Thread"):
         """The native thread, or the refusal for a subclass that never built one."""
         try:
             return self._raw
-        except AttributeError:
+        except AttributeError as exc:
+            reraise_programs_own(exc)
             raise mirrors.RuntimeError(
                 f"#{selector} was sent to a {type(self).__name__} whose "
                 "initializer never ran — a subclass's initializer must send "

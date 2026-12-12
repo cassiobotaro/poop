@@ -24,6 +24,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
@@ -73,6 +74,7 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
     try:
         return _disk(fn, *args, **kwargs)
     except ET.ParseError as exc:
+        reraise_programs_own(exc)
         raise ParseError(str(exc)) from None
     except Exception as exc:
         if isinstance(type(exc), PoopExcMeta):
@@ -353,7 +355,8 @@ class Element(_IterableMixin["Element"], Object, name="Element"):
         native = _an_element(subelement, "remove", "subelement")
         try:
             self._native.remove(native)
-        except ValueError:
+        except ValueError as exc:
+            reraise_programs_own(exc)
             raise mirrors.ValueError(
                 "#remove's subelement is not a child of this element"
             ) from None

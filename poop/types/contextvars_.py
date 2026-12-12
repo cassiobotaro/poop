@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 from poop.types import mirrors
 from poop.types._argument import a_block
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 from poop.types.boolean import Boolean, to_boolean
@@ -67,11 +68,13 @@ def _reset(var: ContextVar, token: Token) -> None:
     """
     try:
         var._native.reset(token._native)
-    except RuntimeError:
+    except RuntimeError as caught:
+        reraise_programs_own(caught)
         raise mirrors.RuntimeError(
             f"#reset was already sent this token of {var}"
         ) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         if "different ContextVar" in str(exc):
             raise mirrors.ValueError(
                 f"#reset expects a token of {var}, got one of {token._var}"
@@ -118,7 +121,8 @@ class ContextVar(Object, name="ContextVar"):
             return self._native.get(default)
         try:
             return self._native.get()
-        except LookupError:
+        except LookupError as exc:
+            reraise_programs_own(exc)
             raise mirrors.LookupError(
                 f"{self} has no value in this context and no default"
             ) from None
@@ -209,6 +213,7 @@ class Context(Object, name="Context"):
         try:
             return self._native.run(callable_, *args, **kwargs)
         except RuntimeError as exc:
+            reraise_programs_own(exc)
             if "is already entered" not in str(exc):
                 raise
             raise mirrors.RuntimeError(

@@ -16,6 +16,7 @@ from poop.types import mirrors
 from poop.types._argument import an_int, bytes_like
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types._value_eq import _ValueEqMixin
 from poop.types.boolean import Boolean
@@ -66,16 +67,21 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
     try:
         return fn(*args, **kwargs)
     except plistlib.InvalidFileException as exc:
+        reraise_programs_own(exc)
         raise InvalidFileException(str(exc)) from None
     except TypeError as exc:
         # `unsupported type: <class 'set'>` names a native class as Python
         # prints it; the class's own name is the one a program spells.
+        reraise_programs_own(exc)
         raise mirrors.TypeError(_CLASS.sub(r"\1", str(exc))) from None
     except OverflowError as exc:
+        reraise_programs_own(exc)
         raise mirrors.OverflowError(str(exc)) from None
     except OSError as exc:
+        reraise_programs_own(exc)
         raise _mirrored(exc) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
 
 
@@ -178,6 +184,7 @@ class UID(_ValueEqMixin, Object, name="UID"):
         try:
             self._native = plistlib.UID(an_int(data, "UID", "data"))
         except (ValueError, OverflowError) as exc:
+            reraise_programs_own(exc)
             raise mirrors.ValueError(str(exc)) from None
 
     @classmethod

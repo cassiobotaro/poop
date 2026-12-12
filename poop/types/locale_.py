@@ -17,6 +17,7 @@ from poop.types import mirrors
 from poop.types._argument import a_collection, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean
@@ -49,10 +50,13 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
     try:
         return fn(*args, **kwargs)
     except locale.Error as exc:
+        reraise_programs_own(exc)
         raise Error(str(exc)) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
     except OverflowError as exc:
+        reraise_programs_own(exc)
         raise mirrors.OverflowError(str(exc)) from None
 
 
@@ -68,15 +72,18 @@ def _fitted(fn: Callable[..., str], f: str, val: object, *flags: bool) -> str:
     """
     try:
         return _answer(fn, f, val, *flags)
-    except IndexError:
+    except IndexError as caught:
+        reraise_programs_own(caught)
         raise mirrors.TypeError(
             f"#format_string's f has more conversions than val has values: {f!r}"
         ) from None
     except KeyError as exc:
+        reraise_programs_own(exc)
         raise mirrors.KeyError(
             f"#format_string's f names {exc.args[0]!r}, which val does not hold"
         ) from None
     except TypeError as exc:
+        reraise_programs_own(exc)
         raise mirrors.TypeError(str(exc)) from None
 
 

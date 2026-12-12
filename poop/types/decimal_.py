@@ -23,6 +23,7 @@ from poop.types._argument import an_int
 from poop.types._message import answered
 from poop.types._numeric_compare import _NumericCompareMixin
 from poop.types._pow import reflected_pow
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.decimal_context import Context, a_context, localcontext_manager
@@ -87,7 +88,8 @@ def _native(value: object, context: decimal.Context | None) -> decimal.Decimal:
     if isinstance(value, Str):
         try:
             return decimal.Decimal(value._value, context)
-        except decimal.InvalidOperation:
+        except decimal.InvalidOperation as exc:
+            reraise_programs_own(exc)
             raise mirror_of(decimal.InvalidOperation)(
                 f"{value._value!r} is not a valid Decimal"
             ) from None

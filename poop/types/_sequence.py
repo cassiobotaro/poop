@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Self
 from poop.types._argument import _opt_stop, a_bound, a_text
 from poop.types._at import no_element_equal_to
 from poop.types._mixin import _Mixin
+from poop.types._raised import reraise_programs_own
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
 from poop.types._unwrap import _unwrap_bool
@@ -82,7 +83,8 @@ class _SequenceMixin(_Mixin):
                     _opt_stop(a_bound(stop, "index", "stop"), len(self._items)),
                 )
             )
-        except ValueError:
+        except ValueError as exc:
+            reraise_programs_own(exc)
             raise no_element_equal_to(self, obj) from None
 
     def _print_items(

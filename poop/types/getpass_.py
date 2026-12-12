@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types.exceptions import module_mirror
 from poop.types.file import File
@@ -101,7 +102,8 @@ class Getpass(Object, name="Getpass"):
             return Str(
                 answer(_read, _prompt(prompt), _stream(stream), _echo_char(echo_char))
             )
-        except EOFError:
+        except EOFError as exc:
+            reraise_programs_own(exc)
             raise mirrors.EOFError("there is no more input to read") from None
 
     @staticmethod

@@ -23,6 +23,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
@@ -416,12 +417,14 @@ class Message(_IterableMixin[Object], Object, name="Message"):
         index = None if _is_absent(i) else an_int(i, "get_payload", "i")
         try:
             payload = self._native.get_payload(index, _unwrap_bool(decode, False))
-        except IndexError:
+        except IndexError as caught:
+            reraise_programs_own(caught)
             parts = len(self._native.get_payload())
             raise mirrors.IndexError(
                 f"#get_payload's i is {index}, but the message has {parts} parts"
             ) from None
         except TypeError as exc:
+            reraise_programs_own(exc)
             raise mirrors.TypeError(str(exc)) from None
         return _poop(payload)
 

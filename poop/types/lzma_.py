@@ -15,6 +15,7 @@ from poop.types import mirrors
 from poop.types._argument import a_collection, a_text, an_int, bytes_like
 from poop.types._mapping import _MappingMixin
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -52,10 +53,13 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
     try:
         return on_disk(fn, *args, **kwargs)
     except lzma.LZMAError as exc:
+        reraise_programs_own(exc)
         raise LZMAError(str(exc)) from None
     except EOFError as exc:
+        reraise_programs_own(exc)
         raise mirrors.EOFError(str(exc)) from None
     except OverflowError as exc:
+        reraise_programs_own(exc)
         raise mirrors.OverflowError(str(exc)) from None
 
 

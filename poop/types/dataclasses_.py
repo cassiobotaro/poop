@@ -31,6 +31,7 @@ from poop.types._argument import a_text
 from poop.types._bridge import to_poop
 from poop.types._descriptor import message
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING as _ABSENT
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -106,6 +107,7 @@ def _refusing_as_poop(method: Callable[..., object]) -> Callable[..., object]:
         try:
             return method(self, *args)
         except dataclasses.FrozenInstanceError as exc:
+            reraise_programs_own(exc)
             raise FrozenInstanceError(str(exc)) from None
 
     return refuse
@@ -161,8 +163,10 @@ def _decorate(cls: object, options: dict[str, object]) -> type:
     try:
         built = dataclasses.dataclass(cls, **cast("Any", flags))
     except TypeError as exc:
+        reraise_programs_own(exc)
         raise mirrors.TypeError(str(exc)) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
     return _adapt(built, before)
 
@@ -475,8 +479,10 @@ class Dataclasses(Object, name="Dataclasses"):
         try:
             return dataclasses.replace(cast("Any", obj), **changes)
         except TypeError as exc:
+            reraise_programs_own(exc)
             raise mirrors.TypeError(str(exc)) from None
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise mirrors.ValueError(str(exc)) from None
 
     @staticmethod
@@ -523,7 +529,9 @@ class Dataclasses(Object, name="Dataclasses"):
                 decorator=lambda cls, **flags: _decorate(cls, {**flags, **options}),
             )
         except TypeError as exc:
+            reraise_programs_own(exc)
             raise mirrors.TypeError(str(exc)) from None
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise mirrors.ValueError(str(exc)) from None
         return built

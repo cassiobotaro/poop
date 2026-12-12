@@ -25,6 +25,7 @@ from poop.types._argument import a_block, a_collection, a_key, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.none import none
@@ -150,6 +151,7 @@ class Batched(_Itertool, name="batched"):
                 strict=_unwrap_bool(strict, False),
             )
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise _value_error(exc) from None
         super().__init__(self._batches(native))
 
@@ -159,6 +161,7 @@ class Batched(_Itertool, name="batched"):
             yield from _tuples(native)
         except ValueError as exc:
             # `batched(): incomplete batch` spells a call.
+            reraise_programs_own(exc)
             if "incomplete batch" not in str(exc):
                 raise
             raise mirrors.ValueError(
@@ -196,6 +199,7 @@ def _choose(
     try:
         native = fn(source, _a_length(r, selector, "r"))
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise _value_error(exc) from None
     return _tuples(native)
 
@@ -367,6 +371,7 @@ class Permutations(_Itertool, name="permutations"):
         try:
             native = itertools.permutations(source, length)
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise _value_error(exc) from None
         super().__init__(_tuples(native))
 
@@ -381,6 +386,7 @@ class Product(_Itertool, name="product"):
         try:
             native = itertools.product(*sources, repeat=times)
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise _value_error(exc) from None
         super().__init__(_tuples(native))
 
@@ -494,5 +500,6 @@ class Itertools(Object, name="Itertools"):
                 source, 2 if n is MISSING else an_int(n, "tee", "n")
             )
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise _value_error(exc) from None
         return Tuple(*(Tee._of(native) for native in natives))

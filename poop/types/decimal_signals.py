@@ -13,6 +13,7 @@ import decimal
 from typing import TYPE_CHECKING
 
 from poop.types import mirrors
+from poop.types._raised import reraise_programs_own
 from poop.types.exceptions import MIRRORS, module_mirror
 
 if TYPE_CHECKING:
@@ -98,10 +99,12 @@ def native_answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R
     try:
         return fn(*args, **kwargs)
     except decimal.DecimalException as exc:
+        reraise_programs_own(exc)
         condition = _condition(exc)
         sentence = _SENTENCES.get(condition, _SENTENCES[decimal.InvalidOperation])
         raise _MIRRORS[type(exc)](sentence) from None
     except TypeError as exc:
+        reraise_programs_own(exc)
         if str(exc).startswith(_ROUNDING):
             raise mirrors.TypeError(
                 "rounding must be one of Decimal's ROUND_ constants, "
@@ -109,11 +112,14 @@ def native_answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R
             ) from None
         raise mirrors.TypeError(str(exc)) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
-    except KeyError:
+    except KeyError as caught:
         # `invalid signal dict`: a dict of flags or traps names every signal.
+        reraise_programs_own(caught)
         raise mirrors.KeyError(
             "a dict of flags or traps must name every one of Decimal's signals"
         ) from None
     except OverflowError as exc:
+        reraise_programs_own(exc)
         raise mirrors.OverflowError(str(exc)) from None

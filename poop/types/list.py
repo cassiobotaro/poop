@@ -13,6 +13,7 @@ from poop.types._at import (
 )
 from poop.types._iterable_mixin import _IterableMixin, _sorted
 from poop.types._ordered import _OrderedMixin
+from poop.types._raised import reraise_programs_own
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
 from poop.types._sequence import _SequenceMixin
@@ -122,9 +123,10 @@ class List(
             if _is_absent(index):
                 return self._items.pop()
             return self._items.pop(an_int(index, "pop", "index"))
-        except IndexError:
+        except IndexError as exc:
             # `pop index out of range` / `pop from empty list` — the method
             # named as a Python call, and no receiver in either sentence.
+            reraise_programs_own(exc)
             if _is_absent(index):
                 raise nothing_to_remove(self, "IndexError") from None
             raise no_element_at(self, self._items, index) from None
@@ -158,7 +160,8 @@ class List(
     def remove(self, obj: Object) -> NoneClass:
         try:
             self._items.remove(obj)
-        except ValueError:
+        except ValueError as exc:
+            reraise_programs_own(exc)
             raise no_element_equal_to(self, obj) from None
         return none
 

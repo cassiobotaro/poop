@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Never, final
 from poop.types import mirrors
 from poop.types._bridge import to_python
 from poop.types._cloak import cloak_callable
+from poop.types._raised import reraise_programs_own
 from poop.types.object import Object
 
 if TYPE_CHECKING:
@@ -44,6 +45,7 @@ class Quitter(Object, name="Quitter"):
         try:
             code = self._code(*args, **kwargs)
         except TypeError as exc:
+            reraise_programs_own(exc)
             raise mirrors.TypeError(str(exc)) from None
         # Python's own first step: a shell that catches the `SystemExit`
         # still learns of the exit when its standard input closes.

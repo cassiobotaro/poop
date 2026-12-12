@@ -16,6 +16,7 @@ from poop.types import mirrors
 from poop.types._argument import a_collection, a_number, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent, _searched
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
@@ -61,12 +62,16 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
     try:
         return fn(*args, **kwargs)
     except ZeroDivisionError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ZeroDivisionError(str(exc)) from None
     except OverflowError as exc:
+        reraise_programs_own(exc)
         raise mirrors.OverflowError(str(exc)) from None
     except IndexError as exc:
+        reraise_programs_own(exc)
         raise mirrors.IndexError(str(exc)) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
 
 
@@ -202,7 +207,8 @@ class Random(Object, name="Random"):
         # a program can do about any of them is hand back what it was given.
         try:
             _GENERATOR.setstate(cast("tuple[object, ...]", to_python(state)))
-        except TypeError, ValueError, OverflowError:
+        except (TypeError, ValueError, OverflowError) as exc:
+            reraise_programs_own(exc)
             raise mirrors.ValueError(
                 "#setstate expects a state that #getstate answered"
             ) from None

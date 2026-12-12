@@ -23,6 +23,7 @@ from poop.types._argument import a_block, a_collection, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._codec import encoding_name, handler_name, named_handler
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.block import Block
@@ -72,6 +73,7 @@ def _coded(
     try:
         return coder(data, *rest)
     except TypeError as exc:
+        reraise_programs_own(exc)
         if _raised_by_a_program(exc):
             raise
         kind = "Str" if isinstance(data, str) else "Bytes"

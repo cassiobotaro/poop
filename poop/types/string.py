@@ -21,6 +21,7 @@ from poop.types._codec import encoded
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._message import article, no_format_spec
 from poop.types._ordered import _OrderedMixin
+from poop.types._raised import reraise_programs_own
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import MISSING, NOT_A_COUNT
 from poop.types._unwrap import _is_absent, _unwrap, _unwrap_bool
@@ -190,10 +191,11 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
     def ord(self) -> Int:
         try:
             return Int(ord(self._value))
-        except TypeError:
+        except TypeError as exc:
             # CPython answers `ord() expected a character, but string of
             # length 3 found` — the builtin spelled as the call this message
             # substitutes.
+            reraise_programs_own(exc)
             raise mirrors.TypeError(
                 f"#ord expects a single character, got {len(self._value)}"
             ) from None
@@ -201,11 +203,12 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
     def input(self) -> Str:
         try:
             return Str(builtins.input(self._value))
-        except EOFError:
+        except EOFError as exc:
             # `EOF when reading a line` names CPython's own end-of-file
             # condition and the *line* the reader never asked for. A pipe
             # rather than a terminal is enough to reach it, as
             # `examples/basics/greet.py` does when its stdin is closed.
+            reraise_programs_own(exc)
             raise mirrors.EOFError("there is no more input to read") from None
 
     def at(self, index: Index) -> Str:
@@ -361,19 +364,22 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
         except KeyError as exc:
             # A bare repr with nothing to say a lookup failed — the shape
             # `_at.py` closes for a missing dict key.
+            reraise_programs_own(exc)
             raise mirrors.KeyError(
                 f"the template asks for {exc.args[0]!r}, "
                 f"which no argument named{_offered(named)}"
             ) from None
-        except IndexError:
+        except IndexError as caught:
             # `Replacement index 0 out of range for positional args tuple`
             # describes Python's calling convention, for a message whose
             # arguments POOP does not describe that way.
+            reraise_programs_own(caught)
             raise mirrors.IndexError(
                 f"the template asks for more than the {positional} "
                 f"{'value' if positional == 1 else 'values'} it was given"
             ) from None
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise _template_refusal(exc) from None
         except TypeError as exc:
             # The `TypeError` half, and the one that leaks *out* of the
@@ -383,6 +389,7 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
             # program spell, from a construct the reader wrote with braces.
             # `_template_refusal` words it from `no_format_spec`, as
             # `Object.format` does.
+            reraise_programs_own(exc)
             raise _template_refusal(exc) from None
 
     @staticmethod
@@ -450,10 +457,11 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
                     a_bound(end, selector, "end"),
                 )
             )
-        except ValueError:
+        except ValueError as exc:
             # Only `index` and `rindex` raise: CPython's `substring not found`
             # / `subsection not found` names neither the receiver nor the
             # value, where every other sequence's `index` names both.
+            reraise_programs_own(exc)
             raise no_element_equal_to(self, sub) from None
 
     def _affix(

@@ -16,6 +16,7 @@ from poop.types import mirrors
 from poop.types._argument import a_text, an_int
 from poop.types._at import no_key, nothing_to_remove
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 from poop.types.boolean import Boolean, to_boolean
@@ -83,7 +84,8 @@ class Shelf(Object, name="Shelf"):
         try:
             # A value `Pickle.loads` rebuilt: a POOP value or a program's instance.
             return cast("Object", answer(self._native.__getitem__, native))
-        except KeyError:
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise no_key(self, native) from None
 
     def at_put(self, key: object, value: object) -> object:

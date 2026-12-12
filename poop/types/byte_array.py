@@ -10,6 +10,7 @@ from poop.types._at import (
 from poop.types._bytes_like import _BytesLikeMixin, _from_hex
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._ordered import _OrderedMixin
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import (
     _faithful,
     _is_absent,
@@ -148,10 +149,11 @@ class ByteArray(
             if _is_absent(index):
                 return Int(self._value.pop())
             return Int(self._value.pop(an_int(index, "pop", "index")))
-        except IndexError:
+        except IndexError as exc:
             # The same two sentences `List.pop` answers — `pop from empty
             # bytearray` and `pop index out of range` name the method as a
             # call and leave the receiver out of both.
+            reraise_programs_own(exc)
             if _is_absent(index):
                 raise nothing_to_remove(self, "IndexError") from None
             raise no_element_at(self, self._value, index) from None
@@ -159,7 +161,8 @@ class ByteArray(
     def remove(self, byte: Int) -> NoneClass:
         try:
             self._value.remove(an_int(byte, "remove", "byte"))
-        except ValueError:
+        except ValueError as exc:
+            reraise_programs_own(exc)
             raise no_element_equal_to(self, byte) from None
         return none
 

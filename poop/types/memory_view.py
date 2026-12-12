@@ -5,6 +5,7 @@ from poop.types._argument import _opt_stop, a_bound, text_like
 from poop.types._at import at_index, no_element_equal_to
 from poop.types._bytes_like import hex_of
 from poop.types._iterable_mixin import _IterableMixin
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent, _searched
 from poop.types._value_eq import _ValueEqMixin
 from poop.types.boolean import to_boolean
@@ -57,7 +58,8 @@ class MemoryView(_ValueEqMixin, _IterableMixin[Int], Object, name="memoryview"):
         """
         try:
             return super().hash()
-        except ValueError:
+        except ValueError as exc:
+            reraise_programs_own(exc)
             raise mirrors.TypeError(
                 "a memoryview over a bytearray cannot be hashed — "
                 "the bytes behind it can still change"
@@ -121,7 +123,8 @@ class MemoryView(_ValueEqMixin, _IterableMixin[Int], Object, name="memoryview"):
                     _opt_stop(a_bound(stop, "index", "stop"), len(self._value)),
                 )
             )
-        except ValueError:
+        except ValueError as exc:
+            reraise_programs_own(exc)
             raise no_element_equal_to(self, byte) from None
 
     def hex(

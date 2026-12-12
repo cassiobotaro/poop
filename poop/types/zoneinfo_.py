@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Self, final
 from poop.types import mirrors
 from poop.types._argument import a_collection
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.datetime_ import _answer, _text, _Zone
 from poop.types.exceptions import module_mirror
@@ -43,6 +44,7 @@ def _found[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
     try:
         return _answer(fn, *args, **kwargs)
     except zoneinfo.ZoneInfoNotFoundError as exc:
+        reraise_programs_own(exc)
         raise ZoneInfoNotFoundError(*exc.args) from None
 
 

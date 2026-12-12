@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Never, Self, cast
 from poop.types import mirrors
 from poop.types._argument import a_block
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types.boolean import false, to_boolean
 from poop.types.meta import PoopMeta
@@ -396,6 +397,7 @@ class _MethodBlock[**P, R](Block[P, R], name="block"):
         try:
             return self._fn(*args, **kwargs)
         except TypeError as exc:
+            reraise_programs_own(exc)
             fn = cast("Renamable", self._fn)
             frozen = f"{fn.__qualname__}()"
             text = str(exc)

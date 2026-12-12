@@ -21,6 +21,7 @@ from poop.types import mirrors
 from poop.types._argument import a_block, a_text, an_int, bytes_like
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
@@ -61,10 +62,13 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
     try:
         return fn(*args, **kwargs)
     except pathlib.UnsupportedOperation as exc:
+        reraise_programs_own(exc)
         raise UnsupportedOperation(str(exc)) from None
     except OSError as exc:
+        reraise_programs_own(exc)
         raise _mirrored(exc) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
 
 

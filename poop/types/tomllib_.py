@@ -15,6 +15,7 @@ from poop.types import mirrors
 from poop.types._argument import a_block
 from poop.types._bridge import to_poop
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.exceptions import module_mirror
@@ -44,9 +45,11 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Dict:
     try:
         table = fn(*args, **kwargs)
     except tomllib.TOMLDecodeError as exc:
+        reraise_programs_own(exc)
         raise TOMLDecodeError(exc.msg, exc.doc, exc.pos) from None
     except ValueError as exc:
         # A file closed before `load` reads it.
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
     return to_poop(table)
 

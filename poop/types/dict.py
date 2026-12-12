@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Self, cast, overload
 from poop.types._argument import a_collection, a_pair
 from poop.types._at import no_key, nothing_to_remove
 from poop.types._mapping import _MappingMixin
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.mapping_proxy import _mapping_data
@@ -69,14 +70,16 @@ class Dict(_MappingMixin, name="dict"):
             # default instead, which is why it is left to CPython.
             try:
                 return self._data.pop(key)
-            except KeyError:
+            except KeyError as exc:
+                reraise_programs_own(exc)
                 raise no_key(self, key) from None
         return self._data.pop(key, default)
 
     def popitem(self) -> Tuple:
         try:
             k, v = self._data.popitem()
-        except KeyError:
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise nothing_to_remove(self) from None
         return Tuple(k, v)
 

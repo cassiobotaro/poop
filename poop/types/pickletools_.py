@@ -15,6 +15,7 @@ from poop.types import mirrors
 from poop.types._argument import an_int, bytes_like
 from poop.types._bridge import to_poop
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.bytes import Bytes
 from poop.types.file import File
@@ -55,6 +56,7 @@ def _read[R](fn: Callable[[], R]) -> R:
     try:
         return fn()
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
 
 

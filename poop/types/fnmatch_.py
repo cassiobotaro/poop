@@ -14,6 +14,7 @@ from poop.types import mirrors
 from poop.types._argument import a_collection
 from poop.types._bridge import to_poop
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types.boolean import to_boolean
 from poop.types.list import List
@@ -57,6 +58,7 @@ def _answer[R](fn: Callable[..., R], *args: object) -> R:
     try:
         return fn(*args)
     except TypeError as exc:
+        reraise_programs_own(exc)
         raise mirrors.TypeError(str(exc)) from None
 
 

@@ -20,6 +20,7 @@ from poop.types._argument import an_int
 from poop.types._message import answered, article
 from poop.types._numeric_compare import _NumericCompareMixin
 from poop.types._pow import reflected_pow
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.int import Int
@@ -69,22 +70,27 @@ def _operand(value: object) -> int | float | complex | fractions.Fraction | None
 def _answer[R](fn: Callable[..., R], *args: object) -> R:
     try:
         return fn(*args)
-    except ZeroDivisionError:
+    except ZeroDivisionError as caught:
+        reraise_programs_own(caught)
         raise mirrors.ZeroDivisionError("division by zero") from None
     except OverflowError as exc:
+        reraise_programs_own(exc)
         raise mirrors.OverflowError(str(exc)) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
 
 
 def _from_text(text: str) -> fractions.Fraction:
     try:
         return fractions.Fraction(text)
-    except ValueError:
+    except ValueError as exc:
         # `Invalid literal for Fraction: 'abc'`, reworded as `int` and
         # `float` word their own text.
+        reraise_programs_own(exc)
         raise mirrors.ValueError(f"{text!r} is not a valid Fraction") from None
-    except ZeroDivisionError:
+    except ZeroDivisionError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ZeroDivisionError(
             "a Fraction's denominator cannot be zero"
         ) from None

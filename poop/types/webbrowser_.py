@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Never, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
@@ -70,8 +71,10 @@ def _located[R](fn: Callable[[], R]) -> R:
     try:
         return fn()
     except webbrowser.Error as exc:
+        reraise_programs_own(exc)
         raise Error(str(exc)) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(str(exc)) from None
 
 

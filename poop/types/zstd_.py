@@ -18,6 +18,7 @@ from poop.types._argument import a_collection, a_text, an_int, bytes_like
 from poop.types._mapping import _MappingMixin
 from poop.types._message import article
 from poop.types._network import a_flag
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
@@ -59,12 +60,15 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
     try:
         return on_disk(fn, *args, **kwargs)
     except zstd.ZstdError as exc:
+        reraise_programs_own(exc)
         raise ZstdError(str(exc)) from None
     except EOFError as exc:
+        reraise_programs_own(exc)
         raise mirrors.EOFError(str(exc)) from None
     except TypeError as exc:
         # `Only one of level or options should be used.`, and a parameter of
         # the other enum in `options`: both name zstd's words alone.
+        reraise_programs_own(exc)
         raise mirrors.TypeError(str(exc)) from None
 
 

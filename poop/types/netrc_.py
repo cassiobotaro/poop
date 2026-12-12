@@ -15,6 +15,7 @@ from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
 from poop.types._network import copied, field
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.dict import Dict
@@ -47,6 +48,7 @@ def _parsed(file: str | pathlib.PurePath | None) -> _netrc.netrc:
     try:
         return on_disk(_netrc.netrc, file)
     except _netrc.NetrcParseError as exc:
+        reraise_programs_own(exc)
         raise copied(NetrcParseError, exc) from None
 
 

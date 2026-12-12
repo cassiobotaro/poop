@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Never, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.base64_ import Error, _data, _encoded, _flag
@@ -73,6 +74,7 @@ def _checksum(fn: Callable[..., int], *args: object) -> Int:
     try:
         return Int(fn(*args))
     except OverflowError as exc:
+        reraise_programs_own(exc)
         raise mirrors.OverflowError(str(exc)) from None
 
 

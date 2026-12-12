@@ -152,6 +152,7 @@ Signal.raise_signal(Signal.SIGUSR1)
     assert "ValueError: boom" in _refusal(source)
 
 
+@pytest.mark.parametrize("base", ["PermissionError", "ValueError", "TypeError"])
 @pytest.mark.parametrize(
     "call",
     [
@@ -160,13 +161,13 @@ Signal.raise_signal(Signal.SIGUSR1)
         'Subprocess.run(["sleep", "3"])',
     ],
 )
-def test_a_handler_s_os_error_reaches_the_program_as_raised(
-    call: str, capsys: pytest.CaptureFixture[str]
+def test_a_handler_s_error_reaches_the_program_as_raised(
+    call: str, base: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # The call underneath catches OSError to word the disk's failures; the
-    # program's own, raised by its handler, keeps its class and its cause.
+    # The call underneath catches Python's errors to word them as POOP does;
+    # the program's own, raised by its handler, keeps its class and its cause.
     source = f"""
-class Denied(PermissionError):
+class Denied({base}):
     pass
 
 Signal.signal(

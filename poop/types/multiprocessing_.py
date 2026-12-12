@@ -26,6 +26,7 @@ from poop.types import mirrors
 from poop.types._argument import a_block, an_int, bytes_like
 from poop.types._bridge import to_python
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
@@ -66,25 +67,31 @@ def _answer[R](fn: Callable[[], R]) -> R:
     try:
         return fn()
     except multiprocessing.ProcessError as exc:
+        reraise_programs_own(exc)
         mirror: Any = {
             multiprocessing.BufferTooShort: BufferTooShort,
             multiprocessing.TimeoutError: TimeoutError,
             multiprocessing.AuthenticationError: AuthenticationError,
         }.get(type(exc), ProcessError)
         raise mirror(*exc.args) from None
-    except queue.Empty:
+    except queue.Empty as caught:
+        reraise_programs_own(caught)
         raise Empty() from None
-    except queue.Full:
+    except queue.Full as caught:
+        reraise_programs_own(caught)
         raise Full() from None
     except AssertionError as exc:
+        reraise_programs_own(exc)
         raise mirrors.AssertionError(str(exc)) from None
     except ValueError as exc:
+        reraise_programs_own(exc)
         text = str(exc)
         if text.startswith("Queue <"):
             # CPython names the native queue: `Queue <…Queue object at 0x…> is closed`.
             text = "Queue is closed"
         raise mirrors.ValueError(text) from None
     except OSError as exc:
+        reraise_programs_own(exc)
         from poop.types.path_ import _mirrored  # noqa: PLC0415 — circular
 
         raise _mirrored(exc) from None
@@ -197,7 +204,8 @@ class Process(Object, name="Process"):
         """The native process, or the refusal for a subclass that never built one."""
         try:
             return self._raw
-        except AttributeError:
+        except AttributeError as exc:
+            reraise_programs_own(exc)
             raise mirrors.RuntimeError(
                 f"#{selector} was sent to a {type(self).__name__} whose "
                 "initializer never ran — a subclass's initializer must send "
@@ -208,7 +216,8 @@ class Process(Object, name="Process"):
         native = self._native("start")
         try:
             _answer(native.start)
-        except pickle.PicklingError, AttributeError, TypeError:
+        except (pickle.PicklingError, AttributeError, TypeError) as exc:
+            reraise_programs_own(exc)
             method = self._method or multiprocessing.get_start_method()
             raise PicklingError(
                 f"a {method!r} process is sent its target pickled, and a block "
@@ -438,8 +447,9 @@ class JoinableQueue(Object, name="JoinableQueue"):
     def task_done(self) -> NoneClass:
         try:
             self._queue._raw.task_done()
-        except ValueError:
+        except ValueError as exc:
             # `Queue.Queue`'s sentence: CPython's names the call.
+            reraise_programs_own(exc)
             raise mirrors.ValueError(
                 "#task_done was sent more times than items were put"
             ) from None
@@ -920,6 +930,7 @@ class MultiprocessingModule(Object, name="Multiprocessing"):
         try:
             multiprocessing.set_start_method(name, flag)
         except RuntimeError as exc:
+            reraise_programs_own(exc)
             raise mirrors.RuntimeError(str(exc)) from None
         return none
 

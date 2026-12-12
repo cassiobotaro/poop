@@ -17,6 +17,7 @@ from poop.types._attr_guard import _checked_name
 from poop.types._cloak import cloak_callable
 from poop.types._descriptor import instance_only, message, messages_in
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._selectors import explain, is_dunder, is_message, not_understood
 from poop.types._sentinel import MISSING
 
@@ -937,6 +938,7 @@ class PoopMeta(type):
         try:
             return Str(builtins.format(cls.__name__, spec_value))
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise _template_refusal(exc) from None
 
     @class_side_refusal
@@ -1045,10 +1047,11 @@ class PoopMeta(type):
             raise _rebound(raw)
         try:
             builtins.delattr(cls, raw)
-        except AttributeError:
+        except AttributeError as exc:
             # Worded as `Object.del_attr` words it: CPython's `type object
             # 'A' has no attribute 'nope'` names the class by a phrase no
             # program writes.
+            reraise_programs_own(exc)
             raise mirrors.AttributeError(
                 f"{cls.__name__} has no attribute {raw!r} to remove"
             ) from None

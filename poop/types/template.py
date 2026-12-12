@@ -23,6 +23,7 @@ from poop.types import mirrors
 from poop.types._argument import a_mapping, text_like
 from poop.types._bridge import to_python
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -79,6 +80,7 @@ def _native_class(cls: type[Template]) -> type[string.Template]:
         # CPython compiles a pattern built from `delimiter` on first reading.
         native.pattern  # noqa: B018
     except re.PatternError as exc:
+        reraise_programs_own(exc)
         raise mirrors.ValueError(
             f"{cls.__name__}.pattern is not a valid pattern: {exc}"
         ) from None
@@ -152,9 +154,11 @@ class Template(Object, name="Template"):
         try:
             return Str(fill(values))
         except KeyError as exc:
+            reraise_programs_own(exc)
             raise mirrors.KeyError(
                 f"the template asks for {exc.args[0]!r}, which no argument named"
                 f"{_offered(values)}"
             ) from None
         except ValueError as exc:
+            reraise_programs_own(exc)
             raise mirrors.ValueError(str(exc)) from None

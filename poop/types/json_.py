@@ -15,6 +15,7 @@ from poop.types._argument import a_text, an_int
 from poop.types._bridge import to_poop
 from poop.types._cloak import cloak
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean
 from poop.types.byte_array import ByteArray
@@ -206,6 +207,7 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
     try:
         return fn(*args, **kwargs)
     except json.JSONDecodeError as exc:
+        reraise_programs_own(exc)
         raise JSONDecodeError(exc.msg, exc.doc, exc.pos) from None
     except (ValueError, TypeError, RecursionError) as exc:
         # A mirror's `isinstance` answers for the native it mirrors, so only

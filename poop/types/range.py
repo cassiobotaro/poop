@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from poop.types import mirrors
 from poop.types._at import at_index, count_of, no_element_equal_to
 from poop.types._iterable_mixin import _IterableMixin
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent, _searched
 from poop.types.boolean import false, to_boolean
 from poop.types.int import Int
@@ -122,7 +123,8 @@ class Range(_IterableMixin[Int], Object, name="range"):
             if isinstance(needle, int):
                 return Int(self._range().index(needle))
             return Int(operator.indexOf(self._range(), needle))
-        except ValueError:
+        except ValueError as exc:
+            reraise_programs_own(exc)
             raise no_element_equal_to(self, value) from None
 
     @property
