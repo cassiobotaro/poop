@@ -56,6 +56,30 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
         raise mirrors.OverflowError(str(exc)) from None
 
 
+def _fitted(fn: Callable[..., str], f: str, val: object, *flags: bool) -> str:
+    """`format_string`'s answer, with values that do not fit `f` refused.
+
+    `locale` hands `f` and `val` to `%` a conversion at a time, so a value
+    that does not fit is answered by the tuple or dict it was read from:
+    `tuple index out of range` for one value too few, the bare key for a
+    name `val` lacks. Each is worded as what the format asked of `val`. A
+    conversion a value cannot take keeps Python's sentence (ADR 38), which
+    names the conversion and the kind.
+    """
+    try:
+        return _answer(fn, f, val, *flags)
+    except IndexError:
+        raise mirrors.TypeError(
+            f"#format_string's f has more conversions than val has values: {f!r}"
+        ) from None
+    except KeyError as exc:
+        raise mirrors.KeyError(
+            f"#format_string's f names {exc.args[0]!r}, which val does not hold"
+        ) from None
+    except TypeError as exc:
+        raise mirrors.TypeError(str(exc)) from None
+
+
 def _flag(value: object, selector: str, role: str) -> bool:
     if isinstance(value, bool):
         return value
@@ -233,7 +257,7 @@ class Locale(Object, name="Locale"):
         monetary: Flag = False,
     ) -> Str:
         return Str(
-            _answer(
+            _fitted(
                 locale.format_string,
                 _text(f, "format_string", "f"),
                 _formatted_value(val, "format_string"),
