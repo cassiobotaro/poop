@@ -152,6 +152,35 @@ Signal.raise_signal(Signal.SIGUSR1)
     assert "ValueError: boom" in _refusal(source)
 
 
+@pytest.mark.parametrize(
+    "call",
+    [
+        "Time.sleep(3)",
+        "Os.read(Os.pipe().at(0), 10)",
+        'Subprocess.run(["sleep", "3"])',
+    ],
+)
+def test_a_handler_s_os_error_reaches_the_program_as_raised(
+    call: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The call underneath catches OSError to word the disk's failures; the
+    # program's own, raised by its handler, keeps its class and its cause.
+    source = f"""
+class Denied(PermissionError):
+    pass
+
+Signal.signal(
+    Signal.SIGALRM,
+    lambda signum, frame: Denied("from handler").raise_from(KeyError("why")),
+)
+Signal.setitimer(Signal.ITIMER_REAL, 0.05)
+Try(lambda: {call}).except_(
+    Exception, lambda e: [e.kind().name(), e.message(), e.cause().message()].print()
+).run()
+"""
+    assert _printed(source, capsys) == "Denied from handler why\n"
+
+
 def test_a_timer_wakes_pause(capsys: pytest.CaptureFixture[str]) -> None:
     source = """
 Signal.signal(Signal.SIGALRM, lambda signum, frame: "alarm".print())

@@ -19,6 +19,7 @@ from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
+from poop.types.exceptions import PoopExcMeta
 from poop.types.float import Float
 from poop.types.int import Int
 from poop.types.none import none
@@ -58,6 +59,8 @@ def _answer(fn: Any, *args: object) -> Any:  # noqa: ANN401 — the answer is th
     except ValueError as exc:
         raise mirrors.ValueError(str(exc)) from None
     except OSError as exc:
+        if isinstance(type(exc), PoopExcMeta):
+            raise  # the program's own, from a signal handler
         raise mirrors.OSError(str(exc)) from None
 
 

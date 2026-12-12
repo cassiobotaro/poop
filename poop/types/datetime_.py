@@ -27,6 +27,7 @@ from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING, NOT_NUMERIC
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, false, to_boolean
+from poop.types.exceptions import PoopExcMeta
 from poop.types.float import Float
 from poop.types.int import Int
 from poop.types.none import none
@@ -126,6 +127,8 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
     except TypeError as exc:
         raise mirrors.TypeError(str(exc)) from None
     except OSError as exc:
+        if isinstance(type(exc), PoopExcMeta):
+            raise  # the program's own, from a signal handler
         raise mirrors.OSError(str(exc)) from None
 
 

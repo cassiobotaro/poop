@@ -25,7 +25,7 @@ from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
-from poop.types.exceptions import module_mirror, poop_class_of
+from poop.types.exceptions import PoopExcMeta, module_mirror, poop_class_of
 from poop.types.file import File
 from poop.types.int import Int
 from poop.types.list import List
@@ -69,6 +69,14 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
 
 
 def _mirrored(exc: OSError) -> Mirror:
+    """The mirror of a native `OSError`; the program's own error is raised again.
+
+    An error the program raised itself — from a signal handler, or a file of
+    its own that a call reads — is already POOP's, with its class, its words
+    and its cause, so it goes on as raised, as Python's would.
+    """
+    if isinstance(type(exc), PoopExcMeta):
+        raise exc
     mirror: Any = poop_class_of(exc)
     if exc.strerror is None:
         return mirror(str(exc))
