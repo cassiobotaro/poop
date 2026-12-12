@@ -10,7 +10,7 @@ Amends [288. numbers, threading, inspect, wsgiref and turtle stay out](0288-numb
 
 ## Context
 
-ADR 288 left `threading`, with `multiprocessing` and `signal`, out of POOP because "POOP runs one program on one thread". On 2026-12-12 the project owner set a new rule: POOP behaves like Python, with stronger object-oriented elements, and the only legitimate restrictions are on introspection and the interpreter's internals. He asked for every restriction beyond those to be removed. Running work beside the program is neither introspection nor an internal of the interpreter, so the premise of one thread is one of those restrictions.
+ADR 288 left `threading`, with `multiprocessing` and `signal`, out of POOP because "POOP runs one program on one thread". On 2026-12-12 the project owner set a new rule: POOP behaves like Python, with stronger object-oriented elements, and the only legitimate restrictions are on introspection and the interpreter's internals, and asked for every restriction beyond those to be removed. Running work beside the program is neither introspection nor an internal of the interpreter, so the premise of one thread is one of those restrictions.
 
 Nothing in POOP stops a block from running on another thread. A block is a Python function over the program's namespace, the interpreter keeps no state per thread (ADR 140), and every POOP value is a Python object. What a mirror has to do is what every mirror does: hand the program POOP values, never the natives underneath, and word Python's refusals in POOP's words.
 
