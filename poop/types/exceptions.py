@@ -38,13 +38,14 @@ from types import FunctionType
 from typing import TYPE_CHECKING, Literal, Never, cast, get_args
 
 from poop.types._cloak import cloak, cloak_callable
-from poop.types._message import describe_operand, poop_message
+from poop.types._message import article, describe_operand, poop_message
 from poop.types._selectors import explain, is_dunder, is_message, not_understood
 from poop.types.meta import PoopMeta, class_side, class_side_read_refusal
 from poop.types.object import MessageNotUnderstood, Object
 
 # circular: each module below imports exceptions
 lazy from poop.types._argument import a_text
+lazy from poop.types._bridge import to_python
 lazy from poop.types._unwrap import _unwrap_bool
 lazy from poop.types.block import _count
 lazy from poop.types.error import Error
@@ -553,7 +554,12 @@ def _make(
                 **(namespace or {}),
                 # What a handler's `Error` forwards to the exception: the
                 # names the module's exception answers beyond every exception.
-                **({"_answers": frozenset(namespace)} if namespace else {}),
+                # A constructor the namespace carries is no such name.
+                **(
+                    {"_answers": frozenset(n for n in namespace if n[:1] != "_")}
+                    if namespace
+                    else {}
+                ),
             },
         ),
     )
@@ -582,10 +588,70 @@ def _coded_attribute(native: type[UnicodeError], name: str) -> property:
     return property(read)
 
 
+# What a `Unicode*` error is built from, in order: each argument's role and
+# the natives CPython takes for it.
+_CODED_ARGUMENTS: dict[
+    type[UnicodeError], tuple[tuple[str, str, tuple[type, ...]], ...]
+] = {
+    UnicodeEncodeError: (
+        ("encoding", "a str", (str,)),
+        ("object", "a str", (str,)),
+        ("start", "an int", (int,)),
+        ("end", "an int", (int,)),
+        ("reason", "a str", (str,)),
+    ),
+    UnicodeDecodeError: (
+        ("encoding", "a str", (str,)),
+        ("object", "a bytes", (bytes, bytearray)),
+        ("start", "an int", (int,)),
+        ("end", "an int", (int,)),
+        ("reason", "a str", (str,)),
+    ),
+    UnicodeTranslateError: (
+        ("object", "a str", (str,)),
+        ("start", "an int", (int,)),
+        ("end", "an int", (int,)),
+        ("reason", "a str", (str,)),
+    ),
+}
+
+
+def _coded_constructor(native: type[UnicodeError]) -> object:
+    """A `Unicode*` error built from POOP values, as Python's is from natives.
+
+    CPython parses the arguments as `str`s, a `bytes` and `int`s, so
+    `UnicodeEncodeError("ascii", "é", 0, 1, "bad")` is handed the natives the
+    POOP values hold, and an argument of the wrong kind is refused in POOP's
+    words, naming its role (`doc/adr/0299-a-program-adds-and-reads-error-handlers.md`).
+    A wrong count is left to CPython, which names no call.
+    """
+    roles = _CODED_ARGUMENTS[native]
+
+    def init(self: BaseException, *args: object) -> None:
+        natives = tuple(to_python(arg) for arg in args)
+        for (role, kind, accepted), arg, value in zip(
+            roles, args, natives, strict=False
+        ):
+            if not isinstance(value, accepted):
+                raise MIRRORS["TypeError"](
+                    f"#{native.__name__}'s {role} must be {kind}, "
+                    f"got {article(type(arg).__name__)}"
+                )
+        native.__init__(self, *natives)
+
+    return init
+
+
 # What each builtin's instance answers beyond every exception, as Python's does.
 _CODED = ("encoding", "object", "start", "end", "reason")
 _NAMESPACES: dict[str, dict[str, object]] = {
-    native.__name__: {name: _coded_attribute(native, name) for name in _CODED}
+    native.__name__: {
+        "__init__": _coded_constructor(native),
+        # Python's sentence, which reads the fields, not `Exception`'s, which
+        # would print the five arguments as a tuple.
+        "__str__": native.__str__,
+        **{name: _coded_attribute(native, name) for name in _CODED},
+    }
     for native in (UnicodeEncodeError, UnicodeDecodeError, UnicodeTranslateError)
 }
 

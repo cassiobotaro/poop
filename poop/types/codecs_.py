@@ -7,8 +7,11 @@ over every codec Python's registry holds, as `str.encode` is
 `decode`, `lookup`, the incremental codecs and the byte-order marks. A
 program builds its own codec as a `CodecInfo` over its blocks and adds it with
 `register`
-(`doc/adr/0298-a-program-registers-its-own-codec.md`). `open` and the stream
-classes are left out, since a file is opened by its `Path`.
+(`doc/adr/0298-a-program-registers-its-own-codec.md`), and adds and reads
+error handlers with `register_error`, `lookup_error` and Python's six
+`*_errors` functions
+(`doc/adr/0299-a-program-adds-and-reads-error-handlers.md`). `open` and the
+stream classes are left out, since a file is opened by its `Path`.
 """
 
 import codecs
@@ -25,6 +28,7 @@ from poop.types._unwrap import _is_absent
 from poop.types.block import Block
 from poop.types.boolean import Boolean
 from poop.types.bytes import Bytes
+from poop.types.error import Error
 from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
@@ -33,6 +37,7 @@ from poop.types.string import Str
 if TYPE_CHECKING:
     from poop.types.int import Int
     from poop.types.none import NoneClass
+    from poop.types.tuple import Tuple
 
     type Flag = Boolean | bool
 
@@ -189,6 +194,45 @@ class _Search:
         )
 
 
+class _Handler:
+    """A program's error handler, as the codec machinery calls it.
+
+    Handed the `Unicode*` error as the `Error` an `except_` handler is
+    handed, and answering a `(replacement, position)` tuple, which crosses
+    back as the natives it holds for CPython to check.
+    """
+
+    __slots__ = ("block",)
+
+    def __init__(self, block: Callable[..., object]) -> None:
+        self.block = block
+
+    def __call__(self, exception: BaseException) -> object:
+        return to_python(self.block(Error(exception)))
+
+
+def _caught(value: object, selector: str) -> BaseException:
+    """The exception a handler function is handed: a caught one, or one built."""
+    if isinstance(value, Error):
+        return value._exception
+    if isinstance(value, BaseException):
+        return value
+    raise mirrors.TypeError(
+        f"#{selector} expects a UnicodeError, got {article(type(value).__name__)}"
+    )
+
+
+def _handled(
+    handler: Callable[[Any], object],
+    exception: object,
+    selector: str,
+) -> Tuple:
+    """What one of Python's handlers answers, as a POOP `(replacement, position)`."""
+    return cast(
+        "Tuple", _poop(handler(cast("UnicodeError", _caught(exception, selector))))
+    )
+
+
 # What runs a program's block inside the codec machinery: a `TypeError` with
 # one of these frames in its traceback was raised by the program, not by a
 # codec refusing the kind of data it was handed.
@@ -202,6 +246,7 @@ _PROGRAM_FRAMES = frozenset(
         _Incremental.setstate.__code__,
         _Factory.__call__.__code__,
         _Search.__call__.__code__,
+        _Handler.__call__.__code__,
     }
 )
 
@@ -519,6 +564,72 @@ class Codecs(Object, name="Codecs"):
                 codecs.unregister(search)
                 break
         return none
+
+    @staticmethod
+    def register_error(name: object, error_handler: object) -> NoneClass:
+        """Add an error handler to Python's process-wide registry, as Python does.
+
+        The block is handed the `Unicode*` error, as an `except_` handler is,
+        and answers `(replacement, position)`: the text or bytes to put in
+        place of what failed, and where to go on.
+        """
+        handler = _Handler(
+            a_block(
+                error_handler,
+                "register_error",
+                "a block over a UnicodeError",
+                spelt="name, lambda error: …",
+            )
+        )
+        # The adapter answers what the block answers, which CPython checks
+        # as it checks a Python handler's answer.
+        codecs.register_error(
+            handler_name(name, "register_error"), cast("Any", handler)
+        )
+        return none
+
+    @staticmethod
+    def lookup_error(name: object) -> object:
+        """The handler registered as `name`: the program's own block, or a block
+        over one of Python's."""
+        native = codecs.lookup_error(handler_name(name, "lookup_error"))
+        if isinstance(native, _Handler):
+            return native.block
+        return Block(lambda exception: _handled(native, exception, "lookup_error"))
+
+    @staticmethod
+    def strict_errors(exception: object) -> Never:
+        # Python's raises the error it is handed; typeshed says it answers.
+        return cast(
+            "Never",
+            codecs.strict_errors(
+                cast("UnicodeError", _caught(exception, "strict_errors"))
+            ),
+        )
+
+    @staticmethod
+    def ignore_errors(exception: object) -> Tuple:
+        return _handled(codecs.ignore_errors, exception, "ignore_errors")
+
+    @staticmethod
+    def replace_errors(exception: object) -> Tuple:
+        return _handled(codecs.replace_errors, exception, "replace_errors")
+
+    @staticmethod
+    def xmlcharrefreplace_errors(exception: object) -> Tuple:
+        return _handled(
+            codecs.xmlcharrefreplace_errors, exception, "xmlcharrefreplace_errors"
+        )
+
+    @staticmethod
+    def backslashreplace_errors(exception: object) -> Tuple:
+        return _handled(
+            codecs.backslashreplace_errors, exception, "backslashreplace_errors"
+        )
+
+    @staticmethod
+    def namereplace_errors(exception: object) -> Tuple:
+        return _handled(codecs.namereplace_errors, exception, "namereplace_errors")
 
     @staticmethod
     def lookup(encoding: object) -> CodecInfo:

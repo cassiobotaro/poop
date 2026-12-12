@@ -57,6 +57,24 @@ one.
 - **WHEN** a program runs `Codecs.CodecInfo(lambda t: t, lambda d: d, 5)`
 - **THEN** a `TypeError` is raised reading `#CodecInfo takes no stream reader or writer — Path.open reads and writes a file in any codec`
 
+### Requirement: A program adds and reads error handlers
+`Codecs.register_error` SHALL add a block to Python's error-handler registry,
+handing it the caught `Unicode*` error and taking its `(replacement,
+position)` answer; `Codecs.lookup_error` SHALL answer a handler as a block;
+and the six `*_errors` functions SHALL answer what Python's do.
+
+#### Scenario: Encoding with a program's handler
+- **WHEN** a program runs `Codecs.register_error("mark", lambda e: ("<{}>".format(e.end), e.end))` and `"aé".encode("ascii", "mark").print()`
+- **THEN** it prints `b'a<2>'`
+
+#### Scenario: One of Python's handlers
+- **WHEN** a program runs `Codecs.xmlcharrefreplace_errors(UnicodeEncodeError("ascii", "aé", 1, 2, "bad")).repr().print()`
+- **THEN** it prints `('&#233;', 2)`
+
+#### Scenario: Something that is no error
+- **WHEN** a program runs `Codecs.replace_errors(5)`
+- **THEN** a `TypeError` is raised reading `#replace_errors expects a UnicodeError, got an int`
+
 ### Requirement: Refusals are POOP's
 An argument of the wrong kind SHALL be refused as a `TypeError` naming the
 message.

@@ -11,7 +11,7 @@ from poop.types._selectors import is_message
 from poop.types.codecs_ import Codecs
 
 # Each opens or wraps a file, which `Path.open` does, or is a class a Python
-# codec extends (ADR 238); the error handlers are ADR 297's to take.
+# codec extends (ADR 238).
 _LEFT_OUT = {
     "open",
     "EncodedFile",
@@ -24,14 +24,6 @@ _LEFT_OUT = {
     "StreamRecoder",
     "getreader",
     "getwriter",
-    "strict_errors",
-    "ignore_errors",
-    "replace_errors",
-    "xmlcharrefreplace_errors",
-    "backslashreplace_errors",
-    "namereplace_errors",
-    "register_error",
-    "lookup_error",
 }
 
 # `codecs.unregister` is no name of `codecs.__all__`, but a program removes
@@ -482,4 +474,151 @@ def test_a_search_block_answers_a_codec_info_or_none(
     ],
 )
 def test_a_codec_is_built_from_blocks(send: str, sentence: str) -> None:
+    assert sentence in _refusal(send)
+
+
+# Python's error-handler registry has no unregister, so each test's handler
+# has a name of its own.
+def test_a_program_adds_and_reads_error_handlers(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "\n".join(
+        [
+            "class Mark:",
+            "    def handle(self, e):",
+            '        return ("<{}>".format(e.end), e.end)',
+            "mark = Mark().handle",
+            'Codecs.register_error("poop-test-mark", mark).print()',
+            '"aé".encode("ascii", "poop-test-mark").print()',
+            'b"a\\xffb".decode("utf-8", "poop-test-mark").print()',
+            'Codecs.encode("aé", "ascii", "poop-test-mark").print()',
+            'Codecs.getincrementalencoder("ascii")("poop-test-mark")'
+            '.encode("é").print()',
+            # The handler a program registered is the block it registered.
+            '(Codecs.lookup_error("poop-test-mark") == mark).print()',
+            'Codecs.lookup_error("replace").print()',
+            'Try(lambda: "é".encode("ascii")).except_(UnicodeEncodeError, '
+            'lambda e: Codecs.lookup_error("replace")(e).repr().print()).run()',
+            # A handler may re-raise what it was handed, as `strict` does.
+            'Codecs.register_error("poop-test-raise", lambda e: e.raise_())',
+            'Try(lambda: "é".encode("ascii", "poop-test-raise"))'
+            ".except_(UnicodeEncodeError, lambda e: e.message().print()).run()",
+        ]
+    )
+    assert _printed(source, capsys) == (
+        "None\nb'a<2>'\na<2>b\nb'a<2>'\nb'<1>'\nTrue\n<block>\n('?', 1)\n"
+        "'ascii' codec can't encode character '\\xe9' in position 0: "
+        "ordinal not in range(128)\n"
+    )
+
+
+def test_python_s_handlers_answer_what_python_s_do(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "\n".join(
+        [
+            'e = UnicodeEncodeError("ascii", "aé", 1, 2, "bad")',
+            "Codecs.ignore_errors(e).repr().print()",
+            "Codecs.replace_errors(e).repr().print()",
+            "Codecs.xmlcharrefreplace_errors(e).repr().print()",
+            "Codecs.backslashreplace_errors(e).repr().print()",
+            "Codecs.namereplace_errors(e).repr().print()",
+            'd = UnicodeDecodeError("utf-8", b"a\\xff", 1, 2, "bad")',
+            "Codecs.replace_errors(d).repr().print()",
+            "Codecs.backslashreplace_errors(d).repr().print()",
+            'Try(lambda: "é".encode("ascii")).except_(UnicodeEncodeError, '
+            "lambda e: Codecs.replace_errors(e).repr().print()).run()",
+            "Try(lambda: Codecs.strict_errors(e))"
+            ".except_(UnicodeEncodeError, lambda x: x.message().print()).run()",
+            'Try(lambda: Codecs.lookup_error("strict")(e))'
+            ".except_(UnicodeEncodeError, lambda x: x.message().print()).run()",
+        ]
+    )
+    assert _printed(source, capsys) == (
+        "('', 2)\n('?', 2)\n('&#233;', 2)\n('\\\\xe9', 2)\n"
+        "('\\\\N{LATIN SMALL LETTER E WITH ACUTE}', 2)\n('�', 2)\n"
+        "('\\\\xff', 2)\n('?', 1)\n"
+        "'ascii' codec can't encode character '\\xe9' in position 1: bad\n"
+        "'ascii' codec can't encode character '\\xe9' in position 1: bad\n"
+    )
+
+
+def test_a_unicode_error_is_built_from_poop_values(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "\n".join(
+        [
+            'UnicodeEncodeError("ascii", "é", 0, 1, "bad").print()',
+            'UnicodeDecodeError("utf-8", b"\\xff", 0, 1, "bad").object.print()',
+            'UnicodeTranslateError("é", 0, 1, "m").end.print()',
+        ]
+    )
+    assert _printed(source, capsys) == (
+        "UnicodeEncodeError: 'ascii' codec can't encode character '\\xe9' in "
+        "position 0: bad\nb'\\xff'\n1\n"
+    )
+
+
+def test_python_s_failures_of_a_handler_are_python_s(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "\n".join(
+        [
+            'Codecs.register_error("poop-test-five", lambda e: 5)',
+            'Try(lambda: "é".encode("ascii", "poop-test-five"))'
+            ".except_(TypeError, lambda e: e.message().print()).run()",
+            'Try(lambda: Codecs.replace_errors(ValueError("x")))'
+            ".except_(TypeError, lambda e: e.message().print()).run()",
+            'Try(lambda: Codecs.lookup_error("nope"))'
+            ".except_(LookupError, lambda e: e.message().print()).run()",
+        ]
+    )
+    assert _printed(source, capsys) == (
+        "encoding error handler must return (str/bytes, int) tuple\n"
+        "don't know how to handle ValueError in error callback\n"
+        "unknown error handler name 'nope'\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("send", "sentence"),
+    [
+        (
+            'Codecs.register_error("poop-test-bad", 5)',
+            "#register_error expects a block over a UnicodeError, got an int",
+        ),
+        (
+            "Codecs.register_error(5, lambda e: e)",
+            "#register_error expects a str, got an int",
+        ),
+        ("Codecs.lookup_error(5)", "#lookup_error expects a str, got an int"),
+        (
+            "Codecs.replace_errors(5)",
+            "#replace_errors expects a UnicodeError, got an int",
+        ),
+        (
+            "Codecs.strict_errors(5)",
+            "#strict_errors expects a UnicodeError, got an int",
+        ),
+        (
+            'Codecs.lookup_error("ignore")(5)',
+            "#lookup_error expects a UnicodeError, got an int",
+        ),
+        (
+            'UnicodeEncodeError(1, "é", 0, 1, "bad")',
+            "#UnicodeEncodeError's encoding must be a str, got an int",
+        ),
+        (
+            'UnicodeDecodeError("utf-8", "x", 0, 1, "bad")',
+            "#UnicodeDecodeError's object must be a bytes, got a str",
+        ),
+        (
+            'UnicodeTranslateError("é", "0", 1, "m")',
+            "#UnicodeTranslateError's start must be an int, got a str",
+        ),
+    ],
+)
+def test_a_handler_s_wrong_kind_is_refused_in_poop_s_words(
+    send: str, sentence: str
+) -> None:
     assert sentence in _refusal(send)

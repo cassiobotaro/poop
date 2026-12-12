@@ -154,8 +154,17 @@ CPython's tree.
 ### Requirement: The Unicode family is mirrored under ValueError
 `UnicodeError`, `UnicodeEncodeError`, `UnicodeDecodeError` and
 `UnicodeTranslateError` SHALL be mirrored in Python's tree, and a caught one
-SHALL answer `encoding`, `object`, `start`, `end` and `reason`.
+SHALL answer `encoding`, `object`, `start`, `end` and `reason`. A program
+SHALL build one from POOP values, as a Python program builds one.
 
 #### Scenario: Catching an encoding failure as a ValueError
 - **WHEN** a program runs `Try(lambda: "é".encode("ascii")).except_(ValueError, lambda e: e.kind().name().print()).run()`
 - **THEN** it prints `UnicodeEncodeError`
+
+#### Scenario: Building one
+- **WHEN** a program runs `UnicodeEncodeError("ascii", "é", 0, 1, "bad").print()`
+- **THEN** it prints `UnicodeEncodeError: 'ascii' codec can't encode character '\xe9' in position 0: bad`
+
+#### Scenario: Building one from the wrong kind
+- **WHEN** a program runs `UnicodeEncodeError(1, "é", 0, 1, "bad")`
+- **THEN** a `TypeError` is raised reading `#UnicodeEncodeError's encoding must be a str, got an int`

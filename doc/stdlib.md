@@ -1924,6 +1924,22 @@ b'HELLO'
 hello
 ```
 
+An error handler is a block over the failure, which reads `start`, `end` and `object` as an `except_` handler does, and answers the replacement and where to go on. Once registered, every `encode` and `decode` that names it uses it:
+
+```python
+Codecs.register_error("mark", lambda e: ("<{}>".format(e.end), e.end))
+"aé".encode("ascii", "mark").print()
+Try(lambda: "é".encode("ascii")).except_(
+    UnicodeEncodeError, lambda e: Codecs.xmlcharrefreplace_errors(e).repr().print()
+).run()
+```
+
+```console
+$ poop mark.py
+b'a<2>'
+('&#233;', 1)
+```
+
 ## Pickle
 
 Python's `pickle` module is `Pickle`, in scope with no import, held to what a POOP program makes. `dumps` writes POOP's values, the program's own classes and their instances, and `loads` rebuilds only those: a class the program did not write is refused before it is imported, so loading never runs code from the data. A program class is written by its name and found again in the program that loads it:
