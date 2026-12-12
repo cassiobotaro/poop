@@ -1,3 +1,4 @@
+import os
 import socket
 import socketserver
 import threading
@@ -15,16 +16,10 @@ from tests._servers import free_port
 if TYPE_CHECKING:
     from pathlib import Path
 
-# Processes, which POOP does not start, and the two mixins Python composes
-# the servers from (ADR 255).
-_LEFT_OUT = {
-    "ForkingMixIn",
-    "ForkingTCPServer",
-    "ForkingUDPServer",
-    "ForkingUnixStreamServer",
-    "ForkingUnixDatagramServer",
-    "ThreadingMixIn",
-}
+# The mixin Python composes the threading servers from, which are mirrored
+# already composed (ADR 255). The forking servers and `ForkingMixIn` are
+# mirrored (ADR 307).
+_LEFT_OUT = {"ThreadingMixIn"}
 
 _ECHO = """
 class Echo(Socketserver.StreamRequestHandler):
@@ -78,7 +73,7 @@ def _refusal(source: str) -> str:
     return str(exc_info.value)
 
 
-def test_socketserver_mirrors_socketserver_s_all_but_forking_and_mixins() -> None:
+def test_socketserver_mirrors_socketserver_s_all_but_threading_mixin() -> None:
     mirrored = {name for name in vars(Socketserver) if is_message(name)}
     assert mirrored == set(socketserver.__all__) - _LEFT_OUT
 
@@ -306,3 +301,90 @@ def test_a_socket_refuses_a_wrong_kind(
     with Client(("127.0.0.1", port), b"x", kind=socket.SOCK_STREAM):
         printed = _printed(source, capsys)
     assert message in printed
+
+
+# The handler runs in a child the server forks, so what it prints is lost to
+# `capsys`; the reply is what the test reads. The server reaps the child in
+# `server_close`, as `block_on_close` asks.
+_SHOUT = """
+class Shout(Socketserver.StreamRequestHandler):
+    def handle(self):
+        self.wfile.write(self.rfile.readline().upper() + str(Os.getpid()).encode())
+"""
+
+
+# The client is a thread of this process, which a fork copies, as Python warns.
+_FORK_WITH_A_THREAD = pytest.mark.filterwarnings(
+    "ignore:This process .* is multi-threaded:DeprecationWarning"
+)
+
+
+@_FORK_WITH_A_THREAD
+@pytest.mark.parametrize(
+    "server",
+    [
+        "Socketserver.ForkingTCPServer",
+        "Forking",
+    ],
+)
+def test_a_forking_server_handles_a_request_in_a_child(
+    server: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    port = free_port()
+    source = _SHOUT + (
+        "class Forking(Socketserver.ForkingMixIn, Socketserver.TCPServer):\n"
+        "    max_children = 2\n"
+        f'server = {server}(("127.0.0.1", {port}), Shout)\n'
+        "server.handle_request()\n"
+        "server.server_close()\n"
+        "server.is_instance(Socketserver.ForkingMixIn).print()\n"
+        "server.is_instance(Socketserver.TCPServer).print()\n"
+    )
+    with Client(("127.0.0.1", port), b"fork\n", kind=socket.SOCK_STREAM) as client:
+        printed = _printed(source, capsys)
+    line, _, child = client.reply.partition(b"\n")
+    assert line == b"FORK"
+    assert int(child) != os.getpid()
+    assert printed == "True\nTrue\n"
+
+
+@_FORK_WITH_A_THREAD
+def test_a_forking_udp_server_answers_a_datagram(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    port = free_port()
+    source = (
+        "class Upper(Socketserver.DatagramRequestHandler):\n"
+        "    def handle(self):\n"
+        "        self.wfile.write(self.rfile.read().upper())\n"
+        f'server = Socketserver.ForkingUDPServer(("127.0.0.1", {port}), Upper)\n'
+        "server.handle_request()\n"
+        "server.server_close()\n"
+        "server.print()\n"
+    )
+    with Client(("127.0.0.1", port), b"abc", kind=socket.SOCK_DGRAM) as client:
+        printed = _printed(source, capsys)
+    assert client.reply == b"ABC"
+    assert printed == f"<ForkingUDPServer 127.0.0.1:{port}>\n"
+
+
+@_FORK_WITH_A_THREAD
+def test_the_forking_unix_servers_bind_their_paths(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = str(tmp_path / "fork.sock")
+    source = _SHOUT + (
+        f"server = Socketserver.ForkingUnixStreamServer({path!r}, Shout)\n"
+        "server.handle_request()\n"
+        "server.server_close()\n"
+        "class Noop(Socketserver.DatagramRequestHandler):\n"
+        "    def handle(self):\n"
+        "        1\n"
+        f"dgram = Socketserver.ForkingUnixDatagramServer({path!r} + '2', Noop)\n"
+        "dgram.server_address.print()\n"
+        "dgram.server_close()\n"
+    )
+    with Client(path, b"unix\n", kind=socket.SOCK_STREAM) as client:
+        printed = _printed(source, capsys)
+    assert client.reply.startswith(b"UNIX\n")
+    assert printed == f"{path}2\n"

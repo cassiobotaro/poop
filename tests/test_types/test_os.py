@@ -501,6 +501,10 @@ Try(lambda: Os.killpg(999999999, 9)).except_(OSError, lambda e: e.kind().name().
     )
 
 
+# Another test may have left a thread running, which a fork copies.
+@pytest.mark.filterwarnings(
+    "ignore:This process .* is multi-threaded:DeprecationWarning"
+)
 def test_fork_copies_the_process(capsys: pytest.CaptureFixture[str]) -> None:
     parent = os.getpid()
     source = """

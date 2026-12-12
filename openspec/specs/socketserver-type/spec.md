@@ -29,3 +29,13 @@ class per request and send it `handle`.
 #### Scenario: A wrong handler
 - **WHEN** a program runs `Socketserver.TCPServer(("127.0.0.1", 0), 5)`
 - **THEN** a `TypeError` is raised reading `#TCPServer's RequestHandlerClass must be a subclass of BaseRequestHandler, got an int`
+
+### Requirement: A forking server handles each request in a child
+`Socketserver` SHALL answer `ForkingMixIn`, `ForkingTCPServer`,
+`ForkingUDPServer`, `ForkingUnixStreamServer` and `ForkingUnixDatagramServer`,
+and a server whose class puts `ForkingMixIn` before a server class SHALL
+handle each request in a child process, as Python's does.
+
+#### Scenario: A forking echo server
+- **WHEN** a program runs `Socketserver.ForkingTCPServer(("127.0.0.1", port), Echo).handle_request()` while a client sends `hello`
+- **THEN** the client reads `HELLO`, written by a child process

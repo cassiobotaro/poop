@@ -2118,7 +2118,7 @@ $ echo hello | nc -q1 127.0.0.1 9000
 HELLO
 ```
 
-A `BaseRequestHandler` reads its connection as `self.request`, a `socket` that answers `recv`, `sendall` and their siblings; a datagram handler's `request` is the data and the socket. The Unix servers take a path. The forking servers and the two mixins have no POOP form.
+A `BaseRequestHandler` reads its connection as `self.request`, a `socket` that answers `recv`, `sendall` and their siblings; a datagram handler's `request` is the data and the socket. The Unix servers take a path. The forking servers, and a program's server that puts `Socketserver.ForkingMixIn` before a server class, handle each request in a child process, as Python's do ([ADR 307](adr/0307-socketserver-forks-a-child-per-request.md)). `ThreadingMixIn` has no POOP form: the threading servers are mirrored already composed.
 
 ## Xmlrpc
 

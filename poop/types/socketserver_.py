@@ -270,6 +270,7 @@ _SERVER_SETTINGS = (
     "max_packet_size",
     "daemon_threads",
     "block_on_close",
+    "max_children",
 )
 
 
@@ -296,9 +297,17 @@ class BaseServer(Object, name="BaseServer"):
                 "BaseServer has no constructor — build one of its subclasses, "
                 'as in Socketserver.TCPServer(("127.0.0.1", 9000), MyHandler)'
             )
+        mixins = tuple(
+            mixin
+            for k in klass.__mro__
+            if (mixin := vars(k).get("_native_mixin")) is not None
+            and not issubclass(native_class, mixin)
+        )
         settings = _settings(klass, _SERVER_SETTINGS)
-        if settings:
-            native_class = type(f"_Native{klass.__name__}", (native_class,), settings)
+        if mixins or settings:
+            native_class = type(
+                f"_Native{klass.__name__}", (*mixins, native_class), settings
+            )
         self._native = answer(
             native_class,
             self._address(server_address, selector),
@@ -379,6 +388,22 @@ class BaseServer(Object, name="BaseServer"):
         return f"<{next(k.__name__ for k in type(self).__mro__ if '_native_class' in vars(k))} {where}>"
 
 
+class ForkingMixIn(Object, name="ForkingMixIn"):
+    """A server that handles each request in a child process, as Python's does.
+
+    A program composes it with a server, `class S(Socketserver.ForkingMixIn,
+    Socketserver.TCPServer)`, and the server builds Python's class with
+    `socketserver.ForkingMixIn` in front, so each request is handled in a
+    child that `fork` starts and that ends when the handler returns.
+    `max_children` and `block_on_close` are class attributes of the program's
+    subclass.
+    """
+
+    __slots__ = ()
+
+    _native_mixin: ClassVar[type] = socketserver.ForkingMixIn
+
+
 class TCPServer(BaseServer, name="TCPServer"):
     __slots__ = ()
     _native_class = socketserver.TCPServer
@@ -423,13 +448,37 @@ class ThreadingUnixDatagramServer(BaseServer, name="ThreadingUnixDatagramServer"
     _unix = True
 
 
+class ForkingTCPServer(ForkingMixIn, TCPServer, name="ForkingTCPServer"):
+    __slots__ = ()
+    _native_class = socketserver.ForkingTCPServer
+
+
+class ForkingUDPServer(ForkingMixIn, UDPServer, name="ForkingUDPServer"):
+    __slots__ = ()
+    _native_class = socketserver.ForkingUDPServer
+
+
+class ForkingUnixStreamServer(
+    ForkingMixIn, UnixStreamServer, name="ForkingUnixStreamServer"
+):
+    __slots__ = ()
+    _native_class = socketserver.ForkingUnixStreamServer
+
+
+class ForkingUnixDatagramServer(
+    ForkingMixIn, UnixDatagramServer, name="ForkingUnixDatagramServer"
+):
+    __slots__ = ()
+    _native_class = socketserver.ForkingUnixDatagramServer
+
+
 @final
 class Socketserver(Object, name="Socketserver"):
     """Python's `socketserver`, as a class: `Socketserver.TCPServer(address, Handler)`.
 
-    Every name in Python 3.15's `socketserver.__all__` but the forking
-    servers and the two mixins. `tests/test_types/test_socketserver.py` holds
-    the class to it.
+    Every name in Python 3.15's `socketserver.__all__` but `ThreadingMixIn`,
+    whose servers are mirrored already composed.
+    `tests/test_types/test_socketserver.py` holds the class to it.
     """
 
     __slots__ = ()
@@ -443,6 +492,11 @@ class Socketserver(Object, name="Socketserver"):
     UnixDatagramServer = UnixDatagramServer
     ThreadingUnixStreamServer = ThreadingUnixStreamServer
     ThreadingUnixDatagramServer = ThreadingUnixDatagramServer
+    ForkingMixIn = ForkingMixIn
+    ForkingTCPServer = ForkingTCPServer
+    ForkingUDPServer = ForkingUDPServer
+    ForkingUnixStreamServer = ForkingUnixStreamServer
+    ForkingUnixDatagramServer = ForkingUnixDatagramServer
     BaseRequestHandler = BaseRequestHandler
     StreamRequestHandler = StreamRequestHandler
     DatagramRequestHandler = DatagramRequestHandler

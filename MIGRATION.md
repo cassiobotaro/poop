@@ -2277,7 +2277,7 @@ With(lambda: Socketserver.TCPServer(("127.0.0.1", 9000), Echo)).do(
 )
 ```
 
-> `Socketserver` is in scope in every program, with no import. A program subclasses `BaseRequestHandler`, `StreamRequestHandler` or `DatagramRequestHandler` and hands the class to a server, as in Python; a server's settings are class attributes of a subclass. `request` is a `socket` that answers `recv`, `send`, `sendall`, `sendto`, `getpeername` and `getsockname`. `ForkingMixIn`, `ThreadingMixIn` and the forking servers have no POOP form. `import socketserver` is refused with `import is forbidden — socketserver is already in scope as Socketserver, as in class Echo(Socketserver.StreamRequestHandler)`.
+> `Socketserver` is in scope in every program, with no import. A program subclasses `BaseRequestHandler`, `StreamRequestHandler` or `DatagramRequestHandler` and hands the class to a server, as in Python; a server's settings are class attributes of a subclass. `request` is a `socket` that answers `recv`, `send`, `sendall`, `sendto`, `getpeername` and `getsockname`. The forking servers and `ForkingMixIn` handle each request in a child process, as in Python; `ThreadingMixIn` has no POOP form. `import socketserver` is refused with `import is forbidden — socketserver is already in scope as Socketserver, as in class Echo(Socketserver.StreamRequestHandler)`.
 
 ## The `xmlrpc` package
 
@@ -4756,13 +4756,14 @@ A `4xx` reply is `error_temp`, a `5xx` one `error_perm`, as in Python. A wrong k
 
 ### `Socketserver`
 
-Python's `socketserver` module, as a class with no instances ([ADR 255](doc/adr/0255-socketserver-serves-through-a-program-s-handler-class.md)).
+Python's `socketserver` module, as a class with no instances ([ADR 255](doc/adr/0255-socketserver-serves-through-a-program-s-handler-class.md), [ADR 307](doc/adr/0307-socketserver-forks-a-child-per-request.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
-| `TCPServer(server_address, RequestHandlerClass, bind_and_activate=True)`, `UDPServer`, `ThreadingTCPServer`, `ThreadingUDPServer` | `Socketserver.TCPServer(("127.0.0.1", 9000), Handler)`, and so on | a server, listening |
-| `UnixStreamServer(path, ...)`, `UnixDatagramServer`, `ThreadingUnixStreamServer`, `ThreadingUnixDatagramServer` | the same; `path` a `str`, a `bytes` or a `Path` | a server, bound to the path |
-| `class S(TCPServer): allow_reuse_address = True` | the same; also `allow_reuse_port`, `request_queue_size`, `timeout`, `max_packet_size`, `daemon_threads`, `block_on_close` | a server class |
+| `TCPServer(server_address, RequestHandlerClass, bind_and_activate=True)`, `UDPServer`, `ThreadingTCPServer`, `ThreadingUDPServer`, `ForkingTCPServer`, `ForkingUDPServer` | `Socketserver.TCPServer(("127.0.0.1", 9000), Handler)`, and so on | a server, listening |
+| `UnixStreamServer(path, ...)`, `UnixDatagramServer`, `ThreadingUnixStreamServer`, `ThreadingUnixDatagramServer`, `ForkingUnixStreamServer`, `ForkingUnixDatagramServer` | the same; `path` a `str`, a `bytes` or a `Path` | a server, bound to the path |
+| `class S(ForkingMixIn, TCPServer): ...` | `class S(Socketserver.ForkingMixIn, Socketserver.TCPServer)` | a server that handles each request in a child process |
+| `class S(TCPServer): allow_reuse_address = True` | the same; also `allow_reuse_port`, `request_queue_size`, `timeout`, `max_packet_size`, `daemon_threads`, `block_on_close`, `max_children` | a server class |
 | `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `server_bind()`, `server_activate()`, `fileno()` | the same; `With` closes it; `shutdown` is refused unless `serve_forever` runs in another thread (ADR 294) | `None`; an `int` |
 | `server.server_address`, `server.timeout` | the same | attributes |
 | `class H(BaseRequestHandler): def handle(self): ...`, and `setup`, `finish` | the same, with `StreamRequestHandler` and `DatagramRequestHandler` | a handler class |
@@ -4770,7 +4771,7 @@ Python's `socketserver` module, as a class with no instances ([ADR 255](doc/adr/
 | `self.rfile`, `self.wfile`, `self.connection`, `self.packet`, `self.socket` | the same | binary `File`s; a `socket`; a `bytes` |
 | `sock.recv(n)`, `sock.send(b)`, `sock.sendall(b)`, `sock.sendto(b, address)`, `sock.getpeername()`, `sock.getsockname()` | the same | a `bytes`; an `int`; `None`; an address |
 
-A handler class is built by the server alone: `Socketserver.StreamRequestHandler()` is refused, and so is `BaseServer`. An error inside `handle` is printed by the server to standard error, as in Python. `ForkingMixIn`, `ThreadingMixIn`, the forking servers and a server's hooks (`verify_request`, `handle_error` and the rest) have no POOP form.
+A handler class is built by the server alone: `Socketserver.StreamRequestHandler()` is refused, and so is `BaseServer`. An error inside `handle` is printed by the server to standard error, as in Python. `ThreadingMixIn` and a server's hooks (`verify_request`, `handle_error` and the rest) have no POOP form.
 
 ### `Xmlrpc`
 

@@ -254,6 +254,10 @@ from poop.types.socketserver_ import (
 from poop.types.socketserver_ import (
     BaseServer,
     DatagramRequestHandler,
+    ForkingTCPServer,
+    ForkingUDPServer,
+    ForkingUnixDatagramServer,
+    ForkingUnixStreamServer,
     Socket,
     Socketserver,
     StreamRequestHandler,
@@ -1341,6 +1345,18 @@ def _receivers() -> dict[str, object]:
             ),
             "ThreadingUnixDatagramServer": ThreadingUnixDatagramServer(
                 Str(str(_SWEEP_DIR / "s4")), SocketRequestHandler, False
+            ),
+            "ForkingTCPServer": ForkingTCPServer(
+                Tuple(Str("127.0.0.1"), Int(0)), SocketRequestHandler, False
+            ),
+            "ForkingUDPServer": ForkingUDPServer(
+                Tuple(Str("127.0.0.1"), Int(0)), SocketRequestHandler, False
+            ),
+            "ForkingUnixStreamServer": ForkingUnixStreamServer(
+                Str(str(_SWEEP_DIR / "s5")), SocketRequestHandler, False
+            ),
+            "ForkingUnixDatagramServer": ForkingUnixDatagramServer(
+                Str(str(_SWEEP_DIR / "s6")), SocketRequestHandler, False
             ),
             "ThreadingHTTPServer": ThreadingHTTPServer(
                 Tuple(Str("127.0.0.1"), Int(0)), BaseHTTPRequestHandler, False
