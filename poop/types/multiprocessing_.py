@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block, an_int, bytes_like
+from poop.types._bridge import to_python
 from poop.types._message import article
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
@@ -117,12 +118,14 @@ def _child(process: Process) -> None:
     """What a child process runs: the POOP process's `run`.
 
     An error is reported in POOP's words and ends the child with status 1,
-    as Python's `multiprocessing` reports and ends it.
+    as Python's `multiprocessing` reports and ends it. `exit(3)` ends it with
+    status 3: Python's process reads the code as a native `int`, and takes
+    any other as a message to print.
     """
     try:
         process.run()
-    except SystemExit:
-        raise
+    except SystemExit as exc:
+        raise SystemExit(to_python(exc.code)) from None
     except BaseException as exc:  # noqa: BLE001 — reported, as Python's child reports it
         sys.stderr.write(f"Process {process._native('run').name}:\n{report(exc)}")
         sys.exit(1)

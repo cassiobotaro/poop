@@ -168,6 +168,24 @@ bad.exitcode.print()
     assert _printed(source, capsys) == "1\n"
 
 
+@pytest.mark.parametrize(
+    ("code", "status", "printed"),
+    [("3", "3", ""), ("0", "0", ""), ("'child msg'", "1", "child msg\n")],
+)
+def test_exit_in_a_child_ends_it_as_python_s_does(
+    code: str, status: str, printed: str, capfd: pytest.CaptureFixture[str]
+) -> None:
+    source = f"""
+p = Multiprocessing.get_context("fork").Process(target=lambda: exit({code}))
+p.start()
+p.join()
+p.exitcode.print()
+"""
+    Interpreter().run_source(source)
+    out, err = capfd.readouterr()
+    assert (out, err) == (f"{status}\n", printed)
+
+
 def test_the_child_s_report_is_poop_s(capsys: pytest.CaptureFixture[str]) -> None:
     # What a child runs, run here, where the report can be read.
     source = """
