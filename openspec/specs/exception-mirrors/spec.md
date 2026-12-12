@@ -150,3 +150,12 @@ CPython's tree.
 #### Scenario: Caught by its parent
 - **WHEN** a filter set to `error` turns `Warnings.warn("boom", RuntimeWarning)` into an error inside a `Try` with `except_(Warning, lambda e: e.kind().name())`
 - **THEN** it answers `RuntimeWarning`
+
+### Requirement: The Unicode family is mirrored under ValueError
+`UnicodeError`, `UnicodeEncodeError`, `UnicodeDecodeError` and
+`UnicodeTranslateError` SHALL be mirrored in Python's tree, and a caught one
+SHALL answer `encoding`, `object`, `start`, `end` and `reason`.
+
+#### Scenario: Catching an encoding failure as a ValueError
+- **WHEN** a program runs `Try(lambda: "é".encode("ascii")).except_(ValueError, lambda e: e.kind().name().print()).run()`
+- **THEN** it prints `UnicodeEncodeError`

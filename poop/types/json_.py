@@ -211,7 +211,9 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
         # A mirror's `isinstance` answers for the native it mirrors, so only
         # the exception's own class tells a block's refusal, already the
         # program's, from one of `json`'s.
-        if isinstance(type(exc), PoopExcMeta):
+        # A `UnicodeDecodeError` from bytes that are no text is CPython's own,
+        # and its mirror matches it as it is (ADR 297).
+        if isinstance(type(exc), PoopExcMeta) or isinstance(exc, UnicodeError):
             raise
         raise poop_class_of(exc)(str(exc)) from None
 

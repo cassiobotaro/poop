@@ -272,7 +272,7 @@ def test_a_hook_s_value_error_passes_through_unchanged() -> None:
             "line 1 column 2 (char 1)",
         ),
         ('""', "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"),
-        ('b"\\xff"', "ValueError: 'utf-8' codec can't decode byte 0xff"),
+        ('b"\\xff"', "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff"),
     ],
 )
 def test_loads_raises_json_s_refusal_in_json_s_sentence(

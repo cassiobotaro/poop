@@ -70,16 +70,13 @@ def test_bytes_refuses_an_encoding_without_text() -> None:
 
 
 def test_bytes_from_str_routes_the_encoding_through_the_codec_surface() -> None:
-    # `_codec.py` exists to keep `'rot13' is not a text encoding; use
-    # codecs.encode() ...` out of the language — advice pointing at a module
-    # `no_import` forbids. The converter reached into `_value` and called
-    # `str.encode` itself, so it was the one encoding argument that never saw
-    # the guard; a wrong-*typed* one was ignored outright.
-    with pytest.raises(ValueError, match="unknown encoding 'rot13'"):
+    # The converter reached into `_value` and called `str.encode` itself, so
+    # a wrong-*typed* encoding was ignored outright; it goes through `_codec`.
+    with pytest.raises(LookupError, match="'rot13' is not a text encoding"):
         _poop_bytes_from(Str("ab"), Str("rot13"))
     with pytest.raises(TypeError, match="#encode expects a str, got an int"):
         _poop_bytes_from(Str("ab"), Int(5))
-    with pytest.raises(ValueError, match="ascii cannot encode 'é' at position 0"):
+    with pytest.raises(UnicodeEncodeError, match="'ascii' codec can't encode"):
         _poop_bytes_from(Str("é"), Str("ascii"))
 
 

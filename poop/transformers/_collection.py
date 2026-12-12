@@ -131,10 +131,9 @@ def make_bytes_from[T: (Bytes, ByteArray)](
     """The converter for `bytes(...)` or `bytearray(...)`: the two mirror each
     other message for message, constructor included.
 
-    The text form delegates to `Str.encode`, the guarded codec surface, so the
-    encoding and the error handler pass the checks `_codec.py` makes on any
-    text; calling `str.encode` on `arg._value` here would go around them
-    (`doc/adr/0046-text-codecs-are-limited-to-four-encodings-constructors-included.md`).
+    The text form delegates to `Str.encode`, so the encoding and the error
+    handler pass the kind checks `_codec.py` makes on any text
+    (`doc/adr/0297-text-is-coded-in-every-encoding-python-has.md`).
     The encoding is required, as CPython requires it: without one there is no
     answer, only a guess about what the text means as bytes. `bytearray` takes
     the same text form as `bytes`.

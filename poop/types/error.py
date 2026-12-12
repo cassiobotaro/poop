@@ -9,6 +9,7 @@ from poop.types.block import _as_block
 from poop.types.boolean import to_boolean
 from poop.types.exceptions import (
     _PYTHON_ATTRIBUTES,
+    NATIVE_TO_POOP,
     PoopExcMeta,
     _refuse_python_attribute,
     poop_class_of,
@@ -35,6 +36,16 @@ def _answered_by_the_class_side(kind: type, name: str) -> bool:
     return found is not None and not found.refuses
 
 
+def _mirror_of(exception: BaseException) -> type:
+    """The class whose namespace says what `exception` answers.
+
+    A mirror raised by POOP is its own; a native CPython raised, such as the
+    `UnicodeEncodeError` of a failed `encode`, is read through its mirror.
+    """
+    kind = type(exception)
+    return kind if isinstance(kind, PoopExcMeta) else NATIVE_TO_POOP.get(kind, kind)
+
+
 def _answers(exception: BaseException) -> frozenset[str]:
     """The names a module's exception answers beyond every exception.
 
@@ -42,9 +53,18 @@ def _answers(exception: BaseException) -> frozenset[str]:
     that descends from it (`HTTPError` answers `URLError`'s `reason` too).
     """
     names: set[str] = set()
-    for klass in type(exception).__mro__:
+    for klass in _mirror_of(exception).__mro__:
         names |= vars(klass).get("_answers", frozenset())
     return frozenset(names)
+
+
+def _answer(exception: BaseException, name: str) -> object:
+    """What `exception` answers to `name`, read as its mirror defines it."""
+    for klass in _mirror_of(exception).__mro__:
+        found = vars(klass).get(name)
+        if isinstance(found, property):
+            return found.__get__(exception)
+    return getattr(exception, name)
 
 
 def _linked(exception: BaseException | None) -> Error | NoneClass:
@@ -211,7 +231,7 @@ class Error(Object, name="object"):
         # What a module's exception answers (`e.code` on an `HTTPError`) is
         # read off the exception itself, attributes and messages alike.
         if raw in _answers(self._exception):
-            return _as_block(getattr(self._exception, raw))
+            return _as_block(_answer(self._exception, raw))
         # Forwarded before any refusal: the state a program's class attached
         # is the one thing about the exception the wrapper did not know.
         state = self._state()

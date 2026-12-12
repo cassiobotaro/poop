@@ -1880,7 +1880,7 @@ With a catalog at `locale/pt_BR/LC_MESSAGES/app.mo` that translates these messag
 
 ## Codecs
 
-Python's `codecs` module is `Codecs`, in scope with no import, over the four encodings POOP takes everywhere: `utf-8`, `utf-16`, `latin-1` and `ascii`. Besides `encode` and `decode`, it decodes bytes that arrive in pieces, holding a character split between two of them, and names the byte-order marks:
+Python's `codecs` module is `Codecs`, in scope with no import, over every codec Python has, `rot13` and `base64` as well as the text encodings. Besides `encode` and `decode`, it decodes bytes that arrive in pieces, holding a character split between two of them, and names the byte-order marks:
 
 ```python
 Codecs.encode("olá", "latin-1").print()

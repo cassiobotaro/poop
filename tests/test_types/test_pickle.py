@@ -434,11 +434,12 @@ def test_a_wrong_argument_is_refused_in_poop_s_words(
     assert _caught("TypeError", send, capsys) == f"{sentence}\n"
 
 
-def test_loads_takes_the_four_encodings_alone(
+def test_loads_takes_any_encoding_python_has(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    assert "POOP encodes" in _caught(
-        "ValueError", "Pickle.loads(b'N.', encoding='cp1252')", capsys
+    data = b"S'\\x80'\np0\n."
+    assert (
+        _printed(f"Pickle.loads({data!r}, encoding='cp1252').print()", capsys) == "€\n"
     )
 
 

@@ -39,9 +39,9 @@ def test_bytearray_from_text_without_an_encoding_says_so() -> None:
 
 
 def test_bytearray_routes_the_encoding_through_the_codec_surface() -> None:
-    with pytest.raises(ValueError, match="unknown encoding 'rot13'"):
+    with pytest.raises(LookupError, match="'rot13' is not a text encoding"):
         _poop_bytearray_from(Str("ab"), Str("rot13"))
-    with pytest.raises(ValueError, match="ascii cannot encode 'é' at position 0"):
+    with pytest.raises(UnicodeEncodeError, match="'ascii' codec can't encode"):
         _poop_bytearray_from(Str("é"), Str("ascii"))
 
 

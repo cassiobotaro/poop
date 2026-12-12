@@ -210,12 +210,23 @@ def test_a_refusing_class_side_descriptor_is_not_redirected() -> None:
         error.args  # noqa: B018
 
 
+def _built(cls: type[BaseException]) -> BaseException:
+    """An instance of `cls`, with the arguments a `Unicode*` error takes."""
+    if issubclass(cls, UnicodeTranslateError):
+        return cls("é", 0, 1, "m")
+    if issubclass(cls, UnicodeEncodeError):
+        return cls("ascii", "é", 0, 1, "m")
+    if issubclass(cls, UnicodeDecodeError):
+        return cls("ascii", b"\xff", 0, 1, "m")
+    return cls("m")
+
+
 def test_no_mirror_advertises_a_name_a_caught_error_refuses() -> None:
     # The sweep the proposal asks for, now that both halves agree. `raise_` is
     # answered by the error itself; `name` and `superclass` are refused by a
     # sentence that does not claim the kind refuses them.
     for kind, cls in MIRRORS.items():
-        error = Error(cls("m"))
+        error = Error(_built(cls))
         for name in dir(cls):
             if name.startswith("_") or name in {"name", "superclass"}:
                 continue

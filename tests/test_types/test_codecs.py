@@ -139,47 +139,70 @@ Codecs.iterdecode([b"a\\xff"], "ascii", "ignore").repr().print()
     )
 
 
-def test_only_the_four_encodings_are_taken(capsys: pytest.CaptureFixture[str]) -> None:
-    for send in (
-        'Codecs.encode("a", "rot13")',
-        'Codecs.decode(b"a", "cp1252")',
-        'Codecs.lookup("base64")',
-        'Codecs.getencoder("utf-32")',
-        'Codecs.getincrementaldecoder("koi8-r")',
-        'Codecs.iterencode(["a"], "idna")',
-    ):
-        assert _caught("ValueError", send, capsys).startswith("unknown encoding ")
-    assert _caught(
-        "ValueError", 'Codecs.encode("a", "utf-8", "namereplace")', capsys
-    ) == (
-        "unknown error handler 'namereplace' — POOP handles strict, ignore and replace\n"
+def test_every_codec_python_has_is_taken(capsys: pytest.CaptureFixture[str]) -> None:
+    source = "\n".join(
+        [
+            'Codecs.encode("abc", "rot13").print()',
+            'Codecs.decode(Codecs.encode(b"hi", "base64"), "base64").print()',
+            'Codecs.decode(b"\\x80", "cp1252").print()',
+            'Codecs.lookup("base64").name.print()',
+            'Codecs.getencoder("utf-32")("a").at(1).print()',
+            'Codecs.iterencode(["a"], "idna").at(0).print()',
+            'Codecs.encode("é", "ascii", "namereplace").print()',
+        ]
+    )
+    assert _printed(source, capsys) == (
+        "nop\nb'hi'\n€\nbase64\n1\nb'a'\nb'\\\\N{LATIN SMALL LETTER E WITH ACUTE}'\n"
     )
 
 
-def test_a_failure_is_worded_as_poop_s(capsys: pytest.CaptureFixture[str]) -> None:
-    assert _caught("ValueError", 'Codecs.encode("é", "ascii")', capsys) == (
-        "ascii cannot encode 'é' at position 0\n"
+def test_a_failure_is_python_s_and_answers_where(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Show:\n"
+        "    def show(self, e):\n"
+        "        e.encoding.print()\n"
+        "        e.start.print()\n"
+        "        e.end.print()\n"
+        "        e.reason.print()\n"
+        'Try(lambda: Codecs.encode("é", "ascii"))'
+        ".except_(UnicodeEncodeError, lambda e: Show().show(e)).run()"
     )
-    assert _caught("ValueError", 'Codecs.decode(b"\\xff")', capsys) == (
-        "utf-8 cannot decode byte 0xff at position 0\n"
+    assert _printed(source, capsys) == "ascii\n0\n1\nordinal not in range(128)\n"
+    assert "can't decode byte 0xff" in _caught(
+        "UnicodeDecodeError", 'Codecs.decode(b"\\xff")', capsys
     )
-    assert _caught(
+    assert "can't decode byte 0xff" in _caught(
         "ValueError",
         'Codecs.getincrementaldecoder("utf-8")().decode(b"\\xff", True)',
         capsys,
-    ) == ("utf-8 cannot decode byte 0xff at position 0\n")
-    assert _caught(
-        "ValueError", 'Codecs.getincrementalencoder("ascii")().encode("é")', capsys
-    ) == ("ascii cannot encode 'é' at position 0\n")
+    )
+    assert "unknown encoding: nope" in _caught(
+        "LookupError", 'Codecs.lookup("nope")', capsys
+    )
 
 
 @pytest.mark.parametrize(
     ("send", "sentence"),
     [
-        ("Codecs.encode(5)", "#encode expects a str, got an int"),
-        ('Codecs.decode("a")', "#decode expects bytes, got a str"),
+        ("Codecs.encode(5)", "#encode expects a str or bytes, got an int"),
+        ("Codecs.decode(5)", "#decode expects a str or bytes, got an int"),
         ("Codecs.lookup(5)", "#lookup"),
-        ('Codecs.lookup("utf-8").encode(5)', "#encode expects a str, got an int"),
+        (
+            'Codecs.lookup("utf-8").encode(5)',
+            "#encode expects a str or bytes, got an int",
+        ),
+        ('Codecs.encode(b"x", "utf-8")', "#encode: this codec does not take a Bytes"),
+        ('Codecs.encode("x", "base64")', "#encode: this codec does not take a Str"),
+        (
+            'Codecs.lookup("utf-8").decode("x")',
+            "#decode: this codec does not take a Str",
+        ),
+        (
+            'Codecs.getincrementaldecoder("utf-8")().decode("x")',
+            "#decode: this codec does not take a Str",
+        ),
         (
             'Codecs.getincrementalencoder("utf-8")().encode("a", 1)',
             "#encode's final must be a bool, got an int",

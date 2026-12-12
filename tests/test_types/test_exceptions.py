@@ -282,13 +282,10 @@ def test_the_end_of_input_has_a_mirror() -> None:
     assert MIRRORS["EOFError"].name() == Str("EOFError")
 
 
-def test_the_unicode_family_is_answered_by_value_error_instead() -> None:
-    # Deliberately unmirrored: `UnicodeError` is a ValueError in CPython's own
-    # tree, and mirroring it would mean reproducing a five-argument
-    # constructor whose __str__ composes the `codec` sentence `_codec.py`
-    # exists to keep out.
-    assert "UnicodeEncodeError" not in MIRRORS
-    assert "UnicodeDecodeError" not in MIRRORS
+def test_the_unicode_family_is_mirrored_under_value_error() -> None:
+    assert issubclass(MIRRORS["UnicodeError"], MIRRORS["ValueError"])
+    for name in ("UnicodeEncodeError", "UnicodeDecodeError", "UnicodeTranslateError"):
+        assert issubclass(MIRRORS[name], MIRRORS["UnicodeError"])
 
 
 # The mirrors inherit `BaseException`, so `args`, `add_note` and

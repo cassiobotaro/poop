@@ -18,18 +18,21 @@
 - **WHEN** a program runs `Codecs()`
 - **THEN** a `TypeError` is raised reading `Codecs has no instances — send its functions to the class, as in Codecs.encode("olá", "utf-8")`
 
-### Requirement: Text is coded over the four encodings
-`Codecs` SHALL encode and decode over `utf-8`, `utf-16`, `latin-1` and
-`ascii`, whole or in pieces, and SHALL refuse every other encoding as
-`str.encode` refuses it.
+### Requirement: Text is coded with every codec Python has
+`Codecs` SHALL encode and decode with every codec in Python's registry,
+whole or in pieces, and SHALL refuse an unknown one as Python does.
 
 #### Scenario: Decoding in pieces
 - **WHEN** a program runs `d = Codecs.getincrementaldecoder("utf-8")()`, `d.decode(b"\xc3").repr().print()` and `d.decode(b"\xa9").print()`
 - **THEN** it prints `''` and then `é`
 
-#### Scenario: Another encoding
-- **WHEN** a program runs `Codecs.encode("a", "rot13")`
-- **THEN** a `ValueError` is raised reading `unknown encoding 'rot13' — POOP encodes utf-8, utf-16, latin-1 and ascii`
+#### Scenario: A codec that is not a text encoding
+- **WHEN** a program runs `Codecs.encode("a", "rot13").print()`
+- **THEN** it prints `n`
+
+#### Scenario: An unknown encoding
+- **WHEN** a program runs `Codecs.encode("a", "nope")`
+- **THEN** a `LookupError` is raised reading `unknown encoding: nope`
 
 ### Requirement: Refusals are POOP's
 An argument of the wrong kind SHALL be refused as a `TypeError` naming the
@@ -37,4 +40,4 @@ message.
 
 #### Scenario: An int to encode
 - **WHEN** a program runs `Codecs.encode(5)`
-- **THEN** a `TypeError` is raised reading `#encode expects a str, got an int`
+- **THEN** a `TypeError` is raised reading `#encode expects a str or bytes, got an int`

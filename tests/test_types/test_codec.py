@@ -1,7 +1,7 @@
-"""`encode`/`decode` name the surface POOP supports instead of inheriting it.
+"""`encode`/`decode` take every encoding and handler CPython has.
 
-CPython's failure advertised `codecs.encode()` — a module POOP has no `import`
-to reach, so the advice sent the reader somewhere the language cannot go.
+The argument's kind is checked before CPython reads it; its value is CPython's
+to judge, and a failure is CPython's own exception and sentence (ADR 297).
 """
 
 from typing import TYPE_CHECKING, Any
@@ -43,56 +43,49 @@ def test_accepted_error_handlers_reach_the_codec(handler: str, expected: bytes) 
 
 
 def test_strict_is_the_default_handler() -> None:
-    # A ValueError, not a UnicodeEncodeError: `UnicodeError` is a ValueError
-    # in CPython's own tree, and the Unicode* family is outside the mirrored
-    # hierarchy — so a handler was told `ValueError` while the uncaught report
-    # printed `UnicodeEncodeError`, one failure under two names.
-    with pytest.raises(ValueError, match=r"^ascii cannot encode 'é' at position 0$"):
+    with pytest.raises(UnicodeEncodeError, match="'ascii' codec can't encode"):
         Str("é").encode(Str("ascii"))
 
 
-def test_a_failed_encode_does_not_advertise_a_codec() -> None:
-    # `'ascii' codec can't encode character '\xe9' in position 1` sends the
-    # reader to a module POOP has no `import` to reach — the whole reason this
-    # file names its own surface.
-    with pytest.raises(ValueError, match=r"^ascii cannot encode 'é' at position 1$"):
-        Str("héllo").encode(Str("ascii"))
-
-
-def test_a_failed_decode_names_the_byte_it_could_not_read() -> None:
-    with pytest.raises(
-        ValueError, match=r"^utf-8 cannot decode byte 0xff at position 0$"
-    ):
+def test_a_failed_decode_is_python_s_unicode_decode_error() -> None:
+    with pytest.raises(UnicodeDecodeError, match="can't decode byte 0xff"):
         Bytes(b"\xff\xfe").decode(Str("utf-8"))
-
-
-def test_a_failed_decode_from_a_byte_array_reads_the_same() -> None:
-    with pytest.raises(ValueError, match="utf-8 cannot decode byte 0xff at position 0"):
+    with pytest.raises(UnicodeDecodeError, match="can't decode byte 0xff"):
         ByteArray(bytearray(b"\xff")).decode(Str("utf-8"))
 
 
-def test_an_unknown_encoding_does_not_point_at_the_codecs_module() -> None:
-    with pytest.raises(ValueError, match=r"^unknown encoding 'rot13' — POOP encodes "):
+@pytest.mark.parametrize("encoding", ["cp1252", "utf-32", "koi8-r", "UTF_8", "u8"])
+def test_every_text_encoding_python_has_is_taken(encoding: str) -> None:
+    encoded = Str("abc").encode(Str(encoding))
+    assert encoded.decode(Str(encoding)) == Str("abc")
+
+
+@pytest.mark.parametrize(
+    ("handler", "expected"),
+    [
+        ("namereplace", b"\\N{LATIN SMALL LETTER E WITH ACUTE}"),
+        ("backslashreplace", b"\\xe9"),
+        ("xmlcharrefreplace", b"&#233;"),
+    ],
+)
+def test_every_error_handler_python_has_is_taken(handler: str, expected: bytes) -> None:
+    assert Str("é").encode(Str("ascii"), Str(handler)) == Bytes(expected)
+
+
+def test_an_unknown_encoding_is_python_s_lookup_error() -> None:
+    with pytest.raises(LookupError, match="unknown encoding: nope"):
+        Str("a").encode(Str("nope"))
+
+
+def test_a_codec_that_is_not_a_text_encoding_points_at_codecs() -> None:
+    # Python's own advice, which POOP can now follow: `Codecs.encode`.
+    with pytest.raises(LookupError, match="'rot13' is not a text encoding"):
         Str("a").encode(Str("rot13"))
 
 
-def test_a_real_but_unsupported_encoding_is_refused_too() -> None:
-    # The point is the named surface, not just the non-codecs ones: `cp1252`
-    # is a text encoding CPython has and POOP does not offer.
-    with pytest.raises(ValueError, match="unknown encoding 'cp1252'"):
-        Bytes(b"a").decode(Str("cp1252"))
-
-
-def test_an_unknown_error_handler_is_refused() -> None:
-    # `namereplace` and `backslashreplace` are the same codec machinery under
-    # another argument.
-    with pytest.raises(ValueError, match=r"^unknown error handler 'namereplace' — "):
-        Str("é").encode(Str("ascii"), Str("namereplace"))
-
-
-def test_byte_array_decode_is_guarded_too() -> None:
-    with pytest.raises(ValueError, match="unknown encoding 'rot13'"):
-        ByteArray(bytearray(b"a")).decode(Str("rot13"))
+def test_an_unknown_error_handler_is_python_s_lookup_error() -> None:
+    with pytest.raises(LookupError, match="unknown error handler name 'nope'"):
+        Str("é").encode(Str("ascii"), Str("nope"))
 
 
 def test_the_default_encoding_is_still_utf_8() -> None:
@@ -137,10 +130,3 @@ def test_a_non_text_error_handler_is_refused_by_its_kind() -> None:
     # wrong-typed argument as a wrong-valued one.
     with pytest.raises(TypeError, match="^#encode expects a str, got an int$"):
         Str("abc").encode(Str("utf-8"), Int(1))  # ty: ignore[invalid-argument-type]
-
-
-def test_the_value_refusals_still_answer_a_value_error() -> None:
-    with pytest.raises(ValueError, match="unknown encoding 'rot13'"):
-        Str("a").encode(Str("rot13"))
-    with pytest.raises(ValueError, match="unknown error handler 'namereplace'"):
-        Str("a").encode(Str("utf-8"), Str("namereplace"))

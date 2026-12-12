@@ -2086,7 +2086,7 @@ chunks.do(lambda chunk: decoder.decode(chunk).print(end=""))
 data = data.removeprefix(Codecs.BOM_UTF8)
 ```
 
-> `Codecs` is in scope in every program, with no import, and takes the four encodings and three error handlers every other message takes: `utf-8`, `utf-16`, `latin-1` and `ascii`; `strict`, `ignore` and `replace`. `encode`, `decode`, `lookup`, the incremental codecs and `iterencode` and `iterdecode` are messages of the class, and the byte-order marks are attributes. `register`, `open`, `EncodedFile`, the stream classes and the error-handler functions have no POOP form. `import codecs` is refused with `import is forbidden — codecs is already in scope as Codecs, as in Codecs.encode("olá", "utf-8")`.
+> `Codecs` is in scope in every program, with no import, and takes every codec and error handler Python has, `rot13` and `base64` as well as the text encodings. `encode`, `decode`, `lookup`, the incremental codecs and `iterencode` and `iterdecode` are messages of the class, and the byte-order marks are attributes. `register`, `open`, `EncodedFile`, the stream classes and the error-handler functions have no POOP form. `import codecs` is refused with `import is forbidden — codecs is already in scope as Codecs, as in Codecs.encode("olá", "utf-8")`.
 
 ## The `pickle` module
 
@@ -4598,7 +4598,7 @@ A catalog is read from disk with no sandbox, as `Path` reads it. A missing catal
 
 ### `Codecs`
 
-Python's `codecs` module, as a class with no instances, over the four encodings of [ADR 46](doc/adr/0046-text-codecs-are-limited-to-four-encodings-constructors-included.md) ([ADR 238](doc/adr/0238-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md)).
+Python's `codecs` module, as a class with no instances, over every codec Python has ([ADR 238](doc/adr/0238-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md), [ADR 297](doc/adr/0297-text-is-coded-in-every-encoding-python-has.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4609,7 +4609,7 @@ Python's `codecs` module, as a class with no instances, over the four encodings 
 | `codecs.iterencode(iterator, encoding, errors)`, `codecs.iterdecode(...)` | the same; `iterator` a collection | a `list` of the non-empty pieces |
 | `codecs.BOM_UTF8`, `BOM_UTF16`, `BOM_UTF16_LE`, and the other byte-order marks | `Codecs.BOM_UTF8`, and so on | a `bytes` |
 
-An encoding is `utf-8`, `utf-16`, `latin-1` or `ascii`, under the spellings `str.encode` takes, and an error handler is `strict`, `ignore` or `replace`; anything else is refused as `str.encode` refuses it: `Codecs.encode("a", "rot13")` answers `unknown encoding 'rot13' — POOP encodes utf-8, utf-16, latin-1 and ascii`. Text an encoding cannot carry is a `ValueError` in POOP's words, `ascii cannot encode 'é' at position 0`. `register` and `register_error` would add encodings and handlers past those, `open` and `EncodedFile` open or recode a file, which `Path.open` and `Io.TextIOWrapper` do, the stream classes and the base classes are what a Python class builds on, and the `*_errors` functions and `lookup_error` take a `UnicodeError`, which POOP does not mirror; none has a POOP form.
+An encoding or error handler is any Python's registry holds, as `str.encode` takes. A codec takes text or bytes as Python's does, `rot13` text and `base64` bytes, and the wrong one is refused in POOP's words: `Codecs.encode(b"x", "utf-8")` answers `#encode: this codec does not take a Bytes`. A failure is Python's: `Codecs.encode("a", "nope")` is `LookupError: unknown encoding: nope`, and text an encoding cannot carry is a `UnicodeEncodeError`, which a handler reads `encoding`, `object`, `start`, `end` and `reason` from. `register` and `register_error` add a codec or handler, `lookup_error` and the `*_errors` functions answer one, `open` and `EncodedFile` open or recode a file, which `Path.open` and `Io.TextIOWrapper` do, and the stream classes and the base classes are what a Python class builds on; none has a POOP form.
 
 ### `Pickle`
 
@@ -4624,7 +4624,7 @@ Python's `pickle` module, as a class with no instances, restricted to POOP's val
 | `pickle.PickleError`, `PicklingError`, `UnpicklingError` | `Pickle.PickleError`, and so on | the exceptions |
 | `pickle.HIGHEST_PROTOCOL`, `DEFAULT_PROTOCOL`, and the opcodes, `pickle.STOP` and the rest | `Pickle.HIGHEST_PROTOCOL`, and so on | an `int`; a `bytes` |
 
-A value is written as Python writes its native twin, so `Pickle.dumps([1, "a"])` is the bytes `pickle.dumps([1, "a"])` answers, and a pickle of Python's builtins loads as POOP values. An instance of a program class is written as Python writes an instance, its class named by a reference and its attributes as a `dict`. Loading takes the natives POOP's values are written as (the builtins, `datetime`'s types, `Decimal`, `Fraction` and `ZoneInfo`) and the classes the running program defines at its top level; any other name is refused, as in `refused to load os.system — only POOP's values and the program's own classes are loaded`. A value no POOP type twins, such as a block, a `Counter` or a `deque`, is refused by `dumps` with `Pickle.PicklingError`. The encoding `loads` takes is one of ADR 46's four. `PickleBuffer`, `buffer_callback`, `buffers` and the hooks a subclass overrides (`persistent_id`, `find_class`, `reducer_override`, `dispatch_table`) have no POOP form.
+A value is written as Python writes its native twin, so `Pickle.dumps([1, "a"])` is the bytes `pickle.dumps([1, "a"])` answers, and a pickle of Python's builtins loads as POOP values. An instance of a program class is written as Python writes an instance, its class named by a reference and its attributes as a `dict`. Loading takes the natives POOP's values are written as (the builtins, `datetime`'s types, `Decimal`, `Fraction` and `ZoneInfo`) and the classes the running program defines at its top level; any other name is refused, as in `refused to load os.system — only POOP's values and the program's own classes are loaded`. A value no POOP type twins, such as a block, a `Counter` or a `deque`, is refused by `dumps` with `Pickle.PicklingError`. The encoding `loads` takes is any Python has. `PickleBuffer`, `buffer_callback`, `buffers` and the hooks a subclass overrides (`persistent_id`, `find_class`, `reducer_override`, `dispatch_table`) have no POOP form.
 
 ### `Shelve`
 

@@ -4,7 +4,7 @@ Date: 2026-07-27
 
 ## Status
 
-Accepted
+Superseded by [297. Text is coded in every encoding Python has](0297-text-is-coded-in-every-encoding-python-has.md)
 
 ## Context
 

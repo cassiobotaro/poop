@@ -11,6 +11,7 @@ any of them, which is how the ten proposals accumulated in the first place.
 """
 
 import ast
+import codecs
 import contextlib
 import importlib
 import inspect
@@ -1437,7 +1438,7 @@ def _receivers() -> dict[str, object]:
                 )
             ),
             # What `Codecs` answers.
-            "CodecInfo": CodecInfo._of("utf-8"),
+            "CodecInfo": CodecInfo._of(codecs.lookup("utf-8")),
             "IncrementalEncoder": IncrementalEncoder._of("utf-8", "strict"),
             "IncrementalDecoder": IncrementalDecoder._of("utf-8", "strict"),
             # What `Pickle` answers, over a file in memory.

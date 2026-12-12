@@ -12,6 +12,8 @@ Amended by [81. CancelledError is mirrored as a second root](0081-cancellederror
 
 Amended by [274. Warnings is an injected class mirroring the warnings module](0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md)
 
+Amended by [297. Text is coded in every encoding Python has](0297-text-is-coded-in-every-encoding-python-has.md)
+
 ## Context
 
 `Try.except_` and `raise_` need exception classes a program can name. Python 3.15 has 72 builtin exceptions; the one it added, `ImportCycleError`, sits under `ImportError`. A language with no files and no modules can never raise the `OSError` or `ImportError` subtrees.

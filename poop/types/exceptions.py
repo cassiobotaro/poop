@@ -11,11 +11,10 @@ one 3.15 added under `ImportError`, and of the `OSError` subtree it reaches
 `Warning` tree whole, since a program reaches each class of it by warning with
 it (`doc/adr/0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md`).
 
-The `Unicode*` family is reachable — `encode`/`decode` can fail on the text
-they are handed — and is deliberately *not* mirrored: `_codec.py` rewords both
-failures as a `ValueError`, which is what `UnicodeError` is in CPython's tree,
-rather than reproducing a five-argument constructor whose `__str__` composes
-the `codec` sentence that module exists to keep out.
+The `Unicode*` family is mirrored under `ValueError`, as in CPython's tree:
+`encode` and `decode` raise them with CPython's sentences, and a handler reads
+`encoding`, `object`, `start`, `end` and `reason` off a caught one
+(`doc/adr/0297-text-is-coded-in-every-encoding-python-has.md`).
 
 No translation layer is needed, which is what makes this cheap: `Try._execute()`
 catches `except BaseException` and then matches with `isinstance()` — POOP's own
@@ -108,6 +107,10 @@ type MirrorName = Literal[
     "NameError",
     "TypeError",
     "ValueError",
+    "UnicodeError",
+    "UnicodeEncodeError",
+    "UnicodeDecodeError",
+    "UnicodeTranslateError",
     "RuntimeError",
     "NotImplementedError",
     "RecursionError",
@@ -151,6 +154,12 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     (NameError, "Exception"),
     (TypeError, "Exception"),
     (ValueError, "Exception"),
+    # `encode` and `decode` raise these on text an encoding cannot carry, and
+    # an error handler registered with `Codecs.register_error` is handed one.
+    (UnicodeError, "ValueError"),
+    (UnicodeEncodeError, "UnicodeError"),
+    (UnicodeDecodeError, "UnicodeError"),
+    (UnicodeTranslateError, "UnicodeError"),
     (RuntimeError, "Exception"),
     (NotImplementedError, "RuntimeError"),
     # Recursion is POOP's substitute for every loop, so this is the most
@@ -556,8 +565,35 @@ def _make(
     return mirror
 
 
+def _coded_attribute(native: type[UnicodeError], name: str) -> property:
+    """What a `Unicode*` error carries, answered as a POOP value.
+
+    Read through the native's own descriptor: the property shadows it on the
+    mirror, and the codec machinery reads the C fields, not the attribute.
+    """
+    descriptor = vars(native)[name]
+
+    def read(self: BaseException) -> object:
+        from poop.types._bridge import to_poop  # noqa: PLC0415 — the bridge imports this module
+
+        return to_poop(descriptor.__get__(self))
+
+    read.__name__ = name
+    return property(read)
+
+
+# What each builtin's instance answers beyond every exception, as Python's does.
+_CODED = ("encoding", "object", "start", "end", "reason")
+_NAMESPACES: dict[str, dict[str, object]] = {
+    native.__name__: {name: _coded_attribute(native, name) for name in _CODED}
+    for native in (UnicodeEncodeError, UnicodeDecodeError, UnicodeTranslateError)
+}
+
+
 def _build(native: type[BaseException], parent: MirrorName | None) -> None:
-    MIRRORS[cast("MirrorName", native.__name__)] = _make(native, parent)
+    MIRRORS[cast("MirrorName", native.__name__)] = _make(
+        native, parent, _NAMESPACES.get(native.__name__)
+    )
 
 
 def module_mirror(
