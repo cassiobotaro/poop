@@ -33,6 +33,15 @@ Each query SHALL answer what Python's `platform` answers, as POOP values.
 - **WHEN** a program changes a key of `Platform.freedesktop_os_release()`
 - **THEN** the next `Platform.freedesktop_os_release()` answers the key as the file has it
 
+### Requirement: architecture and libc_ver read a binary
+`Platform.architecture` and `Platform.libc_ver` SHALL answer what
+`platform.architecture` and `platform.libc_ver` answer, reading the
+interpreter's binary unless a `str` or a `Path` names another.
+
+#### Scenario: The interpreter's architecture
+- **WHEN** a program runs `Platform.architecture().repr().print()` on a 64-bit Linux
+- **THEN** it prints `('64bit', 'ELF')`
+
 ### Requirement: Refusals are POOP's
 An argument of the wrong kind SHALL be refused as a `TypeError` naming the
 message.

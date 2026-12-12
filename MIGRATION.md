@@ -4976,7 +4976,7 @@ Python's `wave` module, as a class with no instances ([ADR 264](doc/adr/0264-wav
 
 ### `Platform`
 
-Python's `platform` module, as a class with no instances ([ADR 269](doc/adr/0269-platform-is-an-injected-class-mirroring-the-platform-module.md)).
+Python's `platform` module, as a class with no instances ([ADR 269](doc/adr/0269-platform-is-an-injected-class-mirroring-the-platform-module.md), [ADR 309](doc/adr/0309-platform-reads-a-binary-s-architecture-and-libc.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4987,8 +4987,10 @@ Python's `platform` module, as a class with no instances ([ADR 269](doc/adr/0269
 | `platform.python_version_tuple()`, `python_build()` | the same | a `tuple` of `str`s |
 | `platform.freedesktop_os_release()` | the same | a `dict`, the program's own copy |
 | `platform.invalidate_caches()` | the same | `None` |
+| `platform.architecture(executable=sys.executable, bits='', linkage='')` | `Platform.architecture(...)`; `executable` a `str` or a `Path`, the interpreter's when none | a `tuple` of two `str`s |
+| `platform.libc_ver(executable=None, lib='', version='', chunksize=16384)` | `Platform.libc_ver(...)`, the same | a `tuple` of two `str`s |
 
-`architecture` and `libc_ver`, which read the interpreter's binary, the queries of one other system (`win32_ver`, `win32_edition`, `win32_is_iot`, `mac_ver`, `ios_ver`, `android_ver`) and `system_alias` are not mirrored. A missing os-release file is `platform`'s own `OSError`, caught as `except_(OSError, ...)`. A wrong kind is refused in POOP's words: `Platform.platform(1)` answers `#platform's aliased must be a bool, got an int`.
+The queries of one other system (`win32_ver`, `win32_edition`, `win32_is_iot`, `mac_ver`, `ios_ver`, `android_ver`) and `system_alias` are not mirrored. A missing os-release file is `platform`'s own `OSError`, caught as `except_(OSError, ...)`. A wrong kind is refused in POOP's words: `Platform.platform(1)` answers `#platform's aliased must be a bool, got an int`.
 
 ### `Traceback`
 

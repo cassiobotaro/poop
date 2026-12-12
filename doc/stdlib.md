@@ -2460,6 +2460,8 @@ Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39
 ubuntu
 ```
 
+`Platform.architecture()` and `Platform.libc_ver()` read a binary, the interpreter's unless a path is given, and answer `('64bit', 'ELF')` and `('glibc', '2.39')` on such a system ([ADR 309](adr/0309-platform-reads-a-binary-s-architecture-and-libc.md)).
+
 ## Traceback
 
 Python's `traceback` module, in part, is `Traceback`, in scope with no import. A handler formats the error it caught as the uncaught report prints it, and the program goes on:

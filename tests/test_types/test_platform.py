@@ -12,13 +12,11 @@ if TYPE_CHECKING:
     import pathlib
 
 # The public names of `platform` that `Platform` does not answer, and why:
-# `architecture` runs the `file` program on a path and `libc_ver` reads a
-# binary from the disk; the `*_ver`, `win32_*` and `ios_ver` queries answer
-# one other system each; `system_alias` is `platform`'s own helper; and the
-# three classes are the kinds of answers, not messages (ADR 269).
+# the `*_ver`, `win32_*` and `ios_ver` queries answer one other system each;
+# `system_alias` is `platform`'s own helper; and the three classes are the
+# kinds of answers, not messages (ADR 269). `architecture` and `libc_ver`
+# are mirrored (ADR 309).
 _LEFT_OUT = {
-    "architecture",
-    "libc_ver",
     "win32_ver",
     "win32_edition",
     "win32_is_iot",
@@ -207,6 +205,19 @@ Try(lambda: Platform.freedesktop_os_release()).except_(
     [
         ("Platform.platform(1)", "#platform's aliased must be a bool, got an int"),
         (
+            "Platform.architecture(1)",
+            "#architecture's executable must be a str or a path, got an int",
+        ),
+        (
+            "Platform.architecture(bits=64)",
+            "#architecture's bits must be a str, got an int",
+        ),
+        ("Platform.libc_ver(lib=1)", "#libc_ver's lib must be a str, got an int"),
+        (
+            'Platform.libc_ver(chunksize="1")',
+            "#libc_ver's chunksize must be an int, got a str",
+        ),
+        (
             'Platform.platform(terse="x")',
             "#platform's terse must be a bool, got a str",
         ),
@@ -214,3 +225,30 @@ Try(lambda: Platform.freedesktop_os_release()).except_(
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, sentence: str) -> None:
     assert sentence in _refusal(send)
+
+
+def test_architecture_reads_a_binary(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+Platform.architecture().repr().print()
+Platform.architecture("/bin/sh").repr().print()
+Platform.architecture(Path("/bin/sh"), "32bit", "x").len().print()
+"""
+    here = repr(platform.architecture())
+    shell = repr(platform.architecture("/bin/sh"))
+    assert _printed(source, capsys) == f"{here}\n{shell}\n2\n"
+
+
+def test_libc_ver_reads_a_binary(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+Platform.libc_ver().repr().print()
+Platform.libc_ver("/bin/sh", "", "", 4096).repr().print()
+Try(lambda: Platform.libc_ver("/poop-no-such-binary")).except_(
+    OSError, lambda e: e.print()
+).run()
+"""
+    here = repr(platform.libc_ver())
+    shell = repr(platform.libc_ver("/bin/sh", chunksize=4096))
+    assert _printed(source, capsys) == (
+        f"{here}\n{shell}\n"
+        "FileNotFoundError: No such file or directory: '/poop-no-such-binary'\n"
+    )

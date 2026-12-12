@@ -9,18 +9,25 @@ answers POOP values: a `str`, a `tuple`, a named tuple for `uname` and a
 """
 
 import platform
+import sys
 from typing import TYPE_CHECKING, Never, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop
+from poop.types._message import article
+from poop.types._raw import _faithful
+from poop.types._unwrap import _is_absent
 from poop.types.base64_ import _flag
 from poop.types.named_tuple import namedtuple
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.path_ import PurePath
 from poop.types.path_ import answer as on_disk
 from poop.types.string import Str
 
 if TYPE_CHECKING:
+    import pathlib
+
     from poop.types.boolean import Boolean
     from poop.types.dict import Dict
     from poop.types.none import NoneClass
@@ -35,11 +42,35 @@ _Uname = namedtuple(
 )
 
 
+def _executable(value: object, selector: str) -> str | pathlib.PurePath | None:
+    if _is_absent(value):
+        return None
+    if isinstance(value, PurePath):
+        return value._native
+    raw = _faithful(value)
+    if isinstance(raw, str):
+        return raw
+    raise mirrors.TypeError(
+        f"#{selector}'s executable must be a str or a path, "
+        f"got {article(type(value).__name__)}"
+    )
+
+
+def _text(value: object, selector: str, role: str) -> str:
+    raw = _faithful(value)
+    if isinstance(raw, str):
+        return raw
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be a str, got {article(type(value).__name__)}"
+    )
+
+
 @final
 class Platform(Object, name="Platform"):
     """Python's `platform`, as a class: `Platform.system()`.
 
-    The queries every system answers. `platform` has no `__all__`;
+    The queries every system answers, and `architecture` and `libc_ver`,
+    which read a binary (ADR 309). `platform` has no `__all__`;
     `tests/test_types/test_platform.py` holds the class to the module's public
     names, so a name a later Python adds fails the suite instead of going
     unmirrored or unmentioned.
@@ -129,3 +160,46 @@ class Platform(Object, name="Platform"):
     def invalidate_caches() -> NoneClass:
         platform.invalidate_caches()
         return none
+
+    @staticmethod
+    def architecture(
+        executable: object = None, bits: object = "", linkage: object = ""
+    ) -> Tuple:
+        """`(bits, linkage)` of a binary, the running interpreter's by default.
+
+        `platform` runs the `file` program on it, and falls back on the
+        interpreter's own pointer size when `file` cannot say.
+        """
+        target = _executable(executable, "architecture")
+        return to_poop(
+            on_disk(
+                platform.architecture,
+                sys.executable if target is None else target,
+                _text(bits, "architecture", "bits"),
+                _text(linkage, "architecture", "linkage"),
+            )
+        )
+
+    @staticmethod
+    def libc_ver(
+        executable: object = None,
+        lib: object = "",
+        version: object = "",
+        chunksize: object = 16384,
+    ) -> Tuple:
+        """`(lib, version)` of the C library a binary links, the interpreter's by default."""
+        raw = _faithful(chunksize)
+        if not isinstance(raw, int) or isinstance(raw, bool):
+            raise mirrors.TypeError(
+                "#libc_ver's chunksize must be an int, "
+                f"got {article(type(chunksize).__name__)}"
+            )
+        return to_poop(
+            on_disk(
+                platform.libc_ver,
+                _executable(executable, "libc_ver"),
+                _text(lib, "libc_ver", "lib"),
+                _text(version, "libc_ver", "version"),
+                raw,
+            )
+        )
