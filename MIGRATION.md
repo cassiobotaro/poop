@@ -1027,6 +1027,21 @@ Dataclasses.astuple(p).repr().print()
 
 > `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses` are in scope in every program, with no import. `@dataclass` is the one decorator a class takes, bare or called with its options. A field is an attribute, `p.x`. `import dataclasses` is refused with `import is forbidden — dataclasses is already in scope as dataclass, field, KW_ONLY, InitVar and Dataclasses, as in @dataclass over class Point(Object)`.
 
+## Ending the program: `exit()` and `quit()`
+
+```python
+# Python
+if balance < 0:
+    exit(2)
+```
+
+```python
+# POOP
+(balance < 0).if_true(lambda: exit(2))
+```
+
+> `exit` and `quit` are Python's: called, each raises `SystemExit` with the code it is handed, and an uncaught `SystemExit` ends the program with that status, `0` for none and `1` after printing anything that is not an `int`. `SystemExit` sits outside `Exception`, as in Python, so `except_(Exception, h)` does not stop an exit and `except_(SystemExit, lambda e: e.code.print())` does. Printed, `exit` says `Use exit() or Ctrl-D (i.e. EOF) to exit`. At the REPL, `exit()` leaves the session. See [ADR 302](doc/adr/0302-exit-and-quit-end-the-program-as-python-s-do.md).
+
 ## The `argparse` module
 
 ```python
@@ -1050,7 +1065,7 @@ args.name.print()
 args.times.print()
 ```
 
-> `Argparse` is in scope in every program, with no import. `poop app.py a b` hands the program `a b`, as `python3 app.py a b` does, and `parse_args()` reads them; an option `poop` also has (`-c`, `--version`, `--help`, `--format`) goes after `--`. A usage error and `--help` end the program with status 2 and 0. `import argparse` is refused with `import is forbidden — argparse is already in scope as Argparse, as in Argparse.ArgumentParser(prog="app")`.
+> `Argparse` is in scope in every program, with no import. `poop app.py a b` hands the program `a b`, as `python3 app.py a b` does, and `parse_args()` reads them; an option `poop` also has (`-c`, `--version`, `--help`, `--format`) goes after `--`. A usage error and `--help` end the program with status 2 and 0, by raising `SystemExit`, as Python's do. `import argparse` is refused with `import is forbidden — argparse is already in scope as Argparse, as in Argparse.ArgumentParser(prog="app")`.
 
 ## The `logging` module
 
@@ -2908,7 +2923,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
 | `import anything` | POOP is the language, not the library — it mirrors one hundred and five stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives and queues, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`, `mailbox` as `Mailbox`, `wave` as `Wave`, `platform` as `Platform`, `traceback` as `Traceback`, `ssl` as `Ssl`, `warnings` as `Warnings`, `timeit` as `Timeit`, `subprocess` as `Subprocess`, `os` as `Os`, `unittest` as `Unittest`, `cmd` as `Cmd`, `stringprep` as `Stringprep`, `pickletools` as `Pickletools`, `linecache` as `Linecache`, `queue` as `Queue`, `atexit` as `Atexit`, `webbrowser` as `Webbrowser`, `mmap` as `Mmap`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc`, `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings`, `Timeit`, `Subprocess`, `Os`, `Unittest`, `Cmd`, `Stringprep`, `Pickletools`, `Linecache`, `Queue`, `Atexit`, `Webbrowser` and `Mmap`. |
 | `import numbers`, `threading`, `multiprocessing`, `signal`, `inspect`, `ast`, `typing`, `abc`, `weakref`, `wsgiref`, `turtle` | Left out on purpose ([ADR 288](doc/adr/0288-numbers-threading-inspect-wsgiref-and-turtle-stay-out.md)). `numbers` is abstract classes for `isinstance`, which POOP has no use for: a number answers the messages it understands. `threading`, `multiprocessing` and `signal` run work beside the program; concurrency is `Async`. `inspect` and its neighbours read the interpreter's own objects, which POOP hides. `wsgiref` serves what `Http.server` already serves. `turtle` needs a screen. |
-| `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint`, `exit` | Interpreter escape hatches. |
+| `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint` | Interpreter escape hatches. |
 | `class X[T]`, `def m[T]()`, `type X = int` | POOP has no static types. Drop the parameter; the runtime types are POOP's own. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
 | `def __getattr__(self, name)`, `__getattribute__`, `__init_subclass__`, `__set_name__` | Python's lookup, creation and descriptor protocols. `def does_not_understand(self, name)` is the one hook: it receives the selector as a `Str` and its answer is the message's. |
@@ -3025,8 +3040,6 @@ This table lists every construct a validator refuses and what to write instead. 
 | `exec(code)` | metaprogramming — not allowed in POOP | `no_exec` |
 | `eval(expr)` | metaprogramming — not allowed in POOP | `no_exec` |
 | `compile(src, ...)` | metaprogramming — not allowed in POOP | `no_exec` |
-| `exit()` | process control — POOP offers no substitute | `no_exit` |
-| `quit()` | process control — POOP offers no substitute | `no_exit` |
 | `breakpoint()` | Python-specific debugging — POOP offers no substitute | `no_breakpoint` |
 | `help(obj)` | interactive escape hatch (opens the Python pager) exposing wrapper internals — POOP offers no substitute | `no_help` |
 | `input(prompt)` | `prompt.input()` (`poop/types/string.py`) | `no_input` |
@@ -3801,11 +3814,11 @@ Python's `argparse` module, as a class with no instances ([ADR 182](doc/adr/0182
 | `args.name` | the same | an attribute, assignable; `Argparse.Namespace(**kw)` builds one |
 | `argparse.ArgumentError`, `ArgumentTypeError` | `Argparse.ArgumentError`, `Argparse.ArgumentTypeError` | under `Exception`; a `type` raises the second to word its refusal |
 | `argparse.SUPPRESS`, `OPTIONAL`, `ZERO_OR_MORE`, `ONE_OR_MORE`, `PARSER`, `REMAINDER` | the same on `Argparse` | attributes |
-| `p.exit(status, message)` | none | it only ends the program, as `exit` would |
+| `p.exit(status, message)` | none | not mirrored; `exit(status)` ends the program with the status |
 | `argparse.Action` subclasses, `p.register`, `convert_arg_line_to_args` | none | a program's own action is left for a later change |
 | `argparse.FileType` | none | deprecated; take a `Path` as the `type` and open it |
 
-A usage error or `--help` ends the program as it ends a Python one: `argparse` prints the message, and the program stops with status 2 or 0, past any `Try`. With `exit_on_error=False` a parse error is raised as `Argparse.ArgumentError` instead. A wrong kind of argument is refused in POOP's words: `add_argument("x", type=5)` answers `#add_argument's type must be a block or a class, got an int`.
+A usage error or `--help` ends the program as it ends a Python one: `argparse` prints the message, and the program stops with status 2 or 0, past any `Try` but one that catches `SystemExit`, as in Python. With `exit_on_error=False` a parse error is raised as `Argparse.ArgumentError` instead. A wrong kind of argument is refused in POOP's words: `add_argument("x", type=5)` answers `#add_argument's type must be a block or a class, got an int`.
 
 ### `Logging`
 

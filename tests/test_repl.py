@@ -1046,34 +1046,32 @@ def test_prompts_present_before_are_restored(monkeypatch: pytest.MonkeyPatch) ->
     assert (sys.ps1, sys.ps2) == ("P> ", "P. ")
 
 
-# --- the refusal of exit names the way out ---
+# --- exit and quit leave the session, as Python's do ---
 
 
-@pytest.mark.parametrize("name", ["exit", "quit"])
-def test_the_refusal_of_exit_names_the_way_out(
-    name: str, repl: Repl, feed_input: FeedInput, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize(("line", "code"), [("exit()", None), ("quit(3)", 3)])
+def test_exit_at_the_prompt_leaves_the_session(
+    line: str,
+    code: int | None,
+    repl: Repl,
+    feed_input: FeedInput,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # `POOP offers no substitute` was the whole answer, to someone looking
-    # for the way out of the session.
-    feed_input(f"{name}()", '"still here".print()', EOFError())
+    original = sys.displayhook
+    feed_input(line, '"not reached".print()', EOFError())
+    with pytest.raises(SystemExit) as exc_info:
+        repl.run()
+    assert exc_info.value.code == code
+    assert "not reached" not in capsys.readouterr().out
+    assert sys.displayhook is original
+
+
+def test_exit_echoed_at_the_prompt_says_how_it_is_used(
+    repl: Repl, feed_input: FeedInput, capsys: pytest.CaptureFixture[str]
+) -> None:
+    feed_input("exit", EOFError())
     repl.run()
-    captured = capsys.readouterr()
-    refusal = (
-        f"{name}() is forbidden — POOP offers no substitute; Ctrl+D leaves the REPL"
-    )
-    assert f"poop: {refusal}" in captured.err
-    assert f"  1 | {name}()" in captured.err
-    assert "still here" in captured.out
-
-
-def test_explain_exit_keeps_the_validators_own_sentence(
-    repl: Repl, capsys: pytest.CaptureFixture[str]
-) -> None:
-    # `:explain` describes a construct; nothing was typed to be refused.
-    repl._meta(":explain exit")
-    out = capsys.readouterr().out
-    assert "exit() is forbidden — POOP offers no substitute" in out
-    assert "Ctrl+D" not in out
+    assert "Use exit() or Ctrl-D (i.e. EOF) to exit" in capsys.readouterr().out
 
 
 # --- a hinted syntax error at the prompt ---

@@ -22,7 +22,6 @@ from poop.validators.no_dunder_attribute import NoDunderAttributeValidator
 from poop.validators.no_dunder_def import NoDunderDefValidator
 from poop.validators.no_dunder_name import NoDunderNameValidator
 from poop.validators.no_exec import NoExecValidator
-from poop.validators.no_exit import NoExitValidator
 from poop.validators.no_filter import NoFilterValidator
 from poop.validators.no_format import NoFormatValidator
 from poop.validators.no_free_functions import NoFreeFunctionsValidator
@@ -130,7 +129,6 @@ DEFAULT_VALIDATORS: tuple[Validator, ...] = (
     NoDunderAttributeValidator(),
     NoDunderNameValidator(),
     NoExecValidator(),
-    NoExitValidator(),
     NoFormatValidator(),
     NoGetattrValidator(),
     NoHasattrValidator(),

@@ -129,6 +129,24 @@ in CPython's tree, and SHALL name the cause of an expired timeout.
 - **WHEN** a program prints `CancelledError.is_subclass(Exception)`
 - **THEN** it prints `False`
 
+### Requirement: SystemExit is mirrored outside Exception
+`SystemExit` SHALL be a name a program can write, outside `Exception` as in
+CPython's tree. `exit(code)` and `quit(code)` SHALL raise it with the code, a
+handler SHALL read the code as `e.code`, and an uncaught one SHALL end the
+program with the code as its status, as Python's does.
+
+#### Scenario: Caught
+- **WHEN** a program runs `Try(lambda: exit(3)).except_(SystemExit, lambda e: e.code.print()).run()`
+- **THEN** it prints `3`
+
+#### Scenario: Not an Exception
+- **WHEN** a program prints `SystemExit.is_subclass(Exception)`
+- **THEN** it prints `False`
+
+#### Scenario: Uncaught
+- **WHEN** `poop -c 'exit(3)'` is run
+- **THEN** the process exits with status 3
+
 ### Requirement: The OSError classes a file operation raises are mirrored
 `FileNotFoundError`, `FileExistsError`, `PermissionError`, `IsADirectoryError`
 and `NotADirectoryError` SHALL be names a program can write, each under

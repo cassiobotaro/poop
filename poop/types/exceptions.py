@@ -126,6 +126,7 @@ type MirrorName = Literal[
     "IsADirectoryError",
     "NotADirectoryError",
     "CancelledError",
+    "SystemExit",
     "Warning",
     "UserWarning",
     "DeprecationWarning",
@@ -191,6 +192,12 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     # reaches a program, as the cause of the timeout
     # (`doc/adr/0081-cancellederror-is-mirrored-as-a-second-root.md`).
     (asyncio.CancelledError, None),
+    # The third root, under `BaseException` as in CPython: `exit()` and
+    # `quit()` raise it, and so does `Argparse` on a usage error or `--help`.
+    # `except_(SystemExit, …)` catches it and `e.code` reads the status;
+    # uncaught, it ends the program with that status
+    # (`doc/adr/0302-exit-and-quit-end-the-program-as-python-s-do.md`).
+    (SystemExit, None),
     # The `Warning` tree, whole: `Warnings.warn` takes any of them as its
     # category and a filter names them, and a filter set to "error" raises
     # one, so each is a class a program writes and a handler catches. Built
@@ -571,8 +578,8 @@ def _make(
     return mirror
 
 
-def _coded_attribute(native: type[UnicodeError], name: str) -> property:
-    """What a `Unicode*` error carries, answered as a POOP value.
+def _coded_attribute(native: type[BaseException], name: str) -> property:
+    """What a `Unicode*` error or a `SystemExit` carries, as a POOP value.
 
     Read through the native's own descriptor: the property shadows it on the
     mirror, and the codec machinery reads the C fields, not the attribute.
@@ -645,14 +652,17 @@ def _coded_constructor(native: type[UnicodeError]) -> object:
 # What each builtin's instance answers beyond every exception, as Python's does.
 _CODED = ("encoding", "object", "start", "end", "reason")
 _NAMESPACES: dict[str, dict[str, object]] = {
-    native.__name__: {
-        "__init__": _coded_constructor(native),
-        # Python's sentence, which reads the fields, not `Exception`'s, which
-        # would print the five arguments as a tuple.
-        "__str__": native.__str__,
-        **{name: _coded_attribute(native, name) for name in _CODED},
-    }
-    for native in (UnicodeEncodeError, UnicodeDecodeError, UnicodeTranslateError)
+    **{
+        native.__name__: {
+            "__init__": _coded_constructor(native),
+            # Python's sentence, which reads the fields, not `Exception`'s, which
+            # would print the five arguments as a tuple.
+            "__str__": native.__str__,
+            **{name: _coded_attribute(native, name) for name in _CODED},
+        }
+        for native in (UnicodeEncodeError, UnicodeDecodeError, UnicodeTranslateError)
+    },
+    "SystemExit": {"code": _coded_attribute(SystemExit, "code")},
 }
 
 

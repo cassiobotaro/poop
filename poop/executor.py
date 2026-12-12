@@ -8,8 +8,11 @@ from itertools import islice
 from typing import TYPE_CHECKING, Literal, cast
 
 from poop.errors import ExecutionError, Frame, Link
+from poop.types._bridge import to_python
 from poop.types._message import too_deep
 from poop.types.exceptions import chain_links, describe, describe_chain
+from poop.types.quitter import exit as _exit
+from poop.types.quitter import quit as _quit
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -35,6 +38,11 @@ if TYPE_CHECKING:
 # through it, and without it CPython prints `KeyError: '__import__'` in the
 # warning's place. No program can reach it: `import` is refused by
 # `no_import`, the bare name by `no_dunder_name`, a dunder read by ADR 33.
+#
+# `exit` and `quit` are the builtins Python's `site` adds, as POOP objects
+# that raise `SystemExit`; builtins rather than injected names, so a program
+# rebinds them as a Python program can
+# (`doc/adr/0302-exit-and-quit-end-the-program-as-python-s-do.md`).
 _ALLOWED_BUILTINS: dict[str, object] = {
     "__build_class__": builtins.__build_class__,
     "__import__": builtins.__import__,
@@ -43,6 +51,8 @@ _ALLOWED_BUILTINS: dict[str, object] = {
     "classmethod": builtins.classmethod,
     "staticmethod": builtins.staticmethod,
     "property": builtins.property,
+    "exit": _exit,
+    "quit": _quit,
 }
 
 
@@ -238,6 +248,12 @@ def execute(
     try:
         with _recursion_budget():
             exec(code, ns)  # noqa: S102
+    except SystemExit as exc:
+        # The program's exit, left to end the process with its status as
+        # Python's does. A code built by `SystemExit.raise_(3)` is a POOP
+        # `Int`, which Python's exit would print instead of reading as the
+        # status, so it leaves as its native.
+        raise SystemExit(to_python(exc.code)) from None
     except RecursionError as exc:
         # Reworded here rather than in `describe`, which every failure passes
         # through: this one is about the *interpreter's* budget, not about

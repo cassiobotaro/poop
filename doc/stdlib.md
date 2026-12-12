@@ -862,7 +862,7 @@ options:
   --shout
 ```
 
-A usage error and `--help` end the program as they end a Python one, with status 2 and 0. With `exit_on_error=False`, a parse error is raised as `Argparse.ArgumentError` instead, which `Try` catches.
+A usage error and `--help` end the program as they end a Python one, with status 2 and 0, by raising `SystemExit`, which `except_(SystemExit, …)` catches. With `exit_on_error=False`, a parse error is raised as `Argparse.ArgumentError` instead, which `Try` catches.
 
 ## Logging
 

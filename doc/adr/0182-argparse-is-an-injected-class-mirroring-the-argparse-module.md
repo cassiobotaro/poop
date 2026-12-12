@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [302. Exit and quit end the program as Python's do](0302-exit-and-quit-end-the-program-as-python-s-do.md)
+
 ## Context
 
 A POOP program cannot read its command line. `import argparse` and `import sys` are refused (ADR 9), and `poop app.py a b` refused the extra words: typer answered `Got unexpected extra argument(s) (a b)`. A program that takes a file name or a flag has no way to be told one.

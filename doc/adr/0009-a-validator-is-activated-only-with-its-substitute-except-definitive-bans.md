@@ -8,6 +8,8 @@ Accepted
 
 Amended by [75. Async def is a method and await is the message await_](0075-async-def-is-a-method-and-await-is-the-message-await.md)
 
+Amended by [302. Exit and quit end the program as Python's do](0302-exit-and-quit-end-the-program-as-python-s-do.md)
+
 ## Context
 
 A validator refuses a Python construct (ADR 6). Blocking without offering an alternative only breaks code without teaching anything.

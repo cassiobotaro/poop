@@ -232,6 +232,7 @@ from poop.types.queue_ import LifoQueue as ThreadLifoQueue
 from poop.types.queue_ import PriorityQueue as ThreadPriorityQueue
 from poop.types.queue_ import Queue as ThreadQueue
 from poop.types.queue_ import QueueModule, SimpleQueue
+from poop.types.quitter import quit as quit_
 from poop.types.quopri_ import Quopri
 from poop.types.random_ import Random
 from poop.types.range import Range
@@ -1077,6 +1078,8 @@ def _receivers() -> dict[str, object]:
             "sentinel": Sentinel(Str("M")),
             "none": none,
             "ellipsis": ellipsis,
+            # Only a call exits, and the sweep sends messages.
+            "quitter": quit_,
             # Two views, since `hash` and `readonly` answer differently over
             # bytes that can change.
             "memoryview": MemoryView(memoryview(b"ab")),

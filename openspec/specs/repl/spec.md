@@ -51,22 +51,21 @@ messages, and the persisted history alongside the meta-commands.
 - **WHEN** `:help` is entered
 - **THEN** the output contains `_` with `last result`, `Tab` with `complete`, and `history`
 
-### Requirement: The refusal of exit and quit names the way out of the REPL
-In the REPL, the refusal of `exit` and `quit` SHALL say how the session is
-left. A program run from a file or with `-c` SHALL keep the sentence without
-the hint.
+### Requirement: exit and quit leave the REPL, as Python's do
+In the REPL, `exit()` and `quit()` SHALL end the session with the code they
+are handed, and `exit` entered alone SHALL echo how it is used.
 
 #### Scenario: exit() at the prompt
 - **WHEN** `exit()` is entered at the prompt
-- **THEN** the REPL reports `exit() is forbidden — POOP offers no substitute; Ctrl+D leaves the REPL` and the session goes on
+- **THEN** the session ends, and no later input runs
 
-#### Scenario: quit() at the prompt
-- **WHEN** `quit()` is entered at the prompt
-- **THEN** the REPL reports `quit() is forbidden — POOP offers no substitute; Ctrl+D leaves the REPL`
+#### Scenario: quit(3) at the prompt
+- **WHEN** `quit(3)` is entered at the prompt
+- **THEN** the session ends with status 3
 
-#### Scenario: A program keeps the plain sentence
-- **WHEN** `poop -c 'exit()'` is run
-- **THEN** standard error holds `exit() is forbidden — POOP offers no substitute` and no mention of the REPL
+#### Scenario: exit alone
+- **WHEN** `exit` is entered at the prompt
+- **THEN** the REPL echoes `Use exit() or Ctrl-D (i.e. EOF) to exit` and the session goes on
 
 ### Requirement: A syntax error at the prompt points where a file's does
 A syntax error in an input entered at the prompt SHALL be reported with the

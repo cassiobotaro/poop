@@ -555,11 +555,27 @@ def test_the_process_arguments_are_restored(source_file: SourceFile) -> None:
     assert sys.argv == before
 
 
-def test_a_program_that_calls_exit_is_not_told_about_the_repl() -> None:
-    result = runner.invoke(app, ["-c", "exit()"])
-    assert result.exit_code == 3
-    assert "exit() is forbidden — POOP offers no substitute" in result.stderr
-    assert "REPL" not in result.stderr
+@pytest.mark.parametrize(
+    ("program", "code"),
+    [
+        ("exit()", 0),
+        ("exit(3)", 3),
+        ("quit(4)", 4),
+        ("SystemExit.raise_(5)", 5),
+        ("Try(lambda: exit(6)).except_(Exception, lambda e: 0).run()", 6),
+    ],
+)
+def test_a_program_s_exit_is_the_process_s_status(program: str, code: int) -> None:
+    result = runner.invoke(app, ["-c", f'{program}\n"not reached".print()'])
+    assert result.exit_code == code
+    assert "not reached" not in result.stdout
+
+
+def test_an_exit_with_text_prints_it_and_fails() -> None:
+    # Run as a process: Python's own exit writes the text to standard error.
+    result = _run_main("-c", 'exit("bye")')
+    assert result.returncode == 1
+    assert result.stderr == "bye\n"
 
 
 # --- a hinted syntax error, however the program is handed over ---
