@@ -61,10 +61,18 @@ def _new(value: object) -> int:
 
 
 def _located[R](fn: Callable[[], R]) -> R:
+    """`fn`'s answer, with a failure raised as its mirror.
+
+    `webbrowser.Error` for a browser that cannot be found or a `new` it does
+    not take, and `ValueError` for a URL a browser refuses before it runs:
+    `Invalid URL (leading dash disallowed)`, which would read as an option.
+    """
     try:
         return fn()
     except webbrowser.Error as exc:
         raise Error(str(exc)) from None
+    except ValueError as exc:
+        raise mirrors.ValueError(str(exc)) from None
 
 
 @final
@@ -94,13 +102,15 @@ class BaseBrowser(Object, name="BaseBrowser"):
         address = _url(url, "open")
         where = _new(new)
         raise_ = _flag(autoraise, "open", "autoraise", True)
-        return to_boolean(self._native.open(address, where, raise_))
+        return to_boolean(_located(lambda: self._native.open(address, where, raise_)))
 
     def open_new(self, url: object) -> Boolean:
-        return to_boolean(self._native.open_new(_url(url, "open_new")))
+        address = _url(url, "open_new")
+        return to_boolean(_located(lambda: self._native.open_new(address)))
 
     def open_new_tab(self, url: object) -> Boolean:
-        return to_boolean(self._native.open_new_tab(_url(url, "open_new_tab")))
+        address = _url(url, "open_new_tab")
+        return to_boolean(_located(lambda: self._native.open_new_tab(address)))
 
 
 @final
