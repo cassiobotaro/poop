@@ -1793,7 +1793,7 @@ With(lambda: Tempfile.NamedTemporaryFile("w", suffix=".txt")).do(
 )
 ```
 
-> `Tempfile` is in scope in every program, with no import. Its functions are messages of the class, under their names and with their parameters; a temporary file is a `File`, and `TemporaryDirectory` is an attribute of the class. `mkstemp` and `tempdir` have no POOP form. `import tempfile` is refused with `import is forbidden — tempfile is already in scope as Tempfile, as in Tempfile.TemporaryFile()`.
+> `Tempfile` is in scope in every program, with no import. Its functions are messages of the class, under their names and with their parameters; a temporary file is a `File`, and `TemporaryDirectory` is an attribute of the class. `mkstemp` answers the new file's descriptor, an `int`, and its path, as Python's does; `tempdir` has no POOP form. `import tempfile` is refused with `import is forbidden — tempfile is already in scope as Tempfile, as in Tempfile.TemporaryFile()`.
 
 ## The `shutil` module
 
@@ -4353,7 +4353,7 @@ A filter chain is a `list` of `dict`s with `str` keys and `int` values, as in Py
 
 ### `Tempfile`
 
-Python's `tempfile` module, as a class with no instances ([ADR 216](doc/adr/0216-tempfile-is-an-injected-class-mirroring-the-tempfile-module.md)).
+Python's `tempfile` module, as a class with no instances ([ADR 216](doc/adr/0216-tempfile-is-an-injected-class-mirroring-the-tempfile-module.md), [ADR 301](doc/adr/0301-tempfile-mkstemp-answers-a-descriptor-and-a-path.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4361,12 +4361,13 @@ Python's `tempfile` module, as a class with no instances ([ADR 216](doc/adr/0216
 | `tempfile.NamedTemporaryFile(..., delete=True, *, errors, delete_on_close=True)` | `Tempfile.NamedTemporaryFile(...)` | a `File` whose `name` is a path on the disk |
 | `tempfile.SpooledTemporaryFile(max_size=0, ...)` | `Tempfile.SpooledTemporaryFile(...)` | a `File` kept in memory until it grows past `max_size` |
 | `tempfile.TemporaryDirectory(suffix, prefix, dir, ignore_cleanup_errors, *, delete)` | `Tempfile.TemporaryDirectory(...)` | a `TemporaryDirectory`, with the attribute `name` and the message `cleanup()`; `With` hands its body the name and removes the directory |
+| `tempfile.mkstemp(suffix, prefix, dir, text=False)` | `Tempfile.mkstemp(...)` | a `tuple` of the new file's open descriptor, an `int`, and its path, a `str` |
 | `tempfile.mkdtemp(suffix, prefix, dir)` | `Tempfile.mkdtemp(...)` | a `str`, the name of a new directory the program removes itself |
 | `tempfile.mktemp(suffix="", prefix="tmp", dir)` | `Tempfile.mktemp(...)` | a `str`, a name no file has yet |
 | `tempfile.gettempdir()`, `gettempdirb()`, `gettempprefix()`, `gettempprefixb()` | the same, on `Tempfile` | a `str` or a `bytes` |
 | `tempfile.TMP_MAX` | `Tempfile.TMP_MAX` | an `int` |
 
-`dir` is a `str` or a `Path`, and a flag a `bool`. Another kind is refused in POOP's words: `Tempfile.mkdtemp(dir=5)` answers `#mkdtemp's dir must be a str or a path, got an int`. A failure on the disk is worded as `Path`'s are. `mkstemp`, which answers an operating-system file descriptor no POOP message reads, and `tempdir`, the module's setting `gettempdir` reads, have no POOP form.
+`dir` is a `str` or a `Path`, and a flag a `bool`. Another kind is refused in POOP's words: `Tempfile.mkdtemp(dir=5)` answers `#mkdtemp's dir must be a str or a path, got an int`. A failure on the disk is worded as `Path`'s are. The descriptor `mkstemp` answers stays open until it is closed, as in Python; no message of `Os` reads, writes or closes a descriptor yet, so a program reaches the file through its path. `tempdir`, the module's setting `gettempdir` reads, has no POOP form.
 
 ### `Shutil`
 

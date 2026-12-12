@@ -24,6 +24,7 @@ from poop.types.object import Object
 from poop.types.path_ import PurePath
 from poop.types.path_ import answer as on_disk
 from poop.types.string import Str
+from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     import pathlib
@@ -140,9 +141,8 @@ class TemporaryDirectory(Object, name="TemporaryDirectory"):
 class Tempfile(Object, name="Tempfile"):
     """Python's `tempfile`, as a class: `Tempfile.TemporaryFile()`.
 
-    Every name in Python 3.15's `tempfile.__all__` but `mkstemp`, which
-    answers an operating-system file descriptor, and `tempdir`, the module's
-    setting that `gettempdir` reads (ADR 216). `tests/test_types/
+    Every name in Python 3.15's `tempfile.__all__` but `tempdir`, the
+    module's setting that `gettempdir` reads (ADR 216). `tests/test_types/
     test_tempfile.py` holds the class to the rest, so a name a later Python
     adds fails the suite instead of going unmirrored.
     """
@@ -225,6 +225,26 @@ class Tempfile(Object, name="Tempfile"):
             **_place(selector, suffix, prefix, dir),
         )
         return File._of(native, binary="b" in raw_mode)
+
+    @staticmethod
+    def mkstemp(
+        suffix: Text = None,
+        prefix: Text = None,
+        dir: Text | PurePath = None,  # noqa: A002 — tempfile's own name
+        text: Flag = False,
+    ) -> Tuple:
+        """The open descriptor and the path of a new file, as Python's answers them.
+
+        The descriptor is an `int`, the file open for reading and writing
+        until it is closed, as in Python
+        (`doc/adr/0301-tempfile-mkstemp-answers-a-descriptor-and-a-path.md`).
+        """
+        descriptor, path = on_disk(
+            tempfile.mkstemp,
+            **_place("mkstemp", suffix, prefix, dir),
+            text=_flag(text, "mkstemp", "text"),
+        )
+        return Tuple(Int(descriptor), Str(path))
 
     @staticmethod
     def mkdtemp(

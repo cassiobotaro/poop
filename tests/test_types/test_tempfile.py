@@ -1,5 +1,6 @@
+import os
+import pathlib
 import tempfile
-from typing import TYPE_CHECKING
 
 import pytest
 
@@ -7,9 +8,6 @@ from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
 from poop.types.tempfile_ import Tempfile
-
-if TYPE_CHECKING:
-    import pathlib
 
 
 def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
@@ -30,10 +28,13 @@ def _caught(kind: str, send: str, capsys: pytest.CaptureFixture[str]) -> str:
     )
 
 
+# The module's setting, which `gettempdir` reads (ADR 216).
+_LEFT_OUT = {"tempdir"}
+
+
 def test_tempfile_mirrors_every_name_of_tempfile_s_all() -> None:
-    # `mkstemp` answers a descriptor and `tempdir` is the module's setting.
     mirrored = {name for name in vars(Tempfile) if is_message(name)}
-    assert mirrored == set(tempfile.__all__) - {"mkstemp", "tempdir"}
+    assert mirrored == set(tempfile.__all__) - _LEFT_OUT
 
 
 def test_tempfile_is_named_tempfile(capsys: pytest.CaptureFixture[str]) -> None:
@@ -123,6 +124,67 @@ m.endswith("-x").print()
 Tempfile.mktemp(".poop", dir={str(tmp_path)!r}).endswith(".poop").print()
 """
     assert _printed(source, capsys) == "True\nTrue\nTrue\n"
+
+
+def test_mkstemp_answers_an_open_descriptor_and_a_path(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f"""
+fd, name = Tempfile.mkstemp(".log", "run-", Path({str(tmp_path)!r}), True)
+fd.is_instance(int).print()
+name.print()
+fd.print()
+"""
+    is_int, name, fd = _printed(source, capsys).splitlines()
+    assert is_int == "True"
+    path = pathlib.Path(name)
+    assert path.parent == tmp_path
+    assert path.name.startswith("run-")
+    assert path.name.endswith(".log")
+    # The descriptor is the file's, open for writing, as Python's is.
+    os.write(int(fd), b"kept")
+    os.close(int(fd))
+    assert path.read_bytes() == b"kept"
+
+
+def test_mkstemp_takes_tempfile_s_defaults(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+fd, name = Tempfile.mkstemp()
+Path(name).exists().print()
+Path(name).name.startswith(Tempfile.gettempprefix()).print()
+fd.print()
+name.print()
+"""
+    exists, prefixed, fd, name = _printed(source, capsys).splitlines()
+    os.close(int(fd))
+    pathlib.Path(name).unlink()
+    assert (exists, prefixed) == ("True", "True")
+
+
+@pytest.mark.parametrize(
+    ("send", "sentence"),
+    [
+        ("Tempfile.mkstemp(5)", "#mkstemp's suffix must be a str, got an int"),
+        (
+            "Tempfile.mkstemp(dir=5)",
+            "#mkstemp's dir must be a str or a path, got an int",
+        ),
+        ("Tempfile.mkstemp(text=1)", "#mkstemp's text must be a bool, got an int"),
+    ],
+)
+def test_mkstemp_refuses_a_wrong_kind_in_poop_s_words(
+    send: str, sentence: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _caught("TypeError", send, capsys) == f"{sentence}\n"
+
+
+def test_mkstemp_in_a_missing_directory_fails_as_path_does(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    missing = str(tmp_path / "nope")
+    assert "No such file or directory" in _caught(
+        "FileNotFoundError", f"Tempfile.mkstemp(dir={missing!r})", capsys
+    )
 
 
 @pytest.mark.parametrize(

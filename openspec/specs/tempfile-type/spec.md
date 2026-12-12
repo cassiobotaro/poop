@@ -30,6 +30,15 @@ when its `With` body ends.
 - **WHEN** a program runs `d = Tempfile.TemporaryDirectory()`, `d.cleanup()` and `Path(d.name).exists().print()`
 - **THEN** it prints `False`
 
+### Requirement: mkstemp answers a descriptor and a path
+`Tempfile.mkstemp(suffix, prefix, dir, text)` SHALL create a file as Python's
+`tempfile.mkstemp` does and answer a `tuple` of its open descriptor, an `int`,
+and its path, a `str`.
+
+#### Scenario: A new file
+- **WHEN** a program runs `fd, name = Tempfile.mkstemp(".log")`, then `fd.is_instance(int).print()`, `name.endswith(".log").print()` and `Path(name).exists().print()`
+- **THEN** it prints `True`, `True` and `True`
+
 ### Requirement: A wrong kind is refused
 An argument of the wrong kind SHALL be refused as a `TypeError` naming the
 message and the argument.

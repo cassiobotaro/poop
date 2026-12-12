@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [301. Tempfile.mkstemp answers a descriptor and a path](0301-tempfile-mkstemp-answers-a-descriptor-and-a-path.md)
+
 ## Context
 
 ADR 111 let a POOP program reach the disk through `Path`, with no sandbox, and ADR 126 let `Gzip.open` answer the same `File` that `Path.open` answers. A program that needs a scratch file or directory, for a test, a download or an archive it unpacks, picks a name by hand and removes it by hand, and `import tempfile` is refused (ADR 9).
