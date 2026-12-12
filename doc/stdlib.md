@@ -545,7 +545,7 @@ True
 
 ### The clock
 
-`Time` also holds Python's `time` module. Its functions are class-side messages and its constants class attributes, while a `Time` value keeps `datetime.time`'s methods. `Time.sleep` blocks the whole program; inside an async method, `Async.sleep` is the one that lets other tasks run:
+`Time` also holds Python's `time` module. Its functions are class-side messages and its constants class attributes, while a `Time` value keeps `datetime.time`'s methods. `Time.sleep` blocks the thread that sends it, as Python's does; inside an async method, `Async.sleep` is the one that lets other tasks run:
 
 ```python
 start = Time.perf_counter()
