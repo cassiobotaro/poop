@@ -2221,7 +2221,7 @@ class Inbox(object):
 With(lambda: Imaplib.IMAP4("mail.example.com")).do(lambda imap: Inbox().count(imap))
 ```
 
-> `Imaplib` is in scope in every program, with no import. `IMAP4` and `IMAP4_SSL` connect as Python's do, every command is a message under its name, and each answers a `(typ, data)` tuple of a `str` and a `list` of `bytes`. `authenticate` takes a block over the server's challenge. `IMAP4_stream` runs a command and has no POOP form, nor has `idle`. `import imaplib` is refused with `import is forbidden — imaplib is already in scope as Imaplib, as in Imaplib.IMAP4("mail.example.com")`.
+> `Imaplib` is in scope in every program, with no import. `IMAP4` and `IMAP4_SSL` connect as Python's do, every command is a message under its name, and each answers a `(typ, data)` tuple of a `str` and a `list` of `bytes`. `authenticate` takes a block over the server's challenge. `IMAP4_stream` speaks to a command the shell runs, as in Python; `idle` has no POOP form. `import imaplib` is refused with `import is forbidden — imaplib is already in scope as Imaplib, as in Imaplib.IMAP4("mail.example.com")`.
 
 ## The `ftplib` module
 
@@ -4718,12 +4718,13 @@ Python's `smtplib` module, as a class with no instances ([ADR 252](doc/adr/0252-
 
 ### `Imaplib`
 
-Python's `imaplib` module, as a class with no instances ([ADR 253](doc/adr/0253-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md)).
+Python's `imaplib` module, as a class with no instances ([ADR 253](doc/adr/0253-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md), [ADR 308](doc/adr/0308-imaplib-speaks-to-a-command-through-imap4-stream.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
 | `imaplib.IMAP4(host="", port=143, timeout=None)` | `Imaplib.IMAP4(...)`; `With` logs out at the end | a session, connected |
 | `imaplib.IMAP4_SSL(host="", port=993, *, ssl_context=None, timeout=None)` | `Imaplib.IMAP4_SSL(...)`; `ssl_context` an `SSLContext` or none; none is the module's own default, which checks no certificate, as Python's does | a session over TLS |
+| `imaplib.IMAP4_stream(command)` | `Imaplib.IMAP4_stream(command)`; `command` a `str` the shell runs | a session over the command's standard input and output, with `command` as an attribute |
 | `imap.login(user, password)`, `imap.select(mailbox, readonly)`, `imap.search(charset, *criteria)`, `imap.fetch(set, parts)`, `imap.store(set, command, flags)`, `imap.list()`, `imap.status(mailbox, names)`, `imap.logout()`, and the other commands | the same | a `(typ, data)` tuple |
 | `imap.append(mailbox, flags, date_time, message)` | the same; `message` a `bytes` | a `(typ, data)` tuple |
 | `imap.authenticate(mechanism, authobject)` | `imap.authenticate("PLAIN", lambda challenge: ...)` | a `(typ, data)` tuple |
@@ -4733,7 +4734,7 @@ Python's `imaplib` module, as a class with no instances ([ADR 253](doc/adr/0253-
 | `IMAP4.error`, `IMAP4.abort`, `IMAP4.readonly` | `Imaplib.IMAP4.error`, and so on | the exceptions |
 | `Internaldate2tuple(resp)`, `Int2AP(num)`, `ParseFlags(resp)`, `Time2Internaldate(date_time)` | `Imaplib.Internaldate2tuple(...)`, and so on | a `struct_time` or `None`; a `bytes`; a `tuple` of `bytes`; a `str` |
 
-A `NO` or `BAD` reply is raised as `Imaplib.IMAP4.error`, and a lost connection as `IMAP4.abort`. A wrong kind is refused in POOP's words: `imap.append("INBOX", None, None, "x")` answers `#append's message must be a bytes, got a str`. `IMAP4_stream`, `idle`, `open`, `socket`, `file` and `print_log` have no POOP form.
+A `NO` or `BAD` reply is raised as `Imaplib.IMAP4.error`, and a lost connection as `IMAP4.abort`. A wrong kind is refused in POOP's words: `imap.append("INBOX", None, None, "x")` answers `#append's message must be a bytes, got a str`. `idle`, `open`, `socket`, `file` and `print_log` have no POOP form.
 
 ### `Ftplib`
 

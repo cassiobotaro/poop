@@ -2070,7 +2070,7 @@ $ poop inbox.py
 b'hello world'
 ```
 
-`IMAP4_SSL` and `starttls` speak TLS with the `Ssl` context passed as `ssl_context`; given none, they use `imaplib`'s own default, which checks no certificate. `IMAP4_stream` has no POOP form: it runs a command.
+`IMAP4_SSL` and `starttls` speak TLS with the `Ssl` context passed as `ssl_context`; given none, they use `imaplib`'s own default, which checks no certificate. `IMAP4_stream(command)` speaks IMAP to a command the shell runs, over its standard input and output, as Python's does ([ADR 308](adr/0308-imaplib-speaks-to-a-command-through-imap4-stream.md)).
 
 ## Ftplib
 

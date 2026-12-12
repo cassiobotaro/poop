@@ -33,3 +33,12 @@ under its Python name with Python's `(typ, data)` tuple.
 #### Scenario: A wrong kind
 - **WHEN** a program runs `imap.append("INBOX", None, None, "x")`
 - **THEN** a `TypeError` is raised reading `#append's message must be a bytes, got a str`
+
+### Requirement: IMAP4_stream speaks to a command
+`Imaplib.IMAP4_stream(command)` SHALL run `command` through the shell, as
+Python's does, and answer a session that speaks IMAP over the command's
+standard input and output, with every message an `IMAP4` answers.
+
+#### Scenario: A command that answers IMAP
+- **WHEN** a program runs `Imaplib.IMAP4_stream(command).noop().repr().print()` with a command that greets and answers `OK done`
+- **THEN** it prints `('OK', [b'done'])`

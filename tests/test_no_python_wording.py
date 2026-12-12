@@ -164,7 +164,7 @@ from poop.types.http_server import (
     ThreadingHTTPServer,
     ThreadingHTTPSServer,
 )
-from poop.types.imaplib_ import IMAP4, IMAP4_SSL, Imaplib
+from poop.types.imaplib_ import IMAP4, IMAP4_SSL, IMAP4_stream, Imaplib
 from poop.types.int import Int
 from poop.types.io_ import BytesIO, Io, StringIO
 from poop.types.ipaddress_ import (
@@ -1808,6 +1808,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Imaplib,
         IMAP4,
         IMAP4_SSL,
+        IMAP4_stream,
         Ftplib,
         FTP,
         FTP_TLS,

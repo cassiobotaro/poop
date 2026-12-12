@@ -4,10 +4,9 @@ Built as `Poplib` is
 (`doc/adr/0253-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md`):
 an `IMAP4` session connects as Python's does (ADR 172), and every IMAP
 command is a message under its name, answering Python's `(typ, data)` tuple
-of a `str` and a `list` of `bytes`. `IMAP4_stream` is left out: it runs a
-command, which POOP does not. `IMAP4_SSL` and `starttls` take an `Ssl`
-context; given none, they use `imaplib`'s own default, which checks no
-certificate (ADR 304).
+of a `str` and a `list` of `bytes`. `IMAP4_stream` speaks to a command the
+shell runs (ADR 308). `IMAP4_SSL` and `starttls` take an `Ssl` context; given
+none, they use `imaplib`'s own default, which checks no certificate (ADR 304).
 """
 
 import datetime
@@ -303,6 +302,29 @@ class IMAP4_SSL(IMAP4, name="IMAP4_SSL"):  # noqa: N801 — Python's spelling
         )
 
 
+@final
+class IMAP4_stream(IMAP4, name="IMAP4_stream"):  # noqa: N801 — Python's spelling
+    """A session with a command that speaks IMAP on its standard input and output.
+
+    The command is a line `/bin/sh` reads, as Python's `IMAP4_stream` runs
+    it; `logout` closes its pipes and waits for it.
+    """
+
+    __slots__ = ()
+
+    def __init__(self, command: object) -> None:
+        self._native = answer(
+            _ERRORS, imaplib.IMAP4_stream, a_str(command, "IMAP4_stream", "command")
+        )
+
+    @property
+    def command(self) -> Str:
+        return Str(self._native.command)
+
+    def __str__(self) -> str:
+        return f"<IMAP4_stream {self._native.command}>"
+
+
 def _bytes(value: object, selector: str, role: str) -> bytes:
     raw = _faithful(value)
     if isinstance(raw, bytes):
@@ -314,14 +336,15 @@ def _bytes(value: object, selector: str, role: str) -> bytes:
 class Imaplib(Object, name="Imaplib"):
     """Python's `imaplib`, as a class: `Imaplib.IMAP4("mail.example.com")`.
 
-    Every name in Python 3.15's `imaplib.__all__` but `IMAP4_stream`, and its
-    two ports. `tests/test_types/test_imaplib.py` holds the class to it.
+    Every name in Python 3.15's `imaplib.__all__`, and its two ports.
+    `tests/test_types/test_imaplib.py` holds the class to it.
     """
 
     __slots__ = ()
 
     IMAP4 = IMAP4
     IMAP4_SSL = IMAP4_SSL
+    IMAP4_stream = IMAP4_stream
     IMAP4_PORT = Int(_PORT)
     IMAP4_SSL_PORT = Int(_SSL_PORT)
 

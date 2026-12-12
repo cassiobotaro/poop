@@ -1,4 +1,6 @@
 import imaplib
+import shlex
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -11,9 +13,10 @@ from tests._servers import LineServer, Session, free_port
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from pathlib import Path
 
-# It runs a command, which POOP does not (ADR 253).
-_LEFT_OUT = {"IMAP4_stream"}
+# Every name is mirrored since `IMAP4_stream` came in (ADR 308).
+_LEFT_OUT: set[str] = set()
 
 _UNTAGGED = {
     "CAPABILITY": [b"* CAPABILITY IMAP4rev1 AUTH=PLAIN\r\n"],
@@ -287,3 +290,57 @@ def test_a_session_refuses_a_wrong_kind(
     server: LineServer, send: str, message: str
 ) -> None:
     assert message in _refusal(_session(server) + send)
+
+
+# A server on standard input and output: the greeting, then `OK` to each
+# command, and `BYE` to `LOGOUT`, after which it ends.
+_STREAM_SERVER = """
+import sys
+out = sys.stdout.buffer
+out.write(b"* OK ready\\r\\n")
+out.flush()
+for line in sys.stdin.buffer:
+    tag, _, rest = line.decode().strip().partition(" ")
+    command = rest.split(" ")[0].upper()
+    if command == "CAPABILITY":
+        out.write(b"* CAPABILITY IMAP4rev1\\r\\n")
+    if command == "LOGOUT":
+        out.write(b"* BYE bye\\r\\n")
+    out.write(tag.encode() + b" OK done\\r\\n")
+    out.flush()
+    if command == "LOGOUT":
+        break
+"""
+
+
+def test_imap4_stream_speaks_to_a_command(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    script = tmp_path / "server.py"
+    script.write_text(_STREAM_SERVER)
+    command = f"{shlex.quote(sys.executable)} {shlex.quote(str(script))}"
+    source = f"""
+imap = Imaplib.IMAP4_stream({command!r})
+imap.welcome.print()
+imap.capabilities.print()
+imap.noop().repr().print()
+imap.command.print()
+imap.is_instance(Imaplib.IMAP4).print()
+imap.print()
+imap.logout().repr().print()
+"""
+    assert _printed(source, capsys) == (
+        "b'* OK ready'\n"
+        "IMAP4REV1\n"
+        "('OK', [b'done'])\n"
+        f"{command}\n"
+        "True\n"
+        f"<IMAP4_stream {command}>\n"
+        "('BYE', [b'bye'])\n"
+    )
+
+
+def test_imap4_stream_refuses_a_command_that_is_not_a_str() -> None:
+    assert "#IMAP4_stream's command must be a str, got a list" in _refusal(
+        'Imaplib.IMAP4_stream(["imapd"])'
+    )
