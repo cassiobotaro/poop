@@ -125,7 +125,7 @@ def _child(process: Process) -> None:
     try:
         process.run()
     except SystemExit as exc:
-        sys.exit(to_python(exc.code))
+        sys.exit(cast("int | str | None", to_python(exc.code)))  # any other is printed
     except BaseException as exc:  # noqa: BLE001 — reported, as Python's child reports it
         sys.stderr.write(f"Process {process._native('run').name}:\n{report(exc)}")
         sys.exit(1)
