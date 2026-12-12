@@ -144,3 +144,24 @@ def test_an_awaited_recursion_reaches_the_depth_a_sent_one_does() -> None:
     # on 3.15.2 under this limit, the async counter ran 5980 levels where the
     # synchronous one ran 998, so the sizing above needs no factor for it.
     Interpreter().run_source(_ASYNC_COUNTER.format(depth=900))
+
+
+_THREADED = """class Countdown(Object):
+    def count(self, n):
+        return (n <= 0).if_true_if_false(lambda: 0, lambda: self.count(n - 1) + 1)
+
+
+Threading.Thread(target=lambda: [Time.sleep(0.1), Countdown().count(500).print()]).start()
+{end}
+"""
+
+
+@pytest.mark.parametrize("end", ["ValueError.raise_('boom')", "exit(4)"])
+def test_a_thread_keeps_the_budget_when_the_main_thread_ends_early(
+    end: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Python waits for a thread that is not a daemon however the main thread
+    # ends; it runs under the program's limit until it ends.
+    with pytest.raises((ExecutionError, SystemExit)):
+        Interpreter().run_source(_THREADED.format(end=end))
+    assert capsys.readouterr().out == "500\n"

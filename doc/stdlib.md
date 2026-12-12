@@ -2971,7 +2971,7 @@ Traceback (most recent call last):
 ZeroDivisionError: division by zero
 ```
 
-A thread's block is handed the POOP values in `args` and `kwargs`, and a subclass of `Threading.Thread` overrides `run` instead. `Lock`, `RLock`, `Condition`, `Semaphore`, `BoundedSemaphore`, `Event`, `Barrier`, `Timer` and `local` are Python's. An error a thread raises is printed as the uncaught report prints one, or handed to the block a program assigns to `Threading.excepthook`. The program ends when its last thread that is not a daemon ends.
+A thread's block is handed the POOP values in `args` and `kwargs`, and a subclass of `Threading.Thread` overrides `run` instead. `Lock`, `RLock`, `Condition`, `Semaphore`, `BoundedSemaphore`, `Event`, `Barrier`, `Timer` and `local` are Python's. An error a thread raises is printed as the uncaught report prints one, or handed to the block a program assigns to `Threading.excepthook`. The program ends when its last thread that is not a daemon ends, however the main thread ended: an error the main thread raised is reported then.
 
 ## Signal
 
