@@ -75,6 +75,18 @@ ArgumentTypeError = cast(
 NATIVE_TO_POOP[argparse.ArgumentTypeError] = ArgumentTypeError
 
 
+def _argument_error(sentence: str) -> BaseException:
+    """The `ArgumentError` mirror carrying `sentence` as its one argument.
+
+    `argparse.ArgumentError` takes `(argument, message)`, and a mirror's
+    `__str__` is `Exception`'s, which would print that pair as a tuple; the
+    sentence already names the argument, so it is the whole message.
+    """
+    error = ArgumentError(None, sentence)
+    object.__setattr__(error, "args", (sentence,))
+    return error
+
+
 def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — the answer is the native's
     """`fn`'s answer, with `argparse`'s refusals raised as their mirrors.
 
@@ -85,18 +97,19 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
     """
     try:
         return fn(*args, **kwargs)
-    except argparse.ArgumentError as exc:
-        if isinstance(exc, ArgumentError):
+    except Exception as exc:
+        # `isinstance(exc, mirrors.ValueError)` holds for a native too, since
+        # `PoopExcMeta` matches a mirror's native twin; a mirror is told by
+        # its metaclass.
+        if isinstance(type(exc), PoopExcMeta):
             raise
-        raise ArgumentError(None, str(exc)) from None
-    except ValueError as exc:
-        if isinstance(exc, mirrors.ValueError):
-            raise
-        raise mirrors.ValueError(str(exc)) from None
-    except TypeError as exc:
-        if isinstance(exc, mirrors.TypeError):
-            raise
-        raise mirrors.TypeError(str(exc)) from None
+        if isinstance(exc, argparse.ArgumentError):
+            raise _argument_error(str(exc)) from None
+        if isinstance(exc, ValueError):
+            raise mirrors.ValueError(str(exc)) from None
+        if isinstance(exc, TypeError):
+            raise mirrors.TypeError(str(exc)) from None
+        raise
 
 
 def _text(value: object, selector: str, role: str) -> str:

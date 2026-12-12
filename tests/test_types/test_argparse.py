@@ -6,6 +6,7 @@ import pytest
 from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
 from poop.types.argparse_ import Argparse
+from poop.types.exceptions import PoopExcMeta
 
 if TYPE_CHECKING:
     import pathlib
@@ -299,3 +300,30 @@ def test_import_argparse_names_argparse() -> None:
         ValidationError, match="argparse is already in scope as Argparse"
     ):
         Interpreter().run_source("import argparse")
+
+
+@pytest.mark.parametrize(
+    ("source", "sentence"),
+    [
+        (
+            'p = Argparse.ArgumentParser()\np.add_argument("--x")\np.add_argument("--x")\n',
+            "ArgumentError: argument --x: conflicting option string: --x",
+        ),
+        (
+            "p = Argparse.ArgumentParser(exit_on_error=False)\n"
+            'p.add_argument("n", type=int)\np.parse_args(["x"])\n',
+            "ArgumentError: argument n: invalid int value: 'x'",
+        ),
+        (
+            'p = Argparse.ArgumentParser()\np.add_argument("--n", nargs=0)\n',
+            "ValueError: nargs for store actions must be != 0",
+        ),
+    ],
+)
+def test_a_refusal_left_uncaught_is_raised_as_its_mirror(
+    source: str, sentence: str
+) -> None:
+    with pytest.raises(ExecutionError) as exc_info:
+        Interpreter().run_source(source)
+    assert isinstance(type(exc_info.value.__cause__), PoopExcMeta)
+    assert sentence in str(exc_info.value)
