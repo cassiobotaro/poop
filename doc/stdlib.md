@@ -2957,3 +2957,28 @@ ZeroDivisionError: division by zero
 ```
 
 A thread's block is handed the POOP values in `args` and `kwargs`, and a subclass of `Threading.Thread` overrides `run` instead. `Lock`, `RLock`, `Condition`, `Semaphore`, `BoundedSemaphore`, `Event`, `Barrier`, `Timer` and `local` are Python's. An error a thread raises is printed as the uncaught report prints one, or handed to the block a program assigns to `Threading.excepthook`. The program ends when its last thread that is not a daemon ends.
+
+## Signal
+
+Python's `signal` module is `Signal`, in scope with no import. A handler is a block, called on the main thread with the signal's number and `None` where Python passes the frame, so a program can stop cleanly when it is asked to, or wake when a timer fires:
+
+```python
+Signal.signal(Signal.SIGALRM, lambda signum, frame: ("got " + Signal.Signals(signum).name).print())
+Signal.setitimer(Signal.ITIMER_REAL, 0.1)
+Signal.pause()
+Signal.strsignal(Signal.SIGALRM).print()
+Signal.signal(Signal.SIGUSR1, 5)
+```
+
+```console
+$ poop alarm.py
+got SIGALRM
+Alarm clock
+Traceback (most recent call last):
+  File "alarm.py", line 5, in <module>
+    Signal.signal(Signal.SIGUSR1, 5)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+TypeError: #signal's handler must be Signal.SIG_IGN, Signal.SIG_DFL or a block taking the signal number and the frame, got an int
+```
+
+`Signal.SIG_IGN` and `Signal.SIG_DFL` ignore a signal or put its default back, and `Signal.default_int_handler` is the one that turns Ctrl-C into `KeyboardInterrupt`. `Signals`, `Handlers` and `Sigmasks` are Python's enums, and every member is also an attribute of `Signal`. The masks, the waits and the interval timers are Python's too; `set_wakeup_fd` and `pidfd_send_signal`, which take a file descriptor, are left out.

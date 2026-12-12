@@ -246,6 +246,7 @@ from poop.types.set import Set
 from poop.types.shelve_ import Shelf, Shelve
 from poop.types.shlex_ import Shlex
 from poop.types.shutil_ import Shutil
+from poop.types.signal_ import SignalModule, StructSiginfo
 from poop.types.slice import Slice
 from poop.types.smtplib_ import SMTP, SMTP_SSL, Smtplib
 from poop.types.socketserver_ import (
@@ -736,6 +737,8 @@ def test_the_sweep_would_catch_a_regression() -> None:
 # patterns above. Listed as fragments, so an exemption says which *phrase* is
 # sanctioned rather than blessing a whole message forever.
 _EXEMPT: tuple[str, ...] = (
+    # And `SignalModule`'s.
+    'as in Signal.signal(Signal.SIGTERM, lambda signum, frame: "bye".print())',
     # And `ThreadingModule`'s.
     "as in Threading.current_thread()",
     'as in Threading.Thread(target=lambda: "hi".print()).start()',
@@ -1165,6 +1168,11 @@ def _receivers() -> dict[str, object]:
             "local": Local(),
             "ExceptHookArgs": ExceptHookArgs._caught(mirrors.ValueError("boom"), none),
             "serialize_iterator": SerializeIterator(xs),
+            # `Signal`'s enums' members, and what `sigwaitinfo` answers.
+            "Signals": SignalModule.SIGUSR1,
+            "Handlers": SignalModule.SIG_DFL,
+            "Sigmasks": SignalModule.SIG_BLOCK,
+            "struct_siginfo": StructSiginfo(List(*(Int(n) for n in range(7)))),
             # What `Mmap` builds: memory no file backs.
             "mmap": mmap(Int(-1), Int(4)),
             "as_completed": _AsCompleted._of(iter(())),
@@ -1742,6 +1750,7 @@ def _closed_coroutine() -> Coroutine:
 _UNSAMPLED: frozenset[type] = frozenset(
     {
         ThreadingModule,
+        SignalModule,
         # The sweep's `acquire` holds each, and its `acquire(True, True)`
         # and `wait(3)` would then wait out their timeouts;
         # `test_threading.py` pins their refusals.
