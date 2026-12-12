@@ -34,10 +34,25 @@ if TYPE_CHECKING:
     from poop.types.slice import Slice
 
 
+def _answer(fn: Any, *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — the native's answer
+    """`fn`'s answer, with a failure raised as its mirror.
+
+    `Path`'s `answer` mirrors an `OSError` and a `ValueError`. A map also
+    raises `OverflowError`, for a byte past 255 or an offset past what a C
+    `ssize_t` holds, and its sentence names no construct POOP forbids, so it
+    passes through (ADR 38) under the mirror `except_` catches.
+    """
+    try:
+        return answer(fn, *args, **kwargs)
+    except OverflowError as exc:
+        raise mirrors.OverflowError(str(exc)) from None
+
+
 def _descriptor(file: object) -> int:
     """The descriptor behind `file`: a `File` opened as bytes, or `-1`."""
     if isinstance(file, File) and file._binary:
-        return file._file.fileno()
+        # A closed file has no descriptor: `I/O operation on closed file`.
+        return _answer(file._file.fileno)
     if isinstance(file, (int, Int)) and not isinstance(file, bool) and int(file) == -1:
         return -1
     raise mirrors.TypeError(
@@ -69,10 +84,10 @@ class mmap(Object, name="mmap"):  # noqa: N801 — mmap's own name
         size = an_int(length, "mmap", "length")
         mode = an_int(access, "mmap", "access")
         start = an_int(offset, "mmap", "offset")
-        self._raw = answer(_mmap.mmap, fd, size, access=mode, offset=start)
+        self._raw = _answer(_mmap.mmap, fd, size, access=mode, offset=start)
 
     def _do(self, fn: Any, *args: object) -> Any:  # noqa: ANN401 — the native's answer
-        return answer(fn, *args)
+        return _answer(fn, *args)
 
     # What a sequence of bytes answers.
 
@@ -170,7 +185,7 @@ class mmap(Object, name="mmap"):  # noqa: N801 — mmap's own name
         )
 
     def seekable(self) -> Boolean:
-        return to_boolean(self._raw.seekable())
+        return to_boolean(self._do(self._raw.seekable))
 
     def size(self) -> Int:
         return Int(self._do(self._raw.size))

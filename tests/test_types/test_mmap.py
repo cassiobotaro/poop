@@ -6,6 +6,7 @@ import pytest
 from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
+from poop.types.exceptions import PoopExcMeta
 from poop.types.mmap_ import Mmap, mmap
 
 if TYPE_CHECKING:
@@ -231,3 +232,29 @@ def test_an_empty_file_is_refused(tmp_path: Path) -> None:
 
 def test_a_file_opened_as_text_is_refused(data: str) -> None:
     assert "got a File" in _refusal(f"Mmap.mmap(Path({data!r}).open(), 0)")
+
+
+@pytest.mark.parametrize(
+    ("source", "sentence"),
+    [
+        (
+            "Mmap.mmap(-1, 4).write_byte(300)",
+            "OverflowError: unsigned byte integer is greater than maximum",
+        ),
+        ("Mmap.mmap(-1, 4).seek(2**70)", "OverflowError: Python int too large"),
+        ("Mmap.mmap(-1, 2**70)", "OverflowError: Python int too large"),
+        (
+            "f = Path({data!r}).open('r+b')\nf.close()\nMmap.mmap(f, 0)",
+            "ValueError: I/O operation on closed file",
+        ),
+    ],
+)
+def test_a_native_failure_is_raised_as_its_mirror(
+    data: str, source: str, sentence: str
+) -> None:
+    # The sentence is Python's, which names no construct POOP forbids (ADR
+    # 38); the class is the mirror `except_` catches, never the native.
+    with pytest.raises(ExecutionError) as exc_info:
+        Interpreter().run_source(source.format(data=data))
+    assert sentence in str(exc_info.value)
+    assert isinstance(type(exc_info.value.__cause__), PoopExcMeta)
