@@ -2167,7 +2167,7 @@ pop.stat().at(0).print()
 pop.quit()
 ```
 
-> `Poplib` is in scope in every program, with no import. `POP3` and `POP3_SSL` connect as Python's do, and every command is a message under its name; replies are `bytes`. `POP3_SSL` and `stls` take an `Ssl` context, and verify the server with the system's certificates when given none, where Python's check nothing. `import poplib` is refused with `import is forbidden — poplib is already in scope as Poplib, as in Poplib.POP3("mail.example.com")`.
+> `Poplib` is in scope in every program, with no import. `POP3` and `POP3_SSL` connect as Python's do, and every command is a message under its name; replies are `bytes`. `POP3_SSL` and `stls` take an `Ssl` context; given none, they use `poplib`'s own default, which checks no certificate, as Python's do. `import poplib` is refused with `import is forbidden — poplib is already in scope as Poplib, as in Poplib.POP3("mail.example.com")`.
 
 ## The `smtplib` module
 
@@ -2193,7 +2193,7 @@ With(lambda: Smtplib.SMTP("mail.example.com")).do(
 ).at(1).print()
 ```
 
-> `Smtplib` is in scope in every program, with no import. `SMTP` and `SMTP_SSL` connect as Python's do, and every command is a message under its name; a reply is a `(code, bytes)` tuple. `send_message` takes a `Message` built by `Email`, and `auth` a block over the server's challenge. `SMTP_SSL` and `starttls` take an `Ssl` context, and verify the server when given none, where Python's check nothing. `import smtplib` is refused with `import is forbidden — smtplib is already in scope as Smtplib, as in Smtplib.SMTP("mail.example.com")`.
+> `Smtplib` is in scope in every program, with no import. `SMTP` and `SMTP_SSL` connect as Python's do, and every command is a message under its name; a reply is a `(code, bytes)` tuple. `send_message` takes a `Message` built by `Email`, and `auth` a block over the server's challenge. `SMTP_SSL` and `starttls` take an `Ssl` context; given none, they use `smtplib`'s own default, which checks no certificate, as Python's do. `import smtplib` is refused with `import is forbidden — smtplib is already in scope as Smtplib, as in Smtplib.SMTP("mail.example.com")`.
 
 ## The `imaplib` module
 
@@ -4235,7 +4235,7 @@ Python's `http` package, as a class with no instances whose modules and enums ar
 | Python | POOP | Answers |
 |---|---|---|
 | `HTTPConnection(host, port, timeout, source_address, blocksize)` | `Http.client.HTTPConnection(...)` | a connection; nothing is sent until the first request. `host`, `port`, `timeout`, `debuglevel` and `default_port` are attributes |
-| `HTTPSConnection(host, port, *, timeout, source_address, context, blocksize)` | `Http.client.HTTPSConnection(...)` | the same over TLS; `context` an `SSLContext` or none, and the host is verified |
+| `HTTPSConnection(host, port, *, timeout, source_address, context, blocksize)` | `Http.client.HTTPSConnection(...)` | the same over TLS; `context` an `SSLContext` or none; none verifies the host with the system's certificates, as Python's does |
 | `conn.request(method, url, body, headers)` | the same | none; `body` is a `str` or a `bytes`, `headers` a `dict` of `str` |
 | `conn.getresponse()` | the same | the `HTTPResponse` `Urllib.request.urlopen` answers |
 | `putrequest`, `putheader`, `endheaders`, `send`, `connect`, `close`, `set_tunnel`, `set_debuglevel`, `get_proxy_response_headers` | the same | none, or the tunnel's `HTTPMessage`; what goes on the socket is a `bytes` |
@@ -4669,7 +4669,7 @@ Python's `poplib` module, as a class with no instances ([ADR 251](doc/adr/0251-p
 | Python | POOP | Answers |
 |---|---|---|
 | `poplib.POP3(host, port=110, timeout=...)` | `Poplib.POP3(...)` | a session, connected |
-| `poplib.POP3_SSL(host, port=995, *, timeout=..., context=None)` | `Poplib.POP3_SSL(...)`; `context` an `SSLContext` or none, which verifies with the system's certificates | a session over TLS |
+| `poplib.POP3_SSL(host, port=995, *, timeout=..., context=None)` | `Poplib.POP3_SSL(...)`; `context` an `SSLContext` or none; none is the module's own default, which checks no certificate, as Python's does | a session over TLS |
 | `pop.user(u)`, `pop.pass_(p)`, `pop.apop(u, p)`, `pop.rpop(u)` | the same | the reply, a `bytes` |
 | `pop.stat()` | the same | a `(count, size)` tuple of `int`s |
 | `pop.list(which=None)`, `pop.uidl(which=None)`, `pop.retr(which)`, `pop.top(which, howmuch)` | the same | a `(reply, lines, octets)` tuple, or the reply alone for one message |
@@ -4688,7 +4688,7 @@ Python's `smtplib` module, as a class with no instances ([ADR 252](doc/adr/0252-
 | Python | POOP | Answers |
 |---|---|---|
 | `smtplib.SMTP(host="", port=0, local_hostname=None, timeout=..., source_address=None)` | `Smtplib.SMTP(...)`; `With` sends `QUIT` at the end | a session, connected when given a host |
-| `smtplib.SMTP_SSL(..., *, context=None)` | `Smtplib.SMTP_SSL(...)`; `context` an `SSLContext` or none, which verifies with the system's certificates | a session over TLS |
+| `smtplib.SMTP_SSL(..., *, context=None)` | `Smtplib.SMTP_SSL(...)`; `context` an `SSLContext` or none; none is the module's own default, which checks no certificate, as Python's does | a session over TLS |
 | `s.connect(host, port)`, `s.helo(name)`, `s.ehlo(name)`, `s.login(user, password)`, `s.starttls()` | the same | a `(code, bytes)` reply |
 | `s.auth(mechanism, authobject)` | `s.auth("PLAIN", lambda challenge=None: ...)` | the reply |
 | `s.sendmail(from_addr, to_addrs, msg, mail_options=(), rcpt_options=())`, `s.send_message(msg, ...)` | the same; `msg` a `str` or `bytes`, or a `Message` | a `dict` of refused recipients |
@@ -4707,7 +4707,7 @@ Python's `imaplib` module, as a class with no instances ([ADR 253](doc/adr/0253-
 | Python | POOP | Answers |
 |---|---|---|
 | `imaplib.IMAP4(host="", port=143, timeout=None)` | `Imaplib.IMAP4(...)`; `With` logs out at the end | a session, connected |
-| `imaplib.IMAP4_SSL(host="", port=993, *, ssl_context=None, timeout=None)` | `Imaplib.IMAP4_SSL(...)`; `ssl_context` an `SSLContext` or none, which verifies with the system's certificates | a session over TLS |
+| `imaplib.IMAP4_SSL(host="", port=993, *, ssl_context=None, timeout=None)` | `Imaplib.IMAP4_SSL(...)`; `ssl_context` an `SSLContext` or none; none is the module's own default, which checks no certificate, as Python's does | a session over TLS |
 | `imap.login(user, password)`, `imap.select(mailbox, readonly)`, `imap.search(charset, *criteria)`, `imap.fetch(set, parts)`, `imap.store(set, command, flags)`, `imap.list()`, `imap.status(mailbox, names)`, `imap.logout()`, and the other commands | the same | a `(typ, data)` tuple |
 | `imap.append(mailbox, flags, date_time, message)` | the same; `message` a `bytes` | a `(typ, data)` tuple |
 | `imap.authenticate(mechanism, authobject)` | `imap.authenticate("PLAIN", lambda challenge: ...)` | a `(typ, data)` tuple |
@@ -4726,7 +4726,7 @@ Python's `ftplib` module, as a class with no instances ([ADR 254](doc/adr/0254-f
 | Python | POOP | Answers |
 |---|---|---|
 | `ftplib.FTP(host="", user="", passwd="", acct="", timeout=..., source_address=None, *, encoding="utf-8")` | `Ftplib.FTP(...)`; `With` sends `QUIT` at the end | a session |
-| `ftplib.FTP_TLS(..., *, context=None, ...)`, `ftp.auth()`, `ftp.prot_p()`, `ftp.prot_c()`, `ftp.ccc()` | the same; `context` an `SSLContext` or none, which verifies with the system's certificates | a session over TLS; the reply |
+| `ftplib.FTP_TLS(..., *, context=None, ...)`, `ftp.auth()`, `ftp.prot_p()`, `ftp.prot_c()`, `ftp.ccc()` | the same; `context` an `SSLContext` or none; none is the module's own default, which checks no certificate, as Python's does | a session over TLS; the reply |
 | `ftp.connect(host, port)`, `ftp.login(user, passwd, acct)`, `ftp.acct(p)`, `ftp.sendcmd(cmd)`, `ftp.voidcmd(cmd)`, `ftp.abort()` | the same | the reply, a `str` |
 | `ftp.retrbinary(cmd, callback, blocksize=8192, rest=None)`, `ftp.retrlines(cmd, callback=None)` | the same; `callback` a block over `bytes` or a `str` | the reply |
 | `ftp.storbinary(cmd, fp, blocksize=8192, callback=None, rest=None)`, `ftp.storlines(cmd, fp, callback=None)` | the same; `fp` a `File` opened as binary | the reply |

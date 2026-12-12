@@ -368,15 +368,18 @@ class SSLContext(Object, name="SSLContext"):
         return f"<SSLContext {side}>"
 
 
-def a_context(value: object, selector: str, role: str = "context") -> ssl.SSLContext:
-    """The native context behind `value`, or a verifying default one.
+def a_context(
+    value: object, selector: str, role: str = "context"
+) -> ssl.SSLContext | None:
+    """The native context behind `value`, or none for the module's own default.
 
-    Never none: Python's `poplib`, `smtplib`, `imaplib` and `ftplib` fall back
-    on a context that checks nothing, and POOP's clients verify whatever the
-    program leaves out.
+    Given none, each client falls back on what its Python module uses: a
+    context that checks nothing for `poplib`, `smtplib`, `imaplib` and
+    `ftplib`, a verifying one for `http.client`, `urllib` and `xmlrpc`
+    (`doc/adr/0304-a-tls-client-given-no-context-uses-its-module-s-default.md`).
     """
     if _is_absent(value):
-        return ssl.create_default_context()
+        return None
     if isinstance(value, SSLContext):
         return value._native
     raise mirrors.TypeError(

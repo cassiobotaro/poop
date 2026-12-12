@@ -1,3 +1,4 @@
+import ftplib
 import http.server
 import ssl
 import threading
@@ -11,7 +12,9 @@ import pytest
 from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
-from poop.types.ssl_ import Ssl
+from poop.types.ftplib_ import FTP_TLS
+from poop.types.none import none
+from poop.types.ssl_ import Ssl, a_context
 from tests._servers import TLS, LineServer, free_port, server_context
 
 if TYPE_CHECKING:
@@ -439,6 +442,51 @@ def test_https_connection_refuses_an_unknown_authority(
     assert "certificate verify failed" in out
 
 
+@pytest.mark.parametrize(
+    "send",
+    [
+        'Http.client.HTTPSConnection("localhost", {port}, timeout=5)'
+        '.request("GET", "/")',
+        'Urllib.request.urlopen("https://localhost:{port}/", timeout=5)',
+    ],
+)
+def test_http_given_no_context_verifies_as_python_s_does(
+    https: int, send: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`http.client` and `urllib` fall back on a verifying context."""
+    source = (
+        f"Try(lambda: {send.format(port=https)})"
+        ".except_(Ssl.SSLCertVerificationError, lambda e: e.verify_message.print())"
+        ".except_(Urllib.error.URLError, lambda e: e.reason.verify_message.print())"
+        ".run()"
+    )
+    assert "unable to get local issuer certificate" in _printed(source, capsys)
+
+
+def test_an_unverifying_context_talks_to_an_unknown_authority(
+    https: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        "c = Ssl.create_default_context()\n"
+        "c.check_hostname = False\n"
+        "c.verify_mode = Ssl.CERT_NONE\n"
+        f'Urllib.request.urlopen("https://localhost:{https}/", timeout=5, '
+        "context=c).read().print()\n"
+    )
+    assert _printed(source, capsys) == "b'hello over tls'\n"
+
+
+def test_a_client_given_no_context_leaves_the_default_to_its_module() -> None:
+    assert a_context(none, "POP3_SSL") is None
+
+
+def test_ftp_tls_given_no_context_takes_ftplib_s_own() -> None:
+    native = FTP_TLS()._native
+    assert isinstance(native, ftplib.FTP_TLS)
+    assert native.context.verify_mode == ssl.CERT_NONE
+    assert not native.context.check_hostname
+
+
 def test_urlopen_takes_a_context(
     https: int, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -545,56 +593,64 @@ def pop3s() -> Iterator[LineServer]:
         yield running
 
 
-def test_pop3_ssl_takes_a_context(
-    pop3s: LineServer, capsys: pytest.CaptureFixture[str]
+# Given no context, `poplib`, `smtplib` and `imaplib` fall back on
+# `ssl._create_stdlib_context`, which checks no certificate: the server's,
+# signed by an authority the system does not trust, is taken, as in Python.
+_CONTEXTS = pytest.mark.parametrize(
+    "context", ["", f", context={_client()}"], ids=["no context", "a context"]
+)
+
+
+@_CONTEXTS
+def test_pop3_ssl_takes_a_context_or_none(
+    pop3s: LineServer, context: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     source = (
-        f'pop = Poplib.POP3_SSL("localhost", {pop3s.port}, timeout=5, '
-        f"context={_client()})\n"
+        f'pop = Poplib.POP3_SSL("localhost", {pop3s.port}, timeout=5{context})\n'
         "pop.getwelcome().print()\n"
         "pop.quit()\n"
     )
     assert _printed(source, capsys) == "b'+OK ready'\n"
 
 
-def test_pop3_ssl_refuses_an_unknown_authority(
-    pop3s: LineServer, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize(
+    "send",
+    [
+        'Poplib.POP3_SSL("localhost", {port}, timeout=5, context={context})',
+        'Smtplib.SMTP_SSL("localhost", {port}, timeout=5, context={context})',
+        'Imaplib.IMAP4_SSL("localhost", {port}, timeout=5, ssl_context={context})',
+    ],
+)
+def test_a_verifying_context_refuses_an_unknown_authority(
+    pop3s: LineServer, send: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    send = f'Poplib.POP3_SSL("localhost", {pop3s.port}, timeout=5)'
+    send = send.format(port=pop3s.port, context="Ssl.create_default_context()")
     out = _caught("Ssl.SSLCertVerificationError", send, capsys)
     assert "certificate verify failed" in out
 
 
-@pytest.mark.parametrize(
-    "send",
-    [
-        'Poplib.POP3_SSL("localhost", {port}, timeout=5)',
-        'Smtplib.SMTP_SSL("localhost", {port}, timeout=5)',
-        'Imaplib.IMAP4_SSL("localhost", {port}, timeout=5)',
-    ],
-)
-def test_a_client_left_without_a_context_still_verifies(
-    pop3s: LineServer, send: str, capsys: pytest.CaptureFixture[str]
+@_CONTEXTS
+def test_smtp_ssl_takes_a_context_or_none(
+    context: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Python's own fall back on a context that checks nothing; POOP's do not."""
-    out = _caught("Ssl.SSLCertVerificationError", send.format(port=pop3s.port), capsys)
-    assert "certificate verify failed" in out
-
-
-def test_smtp_ssl_takes_a_context(capsys: pytest.CaptureFixture[str]) -> None:
     def script(_line: str, _session: object) -> bytes:
         return b"221 bye\r\n"
 
     with LineServer(b"220 ready\r\n", script, server_context()) as server:
         source = (
-            f'smtp = Smtplib.SMTP_SSL("localhost", {server.port}, timeout=5, '
-            f"context={_client()})\n"
+            f'smtp = Smtplib.SMTP_SSL("localhost", {server.port}, timeout=5'
+            f"{context})\n"
             "smtp.quit().print()\n"
         )
         assert _printed(source, capsys) == "221 b'bye'\n"
 
 
-def test_imap4_ssl_takes_an_ssl_context(capsys: pytest.CaptureFixture[str]) -> None:
+@pytest.mark.parametrize(
+    "context", ["", f", ssl_context={_client()}"], ids=["no context", "a context"]
+)
+def test_imap4_ssl_takes_an_ssl_context_or_none(
+    context: str, capsys: pytest.CaptureFixture[str]
+) -> None:
     def script(line: str, _session: object) -> bytes:
         tag = line.split(" ", 1)[0]
         if "CAPABILITY" in line:
@@ -603,8 +659,8 @@ def test_imap4_ssl_takes_an_ssl_context(capsys: pytest.CaptureFixture[str]) -> N
 
     with LineServer(b"* OK ready\r\n", script, server_context()) as server:
         source = (
-            f'imap = Imaplib.IMAP4_SSL("localhost", {server.port}, timeout=5, '
-            f"ssl_context={_client()})\n"
+            f'imap = Imaplib.IMAP4_SSL("localhost", {server.port}, timeout=5'
+            f"{context})\n"
             "imap.welcome.print()\n"
             "imap.logout()\n"
         )

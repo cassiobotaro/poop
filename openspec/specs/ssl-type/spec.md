@@ -66,14 +66,25 @@ A failure `ssl` raises SHALL be raised as its mirror under `Ssl`, with
 - **WHEN** a program runs `Ssl.create_default_context(cadata="junk")`
 - **THEN** an `Ssl.SSLError` is raised whose sentence begins `no start line`
 
-### Requirement: The TLS clients verify the server
+### Requirement: A TLS client given no context uses its module's default
 `Poplib.POP3_SSL`, `Smtplib.SMTP_SSL`, `Imaplib.IMAP4_SSL`, `Ftplib.FTP_TLS`
-and their `stls` and `starttls` SHALL take an `SSLContext` or none as
-`context` (`ssl_context` for `Imaplib`), and none SHALL mean
-`Ssl.create_default_context()`, so the server's certificate is verified.
+and their `stls` and `starttls`, `Http.client.HTTPSConnection`,
+`Urllib.request.urlopen` and `Xmlrpc.client.ServerProxy` SHALL take an
+`SSLContext` or none as `context` (`ssl_context` for `Imaplib`), and none
+SHALL mean the default their Python module uses (ADR 304): one that checks
+no certificate for `poplib`, `smtplib`, `imaplib` and `ftplib`, and a
+verifying one for `http.client`, `urllib` and `xmlrpc`.
 
-#### Scenario: A server the system does not trust
+#### Scenario: A mail client and a server the system does not trust
 - **WHEN** a program runs `Poplib.POP3_SSL("localhost", port)` against a server whose certificate a private authority signed
+- **THEN** `getwelcome()` answers the server's greeting
+
+#### Scenario: An HTTPS client and a server the system does not trust
+- **WHEN** a program runs `Http.client.HTTPSConnection("localhost", port).request("GET", "/")` against the same kind of server
+- **THEN** an `Ssl.SSLCertVerificationError` is raised whose sentence holds `certificate verify failed`
+
+#### Scenario: A verifying context
+- **WHEN** a program runs `Poplib.POP3_SSL("localhost", port, context=Ssl.create_default_context())` against that server
 - **THEN** an `Ssl.SSLCertVerificationError` is raised whose sentence holds `certificate verify failed`
 
 #### Scenario: A context trusting the authority

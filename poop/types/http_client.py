@@ -230,7 +230,7 @@ class HTTPConnection(Object, name="HTTPConnection"):
 
 @final
 class HTTPSConnection(HTTPConnection, name="HTTPSConnection"):
-    """A connection over TLS, verified with the system's certificates."""
+    """A connection over TLS, verified with the system's certificates by default."""
 
     __slots__ = ()
 

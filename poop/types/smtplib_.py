@@ -5,8 +5,8 @@ Built as `Poplib` is
 an `SMTP` session reaches the network as Python's does (ADR 172), and its
 commands are messages under their names. A reply is a `(code, bytes)` tuple,
 as in Python. `send_message` takes the `Message` `Email` builds (ADR 191).
-`SMTP_SSL` and `starttls` take no `ssl` context, as `HTTPSConnection` takes
-none (ADR 173).
+`SMTP_SSL` and `starttls` take an `Ssl` context; given none, they use
+`smtplib`'s own default, which checks no certificate (ADR 304).
 """
 
 import smtplib
@@ -335,7 +335,7 @@ class SMTP(Object, name="SMTP"):
 
 @final
 class SMTP_SSL(SMTP, name="SMTP_SSL"):  # noqa: N801 — Python's spelling
-    """A session over TLS, verified with the system's certificates."""
+    """A session over TLS, with the module's own context when given none."""
 
     __slots__ = ()
 

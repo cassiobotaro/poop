@@ -5,8 +5,8 @@ Built as `Poplib` is
 an `FTP` session reaches the network as Python's does (ADR 172), and its
 commands are messages under their names. A transfer reads or writes a `File`
 a program opened through `Path` or holds in memory through `Io`, and a
-callback is a block. `FTP_TLS` takes no `ssl` context, as `HTTPSConnection`
-takes none (ADR 173).
+callback is a block. `FTP_TLS` takes an `Ssl` context; given none, it uses
+`ftplib`'s own default, which checks no certificate (ADR 304).
 """
 
 import ftplib

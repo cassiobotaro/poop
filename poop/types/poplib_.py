@@ -4,8 +4,8 @@ Built as `Http.client` is
 (`doc/adr/0251-poplib-is-an-injected-class-mirroring-the-poplib-module.md`):
 a `POP3` connects as Python's does, with nothing in between (ADR 172), and
 its commands are messages under their names. A server's answers are `bytes`,
-as in Python. `POP3_SSL` and `stls` take no `ssl` context: the server is
-verified with the system's certificates, as `HTTPSConnection` verifies one.
+as in Python. `POP3_SSL` and `stls` take an `Ssl` context; given none, they
+use `poplib`'s own default, which checks no certificate (ADR 304).
 """
 
 import poplib
@@ -148,7 +148,7 @@ class POP3(Object, name="POP3"):
 
 @final
 class POP3_SSL(POP3, name="POP3_SSL"):  # noqa: N801 — Python's spelling
-    """A session over TLS, verified with the system's certificates."""
+    """A session over TLS, with the module's own context when given none."""
 
     __slots__ = ()
 

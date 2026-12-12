@@ -2019,7 +2019,7 @@ $ poop inbox.py
 Subject: hi
 ```
 
-`POP3_SSL` and `stls` speak TLS and verify the server: with the system's certificates by default, or with the `Ssl` context passed as `context`.
+`POP3_SSL` and `stls` speak TLS with the `Ssl` context passed as `context`. Given none, they use `poplib`'s own default, as Python's do, which checks no certificate.
 
 ## Smtplib
 
@@ -2042,7 +2042,7 @@ $ poop send.py
 {}
 ```
 
-A refusal is raised as the mirror of its class, with its fields as attributes: `Smtplib.SMTPAuthenticationError`'s `smtp_code` is the server's code. `SMTP_SSL` and `starttls` speak TLS and verify the server, with the system's certificates or the `Ssl` context passed as `context`.
+A refusal is raised as the mirror of its class, with its fields as attributes: `Smtplib.SMTPAuthenticationError`'s `smtp_code` is the server's code. `SMTP_SSL` and `starttls` speak TLS with the `Ssl` context passed as `context`; given none, they use `smtplib`'s own default, which checks no certificate.
 
 ## Imaplib
 
@@ -2070,7 +2070,7 @@ $ poop inbox.py
 b'hello world'
 ```
 
-`IMAP4_SSL` and `starttls` speak TLS and verify the server, with the system's certificates or the `Ssl` context passed as `ssl_context`. `IMAP4_stream` has no POOP form: it runs a command.
+`IMAP4_SSL` and `starttls` speak TLS with the `Ssl` context passed as `ssl_context`; given none, they use `imaplib`'s own default, which checks no certificate. `IMAP4_stream` has no POOP form: it runs a command.
 
 ## Ftplib
 
@@ -2091,7 +2091,7 @@ ONE
 TWO
 ```
 
-`Ftplib.all_errors` is the tuple of classes Python's is, so `Try(...).except_(Ftplib.all_errors, ...)` catches every failure of a session. `FTP_TLS` verifies the server, with the system's certificates or the `Ssl` context passed as `context`, and the methods that hand out a socket have no POOP form.
+`Ftplib.all_errors` is the tuple of classes Python's is, so `Try(...).except_(Ftplib.all_errors, ...)` catches every failure of a session. `FTP_TLS` speaks TLS with the `Ssl` context passed as `context`; given none, it uses `ftplib`'s own default, which checks no certificate, and the methods that hand out a socket have no POOP form.
 
 ## Socketserver
 
@@ -2524,7 +2524,7 @@ Cannot set verify_mode to CERT_NONE when check_hostname is enabled.
 CERT_NONE
 ```
 
-The context goes to `Urllib.request.urlopen`, `Http.client.HTTPSConnection`, `Poplib.POP3_SSL`, `Smtplib.SMTP_SSL`, `Imaplib.IMAP4_SSL`, `Ftplib.FTP_TLS` and `Xmlrpc.client.ServerProxy` as `context` (`ssl_context` for `Imaplib`). Left out, each verifies the server with the system's certificates, `Poplib`, `Smtplib`, `Imaplib` and `Ftplib` included, though Python's would check nothing. A certificate that fails is `Ssl.SSLCertVerificationError`. A context is configured as Python's is: verification is turned off with `check_hostname = False` and then `verify_mode = Ssl.CERT_NONE`, `minimum_version` takes any `Ssl.TLSVersion`, the old ones included, `set_ciphers` any string, and `SSLContext` any `Ssl.PROTOCOL_` constant. A context never wraps a socket.
+The context goes to `Urllib.request.urlopen`, `Http.client.HTTPSConnection`, `Poplib.POP3_SSL`, `Smtplib.SMTP_SSL`, `Imaplib.IMAP4_SSL`, `Ftplib.FTP_TLS` and `Xmlrpc.client.ServerProxy` as `context` (`ssl_context` for `Imaplib`). Left out, each uses its Python module's own default: `Urllib`, `Http.client` and `Xmlrpc` verify the server with the system's certificates, while `Poplib`, `Smtplib`, `Imaplib` and `Ftplib` check no certificate, as Python's do. A certificate that fails is `Ssl.SSLCertVerificationError`. A context is configured as Python's is: verification is turned off with `check_hostname = False` and then `verify_mode = Ssl.CERT_NONE`, `minimum_version` takes any `Ssl.TLSVersion`, the old ones included, `set_ciphers` any string, and `SSLContext` any `Ssl.PROTOCOL_` constant. A context never wraps a socket.
 
 ## Warnings
 

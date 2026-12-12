@@ -5,8 +5,9 @@ Built as `Poplib` is
 an `IMAP4` session connects as Python's does (ADR 172), and every IMAP
 command is a message under its name, answering Python's `(typ, data)` tuple
 of a `str` and a `list` of `bytes`. `IMAP4_stream` is left out: it runs a
-command, which POOP does not. `IMAP4_SSL` and `starttls` take no `ssl`
-context, as `HTTPSConnection` takes none (ADR 173).
+command, which POOP does not. `IMAP4_SSL` and `starttls` take an `Ssl`
+context; given none, they use `imaplib`'s own default, which checks no
+certificate (ADR 304).
 """
 
 import datetime
@@ -280,7 +281,7 @@ class IMAP4(Object, name="IMAP4"):
 
 @final
 class IMAP4_SSL(IMAP4, name="IMAP4_SSL"):  # noqa: N801 — Python's spelling
-    """A session over TLS, verified with the system's certificates."""
+    """A session over TLS, with the module's own context when given none."""
 
     __slots__ = ()
 
