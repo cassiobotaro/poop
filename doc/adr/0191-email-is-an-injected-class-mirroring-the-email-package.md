@@ -8,6 +8,8 @@ Accepted
 
 Amended by [326. Email calls back with POOP values](0326-email-calls-back-with-poop-values.md)
 
+Amended by [344. del removes a name or an attribute, as in Python](0344-del-removes-a-name-or-an-attribute-as-in-python.md)
+
 ## Context
 
 A POOP program cannot build or read an e-mail message. `import email` is refused (ADR 9). ADR 94 made `Math` an injected class mirroring Python's `math` module, and later ADRs did the same for other modules; every other module is its own decision. ADR 111 gave POOP the disk through `Path`, and ADR 115 made what is an attribute in Python an attribute in POOP.

@@ -259,6 +259,24 @@ y = x.if_not_none_if_none(lambda x: f(x), lambda: d)
 
 > `is` is forbidden by the `no_is` validator. For `None` checks use `.is_none()` / `.not_none()`; for arbitrary identity use `.is_identical(other)` / `.not_identical(other)`. The two-branch form is `if_none_if_not_none(none_block, present_block)` or its twin `if_not_none_if_none`; chaining `.if_not_none(…).if_none(…)` tests the first block's *answer*, not `x`.
 
+## `del`
+
+`del` removes a name or an attribute, as in Python ([ADR 344](doc/adr/0344-del-removes-a-name-or-an-attribute-as-in-python.md)). An entry of a collection is removed with `pop`, since a subscript has no POOP form:
+
+```python
+# Python
+del self.cache, total
+del scores["ann"]
+```
+
+```python
+# POOP
+del self.cache, total
+scores.pop("ann")
+```
+
+> A name POOP binds, `del Object` or `del Functools`, is refused, as rebinding it is. An attribute that is not there is refused as `C has no attribute 'cache' to remove`.
+
 ## Raise / try / except
 
 ```python
@@ -3236,7 +3254,6 @@ This table lists every construct a validator refuses and what to write instead. 
 | `help(obj)` | interactive escape hatch (opens the Python pager) exposing wrapper internals — POOP offers no substitute | `no_help` |
 | `input(prompt)` | `prompt.input()` (`poop/types/string.py`) | `no_input` |
 | `open(path, ...)` | `Path(path).open(...)` (`poop/types/path_.py`) | `no_open` |
-| `ast.Delete` | objects have no explicit destruction — simply do not delete | `no_del` |
 | `ast.Import` | POOP is the language, not the library — there is no stdlib surface to import, and an import would bind raw CPython values that answer to no POOP message | `no_import` |
 | `ast.ImportFrom` | `from os import getcwd` would leak a raw Python callable returning a raw `str` | `no_import` |
 | `ast.Name` with `id` starting in `_poop_` | mangled identifier reserved for the runtime — rewriters target it, user code must not | `no_poop_prefix` |
@@ -3265,6 +3282,8 @@ This table lists every construct a validator refuses and what to write instead. 
 | `ast.Subscript` (no `ast.Slice` involved, `ast.Store`) | `obj.at_put(key, value)` | `no_subscript` |
 | `ast.Subscript` (a bare `ast.Slice` or an `ast.Tuple` containing one (extended slices like `obj[i:j, k:l]`), `ast.Load`) | `obj.slice(start, stop)` | `no_subscript` |
 | `ast.Subscript` (a slice under `ast.Store`) | `obj.at_put(index, value)`, one element at a time | `no_subscript` |
+| `ast.Subscript` (no `ast.Slice` involved, `ast.Del`) | `obj.pop(key)` | `no_subscript` |
+| `ast.Subscript` (a slice under `ast.Del`) | `obj.pop(index)`, one element at a time | `no_subscript` |
 | `ast.ListComp` / `ast.SetComp` / `ast.DictComp` / `ast.GeneratorExp` | `col.map(block)`, `col.filter(block)` | `no_comprehension` |
 
 ## Type reference

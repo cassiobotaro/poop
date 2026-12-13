@@ -22,6 +22,7 @@ lazy from poop.types._argument import a_block, a_class, a_text, text_like
 lazy from poop.types._unwrap import _is_absent, _unwrap_bool
 lazy from poop.types.block import _as_block
 lazy from poop.types.boolean import false, to_boolean, true
+lazy from poop.types.exceptions import PoopExcMeta
 lazy from poop.types.int import Int
 lazy from poop.types.list import List
 lazy from poop.types.none import none
@@ -54,6 +55,43 @@ def _holds_no_state(receiver: object) -> Exception:
     do it too, but would run on every object construction in the language.
     """
     return mirrors.AttributeError(holds_no_state(type(receiver).__name__))
+
+
+def remove_attribute(receiver: object, name: str) -> None:
+    """Remove `name` from `receiver`, refusing in POOP's words.
+
+    What `del_attr` and the statement `del obj.name` both run (ADR 344). It
+    lives here rather than in an `Object.__delattr__`: defining one gives every
+    instance a Python-level attribute slot, which would slow every assignment
+    in the language and change CPython's own refusals for them.
+
+    Three failures, three sentences. A property with no deleter computes the
+    name; an object that *can* hold state simply does not hold this name; one
+    that cannot is a value, and CPython says so by naming `no __dict__`, the
+    dunder `_reject_dunder` will not even let a program spell. A class words
+    its own refusals in `PoopMeta.__delattr__`, and a frozen dataclass's is the
+    class a program catches, so both pass as they are.
+    """
+    try:
+        builtins.delattr(receiver, name)
+    except FrozenInstanceError:
+        raise
+    except AttributeError as exc:
+        reraise_programs_own(exc)
+        # A mirror is already POOP's sentence; a native one is matched by
+        # `isinstance` against its mirror too, so the test is on the class.
+        if isinstance(receiver, type) or isinstance(type(exc), PoopExcMeta):
+            raise
+        owner = type(receiver)
+        if isinstance(_own_entry(owner, name), property):
+            raise mirrors.AttributeError(
+                f"{owner.__name__} computes #{name} — it cannot be deleted"
+            ) from None
+        if builtins.hasattr(receiver, "__dict__"):
+            raise mirrors.AttributeError(
+                f"{owner.__name__} has no attribute {name!r} to remove"
+            ) from None
+        raise _holds_no_state(receiver) from None
 
 
 # How the two paired null tests are spelt in their refusals.
@@ -288,26 +326,9 @@ class Object(metaclass=PoopMeta):
         return none
 
     def del_attr(self, name: Str) -> NoneClass:
-        # Outside the `try`, as in `set_attr`: `_checked_name`'s own refusals
-        # are AttributeErrors too and already carry their sentence.
-        raw = _checked_name(name)
-        try:
-            builtins.delattr(self, raw)
-        except FrozenInstanceError:
-            raise
-        except AttributeError as exc:
-            # Two failures, two sentences. An object that *can* hold state
-            # simply does not hold this name; one that cannot is a value, and
-            # CPython says so by naming `no __dict__ for setting new
-            # attributes` — the dunder `_reject_dunder` will not even let a
-            # program spell. `set_attr` needs only the second, since a
-            # receiver with a `__dict__` never fails there.
-            reraise_programs_own(exc)
-            if builtins.hasattr(self, "__dict__"):
-                raise mirrors.AttributeError(
-                    f"{type(self).__name__} has no attribute {raw!r} to remove"
-                ) from None
-            raise _holds_no_state(self) from None
+        # The name is checked here, as in `set_attr`: `_checked_name`'s own
+        # refusals are AttributeErrors too and already carry their sentence.
+        remove_attribute(self, _checked_name(name))
         return none
 
     def print(

@@ -824,6 +824,29 @@ class PoopMeta(type):
                 _refuse_instance_side(cls, name)
             return value
 
+    def __delattr__(cls, name: str) -> None:
+        """`del C.name`, the undotted twin of `del_attr`, refused on its terms.
+
+        A class-side message by its own sentence first, then a class POOP
+        defines, as `__setattr__` orders them (ADR 344). An absent name is
+        worded as `Object.__delattr__` words it, since CPython's `type object
+        'A' has no attribute 'nope'` names the class by a phrase no program
+        writes. `_`-prefixed names are the runtime's, as in `__setattr__`.
+        """
+        if name.startswith("_"):
+            super().__delattr__(name)
+            return
+        if class_side_named(type(cls), name) is not None:
+            raise _rebound(name)
+        _reject_builtin(cls)
+        try:
+            super().__delattr__(name)
+        except AttributeError as exc:
+            reraise_programs_own(exc)
+            raise mirrors.AttributeError(
+                f"{cls.__name__} has no attribute {name!r} to remove"
+            ) from None
+
     def __setattr__(cls, name: str, value: object) -> None:
         """The undotted twin of `set_attr`, refused on the same terms.
 
@@ -845,8 +868,8 @@ class PoopMeta(type):
         the reader neither obeyed nor told why.
 
         A class a program wrote is untouched — `C.foo = 5` is how a class holds
-        shared state, and `__module__` is not `builtins` there. `del` needs no twin:
-        `no_del` bans the statement outright.
+        shared state, and `__module__` is not `builtins` there. `del` has its
+        twin in `__delattr__`.
 
         `class_side.__set__` keeps its own wording for the names it owns, since
         "answered by every class" says something truer about `#print` than "is a
@@ -1039,23 +1062,8 @@ class PoopMeta(type):
 
     @class_side
     def del_attr(cls, name: Str) -> NoneClass:
-        raw = _checked_name(name)
-        _reject_builtin(cls)
-        # A class-side message first, by its own sentence: `__delete__`
-        # raises an `AttributeError` too, and the clause below would reword
-        # it as an absence.
-        if class_side_named(type(cls), raw) is not None:
-            raise _rebound(raw)
-        try:
-            builtins.delattr(cls, raw)
-        except AttributeError as exc:
-            # Worded as `Object.del_attr` words it: CPython's `type object
-            # 'A' has no attribute 'nope'` names the class by a phrase no
-            # program writes.
-            reraise_programs_own(exc)
-            raise mirrors.AttributeError(
-                f"{cls.__name__} has no attribute {raw!r} to remove"
-            ) from None
+        # Name first, as in `set_attr`; `__delattr__` owns the rest.
+        builtins.delattr(cls, _checked_name(name))
         return none
 
     @class_side

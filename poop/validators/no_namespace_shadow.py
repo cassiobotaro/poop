@@ -10,3 +10,7 @@ class NoNamespaceShadowValidator(ShadowValidator):
         "{name!r} is a POOP namespace binding; reassigning it shadows the "
         "runtime entry point"
     )
+    deleted = (
+        "{name!r} is a POOP namespace binding; deleting it removes the "
+        "runtime entry point"
+    )

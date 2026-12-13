@@ -46,7 +46,6 @@ SNIPPETS: dict[str, str] = {
     "or": "x or y",
     "in": "x in y",
     "is": "x is y",
-    "del": "del x",
     "global": "class C:\n    def m(self):\n        global x",
     "yield": "class C:\n    def m(self):\n        yield x",
     # Bare `await x` parses; only compile() rejects it.

@@ -24,3 +24,4 @@ from poop.validators._shadow import ShadowValidator
 class NoBuiltinShadowValidator(ShadowValidator):
     protected = RESERVED_NAMES
     message = "{name!r} is a POOP builtin name; it cannot be rebound"
+    deleted = "{name!r} is a POOP builtin name; it cannot be deleted"

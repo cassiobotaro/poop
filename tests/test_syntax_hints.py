@@ -129,7 +129,6 @@ _HINTED: list[tuple[str, str]] = [
         "f = lambda: for i in y: 1",
         _ONE_EXPRESSION + "for loops are forbidden — use col.do(block) instead",
     ),
-    ("f = lambda: del x", _quoting("del")),
     ("f = lambda: import os", _quoting("import")),
     ("f = lambda: if x: 1", _quoting("if")),
     ("f = lambda: while x: 1", _quoting("while")),
@@ -148,6 +147,11 @@ _HINTED: list[tuple[str, str]] = [
     ("xs.do(lambda x: y = x)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
     ("g(lambda: 1)(lambda: x = 2)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
     ("f = lambda: x += 1", _ONE_EXPRESSION + _CANNOT_ASSIGN),
+    (
+        "f = lambda: del x.y",
+        _ONE_EXPRESSION
+        + "it cannot delete — write del on a line of its own, or send obj.del_attr(name)",
+    ),
     ("c.if_true(lambda: x += 1)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
     ("c.if_true(lambda: x -= 1)", _ONE_EXPRESSION + _CANNOT_ASSIGN),
     ("c.if_true(lambda: x.y = 1)", _ONE_EXPRESSION + _CANNOT_ASSIGN),

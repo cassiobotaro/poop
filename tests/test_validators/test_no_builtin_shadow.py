@@ -232,3 +232,15 @@ def test_the_reserved_names_are_every_spelling_a_rewriter_claims() -> None:
 def test_every_reserved_name_is_refused_as_a_target(name: str) -> None:
     with pytest.raises(ValidationError, match=f"^{name!r} is a POOP builtin name"):
         NoBuiltinShadowValidator().validate(ast.parse(f"{name} = 5"))
+
+
+def test_del_of_a_builtin_name_raises() -> None:
+    tree = ast.parse("del Object")
+    with pytest.raises(
+        ValidationError, match="'Object' is a POOP builtin name; it cannot be deleted"
+    ):
+        NoBuiltinShadowValidator().validate(tree)
+
+
+def test_del_of_a_program_name_passes() -> None:
+    NoBuiltinShadowValidator().validate(ast.parse("x = 1\ndel x"))

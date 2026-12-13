@@ -27,27 +27,35 @@ class _NoSubscriptVisitor(ErrorCollector):
     """
 
     def visit_Subscript(self, node: ast.Subscript) -> None:
-        storing = isinstance(node.ctx, ast.Store)
-        if _is_slice(node.slice):
-            self.report(
+        self.report(self._refusal(node), node)
+        self.generic_visit(node)
+
+    @staticmethod
+    def _refusal(node: ast.Subscript) -> str:
+        slicing = _is_slice(node.slice)
+        if isinstance(node.ctx, ast.Store):
+            return (
                 "slice assignment obj[start:stop] = value is forbidden — "
                 "replace elements one at a time with obj.at_put(index, value)"
-                if storing
-                # A slice *write* has no whole-slice substitute, so this one
-                # says what can be done rather than pointing at `slice`, which
-                # only reads.
-                else "slice obj[start:stop:step] is forbidden — use obj.slice(start, stop) or obj.slice(start, stop, step) instead",
-                node,
-            )
-        else:
-            self.report(
-                "subscript obj[key] = value is forbidden — "
+                if slicing
+                else "subscript obj[key] = value is forbidden — "
                 "use obj.at_put(key, value) instead"
-                if storing
-                else "subscript obj[key] is forbidden — use obj.at(key) instead",
-                node,
             )
-        self.generic_visit(node)
+        # `del obj[key]` removes the entry, which is what `pop` does (ADR 344).
+        if isinstance(node.ctx, ast.Del):
+            return (
+                "del obj[start:stop] is forbidden — "
+                "remove elements one at a time with obj.pop(index)"
+                if slicing
+                else "del obj[key] is forbidden — use obj.pop(key) instead"
+            )
+        # A slice *read* has its own message; a slice write has no whole-slice
+        # substitute, so the store branch says what can be done instead.
+        return (
+            "slice obj[start:stop:step] is forbidden — use obj.slice(start, stop) or obj.slice(start, stop, step) instead"
+            if slicing
+            else "subscript obj[key] is forbidden — use obj.at(key) instead"
+        )
 
 
 class NoSubscriptValidator(CollectingValidator):

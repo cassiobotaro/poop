@@ -385,7 +385,8 @@ class Operator(Object, metaclass=_OperatorMeta, name="Operator"):
 
     @staticmethod
     def delitem(a: Object, b: Object, /) -> NoneClass:
-        # `del a[b]` has no message (`no_del`); `pop` removes the same entry.
+        # `del a[b]` is refused with its subscript (`no_subscript`); `pop`
+        # removes the same entry.
         _send(a, "pop", b)
         return none
 

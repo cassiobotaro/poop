@@ -6,6 +6,8 @@ Date: 2026-04-22
 
 Accepted
 
+Amended by [344. del removes a name or an attribute, as in Python](0344-del-removes-a-name-or-an-attribute-as-in-python.md)
+
 ## Context
 
 `no_map`, `no_filter`, `no_all`, `no_any`, `no_sum`, `no_loops`, `no_sorted`, `no_reversed` and `no_subscript` each name a message on the receiver as the substitute for the construct they ban. ADR 9 activates a validator only when its substitute exists, and several of these messages were missing, or meant something else, on some receivers:

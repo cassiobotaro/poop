@@ -181,3 +181,9 @@ def test_every_binding_target_is_checked(source: str) -> None:
     # `no_with` refuse the first two too, and every validator collects.
     with pytest.raises(ValidationError, match="'Try' is a POOP namespace binding"):
         NoNamespaceShadowValidator().validate(ast.parse(source))
+
+
+def test_del_of_a_namespace_name_raises() -> None:
+    tree = ast.parse("del Functools")
+    with pytest.raises(ValidationError, match="deleting it removes the runtime"):
+        NoNamespaceShadowValidator().validate(tree)

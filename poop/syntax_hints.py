@@ -189,7 +189,6 @@ _CANNOT_ASSIGN = (
 FORBIDDEN_STATEMENTS: dict[str, str] = {
     "raise": "raise",
     "assert": "assert",
-    "del": "del",
     "import": "import",
     "from": "import",
     "if": "if",
@@ -206,6 +205,7 @@ FORBIDDEN_STATEMENTS: dict[str, str] = {
 _OWN_REMEDY = {
     "return": "a block answers its expression — drop the return",
     "pass": "a block that does nothing is lambda: None",
+    "del": "it cannot delete — write del on a line of its own, or send obj.del_attr(name)",
 }
 # Smalltalk's `^`, which is `return` spelled with an operator.
 _DROP_THE_CARET = "a block answers its expression — drop the ^"

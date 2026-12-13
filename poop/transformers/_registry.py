@@ -44,6 +44,7 @@ from poop.transformers.dataclasses_ import NAMESPACE as _DATACLASSES_NAMESPACE
 from poop.transformers.datetime_ import NAMESPACE as _DATETIME_NAMESPACE
 from poop.transformers.dbm_ import NAMESPACE as _DBM_NAMESPACE
 from poop.transformers.decimal_ import NAMESPACE as _DECIMAL_NAMESPACE
+from poop.transformers.del_ import DelTransformer
 from poop.transformers.dict import DictTransformer
 from poop.transformers.difflib_ import NAMESPACE as _DIFFLIB_NAMESPACE
 from poop.transformers.elementtree_ import NAMESPACE as _ELEMENTTREE_NAMESPACE
@@ -200,6 +201,7 @@ _TRANSFORMER_CLASSES: tuple[type[BaseTransformer], ...] = (
     ClassTransformer,
     ObjectTransformer,
     ReturnTransformer,
+    DelTransformer,
     BlockTransformer,
     VarargsTransformer,
     UnpackTransformer,

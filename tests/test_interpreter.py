@@ -154,6 +154,22 @@ def test_an_augmented_store_is_a_store() -> None:
         Interpreter().run_source("x = [1, 2, 3]\nx[0] += 1")
 
 
+def test_a_subscript_del_names_pop() -> None:
+    with pytest.raises(
+        ValidationError,
+        match=re.escape("del obj[key] is forbidden — use obj.pop(key) instead"),
+    ):
+        Interpreter().run_source('d = {"a": 1}\ndel d["a"]')
+
+
+def test_a_slice_del_removes_one_element_at_a_time() -> None:
+    with pytest.raises(
+        ValidationError,
+        match=re.escape("remove elements one at a time with obj.pop(index)"),
+    ):
+        Interpreter().run_source("x = [1, 2, 3]\ndel x[0:2]")
+
+
 def test_a_slice_store_says_what_can_be_done_instead() -> None:
     # There is no whole-slice write in POOP, so this one may not point at
     # `slice`, which only reads.

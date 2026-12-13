@@ -14,7 +14,6 @@ from poop.validators.no_chr import NoChrValidator
 from poop.validators.no_class_keyword import NoClassKeywordValidator
 from poop.validators.no_class_machinery import NoClassMachineryValidator
 from poop.validators.no_comprehension import NoComprehensionValidator
-from poop.validators.no_del import NoDelValidator
 from poop.validators.no_dir import NoDirValidator
 from poop.validators.no_divmod import NoDivmodValidator
 from poop.validators.no_dunder_attribute import NoDunderAttributeValidator
@@ -140,7 +139,6 @@ DEFAULT_VALIDATORS: tuple[Validator, ...] = (
     NoReversedValidator(),
     NoSubscriptValidator(),
     NoSumValidator(),
-    NoDelValidator(),
     NoImportValidator(),
     NoPoopPrefixValidator(),
     NoPrivateAttributeValidator(),

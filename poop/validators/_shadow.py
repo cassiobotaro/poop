@@ -8,10 +8,11 @@ if TYPE_CHECKING:
 
 
 class _Visitor(ErrorCollector):
-    def __init__(self, protected: frozenset[str], message: str) -> None:
+    def __init__(self, protected: frozenset[str], message: str, deleted: str) -> None:
         super().__init__()
         self._protected = protected
         self._message = message
+        self._deleted = deleted
         self._in_class_body = False
 
     def _check(self, name: str, node: ast.AST) -> None:
@@ -25,6 +26,10 @@ class _Visitor(ErrorCollector):
         # already walks into the tuples, lists and stars around them.
         if isinstance(node.ctx, ast.Store):
             self._check(node.id, node)
+        # `del Object` unbinds the name as surely as `Object = 5` rebinds it,
+        # and the next `Object` reads a mangled global that is gone (ADR 344).
+        elif isinstance(node.ctx, ast.Del) and node.id in self._protected:
+            self.report(self._deleted.format(name=node.id), node)
 
     def visit_arg(self, node: ast.arg) -> None:
         # A parameter named after a namespace binding shadows it inside the
@@ -69,12 +74,14 @@ class ShadowValidator(CollectingValidator):
     visitor, constructor and `collect`, and differ in the two attributes
     below.
 
-    A subclass sets `protected` and `message`; `{name}` in the message is the
-    name that was rebound.
+    A subclass sets `protected`, `message` and `deleted`; `{name}` in either
+    sentence is the name that was rebound, or deleted with `del`.
     """
 
     protected: ClassVar[frozenset[str]]
     message: ClassVar[str]
+    deleted: ClassVar[str]
 
     def collect(self, tree: ast.Module) -> list[ValidationError]:
-        return collect_errors(_Visitor(self.protected, self.message), tree, self.name)
+        visitor = _Visitor(self.protected, self.message, self.deleted)
+        return collect_errors(visitor, tree, self.name)
