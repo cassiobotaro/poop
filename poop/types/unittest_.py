@@ -17,6 +17,7 @@ own frames, never the runner's.
 
 import re
 import sys
+import types
 import unittest
 from typing import TYPE_CHECKING, Any, ClassVar, Never, cast, final
 
@@ -138,6 +139,16 @@ class TestCase(Object, name="TestCase"):
         return none
 
     def tearDown(self) -> NoneClass:
+        return none
+
+    # Run once for the class, around its tests, as Python's are; a program
+    # overrides them with `@classmethod` (ADR 322).
+    @classmethod
+    def setUpClass(cls) -> NoneClass:
+        return none
+
+    @classmethod
+    def tearDownClass(cls) -> NoneClass:
         return none
 
     def skipTest(self, reason: object) -> Never:
@@ -529,11 +540,16 @@ def _native_case(case: type[TestCase]) -> type[unittest.TestCase]:
         return f"{case.__name__}.{self._testMethodName}"
 
     namespace: dict[str, object] = {
+        # Where CPython's report places a class fixture's failure, as for a
+        # script's: `setUpClass (__main__.TestSum)`.
+        "__module__": "__main__",
         "__init__": init,
         "__str__": describe,
         "id": test_id,
         "setUp": send("setUp"),
         "tearDown": send("tearDown"),
+        "setUpClass": classmethod(lambda _klass: case.setUpClass()),
+        "tearDownClass": classmethod(lambda _klass: case.tearDownClass()),
         "shortDescription": lambda _self: None,
         **{name: send(name) for name in _test_names(case)},
     }
@@ -553,6 +569,37 @@ class _Result(unittest.TextTestResult):
         test: unittest.TestCase,  # noqa: ARG002 — CPython's signature
     ) -> str:
         return "".join(_lines(err[1], None, True))
+
+
+_MODULE_FIXTURES = ("setUpModule", "tearDownModule")
+
+
+def _run_in_program_module(
+    runner: unittest.TextTestRunner,
+    suite: unittest.TestSuite,
+    namespace: dict[str, object],
+) -> unittest.TestResult:
+    """Run `suite` with the program standing as the module its tests are in.
+
+    CPython's suite looks up `setUpModule` and `tearDownModule` on the module
+    a test class names, `__main__` for a script's, so for the run `__main__`
+    is a module holding the program's own, as blocks bound to those names
+    (ADR 322). The interpreter's own `__main__` is put back after.
+    """
+    program = types.ModuleType("__main__")
+    for name in _MODULE_FIXTURES:
+        fixture = namespace.get(name)
+        if callable(fixture):
+            setattr(program, name, fixture)
+    previous = sys.modules.get("__main__")
+    sys.modules["__main__"] = program
+    try:
+        return runner.run(suite)
+    finally:
+        if previous is None:
+            del sys.modules["__main__"]
+        else:
+            sys.modules["__main__"] = previous
 
 
 def _cases(namespace: dict[str, object]) -> list[type[TestCase]]:
@@ -669,7 +716,7 @@ class Unittest(Object, name="Unittest"):
             failfast=bool(_unwrap_bool(failfast, default=False)),
             resultclass=cast("Any", _Result),
         )
-        native = runner.run(suite)
+        native = _run_in_program_module(runner, suite, namespace)
         if _unwrap_bool(exit, default=True):
             if not native.wasSuccessful():
                 sys.exit(1)

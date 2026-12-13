@@ -2750,7 +2750,7 @@ $ echo $?
 1
 ```
 
-The report, the asserts' sentences and the exit status are CPython's, and the traceback shows the program's frames alone. `setUp` and `tearDown` run around each test, on a fresh instance. `skip`, `skipIf`, `skipUnless` and `expectedFailure` are sent the test, as Python's decorators are called, `test_later = Unittest.skip("why")(lambda self: ...)`, and `assertRaises` takes a block and answers the error it caught. `Unittest.main(verbosity=2)` names each test as it runs, and `Unittest.main(exit=False)` answers the run instead of ending the program ([ADR 279](adr/0279-unittest-runs-a-program-s-test-cases.md)).
+The report, the asserts' sentences and the exit status are CPython's, and the traceback shows the program's frames alone. `setUp` and `tearDown` run around each test, on a fresh instance. A `@classmethod` `setUpClass` and `tearDownClass` run once around a class's tests, and blocks bound to `setUpModule` and `tearDownModule`, `setUpModule = lambda: ...`, once around the whole run; a failure in one is reported as `ERROR: setUpClass (__main__.TestStack)`, as Python's is. `skip`, `skipIf`, `skipUnless` and `expectedFailure` are sent the test, as Python's decorators are called, `test_later = Unittest.skip("why")(lambda self: ...)`, and `assertRaises` takes a block and answers the error it caught. `Unittest.main(verbosity=2)` names each test as it runs, and `Unittest.main(exit=False)` answers the run instead of ending the program ([ADR 279](adr/0279-unittest-runs-a-program-s-test-cases.md)).
 
 ## Cmd
 

@@ -79,3 +79,19 @@ runner SHALL report each as Python's does.
 #### Scenario: A reason of another kind
 - **WHEN** a program runs `Unittest.skip(5)`
 - **THEN** a `TypeError` is raised reading `#skip's reason must be a str, got an int`
+
+### Requirement: Class and module fixtures run around the tests
+A `@classmethod` `setUpClass` and `tearDownClass` on a `TestCase` subclass
+SHALL run once before and after that class's tests, and blocks bound to
+`setUpModule` and `tearDownModule` in the program SHALL run once before and
+after the run, as CPython's do. A failure in one SHALL be reported as
+CPython reports it, and a `SkipTest` raised in `setUpClass` SHALL skip the
+class.
+
+#### Scenario: Run once around the class
+- **WHEN** a test case's `setUpClass` prints `up`, its two tests pass, and its `tearDownClass` prints `down`
+- **THEN** standard output reads `up` then `down`, once each, and the run reports `Ran 2 tests`
+
+#### Scenario: A failing class fixture
+- **WHEN** `setUpClass` raises `ValueError("no database")`
+- **THEN** the class's tests do not run and the report reads `ERROR: setUpClass (__main__.TestBroken)`

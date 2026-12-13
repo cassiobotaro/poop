@@ -224,6 +224,85 @@ def test_set_up_and_tear_down_run_around_each_test(
     assert out == "up\na\ndown\nup\nb\ndown\n"
 
 
+def test_class_and_module_fixtures_run_once_around_the_tests(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # ADR 322: Python's runner calls each once, in this order.
+    source = (
+        'setUpModule = lambda: "module up".print()\n'
+        'tearDownModule = lambda: "module down".print()\n\n'
+        "class T(Unittest.TestCase):\n"
+        "    @classmethod\n"
+        "    def setUpClass(cls):\n"
+        "        cls.shared = [1, 2]\n"
+        '        "class up".print()\n\n'
+        "    @classmethod\n"
+        "    def tearDownClass(cls):\n"
+        '        "class down".print()\n\n'
+        "    def test_a(self):\n"
+        "        self.assertEqual(self.shared, [1, 2])\n\n"
+        "    def test_b(self):\n"
+        "        self.assertIn(2, self.shared)\n\n"
+        "Unittest.main()\n"
+    )
+    code, out, err = _run(source, capsys)
+    assert (code, out) == (0, "module up\nclass up\nclass down\nmodule down\n")
+    assert "Ran 2 tests" in err
+
+
+def test_a_failing_class_fixture_is_reported_under_main(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class TestBroken(Unittest.TestCase):\n"
+        "    @classmethod\n"
+        "    def setUpClass(cls):\n"
+        '        ValueError.raise_("no database")\n\n'
+        "    def test_never(self):\n"
+        '        "never".print()\n\n'
+        "Unittest.main()\n"
+    )
+    code, out, err = _run(source, capsys)
+    assert (code, out) == (1, "")
+    assert "ERROR: setUpClass (__main__.TestBroken)" in err
+    assert "ValueError: no database" in err
+
+
+def test_a_skip_in_set_up_class_skips_the_class_and_super_reaches_the_base(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Base(Unittest.TestCase):\n"
+        "    @classmethod\n"
+        "    def setUpClass(cls):\n"
+        "        super().setUpClass()\n"
+        '        "base up".print()\n\n'
+        "class TestChild(Base):\n"
+        "    def test_a(self):\n"
+        "        self.assertTrue(True)\n\n"
+        "class TestSkipped(Unittest.TestCase):\n"
+        "    @classmethod\n"
+        "    def setUpClass(cls):\n"
+        '        Unittest.SkipTest.raise_("no network")\n\n'
+        "    def test_b(self):\n"
+        "        self.fail()\n\n"
+        "Unittest.main()\n"
+    )
+    code, out, err = _run(source, capsys)
+    assert (code, out) == (0, "base up\n")
+    assert "OK (skipped=1)" in err
+
+
+def test_the_interpreter_s_main_module_is_put_back(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import sys  # noqa: PLC0415 — read before and after the run
+
+    before = sys.modules["__main__"]
+    _run('setUpModule = lambda: "up".print()\nUnittest.main()\n', capsys)
+    assert sys.modules["__main__"] is before
+
+
 def test_each_test_has_its_own_instance(capsys: pytest.CaptureFixture[str]) -> None:
     source = (
         "class T(Unittest.TestCase):\n"
