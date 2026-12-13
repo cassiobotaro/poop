@@ -109,6 +109,7 @@ from poop.types.contextlib_ import (
     AsyncExitStack,
     Contextlib,
     ExitStack,
+    GeneratorContextManager,
     chdir,
     closing,
     nullcontext,
@@ -1594,6 +1595,9 @@ def _receivers() -> dict[str, object]:
             "chdir": chdir(Str(".")),
             "redirect_stdout": redirect_stdout(_sample_text_file()),
             "redirect_stderr": redirect_stderr(_sample_text_file()),
+            "GeneratorContextManager": GeneratorContextManager._of(
+                Generator._of(value for value in (Int(1),))
+            ),
             # What `Io` answers.
             "StringIO": StringIO(Str("a\nb")),
             "BytesIO": BytesIO(Bytes(b"ab")),

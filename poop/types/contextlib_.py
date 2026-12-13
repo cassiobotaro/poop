@@ -3,25 +3,28 @@
 Built as `Zipfile` is
 (`doc/adr/0221-contextlib-is-an-injected-class-mirroring-part-of-the-contextlib-module.md`):
 each manager `contextlib` defines is a POOP type reached through the class
-and built by calling it, which `With` enters and exits. `contextmanager`,
-`asynccontextmanager` and `ContextDecorator` are left out: the first two turn
-a generator into a manager and the third is a decorator, and POOP has neither
-`yield` nor decorators a program writes.
+and built by calling it, which `With` enters and exits. `contextmanager` turns
+a method or block that yields into one (ADR 348). `asynccontextmanager` waits
+for an async generator, which POOP cannot write yet, and `ContextDecorator` is
+left out.
 """
 
 import contextlib
 import os
-from inspect import isawaitable
+from functools import wraps
+from inspect import isawaitable, isgenerator
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block
 from poop.types._message import article, describe_operand
 from poop.types._unwrap import _is_absent
+from poop.types.block import Block
 from poop.types.coroutine import Coroutine
 from poop.types.error import Error
 from poop.types.exceptions import poop_class_of
 from poop.types.file import File
+from poop.types.generator import Generator
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath
@@ -30,6 +33,7 @@ from poop.types.with_ import protocol_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from collections.abc import Generator as RawGenerator
     from types import TracebackType
 
     from poop.types.none import NoneClass
@@ -390,6 +394,59 @@ class AsyncExitStack(Object, name="AsyncExitStack"):
 
 
 @final
+class GeneratorContextManager(AbstractContextManager, name="GeneratorContextManager"):
+    """What a function `contextmanager` made answers: its generator as a manager.
+
+    CPython names the class `_GeneratorContextManager`; POOP drops the
+    underscore, as it does for `lru_cache_wrapper` (ADR 15).
+    """
+
+    __slots__ = ()
+
+    def __init__(self, *_args: object, **_kwargs: object) -> None:
+        raise mirrors.TypeError(
+            "GeneratorContextManager has no constructor — a function "
+            "Contextlib.contextmanager made answers one"
+        )
+
+    @classmethod
+    def _of(cls, answer: object) -> GeneratorContextManager:
+        raw: RawGenerator[object]
+        if isinstance(answer, Generator):
+            raw = cast("RawGenerator[object]", answer._raw())
+        elif isgenerator(answer):
+            # A method decorated in its class body: the decorator runs before
+            # the class wraps its generator functions.
+            raw = cast("RawGenerator[object]", answer)
+        else:
+            raise mirrors.TypeError(
+                "#contextmanager's function must yield, "
+                f"got {article(type(answer).__name__)}"
+            )
+        made = object.__new__(cls)
+
+        def body() -> RawGenerator[object]:
+            return raw
+
+        made._native = contextlib.contextmanager(body)()
+        return made
+
+    def _entered(self, value: object) -> object:
+        return value
+
+
+def _contextmanager(function: object) -> Block[..., GeneratorContextManager]:
+    """`function`, which yields once, made to answer a manager `With` enters."""
+    body = a_block(function, "contextmanager")
+
+    @wraps(body)
+    def manager(*args: object, **kwargs: object) -> GeneratorContextManager:
+        return GeneratorContextManager._of(body(*args, **kwargs))
+
+    return Block(manager)
+
+
+@final
 class Contextlib(Object, name="Contextlib"):
     """Python's `contextlib`, as a class: `Contextlib.suppress(KeyError)`.
 
@@ -409,6 +466,10 @@ class Contextlib(Object, name="Contextlib"):
     redirect_stderr = redirect_stderr
     ExitStack = ExitStack
     AsyncExitStack = AsyncExitStack
+
+    @staticmethod
+    def contextmanager(function: object, /) -> Block[..., GeneratorContextManager]:
+        return _contextmanager(function)
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(

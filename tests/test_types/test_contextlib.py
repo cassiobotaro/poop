@@ -11,10 +11,9 @@ from poop.types.contextlib_ import Contextlib
 if TYPE_CHECKING:
     import pathlib
 
-# A generator turned into a manager, a decorator, async generators' closing,
-# and the two abstract bases a Python class inherits.
+# An async generator turned into a manager, a decorator, async generators'
+# closing, and the two abstract bases a Python class inherits.
 _LEFT_OUT = {
-    "contextmanager",
     "asynccontextmanager",
     "ContextDecorator",
     "aclosing",
@@ -303,3 +302,64 @@ def test_an_async_stack_is_closed_and_moved(capsys: pytest.CaptureFixture[str]) 
 )
 def test_an_async_stack_refuses_in_poop_s_words(body: str, message: str) -> None:
     assert message in _refusal(_async(body))
+
+
+_TAG = (
+    "class Tag(Object):\n"
+    "    def __init__(self, name):\n        self.name = name\n"
+    "    @Contextlib.contextmanager\n"
+    "    def opened(self, extra):\n"
+    '        f"<{self.name} {extra}>".print()\n'
+    "        yield self.name.upper()\n"
+    '        f"</{self.name}>".print()\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        (
+            'With(lambda: Tag("b").opened("x")).do(lambda v: v.print())',
+            "<b x>\nB\n</b>",
+        ),
+        (
+            "cm = Contextlib.contextmanager(lambda n: (yield n * 2))\n"
+            "With(lambda: cm(21)).do(lambda v: v.print())",
+            "42",
+        ),
+        ('Tag("i").opened("y").class_().name().print()', "GeneratorContextManager"),
+        (
+            'Try(lambda: With(lambda: Tag("p").opened("z")).do(lambda v: 1 / 0))'
+            '.except_(ZeroDivisionError, lambda e: "caught".print()).run()',
+            "<p z>\ncaught",
+        ),
+    ],
+    ids=["a-method", "a-block", "the-manager-s-class", "a-failing-body"],
+)
+def test_contextmanager_makes_a_manager_of_a_generator(
+    source: str, expected: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(_TAG + source, capsys) == expected + "\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "refusal"),
+    [
+        (
+            "Contextlib.contextmanager(lambda: 5)()",
+            "#contextmanager's function must yield, got an int",
+        ),
+        ("Contextlib.contextmanager(5)", "#contextmanager"),
+        ("Contextlib.GeneratorContextManager", "Contextlib does not understand"),
+    ],
+    ids=["no-yield", "not-a-block", "no-public-class"],
+)
+def test_contextmanager_refuses_in_poop_words(source: str, refusal: str) -> None:
+    assert refusal in _refusal(source)
+
+
+def test_a_generator_context_manager_has_no_constructor() -> None:
+    from poop.types.contextlib_ import GeneratorContextManager  # noqa: PLC0415
+
+    with pytest.raises(TypeError, match="has no constructor"):
+        GeneratorContextManager()

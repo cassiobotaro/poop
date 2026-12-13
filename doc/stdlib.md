@@ -1799,7 +1799,30 @@ released db
 False
 ```
 
-`contextmanager` and `asynccontextmanager` have no POOP form, since they turn a generator into a manager and POOP has no `yield`. `ContextDecorator` is not mirrored.
+`contextmanager` turns a method or block that yields once into a manager, as Python's does ([ADR 348](adr/0348-contextlib-contextmanager-turns-a-generator-into-a-manager.md)):
+
+```python
+class Tag:
+    def __init__(self, name):
+        self.name = name
+
+    @Contextlib.contextmanager
+    def opened(self):
+        f"<{self.name}>".print()
+        yield self.name
+        f"</{self.name}>".print()
+
+With(lambda: Tag("b").opened()).do(lambda name: name.upper().print())
+```
+
+```console
+$ poop tag.py
+<b>
+B
+</b>
+```
+
+`asynccontextmanager` has no POOP form, since it turns an async generator into a manager and POOP cannot write one yet. `ContextDecorator` is not mirrored.
 
 ## Io
 
