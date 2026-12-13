@@ -41,8 +41,11 @@ def test_every_public_method_read_off_a_value_is_a_block() -> None:
     # `MethodType` and wraps; a staticmethod binds to a plain function and
     # stays native, as it did before.
     for receiver in _receivers().values():
+        # Attributes an instance holds itself, as `JSONEncoder` holds its
+        # settings, are values, not methods.
+        own = getattr(receiver, "__dict__", {})
         for name in dir(receiver):
-            if not is_message(name):
+            if not is_message(name) or name in own:
                 continue
             entry = _entry(receiver, name)
             if not isinstance(entry, message):

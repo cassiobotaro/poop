@@ -72,10 +72,32 @@ answer `json.loads`'s value as POOP values.
 - **WHEN** a program runs `Json.loads(5)`
 - **THEN** a `TypeError` is raised reading `#loads expects a str, a bytes or a bytearray, got an int`
 
-### Requirement: Json mirrors only what needs no file and no class
-`Json` SHALL answer `dumps`, `loads` and the attribute `JSONDecodeError`, and
-SHALL NOT answer `dump`, `load`, `JSONEncoder` or `JSONDecoder`.
+### Requirement: Json mirrors every name of json
+`Json` SHALL answer `dumps`, `dump`, `loads`, `load` and the attributes
+`JSONDecodeError`, `JSONEncoder` and `JSONDecoder`, every name of
+`json.__all__`.
 
-#### Scenario: A file function
-- **WHEN** a program runs `Json.dump([1], f)`
-- **THEN** it fails as any message `Json` does not answer fails
+#### Scenario: dump writes to a file
+- **WHEN** a program runs `f = Io.StringIO()`, `Json.dump({"a": 1}, f)` and `f.getvalue().print()`
+- **THEN** it prints `{"a": 1}`, each piece of text sent to `f` as `write`
+
+#### Scenario: load reads a file
+- **WHEN** a program runs `Json.load(Io.StringIO("[1, 2]")).print()`
+- **THEN** it prints `1 2`
+
+### Requirement: A program's encoder and decoder are used through cls
+`dumps`, `dump`, `loads` and `load` SHALL take `cls` and `**kw`, build
+`cls(**options)` with the options as POOP values, and send it `encode`,
+`iterencode` or `decode`, as Python does.
+
+#### Scenario: An encoder that answers default
+- **WHEN** a program subclasses `Json.JSONEncoder` with a `default` that answers `o.cents` for its `Money` and runs `Json.dumps({"price": Money(250)}, cls=Encoder).print()`
+- **THEN** it prints `{"price": 250}`
+
+#### Scenario: A decoder subclass
+- **WHEN** a program subclasses `Json.JSONDecoder` with a `decode` that answers `("tagged", super().decode(s))` and runs `Json.loads("[1]", cls=Tagged).print()`
+- **THEN** it prints `tagged [1]`
+
+#### Scenario: An unknown option
+- **WHEN** a program runs `Json.dumps(1, loud=True)`
+- **THEN** a `TypeError` is raised reading `JSONEncoder.__init__() got an unexpected keyword argument 'loud'`

@@ -39,6 +39,7 @@ from poop.types.int import Int
 from poop.types.io_ import BytesIO, StringIO
 from poop.types.ipaddress_ import AddressIterator
 from poop.types.itertools_ import Itertools
+from poop.types.json_ import Json
 from poop.types.list import List
 from poop.types.mailbox_ import MailboxIterator
 from poop.types.map import Map
@@ -115,6 +116,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("filter", Filter(List(Int(1)), lambda x: x)),
     ("Re.finditer", Re.finditer(Str("a"), Str("a"))),
     ("Heapq.merge", Heapq.merge(List(Int(1)))),
+    ("Json.JSONEncoder.iterencode", Json.JSONEncoder().iterencode(List(Int(1)))),
     ("Calendar.iterweekdays", BaseCalendar().iterweekdays()),
     ("Unicodedata.iter_graphemes", Unicodedata.iter_graphemes(Str("ab"))),
     *(

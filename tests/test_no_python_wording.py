@@ -1538,6 +1538,9 @@ def _receivers() -> dict[str, object]:
             "Pickler": Pickler(File._of(io.BytesIO(), binary=True)),
             "Unpickler": Unpickler(File._of(io.BytesIO(), binary=True)),
             "global": Global._of("os", "getcwd"),
+            # What a program builds from `Json` to encode and decode.
+            "JSONEncoder": Json.JSONEncoder(),
+            "JSONDecoder": Json.JSONDecoder(),
             # A program's context variable, the token its `set` answers, and a
             # context of its own, so the sweep's `set` and `run` leave the
             # process's context alone.

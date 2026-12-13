@@ -202,6 +202,34 @@ $ poop order.py
 {"item": "poop", "qty": 2, "tags": ["new", "gift"]}
 ```
 
+`Json.dump` and `Json.load` write to and read from a file, and `Json.JSONEncoder` is a class a program subclasses, as in Python, to give its own values a JSON form:
+
+```python
+class Money(object):
+    def __init__(self, cents):
+        self.cents = cents
+
+
+class MoneyEncoder(Json.JSONEncoder):
+    def default(self, o):
+        fallback = super().default
+        return o.is_instance(Money).if_true_if_false(
+            lambda: {"cents": o.cents}, lambda: fallback(o)
+        )
+
+
+order = Path("order.json")
+With(lambda: order.open("w")).do(
+    lambda f: Json.dump({"item": "poop", "price": Money(250)}, f, cls=MoneyEncoder)
+)
+With(lambda: order.open()).do(lambda f: Json.load(f)).at("price").print()
+```
+
+```console
+$ poop money.py
+{'cents': 250}
+```
+
 ## Decimal
 
 Python's `Decimal` is `Decimal`, in scope with no import. It is the type, and its class holds the rest of `decimal`: the rounding constants, the contexts and the signals.

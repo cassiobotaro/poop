@@ -437,7 +437,7 @@ data.at("a").print()
 Json.dumps(data, indent=2).print()
 ```
 
-> `Json` is in scope in every program, with no import. `json.dumps` and `json.loads` are messages of the class, under their names and with their parameters. `import json` is refused with `import is forbidden — json is already in scope as Json, as in Json.dumps([1, 2])`.
+> `Json` is in scope in every program, with no import. `json`'s functions are messages of the class, under their names and with their parameters, and `JSONEncoder` and `JSONDecoder` are its attributes. `import json` is refused with `import is forbidden — json is already in scope as Json, as in Json.dumps([1, 2])`.
 
 ## The `re` module
 
@@ -3533,18 +3533,20 @@ A wrong kind of argument is refused in POOP's words: `Statistics.mean([1, "2"])`
 
 ### `Json`
 
-Python's `json` module, as a class with no instances ([ADR 100](doc/adr/0100-json-is-an-injected-class-mirroring-the-json-module.md)).
+Python's `json` module, as a class with no instances ([ADR 100](doc/adr/0100-json-is-an-injected-class-mirroring-the-json-module.md), [ADR 329](doc/adr/0329-json-writes-files-and-takes-a-program-s-coder.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
-| `json.dumps(obj, *, skipkeys, ensure_ascii, check_circular, allow_nan, indent, separators, default, sort_keys)` | the same, on `Json` | a `str`; `obj` is made of `dict`, `frozendict`, `list`, `tuple`, `str`, `int`, `float`, `bool` and `None` |
-| `json.loads(s, *, object_hook, parse_float, parse_int, parse_constant, object_pairs_hook, array_hook)` | the same, on `Json` | POOP values: a `dict`, `list`, `str`, `int`, `float`, `bool` or `None`; `s` is a `str`, `bytes` or `bytearray` |
+| `json.dumps(obj, *, skipkeys, ensure_ascii, check_circular, allow_nan, cls, indent, separators, default, sort_keys, **kw)` | the same, on `Json` | a `str`; `obj` is made of `dict`, `frozendict`, `list`, `tuple`, `str`, `int`, `float`, `bool` and `None` |
+| `json.loads(s, *, cls, object_hook, parse_float, parse_int, parse_constant, object_pairs_hook, array_hook, **kw)` | the same, on `Json` | POOP values: a `dict`, `list`, `str`, `int`, `float`, `bool` or `None`; `s` is a `str`, `bytes` or `bytearray` |
+| `json.dump(obj, fp, …)`, `json.load(fp, …)` | the same, on `Json` | `dump` sends each piece of text to `fp` as `write`; `load` decodes what `fp.read()` answers; `fp` is a `File`, an `Io.StringIO` or any object that answers the message |
+| `json.JSONEncoder(…)`, `json.JSONDecoder(…)` | `Json.JSONEncoder(…)`, `Json.JSONDecoder(…)` | an encoder that answers `default`, `encode` and `iterencode`, a decoder that answers `decode` and `raw_decode`; `class MyEncoder(Json.JSONEncoder)` and `cls=MyEncoder`, as in Python |
 | `default=f`, `object_hook=f`, … | `default=lambda o: …`, `object_hook=lambda d: …`, … | a block that receives and answers POOP values |
 | `except json.JSONDecodeError` | `except_(Json.JSONDecodeError, …)` | a `ValueError`: `except_(ValueError, …)` catches it too |
 
 A wrong kind of argument is refused in POOP's words: `Json.dumps([1], indent=1.5)` answers `#dumps's indent must be none, an int or a str, got a float`. A value with no JSON form raises `json`'s own sentence, naming the POOP type: `Json.dumps({1, 2})` is `TypeError: Object of type set is not JSON serializable`. A malformed text raises `Json.JSONDecodeError` with `json`'s sentence; it is a `ValueError`, so `except_(ValueError, …)` catches it too, as in Python. A list that holds itself is refused with `Circular reference detected`; with `check_circular=False` it is walked until a `RecursionError`, as in Python ([ADR 296](doc/adr/0296-json-checks-a-cycle-only-when-check-circular-asks.md)).
 
-`json.dump` and `json.load` have no POOP form: a program writes `p.write_text(Json.dumps(x))` and reads `Json.loads(p.read_text())` with a `Path`. Nor do `JSONEncoder`, `JSONDecoder` and `cls=`: `Json` has no instances, and a program cannot subclass a class of it.
+With `cls=`, `Json` builds the class with the options as POOP values and sends it `encode` or `decode`, as Python does, so `class MoneyEncoder(Json.JSONEncoder)` that answers `default` encodes the program's own values. `encode` joins what `iterencode` answers and `decode` asks `raw_decode`, so an override of either is used. `iterencode` answers an iterator printed as `<iterencode>`, where Python answers a generator.
 
 ### `Re`
 

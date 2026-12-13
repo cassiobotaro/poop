@@ -19,16 +19,10 @@ def _refusal(source: str) -> str:
     return str(exc_info.value)
 
 
-# `json`'s names that `Json` leaves out: the two that read and write a file,
-# which POOP has none of, and the encoder and decoder classes, which a class
-# with no instances cannot stand for.
-_UNMIRRORED = {"dump", "load", "JSONDecoder", "JSONEncoder"}
-
-
-def test_json_mirrors_every_public_name_of_json_but_files_and_coders() -> None:
+def test_json_mirrors_every_public_name_of_json() -> None:
     # A later Python's new function fails here rather than going unmirrored.
     mirrored = {name for name in vars(Json) if is_message(name)}
-    assert mirrored == set(json.__all__) - _UNMIRRORED
+    assert mirrored == set(json.__all__)
 
 
 def test_json_is_named_json(capsys: pytest.CaptureFixture[str]) -> None:
@@ -45,10 +39,6 @@ def test_json_has_no_instances() -> None:
 def test_json_cannot_be_shadowed() -> None:
     with pytest.raises(ValidationError):
         Interpreter().run_source("Json = 1")
-
-
-def test_a_file_function_is_not_understood() -> None:
-    assert "Json does not understand #dump" in _refusal("Json.dump([1], 2)")
 
 
 # dumps
@@ -342,3 +332,187 @@ data = {"name": "poop", "tags": ["a", "b"], "n": 3, "ok": True, "none": None}
 (Json.loads(Json.dumps(data)) == data).print()
 """
     assert _printed(source, capsys) == "True\n"
+
+
+# dump, load, JSONEncoder, JSONDecoder and cls (ADR 329)
+
+
+def test_dump_writes_each_piece_to_the_file(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+f = Io.StringIO()
+Json.dump({"b": [1, 2], "a": None}, f, sort_keys=True, indent=1)
+f.getvalue().print()
+"""
+    assert (
+        _printed(source, capsys)
+        == json.dumps({"b": [1, 2], "a": None}, sort_keys=True, indent=1) + "\n"
+    )
+
+
+def test_dump_sends_write_to_any_object_that_answers_it(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Sink(object):
+    def __init__(self):
+        self.pieces = []
+    def write(self, text):
+        self.pieces.append(text)
+sink = Sink()
+Json.dump([1, "a"], sink)
+sink.pieces.print()
+"".join(sink.pieces).print()
+"""
+    pieces = list(json.JSONEncoder().iterencode([1, "a"]))
+    assert _printed(source, capsys) == " ".join(pieces) + "\n" + '[1, "a"]\n'
+
+
+def test_load_reads_the_file_and_takes_the_hooks(
+    capsys: pytest.CaptureFixture[str], tmp_path: object
+) -> None:
+    source = """
+f = Io.StringIO('{"a": 1.5}')
+Json.load(f, parse_float=lambda text: "f" + text).print()
+b = Io.BytesIO(b'[1, 2]')
+Json.load(b).print()
+"""
+    assert _printed(source, capsys) == "{'a': 'f1.5'}\n1 2\n"
+
+
+def test_a_program_s_encoder_answers_default(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Money(object):
+    def __init__(self, cents):
+        self.cents = cents
+class Encoder(Json.JSONEncoder):
+    def default(self, o):
+        fallback = super().default
+        return o.is_instance(Money).if_true_if_false(lambda: o.cents, lambda: fallback(o))
+Json.dumps({"price": Money(250)}, cls=Encoder).print()
+Try(lambda: Json.dumps({1, 2}, cls=Encoder)).except_(TypeError, lambda e: e.print()).run()
+"""
+    assert _printed(source, capsys) == (
+        '{"price": 250}\nTypeError: Object of type set is not JSON serializable\n'
+    )
+
+
+def test_cls_is_built_with_dumps_s_options_and_its_own(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Shouting(Json.JSONEncoder):
+    def __init__(self, loud=False, **options):
+        super().__init__(**options)
+        self.loud = loud
+    def encode(self, o):
+        text = super().encode(o)
+        return self.loud.if_true_if_false(lambda: text.upper(), lambda: text)
+Json.dumps({"a": "b"}, cls=Shouting, loud=True, indent=None, sort_keys=True).print()
+Shouting(indent=2).indent.print()
+Shouting(indent=2).item_separator.print()
+"""
+    assert _printed(source, capsys) == '{"A": "B"}\n2\n,\n'
+
+
+def test_an_unknown_option_is_refused_as_python_refuses_it() -> None:
+    assert (
+        "TypeError: JSONEncoder.__init__() got an unexpected keyword argument 'loud'"
+    ) in _refusal("Json.dumps(1, loud=True)")
+
+
+def test_cls_must_be_a_class() -> None:
+    assert "TypeError: an int cannot be called — it is not a block" in _refusal(
+        "Json.dumps(1, cls=5)"
+    )
+
+
+def test_an_encoder_s_iterencode_answers_the_pieces(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+pieces = Json.JSONEncoder(separators=(",", ":")).iterencode({"a": [1]})
+pieces.print()
+"".join(pieces).print()
+"""
+    assert _printed(source, capsys) == '<iterencode>\n{"a":[1]}\n'
+
+
+def test_encode_joins_what_a_program_s_iterencode_answers(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Fixed(Json.JSONEncoder):
+    def iterencode(self, o, _one_shot=False):
+        return ["[", "]"]
+Fixed().encode([1, 2]).print()
+"""
+    assert _printed(source, capsys) == "[]\n"
+
+
+def test_a_decoder_decodes_and_raw_decodes(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+decoder = Json.JSONDecoder(object_hook=lambda d: list(d.keys()))
+decoder.decode(' {"a": 1, "b": 2} ').print()
+decoder.raw_decode('{"x": 0} rest').print()
+decoder.raw_decode('xx[1]', 2).print()
+"""
+    assert _printed(source, capsys) == "a b\n['x'] 8\n[1] 5\n"
+
+
+def test_decode_refuses_extra_data_as_python_does() -> None:
+    assert "JSONDecodeError: Extra data: line 1 column 5 (char 4)" in _refusal(
+        'Json.JSONDecoder().decode("[1] 2")'
+    )
+
+
+def test_a_program_s_decoder_is_used_by_loads(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Tagged(Json.JSONDecoder):
+    def decode(self, s):
+        return ("tagged", super().decode(s))
+Json.loads(b'[1]', cls=Tagged).print()
+Json.loads('{"a": 1}', cls=Tagged, object_hook=lambda d: "hooked").print()
+"""
+    assert _printed(source, capsys) == "tagged [1]\ntagged hooked\n"
+
+
+def test_decode_takes_a_str_only() -> None:
+    assert "#decode expects a str, got a bytes" in _refusal(
+        "Json.JSONDecoder().decode(b'[1]')"
+    )
+
+
+def test_the_coders_print_as_python_s_classes_name_them(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+Json.JSONEncoder().print()
+Json.JSONDecoder().print()
+Json.JSONEncoder.name().print()
+"""
+    assert _printed(source, capsys) == "<JSONEncoder>\n<JSONDecoder>\nJSONEncoder\n"
+
+
+def test_a_separator_must_be_a_str() -> None:
+    source = """
+encoder = Json.JSONEncoder()
+encoder.item_separator = 5
+encoder.encode([1, 2])
+"""
+    assert "TypeError: a JSONEncoder's item_separator must be a str, got an int" in (
+        _refusal(source)
+    )
+
+
+def test_a_program_s_raw_decode_must_answer_a_pair() -> None:
+    source = """
+class Odd(Json.JSONDecoder):
+    def raw_decode(self, s, idx=0):
+        return 1
+Odd().decode("[1]")
+"""
+    assert "TypeError: #raw_decode must answer a pair, got an int" in _refusal(source)
