@@ -79,6 +79,14 @@ prints it.
 - **WHEN** a program runs `Statistics.kde_random([1, 2, 3], h=1, seed=7)().class_name().print()`
 - **THEN** it prints `float`
 
+### Requirement: A Decimal and a Fraction are real numbers
+Where `Statistics` takes a real number it SHALL take a `Decimal` and a `Fraction`,
+and SHALL answer the kind Python's function answers.
+
+#### Scenario: A decimal or a fraction
+- **WHEN** a program runs `Statistics.mean([Decimal("1.5"), Decimal("2.5")]).print()`
+- **THEN** it prints `2`, a `Decimal`
+
 ### Requirement: A wrong kind is refused in POOP's words
 A wrong kind of argument SHALL raise a `TypeError` that names the message and
 what it expects.

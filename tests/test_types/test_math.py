@@ -223,3 +223,42 @@ def test_a_wrong_count_names_the_message() -> None:
     assert "Math.sqrt() missing 1 required positional argument: 'x'" in _refusal(
         "Math.sqrt()"
     )
+
+
+# Decimal and Fraction (ADR 330)
+
+
+@pytest.mark.parametrize(
+    ("send", "printed"),
+    [
+        ('Math.sqrt(Decimal("2"))', str(math.sqrt(2))),
+        ("Math.floor(Fraction(7, 2))", "3"),
+        ('Math.ceil(Decimal("2.1"))', "3"),
+        ('Math.trunc(Decimal("-2.7"))', "-2"),
+        ("Math.isclose(Fraction(1, 3), 0.3333333333)", "True"),
+        ('Math.fsum([Decimal("0.1"), Fraction(1, 10)])', "0.2"),
+        ("Math.modf(Fraction(7, 2))", "0.5 3.0"),
+        ('Math.frexp(Decimal("8"))', "0.5 4"),
+        ('Math.isfinite(Decimal("Infinity"))', "False"),
+    ],
+)
+def test_a_decimal_or_a_fraction_is_a_real_number(
+    send: str, printed: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(f"{send}.print()", capsys) == printed + "\n"
+
+
+def test_prod_and_sumprod_keep_a_fraction_s_kind(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+Math.prod([Fraction(1, 2), Fraction(2, 3)]).print()
+Math.prod([Decimal("1.5"), 2]).print()
+Math.sumprod([Fraction(1, 2)], [Fraction(1, 3)]).print()
+Math.prod([Fraction(1, 2)]).class_().name().print()
+"""
+    assert _printed(source, capsys) == "1/3\n3.0\n1/6\nFraction\n"
+
+
+def test_a_str_is_still_no_real_number() -> None:
+    assert "#sqrt expects a real number, got a str" in _refusal('Math.sqrt("2")')

@@ -231,3 +231,38 @@ def test_a_value_error_keeps_its_class(capsys: pytest.CaptureFixture[str]) -> No
 
 def test_a_wrong_count_names_the_message() -> None:
     assert "missing 1 required positional argument" in _refusal("Statistics.mean()")
+
+
+# Decimal and Fraction (ADR 330)
+
+
+def test_the_averages_keep_a_decimal_s_or_a_fraction_s_kind(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+Statistics.mean([Decimal("1.5"), Decimal("2.5")]).print()
+Statistics.mean([Decimal("1.5"), Decimal("2.5")]).class_().name().print()
+Statistics.median([Fraction(1, 2), Fraction(3, 2), Fraction(1, 3)]).print()
+Statistics.variance([Decimal("1"), Decimal("2"), Decimal("4")]).print()
+Statistics.harmonic_mean([Fraction(1, 2), Fraction(1, 3)]).print()
+Statistics.mean([Fraction(1, 2), 1]).print()
+"""
+    assert _printed(source, capsys) == (
+        "2\nDecimal\n1/2\n2.333333333333333333333333333\n2/5\n3/4\n"
+    )
+
+
+def test_the_float_answers_take_a_decimal_or_a_fraction(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+Statistics.fmean([Decimal("1"), 2]).print()
+Statistics.stdev([Fraction(1, 2), Fraction(3, 2)]).print()
+Statistics.geometric_mean([Decimal("2"), Decimal("8")]).print()
+"""
+    assert _printed(source, capsys) == "1.5\n0.7071067811865476\n4.0\n"
+
+
+def test_a_decimal_and_a_fraction_do_not_mix_as_in_python() -> None:
+    refusal = _refusal('Statistics.mean([Decimal("1"), Fraction(1, 2)])')
+    assert "TypeError: don't know how to coerce" in refusal

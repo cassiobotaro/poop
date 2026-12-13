@@ -165,6 +165,22 @@ $ poop grades.py
 0.9772498680518208
 ```
 
+A `Decimal` or a `Fraction` keeps its kind, as in Python, and `Math` takes either as a real number:
+
+```python
+prices = [Decimal("19.99"), Decimal("5.01"), Decimal("12.50")]
+Statistics.mean(prices).print()
+Math.floor(Statistics.median(prices)).print()
+Statistics.mean([Fraction(1, 3), Fraction(1, 6)]).print()
+```
+
+```console
+$ poop prices.py
+12.5
+12
+1/4
+```
+
 ## Re
 
 Python's `re` module is `Re`, in scope with no import. Its flags are attributes, its functions are messages, and a match answers what Python's `re.Match` answers:

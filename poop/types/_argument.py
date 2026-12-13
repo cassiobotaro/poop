@@ -9,6 +9,8 @@ wording lives here rather than being written out once per receiver; the
 mechanical sweep in `tests/test_no_python_wording.py` is what finds them.
 """
 
+import decimal
+import fractions
 import operator
 from collections.abc import Callable, Iterable, Mapping, Sequence, Sized
 from typing import TYPE_CHECKING, Literal, SupportsIndex, cast, overload
@@ -447,6 +449,25 @@ def a_number(value: object, selector: str, *, real: bool) -> int | float | compl
         f"#{selector} expects a {'real ' if real else ''}number, "
         f"got {article(type(value).__name__)}"
     )
+
+
+def a_real_or_exact(
+    value: object, selector: str, *, real: bool = True
+) -> int | float | complex | decimal.Decimal | fractions.Fraction:
+    """`a_number`'s native, or the `decimal.Decimal` or `fractions.Fraction`
+    behind a POOP `Decimal` or `Fraction`.
+
+    `math` and `statistics` take any number with a `__float__`, and the
+    functions that keep the kind (`statistics.mean`, `math.prod`, `math.floor`)
+    answer a `Decimal` or a `Fraction` for one, as Python's do
+    (`doc/adr/0330-math-and-statistics-take-decimals-and-fractions.md`).
+    """
+    raw = getattr(value, "_value", None)
+    if isinstance(raw, decimal.Decimal | fractions.Fraction) and not isinstance(
+        value, bool
+    ):
+        return raw
+    return a_number(value, selector, real=real)
 
 
 def a_mapping(value: object, selector: str) -> dict[object, object]:

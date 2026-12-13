@@ -9,10 +9,10 @@ POOP value.
 """
 
 import math
-from typing import TYPE_CHECKING, Never, final
+from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
-from poop.types._argument import a_collection, a_number, an_int
+from poop.types._argument import a_collection, a_real_or_exact, an_int
 from poop.types._bridge import to_poop
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
@@ -34,11 +34,13 @@ if TYPE_CHECKING:
     type Number = Int | Float | Boolean | Complex
 
 
-def _real(value: object, selector: str) -> int | float:
-    return a_number(value, selector, real=True)
+def _real(value: object, selector: str) -> Any:  # noqa: ANN401 — a native real
+    # A `Decimal` or a `Fraction` too, as `math` takes any number with a
+    # `__float__` (ADR 330).
+    return a_real_or_exact(value, selector)
 
 
-def _reals(values: object, selector: str) -> list[int | float]:
+def _reals(values: object, selector: str) -> list[Any]:
     return [_real(v, selector) for v in a_collection(values, selector)]
 
 
@@ -321,9 +323,10 @@ class Math(Object, name="Math"):
     @staticmethod
     def prod(iterable: object, /, *, start: Number | MISSING = MISSING) -> Object:
         factors = [
-            a_number(f, "prod", real=False) for f in a_collection(iterable, "prod")
+            a_real_or_exact(f, "prod", real=False)
+            for f in a_collection(iterable, "prod")
         ]
-        first = 1 if start is MISSING else a_number(start, "prod", real=False)
+        first = 1 if start is MISSING else a_real_or_exact(start, "prod", real=False)
         return to_poop(_answer(math.prod, factors, start=first))
 
     @staticmethod

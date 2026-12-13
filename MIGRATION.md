@@ -3474,13 +3474,14 @@ Attributes of `Async`, as in `asyncio`: the classes below; the constants `FIRST_
 
 ### `Math`
 
-Python's `math` module, as a class with no instances ([ADR 94](doc/adr/0094-math-is-an-injected-class-mirroring-the-math-module.md)).
+Python's `math` module, as a class with no instances ([ADR 94](doc/adr/0094-math-is-an-injected-class-mirroring-the-math-module.md), [ADR 330](doc/adr/0330-math-and-statistics-take-decimals-and-fractions.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
 | `math.pi`, `math.e`, `math.tau`, `math.inf`, `math.nan` | `Math.pi`, `Math.e`, `Math.tau`, `Math.inf`, `Math.nan` | a `float` attribute; reassigning one is refused |
 | `math.sqrt(x)`, `math.log(x, base)`, `math.sin(x)`, … | `Math.sqrt(x)`, `Math.log(x, base)`, `Math.sin(x)`, … | every public function of `math` but the `integer` namespace, with `math`'s parameters; a `float`, an `int`, a `bool` or a `tuple`, as `math` answers |
 | `math.fsum(xs)`, `math.prod(xs, start=1)`, `math.dist(p, q)`, `math.sumprod(p, q)` | the same, on `Math` | any collection of numbers: `Math.fsum([0.1, 0.2, 0.3])` is `0.6` |
+| `math.floor(Fraction(7, 2))`, `math.sqrt(Decimal("2"))` | the same, on `Math` | a `Decimal` and a `Fraction` are real numbers, as in Python: `Math.floor(Fraction(7, 2))` is `3`, `Math.prod([Fraction(1, 2), Fraction(2, 3)])` is `1/3` |
 | `math.isclose(a, b, rel_tol=…, abs_tol=…)` | `Math.isclose(a, b, rel_tol=…, abs_tol=…)` | a `Boolean`; the tolerances are keyword-only, as in Python |
 
 A wrong kind of argument is refused in POOP's words: `Math.sqrt("2")` answers `#sqrt expects a real number, got a str`, `Math.factorial(5.0)` answers `#factorial's n must be an int, got a float`. A value outside a function's domain raises `math`'s own exception and sentence: `Math.sqrt(-1)` is `ValueError: expected a nonnegative input, got -1.0`, `Math.exp(1000)` is `OverflowError: math range error`. `isqrt`, `factorial`, `comb` and `perm` word a negative argument themselves, since CPython's sentence spells a call: `#isqrt needs a non-negative argument, got -1`.
@@ -3521,7 +3522,7 @@ Python's `statistics` module, as a class with no instances ([ADR 96](doc/adr/009
 
 | Python | POOP | Answers |
 |---|---|---|
-| `statistics.mean(xs)`, `median(xs)`, `stdev(xs)`, `variance(xs, xbar)`, … | `Statistics.mean(xs)`, `Statistics.median(xs)`, … | every function of `statistics`, with its parameters, over any collection of real numbers; an `int` or a `float`, as `statistics` answers |
+| `statistics.mean(xs)`, `median(xs)`, `stdev(xs)`, `variance(xs, xbar)`, … | `Statistics.mean(xs)`, `Statistics.median(xs)`, … | every function of `statistics`, with its parameters, over any collection of real numbers, a `Decimal` and a `Fraction` included; an `int`, a `float`, a `Decimal` or a `Fraction`, as `statistics` answers: `Statistics.mean([Decimal("1.5"), Decimal("2.5")])` is the `Decimal` `2` ([ADR 330](doc/adr/0330-math-and-statistics-take-decimals-and-fractions.md)) |
 | `statistics.mode(xs)`, `multimode(xs)`, `median_low(xs)`, `median_high(xs)` | the same, on `Statistics` | any elements, as in Python: `Statistics.mode(["red", "blue", "red"])` is `red` |
 | `statistics.quantiles(xs, n=10, method="inclusive")` | `Statistics.quantiles(xs, n=10, method="inclusive")` | a `list` of `float`s; `n` and `method` are keyword-only, as in Python |
 | `fit = statistics.linear_regression(x, y)`, `fit.slope` | `fit = Statistics.linear_regression(x, y)`, `fit.slope` | a `LinearRegression`, a `tuple` that takes apart as `slope, intercept = fit` |

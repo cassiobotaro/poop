@@ -13,7 +13,7 @@ import statistics
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
-from poop.types._argument import a_collection, a_number, an_int, text_like
+from poop.types._argument import a_collection, a_real_or_exact, an_int, text_like
 from poop.types._bridge import to_poop, to_python
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
@@ -81,11 +81,12 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
         raise mirrors.ValueError(str(exc)) from None
 
 
-def a_real(value: object, selector: str) -> int | float:
-    return a_number(value, selector, real=True)
+def a_real(value: object, selector: str) -> Any:  # noqa: ANN401 — a native real
+    # A `Decimal` or a `Fraction` too: `statistics` keeps their kind (ADR 330).
+    return a_real_or_exact(value, selector)
 
 
-def reals(values: object, selector: str) -> list[int | float]:
+def reals(values: object, selector: str) -> list[Any]:
     return [a_real(v, selector) for v in a_collection(values, selector)]
 
 

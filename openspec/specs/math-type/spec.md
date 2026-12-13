@@ -78,6 +78,14 @@ answer the value `math` answers, as a POOP value.
 - **WHEN** a program runs `Math.floor(2.7).print()`
 - **THEN** it prints `2`, as `(2.7).floor()` does
 
+### Requirement: A Decimal and a Fraction are real numbers
+Where `Math` takes a real number it SHALL take a `Decimal` and a `Fraction`,
+and SHALL answer the kind Python's function answers.
+
+#### Scenario: A decimal or a fraction
+- **WHEN** a program runs `Math.floor(Fraction(7, 2)).print()`
+- **THEN** it prints `3`, and `Math.prod([Fraction(1, 2), Fraction(2, 3)]).print()` prints `1/3`
+
 ### Requirement: Math refuses a wrong kind in POOP's words
 A `Math` function handed an argument of the wrong kind SHALL raise a
 `TypeError` naming the message and the argument's class.

@@ -8,6 +8,8 @@ Accepted
 
 Supersedes [67. Single-receiver `math` functions are messages of their type](0067-single-receiver-math-functions-are-messages-of-their-type.md)
 
+Amended by [330. Math and Statistics take decimals and fractions](0330-math-and-statistics-take-decimals-and-fractions.md)
+
 Amended by [115. A Python attribute is an attribute](0115-a-python-attribute-is-an-attribute.md)
 
 ## Context
