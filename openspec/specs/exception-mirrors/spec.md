@@ -195,6 +195,26 @@ handler is given the class a dead `Weakref.proxy` raises.
 - **WHEN** a program runs `Try(lambda: ReferenceError.superclass().name().print()).run()`
 - **THEN** it prints `Exception`
 
+### Requirement: Exception groups are mirrored
+`BaseExceptionGroup` SHALL be a root under `BaseException` and
+`ExceptionGroup` a class under it, each built from a message and a list of
+exceptions. `BaseExceptionGroup` SHALL answer an `ExceptionGroup` when every
+member is an `Exception`. A group SHALL answer `exceptions`, `split`,
+`subgroup` and `derive`, each member as a caught `Error`, and an uncaught
+group SHALL be reported with each member on an indented line under it.
+
+#### Scenario: A group's parts
+- **WHEN** a program runs `ExceptionGroup("boom", [ValueError("a"), TypeError("b")]).split(ValueError).print()`
+- **THEN** it prints `ExceptionGroup: boom (1 sub-exception) ExceptionGroup: boom (1 sub-exception)`
+
+#### Scenario: A group of exceptions only
+- **WHEN** a program runs `BaseExceptionGroup("m", [ValueError("x")]).kind().print()`
+- **THEN** it prints `ExceptionGroup`
+
+#### Scenario: A non-exception member
+- **WHEN** a program runs `ExceptionGroup("m", [5])`
+- **THEN** it fails with `TypeError: #ExceptionGroup holds exceptions, got an int`
+
 ### Requirement: The rest of the OSError family is mirrored
 `BlockingIOError`, `ChildProcessError`, `ConnectionError`, `BrokenPipeError`,
 `ConnectionAbortedError`, `ConnectionRefusedError`, `ConnectionResetError`,

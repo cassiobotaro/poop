@@ -211,7 +211,9 @@ def test_a_refusing_class_side_descriptor_is_not_redirected() -> None:
 
 
 def _built(cls: type[BaseException]) -> BaseException:
-    """An instance of `cls`, with the arguments a `Unicode*` error takes."""
+    """An instance of `cls`, with the arguments a `Unicode*` error or a group takes."""
+    if issubclass(cls, BaseExceptionGroup):
+        return cls("m", [ValueError("x")])
     if issubclass(cls, UnicodeTranslateError):
         return cls("é", 0, 1, "m")
     if issubclass(cls, UnicodeEncodeError):

@@ -53,6 +53,7 @@ lazy from poop.types.block import _count
 lazy from poop.types.error import Error
 lazy from poop.types.none import none
 lazy from poop.types.string import Str
+lazy from poop.types.tuple import Tuple
 
 
 class PoopExcMeta(PoopMeta):
@@ -157,6 +158,8 @@ type MirrorName = Literal[
     "BytesWarning",
     "ResourceWarning",
     "EncodingWarning",
+    "BaseExceptionGroup",
+    "ExceptionGroup",
 ]
 MIRROR_NAMES: tuple[MirrorName, ...] = get_args(MirrorName.__value__)
 
@@ -266,9 +269,18 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     (BytesWarning, "Warning"),
     (ResourceWarning, "Warning"),
     (EncodingWarning, "Warning"),
+    # The fifth root and its child, as in CPython's tree, where
+    # `ExceptionGroup` derives from both `BaseExceptionGroup` and `Exception`:
+    # a program builds a group, raises it, and catches parts of it with
+    # `Try.except_star`, Python's `except*`
+    # (`doc/adr/0349-exception-groups-are-mirrored-and-try-catches-parts-of-one.md`).
+    (BaseExceptionGroup, None),
+    (ExceptionGroup, "BaseExceptionGroup"),
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
 
@@ -390,6 +402,20 @@ def describe(exc: BaseException) -> str:
     name = poop_class_of(exc).__name__
     message = poop_message(exc)
     return f"{name}: {message}" if message else name
+
+
+def describe_uncaught(exc: BaseException) -> str:
+    """`describe`, with a group's members listed under it, as an uncaught report shows it.
+
+    CPython's traceback draws a group as a tree of its members; each member
+    here is one indented line, a nested group indented again under it, so the
+    report names every error the group carried and not only their count.
+    """
+    lines = [describe(exc)]
+    if isinstance(exc, BaseExceptionGroup):
+        for member in _group_members_of(exc):
+            lines.extend(f"  {line}" for line in describe_uncaught(member).splitlines())
+    return "\n".join(lines)
 
 
 def chain_links(exc: BaseException) -> list[tuple[bool, BaseException]]:
@@ -588,6 +614,14 @@ def _instance_side() -> dict[str, object]:
     return copies
 
 
+# A mirror whose native has two parents in CPython's tree: `ExceptionGroup`
+# is a `BaseExceptionGroup` and an `Exception`, so `except_(Exception, …)`
+# catches it and `ExceptionGroup.is_subclass(Exception)` answers `True`.
+_SECOND_PARENTS: dict[type[BaseException], tuple[MirrorName, ...]] = {
+    ExceptionGroup: ("Exception",)
+}
+
+
 def _make(
     native: type[BaseException],
     parent: MirrorName | type[Mirror] | None,
@@ -598,7 +632,11 @@ def _make(
     if parent is None:
         bases: tuple[type, ...] = (native, Object)
     else:
-        bases = (MIRRORS[parent] if isinstance(parent, str) else parent, native)
+        bases = (
+            MIRRORS[parent] if isinstance(parent, str) else parent,
+            *(MIRRORS[name] for name in _SECOND_PARENTS.get(native, ())),
+            native,
+        )
     # Cast, not a wider annotation: a metaclass call answers `PoopExcMeta`, and
     # only the bases say the result is an exception class. Every branch above
     # puts a native exception in `bases`, so the claim holds.
@@ -764,6 +802,170 @@ def _os_error_str(self: OSError) -> str:
     return OSError.__str__(self) if many else Exception.__str__(self)
 
 
+_GROUP_ARGUMENTS = 2
+
+
+def _group_members(name: str, members: object) -> list[BaseException]:
+    """The natives a group is built from, as Python's is from a sequence.
+
+    A caught `Error` stands for the exception it wraps, as it does as a
+    cause; anything else that is no exception is refused in POOP's words,
+    as CPython refuses it in its own.
+    """
+    natives = to_python(members)
+    if not isinstance(natives, (list, tuple)):
+        raise MIRRORS["TypeError"](
+            f"#{name}'s exceptions must be a list or a tuple, "
+            f"got {describe_operand(members)}"
+        )
+    found: list[BaseException] = []
+    for member in natives:
+        exception = member._exception if isinstance(member, Error) else member
+        if not isinstance(exception, BaseException):
+            raise MIRRORS["TypeError"](
+                f"#{name} holds exceptions, got {describe_operand(member)}"
+            )
+        found.append(exception)
+    if not found:
+        raise MIRRORS["ValueError"](f"#{name} needs at least one exception")
+    return found
+
+
+def _group_arguments(
+    cls: type, args: tuple[object, ...]
+) -> tuple[str, list[BaseException]]:
+    """A group's message and members, checked where the program wrote them."""
+    name = cls.__name__
+    if len(args) != _GROUP_ARGUMENTS:
+        raise MIRRORS["TypeError"](
+            f"{name} takes a message and a list of exceptions, got "
+            f"{'nothing' if not args else _count(len(args))}"
+        )
+    message, members = args
+    text = to_python(message)
+    if not isinstance(text, str):
+        raise MIRRORS["TypeError"](
+            f"#{name}'s message must be a str, got {describe_operand(message)}"
+        )
+    natives = _group_members(name, members)
+    if issubclass(cls, Exception):
+        for member in natives:
+            if not isinstance(member, Exception):
+                raise MIRRORS["TypeError"](
+                    f"an ExceptionGroup holds only exceptions under Exception, "
+                    f"got {article(poop_class_of(member).__name__)} — build a "
+                    f"BaseExceptionGroup for it"
+                )
+    return text, natives
+
+
+def _group_new(cls: type[BaseExceptionGroup], *args: object) -> object:
+    """A group built from POOP values: `ExceptionGroup("m", [ValueError("x")])`.
+
+    `BaseExceptionGroup` answers an `ExceptionGroup` when every member is an
+    `Exception`, as CPython's does for its own class only.
+    """
+    text, natives = _group_arguments(cls, args)
+    kind: type[BaseExceptionGroup] = cls
+    if cls is MIRRORS["BaseExceptionGroup"] and all(
+        isinstance(member, Exception) for member in natives
+    ):
+        kind = cast("type[BaseExceptionGroup]", MIRRORS["ExceptionGroup"])
+    return BaseExceptionGroup.__new__(kind, text, natives)
+
+
+def _group_init(self: BaseExceptionGroup, *args: object) -> None:
+    # The natives `__new__` was built from, so the arguments hold no POOP
+    # value CPython would later read as a member.
+    BaseExceptionGroup.__init__(self, *_group_arguments(type(self), args))
+
+
+def _group_text(self: BaseExceptionGroup) -> str:
+    message: str = vars(BaseExceptionGroup)["message"].__get__(self)
+    return message
+
+
+def _group_members_of(group: BaseExceptionGroup) -> tuple[BaseException, ...]:
+    members: tuple[BaseException, ...] = vars(BaseExceptionGroup)["exceptions"].__get__(
+        group
+    )
+    return members
+
+
+def _group_exceptions(self: BaseExceptionGroup) -> object:
+    """The members of a built group, as it was built from them.
+
+    One POOP built is itself, so CPython's `traceback`, which `Logging`
+    formats an error with and which reads each member's traceback, still
+    walks the group. One CPython raised, handed in as a caught `Error`,
+    answers as that `Error` again, since the native answers no message.
+    """
+    return Tuple(
+        *(
+            cast("Object", member)
+            if isinstance(type(member), PoopExcMeta)
+            else Error(member)
+            for member in _group_members_of(self)
+        )
+    )
+
+
+def _caught_group_exceptions(self: BaseExceptionGroup) -> object:
+    """The members of a caught group, each a caught `Error`, as a handler is handed one."""
+    return Tuple(*(Error(member) for member in _group_members_of(self)))
+
+
+def _group_condition(
+    selector: str, condition: object
+) -> Callable[[BaseException], bool]:
+    """What `split` and `subgroup` match on, as a predicate on each member.
+
+    A predicate even for a class: CPython matches a class by subtype, which a
+    mirror is not of the native it stands for, so `split(LookupError)` would
+    miss the `KeyError` a `Dict` raised. `isinstance` asks the mirror, as
+    `except_` does. A block is handed each member as an `Error`.
+    """
+    from poop.types.try_ import _exception_kind  # noqa: PLC0415 — try_ imports error, which imports this module
+
+    if callable(condition) and not isinstance(condition, type):
+        return lambda member: bool(condition(Error(member)))
+    members = condition._items if isinstance(condition, Tuple) else (condition,)
+    if not all(isinstance(member, type) for member in members):
+        raise MIRRORS["TypeError"](
+            f"#{selector} takes an exception class, a tuple of them or a block, "
+            f"got {describe_operand(condition)}"
+        )
+    kind = _exception_kind(condition)
+    return lambda member: isinstance(member, kind)
+
+
+def _wrapped(group: BaseExceptionGroup | None) -> Object:
+    return none if group is None else Error(group)
+
+
+def _group_split(self: BaseExceptionGroup, condition: object) -> object:
+    """Python's `split`: the matching part and the rest, `none` for an empty one."""
+    match, rest = BaseExceptionGroup.split(self, _group_condition("split", condition))
+    return Tuple(_wrapped(match), _wrapped(rest))
+
+
+def _group_subgroup(self: BaseExceptionGroup, condition: object) -> object:
+    """Python's `subgroup`: the matching part, or `none`."""
+    return _wrapped(
+        BaseExceptionGroup.subgroup(self, _group_condition("subgroup", condition))
+    )
+
+
+def _group_derive(self: BaseExceptionGroup, members: object) -> object:
+    """A group of `members` with this one's message, as `split` builds its parts.
+
+    Python's `derive` builds a `BaseExceptionGroup`; this builds its mirror, so
+    the parts `split` answers are POOP's too.
+    """
+    group: type = MIRRORS["BaseExceptionGroup"]
+    return group(Str(_group_text(self)), members)
+
+
 # What each builtin's instance answers beyond every exception, as Python's does.
 _CODED = ("encoding", "object", "start", "end", "reason")
 _NAMESPACES: dict[str, dict[str, object]] = {
@@ -792,6 +994,17 @@ _NAMESPACES: dict[str, dict[str, object]] = {
         name: _coded_attribute(ImportError, name, writable=True)
         for name in ("msg", "name", "path", "name_from")
     },
+    # A group's members and Python's three messages on them (ADR 349).
+    "BaseExceptionGroup": {
+        "__new__": _group_new,
+        "__init__": _group_init,
+        "__str__": BaseExceptionGroup.__str__,
+        "exceptions": property(_group_exceptions),
+        "_caught_exceptions": _caught_group_exceptions,
+        "split": _group_split,
+        "subgroup": _group_subgroup,
+        "derive": _group_derive,
+    },
     "BlockingIOError": {
         "characters_written": _coded_attribute(
             OSError, "characters_written", writable=True
@@ -806,6 +1019,9 @@ def _build(native: type[BaseException], parent: MirrorName | None) -> None:
         # Each mirror is handed `Exception.__str__`, so the family's is handed
         # down by hand.
         namespace = {"__str__": _os_error_str, **(namespace or {})}
+    if native is ExceptionGroup:
+        # Handed down by hand for the same reason as the `OSError` family's.
+        namespace = {"__str__": cast("object", BaseExceptionGroup.__str__)}
     MIRRORS[cast("MirrorName", native.__name__)] = _make(native, parent, namespace)
 
 

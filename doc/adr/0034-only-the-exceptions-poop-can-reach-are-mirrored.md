@@ -24,6 +24,8 @@ Amended by [321. Import, memory and buffer errors are mirrored](0321-import-memo
 
 Amended by [341. Weakref mirrors Python's weakref module](0341-weakref-mirrors-python-s-weakref-module.md)
 
+Amended by [349. Exception groups are mirrored and Try catches parts of one](0349-exception-groups-are-mirrored-and-try-catches-parts-of-one.md)
+
 ## Context
 
 `Try.except_` and `raise_` need exception classes a program can name. Python 3.15 has 72 builtin exceptions; the one it added, `ImportCycleError`, sits under `ImportError`. A language with no files and no modules can never raise the `OSError` or `ImportError` subtrees.

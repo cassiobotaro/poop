@@ -35,12 +35,12 @@ def test_nested_try_inside_class_is_rejected() -> None:
         NoTryValidator().validate(tree)
 
 
-def test_try_except_star_is_a_definitive_ban() -> None:
+def test_try_except_star_names_the_except_star_substitute() -> None:
     source = "try:\n    pass\nexcept* ValueError:\n    pass"
     with pytest.raises(ValidationError) as exc_info:
         NoTryValidator().validate(ast.parse(source))
     assert exc_info.value.message == (
-        "try/except* is forbidden — nothing in POOP raises an exception group"
+        "try/except* is forbidden — use Try(block).except_star(ExcType, handler).run() instead"
     )
     assert exc_info.value.lineno == 1
 

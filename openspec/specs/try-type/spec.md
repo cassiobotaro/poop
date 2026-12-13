@@ -19,6 +19,26 @@ argument`.
 - **WHEN** a program runs `Try(lambda: 1, lambda: 2)`
 - **THEN** a `TypeError` is raised reading `Try takes one block, got 2 arguments — write Try(lambda: …)`
 
+### Requirement: except_star catches parts of a group
+`Try` SHALL answer `except_star(kind, handler)`, chainable like `except_`.
+The raised group SHALL be split clause by clause, each handler handed its
+part as a group, and what no clause took SHALL be raised again as a group. A
+lone exception that matches SHALL be handed over in a group of one; one that
+no clause matches SHALL be raised again as itself. A Try SHALL refuse to mix
+`except_` and `except_star`, and `except_star` SHALL refuse a group class.
+
+#### Scenario: Two clauses take a group between them
+- **WHEN** a program runs `Try(lambda: ExceptionGroup("g", [ValueError("a"), TypeError("b")]).raise_()).except_star(ValueError, lambda p: "v".print()).except_star(TypeError, lambda p: "t".print()).run()`
+- **THEN** it prints `v` and then `t`
+
+#### Scenario: What no clause took
+- **WHEN** a program runs `Try(lambda: ExceptionGroup("g", [ValueError("a"), TypeError("b")]).raise_()).except_star(ValueError, lambda p: 0).run()`
+- **THEN** it fails with `ExceptionGroup: g (1 sub-exception)` and `TypeError: b` under it
+
+#### Scenario: Mixed clauses
+- **WHEN** a program sends `except_star(ValueError, h)` to a Try that has an `except_` clause
+- **THEN** it fails with `TypeError: a Try cannot mix #except_ and #except_star, as a try cannot mix except and except*`
+
 ### Requirement: else_ runs on success and answers in its place
 `Try` SHALL answer `else_(block)`, chainable like `except_`. When the
 protected block raises nothing, the block SHALL be called with the

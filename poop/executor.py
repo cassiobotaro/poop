@@ -10,7 +10,11 @@ from typing import TYPE_CHECKING, Literal, cast
 from poop.errors import ExecutionError, Frame, Interrupted, Link
 from poop.types._bridge import to_python
 from poop.types._message import too_deep
-from poop.types.exceptions import chain_links, describe, describe_chain
+from poop.types.exceptions import (
+    chain_links,
+    describe_chain,
+    describe_uncaught,
+)
 from poop.types.quitter import exit as _exit
 from poop.types.quitter import quit as _quit
 
@@ -202,7 +206,7 @@ def _failure(
         tuple(describe_chain(exc)),
         frames=program_frames(exc, namespace),
         links=tuple(
-            Link(caused, describe(link), program_frames(link, namespace))
+            Link(caused, describe_uncaught(link), program_frames(link, namespace))
             for caused, link in chain_links(exc)
         ),
         filename=filename,
@@ -282,8 +286,8 @@ def execute(
         # Ctrl-C, reported as Python reports it, with the traceback, and
         # ending the program with an interrupt's status
         # (`doc/adr/0319-keyboardinterrupt-is-mirrored-and-reported.md`).
-        raise _failure(describe(exc), exc, filename, ns, Interrupted) from exc
+        raise _failure(describe_uncaught(exc), exc, filename, ns, Interrupted) from exc
     # `CancelledError` derives from `BaseException`, as `KeyboardInterrupt`
     # does, and is reported as any failure is.
     except (Exception, asyncio.CancelledError) as exc:
-        raise _failure(describe(exc), exc, filename, ns) from exc
+        raise _failure(describe_uncaught(exc), exc, filename, ns) from exc

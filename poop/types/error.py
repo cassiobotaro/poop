@@ -60,12 +60,25 @@ def _answers(exception: BaseException) -> frozenset[str]:
 
 
 def _answer(exception: BaseException, name: str) -> object:
-    """What `exception` answers to `name`, read as its mirror defines it."""
-    for klass in _mirror_of(exception).__mro__:
-        found = vars(klass).get(name)
-        if isinstance(found, property):
-            return found.__get__(exception)
-    return getattr(exception, name)
+    """What `exception` answers to `name`, read as its mirror defines it.
+
+    `name` is one of `_answers`, so a class of the mirror's MRO defines it.
+    """
+    klass = next(
+        klass
+        for klass in _mirror_of(exception).__mro__
+        if name in vars(klass) or f"_caught_{name}" in vars(klass)
+    )
+    # What a caught one answers where it differs from a built one: a group's
+    # members, each a caught `Error` (ADR 349).
+    caught = vars(klass).get(f"_caught_{name}")
+    if caught is not None:
+        return caught(exception)
+    # Bound to the exception, a native one included: a group CPython built
+    # answers the mirror's `split`, which answers POOP values, not the
+    # native's.
+    found = vars(klass)[name]
+    return found.__get__(exception, klass) if hasattr(type(found), "__get__") else found
 
 
 def _linked(exception: BaseException | None) -> Error | NoneClass:

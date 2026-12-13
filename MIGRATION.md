@@ -343,6 +343,27 @@ Try(lambda: risky()).except_(ValueError, lambda e: handle(e)).run()
 
 > Inside lambdas you cannot `raise` — write `ExcType.raise_("msg")`. `raise_` is a message every exception class answers, so it composes inside blocks.
 
+### Exception groups (`except*`)
+
+```python
+# Python
+try:
+    raise ExceptionGroup("boom", [ValueError("a"), TypeError("b")])
+except* ValueError as group:
+    print(group.exceptions)
+except* TypeError:
+    print("a type error")
+```
+
+```python
+# POOP
+Try(lambda: ExceptionGroup("boom", [ValueError("a"), TypeError("b")]).raise_()).except_star(
+    ValueError, lambda group: group.exceptions.print()
+).except_star(TypeError, lambda group: "a type error".print()).run()
+```
+
+> `except_star` splits the group as `except*` does: each handler is handed its part as an `ExceptionGroup`, a lone exception that matches arrives in a group of one, and what no clause took is raised again as a group. A Try cannot mix `except_` and `except_star`, and when several handlers fire it answers the last one's value. A group answers `exceptions`, `split(kind)`, `subgroup(kind)` and `derive(exceptions)`, where `kind` is a class, a tuple of classes or a block handed each member. An uncaught group is reported with its members indented under it. See [ADR 349](doc/adr/0349-exception-groups-are-mirrored-and-try-catches-parts-of-one.md).
+
 An exception no `Try` catches stops the program with a traceback laid out as CPython's: the program's own frames, outermost first, each underlining the send that failed, then POOP's sentence. A block's frame is named `<block>`, and the interpreter's own frames are left out. A chained exception comes first, as in CPython. See [ADR 93](doc/adr/0093-a-run-time-failure-is-reported-as-cpython-s-traceback.md).
 
 ```python
@@ -3208,7 +3229,7 @@ This table lists every construct a validator refuses and what to write instead. 
 | `ast.Assert` | `obj.assert_('message')` (any truthy receiver) | `no_assert` |
 | `ast.Raise` | `ExcType.raise_('msg')` | `no_raise` |
 | `ast.Try` | `Try(block).except_(ExcType, handler).run()` | `no_try` |
-| `ast.TryStar` | none — a definitive ban | `no_try` |
+| `ast.TryStar` | `Try(block).except_star(ExcType, handler).run()` | `no_try` |
 | `ast.With` | `With(lambda: cm()).do(lambda resource: body)` | `no_with` |
 | `ast.AsyncWith` | `AsyncWith(lambda: cm()).do(lambda resource: coroutine).await_()` | `no_with` |
 | `ast.BoolOp` with `ast.And` | `x.and_(lambda: y)` | `no_and_or` |

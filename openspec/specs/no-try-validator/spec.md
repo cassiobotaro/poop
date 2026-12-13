@@ -19,11 +19,10 @@ name `Try` as the substitute.
 - **WHEN** a program contains a `try` statement with an `except` and an `else` clause
 - **THEN** validation fails with the same sentence
 
-### Requirement: try/except* is a definitive ban
+### Requirement: try/except* names the except_star substitute
 The validator SHALL refuse a `try` statement with `except*` clauses with a
-sentence that names no substitute, since nothing in POOP raises an exception
-group.
+sentence that names `Try(block).except_star(ExcType, handler).run()`.
 
 #### Scenario: A try/except*
 - **WHEN** a program contains `try:` / `pass` / `except* ValueError:` / `pass`
-- **THEN** validation fails with `try/except* is forbidden — nothing in POOP raises an exception group` pointing at line 1
+- **THEN** validation fails with `try/except* is forbidden — use Try(block).except_star(ExcType, handler).run() instead` pointing at line 1

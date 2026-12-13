@@ -10,6 +10,7 @@ from poop.types.coroutine import refuse_awaitable
 from poop.types.error import Error
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
@@ -51,6 +52,106 @@ def _exception_kind(
     return _exception_class(resolved)
 
 
+type _Handlers = list[
+    tuple[
+        type[BaseException] | tuple[type[BaseException], ...],
+        Callable[[Error], object],
+    ]
+]
+
+
+def _star_parts(
+    raised: BaseException, handlers: _Handlers
+) -> tuple[list[tuple[Callable[[Error], object], BaseException]], BaseException | None]:
+    """Each `except_star` handler's part of `raised`, and what none of them took.
+
+    Split before any handler runs, as CPython splits before it runs a clause's
+    body: a handler's own failure does not change what the next one is handed.
+    A lone exception is put in a group of one first, as `except*` does.
+    """
+    rest: BaseException | None = (
+        raised
+        if isinstance(raised, BaseExceptionGroup)
+        else mirrors.BaseExceptionGroup(Str(""), [raised])
+    )
+    parts: list[tuple[Callable[[Error], object], BaseException]] = []
+    for kind, handler in handlers:
+        if rest is None:
+            break
+        # The native's own, not the mirror's, which answers POOP values.
+        # A predicate, as the mirror's `split` uses: `isinstance` asks the
+        # mirror, where CPython's subtype test would miss a native member.
+        part, rest = BaseExceptionGroup.split(
+            cast("BaseExceptionGroup", rest),
+            lambda member, kind=kind: isinstance(member, kind),
+        )
+        if part is not None:
+            parts.append((handler, part))
+    return parts, rest
+
+
+def _raise_what_is_left(
+    original: BaseException,
+    parts: list[tuple[Callable[[Error], object], BaseException]],
+    rest: BaseException | None,
+    raised: list[BaseException],
+) -> None:
+    """Raise again what `except*` would: the rest, and what the handlers raised.
+
+    Nothing matched: the exception itself, untouched, a lone one included.
+    Something left and nothing raised: the rest, a group. A handler raised:
+    one group of what they raised and the rest.
+    """
+    if not parts:
+        raise original
+    if raised:
+        raise mirrors.BaseExceptionGroup(
+            Str(""), [*raised, *([] if rest is None else [rest])]
+        )
+    if rest is not None:
+        raise rest
+
+
+def _run_star(raised: BaseException, handlers: _Handlers) -> object:
+    """Run each `except_star` handler on its part; answer the last one's value."""
+    parts, rest = _star_parts(raised, handlers)
+    failures: list[BaseException] = []
+    result: object = none
+    for handler, part in parts:
+        try:
+            result = handler(Error(part))
+        except BaseException as failure:  # noqa: BLE001 — gathered, as except* gathers them
+            failures.append(failure)
+    _raise_what_is_left(raised, parts, rest, failures)
+    return result
+
+
+async def _run_plain_async(raised: BaseException, handlers: _Handlers) -> object:
+    """The first matching `except_` handler's value, awaited, or `MISSING`.
+
+    `MISSING` rather than a raise, so the caller re-raises with a bare
+    `raise`, which leaves the traceback as it was.
+    """
+    for exc_type, handler in handlers:
+        if isinstance(raised, exc_type):
+            return await _settled(handler(Error(raised)))
+    return MISSING
+
+
+async def _run_star_async(raised: BaseException, handlers: _Handlers) -> object:
+    """`_run_star` for an awaited `Try`, a handler's coroutine awaited."""
+    parts, rest = _star_parts(raised, handlers)
+    failures: list[BaseException] = []
+    result: object = none
+    for handler, part in parts:
+        try:
+            result = await _settled(handler(Error(part)))
+        except BaseException as failure:  # noqa: BLE001 — gathered, as except* gathers them
+            failures.append(failure)
+    _raise_what_is_left(raised, parts, rest, failures)
+    return result
+
+
 class Try(Object, name="Try"):
     """Smalltalk-style try/except/finally as a message-passing builder.
 
@@ -69,7 +170,14 @@ class Try(Object, name="Try"):
         doubled = Try(lambda: int(text)).else_(lambda n: n * 2).run()
     """
 
-    __slots__ = ("_block", "_else_block", "_executed", "_finally_block", "_handlers")
+    __slots__ = (
+        "_block",
+        "_else_block",
+        "_executed",
+        "_finally_block",
+        "_handlers",
+        "_star",
+    )
 
     def __init__(
         self, block: Callable[[], object] | MISSING = MISSING, /, *extra: object
@@ -96,6 +204,9 @@ class Try(Object, name="Try"):
         self._else_block: Callable[[object], object] | None = None
         self._finally_block: Callable[[], object] | None = None
         self._executed = False
+        # Whether the handlers are `except_star`'s, which a Try cannot mix
+        # with `except_`'s, as a Python `try` cannot; `None` before either.
+        self._star: bool | None = None
 
     def except_(
         self,
@@ -111,9 +222,47 @@ class Try(Object, name="Try"):
         # Once executed the single-use drop has already run; re-populating
         # _handlers would pin the handler closure (and whatever it captured)
         # on a Try that can never consume it again.
+        self._clauses_are(star=False)
         if not self._executed:
             self._handlers.append((kind, handler))
         return self
+
+    def except_star(
+        self,
+        exc_type: type[BaseException],
+        handler: Callable[[Error], object],
+    ) -> Try:
+        """Python's `except*`: the handler gets the part of a group of `exc_type`.
+
+        The block's group is split clause by clause, each handler handed its
+        part as an `ExceptionGroup`, and what no clause took is raised again
+        as a group; a lone exception that matches is handed over in a group
+        of one, as Python does. Several handlers can fire, so the Try answers
+        the last one's value (ADR 349).
+        """
+        kind = _exception_kind(exc_type)
+        for member in kind if isinstance(kind, tuple) else (kind,):
+            if issubclass(member, BaseExceptionGroup):
+                raise mirrors.TypeError(
+                    f"#except_star catches the members of a group, and "
+                    f"{member.__name__} is a group — send #except_ to catch "
+                    f"the group whole"
+                )
+        _require_block(
+            handler, "the handler", "write .except_star(ValueError, lambda group: …)"
+        )
+        self._clauses_are(star=True)
+        if not self._executed:
+            self._handlers.append((kind, handler))
+        return self
+
+    def _clauses_are(self, *, star: bool) -> None:
+        if self._star is not None and self._star is not star:
+            raise mirrors.TypeError(
+                "a Try cannot mix #except_ and #except_star, as a try cannot "
+                "mix except and except*"
+            )
+        self._star = star
 
     def else_(self, block: Callable[[object], object] | MISSING = MISSING) -> Try:
         """Python's `else` clause: run `block` only when nothing was raised.
@@ -171,12 +320,15 @@ class Try(Object, name="Try"):
         try:
             result = self._block()
         except BaseException as e:
-            for exc_type, handler in self._handlers:
-                if isinstance(e, exc_type):
-                    result = handler(Error(e))
-                    break
+            if self._star:
+                result = _run_star(e, self._handlers)
             else:
-                raise
+                for exc_type, handler in self._handlers:
+                    if isinstance(e, exc_type):
+                        result = handler(Error(e))
+                        break
+                else:
+                    raise
         else:
             # Outside the handlers, so a refusal is not caught by a handler
             # for `TypeError`.
@@ -232,11 +384,9 @@ class Try(Object, name="Try"):
             else:
                 refused = True
         except BaseException as e:
-            for exc_type, handler in self._handlers:
-                if isinstance(e, exc_type):
-                    result = await _settled(handler(Error(e)))
-                    break
-            else:
+            run = _run_star_async if self._star else _run_plain_async
+            result = await run(e, self._handlers)
+            if result is MISSING:
                 raise
         else:
             # Outside the handlers, as in `_execute`.
