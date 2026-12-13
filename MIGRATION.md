@@ -3876,6 +3876,8 @@ Python's `email` package, as a class with no instances ([ADR 191](doc/adr/0191-e
 
 A header object is answered as its text: `msg.at("To").addresses` has no POOP form; `Email.utils.getaddresses([msg.at("To")])` answers the pairs. `Charset`, `Header`, the generators, the `FeedParser`s and `email.mime` are not mirrored.
 
+A policy's `header_factory` and `message_factory`, and a `content_manager` given to `clone` or to `get_content` and `set_content`, are called with POOP values, as a Python program's are with Python's ([ADR 326](doc/adr/0326-email-calls-back-with-poop-values.md)).
+
 ### `Zlib`
 
 Python's `zlib` module, as a class with no instances ([ADR 125](doc/adr/0125-zlib-is-an-injected-class-mirroring-the-zlib-module.md)). Nothing is added to `bytes`, since Python's has no compression method.

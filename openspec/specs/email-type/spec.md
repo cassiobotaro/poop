@@ -48,3 +48,16 @@ A message SHALL answer Python's methods, SHALL take its headers through
 #### Scenario: Header injection
 - **WHEN** a program runs `Email.message.EmailMessage().at_put("Cc", "a@b\nBcc: c@d")`
 - **THEN** a `ValueError` is raised reading `Header values may not contain linefeed or carriage return characters`
+
+### Requirement: Email calls back with POOP values
+A policy's `header_factory` and `message_factory`, and a program's content
+manager given as `content_manager`, SHALL be called with POOP messages and
+values, and what they answer SHALL be handed back to `email` as Python's.
+
+#### Scenario: A content manager
+- **WHEN** a program's content manager's `set_content(msg, obj)` runs `msg.add_header("X-Set", obj.upper())` and the program runs `m.set_content("hey", content_manager=manager)`
+- **THEN** `m.get("X-Set")` answers `HEY`
+
+#### Scenario: A message factory
+- **WHEN** a program parses a message under `Email.policy.default.clone(message_factory=Email.message.EmailMessage)`
+- **THEN** it answers an `EmailMessage`

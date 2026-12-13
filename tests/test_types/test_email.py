@@ -577,3 +577,57 @@ def test_a_part_past_the_end_is_refused(capsys: pytest.CaptureFixture[str]) -> N
     assert out == "#get_payload's i is 5, but the message has 1 parts\n"
     out = _caught("mail.get_payload(0)", "TypeError", capsys)
     assert out == "Expected list, got <class 'str'>\n"
+
+
+# --- what `email` calls back on, handed POOP values (ADR 326) ---
+
+_UPPER = """
+class Upper:
+    def get_content(self, msg, *args, **kw):
+        return "got " + msg.get_content_type()
+    def set_content(self, msg, obj, *args, **kw):
+        msg.add_header("X-Set", obj.upper())
+"""
+
+
+def test_a_program_s_content_manager_is_handed_poop_values(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _UPPER + (
+        "m = Email.message.EmailMessage()\n"
+        'm.set_content("hey", content_manager=Upper())\n'
+        'm.get("X-Set").print()\n'
+        "m.get_content(content_manager=Upper()).print()\n"
+        "q = Email.policy.default.clone(content_manager=Upper())\n"
+        "m2 = Email.message.EmailMessage(policy=q)\n"
+        'm2.set_content("yo")\n'
+        'm2.get("X-Set").print()\n'
+    )
+    assert _printed(source, capsys) == "HEY\ngot text/plain\nYO\n"
+
+
+def test_a_policy_s_message_factory_is_called_with_a_policy(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "p = Email.policy.default.clone(message_factory=Email.message.EmailMessage)\n"
+        "p.print()\n"
+        'm = Email.message_from_string("Subject: hi\\n\\nbody", policy=p)\n'
+        'm.get("Subject").print()\n'
+        "m.is_instance(Email.message.EmailMessage).print()\n"
+    )
+    assert _printed(source, capsys) == (
+        "EmailPolicy(message_factory=<class 'EmailMessage'>)\nhi\nTrue\n"
+    )
+
+
+def test_a_policy_s_header_factory_is_handed_strs(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "h = Email.policy.default.clone(header_factory=lambda name, value: "
+        '(name + ": " + value).upper())\n'
+        'Email.message_from_string("Subject: hi\\n\\nbody", policy=h)'
+        '.get("Subject").print()\n'
+    )
+    assert _printed(source, capsys) == "SUBJECT: HI\n"

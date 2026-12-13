@@ -602,6 +602,8 @@ Header values may not contain linefeed or carriage return characters
 
 A header value with a line break is refused, as Python refuses it, so text from elsewhere cannot add a header of its own.
 
+A policy's `header_factory` and `message_factory`, and a program's content manager, an object answering `get_content(msg, ...)` and `set_content(msg, obj, ...)`, are called with POOP messages and values ([ADR 326](adr/0326-email-calls-back-with-poop-values.md)).
+
 ## Secrets
 
 Python's `secrets` module is `Secrets`, in scope with no import. Its functions are messages and draw from the operating system's source, so a token is safe to hand out where `Random`'s draws are not:

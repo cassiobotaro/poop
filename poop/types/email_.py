@@ -168,8 +168,70 @@ def _a_file(value: object, selector: str) -> Any:  # noqa: ANN401 — the native
     raise mirrors.TypeError(f"#{selector}'s fp must be a file, got {_kind(value)}")
 
 
+class _Adapted:
+    """What `email` holds for a program's callable or object: it shows as the
+    program's own."""
+
+    __slots__ = ("_wrapped",)
+
+    def __init__(self, wrapped: Any) -> None:  # noqa: ANN401 — the program's
+        self._wrapped = wrapped
+
+    def __repr__(self) -> str:
+        return repr(self._wrapped)
+
+
+class _CalledBack(_Adapted):
+    """A program's `header_factory` or `message_factory`, as `email` calls it:
+    handed POOP values, its answer handed back as Python's (ADR 326)."""
+
+    __slots__ = ()
+
+    def __call__(self, *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — for `email`
+        answered = self._wrapped(
+            *(_poop(a) for a in args), **{k: _poop(v) for k, v in kwargs.items()}
+        )
+        return _native(answered)
+
+
+class _ContentManager(_Adapted):
+    """A program's content manager, as `email` calls one: each message handed
+    as a POOP message, each value as POOP's, and `get_content`'s answer handed
+    back as Python's (ADR 326)."""
+
+    __slots__ = ()
+
+    def get_content(self, msg: Any, *args: object, **kw: object) -> Any:  # noqa: ANN401 — for `email`
+        answered = self._wrapped.get_content(
+            Message._of(msg),
+            *(_poop(a) for a in args),
+            **{k: _poop(v) for k, v in kw.items()},
+        )
+        return _native(answered)
+
+    def set_content(self, msg: Any, obj: object, *args: object, **kw: object) -> None:  # noqa: ANN401 — for `email`
+        self._wrapped.set_content(
+            Message._of(msg),
+            _poop(obj),
+            *(_poop(a) for a in args),
+            **{k: _poop(v) for k, v in kw.items()},
+        )
+
+
+# What `email` calls back on, among the keywords a program hands it.
+_CALLBACKS = {"header_factory": _CalledBack, "message_factory": _CalledBack}
+
+
 def _natives(kwargs: dict[str, object]) -> dict[str, Any]:
-    return {k: _native(v) for k, v in kwargs.items()}
+    natives: dict[str, Any] = {}
+    for key, value in kwargs.items():
+        if key == "content_manager" and not _is_absent(value):
+            natives[key] = _ContentManager(value)
+        elif key in _CALLBACKS and not _is_absent(value):
+            natives[key] = _CALLBACKS[key](value)
+        else:
+            natives[key] = _native(value)
+    return natives
 
 
 # --- messages ------------------------------------------------------------------
