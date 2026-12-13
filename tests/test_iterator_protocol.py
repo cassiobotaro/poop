@@ -25,6 +25,7 @@ from poop.types.async_ import _AsCompleted
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.calendar_ import BaseCalendar
+from poop.types.concurrent_futures import FuturesModule, ThreadPoolExecutor
 from poop.types.csv_ import Csv
 from poop.types.deque import Deque
 from poop.types.dict import Dict
@@ -96,6 +97,19 @@ def _a_dict() -> Dict:
 # a reverse view iterator is only reachable through the view that answers it.
 # Several spellings share a class, exactly as they do in CPython (`set` and
 # `frozenset` both answer a `set_iterator`), so the label is the receiver.
+def _resolved_future() -> Any:
+    future = FuturesModule.Future()
+    future.set_result(Int(1))
+    return future
+
+
+def _mapped() -> Any:
+    pool = ThreadPoolExecutor(Int(1))
+    mapped = pool.map(lambda x: x, List(Int(1)))
+    pool.shutdown()
+    return mapped
+
+
 _RECEIVERS: list[tuple[str, object]] = [
     ("list", List(Int(1)).iter()),
     ("tuple", Tuple(Int(1)).iter()),
@@ -208,6 +222,12 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Csv.DictReader", Csv.DictReader(List(Str("a"), Str("1")))),
     # Empty: a real one needs a running event loop.
     ("as_completed", _AsCompleted._of(iter(()))),
+    # Over futures already resolved, so nothing waits.
+    (
+        "Concurrent.futures.as_completed",
+        FuturesModule.as_completed(List(_resolved_future())),
+    ),
+    ("Executor.map", _mapped()),
     ("Sqlite3 cursor", Sqlite3.connect(Str(":memory:")).execute(Str("SELECT 1"))),
     ("Sqlite3 iterdump", Sqlite3.connect(Str(":memory:")).iterdump()),
     # A response read off memory, and one from a `data:` URL, which needs no

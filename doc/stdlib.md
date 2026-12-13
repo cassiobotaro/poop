@@ -3160,6 +3160,31 @@ ZeroDivisionError: division by zero
 
 A thread's block is handed the POOP values in `args` and `kwargs`, and a subclass of `Threading.Thread` overrides `run` instead. `Lock`, `RLock`, `Condition`, `Semaphore`, `BoundedSemaphore`, `Event`, `Barrier`, `Timer` and `local` are Python's. An error a thread raises is printed as the uncaught report prints one, or handed to the block a program assigns to `Threading.excepthook`. The program ends when its last thread that is not a daemon ends, however the main thread ended: an error the main thread raised is reported then.
 
+## Concurrent
+
+Python's `concurrent.futures` module is `Concurrent.futures`, in scope with no import. A `ThreadPoolExecutor` runs a program's blocks on a pool of threads and a `ProcessPoolExecutor` runs each call in a child process; `submit` answers a `Future`, and `map`, `wait` and `as_completed` are Python's ([ADR 340](adr/0340-concurrent-futures-runs-blocks-on-threads-and-forked-children.md)):
+
+```python
+cf = Concurrent.futures
+With(lambda: cf.ThreadPoolExecutor(max_workers=4)).do(
+    lambda pool: list(pool.map(lambda n: n * n, [1, 2, 3])).repr().print()
+)
+pool = cf.ProcessPoolExecutor()
+job = pool.submit(lambda: 1 // 0)
+Try(lambda: job.result()).except_(
+    ZeroDivisionError, lambda e: e.message().print()
+).run()
+pool.shutdown()
+```
+
+```console
+$ poop squares.py
+[1, 4, 9]
+division by zero
+```
+
+A block does not pickle, so a `ProcessPoolExecutor` forks a child for each call, as `Multiprocessing.Pool` does; its `mp_context` is `Multiprocessing.get_context("fork")` or none. A program's subclass of `Concurrent.futures.Executor` answers `submit`, and inherits `map` and `With`.
+
 ## Signal
 
 Python's `signal` module is `Signal`, in scope with no import. A handler is a block, called on the main thread with the signal's number and `None` where Python passes the frame, so a program can stop cleanly when it is asked to, or wake when a timer fires:

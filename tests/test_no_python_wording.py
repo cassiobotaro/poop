@@ -86,6 +86,17 @@ from poop.types.cmd_ import Cmd, CmdModule
 from poop.types.codecs_ import CodecInfo, Codecs, IncrementalDecoder, IncrementalEncoder
 from poop.types.colorsys_ import Colorsys
 from poop.types.complex import Complex
+from poop.types.concurrent_futures import (
+    AsCompleted,
+    Concurrent,
+    DoneAndNotDoneFutures,
+    Executor,
+    FuturesModule,
+    Map,
+    ProcessPoolExecutor,
+    ThreadPoolExecutor,
+)
+from poop.types.concurrent_futures import Future as ConcurrentFuture
 from poop.types.configparser_ import (
     BasicInterpolation,
     ConfigParser,
@@ -990,6 +1001,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Mailbox.mbox("inbox")',
     # And `Xmlrpc`'s.
     'as in Xmlrpc.client.ServerProxy("http://localhost:8000")',
+    "as in Concurrent.futures.ThreadPoolExecutor()",
+    "from Multiprocessing.get_context('fork')",
     # And `Errno`'s.
     "as in Errno.ENOENT",
     # And `Zstd`'s.
@@ -1244,6 +1257,12 @@ def _receivers() -> dict[str, object]:
             "Handlers": SignalModule.SIG_DFL,
             "Sigmasks": SignalModule.SIG_BLOCK,
             "struct_siginfo": StructSiginfo(List(*(Int(n) for n in range(7)))),
+            # What `Concurrent.futures` answers.
+            # Resolved, so `result` and `exception` answer rather than wait.
+            "concurrent.Future": _resolved_future(),
+            "DoneAndNotDoneFutures": DoneAndNotDoneFutures(Set(), Set()),
+            "concurrent.as_completed": AsCompleted._of(iter(())),
+            "Executor.map": Map._of([], None),
             # `Socket`'s enums' members.
             "AddressFamily": Socket.AF_INET,
             "SocketKind": Socket.SOCK_STREAM,
@@ -2030,6 +2049,13 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Select,
         Poll,
         Epoll,
+        # An executor starts threads or forks children; `test_concurrent.py`
+        # pins its refusals and its classes'.
+        Concurrent,
+        FuturesModule,
+        Executor,
+        ThreadPoolExecutor,
+        ProcessPoolExecutor,
         # A server that is never built: `BaseServer` refuses construction.
         BaseServer,
         Getpass,
@@ -2108,6 +2134,12 @@ def _wrapper_classes() -> dict[type, str]:
             ):
                 found.setdefault(cls, f"{module.name}.{name}")
     return found
+
+
+def _resolved_future() -> ConcurrentFuture:
+    future = ConcurrentFuture()
+    future.set_result(Int(1))
+    return future
 
 
 def test_every_wrapper_has_a_sweep_sample() -> None:
