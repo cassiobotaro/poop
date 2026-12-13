@@ -23,15 +23,9 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
 # What `Multiprocessing` leaves out of `multiprocessing.__all__` (ADR 312):
-# `Pool` and `Manager` send functions or values to another process through
-# Python's own pickling, the shared ctypes take ctypes types, the logger is
-# `logging`'s, and the rest configure the pickling or the interpreter a
-# "spawn" child starts with, which never runs a block.
+# the logger is `logging`'s, and the rest configure the pickling or the
+# interpreter a "spawn" child starts with, which never runs a block.
 _LEFT_OUT = {
-    "Array",
-    "RawArray",
-    "RawValue",
-    "Value",
     "allow_connection_pickling",
     "get_logger",
     "log_to_stderr",

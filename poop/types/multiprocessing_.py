@@ -853,6 +853,38 @@ class _Context(Object, name="BaseContext"):
     ) -> Object:
         return Barrier(parties, action, timeout, ctx=self)
 
+    def Value(
+        self, typecode_or_type: object, *args: object, lock: object = True
+    ) -> Object:
+        from poop.types import multiprocessing_shared  # noqa: PLC0415 — circular
+
+        return multiprocessing_shared.value(typecode_or_type, args, lock, self)
+
+    def Array(
+        self,
+        typecode_or_type: object,
+        size_or_initializer: object,
+        *,
+        lock: object = True,
+    ) -> Object:
+        from poop.types import multiprocessing_shared  # noqa: PLC0415 — circular
+
+        return multiprocessing_shared.array(
+            typecode_or_type, size_or_initializer, lock, self
+        )
+
+    def RawValue(self, typecode_or_type: object, *args: object) -> Object:
+        from poop.types import multiprocessing_shared  # noqa: PLC0415 — circular
+
+        return multiprocessing_shared.raw_value(typecode_or_type, args, self)
+
+    def RawArray(self, typecode_or_type: object, size_or_initializer: object) -> Object:
+        from poop.types import multiprocessing_shared  # noqa: PLC0415 — circular
+
+        return multiprocessing_shared.raw_array(
+            typecode_or_type, size_or_initializer, self
+        )
+
     def Manager(self) -> Object:
         from poop.types.multiprocessing_manager import manager  # noqa: PLC0415 — circular
 
@@ -1046,6 +1078,32 @@ class MultiprocessingModule(Object, name="Multiprocessing"):
         parties: object, action: object = None, timeout: object = None
     ) -> Object:
         return Barrier(parties, action, timeout)
+
+    @staticmethod
+    def Value(typecode_or_type: object, *args: object, lock: object = True) -> Object:
+        from poop.types import multiprocessing_shared  # noqa: PLC0415 — circular
+
+        return multiprocessing_shared.value(typecode_or_type, args, lock)
+
+    @staticmethod
+    def Array(
+        typecode_or_type: object, size_or_initializer: object, *, lock: object = True
+    ) -> Object:
+        from poop.types import multiprocessing_shared  # noqa: PLC0415 — circular
+
+        return multiprocessing_shared.array(typecode_or_type, size_or_initializer, lock)
+
+    @staticmethod
+    def RawValue(typecode_or_type: object, *args: object) -> Object:
+        from poop.types import multiprocessing_shared  # noqa: PLC0415 — circular
+
+        return multiprocessing_shared.raw_value(typecode_or_type, args)
+
+    @staticmethod
+    def RawArray(typecode_or_type: object, size_or_initializer: object) -> Object:
+        from poop.types import multiprocessing_shared  # noqa: PLC0415 — circular
+
+        return multiprocessing_shared.raw_array(typecode_or_type, size_or_initializer)
 
     @staticmethod
     def Manager() -> Object:

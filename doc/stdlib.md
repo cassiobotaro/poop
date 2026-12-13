@@ -3215,3 +3215,40 @@ $ poop manager.py
 ```
 
 `Namespace` reads and writes its fields as attributes, `Value` answers `get`, `set` and `value`, and the locks' proxies are entered by `With`. `Condition.wait_for` runs its block in the program, as Python's does.
+
+`Value` and `Array` hold C values in memory the processes share, with a lock that `get_lock` answers, as Python's do. A typecode names the C type, `"i"` for an `int` and `"d"` for a `float`, and an item is read and written as a POOP value ([ADR 334](adr/0334-shared-ctypes-hold-c-values-the-processes-share.md)):
+
+```python
+hits = Multiprocessing.Value("i", 0)
+squares = Multiprocessing.Array("d", 4)
+
+
+class Worker(Multiprocessing.Process):
+    def __init__(self, n):
+        super().__init__()
+        self.n = n
+
+    def run(self):
+        With(lambda: hits.get_lock()).do(lambda _: self.count())
+        squares.at_put(self.n, self.n**2 / 2)
+
+    def count(self):
+        hits.value = hits.value + 1
+
+
+workers = list(range(4).map(lambda n: Worker(n)))
+workers.do(lambda w: w.start())
+workers.do(lambda w: w.join())
+hits.value.print()
+list(squares).print()
+hits.print()
+```
+
+```console
+$ poop shared.py
+4
+0.0 0.5 2.0 4.5
+<Synchronized wrapper for c_int(4)>
+```
+
+`RawValue` and `RawArray`, and `lock=False`, answer the value with no lock, named for its C type, as `c_int` and `c_double_Array_4`. A `"c"` array's text is its `value` and `raw`.

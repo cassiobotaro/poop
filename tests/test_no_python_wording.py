@@ -253,6 +253,15 @@ from poop.types.multiprocessing_pool import (
     MapResult,
     Pool,
 )
+from poop.types.multiprocessing_shared import (
+    RawArray,
+    RawBytes,
+    RawText,
+    RawValue,
+    Synchronized,
+    SynchronizedArray,
+    SynchronizedString,
+)
 from poop.types.named_tuple import namedtuple
 from poop.types.netrc_ import Netrc, netrc
 from poop.types.none import none
@@ -1859,6 +1868,16 @@ _UNSAMPLED: frozenset[type] = frozenset(
         AsyncResult,
         ApplyResult,
         MapResult,
+        # Shared C values are built by the module's messages, and a wrapper's
+        # `acquire(True, True)` would wait out its timeout;
+        # `test_multiprocessing_shared.py` pins their refusals.
+        RawValue,
+        RawArray,
+        RawText,
+        RawBytes,
+        Synchronized,
+        SynchronizedArray,
+        SynchronizedString,
         # A manager forks a server, and each proxy sends its messages there;
         # `test_multiprocessing_manager.py` pins their refusals.
         SyncManager,

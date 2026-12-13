@@ -16,6 +16,8 @@ Amended by [328. The thread and descriptor reasons no longer hold](0328-the-thre
 
 Amended by [333. A manager holds POOP values in a forked server](0333-a-manager-holds-poop-values-in-a-forked-server.md)
 
+Amended by [334. Shared ctypes hold C values the processes share](0334-shared-ctypes-hold-c-values-the-processes-share.md)
+
 ## Context
 
 ADR 288 left `multiprocessing` out of POOP with `threading` and `signal`, because "POOP runs one program on one thread". On 2026-12-12 the project owner set a new rule: POOP behaves like Python, with stronger object-oriented elements, and the only legitimate restrictions are on introspection and the interpreter's internals, and asked for every restriction beyond those to be removed. ADRs 310 and 311 brought threads and signals in.
