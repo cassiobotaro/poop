@@ -180,7 +180,7 @@ def test_a_udp_server_answers_a_datagram(capsys: pytest.CaptureFixture[str]) -> 
     with Client(("127.0.0.1", port), b"abc", kind=socket.SOCK_DGRAM) as client:
         printed = _printed(source, capsys)
     assert client.reply == b"ABC"
-    assert printed == "5\nb'abc'\n<socket>\n"
+    assert printed.startswith("5\nb'abc'\n<socket.socket fd=")
 
 
 # A synchronous server: a threaded one closes the shared UDP socket in

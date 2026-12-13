@@ -779,11 +779,10 @@ def test_a_kind_the_native_refuses_is_refused_in_poops_words(
 
 
 def test_a_native_refusing_no_arguments_is_worded_too() -> None:
-    from poop.types._os_bridge import _reworded  # noqa: PLC0415 — the one case no `os` function reaches
+    from poop.types._os_bridge import reworded  # noqa: PLC0415 — the one case no `os` function reaches
 
     assert (
-        _reworded("f", TypeError("bad"), (), {})
-        == "#f cannot be sent without arguments"
+        reworded("f", TypeError("bad"), (), {}) == "#f cannot be sent without arguments"
     )
 
 

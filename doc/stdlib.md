@@ -2226,6 +2226,31 @@ server.shutdown()
 server.server_close()
 ```
 
+## Socket
+
+Python's `socket` module is `Socket`, in scope with no import. A program opens a connection, serves one or sends a datagram as a Python program does; every function and constant of Python's module is a message or a constant of `Socket`, and a socket answers every message Python's does ([ADR 338](adr/0338-socket-mirrors-python-s-socket-module.md)):
+
+```python
+srv = Socket.create_server(("127.0.0.1", 0))
+port = srv.getsockname().at(1)
+cli = Socket.create_connection(("127.0.0.1", port))
+conn = srv.accept().at(0)
+cli.sendall(b"ping")
+conn.recv(16).print()
+conn.family.repr().print()
+With(lambda: conn).do(lambda c: c.sendall(b"pong"))
+cli.recv(16).print()
+```
+
+```console
+$ poop ping.py
+b'ping'
+AddressFamily.AF_INET
+b'pong'
+```
+
+`Socket.socket(Socket.AF_INET, Socket.SOCK_DGRAM)` builds one as Python's `socket.socket` does, and `With` closes it. `makefile` answers a `File`, `recv_into` fills a `bytearray`, and a timeout is raised as `TimeoutError`, which `Socket.timeout` names, as in Python. A name that does not resolve is raised as `Socket.gaierror`.
+
 ## Xmlrpc
 
 Python's `xmlrpc` package is `Xmlrpc`, in scope with no import; its two modules are `Xmlrpc.client` and `Xmlrpc.server`. A proxy sends a remote procedure call as a message: any message it does not understand is the server's method of that name.

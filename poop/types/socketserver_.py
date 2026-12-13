@@ -19,10 +19,8 @@ import socketserver
 from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
-from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._network import a_str_or_bytes, an_address
-from poop.types._raw import _faithful
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.file import File
@@ -30,7 +28,7 @@ from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath
-from poop.types.string import Str
+from poop.types.socket_ import SocketObject, address, data
 from poop.types.tuple import Tuple
 from poop.types.urllib_request import _kind, answer
 
@@ -41,91 +39,25 @@ if TYPE_CHECKING:
     from poop.types.none import NoneClass
 
 
-def _address(native: object) -> object:
-    """An address as a program reads it: `(host, port)`, or a Unix socket's path."""
-    if isinstance(native, tuple):
-        return Tuple(Str(native[0]), Int(native[1]))
-    if isinstance(native, bytes):
-        return Bytes(native)
-    return Str(str(native))
-
-
 def _request(native: object) -> object:
     """A request as a program reads it: a stream's `socket`, a datagram's tuple."""
     if isinstance(native, tuple):
-        data, sock = native
-        return Tuple(Bytes(data), Socket._of(sock))
-    return Socket._of(cast("socket.socket", native))
+        payload, sock = native
+        return Tuple(Bytes(payload), SocketObject._of(sock))
+    return SocketObject._of(cast("socket.socket", native))
 
 
 def _native_request(value: object, selector: str) -> object:
     """The native request behind what `_request` answered, or POOP's refusal."""
-    if isinstance(value, Socket):
+    if isinstance(value, SocketObject):
         return value._native
     if isinstance(value, Tuple) and len(value) == 2:
-        data, sock = value
-        if isinstance(sock, Socket):
-            return (_data(data, selector), sock._native)
+        payload, sock = value
+        if isinstance(sock, SocketObject):
+            return (data(payload, selector), sock._native)
     raise mirrors.TypeError(
         f"#{selector}'s request must be the one the server handed, got {_kind(value)}"
     )
-
-
-def _data(value: object, selector: str) -> bytes:
-    raw = _faithful(value)
-    if isinstance(raw, bytes):
-        return raw
-    raise mirrors.TypeError(f"#{selector}'s data must be a bytes, got {_kind(value)}")
-
-
-@final
-class Socket(Object, name="socket"):
-    """The connection a handler answers: `self.request.sendall(b"hi")`.
-
-    Built only by a server, for a handler; it answers the messages a handler
-    sends a connection, and is not a way to open one.
-    """
-
-    __slots__ = ("_native",)
-
-    _native: socket.socket
-
-    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
-        raise mirrors.TypeError(
-            "socket has no constructor — a server hands one to its handler, "
-            "as self.request"
-        )
-
-    @classmethod
-    def _of(cls, native: socket.socket) -> Socket:
-        sock = object.__new__(cls)
-        sock._native = native
-        return sock
-
-    def recv(self, bufsize: Int) -> Bytes:
-        return Bytes(answer(self._native.recv, an_int(bufsize, "recv", "bufsize")))
-
-    def send(self, data: Bytes) -> Int:
-        return Int(answer(self._native.send, _data(data, "send")))
-
-    def sendall(self, data: Bytes) -> NoneClass:
-        answer(self._native.sendall, _data(data, "sendall"))
-        return none
-
-    def sendto(self, data: Bytes, address: object) -> Int:
-        native = to_python(address)
-        if not isinstance(native, str):
-            native = an_address(address, "sendto", "address")
-        return Int(answer(self._native.sendto, _data(data, "sendto"), native))
-
-    def getpeername(self) -> object:
-        return _address(answer(self._native.getpeername))
-
-    def getsockname(self) -> object:
-        return _address(answer(self._native.getsockname))
-
-    def __str__(self) -> str:
-        return "<socket>"
 
 
 # --- handlers ------------------------------------------------------------
@@ -181,7 +113,7 @@ class BaseRequestHandler(Object, name="BaseRequestHandler"):
 
     @property
     def client_address(self) -> object:
-        return _address(self._native.client_address)
+        return address(self._native.client_address)
 
     @property
     def server(self) -> object:
@@ -221,8 +153,8 @@ class StreamRequestHandler(BaseRequestHandler, name="StreamRequestHandler"):
         return File._of(self._native.wfile, binary=True)
 
     @property
-    def connection(self) -> Socket:
-        return Socket._of(self._native.connection)
+    def connection(self) -> SocketObject:
+        return SocketObject._of(self._native.connection)
 
 
 class DatagramRequestHandler(BaseRequestHandler, name="DatagramRequestHandler"):
@@ -237,8 +169,8 @@ class DatagramRequestHandler(BaseRequestHandler, name="DatagramRequestHandler"):
         return Bytes(self._native.packet)
 
     @property
-    def socket(self) -> Socket:
-        return Socket._of(self._native.socket)
+    def socket(self) -> SocketObject:
+        return SocketObject._of(self._native.socket)
 
     @property
     def rfile(self) -> File:
@@ -321,7 +253,7 @@ def _hook(name: str, kinds: tuple[str, ...]) -> Callable[..., object]:
 
     def call(self: Any, *args: object) -> object:  # noqa: ANN401 — Python's server
         values = [
-            _request(arg) if kind == "request" else _address(arg)
+            _request(arg) if kind == "request" else address(arg)
             for kind, arg in zip(kinds, args, strict=True)
         ]
         answered = getattr(vars(self)["_poop"], name)(*values)
@@ -403,7 +335,7 @@ class BaseServer(Object, name="BaseServer"):
 
     @property
     def server_address(self) -> object:
-        return _address(self._native.server_address)
+        return address(self._native.server_address)
 
     @property
     def timeout(self) -> object:

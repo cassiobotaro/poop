@@ -104,15 +104,20 @@ def called(name: str, fn: Callable[..., Any], *args: object, **kwargs: object) -
         return on_disk(fn, *natives, **keywords)
     except TypeError as exc:
         reraise_programs_own(exc)
-        raise mirrors.TypeError(_reworded(name, exc, args, kwargs)) from None
+        raise mirrors.TypeError(reworded(name, exc, args, kwargs)) from None
 
 
-def _reworded(
-    name: str, exc: TypeError, args: tuple[object, ...], kwargs: dict[str, object]
+def reworded(
+    name: str,
+    exc: TypeError,
+    args: tuple[object, ...],
+    kwargs: dict[str, object],
+    owner: str = "Os",
 ) -> str:
+    """CPython's refusal of a kind, as POOP's: the message and what it was sent."""
     arity = _ARITY.match(str(exc))
     if arity is not None:
-        return f"Os.{name}() {arity[2]}"
+        return f"{owner}.{name}() {arity[2]}"
     sent_kinds = [article(type(a).__name__) for a in args]
     sent_kinds += [f"{article(type(v).__name__)} as {k}" for k, v in kwargs.items()]
     if not sent_kinds:
@@ -330,6 +335,6 @@ def walked(name: str, *args: object, **kwargs: object) -> Walk:
                 step[1][:] = [to_python(d) for d in dirs._items]
         except TypeError as exc:
             reraise_programs_own(exc)
-            raise mirrors.TypeError(_reworded(name, exc, args, kwargs)) from None
+            raise mirrors.TypeError(reworded(name, exc, args, kwargs)) from None
 
     return Walk(walk())

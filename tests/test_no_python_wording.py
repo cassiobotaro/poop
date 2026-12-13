@@ -299,6 +299,7 @@ from poop.types.shutil_ import Shutil
 from poop.types.signal_ import SignalModule, StructSiginfo
 from poop.types.slice import Slice
 from poop.types.smtplib_ import SMTP, SMTP_SSL, Smtplib
+from poop.types.socket_ import Socket, SocketObject
 from poop.types.socketserver_ import (
     BaseRequestHandler as SocketRequestHandler,
 )
@@ -309,7 +310,6 @@ from poop.types.socketserver_ import (
     ForkingUDPServer,
     ForkingUnixDatagramServer,
     ForkingUnixStreamServer,
-    Socket,
     Socketserver,
     StreamRequestHandler,
     TCPServer,
@@ -1243,6 +1243,11 @@ def _receivers() -> dict[str, object]:
             "Handlers": SignalModule.SIG_DFL,
             "Sigmasks": SignalModule.SIG_BLOCK,
             "struct_siginfo": StructSiginfo(List(*(Int(n) for n in range(7)))),
+            # `Socket`'s enums' members.
+            "AddressFamily": Socket.AF_INET,
+            "SocketKind": Socket.SOCK_STREAM,
+            "MsgFlag": Socket.MSG_PEEK,
+            "AddressInfo": Socket.AI_PASSIVE,
             # What `Mmap` builds: memory no file backs.
             "mmap": mmap(Int(-1), Int(4)),
             "as_completed": _AsCompleted._of(iter(())),
@@ -2017,7 +2022,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         SocketRequestHandler,
         StreamRequestHandler,
         DatagramRequestHandler,
+        # A socket is built on the network; `test_socket.py` pins its refusals.
         Socket,
+        SocketObject,
         # A server that is never built: `BaseServer` refuses construction.
         BaseServer,
         Getpass,
