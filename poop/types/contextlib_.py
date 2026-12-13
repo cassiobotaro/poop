@@ -4,23 +4,24 @@ Built as `Zipfile` is
 (`doc/adr/0221-contextlib-is-an-injected-class-mirroring-part-of-the-contextlib-module.md`):
 each manager `contextlib` defines is a POOP type reached through the class
 and built by calling it, which `With` enters and exits. `contextmanager` turns
-a method or block that yields into one (ADR 348). `asynccontextmanager` waits
-for an async generator, which POOP cannot write yet, and `ContextDecorator` is
-left out.
+a method or block that yields into one (ADR 348), and `asynccontextmanager`
+an async method that yields into one `AsyncWith` enters (ADR 351).
+`ContextDecorator` is left out.
 """
 
 import contextlib
 import os
 from functools import wraps
-from inspect import isawaitable, isgenerator
+from inspect import isasyncgen, isawaitable, isgenerator
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block
 from poop.types._message import article, describe_operand
 from poop.types._unwrap import _is_absent
+from poop.types.async_generator import AsyncGenerator
 from poop.types.block import Block
-from poop.types.coroutine import Coroutine
+from poop.types.coroutine import Coroutine, discard
 from poop.types.error import Error
 from poop.types.exceptions import poop_class_of
 from poop.types.file import File
@@ -32,6 +33,7 @@ from poop.types.path_ import answer as on_disk
 from poop.types.with_ import protocol_of
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator as RawAsyncGenerator
     from collections.abc import Callable
     from collections.abc import Generator as RawGenerator
     from types import TracebackType
@@ -447,6 +449,101 @@ def _contextmanager(function: object) -> Block[..., GeneratorContextManager]:
 
 
 @final
+class AsyncGeneratorContextManager(Object, name="AsyncGeneratorContextManager"):
+    """What a function `asynccontextmanager` made answers, entered by `AsyncWith`.
+
+    CPython names the class `_AsyncGeneratorContextManager`; POOP drops the
+    underscore, as `GeneratorContextManager` does (ADR 351).
+    """
+
+    __slots__ = ("_native",)
+
+    _native: contextlib.AbstractAsyncContextManager[Any]
+
+    def __init__(self, *_args: object, **_kwargs: object) -> None:
+        raise mirrors.TypeError(
+            "AsyncGeneratorContextManager has no constructor — a function "
+            "Contextlib.asynccontextmanager made answers one"
+        )
+
+    @classmethod
+    def _of(cls, answer: object) -> AsyncGeneratorContextManager:
+        raw: RawAsyncGenerator[object]
+        if isinstance(answer, AsyncGenerator):
+            raw = cast("RawAsyncGenerator[object]", answer._raw)
+        elif isasyncgen(answer):
+            # A method decorated in its class body, as for `contextmanager`.
+            raw = cast("RawAsyncGenerator[object]", answer)
+        else:
+            discard(answer)
+            raise mirrors.TypeError(
+                "#asynccontextmanager's function must be an async method that "
+                f"yields, got {describe_operand(answer)}"
+            )
+        made = object.__new__(cls)
+
+        def body() -> RawAsyncGenerator[object]:
+            return raw
+
+        made._native = contextlib.asynccontextmanager(body)()
+        return made
+
+    async def __aenter__(self) -> object:
+        return await self._native.__aenter__()
+
+    async def __aexit__(self, kind: object, error: object, trace: object) -> bool:
+        return bool(await self._native.__aexit__(*_native(kind, error, trace)))
+
+    def __str__(self) -> str:
+        return "<AsyncGeneratorContextManager>"
+
+
+def _asynccontextmanager(
+    function: object,
+) -> Block[..., AsyncGeneratorContextManager]:
+    """`function`, an async method that yields once, made into an async manager."""
+    body = a_block(function, "asynccontextmanager")
+
+    @wraps(body)
+    def manager(*args: object, **kwargs: object) -> AsyncGeneratorContextManager:
+        return AsyncGeneratorContextManager._of(body(*args, **kwargs))
+
+    return Block(manager)
+
+
+@final
+class aclosing(Object, name="aclosing"):  # noqa: N801 — contextlib's own name
+    """`thing`, handed to an `AsyncWith` body, sent `aclose` and awaited after it."""
+
+    __slots__ = ("_thing",)
+
+    def __init__(self, thing: object) -> None:
+        if not hasattr(thing, "aclose"):
+            raise mirrors.TypeError(
+                "#aclosing expects something that understands #aclose, such as "
+                f"an async generator, got {describe_operand(thing)}"
+            )
+        self._thing = thing
+
+    async def __aenter__(self) -> object:
+        return self._thing
+
+    async def __aexit__(self, kind: object, error: object, trace: object) -> bool:
+        del kind, error, trace
+        answer = cast("Any", self._thing).aclose()
+        if not isawaitable(answer):
+            raise mirrors.TypeError(
+                f"#aclosing's #aclose answered {describe_operand(answer)}, which "
+                "cannot be awaited — hand it an async generator"
+            )
+        await answer
+        return False
+
+    def __str__(self) -> str:
+        return "<aclosing>"
+
+
+@final
 class Contextlib(Object, name="Contextlib"):
     """Python's `contextlib`, as a class: `Contextlib.suppress(KeyError)`.
 
@@ -466,10 +563,17 @@ class Contextlib(Object, name="Contextlib"):
     redirect_stderr = redirect_stderr
     ExitStack = ExitStack
     AsyncExitStack = AsyncExitStack
+    aclosing = aclosing
 
     @staticmethod
     def contextmanager(function: object, /) -> Block[..., GeneratorContextManager]:
         return _contextmanager(function)
+
+    @staticmethod
+    def asynccontextmanager(
+        function: object, /
+    ) -> Block[..., AsyncGeneratorContextManager]:
+        return _asynccontextmanager(function)
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(

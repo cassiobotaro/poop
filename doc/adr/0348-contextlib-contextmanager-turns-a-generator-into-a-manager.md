@@ -8,6 +8,8 @@ Accepted
 
 Amends [221. Contextlib is an injected class mirroring part of the contextlib module](0221-contextlib-is-an-injected-class-mirroring-part-of-the-contextlib-module.md)
 
+Amended by [351. Contextlib.asynccontextmanager and aclosing are entered with AsyncWith](0351-contextlib-asynccontextmanager-and-aclosing-are-entered-with-asyncwith.md)
+
 ## Context
 
 ADR 221 left `contextmanager` out of `Contextlib`, since it turns a generator into a manager and POOP had no `yield`. ADR 342 lets a program decorate with any expression, and ADR 347 lets a method or block yield and answer a `Generator`.

@@ -1822,7 +1822,39 @@ B
 </b>
 ```
 
-`asynccontextmanager` has no POOP form, since it turns an async generator into a manager and POOP cannot write one yet. `ContextDecorator` is not mirrored.
+`asynccontextmanager` turns an async method that yields once into a manager that `AsyncWith` enters, and `aclosing(thing)` awaits `thing.aclose()` when the body ends ([ADR 351](adr/0351-contextlib-asynccontextmanager-and-aclosing-are-entered-with-asyncwith.md)):
+
+```python
+class Conn:
+    def __init__(self, name):
+        self.name = name
+
+    @Contextlib.asynccontextmanager
+    async def opened(self):
+        f"open {self.name}".print()
+        yield self.name.upper()
+        f"close {self.name}".print()
+
+
+class Main:
+    async def main(self):
+        AsyncWith(lambda: Conn("db").opened()).do(lambda name: self.use(name)).await_()
+
+    async def use(self, name):
+        f"using {name}".print()
+
+
+Async.run(Main().main())
+```
+
+```console
+$ poop conn.py
+open db
+using DB
+close db
+```
+
+`ContextDecorator` is not mirrored.
 
 ## Io
 

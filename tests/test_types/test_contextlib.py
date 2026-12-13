@@ -14,9 +14,7 @@ if TYPE_CHECKING:
 # An async generator turned into a manager, a decorator, async generators'
 # closing, and the two abstract bases a Python class inherits.
 _LEFT_OUT = {
-    "asynccontextmanager",
     "ContextDecorator",
-    "aclosing",
     "AbstractContextManager",
     "AbstractAsyncContextManager",
 }
@@ -363,3 +361,135 @@ def test_a_generator_context_manager_has_no_constructor() -> None:
 
     with pytest.raises(TypeError, match="has no constructor"):
         GeneratorContextManager()
+
+
+_CONN = """
+class Conn(Object):
+    def __init__(self, name):
+        self.name = name
+
+    @Contextlib.asynccontextmanager
+    async def opened(self):
+        f"open {self.name}".print()
+        yield self.name.upper()
+        f"close {self.name}".print()
+
+class Shut(Object):
+    def aclose(self):
+        "shut".print()
+
+class Main(Object):
+    async def show(self, value):
+        value.print()
+
+    async def boom(self, value):
+        1 / 0
+
+    async def first(self, stream):
+        stream.anext().await_().print()
+
+    async def doubled(self, n):
+        yield n * 2
+
+    async def nums(self):
+        yield 1
+        "after".print()
+        yield 2
+
+    async def failing(self):
+        AsyncWith(lambda: Conn("p").opened()).do(lambda v: self.boom(v)).await_()
+
+    async def main(self):
+{body}
+
+Async.run(Main().main())
+"""
+
+
+def _conn(body: str) -> str:
+    # `replace`, not `format`: the program's f-strings hold braces.
+    return _CONN.replace(
+        "{body}", "\n".join(f"        {line}" for line in body.splitlines())
+    )
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        (
+            'AsyncWith(lambda: Conn("db").opened()).do(lambda v: self.show(v)).await_()',
+            "open db\nDB\nclose db",
+        ),
+        (
+            "cm = Contextlib.asynccontextmanager(self.doubled)\n"
+            "AsyncWith(lambda: cm(21)).do(lambda v: self.show(v)).await_()",
+            "42",
+        ),
+        (
+            'Conn("x").opened().class_().name().print()',
+            "AsyncGeneratorContextManager",
+        ),
+        ('Conn("x").opened().print()', "<AsyncGeneratorContextManager>"),
+        (
+            "Try(lambda: self.failing())"
+            '.except_(ZeroDivisionError, lambda e: "caught".print()).await_()',
+            "open p\ncaught",
+        ),
+    ],
+    ids=["a-method", "a-block", "the-manager-s-class", "its-str", "a-failing-body"],
+)
+def test_asynccontextmanager_makes_a_manager_of_an_async_generator(
+    body: str, expected: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(_conn(body), capsys) == expected + "\n"
+
+
+def test_aclosing_closes_an_async_generator(capsys: pytest.CaptureFixture[str]) -> None:
+    source = _conn(
+        "g = self.nums()\n"
+        "AsyncWith(lambda: Contextlib.aclosing(g)).do(lambda s: self.first(s)).await_()\n"
+        "g.anext(5).await_().print()\n"
+        "Contextlib.aclosing(g).print()"
+    )
+    assert _printed(source, capsys) == "1\n5\n<aclosing>\n"
+
+
+@pytest.mark.parametrize(
+    ("body", "refusal"),
+    [
+        (
+            "Contextlib.asynccontextmanager(lambda: 5)()",
+            "#asynccontextmanager's function must be an async method that yields, "
+            "got an int",
+        ),
+        (
+            "Contextlib.asynccontextmanager(self.show)(1)",
+            "#asynccontextmanager's function must be an async method that yields, "
+            "got a coroutine",
+        ),
+        ("Contextlib.asynccontextmanager(5)", "#asynccontextmanager"),
+        (
+            "Contextlib.aclosing(5)",
+            "#aclosing expects something that understands #aclose, such as an "
+            "async generator, got an int",
+        ),
+        (
+            "AsyncWith(lambda: Contextlib.aclosing(Shut()))"
+            ".do(lambda s: self.show(1)).await_()",
+            "#aclosing's #aclose answered a NoneType, which cannot be awaited — hand "
+            "it an async generator",
+        ),
+    ],
+    ids=["no-yield", "a-coroutine", "not-a-block", "no-aclose", "aclose-not-awaitable"],
+)
+def test_asynccontextmanager_and_aclosing_refuse_in_poop_words(
+    body: str, refusal: str
+) -> None:
+    assert refusal in _refusal(_conn(body))
+
+
+def test_an_async_generator_context_manager_has_no_constructor() -> None:
+    from poop.types.contextlib_ import AsyncGeneratorContextManager  # noqa: PLC0415
+
+    with pytest.raises(TypeError, match="has no constructor"):
+        AsyncGeneratorContextManager()

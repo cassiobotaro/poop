@@ -56,3 +56,26 @@ coroutines.
 #### Scenario: A block that answers no coroutine
 - **WHEN** a program pushes `s.push_async_callback(lambda: 5)` and awaits `s.aclose()`
 - **THEN** a `TypeError` is raised reading `#push_async_callback's block answered an int, which cannot be awaited — hand it an async method`
+
+### Requirement: asynccontextmanager and aclosing are entered with AsyncWith
+`Contextlib.asynccontextmanager(function)` SHALL answer a block that, called,
+answers an `AsyncGeneratorContextManager` that `AsyncWith` enters: the body is
+handed what the async method yields, and the rest of the method runs when the
+body ends. `Contextlib.aclosing(thing)` SHALL hand the body `thing` and await
+`thing.aclose()` when the body ends (ADR 351).
+
+#### Scenario: An async method made a manager
+- **WHEN** an async method runs `AsyncWith(lambda: Conn("db").opened()).do(lambda name: self.use(name)).await_()`, where `opened` is decorated with `@Contextlib.asynccontextmanager`, prints `open db`, yields `"DB"` and prints `close db`, and `use` prints its argument
+- **THEN** it prints `open db`, `DB` and `close db`
+
+#### Scenario: A function that answers no async generator
+- **WHEN** a program calls what `Contextlib.asynccontextmanager(lambda: 5)` answers
+- **THEN** a `TypeError` is raised reading `#asynccontextmanager's function must be an async method that yields, got an int`
+
+#### Scenario: Closing an async generator
+- **WHEN** an async method enters `AsyncWith(lambda: Contextlib.aclosing(g))` on an async generator `g` and takes one value from it
+- **THEN** `g` is closed when the body ends, and `g.anext(5).await_()` answers `5`
+
+#### Scenario: Something with no aclose
+- **WHEN** a program runs `Contextlib.aclosing(5)`
+- **THEN** a `TypeError` is raised reading `#aclosing expects something that understands #aclose, such as an async generator, got an int`

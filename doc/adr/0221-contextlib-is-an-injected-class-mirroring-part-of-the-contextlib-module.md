@@ -10,6 +10,8 @@ Amended by [250. Contextlib.AsyncExitStack is entered with AsyncWith](0250-conte
 
 Amended by [348. Contextlib.contextmanager turns a generator into a manager](0348-contextlib-contextmanager-turns-a-generator-into-a-manager.md)
 
+Amended by [351. Contextlib.asynccontextmanager and aclosing are entered with AsyncWith](0351-contextlib-asynccontextmanager-and-aclosing-are-entered-with-asyncwith.md)
+
 ## Context
 
 `With` (ADR 26) enters the managers POOP's library types answer: a `File`, a `ZipFile`, a `Connection`. A program that ignores one expected failure, runs a step in another directory, captures what it prints or closes several files together has no spelling for it, and `import contextlib` is refused (ADR 9).

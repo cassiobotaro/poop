@@ -28,7 +28,7 @@ import unittest
 import wave
 import zipfile
 from typing import Any, cast
-lazy from collections.abc import Iterator
+lazy from collections.abc import AsyncIterator, Iterator
 
 import pytest
 
@@ -108,9 +108,11 @@ from poop.types.configparser_ import (
 )
 from poop.types.contextlib_ import (
     AsyncExitStack,
+    AsyncGeneratorContextManager,
     Contextlib,
     ExitStack,
     GeneratorContextManager,
+    aclosing,
     chdir,
     closing,
     nullcontext,
@@ -1599,6 +1601,10 @@ def _receivers() -> dict[str, object]:
             "GeneratorContextManager": GeneratorContextManager._of(
                 Generator._of(value for value in (Int(1),))
             ),
+            "AsyncGeneratorContextManager": AsyncGeneratorContextManager._of(
+                _one_value()
+            ),
+            "aclosing": aclosing(AsyncExitStack()),
             # What `Io` answers.
             "StringIO": StringIO(Str("a\nb")),
             "BytesIO": BytesIO(Bytes(b"ab")),
@@ -1856,6 +1862,11 @@ class _Sink:
 
 async def _nothing() -> None:
     pass
+
+
+async def _one_value() -> AsyncIterator[object]:
+    """An async generator never started, which CPython collects without a warning."""
+    yield Int(1)
 
 
 def _closed_coroutine() -> Coroutine:
