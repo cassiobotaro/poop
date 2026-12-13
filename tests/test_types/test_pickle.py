@@ -248,7 +248,6 @@ def test_a_program_instance_is_written_by_its_class_s_name_and_state(
     [
         ("lambda: 1", "block"),
         ("Counter('ab')", "Counter"),
-        ("namedtuple('P', 'x')(1)", "P"),
         ("deque([1])", "deque"),
         ("Io.BytesIO()", "BytesIO"),
     ],
@@ -1078,4 +1077,63 @@ def test_a_pickler_hook_with_no_poop_form_is_refused(hook: str) -> None:
 def test_a_global_has_no_maker() -> None:
     assert "a global is answered by an Unpickler's #find_class" in _refusal(
         "Pickle.Unpickler(Io.BytesIO()).find_class('os', 'getcwd').class_()()\n"
+    )
+
+
+# --- an enum's members and a named tuple, written by their class (ADR 325) ---
+
+_KINDS = """
+class Color(Enum):
+    RED = 1
+    BLUE = 2
+class Shade(IntEnum):
+    DARK = 7
+P = namedtuple("P", ["x", "y"])
+"""
+
+
+def test_an_enum_member_comes_back_as_the_member(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _KINDS + (
+        "back = Pickle.loads(Pickle.dumps([Color.RED, Color.BLUE, Shade.DARK]))\n"
+        "back.at(0).is_identical(Color.RED).print()\n"
+        "back.at(1).name.print()\n"
+        "back.at(2).is_identical(Shade.DARK).print()\n"
+        "Pickle.loads(Pickle.dumps(Color)).print()\n"
+    )
+    assert _printed(source, capsys) == "True\nBLUE\nTrue\nColor\n"
+
+
+def test_a_named_tuple_comes_back_as_its_class(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _KINDS + (
+        "back = Pickle.loads(Pickle.dumps(P(1, [2])))\n"
+        "[back].print()\n"
+        "back.is_instance(P).print()\n"
+        "back.y.len().print()\n"
+        "Pickle.loads(Pickle.dumps(P)).print()\n"
+    )
+    assert _printed(source, capsys) == "P(x=1, y=[2])\nTrue\n1\nP\n"
+
+
+def test_python_s_named_tuple_and_enum_member_load_as_the_program_s(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # What CPython writes for `__main__.P(1, 2)`, by `NEWOBJ`, and for
+    # `__main__.Color.BLUE`, by calling the class with the value.
+    tuple_data = b"\x80\x02c__main__\nP\nK\x01K\x02\x86\x81."
+    member_data = b"\x80\x02c__main__\nColor\nK\x02\x85R."
+    source = _KINDS + (
+        f"[Pickle.loads({tuple_data!r})].print()\n"
+        f"Pickle.loads({member_data!r}).is_identical(Color.BLUE).print()\n"
+    )
+    assert _printed(source, capsys) == "P(x=1, y=2)\nTrue\n"
+
+
+def test_a_named_tuple_not_at_the_top_level_is_refused() -> None:
+    source = 'make = lambda: namedtuple("Inner", ["a"])\nPickle.dumps(make()(1))\n'
+    assert "only a class the program defines at its top level is found again" in (
+        _refusal(source)
     )

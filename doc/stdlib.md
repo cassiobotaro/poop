@@ -1990,6 +1990,8 @@ forbidden: os.system
 
 `persistent_id` and `persistent_load` reach a program's overrides too. `reducer_override` and `dispatch_table` have no POOP form.
 
+A member of the program's enum and a named tuple are written by their class's name too, and come back as the running program's member and class ([ADR 325](adr/0325-pickle-writes-enum-members-and-named-tuples.md)).
+
 ## Shelve
 
 Python's `shelve` module is `Shelve`, in scope with no import: a dictionary kept on disk, whose values are written and read by `Pickle`. It keeps what `Pickle` writes, POOP's values and the program's own classes and their instances, and reads what `Pickle` reads, refusing a value no POOP type twins. A shelf is read and written with `Dict`'s spelling, and `writeback=True` writes back a value changed in place when the shelf closes:

@@ -46,6 +46,7 @@ from poop.types._raised import reraise_programs_own
 from poop.types.boolean import Boolean
 from poop.types.bytes import Bytes
 from poop.types.dict import Dict
+from poop.types.enum_ import EnumType
 from poop.types.exceptions import module_mirror
 from poop.types.file import File
 from poop.types.frozen_dict import FrozenDict
@@ -53,6 +54,7 @@ from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.meta import PoopMeta
+from poop.types.named_tuple import _NamedTuple
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.set import Set
@@ -99,6 +101,19 @@ def _program_class(cls: type) -> bool:
     return isinstance(cls, PoopMeta) and cls.__module__ == _MAIN
 
 
+def _by_name(cls: object) -> bool:
+    """Whether `cls` is written by its name and found again among the
+    program's: a class the program defines, its enums included, or a class
+    `namedtuple` built for it (ADR 325)."""
+    return isinstance(cls, type) and (
+        _program_class(cls) or issubclass(cls, _NamedTuple)
+    )
+
+
+def _enum_class(cls: type) -> bool:
+    return isinstance(cls, EnumType) and _program_class(cls)
+
+
 def _plain(cls: type) -> bool:
     """Whether `cls`'s instances are the program's alone: no wrapper beneath.
 
@@ -106,6 +121,20 @@ def _plain(cls: type) -> bool:
     instance's attributes do not hold, so it is written by nothing here.
     """
     return all(base in (object, Object) or _program_class(base) for base in cls.__mro__)
+
+
+class _Reduced:
+    """A value written as Python writes an enum's member or a named tuple:
+    its class, called with what makes it again."""
+
+    __slots__ = ("args", "cls")
+
+    def __init__(self, cls: type, args: tuple[object, ...]) -> None:
+        self.cls = cls
+        self.args = args
+
+    def __reduce_ex__(self, _protocol: object) -> tuple[object, ...]:
+        return (self.cls, self.args)
 
 
 class _Saved:
@@ -166,10 +195,15 @@ def _native(value: object, memo: Memo) -> object:
     if id(value) in memo:
         return memo[id(value)][1]
     kind = type(value)
-    if kind is List or kind is Dict or _program_class(kind):
+    if kind is List or kind is Dict or (_program_class(kind) and not _enum_class(kind)):
         return _native_container(value, memo)
-    if isinstance(value, type) and _program_class(value):
+    if _by_name(value):
         native: object = value
+    elif _enum_class(kind):
+        native = _Reduced(kind, (_native(value._value_, memo),))  # ty: ignore[missing-attribute]
+    elif isinstance(value, _NamedTuple):
+        items = Tuple._items.__get__(value)
+        native = _Reduced(kind, tuple(_native(item, memo) for item in items))
     elif kind is Tuple:
         native = tuple(_native(item, memo) for item in value._items)  # ty: ignore[missing-attribute]
     else:
@@ -287,7 +321,9 @@ def _rebuilt(ghost: _Ghost, memo: Memo) -> object:
     # A part of the arguments may hold an instance whose state holds this one.
     if id(ghost) in memo:
         return memo[id(ghost)][1]
-    if ghost._called:
+    # A named tuple's items are set by `__init__`, where Python's `__new__`
+    # sets them, so a named tuple made by `__new__` is called.
+    if ghost._called or issubclass(cls, _NamedTuple):
         instance = cls(*args, **kwargs)
     else:
         instance = cls.__new__(cls, *args, **kwargs)
@@ -350,8 +386,8 @@ def _program_class_named(name: object) -> type:
     found = (
         namespace.get(name) if namespace is not None and isinstance(name, str) else None
     )
-    if isinstance(found, type) and _program_class(found):
-        return found
+    if _by_name(found):
+        return cast("type", found)
     raise UnpicklingError(f"this program defines no class named {name!s}")
 
 
@@ -388,7 +424,7 @@ class _Pickler(pickle.Pickler):
             pid = self._consult.persistent_id(self._origins[id(obj)])
             if pid is not none and pid is not None:
                 return _native(pid, {})
-        if isinstance(obj, type) and _program_class(obj):
+        if isinstance(obj, type) and _by_name(obj):
             namespace = _program_namespace()
             if namespace is not None and namespace.get(obj.__name__) is not obj:
                 raise PicklingError(
@@ -634,7 +670,7 @@ class _Unpickler(pickle.Unpickler):
         answered = self._consult.find_class(Str(module), Str(name))
         if isinstance(answered, Global):
             target = (answered.module, answered.name)
-        elif isinstance(answered, type) and _program_class(answered):
+        elif _by_name(answered):
             target = (_PROGRAM_MODULE, answered.__name__)
         else:
             raise mirrors.TypeError(

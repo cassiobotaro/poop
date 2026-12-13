@@ -80,3 +80,17 @@ is read, and SHALL let one through only by answering what
 #### Scenario: A wrong answer
 - **WHEN** a program's `find_class` answers `5`
 - **THEN** a `TypeError` is raised reading `#find_class must answer what the mirror's own #find_class answers or one of the program's classes, got an int`
+
+### Requirement: Enum members and named tuples are written by their class
+`Pickle.dumps` SHALL write a member of a program's enum and an instance of a
+class `namedtuple` built as their class, by its name, called with the value
+or the items, and `Pickle.loads` SHALL answer the running program's member or
+an instance of its class.
+
+#### Scenario: An enum member
+- **WHEN** a program defines `class Color(Enum)` with `RED = 1` and runs `Pickle.loads(Pickle.dumps(Color.RED)).is_identical(Color.RED)`
+- **THEN** it answers `True`
+
+#### Scenario: A named tuple
+- **WHEN** a program runs `P = namedtuple("P", ["x", "y"])` and `Pickle.loads(Pickle.dumps(P(1, 2))).is_instance(P)`
+- **THEN** it answers `True`
