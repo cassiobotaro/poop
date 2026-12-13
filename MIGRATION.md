@@ -154,8 +154,10 @@ A method or a block with `yield` in it answers a `generator`, as in Python ([ADR
 class Countdown:
     def __init__(self, n):
         self.n = n
+
     def __iter__(self):
         yield from range(self.n, 0, -1)
+
 
 for n in Countdown(3):
     print(n)
@@ -166,8 +168,10 @@ for n in Countdown(3):
 class Countdown:
     def __init__(self, n):
         self.n = n
+
     def __iter__(self):
         yield from range(self.n, 0, -1)
+
 
 Countdown(3).iter().do(lambda n: n.print())
 ```
@@ -385,9 +389,11 @@ except* TypeError:
 
 ```python
 # POOP
-Try(lambda: ExceptionGroup("boom", [ValueError("a"), TypeError("b")]).raise_()).except_star(
-    ValueError, lambda group: group.exceptions.print()
-).except_star(TypeError, lambda group: "a type error".print()).run()
+Try(
+    lambda: ExceptionGroup("boom", [ValueError("a"), TypeError("b")]).raise_()
+).except_star(ValueError, lambda group: group.exceptions.print()).except_star(
+    TypeError, lambda group: "a type error".print()
+).run()
 ```
 
 > `except_star` splits the group as `except*` does: each handler is handed its part as an `ExceptionGroup`, a lone exception that matches arrives in a group of one, and what no clause took is raised again as a group. A Try cannot mix `except_` and `except_star`, and when several handlers fire it answers the last one's value. A group answers `exceptions`, `split(kind)`, `subgroup(kind)` and `derive(exceptions)`, where `kind` is a class, a tuple of classes or a block handed each member. An uncaught group is reported with its members indented under it. See [ADR 349](doc/adr/0349-exception-groups-are-mirrored-and-try-catches-parts-of-one.md).

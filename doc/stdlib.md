@@ -165,7 +165,11 @@ b'HELLO\n'
 class Child(Object):
     async def main(self):
         p = Async.create_subprocess_exec(
-            "tr", "a-z", "A-Z", stdin=Async.subprocess.PIPE, stdout=Async.subprocess.PIPE
+            "tr",
+            "a-z",
+            "A-Z",
+            stdin=Async.subprocess.PIPE,
+            stdout=Async.subprocess.PIPE,
         ).await_()
         p.communicate(b"quiet").await_().at(0).print()
         p.returncode.print()
@@ -1887,6 +1891,7 @@ class Tag:
         f"<{self.name}>".print()
         yield self.name
         f"</{self.name}>".print()
+
 
 With(lambda: Tag("b").opened()).do(lambda name: name.upper().print())
 ```
