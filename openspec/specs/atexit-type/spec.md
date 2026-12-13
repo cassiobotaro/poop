@@ -34,3 +34,7 @@ others.
 #### Scenario: A block that raises
 - **WHEN** a registered block raises `ValueError("boom")`
 - **THEN** standard error reads `Exception ignored in an Atexit handler: ValueError: boom`
+
+#### Scenario: A block that exits
+- **WHEN** a registered block calls `exit(3)` and an earlier-registered block prints `first`
+- **THEN** standard error reads `Exception ignored in an Atexit handler: SystemExit: 3`, `first` is printed, and the program's status is unchanged

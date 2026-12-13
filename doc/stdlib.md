@@ -2903,7 +2903,7 @@ bye, Ana
 saved
 ```
 
-The blocks run last registered first, and take the arguments given to `register`. `Atexit.unregister(block)` takes a block back. A block that fails is reported on standard error, and the others still run.
+The blocks run last registered first, and take the arguments given to `register`. `Atexit.unregister(block)` takes a block back. A block that fails is reported on standard error, and the others still run, even when the one that fails calls `exit()`.
 
 ## Webbrowser
 

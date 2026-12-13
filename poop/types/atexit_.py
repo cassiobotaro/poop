@@ -33,13 +33,16 @@ def run_exit_handlers() -> None:
     """Run every handler, last registered first, and forget it.
 
     A handler that fails is reported on standard error, and the others still
-    run, as Python's `atexit` does.
+    run, as Python's `atexit` does. That holds for `exit()` and Ctrl-C too:
+    Python reports a `SystemExit` or a `KeyboardInterrupt` a handler raises,
+    runs the rest, and leaves the program's status as it was
+    (`doc/adr/0318-an-atexit-handler-s-exit-does-not-stop-the-others.md`).
     """
     while _handlers:
         func, args, kwargs = _handlers.pop()
         try:
             func(*args, **kwargs)
-        except Exception as exc:  # noqa: BLE001 — reported, as Python's atexit does
+        except BaseException as exc:  # noqa: BLE001 — reported, as Python's atexit does
             print(  # noqa: T201 — the interpreter's own report, not a program's output
                 f"Exception ignored in an Atexit handler: {describe(exc)}",
                 file=sys.stderr,

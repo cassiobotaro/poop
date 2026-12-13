@@ -5293,7 +5293,7 @@ Python's `atexit` module, as a class with no instances ([ADR 285](doc/adr/0285-a
 | `atexit.register(func, *args, **kwargs)` | `Atexit.register(block, *args, **kwargs)` | the block |
 | `atexit.unregister(func)` | `Atexit.unregister(block)` | none |
 
-The blocks run when the interpreter exits, after the report of an error that ended the program, last registered first. One that fails is reported on standard error as `Exception ignored in an Atexit handler: ValueError: boom`, and the others still run. A handler that is not a block is refused: `Atexit.register(5)` answers `#register expects a block, got an int — write .register(lambda: …)`.
+The blocks run when the interpreter exits, after the report of an error that ended the program, last registered first. One that fails is reported on standard error as `Exception ignored in an Atexit handler: ValueError: boom`, and the others still run. That holds for one that calls `exit()` too: it is reported as `SystemExit: 3`, the others run, and the program's status is left as it was, as in Python ([ADR 318](doc/adr/0318-an-atexit-handler-s-exit-does-not-stop-the-others.md)). A handler that is not a block is refused: `Atexit.register(5)` answers `#register expects a block, got an int — write .register(lambda: …)`.
 
 ### `Webbrowser`
 

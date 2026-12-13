@@ -118,6 +118,44 @@ Atexit.register(lambda: ValueError.raise_("boom"))
     assert err == "Exception ignored in an Atexit handler: ValueError: boom\n"
 
 
+@pytest.mark.parametrize(
+    ("raising", "report"),
+    [
+        ("exit(3)", "SystemExit: 3"),
+        ("SystemExit.raise_(4)", "SystemExit: 4"),
+        ('exit("bye")', "SystemExit: bye"),
+    ],
+)
+def test_an_exit_in_a_handler_is_reported_and_the_others_run(
+    raising: str, report: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f"""
+Atexit.register(lambda: "still runs".print())
+Atexit.register(lambda: {raising})
+"""
+    Interpreter().run_source(source)
+    run_exit_handlers()
+    out, err = capsys.readouterr()
+    assert out == "still runs\n"
+    assert err == f"Exception ignored in an Atexit handler: {report}\n"
+
+
+def test_an_exit_in_a_handler_leaves_the_status(tmp_path: Path) -> None:
+    program = tmp_path / "bye.py"
+    program.write_text(
+        'Atexit.register(lambda: "first".print())\nAtexit.register(lambda: exit(3))\n'
+    )
+    done = subprocess.run(  # noqa: S603 — this interpreter, on a file the test wrote
+        [sys.executable, "-m", "poop", str(program)],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert (done.returncode, done.stdout) == (0, "first\n")
+    assert done.stderr == "Exception ignored in an Atexit handler: SystemExit: 3\n"
+
+
 def test_handlers_run_when_the_interpreter_exits(tmp_path: Path) -> None:
     program = tmp_path / "bye.py"
     program.write_text('Atexit.register(lambda: "bye".print())\n1 / 0\n')
