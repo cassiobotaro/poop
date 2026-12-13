@@ -104,6 +104,34 @@ $ poop kitchen.py
 
 A lock is entered with `AsyncWith`, as Python enters it with `async with`: `AsyncWith(lambda: self.lock).do(lambda _: self.add(n))`.
 
+`Async.TaskGroup()` is entered with `AsyncWith` and hands the body the group: `create_task` starts a task in it, and leaving waits for every task. A task that fails cancels the others, and the failures are raised together as an `ExceptionGroup`, which `Try(...).except_star(ValueError, h)` takes apart. `Async.to_thread(block)` runs a block on a thread and answers a coroutine of what it answered ([ADR 353](adr/0353-async-holds-taskgroup-and-to-thread.md)):
+
+```python
+class Crawl(Object):
+    async def fetch(self, n):
+        Async.sleep(0.01 * n).await_()
+        return f"page {n}"
+
+    async def start(self, tg):
+        self.pages = list([1, 2, 3].map(lambda n: tg.create_task(self.fetch(n))))
+
+    async def main(self):
+        AsyncWith(lambda: Async.TaskGroup()).do(lambda tg: self.start(tg)).await_()
+        self.pages.do(lambda task: task.result().print())
+        Async.to_thread(lambda: "slow work, off the loop").await_().print()
+
+
+Async.run(Crawl().main())
+```
+
+```console
+$ poop crawl.py
+page 1
+page 2
+page 3
+slow work, off the loop
+```
+
 ## Math
 
 Python's `math` module is `Math`, in scope with no import. Its constants are attributes and its functions are messages:

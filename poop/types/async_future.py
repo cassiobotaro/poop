@@ -266,9 +266,17 @@ class Task(Future, name="Task"):
 
 
 def new_task(
-    coro: object, selector: str, name: object, eager_start: object
+    coro: object,
+    selector: str,
+    name: object,
+    eager_start: object,
+    spawn: Callable[..., asyncio.Task[object]] | None = None,
 ) -> asyncio.Task[object]:
-    """A native task running `coro`, after POOP's checks on what it was handed."""
+    """A native task running `coro`, after POOP's checks on what it was handed.
+
+    `spawn` builds it, the running loop's `create_task` unless a `TaskGroup`
+    hands its own (ADR 353).
+    """
     if coro is MISSING:
         raise mirrors.TypeError(f"#{selector} expects a coroutine, got nothing")
     if not _is_awaitable(coro):
@@ -282,7 +290,7 @@ def new_task(
         )
     require_loop(selector, (coro,))
     eager = False if _is_absent(eager_start) else bool(to_python(eager_start))
-    return asyncio.get_running_loop().create_task(
+    return (spawn or asyncio.get_running_loop().create_task)(
         coroutine_of(coro),
         name=None if _is_absent(name) else str(name),
         eager_start=eager,

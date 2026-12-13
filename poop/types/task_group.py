@@ -1,0 +1,55 @@
+import asyncio
+from typing import TYPE_CHECKING, Self, cast, final
+
+from poop.types.async_future import new_task, wrap
+from poop.types.error import Error
+from poop.types.none import none
+from poop.types.object import Object
+
+if TYPE_CHECKING:
+    from poop.types.async_future import Task
+
+
+@final
+class TaskGroup(Object, name="TaskGroup"):
+    """What `Async.TaskGroup()` builds: tasks that end together (ADR 353).
+
+    Wraps `asyncio.TaskGroup`, entered with `AsyncWith`: the body is handed
+    the group, `create_task` starts a task in it, and leaving waits for every
+    task. A task that fails cancels the others, and the failures are raised
+    together as an `ExceptionGroup`, which `Try.except_star` takes apart.
+    """
+
+    __slots__ = ("_raw",)
+
+    _raw: asyncio.TaskGroup
+
+    def __init__(self) -> None:
+        self._raw = asyncio.TaskGroup()
+
+    def create_task(
+        self, coro: object, *, name: object = none, eager_start: object = none
+    ) -> Task:
+        return cast(
+            "Task",
+            wrap(
+                new_task(coro, "create_task", name, eager_start, self._raw.create_task)
+            ),
+        )
+
+    def __str__(self) -> str:
+        return "<TaskGroup>"
+
+    async def __aenter__(self) -> Self:
+        await self._raw.__aenter__()
+        return self
+
+    async def __aexit__(self, kind: object, error: object, traceback: object) -> None:
+        # As `Timeout`'s: `asyncio` needs the native exception back, to tell
+        # a cancellation of its own from the body's failure.
+        exception = error._exception if isinstance(error, Error) else None
+        await self._raw.__aexit__(
+            type(exception) if exception is not None else None,
+            exception,
+            exception.__traceback__ if exception is not None else None,
+        )

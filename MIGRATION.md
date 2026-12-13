@@ -3630,6 +3630,7 @@ The body must answer a coroutine; `With` is for a body that does not await. `__a
 | *(Python's `asyncio.wait`)* | `Async.wait(fs, *, timeout=None, return_when=Async.ALL_COMPLETED)` | a coroutine answering a `tuple` of two `set`s, the done and the pending tasks or futures; refuses a coroutine |
 | *(Python's `asyncio.shield`)* | `Async.shield(aw)` | a `Future` that a cancellation of the awaiting task does not pass on to `aw` |
 | *(Python's `asyncio.as_completed`)* | `Async.as_completed(fs, *, timeout=None)` | a one-shot `<as_completed>` iterator of coroutines, each answering the next value to finish |
+| *(Python's `asyncio.to_thread`)* | `Async.to_thread(block, *args, **kwargs)` ([ADR 353](doc/adr/0353-async-holds-taskgroup-and-to-thread.md)) | a coroutine that runs the block on a thread and answers what it answered |
 
 Attributes of `Async`, as in `asyncio`: the classes below; the constants `FIRST_COMPLETED`, `FIRST_EXCEPTION` and `ALL_COMPLETED`; and the exceptions `CancelledError`, `TimeoutError`, `InvalidStateError`, `QueueEmpty`, `QueueFull`, `QueueShutDown` and `BrokenBarrierError` (under `RuntimeError`), caught as `except_(Async.QueueEmpty, h)`.
 
@@ -3642,9 +3643,10 @@ Attributes of `Async`, as in `asyncio`: the classes below; the constants `FIRST_
 | `Condition` | `Async.Condition(lock=None)` | a `Lock`'s, and `wait()` and `wait_for(lambda: …)` (coroutines), `notify(n=1)`, `notify_all()` |
 | `Semaphore`, `BoundedSemaphore` | `Async.Semaphore(value=1)` | a `Lock`'s; a `BoundedSemaphore` refuses a release past its value with `ValueError` |
 | `Barrier` | `Async.Barrier(parties)` | `wait()`, `reset()`, `abort()` (coroutines); attributes `parties`, `n_waiting`, `broken`; entered with `AsyncWith`, which hands the body the arrival index |
+| `TaskGroup` | `Async.TaskGroup()`, entered with `AsyncWith`, which hands the body the group ([ADR 353](doc/adr/0353-async-holds-taskgroup-and-to-thread.md)) | `create_task(c, *, name=None, eager_start=None)`, answering the `Task`; leaving waits for every task, and the failures are raised together as an `ExceptionGroup`, caught with `Try(...).except_star(ValueError, h)` |
 | `Queue`, `LifoQueue`, `PriorityQueue` | `Async.Queue(maxsize=0)` | `put(x)`, `get()`, `join()` (coroutines), `put_nowait(x)`, `get_nowait()`, `task_done()`, `qsize()`, `empty()`, `full()`, `shutdown(immediate=False)`; attribute `maxsize` |
 
-`Async` has no instances. Sending an async method answers a `coroutine`, which prints as `<coroutine>` and is awaited once with `.await_()`. A block cannot await, so a loop of awaits, such as a consumer reading a queue, is an async method that sends itself again. `TaskGroup`, `timeout_at` and the event loop are not exposed ([ADR 140](doc/adr/0140-async-exposes-tasks-primitives-and-queues.md)); threads (`to_thread`), streams, servers and subprocesses are not mirrored yet ([ADR 328](doc/adr/0328-the-thread-and-descriptor-reasons-no-longer-hold.md)).
+`Async` has no instances. Sending an async method answers a `coroutine`, which prints as `<coroutine>` and is awaited once with `.await_()`. A block cannot await, so a loop of awaits, such as a consumer reading a queue, is an async method that sends itself again. `timeout_at` and the event loop are not exposed ([ADR 140](doc/adr/0140-async-exposes-tasks-primitives-and-queues.md)); streams, servers and subprocesses are not mirrored yet ([ADR 328](doc/adr/0328-the-thread-and-descriptor-reasons-no-longer-hold.md)).
 
 ### `Math`
 

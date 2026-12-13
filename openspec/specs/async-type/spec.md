@@ -226,3 +226,26 @@ mirrors of `asyncio`'s classes under CPython's parents.
 #### Scenario: The parents
 - **WHEN** a program prints `Async.BrokenBarrierError.is_subclass(RuntimeError)`
 - **THEN** it prints `True`
+
+### Requirement: Async holds TaskGroup and to_thread
+`Async.TaskGroup()` SHALL build a group entered with `AsyncWith`, whose
+`create_task` starts a task in it; leaving SHALL wait for every task, and a
+failure SHALL cancel the others and be raised with the rest as an
+`ExceptionGroup`. `Async.to_thread(block, *args, **kwargs)` SHALL answer a
+coroutine that runs the block on a thread (ADR 353).
+
+#### Scenario: Waiting for the group's tasks
+- **WHEN** an async method enters `AsyncWith(lambda: Async.TaskGroup())` and starts two tasks with `tg.create_task`
+- **THEN** both tasks are done when the body's coroutine is awaited, and each `result()` answers its value
+
+#### Scenario: A failing task
+- **WHEN** one task in the group raises `ZeroDivisionError` while another sleeps
+- **THEN** the sleeping task is cancelled, and `Try(...).except_star(ZeroDivisionError, h)` hands `h` a group holding the failure
+
+#### Scenario: Running a block on a thread
+- **WHEN** an async method runs `Async.to_thread(lambda x: x + 1, 41).await_().print()`
+- **THEN** it prints `42`
+
+#### Scenario: Something that is not a block
+- **WHEN** a program runs `Async.to_thread(5)`
+- **THEN** a `TypeError` is raised reading `#to_thread takes a block to run on a thread, got an int — write .to_thread(lambda: …)`

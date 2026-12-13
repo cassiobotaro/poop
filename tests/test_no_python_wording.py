@@ -350,6 +350,7 @@ from poop.types.struct_ import Struct
 from poop.types.subprocess_ import CompletedProcess, Popen, Subprocess
 from poop.types.sys_ import Sys
 from poop.types.tarfile_ import TarFile, Tarfile, TarInfo
+from poop.types.task_group import TaskGroup
 from poop.types.tempfile_ import Tempfile, TemporaryDirectory
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
@@ -1606,6 +1607,8 @@ def _receivers() -> dict[str, object]:
                 _one_value()
             ),
             "aclosing": aclosing(AsyncExitStack()),
+            # What `Async.TaskGroup()` builds, never entered.
+            "TaskGroup": TaskGroup(),
             # What `Io` answers.
             "StringIO": StringIO(Str("a\nb")),
             "BytesIO": BytesIO(Bytes(b"ab")),

@@ -40,6 +40,7 @@ from poop.types.none import NoneClass, none
 from poop.types.object import Object
 from poop.types.set import Set
 from poop.types.string import Str
+from poop.types.task_group import TaskGroup
 from poop.types.timeout import Timeout
 from poop.types.tuple import Tuple
 
@@ -153,6 +154,7 @@ class Async(Object, name="Async"):
     Queue = Queue
     LifoQueue = LifoQueue
     PriorityQueue = PriorityQueue
+    TaskGroup = TaskGroup
     CancelledError = mirrors.CancelledError
     TimeoutError = mirrors.TimeoutError
     InvalidStateError = InvalidStateError
@@ -270,6 +272,23 @@ class Async(Object, name="Async"):
             awaitable._raw if isinstance(awaitable, Future) else coroutine_of(awaitable)
         )
         return wrap(asyncio.shield(inner))
+
+    @staticmethod
+    def to_thread(
+        func: object = MISSING, /, *args: object, **kwargs: object
+    ) -> Coroutine:
+        """Python's `asyncio.to_thread`: `func` run on a thread, its answer awaited.
+
+        The thread is `Threading`'s kind (ADR 310), and the coroutine answers
+        what the block answered, or raises what it raised (ADR 353).
+        """
+        if func is MISSING or not callable(func):
+            got = "nothing" if func is MISSING else describe_operand(func)
+            raise mirrors.TypeError(
+                f"#to_thread takes a block to run on a thread, got {got} — "
+                "write .to_thread(lambda: …)"
+            )
+        return Coroutine._of(asyncio.to_thread(func, *args, **kwargs))
 
     @staticmethod
     def for_each(iterable: object = MISSING, block: object = MISSING) -> Coroutine:

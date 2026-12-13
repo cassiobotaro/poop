@@ -10,6 +10,8 @@ Supersedes [77. Async runs coroutines, named after the keyword, not the module](
 
 Amended by [328. The thread and descriptor reasons no longer hold](0328-the-thread-and-descriptor-reasons-no-longer-hold.md)
 
+Amended by [353. Async holds TaskGroup and to_thread](0353-async-holds-taskgroup-and-to-thread.md)
+
 ## Context
 
 ADR 77 injected `Async` with four messages, `run`, `sleep`, `gather` and `timeout`, and exposed no tasks, no cancellation and no `TaskGroup`. Without tasks, a program cannot start a coroutine and leave it running, cannot wait for the first of several to finish, and has no lock, event or queue to coordinate coroutines with.
