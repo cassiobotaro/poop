@@ -12,6 +12,8 @@ Amended by [311. Signal runs a block when a signal arrives](0311-signal-runs-a-b
 
 Amended by [312. Multiprocessing runs a block in a forked process](0312-multiprocessing-runs-a-block-in-a-forked-process.md)
 
+Amended by [341. Weakref mirrors Python's weakref module](0341-weakref-mirrors-python-s-weakref-module.md)
+
 ## Context
 
 POOP mirrors one hundred and five standard library modules, each under its own decision (ADRs 94 to 287). Each of those ADRs records what it leaves out of its own module, but no decision records the modules the project owner looked at and declined. A reader who reaches for one gets the general sentence of `no_import` and has no record of why.

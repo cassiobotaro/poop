@@ -8,6 +8,8 @@ Accepted
 
 Amends [34. Only the exceptions POOP can reach are mirrored](0034-only-the-exceptions-poop-can-reach-are-mirrored.md)
 
+Amends [288. numbers, threading, inspect, wsgiref and turtle stay out](0288-numbers-threading-inspect-wsgiref-and-turtle-stay-out.md)
+
 ## Context
 
 A Python program keeps a cache or a registry that does not keep its objects alive with `weakref`, and `import weakref` was refused with the general sentence. ADR 34 left `ReferenceError` out because nothing in POOP could raise it.
