@@ -1193,6 +1193,5 @@ def test_python_s_pickled_array_loads_as_poop_s(
     data = pickle.dumps(array.array("i", [4, 5]), protocol=protocol)
     printed = _printed(f"Pickle.loads({data!r}).print()\n", capsys)
     assert printed == "array('i', [4, 5])\n"
-    assert pickle.loads(pickle_.dumped(pickle_.loaded(data))) == array.array(
-        "i", [4, 5]
-    )  # noqa: S301 — our own bytes
+    again = pickle_.dumped(pickle_.loaded(data))
+    assert pickle.loads(again) == array.array("i", [4, 5])  # noqa: S301 — our own bytes
