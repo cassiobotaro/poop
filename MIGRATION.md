@@ -3385,6 +3385,7 @@ This table lists every construct a validator refuses and what to write instead. 
 | `ast.Subscript` (a slice under `ast.Store`) | `obj.at_put(index, value)`, one element at a time | `no_subscript` |
 | `ast.Subscript` (no `ast.Slice` involved, `ast.Del`) | `obj.pop(key)` | `no_subscript` |
 | `ast.Subscript` (a slice under `ast.Del`) | `obj.pop(index)`, one element at a time | `no_subscript` |
+| `ast.Subscript` in an annotation (`xs: list[int]`, `-> dict[str, int]`, `count: dict[str, int] = {}`) | none: allowed as written ([ADR 356](doc/adr/0356-an-annotation-takes-python-s-own-notation.md)) | — |
 | `ast.ListComp` / `ast.SetComp` / `ast.DictComp` / `ast.GeneratorExp` | `col.map(block)`, `col.filter(block)` | `no_comprehension` |
 
 ## Type reference

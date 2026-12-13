@@ -26,6 +26,23 @@ class _NoSubscriptVisitor(ErrorCollector):
     `doc/adr/0024-str-and-dict-join-the-iterable-mixin-subscripts-follow-the-ast-context.md`.
     """
 
+    def visit_arg(self, node: ast.arg) -> None:  # noqa: ARG002 — the walk stops here
+        # An annotation is Python's own notation, `list[int]` included, and
+        # is not run unless something asks for it (ADR 356).
+        return
+
+    def visit_FunctionDef(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+        for child in ast.iter_child_nodes(node):
+            if child is not node.returns:
+                self.visit(child)
+
+    visit_AsyncFunctionDef = visit_FunctionDef
+
+    def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
+        self.visit(node.target)
+        if node.value is not None:
+            self.visit(node.value)
+
     def visit_Subscript(self, node: ast.Subscript) -> None:
         self.report(self._refusal(node), node)
         self.generic_visit(node)
