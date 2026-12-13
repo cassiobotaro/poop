@@ -16,13 +16,14 @@ datagram, as in Python; a `socket` answers the messages a handler sends one.
 """
 
 import socketserver
-from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, final
+from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._network import a_str_or_bytes, an_address
 from poop.types._raw import _faithful
+from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.file import File
 from poop.types.int import Int
@@ -35,6 +36,7 @@ from poop.types.urllib_request import _kind, answer
 
 if TYPE_CHECKING:
     import socket
+    from collections.abc import Callable
 
     from poop.types.none import NoneClass
 
@@ -46,6 +48,27 @@ def _address(native: object) -> object:
     if isinstance(native, bytes):
         return Bytes(native)
     return Str(str(native))
+
+
+def _request(native: object) -> object:
+    """A request as a program reads it: a stream's `socket`, a datagram's tuple."""
+    if isinstance(native, tuple):
+        data, sock = native
+        return Tuple(Bytes(data), Socket._of(sock))
+    return Socket._of(cast("socket.socket", native))
+
+
+def _native_request(value: object, selector: str) -> object:
+    """The native request behind what `_request` answered, or POOP's refusal."""
+    if isinstance(value, Socket):
+        return value._native
+    if isinstance(value, Tuple) and len(value) == 2:
+        data, sock = value
+        if isinstance(sock, Socket):
+            return (_data(data, selector), sock._native)
+    raise mirrors.TypeError(
+        f"#{selector}'s request must be the one the server handed, got {_kind(value)}"
+    )
 
 
 def _data(value: object, selector: str) -> bytes:
@@ -154,11 +177,7 @@ class BaseRequestHandler(Object, name="BaseRequestHandler"):
 
     @property
     def request(self) -> object:
-        request = self._native.request
-        if isinstance(request, tuple):
-            data, sock = request
-            return Tuple(Bytes(data), Socket._of(sock))
-        return Socket._of(request)
+        return _request(self._native.request)
 
     @property
     def client_address(self) -> object:
@@ -274,6 +293,44 @@ _SERVER_SETTINGS = (
 )
 
 
+# What a native server calls on itself that a program's subclass overrides,
+# each with the kinds of what it is handed: a request, a client address, or
+# nothing (ADR 323).
+_HOOKS: dict[str, tuple[str, ...]] = {
+    "server_bind": (),
+    "server_activate": (),
+    "verify_request": ("request", "address"),
+    "process_request": ("request", "address"),
+    "finish_request": ("request", "address"),
+    "handle_error": ("request", "address"),
+    "shutdown_request": ("request",),
+    "close_request": ("request",),
+    "handle_timeout": (),
+    "service_actions": (),
+}
+
+
+def _overridden(poop_class: type, name: str) -> bool:
+    """Whether a class the program wrote, not a mirror, answers `name`."""
+    owner = next((k for k in poop_class.__mro__ if name in vars(k)), None)
+    return owner is not None and owner.__module__ != __name__
+
+
+def _hook(name: str, kinds: tuple[str, ...]) -> Callable[..., object]:
+    """A native server's `name`, sent to the program's server with POOP values."""
+
+    def call(self: Any, *args: object) -> object:  # noqa: ANN401 — Python's server
+        values = [
+            _request(arg) if kind == "request" else _address(arg)
+            for kind, arg in zip(kinds, args, strict=True)
+        ]
+        answered = getattr(vars(self)["_poop"], name)(*values)
+        return bool(to_python(answered)) if name == "verify_request" else None
+
+    call.__name__ = name
+    return call
+
+
 class BaseServer(Object, name="BaseServer"):
     """What every server answers; a program builds one of its subclasses."""
 
@@ -303,18 +360,39 @@ class BaseServer(Object, name="BaseServer"):
             if (mixin := vars(k).get("_native_mixin")) is not None
             and not issubclass(native_class, mixin)
         )
-        settings = _settings(klass, _SERVER_SETTINGS)
-        if mixins or settings:
-            native_class = type(
-                f"_Native{klass.__name__}", (*mixins, native_class), settings
-            )
+        hooks = {
+            name: _hook(name, kinds)
+            for name, kinds in _HOOKS.items()
+            if _overridden(klass, name)
+        }
+        # Always a class of the server's own, so a mirror's hook sends the
+        # native one past it, as `super()` does, never back to the override.
+        native_class = type(
+            f"_Native{klass.__name__}",
+            (*mixins, native_class),
+            {**_settings(klass, _SERVER_SETTINGS), **hooks},
+        )
+        # Bound and activated once the native knows its program's server, so
+        # an override of `server_bind` or `server_activate` is the one called,
+        # as Python's own `__init__` does it.
         self._native = answer(
             native_class,
             self._address(server_address, selector),
             _handler_class(RequestHandlerClass, selector),
-            bool(to_python(bind_and_activate)),
+            False,
         )
         vars(self._native)["_poop"] = self
+        if bool(to_python(bind_and_activate)):
+            try:
+                answer(self._native.server_bind)
+                answer(self._native.server_activate)
+            except BaseException:
+                self.server_close()
+                raise
+
+    def _base(self) -> Any:  # noqa: ANN401 — Python's server
+        """The native server seen past the program's overrides, as `super()` sees it."""
+        return super(type(self._native), self._native)
 
     def _address(self, value: object, selector: str) -> object:
         if not type(self)._unix:
@@ -365,11 +443,58 @@ class BaseServer(Object, name="BaseServer"):
         return none
 
     def server_bind(self) -> NoneClass:
-        answer(self._native.server_bind)
+        answer(self._base().server_bind)
         return none
 
     def server_activate(self) -> NoneClass:
-        answer(self._native.server_activate)
+        answer(self._base().server_activate)
+        return none
+
+    # --- the hooks a native server calls, which a program overrides ---
+
+    def verify_request(self, request: object, client_address: object) -> Boolean:
+        return to_boolean(
+            self._base().verify_request(
+                _native_request(request, "verify_request"), to_python(client_address)
+            )
+        )
+
+    def process_request(self, request: object, client_address: object) -> NoneClass:
+        answer(
+            self._base().process_request,
+            _native_request(request, "process_request"),
+            to_python(client_address),
+        )
+        return none
+
+    def finish_request(self, request: object, client_address: object) -> NoneClass:
+        answer(
+            self._base().finish_request,
+            _native_request(request, "finish_request"),
+            to_python(client_address),
+        )
+        return none
+
+    def handle_error(self, request: object, client_address: object) -> NoneClass:
+        self._base().handle_error(
+            _native_request(request, "handle_error"), to_python(client_address)
+        )
+        return none
+
+    def shutdown_request(self, request: object) -> NoneClass:
+        self._base().shutdown_request(_native_request(request, "shutdown_request"))
+        return none
+
+    def close_request(self, request: object) -> NoneClass:
+        self._base().close_request(_native_request(request, "close_request"))
+        return none
+
+    def handle_timeout(self) -> NoneClass:
+        self._base().handle_timeout()
+        return none
+
+    def service_actions(self) -> NoneClass:
+        self._base().service_actions()
         return none
 
     def fileno(self) -> Int:
@@ -379,7 +504,7 @@ class BaseServer(Object, name="BaseServer"):
         return self
 
     def __exit__(self, *_exc: object) -> None:
-        self._native.server_close()
+        self.server_close()
 
     def __str__(self) -> str:
         address = self._native.server_address

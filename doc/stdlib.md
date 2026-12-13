@@ -2122,6 +2122,17 @@ HELLO
 
 A `BaseRequestHandler` reads its connection as `self.request`, a `socket` that answers `recv`, `sendall` and their siblings; a datagram handler's `request` is the data and the socket. The Unix servers take a path. The forking servers, and a program's server that puts `Socketserver.ForkingMixIn` before a server class, handle each request in a child process, as Python's do ([ADR 307](adr/0307-socketserver-forks-a-child-per-request.md)). `ThreadingMixIn` has no POOP form: the threading servers are mirrored already composed.
 
+A program's server class overrides the hooks Python's server calls on itself, `verify_request`, `process_request`, `handle_error`, `handle_timeout`, `service_actions` and the rest, and `super()` reaches Python's ([ADR 323](adr/0323-a-server-s-hooks-reach-the-program-s-overrides.md)). A hook reads a request and a client address as a handler does:
+
+```python
+class Local(Socketserver.TCPServer):
+    def verify_request(self, request, client_address):
+        return client_address.at(0) == "127.0.0.1"
+
+    def handle_error(self, request, client_address):
+        ("failed for " + client_address.at(0)).print()
+```
+
 A server serves on a `Threading.Thread` while the program goes on, and `shutdown`, sent from another thread, waits until that `serve_forever` has stopped, as in Python:
 
 ```python

@@ -39,3 +39,19 @@ handle each request in a child process, as Python's does.
 #### Scenario: A forking echo server
 - **WHEN** a program runs `Socketserver.ForkingTCPServer(("127.0.0.1", port), Echo).handle_request()` while a client sends `hello`
 - **THEN** the client reads `HELLO`, written by a child process
+
+### Requirement: A server's hooks reach the program's overrides
+A server SHALL send each hook Python's server calls on itself
+(`server_bind`, `server_activate`, `verify_request`, `process_request`,
+`finish_request`, `handle_error`, `shutdown_request`, `close_request`,
+`handle_timeout`, `service_actions`) to the program's override, handing it a
+request and a client address as a handler reads them, and `super()` SHALL
+reach Python's hook.
+
+#### Scenario: A refused client
+- **WHEN** a program's server class answers `verify_request` with `False` and runs `handle_request()` while a client connects
+- **THEN** the program's handler is never sent `handle`
+
+#### Scenario: A handler's error
+- **WHEN** a program's handler divides by zero and its server class overrides `handle_error`
+- **THEN** the override runs with the client's address

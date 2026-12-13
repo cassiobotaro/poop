@@ -12,6 +12,8 @@ Amended by [294. Shutdown is refused where it would wait forever](0294-shutdown-
 
 Amended by [307. Socketserver forks a child per request](0307-socketserver-forks-a-child-per-request.md)
 
+Amended by [323. A server's hooks reach the program's overrides](0323-a-server-s-hooks-reach-the-program-s-overrides.md)
+
 ## Context
 
 ADR 200 let a program serve HTTP by subclassing `Http.server.BaseHTTPRequestHandler`. A program that serves another protocol, over TCP, UDP or a Unix socket, reaches for `socketserver`, which `http.server` is built on, and `import socketserver` is refused (ADR 9). The project owner chose network access as in Python (ADR 172).

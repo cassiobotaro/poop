@@ -413,3 +413,121 @@ def test_the_forking_unix_servers_bind_their_paths(
         printed = _printed(source, capsys)
     assert client.reply.startswith(b"UNIX\n")
     assert printed == f"{path}2\n"
+
+
+# --- a server's hooks, which the native server sends to the program's (ADR 323) ---
+
+
+def test_a_server_s_overridden_hooks_are_the_ones_called(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    port = free_port()
+    source = (
+        "class Echo(Socketserver.StreamRequestHandler):\n"
+        "    def handle(self):\n"
+        "        self.wfile.write(self.rfile.readline().upper())\n"
+        "class Picky(Socketserver.TCPServer):\n"
+        "    def server_bind(self):\n"
+        '        "binding".print()\n'
+        "        super().server_bind()\n"
+        "    def verify_request(self, request, client_address):\n"
+        "        request.getsockname().at(0).print()\n"
+        "        client_address.at(0).print()\n"
+        "        return super().verify_request(request, client_address)\n"
+        "    def process_request(self, request, client_address):\n"
+        '        "processing".print()\n'
+        "        super().process_request(request, client_address)\n"
+        "    def close_request(self, request):\n"
+        '        "closing".print()\n'
+        "        super().close_request(request)\n"
+        f'server = Picky(("127.0.0.1", {port}), Echo)\n'
+        "server.handle_request()\n"
+        "server.server_close()\n"
+    )
+    with Client(("127.0.0.1", port), b"hi\n", kind=socket.SOCK_STREAM) as client:
+        printed = _printed(source, capsys)
+    assert client.reply == b"HI\n"
+    assert printed == "binding\n127.0.0.1\n127.0.0.1\nprocessing\nclosing\n"
+
+
+def test_a_refused_request_is_never_handled(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    port = free_port()
+    source = (
+        "class Said(Socketserver.BaseRequestHandler):\n"
+        "    def handle(self):\n"
+        '        "handled".print()\n'
+        "class Closed(Socketserver.TCPServer):\n"
+        "    def verify_request(self, request, client_address):\n"
+        '        "refused".print()\n'
+        "        return False\n"
+        f'server = Closed(("127.0.0.1", {port}), Said)\n'
+        "server.handle_request()\n"
+        "server.server_close()\n"
+    )
+    with Client(("127.0.0.1", port), b"hi\n", kind=socket.SOCK_STREAM) as client:
+        printed = _printed(source, capsys)
+    assert client.reply == b""
+    assert printed == "refused\n"
+
+
+def test_a_handler_s_error_reaches_the_server_s_handle_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    port = free_port()
+    source = (
+        "class Boom(Socketserver.BaseRequestHandler):\n"
+        "    def handle(self):\n"
+        "        1 / 0\n"
+        "class Loud(Socketserver.TCPServer):\n"
+        "    def handle_error(self, request, client_address):\n"
+        '        "handled".print()\n'
+        "        client_address.at(0).print()\n"
+        f'server = Loud(("127.0.0.1", {port}), Boom)\n'
+        "server.handle_request()\n"
+        "server.server_close()\n"
+    )
+    with Client(("127.0.0.1", port), b"hi\n", kind=socket.SOCK_STREAM):
+        printed = _printed(source, capsys)
+    assert printed == "handled\n127.0.0.1\n"
+
+
+def test_a_server_s_timeout_reaches_its_handle_timeout(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Waiting(Socketserver.TCPServer):\n"
+        "    timeout = 0.01\n"
+        "    def handle_timeout(self):\n"
+        '        "timed out".print()\n'
+        "        super().handle_timeout()\n"
+        'server = Waiting(("127.0.0.1", 0), Socketserver.BaseRequestHandler)\n'
+        "server.handle_request()\n"
+        "server.server_close()\n"
+    )
+    assert _printed(source, capsys) == "timed out\n"
+
+
+def test_a_failed_bind_closes_the_server(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "class Broken(Socketserver.TCPServer):\n"
+        "    def server_bind(self):\n"
+        '        ValueError.raise_("no")\n'
+        "    def server_close(self):\n"
+        '        "closed".print()\n'
+        "        super().server_close()\n"
+        'Try(lambda: Broken(("127.0.0.1", 0), Socketserver.BaseRequestHandler))'
+        ".except_(ValueError, lambda e: e.print()).run()\n"
+    )
+    assert _printed(source, capsys) == "closed\nValueError: no\n"
+
+
+def test_a_hook_s_request_must_be_the_one_handed() -> None:
+    assert "#close_request's request must be the one the server handed, got a str" in (
+        _refusal(
+            'server = Socketserver.TCPServer(("127.0.0.1", 0), '
+            "Socketserver.BaseRequestHandler)\n"
+            'server.close_request("x")\n'
+        )
+    )

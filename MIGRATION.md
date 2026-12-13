@@ -4883,12 +4883,13 @@ Python's `socketserver` module, as a class with no instances ([ADR 255](doc/adr/
 | `class S(TCPServer): allow_reuse_address = True` | the same; also `allow_reuse_port`, `request_queue_size`, `timeout`, `max_packet_size`, `daemon_threads`, `block_on_close`, `max_children` | a server class |
 | `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `server_bind()`, `server_activate()`, `fileno()` | the same; `With` closes it; `shutdown` waits until a `serve_forever` running on a `Threading.Thread` stops, as in Python (ADR 314) | `None`; an `int` |
 | `server.server_address`, `server.timeout` | the same | attributes |
+| `class S(TCPServer): def verify_request(self, request, client_address): ...`, and `process_request`, `finish_request`, `handle_error`, `shutdown_request`, `close_request`, `handle_timeout`, `service_actions`, `server_bind`, `server_activate` | the same; `super()` reaches Python's ([ADR 323](doc/adr/0323-a-server-s-hooks-reach-the-program-s-overrides.md)) | called by the server, as in Python |
 | `class H(BaseRequestHandler): def handle(self): ...`, and `setup`, `finish` | the same, with `StreamRequestHandler` and `DatagramRequestHandler` | a handler class |
 | `self.request`, `self.client_address`, `self.server` | the same | a `socket`, or a `(bytes, socket)` tuple for a datagram; the address; the server |
 | `self.rfile`, `self.wfile`, `self.connection`, `self.packet`, `self.socket` | the same | binary `File`s; a `socket`; a `bytes` |
 | `sock.recv(n)`, `sock.send(b)`, `sock.sendall(b)`, `sock.sendto(b, address)`, `sock.getpeername()`, `sock.getsockname()` | the same | a `bytes`; an `int`; `None`; an address |
 
-A handler class is built by the server alone: `Socketserver.StreamRequestHandler()` is refused, and so is `BaseServer`. An error inside `handle` is printed by the server to standard error, as in Python. `ThreadingMixIn` and a server's hooks (`verify_request`, `handle_error` and the rest) have no POOP form.
+A handler class is built by the server alone: `Socketserver.StreamRequestHandler()` is refused, and so is `BaseServer`. An error inside `handle` is printed by the server to standard error, as in Python. `ThreadingMixIn` has no POOP form.
 
 ### `Xmlrpc`
 
