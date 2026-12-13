@@ -170,6 +170,10 @@ class Boolean(_NumericCompareMixin, Object, name="bool"):
     def negated(self) -> Int:
         return self._as_int().negated()
 
+    def positive(self) -> Int:
+        # `+True` is `1`, as in Python.
+        return self._as_int()
+
     def divmod(self, other: object) -> Tuple:
         return self._as_int().divmod(self._num(other))
 

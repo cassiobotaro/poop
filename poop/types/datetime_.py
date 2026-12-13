@@ -791,6 +791,9 @@ class TimeDelta(_Temporal, Object, name="TimeDelta"):
     def negated(self) -> TimeDelta:
         return TimeDelta._of(_answer(operator.neg, self._value))
 
+    def positive(self) -> TimeDelta:
+        return TimeDelta._of(_answer(operator.pos, self._value))
+
     def __abs__(self) -> TimeDelta:
         return TimeDelta._of(abs(self._value))
 

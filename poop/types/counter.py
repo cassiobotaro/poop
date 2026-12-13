@@ -153,6 +153,14 @@ class Counter(Dict, name="Counter"):
     def __and__(self, other: object) -> Counter:
         return self._with(other, collections.Counter.__and__)
 
+    def negated(self) -> Counter:
+        # `-c` keeps the negative counts, made positive, as Python's does.
+        return Counter._of(-self._native())
+
+    def positive(self) -> Counter:
+        # `+c` keeps the positive counts, as Python's does.
+        return Counter._of(+self._native())
+
     def _in_place(
         self, other: object, op: Callable[[_Native, _Native], _Native]
     ) -> Self:

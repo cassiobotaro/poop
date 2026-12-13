@@ -12,7 +12,7 @@ In POOP there is no `if`, no `for`, no `print()`. Every literal is an object, an
 "Hello, World!".print()
 ```
 
-POOP runs 70 validators on every program, and each one that refuses tells you what to write instead:
+POOP runs 68 validators on every program, and each one that refuses tells you what to write instead:
 
 ```console
 $ poop loop.py
@@ -66,7 +66,6 @@ The range is asked to `do` something for each number. Each comparison answers a 
 | `x[a:b]` | `x.slice(a, b)` |
 | `not x` | `x.not_()` |
 | `x and y` / `x or y` | `x.and_(lambda: y)` / `x.or_(lambda: y)` |
-| `-x` | `x.negated()` |
 
 ## Async methods
 

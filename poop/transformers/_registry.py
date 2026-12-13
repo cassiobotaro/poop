@@ -60,6 +60,7 @@ from poop.transformers.fnmatch_ import NAMESPACE as _FNMATCH_NAMESPACE
 from poop.transformers.fraction import NAMESPACE as _FRACTION_NAMESPACE
 from poop.transformers.frozen_dict import FrozenDictTransformer
 from poop.transformers.frozen_set import FrozenSetTransformer
+from poop.transformers.fstring import FstringTransformer
 from poop.transformers.ftplib_ import NAMESPACE as _FTPLIB_NAMESPACE
 from poop.transformers.functools_ import NAMESPACE as _FUNCTOOLS_NAMESPACE
 from poop.transformers.getpass_ import NAMESPACE as _GETPASS_NAMESPACE
@@ -141,6 +142,7 @@ from poop.transformers.tomllib_ import NAMESPACE as _TOMLLIB_NAMESPACE
 from poop.transformers.traceback_ import NAMESPACE as _TRACEBACK_NAMESPACE
 from poop.transformers.try_ import NAMESPACE as _TRY_NAMESPACE
 from poop.transformers.tuple import TupleTransformer
+from poop.transformers.unary import UnaryTransformer
 from poop.transformers.unicodedata_ import NAMESPACE as _UNICODEDATA_NAMESPACE
 from poop.transformers.unittest_ import NAMESPACE as _UNITTEST_NAMESPACE
 from poop.transformers.unpack import UnpackTransformer
@@ -175,6 +177,11 @@ _TRANSFORMER_CLASSES: tuple[type[BaseTransformer], ...] = (
     # transformer has rewritten it, and the rest still descend into the
     # `Await` it leaves.
     AwaitTransformer,
+    # Before every literal transformer: an f-string's parts are `str`
+    # constants, which `StrTransformer` would wrap, and a unary operand is
+    # still the literal the program wrote.
+    FstringTransformer,
+    UnaryTransformer,
     BooleanTransformer,
     NoneTransformer,
     EllipsisTransformer,

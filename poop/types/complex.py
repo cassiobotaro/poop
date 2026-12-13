@@ -113,6 +113,9 @@ class Complex(Object, name="complex"):
     def negated(self) -> Complex:
         return Complex(-self._value)
 
+    def positive(self) -> Complex:
+        return Complex(+self._value)
+
     def __neg__(self) -> Complex:
         return self.negated()
 

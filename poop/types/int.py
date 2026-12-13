@@ -62,6 +62,10 @@ class Int(_NumericCompareMixin, Object, name="int"):
     def negated(self) -> Int:
         return Int(-self._value)
 
+    def positive(self) -> Int:
+        # `+x`, sent as a message (ADR 346).
+        return Int(+self._value)
+
     def bit_invert(self) -> Int:
         return Int(~self._value)
 

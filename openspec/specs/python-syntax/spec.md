@@ -81,3 +81,36 @@ do, and SHALL refuse a field that reaches an attribute whose name starts with
 #### Scenario: A dunder
 - **WHEN** a program runs `"{0.__class__}".format(5)`
 - **THEN** it fails with `{0.__class__} is forbidden — __class__ starts with _, and a format field reaches no name a program cannot send`
+
+### Requirement: An f-string is a template sent format
+An f-string SHALL run as a template sent `format`, with its conversions, specs
+and nested specs, and a t-string SHALL stay refused (ADR 346).
+
+#### Scenario: A conversion and a nested spec
+- **WHEN** a program runs `name = "ann"`, `w = 7` and `f"{name!r:>{w}}|".print()`
+- **THEN** it prints `  'ann'|`
+
+#### Scenario: A debugging field
+- **WHEN** a program runs `x = 5` and `f"{x=}".print()`
+- **THEN** it prints `x=5`
+
+#### Scenario: A t-string
+- **WHEN** a program runs `t"{1}"`
+- **THEN** it is refused with `t-strings are forbidden`
+
+### Requirement: Unary minus and plus are messages
+`-x` SHALL be sent as `x.negated()` and `+x` as `x.positive()`, a negative
+number literal staying a literal, and a program's class that defines `__neg__`
+or `__pos__` SHALL answer the matching message (ADR 346).
+
+#### Scenario: A name
+- **WHEN** a program runs `x = 5`, `(-x).print()` and `(+x).print()`
+- **THEN** it prints `-5` and `5`
+
+#### Scenario: A class with the slots
+- **WHEN** a program's class `V` defines `__neg__` answering `V(-n)` and runs `(-V(4)).print()`
+- **THEN** it prints `V(-4)`
+
+#### Scenario: A value without the message
+- **WHEN** a program runs `-"text"`
+- **THEN** it fails with `str does not understand #negated`

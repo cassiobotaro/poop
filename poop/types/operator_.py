@@ -19,16 +19,12 @@ from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, an_int
-from poop.types._bridge import to_poop, to_python
+from poop.types._bridge import to_python
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
-from poop.types.complex import Complex
-from poop.types.decimal_ import Decimal
-from poop.types.float import Float
-from poop.types.fraction import Fraction
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.meta import PoopMeta, class_side
@@ -48,7 +44,6 @@ _op: Any = operator
 # What `operator.concat` calls a sequence. CPython asks for `__getitem__`,
 # which POOP's collections do not define (`at` replaces it).
 _SEQUENCES = (Str, Bytes, ByteArray, List, Tuple)
-_NUMBERS = (Int, Float, Complex, Fraction, Decimal, Boolean)
 
 
 def _send(receiver: object, selector: str, *args: object) -> Any:  # noqa: ANN401 — the answer is the receiver's
@@ -332,15 +327,7 @@ class Operator(Object, metaclass=_OperatorMeta, name="Operator"):
 
     @staticmethod
     def pos(a: Object, /) -> Object:
-        # `+a` has no message: `no_unary_plus` says to write the value. Only
-        # a number answers it, and `Decimal` rounds to its context, as in
-        # Python.
-        if isinstance(a, _NUMBERS):
-            native: Any = to_python(a)
-            return to_poop(+native)
-        raise mirrors.TypeError(
-            f"#pos expects a number, got {article(type(a).__name__)}"
-        )
+        return _send(a, "positive")
 
     @staticmethod
     def abs(a: Object, /) -> Object:

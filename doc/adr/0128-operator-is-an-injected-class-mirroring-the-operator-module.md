@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [346. An f-string is a template sent `format`, and unary minus and plus are messages](0346-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)
+
 ## Context
 
 A POOP program cannot reach `operator`. `import operator` is refused (ADR 9). ADRs 94 to 107 mirror other modules and leave every other module to its own decision.

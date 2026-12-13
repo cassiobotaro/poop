@@ -41,6 +41,9 @@ class Float(_NumericCompareMixin, Object, name="float"):
     def negated(self) -> Float:
         return Float(-self._value)
 
+    def positive(self) -> Float:
+        return Float(+self._value)
+
     # Same reasoning as `Int.max` / `Int.min`: comparing the operands routes
     # a Boolean through the numeric mixin and a foreign operand to CPython's
     # faithful TypeError, instead of reading `other._value` and leaking it.

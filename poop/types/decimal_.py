@@ -403,6 +403,10 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
     def negated(self) -> Decimal:
         return self.__neg__()
 
+    def positive(self) -> Decimal:
+        # Rounded to the context, as Python's `+d` is.
+        return Decimal(native_answer(operator.pos, self._value))
+
     def abs(self) -> Decimal:
         return self.__abs__()
 

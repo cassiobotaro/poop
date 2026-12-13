@@ -333,8 +333,8 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
         return Str(self._value.join(pieces))
 
     # CPython's str.format template substitution. Overrides the
-    # inherited Object.format(spec); f-strings are forbidden, so this
-    # is POOP's documented template-formatting surface. The rare
+    # inherited Object.format(spec); an f-string is rewritten into a send
+    # of this message (ADR 346). The rare
     # "apply a spec to a string" case stays expressible as
     # "{:^10}".format(s).
     def format(self, *args: Object, **kwargs: Object) -> Str:

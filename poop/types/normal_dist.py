@@ -175,6 +175,9 @@ class NormalDist(Object, name="NormalDist"):
     def negated(self) -> NormalDist:
         return self.__neg__()
 
+    def positive(self) -> NormalDist:
+        return self.__pos__()
+
     def __eq__(self, other: object) -> Boolean:
         if not isinstance(other, NormalDist):
             return false

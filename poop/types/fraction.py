@@ -199,6 +199,9 @@ class Fraction(_NumericCompareMixin, Object, name="Fraction"):
     def negated(self) -> Fraction:
         return self.__neg__()
 
+    def positive(self) -> Fraction:
+        return Fraction(+self._value)
+
     def abs(self) -> Fraction:
         return self.__abs__()
 

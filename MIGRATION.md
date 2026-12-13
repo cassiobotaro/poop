@@ -15,7 +15,7 @@ A one-line summary of the most common substitutions. The sections below walk thr
 | `for x in col:` | `col.do(lambda x: …)` |
 | `while cond:` | `(lambda: cond).while_true(lambda: …)` |
 | `not x` | `x.not_()` |
-| `-x` | `x.negated()` |
+| `-x`, `+x` | the same, sent as `x.negated()` and `x.positive()` |
 | `len(x)` | `x.len()` |
 | `x[i]` | `x.at(i)` |
 | `x[a:b]` | `x.slice(a, b)` |
@@ -197,13 +197,13 @@ y = round(x, 2)
 
 ```python
 # POOP
-y = x.negated()
+y = -x
 y = x.bit_invert()
 q, r = a.divmod(b)
 y = x.round(2)
 ```
 
-> Binary operators (`+`, `-`, `*`, `/`, `**`, `==`, `<`, …) stay native. The asymmetry is intentional; see [ADR 27](doc/adr/0027-binary-operators-stay-unary-ones-go-chained-comparison-is-allowed-on-ergonomics.md).
+> Binary operators (`+`, `-`, `*`, `/`, `**`, `==`, `<`, …) stay native ([ADR 27](doc/adr/0027-binary-operators-stay-unary-ones-go-chained-comparison-is-allowed-on-ergonomics.md)). `-x` and `+x` run as written and are sent as `x.negated()` and `x.positive()`, so a class answers them by defining those messages, or `__neg__` and `__pos__` ([ADR 346](doc/adr/0346-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)). `~x` is still written `x.bit_invert()`.
 
 ## Subscripting and slicing
 
@@ -259,18 +259,20 @@ y = x.if_not_none_if_none(lambda x: f(x), lambda: d)
 
 > `is` is forbidden by the `no_is` validator. For `None` checks use `.is_none()` / `.not_none()`; for arbitrary identity use `.is_identical(other)` / `.not_identical(other)`. The two-branch form is `if_none_if_not_none(none_block, present_block)` or its twin `if_not_none_if_none`; chaining `.if_not_none(…).if_none(…)` tests the first block's *answer*, not `x`.
 
-## Templates (`%` and `str.format`)
+## Templates (f-strings, `%` and `str.format`)
 
-Printf-style `%` and `str.format` fill a template as in Python, `{0.name}` and `{0[key]}` included ([ADR 345](doc/adr/0345-printf-style-formatting-and-format-fields-run-as-in-python.md)). An f-string is still written as concatenation or a template.
+Printf-style `%` and `str.format` fill a template as in Python, `{0.name}` and `{0[key]}` included ([ADR 345](doc/adr/0345-printf-style-formatting-and-format-fields-run-as-in-python.md)). An f-string runs as written: it is sent to `str.format` as a template, so `f"{name} owes {total:.2f}"` runs as `"{} owes {:.2f}".format(name, total)` ([ADR 346](doc/adr/0346-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)). A t-string is still refused.
 
 ```python
 # Python
+f"{name} owes {total:.2f}"
 "%s owes %.2f" % (name, total)
 "{0.name} owes {1[due]}".format(client, bill)
 ```
 
 ```python
 # POOP
+f"{name} owes {total:.2f}"
 "%s owes %.2f" % (name, total)
 "{0.name} owes {1[due]}".format(client, bill)
 ```
@@ -3188,8 +3190,6 @@ This table lists every construct a validator refuses and what to write instead. 
 | `x.await_` (read, not sent) | `x.await_()` | `no_misplaced_await` |
 | `def await_(self)` | name the method something else; `await_` is reserved | `no_misplaced_await` |
 | `ast.UnaryOp` with `ast.Not` | `x.not_()` | `no_not` |
-| `ast.UnaryOp` with `ast.USub` (operand is not `ast.Constant`) | `x.negated()` | `no_unary_minus` |
-| `ast.UnaryOp` with `ast.UAdd` | `+x` is semantically a no-op and has no message-send equivalent — write the value directly | `no_unary_plus` |
 | `ast.UnaryOp` with `ast.Invert` | `x.bit_invert()` | `no_invert` |
 | `ast.Compare` with `ast.Is` | `x.is_none()` or `x.is_identical(other)` | `no_is` |
 | `ast.Compare` with `ast.IsNot` | `x.not_none()` or `x.not_identical(other)` | `no_is` |
@@ -3210,8 +3210,7 @@ This table lists every construct a validator refuses and what to write instead. 
 | `type X = int` | Creates an alias for a Python builtin type — incompatible with POOP runtime types | `no_type_alias` |
 | `class X[T]`, `def m[T](self)`, `type X[T] = …` — a PEP 695 type parameter | POOP has no static types; the parameter is named as written (`drop the [T]`, `[*Ts]`, `[**P]`) | `no_type_alias` |
 | `ast.Match` | polymorphism + `if_true(block)`/`if_false(block)` | `no_match` |
-| `ast.JoinedStr` | concatenation: `("Hello, " + name)`, `("count: " + str(n))` | `no_fstring` |
-| `ast.TemplateStr` | concatenation: `("Hello, " + name)`, `("count: " + str(n))` | `no_fstring` |
+| `ast.TemplateStr` | an f-string: `f"Hello, {name}"` | `no_fstring` |
 | `len(x)` | `x.len()` | `no_len` |
 | `abs(x)` | `x.abs()` | `no_abs` |
 | `hash(x)` | `x.hash()` | `no_hash` |
@@ -4185,7 +4184,7 @@ Python's `operator` module, as a class with no instances ([ADR 128](doc/adr/0128
 |---|---|---|
 | `operator.add(a, b)`, `sub`, `mul`, `lt`, `eq`, … | `Operator.add(a, b)`, … | what `a + b`, `a < b`, … answer |
 | `operator.iadd(a, b)`, `isub`, … | `Operator.iadd(a, b)`, … | what `a += b` leaves in `a`; a `list` is extended in place |
-| `operator.neg(a)`, `invert(a)`, `abs(a)`, `not_(a)` | `Operator.neg(a)`, … | `a.negated()`, `a.bit_invert()`, `a.abs()`, `a.not_()` |
+| `operator.neg(a)`, `pos(a)`, `invert(a)`, `abs(a)`, `not_(a)` | `Operator.neg(a)`, … | `a.negated()`, `a.positive()`, `a.bit_invert()`, `a.abs()`, `a.not_()` |
 | `operator.getitem(a, k)`, `setitem(a, k, v)`, `delitem(a, k)` | `Operator.getitem(a, k)`, … | `a.at(k)`; `a.at_put(k, v)` and `a.pop(k)`, answering `None` |
 | `operator.contains(a, b)`, `is_(a, b)`, `is_none(a)` | `Operator.contains(a, b)`, … | `a.includes(b)`, `a.is_identical(b)`, `a.is_none()` |
 | `operator.itemgetter(1)`, `attrgetter("x")`, `methodcaller("m", 1)` | the same, on `Operator` | a callable that sends `at`, `get_attr` or the message, usable as `key=` |

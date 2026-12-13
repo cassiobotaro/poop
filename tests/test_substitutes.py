@@ -82,8 +82,7 @@ _SUBSTITUTES = [
     ("list([1, 2].map(lambda x: x + 1))", "2 3"),
     ("[1, 2].all(lambda x: x > 0)", "True"),
     ("[1, 2].any(lambda x: x > 1)", "True"),
-    # no_unary_minus / no_invert.
-    ("(5).negated()", "-5"),
+    # no_invert.
     ("(5).bit_invert()", "-6"),
 ]
 

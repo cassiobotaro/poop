@@ -190,7 +190,7 @@ def test_attrgetter_follows_a_dotted_path(capsys: pytest.CaptureFixture[str]) ->
             "Operator.iconcat(1, 2)",
             "TypeError: #iconcat expects a sequence, got an int",
         ),
-        ("Operator.pos('a')", "TypeError: #pos expects a number, got a str"),
+        ("Operator.pos('a')", "str does not understand #positive"),
         ("Operator.index(1.5)", "TypeError: #index expects an int, got a float"),
         ("Operator.neg([1])", "list does not understand #negated"),
         ("Operator.getitem(1, 0)", "int does not understand #at"),

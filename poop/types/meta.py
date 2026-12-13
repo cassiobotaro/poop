@@ -8,6 +8,7 @@ binding failure — `Object.print() missing 1 required positional argument:
 """
 
 import builtins
+import operator
 from functools import wraps
 from inspect import iscoroutinefunction
 from types import FunctionType, MethodType
@@ -558,6 +559,24 @@ def _length_message(self: Sized) -> Int:
     return Int(builtins.len(self))
 
 
+def _negated_message(self: Any) -> object:  # noqa: ANN401 — any program class
+    """`negated` for a class that declared `__neg__` and no message for it."""
+    return operator.neg(self)
+
+
+def _positive_message(self: Any) -> object:  # noqa: ANN401 — any program class
+    """`positive` for a class that declared `__pos__` and no message for it."""
+    return operator.pos(self)
+
+
+# `-x` and `+x` are rewritten into these sends (ADR 346), so a class that
+# spells the slot the Python way still answers the operator.
+_UNARY_MESSAGES: dict[str, tuple[str, Callable[[Any], object]]] = {
+    "__neg__": ("negated", _negated_message),
+    "__pos__": ("positive", _positive_message),
+}
+
+
 class PoopMeta(type):
     """Metaclass giving every POOP class the class-side protocol.
 
@@ -595,7 +614,9 @@ class PoopMeta(type):
         A class that declares `__len__` and no `len` also gets the message
         for it: `len` is how POOP asks, `no_len` names it as the substitute
         for the builtin, and a slot that raises nothing and answers nothing
-        is the quiet member of the same family.
+        is the quiet member of the same family. `__neg__` and `__pos__` get
+        `negated` and `positive` the same way, since `-x` and `+x` are sent as
+        those messages.
 
         Only a *program's* class is adapted. The library's own wrappers are
         written in Python and already answer natives; adapting them would
@@ -638,6 +659,9 @@ class PoopMeta(type):
             namespace["__qualname__"] = name
         if callable(namespace.get("__len__")) and "len" not in namespace:
             namespace["len"] = _length_message
+        for slot, (selector, answer) in _UNARY_MESSAGES.items():
+            if callable(namespace.get(slot)) and selector not in namespace:
+                namespace[selector] = answer
         # Every public method becomes a `message` descriptor, so a method read
         # off an instance answers a `_MethodBlock` without an
         # `Object.__getattribute__` running on every attribute read.

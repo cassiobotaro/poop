@@ -6,6 +6,8 @@ Date: 2026-04-23
 
 Accepted
 
+Amended by [346. An f-string is a template sent `format`, and unary minus and plus are messages](0346-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)
+
 ## Context
 
 ADR 7 decides an infection by whether a construct looks like an object receiving a message. Operators were considered for blocking.

@@ -689,8 +689,8 @@ def test_meta_explain_builtin_call(
     assert "obj.len()" in capsys.readouterr().out
 
 
-def test_meta_explain_fstring(repl: Repl, capsys: pytest.CaptureFixture[str]) -> None:
-    repl._meta(":explain fstring")
+def test_meta_explain_tstring(repl: Repl, capsys: pytest.CaptureFixture[str]) -> None:
+    repl._meta(":explain tstring")
     assert "forbidden" in capsys.readouterr().out
 
 
@@ -744,8 +744,7 @@ def test_meta_explain_unknown_does_not_claim_the_construct_is_allowed(
     [
         ("import", "not the library"),
         ("invert", "bit_invert"),
-        ("unary_minus", "negated"),
-        ("unary_plus", "write the value directly"),
+        ("tstring", "t-strings are forbidden"),
         ("type_alias", "type aliases are forbidden"),
         ("type_params", "drop the [T]"),
         ("class_keyword", "built from its bases alone"),
@@ -862,9 +861,9 @@ def test_meta_explain_every_known_construct_produces_output(
     for construct in sorted(_DEFAULT_CALLS | set(SNIPPETS)):
         repl._meta(f":explain {construct}")
         out = capsys.readouterr().out
-        # Asserting `"forbidden" in out` only proxied for "a validator spoke",
-        # and held by luck of wording: no_unary_minus says "allowed only on
-        # numeric literals" instead. Assert the two non-explanations directly.
+        # Asserting `"forbidden" in out` only proxies for "a validator spoke",
+        # and holds by luck of wording. Assert the two non-explanations
+        # directly.
         assert f"{construct} is allowed in POOP." not in out, construct
         assert "no :explain topic" not in out, construct
 

@@ -65,8 +65,6 @@ from poop.validators.no_sum import NoSumValidator
 from poop.validators.no_try import NoTryValidator
 from poop.validators.no_type import NoTypeValidator
 from poop.validators.no_type_alias import NoTypeAliasValidator
-from poop.validators.no_unary_minus import NoUnaryMinusValidator
-from poop.validators.no_unary_plus import NoUnaryPlusValidator
 from poop.validators.no_with import NoWithValidator
 from poop.validators.no_yield import NoYieldValidator
 
@@ -85,8 +83,6 @@ DEFAULT_VALIDATORS: tuple[Validator, ...] = (
     NoWithValidator(),
     NoNotValidator(),
     NoAndOrValidator(),
-    NoUnaryMinusValidator(),
-    NoUnaryPlusValidator(),
     NoInvertValidator(),
     NoIsValidator(),
     NoInValidator(),

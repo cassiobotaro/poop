@@ -105,3 +105,125 @@ def test_del_of_a_frozen_field_raises_the_dataclass_error(
         "lambda e: e.message().print()).run()\n"
     )
     assert _printed(source, capsys) == "cannot delete field 'x'\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ('name = "ann"\nf"Hi {name}!".print()', "Hi ann!"),
+        ('name = "ann"\nf"{name!r:>7}|".print()', "  'ann'|"),
+        ('w = 6\nf"{3.14159:>{w}.2f}".print()', "  3.14"),
+        ('x = 5\nf"{x=} {x * 2}".print()', "x=5 10"),
+        ('f"{{literal}} {[1, 2]}".print()', "{literal} [1, 2]"),
+        ('x = "a"\nf"{f\'<{x}>\'}".print()', "<a>"),
+        ("f\"{'up'.upper()}\".class_().name().print()", "str"),
+    ],
+    ids=[
+        "a-field",
+        "conversion-and-spec",
+        "nested-spec",
+        "debug-and-expression",
+        "braces-and-a-list",
+        "nested-f-string",
+        "answers-a-str",
+    ],
+)
+def test_an_f_string_formats_as_in_python(
+    source: str, expected: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(source, capsys) == expected + "\n"
+
+
+def test_an_f_string_field_runs_the_object_s_format(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Money(Object):\n"
+        "    def __init__(self, cents):\n        self.cents = cents\n"
+        '    def __str__(self):\n        return f"${self.cents / 100:.2f}"\n'
+        'f"{Money(1250)} due".print()\n'
+    )
+    assert _printed(source, capsys) == "$12.50 due\n"
+
+
+def test_a_t_string_is_still_refused() -> None:
+    with pytest.raises(ValidationError, match="t-strings are forbidden"):
+        Interpreter().run_source('t"{1}"')
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("x = 5\n(-x).print()", "-5"),
+        ("x = 5\n(+x).print()", "5"),
+        ("(-(-3)).print()", "3"),
+        ("(+2.5).print()", "2.5"),
+        ("(-True).print()", "-1"),
+        ("(+True).print()", "1"),
+        ("(-(1 + 2j)).print()", "(-1-2j)"),
+        ("(+Fraction(1, 2)).print()", "1/2"),
+        ("(-Decimal('1.5')).print()", "-1.5"),
+        ("(+(1 + 2j)).print()", "(1+2j)"),
+        ("(+Decimal('-0')).print()", "0"),
+        ("(+Statistics.NormalDist(1, 2)).mean.print()", "1.0"),
+        ("(-Statistics.NormalDist(1, 2)).mean.print()", "-1.0"),
+        ("(+TimeDelta(days=1)).print()", "1 day, 0:00:00"),
+        ("(-Counter(a=2, b=-1)).print()", "Counter({'b': 1})"),
+        ("(+Counter(a=2, b=-1)).print()", "Counter({'a': 2})"),
+        ("Operator.pos(-4).print()", "-4"),
+    ],
+    ids=[
+        "minus-a-name",
+        "plus-a-name",
+        "minus-twice",
+        "plus-a-float",
+        "minus-a-bool",
+        "plus-a-bool",
+        "minus-a-complex",
+        "plus-a-fraction",
+        "minus-a-decimal",
+        "plus-a-complex",
+        "plus-a-decimal-applies-its-context",
+        "plus-a-normal-dist",
+        "minus-a-normal-dist",
+        "plus-a-time-delta",
+        "minus-a-counter",
+        "plus-a-counter",
+        "operator-pos",
+    ],
+)
+def test_unary_minus_and_plus_are_sent_as_messages(
+    source: str, expected: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(source, capsys) == expected + "\n"
+
+
+def test_a_class_with_neg_and_pos_answers_the_operators(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class V(Object):\n"
+        "    def __init__(self, n):\n        self.n = n\n"
+        "    def __neg__(self):\n        return V(self.n.negated())\n"
+        "    def __pos__(self):\n        return self\n"
+        '    def __str__(self):\n        return f"V({self.n})"\n'
+        "(-V(4)).print()\n(+V(4)).print()\nV(2).negated().print()\n"
+    )
+    assert _printed(source, capsys) == "V(-4)\nV(4)\nV(-2)\n"
+
+
+def test_a_class_s_own_negated_wins_over_its_neg(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class V(Object):\n"
+        '    def __neg__(self):\n        return "slot"\n'
+        '    def negated(self):\n        return "message"\n'
+        "(-V()).print()\n"
+    )
+    assert _printed(source, capsys) == "message\n"
+
+
+def test_unary_minus_on_a_value_without_it_is_not_understood() -> None:
+    with pytest.raises(ExecutionError, match="does not understand #negated"):
+        Interpreter().run_source('(-"text").print()')

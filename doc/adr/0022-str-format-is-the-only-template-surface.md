@@ -8,6 +8,8 @@ Accepted
 
 Amended by [345. Printf-style formatting and format fields run as in Python](0345-printf-style-formatting-and-format-fields-run-as-in-python.md)
 
+Amended by [346. An f-string is a template sent `format`, and unary minus and plus are messages](0346-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)
+
 ## Context
 
 `no_fstring` bans f-strings (`ast.JoinedStr`) because `{...}` interpolation hides message sends and bypasses POOP's `Str`, and t-strings (`ast.TemplateStr`) because they share the interpolation and yield a raw `Template`. Its substitute is concatenation (`("Hello, " + name)`). A program still needs a template, and Python offers three: `str.format`, `format_map`, and printf-style `%`.
