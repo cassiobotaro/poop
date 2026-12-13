@@ -14,7 +14,7 @@ A native future is wrapped once for as long as the program holds the wrapper:
 
 import asyncio
 import weakref
-from typing import TYPE_CHECKING, Never, Self, cast
+from typing import TYPE_CHECKING, Self, cast
 
 from poop.types import mirrors
 from poop.types._argument import a_block
@@ -299,7 +299,3 @@ def new_task(
 
 def _is_awaitable(value: object) -> bool:
     return hasattr(type(value), "__await__")
-
-
-def no_instances(name: str) -> Never:
-    raise mirrors.TypeError(f"cannot create '{name}' instances")

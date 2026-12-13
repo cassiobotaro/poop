@@ -483,10 +483,6 @@ class Path(PurePath, name="Path"):
     PureWindowsPath = PureWindowsPath
     UnsupportedOperation = UnsupportedOperation
 
-    def _path(self, value: object, selector: str) -> Path:
-        native = a_segment(value, selector)
-        return Path._of(answer(pathlib.Path, native))
-
     # --- the class side ---
 
     @staticmethod

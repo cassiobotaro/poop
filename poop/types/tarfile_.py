@@ -113,10 +113,6 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
         raise mirrors.EOFError(str(exc)) from None
 
 
-def _optional_text(value: object, selector: str, role: str) -> str | None:
-    return None if _is_absent(value) else a_text(value, selector, role, "")
-
-
 def _member(value: object, selector: str) -> str | tarfile.TarInfo:
     if isinstance(value, TarInfo):
         return value._native
