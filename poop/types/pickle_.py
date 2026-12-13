@@ -209,7 +209,7 @@ def _native(value: object, memo: Memo) -> object:
         native = tuple(_native(item, memo) for item in value._items)  # ty: ignore[missing-attribute]
     elif kind is _array_class():
         raw: Any = value._value  # ty: ignore[missing-attribute]
-        native = array.array(raw.typecode, raw)
+        native = raw[:]
     else:
         native = to_python(value)
         # A `Counter`, a named tuple or any wrapper `to_python` leaves alone
@@ -281,7 +281,7 @@ def _poop_value(native: object, memo: Memo) -> object:
     elif isinstance(native, frozenset):
         value = FrozenSet(*(_poop(item, memo) for item in native))  # ty: ignore[invalid-argument-type]
     elif type(native) is array.array:
-        value = _array_class()._of(array.array(native.typecode, native))  # ty: ignore[missing-attribute]
+        value = _array_class()._of(native[:])  # ty: ignore[missing-attribute]
     elif isinstance(native, frozendict):
         value = FrozenDict._wrapping(
             {_poop(k, memo): _poop(v, memo) for k, v in native.items()}  # ty: ignore[invalid-argument-type]
