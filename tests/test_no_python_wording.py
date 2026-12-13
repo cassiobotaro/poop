@@ -330,6 +330,7 @@ from poop.types.string_ import String
 from poop.types.stringprep_ import Stringprep
 from poop.types.struct_ import Struct
 from poop.types.subprocess_ import CompletedProcess, Popen, Subprocess
+from poop.types.sys_ import Sys
 from poop.types.tarfile_ import TarFile, Tarfile, TarInfo
 from poop.types.tempfile_ import Tempfile, TemporaryDirectory
 from poop.types.template import Template
@@ -791,6 +792,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in Multiprocessing.get_context("fork")',
     # And `SignalModule`'s.
     'as in Signal.signal(Signal.SIGTERM, lambda signum, frame: "bye".print())',
+    # And `Sys`'s.
+    'as in Sys.stderr.write("oops\\n")',
     # And `ThreadingModule`'s.
     "as in Threading.current_thread()",
     'as in Threading.Thread(target=lambda: "hi".print()).start()',
@@ -1846,6 +1849,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         ThreadingModule,
         SignalModule,
         MultiprocessingModule,
+        # `Sys.exit` ends the sweep and `Sys.stdin` waits on standard input;
+        # `test_sys.py` pins its messages.
+        Sys,
         # A context holds its `Process` class, which the sweep would call
         # as a message and CPython's arity sentence names by its
         # initializer's class; `test_multiprocessing.py` pins the contexts.

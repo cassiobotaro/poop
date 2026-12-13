@@ -127,6 +127,7 @@ from poop.transformers.string_ import NAMESPACE as _STRING_NAMESPACE
 from poop.transformers.stringprep_ import NAMESPACE as _STRINGPREP_NAMESPACE
 from poop.transformers.struct_ import NAMESPACE as _STRUCT_NAMESPACE
 from poop.transformers.subprocess_ import NAMESPACE as _SUBPROCESS_NAMESPACE
+from poop.transformers.sys_ import NAMESPACE as _SYS_NAMESPACE
 from poop.transformers.tarfile_ import NAMESPACE as _TARFILE_NAMESPACE
 from poop.transformers.tempfile_ import NAMESPACE as _TEMPFILE_NAMESPACE
 from poop.transformers.textwrap_ import NAMESPACE as _TEXTWRAP_NAMESPACE
@@ -214,7 +215,7 @@ DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(
 # dataclasses names, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`,
 # `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`,
 # `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`,
-# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings`, `Timeit`, `Subprocess`, `Os`, `Unittest`, `Cmd`, `Stringprep`, `Pickletools`, `Linecache`, `Queue`, `Atexit`, `Webbrowser`, `Mmap`, `Threading`, `Signal` and `Multiprocessing`, the one hundred and thirty-one names user code can spell,
+# `Unicodedata`, `Difflib`, `Urllib`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc` , `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings`, `Timeit`, `Subprocess`, `Os`, `Unittest`, `Cmd`, `Stringprep`, `Pickletools`, `Linecache`, `Queue`, `Atexit`, `Webbrowser`, `Mmap`, `Threading`, `Signal`, `Multiprocessing` and `Sys`, the one hundred and thirty-two names user code can spell,
 # injected with no AST rewrite). The build below walks both kinds in declaration
 # order and refuses duplicate keys so a new transformer can't
 # silently overwrite a binding from an earlier one.
@@ -337,6 +338,7 @@ _BINDING_SOURCES: list[dict[str, object]] = [
     _THREADING_NAMESPACE,
     _SIGNAL_NAMESPACE,
     _MULTIPROCESSING_NAMESPACE,
+    _SYS_NAMESPACE,
     _spread_namespace,
 ]
 

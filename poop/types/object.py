@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any, Self
 from poop.types._attr_guard import _checked_name
 from poop.types._cloak import cloak
 from poop.types._message import cannot_be_hashed, holds_no_state, is_computed
+from poop.types._print import print_target
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._selectors import explain, is_dunder, is_message
@@ -313,11 +314,14 @@ class Object(metaclass=PoopMeta):
         self,
         *,
         end: Str | NoneClass | None = None,
+        file: object = None,
         flush: Boolean | NoneClass | None = None,
     ) -> NoneClass:
         end_value = a_text(end, "print", "end", "\n")
         flush_value = _unwrap_bool(flush, False)
-        builtins.print(str(self), end=end_value, flush=flush_value)  # noqa: T201
+        builtins.print(
+            str(self), end=end_value, file=print_target(file), flush=flush_value
+        )
         return none
 
     def __str__(self) -> str:

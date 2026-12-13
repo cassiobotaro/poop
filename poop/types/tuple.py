@@ -100,9 +100,10 @@ class Tuple(
         *,
         sep: Str | NoneClass | None = None,
         end: Str | NoneClass | None = None,
+        file: object = None,
         flush: Boolean | NoneClass | None = None,
     ) -> NoneClass:
-        return self._print_items(sep, end, flush)
+        return self._print_items(sep, end, flush, file)
 
     # A tuple is immutable but not acyclic — it can hold a list that holds the
     # tuple — so it needs the same cycle guard as `List`. See the note there.

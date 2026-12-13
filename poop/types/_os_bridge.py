@@ -180,12 +180,13 @@ def _field(name: str) -> property:
     return property(read)
 
 
-def _struct(native_type: type) -> type[StructResult]:
+def struct_type(native_type: type, module: str = "os") -> type[StructResult]:
+    """The POOP class of a struct sequence of `module`'s, as `os.stat_result`."""
     name = native_type.__name__
     namespace: dict[str, object] = {
         "__slots__": (),
         "__module__": __name__,
-        "__doc__": f"Python's `os.{name}`: a tuple whose fields read by name.",
+        "__doc__": f"Python's `{module}.{name}`: a tuple whose fields read by name.",
         "_NATIVE": native_type,
     }
     for field, member in vars(native_type).items():
@@ -207,7 +208,7 @@ STRUCT_NAMES = (
     "sched_param",
 )
 STRUCTS: dict[str, type[StructResult]] = {
-    name: _struct(getattr(os, name)) for name in STRUCT_NAMES if hasattr(os, name)
+    name: struct_type(getattr(os, name)) for name in STRUCT_NAMES if hasattr(os, name)
 }
 _STRUCTS = {cls._NATIVE: cls for cls in STRUCTS.values()}
 

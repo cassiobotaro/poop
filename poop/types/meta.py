@@ -17,6 +17,7 @@ from poop.types._attr_guard import _checked_name
 from poop.types._cloak import cloak_callable
 from poop.types._descriptor import instance_only, message, messages_in
 from poop.types._message import article
+from poop.types._print import print_target
 from poop.types._raised import reraise_programs_own
 from poop.types._selectors import explain, is_dunder, is_message, not_understood
 from poop.types._sentinel import MISSING
@@ -1062,11 +1063,13 @@ class PoopMeta(type):
         cls,
         *,
         end: Str | NoneClass | None = None,
+        file: object = None,
         flush: Boolean | NoneClass | None = None,
     ) -> NoneClass:
-        builtins.print(  # noqa: T201 — the language's own #print
+        builtins.print(
             cls.__name__,
             end=a_text(end, "print", "end", "\n"),
+            file=print_target(file),
             flush=_unwrap_bool(flush, False),
         )
         return none

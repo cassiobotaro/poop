@@ -184,9 +184,10 @@ class List(
         *,
         sep: Str | NoneClass | None = None,
         end: Str | NoneClass | None = None,
+        file: object = None,
         flush: Boolean | NoneClass | None = None,
     ) -> NoneClass:
-        return self._print_items(sep, end, flush)
+        return self._print_items(sep, end, flush, file)
 
     # A list can hold itself, and printing one unguarded recurses until the
     # stack gives out — a `RecursionError` about POOP's own internals, raised by a

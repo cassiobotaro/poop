@@ -200,9 +200,10 @@ class Deque(
         *,
         sep: Str | NoneClass | None = None,
         end: Str | NoneClass | None = None,
+        file: object = None,
         flush: Boolean | NoneClass | None = None,
     ) -> NoneClass:
-        return self._print_items(sep, end, flush)
+        return self._print_items(sep, end, flush, file)
 
     @recursive_repr(fillvalue="[...]")
     def __str__(self) -> str:

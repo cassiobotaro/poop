@@ -322,11 +322,12 @@ class BaseProxy(Object, name="BaseProxy"):
         self,
         *,
         end: object = None,
+        file: object = None,
         flush: object = None,
     ) -> NoneClass:
         if self._DATA:
-            return self._snapshot().print(end=end, flush=flush)
-        return super().print(end=end, flush=flush)  # ty: ignore[invalid-argument-type]
+            return self._snapshot().print(end=end, file=file, flush=flush)
+        return super().print(end=end, file=file, flush=flush)  # ty: ignore[invalid-argument-type]
 
     def __str__(self) -> str:
         return str(self._call("__str__", (), {}))

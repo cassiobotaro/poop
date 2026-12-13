@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Self
 from poop.types._argument import _opt_stop, a_bound, a_text
 from poop.types._at import no_element_equal_to
 from poop.types._mixin import _Mixin
+from poop.types._print import print_target
 from poop.types._raised import reraise_programs_own
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
@@ -92,11 +93,13 @@ class _SequenceMixin(_Mixin):
         sep: Str | NoneClass | None,
         end: Str | NoneClass | None,
         flush: Boolean | NoneClass | None,
+        file: object = None,
     ) -> NoneClass:
-        builtins.print(  # noqa: T201 — the language's own #print
+        builtins.print(
             *[str(item) for item in self._items],
             sep=a_text(sep, "print", "sep", " "),
             end=a_text(end, "print", "end", "\n"),
+            file=print_target(file),
             flush=_unwrap_bool(flush, False),
         )
         return none

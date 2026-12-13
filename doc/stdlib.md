@@ -3280,3 +3280,26 @@ $ poop shared.py
 ```
 
 `RawValue` and `RawArray`, and `lock=False`, answer the value with no lock, named for its C type, as `c_int` and `c_double_Array_4`. A `"c"` array's text is its `value` and `raw`.
+
+## Sys
+
+Python's `sys` module is `Sys`, in scope with no import. `argv` holds the program's arguments, the three streams are `File`s opened as text, and every `#print` takes `file`, so a program can read its input, report on standard error and end with a status:
+
+```python
+Sys.argv.repr().print()
+Sys.stdin.do(lambda line: line.upper().print(end=""))
+"done".print(file=Sys.stderr)
+Sys.exit(Sys.argv.len() - 1)
+```
+
+```console
+$ printf 'one\ntwo\n' | poop upper.py a b
+['upper.py', 'a', 'b']
+ONE
+TWO
+done
+$ echo $?
+2
+```
+
+`Sys.stdout = Io.StringIO()` puts a stream in place, as Python's assignment does, and `Sys.version_info`, `Sys.platform` and `Sys.maxsize` read as Python's. The names that hand a program the interpreter's own machinery, as `modules`, `path`, `settrace` and `getrefcount`, are left out ([ADR 337](adr/0337-sys-mirrors-what-a-program-reads-of-its-run.md)).
