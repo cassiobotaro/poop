@@ -3007,27 +3007,26 @@ An error a handler raises reaches the program as raised, with its class and its 
 Python's `multiprocessing` module is `Multiprocessing`, in scope with no import. A process runs a block in a child of the program, beside it, and sends its results back through a `Queue` or a `Pipe`:
 
 ```python
-ctx = Multiprocessing.get_context("fork")
-results = ctx.Queue()
+results = Multiprocessing.Queue()
 work = lambda n: results.put([n, n * n, Multiprocessing.current_process().name])
-workers = list(range(3).map(lambda n: ctx.Process(target=work, args=(n,))))
+workers = list(range(3).map(lambda n: Multiprocessing.Process(target=work, args=(n,))))
 workers.do(lambda p: p.start())
 got = list(range(3).map(lambda _: results.get()))
 workers.do(lambda p: p.join())
 got.sorted().do(lambda row: row.print())
-Multiprocessing.Process(target=work, args=(9,)).start()
+Multiprocessing.get_context("spawn").Process(target=work, args=(9,)).start()
 ```
 
 ```console
 $ poop squares.py
-0 0 ForkProcess-1
-1 1 ForkProcess-2
-2 4 ForkProcess-3
+0 0 Process-1
+1 1 Process-2
+2 4 Process-3
 Traceback (most recent call last):
-  File "squares.py", line 9, in <module>
-    Multiprocessing.Process(target=work, args=(9,)).start()
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
-PicklingError: a 'forkserver' process is sent its target pickled, and a block does not pickle — a block runs in a 'fork' process, from Multiprocessing.get_context('fork')
+  File "squares.py", line 8, in <module>
+    Multiprocessing.get_context("spawn").Process(target=work, args=(9,)).start()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+PicklingError: a 'spawn' process is sent its target pickled, and a block does not pickle — a block runs in a 'fork' process, from Multiprocessing.get_context('fork')
 ```
 
-A block runs in a "fork" process, a copy of the program. Python sends a "spawn" or "forkserver" child its target pickled, and a block does not pickle, so the last line fails on Linux, where Python 3.14 made "forkserver" the default; `Multiprocessing.set_start_method("fork")` makes "fork" the default instead. A value on a queue or a pipe crosses as `Pickle` writes it. `Lock`, `RLock`, `Semaphore`, `BoundedSemaphore`, `Condition`, `Event` and `Barrier` are Python's and shared by the processes. `Pool` and `Manager`, which pickle functions and values with CPython's own pickler, are left out.
+A block runs in a "fork" process, a copy of the program. Python sends a "spawn" or "forkserver" child its target pickled, and a block does not pickle, so the last line fails. A program that chooses no start method gets "fork" wherever the system has it, though Python 3.14 made "forkserver" the default on Linux and "spawn" is the default on macOS. A value on a queue or a pipe crosses as `Pickle` writes it. `Lock`, `RLock`, `Semaphore`, `BoundedSemaphore`, `Condition`, `Event` and `Barrier` are Python's and shared by the processes. `Pool` and `Manager`, which pickle functions and values with CPython's own pickler, are left out.

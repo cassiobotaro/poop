@@ -3003,7 +3003,7 @@ workers.do(lambda p: p.start())
 workers.do(lambda p: p.join())
 ```
 
-> `Multiprocessing` is in scope in every program, with no import. A process runs a block, or a subclass's `run`, in a "fork" child: Python sends a "spawn" or "forkserver" child its target pickled, and a block does not pickle, so starting one raises `Pickle.PicklingError`. Choose "fork" with `Multiprocessing.get_context("fork")` or `Multiprocessing.set_start_method("fork")`. Values cross through `Queue` and `Pipe` as `Pickle` writes them. `Pool`, `Manager` and the shared ctypes are left out. `import multiprocessing` is refused with `import is forbidden — multiprocessing is already in scope as Multiprocessing, as in Multiprocessing.get_context("fork").Process(target=lambda: "hi".print()).start()`.
+> `Multiprocessing` is in scope in every program, with no import. A process runs a block, or a subclass's `run`, in a "fork" child: Python sends a "spawn" or "forkserver" child its target pickled, and a block does not pickle, so starting one raises `Pickle.PicklingError`. A program that chooses no method runs in "fork" where the system has it, so `Multiprocessing.Process(target=lambda: "hi".print()).start()` runs as written ([ADR 317](doc/adr/0317-a-process-forks-unless-the-program-chooses-another-method.md)). Values cross through `Queue` and `Pipe` as `Pickle` writes them. `Pool`, `Manager` and the shared ctypes are left out. `import multiprocessing` is refused with `import is forbidden — multiprocessing is already in scope as Multiprocessing, as in Multiprocessing.get_context("fork").Process(target=lambda: "hi".print()).start()`.
 
 ## Coming from Smalltalk
 
@@ -5384,8 +5384,8 @@ Python's `multiprocessing` module, as a class with no instances that holds its p
 | Python | POOP | Answers |
 |---|---|---|
 | `multiprocessing.get_context(method=None)` | `Multiprocessing.get_context("fork")` | a `ForkContext`, `SpawnContext` or `ForkServerContext`, holding the functions below |
-| `multiprocessing.set_start_method(method, force=False)`, `get_start_method(allow_none=False)`, `get_all_start_methods()` | the same | none, a `str` or none, a `list` of `str`s |
-| `ctx.Process(group=None, target=None, name=None, args=(), kwargs=None, *, daemon=None)` | the same; `target` a block | a `ForkProcess`; `Multiprocessing.Process` reads the start method when it starts |
+| `multiprocessing.set_start_method(method, force=False)`, `get_start_method(allow_none=False)`, `get_all_start_methods()` | the same | none, a `str` or none, a `list` of `str`s; `get_start_method()` answers `fork` where the program chose none |
+| `ctx.Process(group=None, target=None, name=None, args=(), kwargs=None, *, daemon=None)` | the same; `target` a block | a `ForkProcess`; `Multiprocessing.Process` reads the start method when it starts, "fork" if the program chose none |
 | `p.start()`, `p.run()`, `p.join(timeout=None)`, `p.is_alive()`, `p.terminate()`, `p.kill()`, `p.close()` | the same | none, none, none, a `bool`, none, none, none |
 | `p.name`, `p.daemon`, `p.pid`, `p.ident`, `p.exitcode`, `p.authkey` | the same; `name`, `daemon` and `authkey` can be assigned | a `str`, a `bool`, an `int` or none, the same, the same, a `bytes` |
 | `class Worker(multiprocessing.Process): def run(self): …` | the same, with `Multiprocessing.Process` | a process that runs its own `run` |

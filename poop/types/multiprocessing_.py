@@ -8,7 +8,8 @@ and a "spawn" or "forkserver" child is a fresh interpreter sent the target
 pickled. A block is a function of the running program and does not pickle,
 so a block runs in a "fork" process; the other two are refused when the
 process starts, as Python refuses an object it cannot pickle, in POOP's
-words. Values cross between processes through `Queue` and `Pipe`, written
+words. A program that chooses no method runs in "fork" where the system has
+it (`doc/adr/0317-a-process-forks-unless-the-program-chooses-another-method.md`). Values cross between processes through `Queue` and `Pipe`, written
 and read as `Pickle` writes and reads them.
 """
 
@@ -97,6 +98,27 @@ def _answer[R](fn: Callable[[], R]) -> R:
         raise _mirrored(exc) from None
 
 
+def _fork_unless_chosen() -> None:
+    """Fix the start method at "fork" where the program chose none and the system forks.
+
+    Python fixes its platform's default ("forkserver" on Linux, "spawn" on
+    macOS) the first time a process starts, a queue or lock is built or the
+    method is asked for. Both of those send a child its target pickled, and a
+    block does not pickle, so under them no program could start a process
+    without first choosing "fork". POOP fixes "fork" at the same moments
+    instead, so a program that never names a method runs its blocks in
+    children, as a Python program runs its functions
+    (`doc/adr/0317-a-process-forks-unless-the-program-chooses-another-method.md`).
+    A method the program set is kept, as is the platform's default where
+    the system has no "fork".
+    """
+    if (
+        multiprocessing.get_start_method(allow_none=True) is None
+        and "fork" in multiprocessing.get_all_start_methods()
+    ):
+        multiprocessing.set_start_method("fork")
+
+
 def _a_method(value: object, selector: str) -> str:
     raw = value._value if isinstance(value, Str) else None
     if raw in _METHODS:
@@ -144,7 +166,7 @@ class Process(Object, name="Process"):
     `target` is called with `args` and `kwargs`. Only a "fork" child can run
     it: the start method is the context's, or for `Multiprocessing.Process`
     the one `set_start_method` chose, read when the process starts, as in
-    Python.
+    Python, and "fork" when the program chose none.
     """
 
     __slots__ = ("_args", "_kwargs", "_raw", "_target")
@@ -214,6 +236,8 @@ class Process(Object, name="Process"):
 
     def start(self) -> NoneClass:
         native = self._native("start")
+        if self._method is None:
+            _fork_unless_chosen()
         try:
             _answer(native.start)
         except (pickle.PicklingError, AttributeError, TypeError) as exc:
@@ -752,6 +776,7 @@ class Barrier(Object, name="Barrier"):
 def _context_of(ctx: object) -> Any:  # noqa: ANN401 — a native context
     """The native context a queue or lock is built in: the program's default, or `ctx`'s."""
     if _is_absent(ctx):
+        _fork_unless_chosen()
         return multiprocessing.get_context()
     if isinstance(ctx, _Context):
         return multiprocessing.get_context(ctx._method)
@@ -909,18 +934,19 @@ class MultiprocessingModule(Object, name="Multiprocessing"):
 
     @staticmethod
     def get_context(method: object = None) -> _Context:
-        name = (
-            multiprocessing.get_start_method()
-            if _is_absent(method)
-            else _a_method(method, "get_context")
-        )
+        if _is_absent(method):
+            _fork_unless_chosen()
+            name = multiprocessing.get_start_method()
+        else:
+            name = _a_method(method, "get_context")
         return object.__new__(_CONTEXTS[name])
 
     @staticmethod
     def get_start_method(allow_none: object = False) -> Str | NoneClass:
-        found = multiprocessing.get_start_method(
-            _flag(allow_none, "get_start_method", "allow_none")
-        )
+        allowed = _flag(allow_none, "get_start_method", "allow_none")
+        if not allowed:
+            _fork_unless_chosen()
+        found = multiprocessing.get_start_method(allowed)
         return none if found is None else Str(found)
 
     @staticmethod

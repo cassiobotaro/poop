@@ -229,6 +229,48 @@ p.start()
     assert "PicklingError: a 'spawn' process" in _refusal(source)
 
 
+def test_a_program_that_chooses_no_method_runs_its_block_in_a_fork(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Python's default, "forkserver" on Linux and "spawn" on macOS, sends the
+    # target pickled, which a block is not: "fork" is POOP's default (ADR 317).
+    multiprocessing.set_start_method(None, force=True)
+    source = """
+p = Multiprocessing.Process(target=lambda: q.put([1, "two"]))
+Multiprocessing.get_start_method(allow_none=True).print()
+q = Multiprocessing.Queue()
+p.start()
+q.get(timeout=10).print()
+p.join()
+[p.exitcode, Multiprocessing.get_start_method(), Multiprocessing.get_context()].print()
+"""
+    assert _printed(source, capsys) == "None\n1 two\n0 fork <ForkContext>\n"
+
+
+@pytest.mark.parametrize(
+    "first",
+    [
+        "Multiprocessing.Process(target=lambda: 1).start()",
+        "Multiprocessing.get_start_method()",
+        "Multiprocessing.get_context()",
+        "Multiprocessing.Lock()",
+    ],
+)
+def test_the_first_use_fixes_fork_where_none_was_chosen(first: str) -> None:
+    multiprocessing.set_start_method(None, force=True)
+    Interpreter().run_source(first)
+    assert multiprocessing.get_start_method(allow_none=True) == "fork"
+
+
+def test_a_method_the_program_chose_is_kept() -> None:
+    multiprocessing.set_start_method(None, force=True)
+    source = """
+Multiprocessing.set_start_method("spawn")
+Multiprocessing.Process(target=lambda: 1).start()
+"""
+    assert "PicklingError: a 'spawn' process" in _refusal(source)
+
+
 def test_start_methods_and_contexts(capsys: pytest.CaptureFixture[str]) -> None:
     source = """
 Multiprocessing.get_all_start_methods().print()
