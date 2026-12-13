@@ -178,6 +178,22 @@ and `NotADirectoryError` SHALL be names a program can write, each under
 - **WHEN** a program runs `Try(lambda: Path("nope").unlink()).except_(OSError, lambda e: e.message().print()).run()`
 - **THEN** it prints `No such file or directory: 'nope'`
 
+### Requirement: The rest of the OSError family is mirrored
+`BlockingIOError`, `ChildProcessError`, `ConnectionError`, `BrokenPipeError`,
+`ConnectionAbortedError`, `ConnectionRefusedError`, `ConnectionResetError`,
+`InterruptedError` and `ProcessLookupError` SHALL be names a program can
+write, each where CPython's tree puts it. A caught or built `OSError` SHALL
+answer `errno`, `strerror`, `filename` and `filename2`, and `OSError(errno,
+strerror)` SHALL build the subclass the number names.
+
+#### Scenario: A missing process
+- **WHEN** a program runs `Try(lambda: Os.kill(999999999, 0)).except_(ProcessLookupError, lambda e: (e.errno == Errno.ESRCH).print()).run()`
+- **THEN** it prints `True`
+
+#### Scenario: Built from its fields
+- **WHEN** a program runs `OSError(2, "gone", "f.txt").print()`
+- **THEN** it prints `FileNotFoundError: [Errno 2] gone: 'f.txt'`
+
 ### Requirement: The Warning tree is mirrored under Exception
 `Warning` and its eleven builtin subclasses SHALL be names a program can
 write, `Warning` under `Exception` and the rest under `Warning`, as in

@@ -548,12 +548,72 @@ def test_timeout_error_sits_under_os_error_as_in_cpython(
     assert capsys.readouterr().out == "True\nOSError\nTimeoutError\n"
 
 
-def test_os_error_refuses_the_attributes_cpython_adds_to_it() -> None:
+def test_os_error_class_points_at_the_caught_error_for_its_fields() -> None:
     with pytest.raises(
         ExecutionError,
-        match="OSError does not understand #errno — #errno is Python's; POOP does not offer it",
+        match="OSError does not understand #errno — #errno is Python's; "
+        "a caught error answers #errno",
     ):
         Interpreter().run_source("OSError.errno")
+
+
+@pytest.mark.parametrize(
+    ("name", "parent"),
+    [
+        ("BlockingIOError", "OSError"),
+        ("ChildProcessError", "OSError"),
+        ("ConnectionError", "OSError"),
+        ("BrokenPipeError", "ConnectionError"),
+        ("ConnectionAbortedError", "ConnectionError"),
+        ("ConnectionRefusedError", "ConnectionError"),
+        ("ConnectionResetError", "ConnectionError"),
+        ("InterruptedError", "OSError"),
+        ("ProcessLookupError", "OSError"),
+    ],
+)
+def test_the_os_error_family_is_mirrored_whole(
+    name: str, parent: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # ADR 320: a program meets each of these through `Os`, `Subprocess` or the
+    # network, so each is a class it names.
+    Interpreter().run_source(f"{name}.superclass().name().print()")
+    assert capsys.readouterr().out == f"{parent}\n"
+
+
+def test_a_caught_os_error_answers_its_fields(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        'Try(lambda: Path("/no/such/dir/f.txt").read_text()).except_(\n'
+        "    OSError,\n"
+        "    lambda e: [e.kind().name(), e.errno == Errno.ENOENT, e.strerror,\n"
+        "               e.filename, e.filename2].print(),\n"
+        ").run()\n"
+        "Try(lambda: Os.kill(999999999, 0)).except_(\n"
+        "    ProcessLookupError, lambda e: (e.errno == Errno.ESRCH).print()\n"
+        ").run()\n"
+    )
+    assert capsys.readouterr().out == (
+        "FileNotFoundError True No such file or directory /no/such/dir/f.txt None\n"
+        "True\n"
+    )
+
+
+def test_an_os_error_built_from_its_fields_reads_as_python_s(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        'OSError(2, "gone", "f.txt").print()\n'
+        'OSError(Errno.EPIPE, "broken").kind().name().print()\n'
+        'e = OSError("plain")\n'
+        "[e.errno, e.strerror].print()\n"
+        "e.errno = 5\n"
+        "e.errno.print()\n"
+        'BlockingIOError(Errno.EAGAIN, "again", 3).characters_written.print()\n'
+    )
+    assert capsys.readouterr().out == (
+        "FileNotFoundError: [Errno 2] gone: 'f.txt'\nBrokenPipeError\nNone None\n5\n3\n"
+    )
 
 
 def test_cancelled_error_is_a_root_outside_exception(

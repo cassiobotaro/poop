@@ -3,10 +3,7 @@
 `Try.except_(ValueError, handler)` and `ValueError.raise_("msg")` take a POOP
 class, not a native CPython one, so POOP's own substitutes for two forbidden
 constructs hand a program no raw primitive. Python 3.15 has 72 builtin
-exceptions. A language with no modules cannot reach `ImportCycleError`, the
-one 3.15 added under `ImportError`, and of the `OSError` subtree it reaches
-`TimeoutError`, which `Async.timeout` raises, and the five a file operation of
-`Path` raises. What it can reach is the table below
+exceptions. What a program can reach is the table below
 (`doc/adr/0034-only-the-exceptions-poop-can-reach-are-mirrored.md`), and the
 `Warning` tree whole, since a program reaches each class of it by warning with
 it (`doc/adr/0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md`).
@@ -130,6 +127,15 @@ type MirrorName = Literal[
     "PermissionError",
     "IsADirectoryError",
     "NotADirectoryError",
+    "BlockingIOError",
+    "ChildProcessError",
+    "ConnectionError",
+    "BrokenPipeError",
+    "ConnectionAbortedError",
+    "ConnectionRefusedError",
+    "ConnectionResetError",
+    "InterruptedError",
+    "ProcessLookupError",
     "CancelledError",
     "SystemExit",
     "KeyboardInterrupt",
@@ -181,10 +187,12 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     # program can write, and `except_(Exception, …)` would report the kind as
     # `Exception`.
     (EOFError, "Exception"),
-    # `TimeoutError`'s parent, which `Async.timeout` raises, and the parent of
-    # what a file operation of `Path` raises. Of the `OSError` subtree only the
-    # five a program meets on a file are mirrored
-    # (`doc/adr/0111-path-is-pathlib-s-path-and-reaches-the-disk-as-python-does.md`).
+    # The `OSError` subtree, whole: a program reaches the disk through `Path`
+    # and `Os`, other processes through `Os` and `Subprocess`, and the network
+    # through `Urllib` and its neighbours, so each class CPython raises there
+    # is one a program meets and names. A caught one answers `errno`,
+    # `strerror`, `filename` and `filename2`, as Python's does
+    # (`doc/adr/0320-the-oserror-family-is-mirrored-whole.md`).
     (OSError, "Exception"),
     (TimeoutError, "OSError"),
     (FileNotFoundError, "OSError"),
@@ -192,6 +200,15 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     (PermissionError, "OSError"),
     (IsADirectoryError, "OSError"),
     (NotADirectoryError, "OSError"),
+    (BlockingIOError, "OSError"),
+    (ChildProcessError, "OSError"),
+    (ConnectionError, "OSError"),
+    (BrokenPipeError, "ConnectionError"),
+    (ConnectionAbortedError, "ConnectionError"),
+    (ConnectionRefusedError, "ConnectionError"),
+    (ConnectionResetError, "ConnectionError"),
+    (InterruptedError, "OSError"),
+    (ProcessLookupError, "OSError"),
     # The second root: CPython derives it from `BaseException`, not
     # `Exception`, so `except_(Exception, …)` does not catch a cancellation.
     # `Async.timeout` raises its `TimeoutError` from one, which is how it
@@ -265,19 +282,28 @@ NATIVE_TO_POOP: dict[type[BaseException], type[Mirror]] = {}
 # Every one of them is an attribute of an exception *instance* in CPython, which
 # is why none means anything on the class — including `obj` and `value`, which
 # only two natives carry, and the five `OSError` adds, all of them installed only
-# where they exist.
+# where they exist. The five `OSError` adds are refused on the class alone: a
+# caught or built one answers each under its own name (`_answered_by_instance`).
 _PYTHON_ATTRIBUTES: dict[str, str | None] = {
     "args": "message",
     "add_note": None,
     "with_traceback": None,
     "obj": None,
     "value": None,
-    "errno": None,
-    "strerror": None,
-    "filename": None,
-    "filename2": None,
-    "characters_written": None,
+    "errno": "errno",
+    "strerror": "strerror",
+    "filename": "filename",
+    "filename2": "filename2",
+    "characters_written": "characters_written",
 }
+
+
+def refused_on_instance(name: str) -> bool:
+    """Whether an exception instance refuses `name`, as its class does.
+
+    A name whose refusal points at itself is one the instance answers.
+    """
+    return name in _PYTHON_ATTRIBUTES and _PYTHON_ATTRIBUTES[name] != name
 
 
 def _refuse_python_attribute(cls: type, name: str, instead: str | None) -> Never:
@@ -467,7 +493,7 @@ def _repr(self: BaseException) -> str:
 def _is_refused_native(self: BaseException, name: str) -> bool:
     """Whether `name` is a `BaseException` attribute this instance refuses."""
     native = getattr(type(self), "_native", None)
-    return name in _PYTHON_ATTRIBUTES and native is not None and hasattr(native, name)
+    return refused_on_instance(name) and native is not None and hasattr(native, name)
 
 
 def _getattribute(self: BaseException, name: str) -> object:
@@ -496,7 +522,7 @@ def _dir(self: BaseException) -> list[str]:
     return [
         name
         for name in object.__dir__(self)
-        if not (is_message(name) and name in _PYTHON_ATTRIBUTES)
+        if not (is_message(name) and refused_on_instance(name))
     ]
 
 
@@ -591,11 +617,14 @@ def _make(
     return mirror
 
 
-def _coded_attribute(native: type[BaseException], name: str) -> property:
+def _coded_attribute(
+    native: type[BaseException], name: str, *, writable: bool = False
+) -> property:
     """What a `Unicode*` error or a `SystemExit` carries, as a POOP value.
 
     Read through the native's own descriptor: the property shadows it on the
-    mirror, and the codec machinery reads the C fields, not the attribute.
+    mirror, and the codec machinery reads the C fields, not the attribute. An
+    `OSError`'s fields are `writable`, as Python's are.
     """
     descriptor = vars(native)[name]
 
@@ -605,7 +634,14 @@ def _coded_attribute(native: type[BaseException], name: str) -> property:
         return to_poop(descriptor.__get__(self))
 
     read.__name__ = name
-    return property(read)
+    if not writable:
+        return property(read)
+
+    def write(self: BaseException, value: object) -> None:
+        descriptor.__set__(self, to_python(value))
+
+    write.__name__ = name
+    return property(read, write)
 
 
 # What a `Unicode*` error is built from, in order: each argument's role and
@@ -662,6 +698,51 @@ def _coded_constructor(native: type[UnicodeError]) -> object:
     return init
 
 
+_OS_FIELDS = ("errno", "strerror", "filename", "filename2")
+_ERRNO_AND_STRERROR = 2
+
+
+def _os_error_constructor() -> object:
+    """An `OSError` built from POOP values, as Python's is from natives.
+
+    CPython parses the arguments as natives, and `OSError(2, "gone")` answers
+    the subclass the number names, a `FileNotFoundError`, which it does only
+    for `OSError` itself: the mirror asks the native which class it would be.
+    """
+
+    def new(cls: type[OSError], *args: object, **kwargs: object) -> object:
+        natives = tuple(to_python(arg) for arg in args)
+        kind: type = cls
+        if cls is MIRRORS["OSError"] and len(natives) >= _ERRNO_AND_STRERROR:
+            kind = NATIVE_TO_POOP.get(type(OSError(*natives[:2])), cls)
+        # CPython reads a third number as the count written only for its own
+        # `BlockingIOError`, not for a subclass, which the mirror is.
+        if (
+            issubclass(kind, BlockingIOError)
+            and len(natives) == _ERRNO_AND_STRERROR + 1
+            and isinstance(natives[2], int)
+        ):
+            made = OSError.__new__(kind, *natives[:2])
+            vars(OSError)["characters_written"].__set__(made, natives[2])
+            vars(BaseException)["args"].__set__(made, natives)
+            return made
+        # CPython's own parser fills the fields and the arguments from the
+        # natives; its `__init__`, handed the POOP values next, leaves them be.
+        return OSError.__new__(kind, *natives, **kwargs)
+
+    return new
+
+
+def _os_error_str(self: OSError) -> str:
+    """Python's `[Errno 2] gone: 'x'` for one built from its fields.
+
+    One POOP raises carries its sentence alone and reads as that sentence,
+    even with the fields copied onto it.
+    """
+    many = len(vars(BaseException)["args"].__get__(self)) > 1
+    return OSError.__str__(self) if many else Exception.__str__(self)
+
+
 # What each builtin's instance answers beyond every exception, as Python's does.
 _CODED = ("encoding", "object", "start", "end", "reason")
 _NAMESPACES: dict[str, dict[str, object]] = {
@@ -676,13 +757,26 @@ _NAMESPACES: dict[str, dict[str, object]] = {
         for native in (UnicodeEncodeError, UnicodeDecodeError, UnicodeTranslateError)
     },
     "SystemExit": {"code": _coded_attribute(SystemExit, "code")},
+    "OSError": {
+        "__new__": _os_error_constructor(),
+        "__str__": _os_error_str,
+        **{name: _coded_attribute(OSError, name, writable=True) for name in _OS_FIELDS},
+    },
+    "BlockingIOError": {
+        "characters_written": _coded_attribute(
+            OSError, "characters_written", writable=True
+        )
+    },
 }
 
 
 def _build(native: type[BaseException], parent: MirrorName | None) -> None:
-    MIRRORS[cast("MirrorName", native.__name__)] = _make(
-        native, parent, _NAMESPACES.get(native.__name__)
-    )
+    namespace = _NAMESPACES.get(native.__name__)
+    if issubclass(native, OSError) and native is not OSError:
+        # Each mirror is handed `Exception.__str__`, so the family's is handed
+        # down by hand.
+        namespace = {"__str__": _os_error_str, **(namespace or {})}
+    MIRRORS[cast("MirrorName", native.__name__)] = _make(native, parent, namespace)
 
 
 def module_mirror(

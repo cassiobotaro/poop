@@ -13,6 +13,7 @@ from poop.types.exceptions import (
     PoopExcMeta,
     _refuse_python_attribute,
     poop_class_of,
+    refused_on_instance,
 )
 from poop.types.list import List
 from poop.types.meta import class_side_named
@@ -243,7 +244,7 @@ class Error(Object, name="object"):
         # worded the same here: that refusal tells the reader "a caught error
         # answers #message", so the error must not answer the generic sentence.
         native = getattr(kind, "_native", None)
-        if raw in _PYTHON_ATTRIBUTES and native is not None and hasattr(native, raw):
+        if refused_on_instance(raw) and native is not None and hasattr(native, raw):
             _refuse_python_attribute(kind, raw, _PYTHON_ATTRIBUTES[raw])
         # `vars` down the metaclass MRO rather than `hasattr`: asking the class
         # is what raises here for a refusing descriptor, and a refusal is not an

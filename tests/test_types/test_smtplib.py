@@ -292,7 +292,7 @@ def test_a_refused_connection_is_an_os_error(
         f'Try(lambda: Smtplib.SMTP("127.0.0.1", {free_port()}))'
         ".except_(OSError, lambda e: e.kind().name().print()).run()\n"
     )
-    assert _printed(source, capsys) == "OSError\n"
+    assert _printed(source, capsys) == "ConnectionRefusedError\n"
 
 
 def test_tls_is_spoken_to_a_server_that_does_not(server: LineServer) -> None:

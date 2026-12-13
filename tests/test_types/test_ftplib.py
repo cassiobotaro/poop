@@ -276,7 +276,7 @@ def test_a_refused_connection_is_an_os_error(
         f'Try(lambda: ftp.connect("127.0.0.1", {free_port()}))'
         ".except_(Ftplib.all_errors, lambda e: e.kind().name().print()).run()\n"
     )
-    assert _printed(source, capsys) == "OSError\n"
+    assert _printed(source, capsys) == "ConnectionRefusedError\n"
 
 
 def test_ftp_tls_asks_for_tls(

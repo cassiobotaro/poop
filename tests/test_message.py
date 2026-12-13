@@ -181,8 +181,8 @@ def test_a_type_error_that_is_not_about_hashing_is_re_raised() -> None:
         ("copyright", "'copyright' is a Python builtin POOP does not offer"),
         ("NotImplemented", "'NotImplemented' is a Python builtin POOP does not offer"),
         (
-            "ConnectionError",
-            "'ConnectionError' is a Python exception POOP does not mirror",
+            "ReferenceError",
+            "'ReferenceError' is a Python exception POOP does not mirror",
         ),
         # 3.15's one new exception, under the unreachable `ImportError`.
         (
@@ -190,7 +190,7 @@ def test_a_type_error_that_is_not_about_hashing_is_re_raised() -> None:
             "'ImportCycleError' is a Python exception POOP does not mirror",
         ),
     ],
-    ids=["copyright", "NotImplemented", "ConnectionError", "ImportCycleError"],
+    ids=["copyright", "NotImplemented", "ReferenceError", "ImportCycleError"],
 )
 def test_a_withheld_builtin_says_poop_chose_not_to_offer_it(
     name: str, expected: str
@@ -226,10 +226,10 @@ def test_the_caught_path_reads_the_same_sentence(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     Interpreter().run_source(
-        "Try(lambda: ConnectionError).except_(NameError, lambda e: e.print()).run()"
+        "Try(lambda: ReferenceError).except_(NameError, lambda e: e.print()).run()"
     )
     assert capsys.readouterr().out == (
-        "NameError: 'ConnectionError' is a Python exception POOP does not mirror\n"
+        "NameError: 'ReferenceError' is a Python exception POOP does not mirror\n"
     )
 
 

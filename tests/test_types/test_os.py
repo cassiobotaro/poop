@@ -497,7 +497,8 @@ Os.waitpid(other, 0).at(0).class_name().print()
 Try(lambda: Os.killpg(999999999, 9)).except_(OSError, lambda e: e.kind().name().print()).run()
 """
     assert _printed(source, capsys) == (
-        "(0, 0)\nNone\nTrue\n15\nOSError: No child processes\nint\nOSError\n"
+        "(0, 0)\nNone\nTrue\n15\nChildProcessError: No child processes\nint\n"
+        "ProcessLookupError\n"
     )
 
 

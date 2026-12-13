@@ -83,12 +83,18 @@ def _mirrored(exc: OSError) -> Mirror:
         raise exc
     mirror: Any = poop_class_of(exc)
     if exc.strerror is None:
-        return mirror(str(exc))
-    names = [
-        repr(os.fsdecode(n)) for n in (exc.filename, exc.filename2) if n is not None
-    ]
-    text = exc.strerror if not names else f"{exc.strerror}: {' -> '.join(names)}"
-    return mirror(text)
+        made = mirror(str(exc))
+    else:
+        names = [
+            repr(os.fsdecode(n)) for n in (exc.filename, exc.filename2) if n is not None
+        ]
+        text = exc.strerror if not names else f"{exc.strerror}: {' -> '.join(names)}"
+        made = mirror(text)
+    # The sentence is POOP's and the fields are the native's, so a handler
+    # reads `e.errno` and `e.filename` as Python's does (ADR 320).
+    for field in ("errno", "strerror", "filename", "filename2"):
+        vars(OSError)[field].__set__(made, getattr(exc, field))
+    return made
 
 
 def a_segment(value: object, selector: str) -> str | pathlib.PurePath:

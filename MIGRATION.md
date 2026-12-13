@@ -3789,7 +3789,7 @@ Python's `pathlib.Path`, with the rest of `pathlib` on its class side ([ADR 111]
 | `p.mkdir(parents=True)`, `p.touch()`, `p.unlink()`, `p.rmdir()`, `p.rename(t)`, `p.copy(t)`, `p.move(t)` | the same | what Python's answer, as POOP values |
 | `PurePath`, `PurePosixPath`, `PureWindowsPath` | `Path.PurePath`, `Path.PurePosixPath`, `Path.PureWindowsPath` | a path that never touches the disk |
 
-A failure on the disk raises the mirror of Python's class, `FileNotFoundError`, `FileExistsError`, `PermissionError`, `IsADirectoryError` or `NotADirectoryError`, all under `OSError`. A wrong kind of argument is refused in POOP's words: `Path(5)` answers `#Path expects a str or a path, got an int`.
+A failure on the disk raises the mirror of Python's class, `FileNotFoundError`, `FileExistsError`, `PermissionError`, `IsADirectoryError` or `NotADirectoryError`, all under `OSError`. The rest of Python's `OSError` family is mirrored too, for what `Os`, `Subprocess` and the network raise: `BlockingIOError`, `ChildProcessError`, `ConnectionError` with `BrokenPipeError`, `ConnectionAbortedError`, `ConnectionRefusedError` and `ConnectionResetError` under it, `InterruptedError` and `ProcessLookupError`. A caught one answers `errno`, `strerror`, `filename` and `filename2`, as Python's does, so `Try(lambda: Os.kill(pid, 0)).except_(ProcessLookupError, lambda e: (e.errno == Errno.ESRCH).print()).run()` reads the number, and `OSError(2, "gone", "f.txt")` builds a `FileNotFoundError` that prints `[Errno 2] gone: 'f.txt'` ([ADR 320](doc/adr/0320-the-oserror-family-is-mirrored-whole.md)). A wrong kind of argument is refused in POOP's words: `Path(5)` answers `#Path expects a str or a path, got an int`.
 
 ### `Glob`
 
