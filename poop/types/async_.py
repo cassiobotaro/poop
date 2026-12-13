@@ -22,6 +22,17 @@ from poop.types.async_future import (
 )
 from poop.types.async_generator import walk
 from poop.types.async_queue import LifoQueue, PriorityQueue, Queue
+from poop.types.async_streams import (
+    IncompleteReadError,
+    LimitOverrunError,
+    Server,
+    StreamReader,
+    StreamWriter,
+    open_connection,
+    open_unix_connection,
+    start_server,
+    start_unix_server,
+)
 from poop.types.async_sync import (
     Barrier,
     BoundedSemaphore,
@@ -155,6 +166,9 @@ class Async(Object, name="Async"):
     LifoQueue = LifoQueue
     PriorityQueue = PriorityQueue
     TaskGroup = TaskGroup
+    StreamReader = StreamReader
+    StreamWriter = StreamWriter
+    Server = Server
     CancelledError = mirrors.CancelledError
     TimeoutError = mirrors.TimeoutError
     InvalidStateError = InvalidStateError
@@ -162,6 +176,8 @@ class Async(Object, name="Async"):
     QueueFull = QueueFull
     QueueShutDown = QueueShutDown
     BrokenBarrierError = BrokenBarrierError
+    IncompleteReadError = IncompleteReadError
+    LimitOverrunError = LimitOverrunError
     FIRST_COMPLETED = Str("FIRST_COMPLETED")
     FIRST_EXCEPTION = Str("FIRST_EXCEPTION")
     ALL_COMPLETED = Str("ALL_COMPLETED")
@@ -289,6 +305,45 @@ class Async(Object, name="Async"):
                 "write .to_thread(lambda: …)"
             )
         return Coroutine._of(asyncio.to_thread(func, *args, **kwargs))
+
+    @staticmethod
+    def open_connection(
+        host: object = none,
+        port: object = none,
+        *,
+        limit: object = none,
+        ssl: object = none,
+    ) -> Coroutine:
+        """Python's `asyncio.open_connection`: a reader and a writer (ADR 354)."""
+        return open_connection(host, port, limit=limit, ssl=ssl)
+
+    @staticmethod
+    def open_unix_connection(path: object = none, *, limit: object = none) -> Coroutine:
+        """Python's `asyncio.open_unix_connection`, over a socket file."""
+        return open_unix_connection(path, limit=limit)
+
+    @staticmethod
+    def start_server(
+        client_connected_cb: object = MISSING,
+        host: object = none,
+        port: object = none,
+        *,
+        limit: object = none,
+        ssl: object = none,
+    ) -> Coroutine:
+        """Python's `asyncio.start_server`: a `Server` that hands each client's
+        reader and writer to `client_connected_cb`."""
+        return start_server(client_connected_cb, host, port, limit=limit, ssl=ssl)
+
+    @staticmethod
+    def start_unix_server(
+        client_connected_cb: object = MISSING,
+        path: object = none,
+        *,
+        limit: object = none,
+    ) -> Coroutine:
+        """Python's `asyncio.start_unix_server`, listening on a socket file."""
+        return start_unix_server(client_connected_cb, path, limit=limit)
 
     @staticmethod
     def for_each(iterable: object = MISSING, block: object = MISSING) -> Coroutine:

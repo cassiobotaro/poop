@@ -249,3 +249,27 @@ coroutine that runs the block on a thread (ADR 353).
 #### Scenario: Something that is not a block
 - **WHEN** a program runs `Async.to_thread(5)`
 - **THEN** a `TypeError` is raised reading `#to_thread takes a block to run on a thread, got an int — write .to_thread(lambda: …)`
+
+### Requirement: Async holds asyncio's streams and servers
+`Async.open_connection` and `Async.open_unix_connection` SHALL answer a
+coroutine of a `StreamReader` and a `StreamWriter`; `Async.start_server` and
+`Async.start_unix_server` SHALL answer a coroutine of a `Server` that hands
+each client's reader and writer to a block. A short read SHALL raise
+`Async.IncompleteReadError`, an `EOFError`, and an `OSError` SHALL be raised as
+its mirror (ADR 354).
+
+#### Scenario: A client and a server talk
+- **WHEN** a server started with `Async.start_server(self.echo, "127.0.0.1", 0)` writes back each line upper-cased, and a client from `Async.open_connection` writes `b"hello\n"`
+- **THEN** the client's `readline().await_()` answers `b'HELLO\n'`
+
+#### Scenario: A short read
+- **WHEN** the peer sends three bytes and closes, and the reader awaits `readexactly(5)`
+- **THEN** `Async.IncompleteReadError` is raised, with `partial` `b'abc'` and `expected` `5`
+
+#### Scenario: A refused connection
+- **WHEN** a program awaits `Async.open_connection` to a port nobody listens on
+- **THEN** `ConnectionRefusedError` is raised
+
+#### Scenario: Data that is not bytes
+- **WHEN** a program sends `write("text")` to a `StreamWriter`
+- **THEN** a `TypeError` is raised reading `#write takes a bytes, a bytearray or a memoryview, got a str`

@@ -132,6 +132,33 @@ page 3
 slow work, off the loop
 ```
 
+`Async.open_connection(host, port)` answers a reader and a writer, and `Async.start_server(block, host, port)` a `Server` that hands each client its own pair to the block. The reader answers `read`, `readline`, `readexactly` and `readuntil` as coroutines, and walks its lines with `do`; the writer buffers what it is handed until `drain` is awaited ([ADR 354](adr/0354-async-holds-asyncio-s-streams-and-servers.md)):
+
+```python
+class Echo(Object):
+    async def shout(self, reader, writer):
+        writer.write(reader.readline().await_().upper())
+        writer.drain().await_()
+        writer.close()
+
+    async def main(self):
+        server = Async.start_server(self.shout, "127.0.0.1", 0).await_()
+        port = server.sockets.at(0).at(1)
+        pair = Async.open_connection("127.0.0.1", port).await_()
+        pair.at(1).write(b"hello\n")
+        pair.at(0).readline().await_().print()
+        server.close()
+        server.wait_closed().await_()
+
+
+Async.run(Echo().main())
+```
+
+```console
+$ poop echo.py
+b'HELLO\n'
+```
+
 ## Math
 
 Python's `math` module is `Math`, in scope with no import. Its constants are attributes and its functions are messages:

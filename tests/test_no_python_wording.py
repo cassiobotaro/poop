@@ -56,6 +56,7 @@ from poop.types.async_ import Async, _AsCompleted
 from poop.types.async_future import Future, Task
 from poop.types.async_generator import AsyncGenerator
 from poop.types.async_queue import LifoQueue, PriorityQueue, Queue
+from poop.types.async_streams import Server, StreamReader, StreamWriter
 from poop.types.async_sync import (
     Barrier,
     BoundedSemaphore,
@@ -1921,6 +1922,12 @@ _UNSAMPLED: frozenset[type] = frozenset(
         # sweep would leave unawaited; `test_async_generator.py` pins its
         # refusals.
         AsyncGenerator,
+        # `asyncio`'s streams and servers exist only over a live connection,
+        # and their reads answer coroutines the sweep would leave unawaited;
+        # `test_async_streams.py` pins their refusals.
+        Server,
+        StreamReader,
+        StreamWriter,
         ThreadingModule,
         SignalModule,
         MultiprocessingModule,
