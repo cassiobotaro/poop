@@ -90,9 +90,9 @@ def test_poop_class_of_answers_a_user_exception_itself() -> None:
 
 
 def test_poop_class_of_never_leaks_an_unmirrored_native() -> None:
-    # ReferenceError has no mirror; the nearest one answers rather than the raw
+    # SystemError has no mirror; the nearest one answers rather than the raw
     # class escaping back out.
-    answered = poop_class_of(ReferenceError())
+    answered = poop_class_of(SystemError())
     assert isinstance(answered, PoopExcMeta)
     assert answered is _Exception
 
@@ -624,6 +624,7 @@ def test_an_os_error_built_from_its_fields_reads_as_python_s(
         ("ImportCycleError", "ImportError"),
         ("MemoryError", "Exception"),
         ("BufferError", "Exception"),
+        ("ReferenceError", "Exception"),
     ],
 )
 def test_import_memory_and_buffer_errors_are_mirrored(

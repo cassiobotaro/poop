@@ -125,6 +125,7 @@ type MirrorName = Literal[
     "ImportCycleError",
     "MemoryError",
     "BufferError",
+    "ReferenceError",
     "OSError",
     "TimeoutError",
     "FileNotFoundError",
@@ -203,6 +204,9 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     (ImportCycleError, "ImportError"),
     (MemoryError, "Exception"),
     (BufferError, "Exception"),
+    # A `Weakref.proxy` whose object is gone raises it on every message
+    # (`doc/adr/0341-weakref-mirrors-python-s-weakref-module.md`).
+    (ReferenceError, "Exception"),
     # The `OSError` subtree, whole: a program reaches the disk through `Path`
     # and `Os`, other processes through `Os` and `Subprocess`, and the network
     # through `Urllib` and its neighbours, so each class CPython raises there

@@ -3185,6 +3185,38 @@ division by zero
 
 A block does not pickle, so a `ProcessPoolExecutor` forks a child for each call, as `Multiprocessing.Pool` does; its `mp_context` is `Multiprocessing.get_context("fork")` or none. A program's subclass of `Concurrent.futures.Executor` answers `submit`, and inherits `map` and `With`.
 
+## Weakref
+
+Python's `weakref` module is `Weakref`, in scope with no import. A reference, a proxy, the two weak dictionaries, `WeakSet`, `WeakMethod` and `finalize` are Python's own, so an object goes when the last strong reference to it goes, as in Python ([ADR 341](adr/0341-weakref-mirrors-python-s-weakref-module.md)):
+
+```python
+class Image:
+    def __init__(self, name):
+        self.name = name
+
+
+cache = Weakref.WeakValueDictionary()
+img = Image("logo")
+cache.at_put("logo", img)
+ref = Weakref.ref(img, lambda r: "the image is gone".print())
+ref().name.print()
+cache.len().print()
+img = None
+ref().print()
+cache.len().print()
+```
+
+```console
+$ poop cache.py
+logo
+1
+the image is gone
+None
+0
+```
+
+An instance of a program's class can be referenced weakly; an `int`, a `str`, a `list` or a `dict` cannot, and `Weakref.ref(5)` raises `TypeError`, as in Python. A proxy forwards every message to its object and raises `ReferenceError` once the object is gone.
+
 ## Signal
 
 Python's `signal` module is `Signal`, in scope with no import. A handler is a block, called on the main thread with the signal's number and `None` where Python passes the frame, so a program can stop cleanly when it is asked to, or wake when a timer fires:

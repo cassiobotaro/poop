@@ -387,6 +387,15 @@ from poop.types.urllib_request import (
 from poop.types.uuid_ import UUID, Uuid
 from poop.types.warnings_ import WarningMessage, Warnings, catch_warnings
 from poop.types.wave_ import Wave, Wave_read, Wave_write
+from poop.types.weakref_ import (
+    ReferenceType,
+    WeakKeyDictionary,
+    WeakMethod,
+    Weakref,
+    WeakSet,
+    WeakValueDictionary,
+    finalize,
+)
 from poop.types.webbrowser_ import BaseBrowser, Webbrowser
 from poop.types.with_ import With
 from poop.types.xmlrpc_ import Xmlrpc
@@ -1263,6 +1272,13 @@ def _receivers() -> dict[str, object]:
             "DoneAndNotDoneFutures": DoneAndNotDoneFutures(Set(), Set()),
             "concurrent.as_completed": AsCompleted._of(iter(())),
             "Executor.map": Map._of([], None),
+            # What `Weakref` builds, over a set the sweep keeps alive.
+            "ReferenceType": ReferenceType(_KEPT),
+            "WeakMethod": WeakMethod(_KEPT.len),
+            "WeakKeyDictionary": WeakKeyDictionary(),
+            "WeakValueDictionary": WeakValueDictionary(),
+            "WeakSet": _KEPT,
+            "finalize": finalize(_KEPT, lambda: none),
             # `Socket`'s enums' members.
             "AddressFamily": Socket.AF_INET,
             "SocketKind": Socket.SOCK_STREAM,
@@ -2049,6 +2065,8 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Select,
         Poll,
         Epoll,
+        # A class with no instances, whose functions `test_weakref.py` pins.
+        Weakref,
         # An executor starts threads or forks children; `test_concurrent.py`
         # pins its refusals and its classes'.
         Concurrent,
@@ -2134,6 +2152,10 @@ def _wrapper_classes() -> dict[type, str]:
             ):
                 found.setdefault(cls, f"{module.name}.{name}")
     return found
+
+
+# Alive for the whole sweep, so the `Weakref` samples have an object.
+_KEPT = WeakSet()
 
 
 def _resolved_future() -> ConcurrentFuture:

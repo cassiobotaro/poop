@@ -1,0 +1,507 @@
+"""`Weakref`, the injected class that mirrors Python's `weakref` module (ADR 341).
+
+A reference, a weak mapping, a weak set and a finalizer each wrap Python's
+own, so what the garbage collector does to a program's objects is what it does
+in Python: an instance of a program's class can be referenced weakly, and an
+`int`, a `str`, a `list` or a `dict` cannot, as in Python. A proxy is Python's
+own `weakref.proxy`: it forwards every message to its object and raises
+`ReferenceError` once the object is gone.
+
+A block a program hands as a callback is sent the program's reference, not
+the native one, and a reference the program builds is the one
+`getweakrefs` answers.
+"""
+
+import weakref
+from collections.abc import Iterable
+from types import MethodType
+from typing import TYPE_CHECKING, Any, ClassVar, Self, cast
+
+from poop.types import mirrors
+from poop.types._iterable_mixin import _IterableMixin
+from poop.types._mapping import _MappingMixin
+from poop.types._message import article
+from poop.types._network import refuse_instances
+from poop.types._raised import reraise_programs_own
+from poop.types._sentinel import MISSING
+from poop.types._unwrap import _is_absent
+from poop.types.block import Block, _as_block
+from poop.types.boolean import to_boolean
+from poop.types.dict import Dict
+from poop.types.int import Int
+from poop.types.list import List
+from poop.types.mapping_proxy import _mapping_data
+from poop.types.none import none
+from poop.types.object import Object
+from poop.types.tuple import Tuple
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, MutableMapping
+
+    from poop.types.boolean import Boolean
+    from poop.types.none import NoneClass
+
+
+def _weakly[T](make: Callable[[], T]) -> T:
+    """`make()`, with Python's refusal of an object no weak reference reaches
+    raised as POOP's `TypeError`."""
+    try:
+        return make()
+    except TypeError as exc:
+        reraise_programs_own(exc)
+        raise mirrors.TypeError(str(exc)) from None
+
+
+def _a_block(callback: object, message: str) -> Callable[..., object] | None:
+    if _is_absent(callback):
+        return None
+    if not callable(callback):
+        raise mirrors.TypeError(
+            f"#{message}'s callback is a block, got {article(type(callback).__name__)}"
+        )
+    return callback
+
+
+# The program's reference for each native one it built, so a callback and
+# `getweakrefs` hand back the reference the program holds.
+_HELD: weakref.WeakValueDictionary[int, ReferenceType] = weakref.WeakValueDictionary()
+
+
+def _telling(
+    made: ReferenceType, block: Callable[..., object]
+) -> Callable[[object], None]:
+    """The native callback: `block` sent `made`, while the program holds it.
+
+    Held weakly, so the program's reference goes when the program drops it
+    and its block is never sent, as Python's reference behaves.
+    """
+    held = weakref.ref(made)
+
+    def told(_native: object) -> None:
+        mine = held()
+        if mine is not None:
+            block(mine)
+
+    return told
+
+
+class ReferenceType(Object, name="ReferenceType"):
+    """`Weakref.ref(obj)`, Python's `weakref.ref`: called, it answers its
+    object, or `None` once the object is gone."""
+
+    __slots__ = ("__weakref__", "_native")
+    _native: weakref.ReferenceType[Any]
+    _maker: ClassVar[Callable[..., weakref.ReferenceType[Any]]] = weakref.ref
+
+    def __new__(
+        cls, obj: object, callback: object = None, /, *_args: object, **_kwargs: object
+    ) -> Self:
+        # A subclass's `__init__` may take more, as Python's documented
+        # subclass does; they are its own, so `_args` and `_kwargs` go unread.
+        block = _a_block(callback, "ref")
+        if cls._maker is weakref.WeakMethod and isinstance(obj, Block):
+            # A message read off an object comes as a block over Python's
+            # bound method, which is what `WeakMethod` references.
+            obj = obj._fn
+        made = object.__new__(cls)
+        made._native = _weakly(
+            lambda: cls._maker(obj, None if block is None else _telling(made, block))
+        )
+        _HELD[id(made._native)] = made
+        return made
+
+    def __init__(self, *_args: object, **_kwargs: object) -> None:
+        """Built in `__new__`; a subclass's `__init__` keeps its own fields."""
+
+    @classmethod
+    def _of(cls, native: weakref.ReferenceType[Any]) -> ReferenceType:
+        held = _HELD.get(id(native))
+        if held is not None and held._native is native:
+            return held
+        made = object.__new__(ReferenceType)
+        made._native = native
+        _HELD[id(native)] = made
+        return made
+
+    def __call__(self) -> object:
+        answer = self._native()
+        if answer is None:
+            return none
+        return _as_block(answer) if isinstance(answer, MethodType) else answer
+
+    def __eq__(self, other: object) -> Boolean:
+        if not isinstance(other, ReferenceType):
+            return to_boolean(False)
+        return to_boolean(self._native == other._native)
+
+    def __hash__(self) -> int:
+        try:
+            return hash(self._native)
+        except TypeError as exc:
+            reraise_programs_own(exc)
+            raise mirrors.TypeError(
+                "a reference whose object is gone has no hash, unless it was "
+                "hashed while the object lived"
+            ) from None
+
+    def __str__(self) -> str:
+        return repr(self._native)
+
+
+class WeakMethod(ReferenceType, name="WeakMethod"):
+    """`Weakref.WeakMethod(obj.message)`: a reference to a bound message that
+    lives as long as its receiver does, as Python's does."""
+
+    __slots__ = ()
+    _maker = weakref.WeakMethod
+
+
+class _WeakMapping(_MappingMixin, name="WeakMapping"):
+    """A mapping over Python's own weak dictionary, held in `_data`."""
+
+    __slots__ = ("__weakref__", "_data")
+    __hash__ = None
+    _data: MutableMapping[Object, Object]  # ty: ignore[incompatible-attribute-override] — Python's weak dict, read as a mapping
+    _native_class: ClassVar[Callable[[], MutableMapping[Any, Any]]]
+
+    def __init__(self, other: object = None, /, **pairs: object) -> None:
+        self._data = self._native_class()
+        self.update(other, **pairs)
+
+    @classmethod
+    def _wrapping(cls, data: dict[Object, Object]) -> Self:
+        made = cls()
+        made.update(Dict._wrapping(data))
+        return made
+
+    def at_put(self, key: Object, val: Object) -> Self:
+        _weakly(lambda: self._data.__setitem__(key, val))
+        return self
+
+    def update(self, other: object = None, /, **pairs: object) -> NoneClass:
+        data = _mapping_data(other)
+        if data is not None:
+            for key, value in dict(data).items():
+                self.at_put(key, value)
+        elif not _is_absent(other):
+            for pair in _elements(other, f"{type(self).__name__}#update"):
+                key, value = _a_pair(pair, type(self).__name__)
+                self.at_put(key, value)
+        if pairs:
+            raise mirrors.TypeError(
+                f"{type(self).__name__}#update takes no keywords: a weak "
+                "mapping's keys are objects, not names"
+            )
+        return none
+
+    def clear(self) -> NoneClass:
+        self._data.clear()
+        return none
+
+    def copy(self) -> Self:
+        made = type(self)()
+        made._data = self._data.copy()  # ty: ignore[missing-attribute]
+        return made
+
+    def pop(self, key: Object, default: object = MISSING) -> object:
+        if default is MISSING:
+            if key not in self._data:
+                raise mirrors.KeyError(key)
+            return self._data.pop(key)
+        return self._data.pop(key, default)
+
+    def popitem(self) -> Tuple:
+        try:
+            key, value = self._data.popitem()
+        except KeyError as exc:
+            reraise_programs_own(exc)
+            raise mirrors.KeyError(
+                f"{type(self).__name__}#popitem: the mapping is empty"
+            ) from None
+        return Tuple(key, value)
+
+    def setdefault(self, key: Object, default: Object = none) -> Object:
+        if key in self._data:
+            return self._data[key]
+        self.at_put(key, default)
+        return default
+
+    def __ior__(self, other: object) -> Self:
+        self.update(other)
+        return self
+
+    def __or__(self, other: object) -> Self:
+        made = self.copy()
+        made.update(other)
+        return made
+
+    def __str__(self) -> str:
+        return f"<{type(self).__name__} at {id(self):#x}>"
+
+
+class WeakKeyDictionary(_WeakMapping, name="WeakKeyDictionary"):
+    """A mapping whose entry goes when its key is gone."""
+
+    __slots__ = ()
+    _native_class = weakref.WeakKeyDictionary
+
+    def keyrefs(self) -> List:
+        data: Any = self._data
+        return List(*(ReferenceType._of(ref) for ref in data.keyrefs()))
+
+
+class WeakValueDictionary(_WeakMapping, name="WeakValueDictionary"):
+    """A mapping whose entry goes when its value is gone."""
+
+    __slots__ = ()
+    _native_class = weakref.WeakValueDictionary
+
+    def valuerefs(self) -> List:
+        data: Any = self._data
+        return List(*(ReferenceType._of(ref) for ref in data.valuerefs()))
+
+
+class WeakSet(_IterableMixin[Object], Object, name="WeakSet"):
+    """A set whose element goes when it is gone."""
+
+    __slots__ = ("__weakref__", "_data")
+    __hash__ = None
+    _data: weakref.WeakSet[Any]
+
+    def __init__(self, items: object = None, /) -> None:
+        self._data = weakref.WeakSet()
+        if not _is_absent(items):
+            self.update(items)
+
+    @classmethod
+    def _over(cls, native: weakref.WeakSet[Any]) -> Self:
+        made = cls()
+        made._data = native
+        return made
+
+    def add(self, item: object) -> NoneClass:
+        _weakly(lambda: self._data.add(item))
+        return none
+
+    def update(self, *others: object) -> NoneClass:
+        for other in others:
+            for item in _elements(other):
+                self.add(item)
+        return none
+
+    def discard(self, item: object) -> NoneClass:
+        self._data.discard(item)
+        return none
+
+    def remove(self, item: object) -> NoneClass:
+        if item not in self._data:
+            raise mirrors.KeyError(item)
+        self._data.remove(item)
+        return none
+
+    def pop(self) -> object:
+        try:
+            return self._data.pop()
+        except KeyError as exc:
+            reraise_programs_own(exc)
+            raise mirrors.KeyError("WeakSet#pop: the set is empty") from None
+
+    def clear(self) -> NoneClass:
+        self._data.clear()
+        return none
+
+    def copy(self) -> Self:
+        return type(self)._over(self._data.copy())
+
+    def len(self) -> Int:
+        return Int(len(self._data))
+
+    def __len__(self) -> int:
+        return len(self._data)
+
+    def __iter__(self) -> Iterator[Object]:
+        return iter(list(self._data))
+
+    def __contains__(self, item: object) -> bool:
+        # Python's own answers `False` for what no weak reference reaches.
+        return item in self._data
+
+    def includes(self, item: object) -> Boolean:
+        return to_boolean(item in self)
+
+    def _with(self, name: str, other: object) -> Self:
+        native = weakref.WeakSet(_elements(other))
+        return type(self)._over(getattr(self._data, name)(native))
+
+    def union(self, other: object) -> Self:
+        return self._with("union", other)
+
+    def intersection(self, other: object) -> Self:
+        return self._with("intersection", other)
+
+    def difference(self, other: object) -> Self:
+        return self._with("difference", other)
+
+    def symmetric_difference(self, other: object) -> Self:
+        return self._with("symmetric_difference", other)
+
+    def issubset(self, other: object) -> Boolean:
+        return to_boolean(self._data.issubset(weakref.WeakSet(_elements(other))))
+
+    def issuperset(self, other: object) -> Boolean:
+        return to_boolean(self._data.issuperset(weakref.WeakSet(_elements(other))))
+
+    def isdisjoint(self, other: object) -> Boolean:
+        return to_boolean(self._data.isdisjoint(_elements(other)))
+
+    def __or__(self, other: object) -> Self:
+        return self.union(other)
+
+    def __and__(self, other: object) -> Self:
+        return self.intersection(other)
+
+    def __sub__(self, other: object) -> Self:
+        return self.difference(other)
+
+    def __xor__(self, other: object) -> Self:
+        return self.symmetric_difference(other)
+
+    def __le__(self, other: object) -> Boolean:
+        return self.issubset(other)
+
+    def __ge__(self, other: object) -> Boolean:
+        return self.issuperset(other)
+
+    def __lt__(self, other: object) -> Boolean:
+        return to_boolean(self._data < weakref.WeakSet(_elements(other)))
+
+    def __gt__(self, other: object) -> Boolean:
+        return to_boolean(self._data > weakref.WeakSet(_elements(other)))
+
+    def __eq__(self, other: object) -> Boolean:
+        if not isinstance(other, WeakSet):
+            return to_boolean(False)
+        return to_boolean(self._data == other._data)
+
+    def __str__(self) -> str:
+        return f"<WeakSet at {id(self):#x}>"
+
+
+def _elements(other: object, who: str = "a WeakSet") -> Iterable[object]:
+    if isinstance(other, WeakSet):
+        return list(other._data)
+    if not isinstance(other, Iterable):
+        raise mirrors.TypeError(
+            f"{who} is built from a collection, got {article(type(other).__name__)}"
+        )
+    return list(other)
+
+
+def _a_pair(pair: object, who: str) -> tuple[Object, Object]:
+    items = list(pair) if isinstance(pair, Iterable) else ()
+    if len(items) != 2:
+        raise mirrors.TypeError(
+            f"{who}#update takes pairs of a key and a value, got "
+            f"{article(type(pair).__name__)}"
+        )
+    return cast("Object", items[0]), cast("Object", items[1])
+
+
+class finalize(Object, name="finalize"):  # noqa: N801 — Python's own name
+    """`Weakref.finalize(obj, block, *args)`: sends the block once, when the
+    object is gone, when the program calls it, or at exit."""
+
+    __slots__ = ("__weakref__", "_native")
+    _native: weakref.finalize[..., Any]
+
+    def __init__(
+        self, obj: object, func: object, /, *args: object, **kwargs: object
+    ) -> None:
+        block = _a_block(func, "finalize")
+        if block is None:
+            raise mirrors.TypeError("#finalize's callback is a block, got None")
+        self._native = _weakly(lambda: weakref.finalize(obj, block, *args, **kwargs))
+
+    def __call__(self) -> object:
+        answer = self._native()
+        return none if answer is None else answer
+
+    def detach(self) -> object:
+        return _described(self._native.detach())
+
+    def peek(self) -> object:
+        return _described(self._native.peek())
+
+    @property
+    def alive(self) -> Boolean:
+        return to_boolean(self._native.alive)
+
+    @property
+    def atexit(self) -> Boolean:
+        return to_boolean(self._native.atexit)
+
+    @atexit.setter
+    def atexit(self, value: object) -> None:
+        self._native.atexit = bool(value)
+
+    def __str__(self) -> str:
+        return repr(self._native).replace("weakref.finalize", "finalize")
+
+
+def _described(held: tuple[Any, ...] | None) -> object:
+    if held is None:
+        return none
+    obj, func, args, kwargs = held
+    return Tuple(obj, func, Tuple(*args), Dict._wrapping(dict(kwargs)))
+
+
+def _proxy(obj: object, callback: object = None) -> object:
+    block = _a_block(callback, "proxy")
+    if block is None:
+        return _weakly(lambda: weakref.proxy(obj))
+    made: list[object] = []
+
+    def told(_native: object) -> None:
+        # Python calls it only once the proxy exists and its object is gone.
+        block(made[0])
+
+    native = _weakly(lambda: weakref.proxy(obj, told))
+    made.append(native)
+    return native
+
+
+class Weakref(Object, name="Weakref"):
+    """Python's `weakref` module, as a class with no instances."""
+
+    __slots__ = ()
+
+    ref = ReferenceType
+    ReferenceType = ReferenceType
+    WeakMethod = WeakMethod
+    WeakKeyDictionary = WeakKeyDictionary
+    WeakValueDictionary = WeakValueDictionary
+    WeakSet = WeakSet
+    finalize = finalize
+    ProxyType = weakref.ProxyType
+    CallableProxyType = weakref.CallableProxyType
+    ProxyTypes = Tuple(weakref.ProxyType, weakref.CallableProxyType)  # ty: ignore[invalid-argument-type] — classes, as in Python
+
+    def __new__(cls) -> Self:
+        refuse_instances("Weakref", "Weakref.ref(obj)")
+
+    @staticmethod
+    def proxy(obj: object, callback: object = None) -> object:
+        return _proxy(obj, callback)
+
+    @staticmethod
+    def getweakrefcount(obj: object) -> Int:
+        return Int(weakref.getweakrefcount(obj))
+
+    @staticmethod
+    def getweakrefs(obj: object) -> List:
+        return List(
+            *(
+                ReferenceType._of(ref) if isinstance(ref, weakref.ref) else ref
+                for ref in weakref.getweakrefs(obj)
+            )
+        )

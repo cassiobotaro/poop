@@ -187,6 +187,14 @@ puts it, so a handler is given the class that was raised and not `Exception`.
 - **WHEN** a program runs `Try(lambda: Pickle.loads(b"cnosuchmodule\nthing\n.")).except_(ImportError, lambda e: e.kind().name().print()).run()`
 - **THEN** it prints `ModuleNotFoundError`
 
+### Requirement: ReferenceError is mirrored
+`ReferenceError` SHALL be a name a program can write, under `Exception`, so a
+handler is given the class a dead `Weakref.proxy` raises.
+
+#### Scenario: A proxy whose object is gone
+- **WHEN** a program runs `Try(lambda: ReferenceError.superclass().name().print()).run()`
+- **THEN** it prints `Exception`
+
 ### Requirement: The rest of the OSError family is mirrored
 `BlockingIOError`, `ChildProcessError`, `ConnectionError`, `BrokenPipeError`,
 `ConnectionAbortedError`, `ConnectionRefusedError`, `ConnectionResetError`,
