@@ -1162,6 +1162,8 @@ for _name in dir(sqlite3):
         if isinstance(_value, int):
             type.__setattr__(Sqlite3, _name, Int(_value))
         elif isinstance(_value, str):
-            type.__setattr__(Sqlite3, _name, Str(_value))
+            type.__setattr__(  # pragma: no cover — this sqlite3 has no str SQLITE_* constant
+                Sqlite3, _name, Str(_value)
+            )
         else:
             type.__setattr__(Sqlite3, _name, Tuple(*(Str(v) for v in _value)))

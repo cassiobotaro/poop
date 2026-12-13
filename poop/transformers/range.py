@@ -45,7 +45,7 @@ def _poop_range(*args: object, **kwargs: object) -> Range:
             start, step = 0, 1
         case [start, stop]:
             step = 1
-        case [start, stop, step]:
+        case [start, stop, step]:  # pragma: no branch — the arity check leaves 1 to 3
             pass
     sign = 1 if step > 0 else -1
     return Range(Int(start), Int(stop - sign), Int(step))

@@ -103,6 +103,7 @@ def test_the_module_s_functions(capsys: pytest.CaptureFixture[str]) -> None:
         "Imaplib.Time2Internaldate(DateTime(2026, 1, 1, 10, 0, tzinfo=TimeZone.utc)).print()\n"
         "Imaplib.Time2Internaldate('\"01-Jan-2026 10:00:00 +0000\"').print()\n"
         "Imaplib.Time2Internaldate(Time.gmtime(0)).len().print()\n"
+        "Imaplib.Time2Internaldate((2026, 1, 1, 10, 0, 0, 3, 1, -1)).len().print()\n"
     )
     assert _printed(source, capsys) == (
         "b'D'\n"
@@ -111,6 +112,7 @@ def test_the_module_s_functions(capsys: pytest.CaptureFixture[str]) -> None:
         "None\n"
         '"01-Jan-2026 10:00:00 +0000"\n'
         '"01-Jan-2026 10:00:00 +0000"\n'
+        "28\n"
         "28\n"
     )
 
@@ -192,6 +194,20 @@ def test_authenticate_answers_the_challenge_with_a_block(
         'imap.select("ReadOnly", True).print()\n'
     )
     assert _printed(source, capsys) == "OK [b'done']\nOK [None]\n"
+
+
+def test_a_session_reads_the_line_and_shuts_it_down(
+    server: LineServer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = _session(server) + (
+        'imap.send(b"Z1 NOOP\\r\\n")\n'
+        "imap.readline().print()\n"
+        "imap.shutdown().print()\n"
+        "Try(lambda: imap.noop()).except_(Imaplib.IMAP4.abort, "
+        "lambda e: e.kind().name().print()).run()\n"
+    )
+    assert _printed(source, capsys) == "b'Z1 OK done\\r\\n'\nNone\nabort\n"
+    assert server.lines[-1] == "Z1 NOOP"
 
 
 def test_with_logs_out(server: LineServer, capsys: pytest.CaptureFixture[str]) -> None:

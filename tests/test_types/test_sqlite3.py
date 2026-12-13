@@ -1,4 +1,5 @@
 import sqlite3
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -523,6 +524,28 @@ def test_a_sql_function_answering_a_list_fails_the_statement() -> None:
     )
 
 
+def test_callback_tracebacks_report_a_failing_sql_function(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    reported: list[str] = []
+    monkeypatch.setattr(
+        sys, "unraisablehook", lambda u: reported.append(type(u.exc_value).__name__)
+    )
+    source = """
+conn.create_function("bad", 0, lambda: 1 / 0)
+Sqlite3.enable_callback_tracebacks(True).print()
+Try(lambda: conn.execute("SELECT bad()")).except_(Sqlite3.OperationalError, lambda e: e.message().print()).run()
+Sqlite3.enable_callback_tracebacks(False).print()
+Try(lambda: conn.execute("SELECT bad()")).except_(Sqlite3.OperationalError, lambda e: e.message().print()).run()
+"""
+    try:
+        out = _printed(source, capsys)
+    finally:
+        sqlite3.enable_callback_tracebacks(False)
+    assert out == ("None\nuser-defined function raised exception\n" * 2)
+    assert reported == ["ZeroDivisionError"]
+
+
 def test_a_sql_function_needs_a_block() -> None:
     assert "#create_function expects a block or none, got an int" in _refusal(
         'conn.create_function("f", 1, 5)'
@@ -563,6 +586,20 @@ def test_a_class_is_a_window_function(capsys: pytest.CaptureFixture[str]) -> Non
         capsys,
     )
     assert out == "(1,) (3,)\n"
+
+
+def test_a_window_function_takes_back_a_row_leaving_the_frame(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # A third row moves the first out of the two-row frame: `inverse` is sent.
+    out = _printed(
+        _AGGREGATE + "conn.execute(\"INSERT INTO t (name) VALUES ('cai')\")\n"
+        'conn.create_window_function("running", 1, Total)\n'
+        'conn.execute("SELECT running(id) OVER (ORDER BY id ROWS BETWEEN 1 '
+        'PRECEDING AND CURRENT ROW) FROM t").fetchall().print()\n',
+        capsys,
+    )
+    assert out == "(1,) (3,) (5,)\n"
 
 
 def test_an_aggregate_must_be_a_class() -> None:

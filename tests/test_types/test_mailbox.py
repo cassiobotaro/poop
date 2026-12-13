@@ -154,6 +154,18 @@ def test_an_mbox_answers_its_text_and_bytes(
     assert _printed(source, capsys) == "True\nTrue\nTrue\nTrue\nhi\n"
 
 
+def test_a_message_is_added_from_a_bytearray(
+    inbox: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = inbox + (
+        'key = box.add(bytearray(b"Subject: raw\\n\\nbody\\n"))\n'
+        "key.print()\n"
+        'box.at(key).at("Subject").print()\n'
+        "box.get_bytes(key).endswith(b'body\\n').print()\n"
+    )
+    assert _printed(source, capsys) == "1\nraw\nTrue\n"
+
+
 def test_a_message_s_flags_are_kept_by_at_put(
     inbox: str, capsys: pytest.CaptureFixture[str]
 ) -> None:

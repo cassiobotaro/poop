@@ -223,7 +223,7 @@ def _type_name(value: object) -> str:
 
 def _native_type(value: object) -> object:
     """A type as `argparse` calls it: a block or class called with a `str`."""
-    if isinstance(value, str):
+    if isinstance(value, str):  # pragma: no cover — programs pass a Str, never a str
         # A name `register` gave, which POOP has no way to add to.
         return value
     if not callable(value):

@@ -677,3 +677,31 @@ def test_ftp_tls_and_server_proxy_take_a_context(
         ".class_name().print()\n"
     )
     assert _printed(source, capsys) == "FTP_TLS\nServerProxy\n"
+
+
+def test_a_context_loads_an_authority_after_it_is_built(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "c = Ssl.SSLContext(Ssl.PROTOCOL_TLS_CLIENT)\n"
+        "c.get_ca_certs().len().print()\n"
+        f'c.load_verify_locations("{CA}").print()\n'
+        'c.get_ca_certs().at(0).at("subject").print()\n'
+        f'c.load_verify_locations(cadata=Path("{CA}").read_text())\n'
+        'c.cert_store_stats().at("x509_ca").print()\n'
+    )
+    assert _printed(source, capsys) == (
+        "0\nNone\n(('commonName', 'POOP test CA'),)\n1\n"
+    )
+
+
+def test_a_chain_takes_a_password_its_key_does_not_need(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The key is not encrypted, so OpenSSL never asks for the password.
+    source = (
+        "s = Ssl.SSLContext(Ssl.PROTOCOL_TLS_SERVER)\n"
+        f's.load_cert_chain("{CERT}", "{KEY}", "unused").print()\n'
+        f's.load_cert_chain("{CERT}", "{KEY}", password=b"unused").print()\n'
+    )
+    assert _printed(source, capsys) == "None\nNone\n"

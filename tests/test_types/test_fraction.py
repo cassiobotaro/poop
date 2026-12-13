@@ -6,6 +6,9 @@ from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
 from poop.types.fraction import Fraction
+from poop.types.int import Int
+from poop.types.string import Str
+from poop.types.tuple import Tuple
 
 
 def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
@@ -119,6 +122,8 @@ def test_wrong_arguments_are_refused(source: str, refusal: str) -> None:
         ("Fraction(1, 2) + complex(0, 1)", "(0.5+1j)"),
         ("complex(0, 1) + Fraction(1, 2)", "(0.5+1j)"),
         ('Fraction(3, 4) * Fraction("2/3")', "1/2"),
+        ("2 * Fraction(3, 4)", "3/2"),
+        ("True * Fraction(3, 4)", "3/4"),
         ("Fraction(3, 4) - 1", "-1/4"),
         ("1 - Fraction(3, 4)", "1/4"),
         ("Fraction(3, 4) / 3", "1/4"),
@@ -189,3 +194,13 @@ def test_messages_answer_what_python_answers(
     source: str, printed: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert _printed(f"({source}).print()", capsys) == f"{printed}\n"
+
+
+def test_rdivmod_answers_an_int_and_a_fraction() -> None:
+    # No program reaches `__rdivmod__`: `Int.divmod` divides a Fraction itself
+    # (and answers ints), so the reflected slot is driven directly here.
+    answer = Fraction(Int(2), Int(3)).__rdivmod__(Int(1))
+    assert isinstance(answer, Tuple)
+    q, r = answer
+    assert (type(q), str(q), type(r), str(r)) == (Int, "1", Fraction, "1/3")
+    assert Fraction(Int(2), Int(3)).__rdivmod__(Str("1")) is NotImplemented

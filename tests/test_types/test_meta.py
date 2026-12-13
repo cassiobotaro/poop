@@ -357,6 +357,35 @@ def test_the_set_attr_spelling_lands_on_the_same_sentence() -> None:
         _Thing.set_attr(Str("name"), Int(5))
 
 
+def test_del_attr_on_a_class_side_message_lands_on_the_same_sentence(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # `PoopMeta.__delattr__` refuses a class-side name before `type` is asked.
+    Interpreter().run_source(
+        "class Foo(Object):\n"
+        "    pass\n"
+        'Try(lambda: Foo.del_attr("name")).except_(\n'
+        "    AttributeError, lambda e: e.print()\n"
+        ").run()\n"
+        "Foo.name().print()\n"
+    )
+    assert capsys.readouterr().out == (
+        "AttributeError: #name is answered by every class — it cannot be rebound\nFoo\n"
+    )
+
+
+def test_the_descriptor_refuses_a_delete_that_bypasses_the_metaclass() -> None:
+    # `class_side.__delete__`, for a delete that reaches `type.__delattr__`
+    # directly: without it, CPython answers the bare slot name
+    # (`AttributeError: __delete__`).
+    class _Thing(Object):
+        __slots__ = ()
+
+    with pytest.raises(AttributeError) as info:
+        type.__delattr__(_Thing, "name")
+    assert str(info.value) == "#name is answered by every class — it cannot be rebound"
+
+
 @pytest.mark.parametrize(
     "call",
     [

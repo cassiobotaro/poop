@@ -280,7 +280,7 @@ def _message(native: Any) -> Message:  # noqa: ANN401 — any native message
             message = object.__new__(cls)
             message._native = native
             return message
-    return Message._of(native)
+    return Message._of(native)  # pragma: no cover — mailbox's own kinds only
 
 
 # --- mailboxes -----------------------------------------------------------------

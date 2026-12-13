@@ -148,6 +148,29 @@ Tarfile.open("plain.tar").getnames().repr().print()
     )
 
 
+def test_a_member_is_read_and_extracted_by_its_tar_info(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+t = Tarfile.open("site.tar.gz")
+m = t.getmember("site/index.html")
+With(lambda: t.extractfile(m)).do(lambda f: f.read().print())
+t.extract(m, "out", filter="data").print()
+Path("out/site/index.html").read_text().print()
+"""
+    assert _printed(source, capsys) == "b'<p>hi</p>'\nNone\n<p>hi</p>\n"
+
+
+def test_gettarinfo_describes_an_open_file(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+With(lambda: Tarfile.open("f.tar", "w")).do(lambda w: With(lambda: Path("h.txt").open("rb")).do(lambda f: w.addfile(w.gettarinfo(arcname="from_file.txt", fileobj=f), f)))
+t = Tarfile.open("f.tar")
+t.getmember("from_file.txt").size.print()
+With(lambda: t.extractfile("from_file.txt")).do(lambda f: f.read().print())
+"""
+    assert _printed(source, capsys) == "5\nb'hello'\n"
+
+
 def test_a_record_is_built_and_changed(capsys: pytest.CaptureFixture[str]) -> None:
     source = """
 info = Tarfile.TarInfo("a.txt")

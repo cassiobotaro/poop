@@ -619,7 +619,7 @@ class Os(Object, name="Os"):
 
     @staticmethod
     def abort() -> Never:
-        return _flushed(os.abort)
+        return _flushed(os.abort)  # pragma: no cover — ends the process
 
     @staticmethod
     def kill(pid: object, signal: object) -> NoneClass:

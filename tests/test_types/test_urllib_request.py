@@ -1,6 +1,7 @@
 """`Urllib.request`, `Urllib.error` and `Urllib.robotparser`, against a server on loopback."""
 
 import http.server
+import socket
 import threading
 import urllib.error
 import urllib.request
@@ -56,6 +57,13 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         if self.path == "/missing":
             self.send_error(404)
             return
+        if self.path == "/short":
+            # Promises ten bytes and sends two: `urlretrieve` meets the end first.
+            self.send_response(200)
+            self.send_header("Content-Length", "10")
+            self.end_headers()
+            self.wfile.write(b"ab")
+            return
         if self.path == "/robots.txt":
             body = b"User-agent: *\nDisallow: /private\nCrawl-delay: 2\nRequest-rate: 3/10\n"
         elif self.path == "/agent":
@@ -89,6 +97,16 @@ def base() -> Iterator[str]:
     yield f"http://127.0.0.1:{server.server_address[1]}"
     server.shutdown()
     server.server_close()
+
+
+@pytest.fixture
+def mute_port() -> Iterator[int]:
+    """A port that takes connections into its queue and never answers."""
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen()
+    yield listener.getsockname()[1]
+    listener.close()
 
 
 def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
@@ -156,6 +174,14 @@ def test_robot_file_parser_answers_every_method_of_python_s() -> None:
             "True",
         ),
         ('Urllib.request.Request("http://x.org/").get_header("A", "none")', "none"),
+        (
+            'Urllib.request.Request("http://x.org/", headers={"A": "1"}).get_header("A")',
+            "1",
+        ),
+        (
+            'Urllib.request.Request("http://x.org/a#f").get_full_url()',
+            "http://x.org/a#f",
+        ),
         (
             'Urllib.request.Request("http://x.org/").repr()',
             "<Request GET http://x.org/>",
@@ -439,3 +465,89 @@ def test_the_modules_have_no_instances(source: str, sentence: str) -> None:
         return
     with pytest.raises(ExecutionError, match=sentence):
         Interpreter().run_source(source)
+
+
+def test_a_response_has_no_constructor(capsys: pytest.CaptureFixture[str]) -> None:
+    send = 'Urllib.request.urlopen("data:,hi").class_()()'
+    assert _caught(send, "TypeError", capsys) == (
+        "addinfourl has no constructor — urlopen answers one, "
+        'as in Urllib.request.urlopen("https://example.com")\n'
+    )
+
+
+def test_getheaders_answers_every_header_as_a_pair(
+    base: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f"""
+r = Urllib.request.urlopen("{base}/")
+headers = r.getheaders()
+headers.at(0).class_name().print()
+list(headers.filter(lambda h: h.at(0) == "Set-Cookie")).repr().print()
+list(headers.filter(lambda h: h.at(0) == "Content-Length")).repr().print()
+r.close()
+"""
+    assert _printed(source, capsys) == (
+        "tuple\n[('Set-Cookie', 'a=1'), ('Set-Cookie', 'b=2')]\n"
+        "[('Content-Length', '12')]\n"
+    )
+
+
+def test_an_http_error_closes_its_body(
+    base: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Closed, the body reads as empty; unclosed, it reads the error page.
+    source = f"""
+Try(lambda: Urllib.request.urlopen("{base}/missing")).except_(
+    Urllib.error.HTTPError, lambda e: (e.close(), e.read()).print()
+).run()
+"""
+    assert _printed(source, capsys) == "None b''\n"
+
+
+def test_urlretrieve_takes_a_str_filename(
+    base: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = tmp_path / "plain.txt"
+    source = f"""
+path, headers = Urllib.request.urlretrieve("{base}/", "{target}")
+path.print()
+headers.get_content_type().print()
+Path(path).read_bytes().print()
+"""
+    assert _printed(source, capsys) == (f"{target}\ntext/plain\nb'hello\\nworld\\n'\n")
+
+
+def test_a_short_body_is_content_too_short_error(
+    base: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = tmp_path / "short.txt"
+    source = f"""
+Try(lambda: Urllib.request.urlretrieve("{base}/short", "{target}")).except_(
+    Urllib.error.ContentTooShortError,
+    lambda e: (e.kind().name(), e.message(), e.is_instance(Urllib.error.URLError)).print(),
+).run()
+"""
+    assert _printed(source, capsys) == (
+        "ContentTooShortError retrieval incomplete: got only 2 out of 10 bytes True\n"
+    )
+
+
+def test_a_server_that_never_answers_times_out(
+    mute_port: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f"""
+Try(lambda: Urllib.request.urlopen("http://127.0.0.1:{mute_port}/", timeout=0.2)).except_(
+    TimeoutError, lambda e: e.print()
+).run()
+Try(lambda: Urllib.request.urlopen("http://127.0.0.1:{mute_port}/", timeout=0.2)).except_(
+    OSError, lambda e: e.kind().name().print()
+).run()
+"""
+    assert _printed(source, capsys) == "TimeoutError: timed out\nTimeoutError\n"
+
+
+def test_a_reporthook_of_the_wrong_arity_is_type_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    send = 'Urllib.request.urlretrieve("data:,abc", None, lambda n: n)'
+    assert _caught(send, "TypeError", capsys) == "block expects 1 argument, got 3\n"

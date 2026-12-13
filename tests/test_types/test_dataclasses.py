@@ -77,6 +77,7 @@ def test_the_injected_names_cannot_be_shadowed(name: str) -> None:
         ("Dataclasses.fields(Point).at(2).repr.print()", "False"),
         ("Dataclasses.fields(Point).at(2).default_factory.print()", "list"),
         ("Dataclasses.fields(Point).at(0).print()", "Field(name='x')"),
+        ("Dataclasses.fields(Point).at(0).hash.print()", "None"),
     ],
 )
 def test_a_dataclass_answers_as_python_s_does(
@@ -104,6 +105,26 @@ Dataclasses.asdict(Line(Point(1), [Point(2)])).print()
     assert _printed(source, capsys) == (
         "{'start': {'x': 1, 'y': 0, 'tags': []}, "
         "'points': [{'x': 2, 'y': 0, 'tags': []}]}\n"
+    )
+
+
+def test_asdict_and_astuple_convert_inside_tuples_and_dicts(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = f"""{POINT}
+@dataclass
+class Bag(Object):
+    pair: tuple
+    named: dict
+
+b = Bag((Point(1), 2), {{"p": Point(2)}})
+Dataclasses.asdict(b).print()
+Dataclasses.astuple(b).repr().print()
+"""
+    assert _printed(source, capsys) == (
+        "{'pair': ({'x': 1, 'y': 0, 'tags': []}, 2), "
+        "'named': {'p': {'x': 2, 'y': 0, 'tags': []}}}\n"
+        "(((1, 0, []), 2), {'p': (2, 0, [])})\n"
     )
 
 
@@ -212,6 +233,15 @@ f = Dataclasses.field(default=3)
         ("dataclass(1)", "@dataclass decorates a class, got an int"),
         ('Dataclasses.make_dataclass("M", 1)', "expects its fields as a list"),
         ('Dataclasses.make_dataclass("M", [1])', "expects each field as a name"),
+        (
+            'Dataclasses.make_dataclass("M", [(1, int)])',
+            "expects each field as a name, a (name, type) or a (name, type, field) "
+            "tuple, got a tuple",
+        ),
+        (
+            'Dataclasses.make_dataclass("M", ["a"], eq=False, order=True)',
+            "ValueError: eq must be true if order is true",
+        ),
         ('Dataclasses.make_dataclass("M", [], bases=1)', "bases as a tuple"),
         ('Dataclasses.make_dataclass("M", [], spam=True)', "unexpected keyword"),
         ('Dataclasses.make_dataclass("M", ["a", "a"])', "TypeError"),
@@ -238,6 +268,70 @@ f.type.print()
 """
     assert _printed(source, capsys) == (
         "True\nTrue\nFalse\nTrue\n{'u': 1}\nthe x\nint\n"
+    )
+
+
+def test_a_class_s_own_replace_is_kept(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+@dataclass
+class R(Object):
+    x: int
+
+    def replace(self):
+        return "mine"
+
+R(1).replace().print()
+Dataclasses.replace(R(1), x=2).print()
+"""
+    assert _printed(source, capsys) == "mine\nR(x=2)\n"
+
+
+def test_a_field_without_a_default_after_one_with_is_refused() -> None:
+    source = "@dataclass\nclass A(Object):\n    x: int = 0\n    y: int"
+    assert "TypeError: non-default argument 'y' follows default argument 'x'" in (
+        _refusal(source)
+    )
+
+
+def test_replace_raises_what_post_init_raises(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+@dataclass
+class P(Object):
+    x: int
+
+    def __post_init__(self):
+        (self.x < 0).if_true(lambda: ValueError.raise_("negative"))
+
+Try(lambda: Dataclasses.replace(P(1), x=-1)).except_(
+    ValueError, lambda e: e.print()
+).run()
+"""
+    assert _printed(source, capsys) == "ValueError: negative\n"
+
+
+def test_replace_raises_a_value_error_its_factory_raises(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # A field `init=False` is made anew by its factory in the copy too.
+    source = """
+f = Io.BytesIO(b"ab")
+
+@dataclass
+class H(Object):
+    x: int
+    y: bytes = field(default_factory=f.read, init=False)
+
+h = H(1)
+h.y.print()
+f.close()
+Try(lambda: Dataclasses.replace(h, x=2)).except_(
+    ValueError, lambda e: e.print()
+).run()
+"""
+    assert _printed(source, capsys) == (
+        "b'ab'\nValueError: I/O operation on closed file.\n"
     )
 
 

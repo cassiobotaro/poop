@@ -292,3 +292,24 @@ Try(lambda: 1 / 0).except_(
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(source: str, refusal: str) -> None:
     assert f"TypeError: {refusal}" in _refusal(source)
+
+
+def test_a_thread_s_error_with_no_program_frame_is_still_reported(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # A message handed as the target raises from POOP's own code: no frame of
+    # the program's is in its traceback, so the report quotes no source.
+    source = """
+t = Threading.Thread(target=Async.current_task, name="worker")
+t.start()
+t.join()
+"after".print()
+"""
+    Interpreter().run_source(source)
+    captured = capsys.readouterr()
+    assert captured.out == "after\n"
+    assert captured.err == (
+        "Exception in thread worker:\n"
+        "RuntimeError: no running event loop — send #current_task inside an "
+        "async method\n"
+    )

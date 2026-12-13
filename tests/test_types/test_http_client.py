@@ -14,6 +14,7 @@ from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
 from poop.types.http_client import ClientModule
 from poop.types.http_errors import client_error
+from tests._servers import free_port
 
 
 class _Handler(http.server.BaseHTTPRequestHandler):
@@ -25,7 +26,13 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b"ab")
             return
-        body = f"{self.command} {self.path} {self.headers.get('X-One', '-')}".encode()
+        if self.path == "/peer":
+            # The client's own address, as the server saw it.
+            body = f"{self.client_address[0]}:{self.client_address[1]}".encode()
+        else:
+            body = (
+                f"{self.command} {self.path} {self.headers.get('X-One', '-')}".encode()
+            )
         self.send_response(200)
         self.send_header("Content-Type", "text/plain")
         self.send_header("Content-Length", str(len(body)))
@@ -307,3 +314,18 @@ def test_a_mirror_keeps_python_s_fields() -> None:
 def test_a_wrong_argument_is_refused_in_poop_s_words(source: str, refusal: str) -> None:
     with pytest.raises(ExecutionError, match=re.escape(refusal)):
         Interpreter().run_source(source)
+
+
+def test_a_connection_leaves_from_its_source_address(
+    port: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source_port = free_port()
+    source = f"""
+c = Http.client.HTTPConnection(
+    "127.0.0.1", {port}, timeout=5, source_address=("127.0.0.1", {source_port})
+)
+c.request("GET", "/peer")
+c.getresponse().read().decode().print()
+c.close()
+"""
+    assert _printed(source, capsys) == f"127.0.0.1:{source_port}\n"

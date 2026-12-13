@@ -139,6 +139,12 @@ def test_what_answers_a_chain_map(capsys: pytest.CaptureFixture[str]) -> None:
             "#new_child cannot add keywords to a frozendict, which cannot change",
         ),
         ("ChainMap() | 1", "ChainMap does not understand #| with an int"),
+        ("1 | ChainMap()", "int does not understand #| with a ChainMap"),
+        ("cm = ChainMap()\ncm |= 1", "ChainMap does not understand #|= with an int"),
+        (
+            'cm = ChainMap({"a": 1})\ncm.maps.clear()\ncm.at_put("a", 2)',
+            "KeyError: ChainMap has no mapping to write to",
+        ),
     ],
 )
 def test_refusals(source: str, sentence: str) -> None:

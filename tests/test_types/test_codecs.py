@@ -425,6 +425,71 @@ def test_a_failure_in_a_program_s_codec_is_the_program_s(
     assert _printed(source, capsys) == "also mine\nmine\nmine\n"
 
 
+def test_a_codec_block_called_with_more_than_it_takes_says_so(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The machinery hands each block the data: one that takes nothing is
+    # refused by its arity, not as a codec that does not take a Str.
+    source = "\n".join(
+        [
+            'bare = lambda name: Codecs.CodecInfo(lambda: (b"", 0), lambda: ("", 0))',
+            "Codecs.register(bare)",
+            'Try(lambda: Codecs.encode("ab", "bare"))'
+            ".except_(TypeError, lambda e: e.message().print()).run()",
+            'Try(lambda: Codecs.decode(b"ab", "bare"))'
+            ".except_(TypeError, lambda e: e.message().print()).run()",
+            "Codecs.unregister(bare)",
+        ]
+    )
+    assert _printed(source, capsys) == (
+        "block expects 0 arguments, got 1\nblock expects 0 arguments, got 1\n"
+    )
+
+
+def test_an_incremental_coder_without_setstate_ignores_it(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "\n".join(
+        [
+            "class Plain:",
+            "    def __init__(self, errors):",
+            "        self.errors = errors",
+            "    def encode(self, text, final):",
+            "        return text.encode()",
+            'plain = lambda name: (name == "plain").if_true_if_false(',
+            "    lambda: Codecs.CodecInfo(",
+            '        lambda text, errors="strict": (text.encode(), text.len()),',
+            '        lambda data, errors="strict": (data.decode(), data.len()),',
+            "        incrementalencoder=Plain,",
+            '        name="plain",',
+            "    ),",
+            "    lambda: None,",
+            ")",
+            "Codecs.register(plain)",
+            'e = Codecs.getincrementalencoder("plain")()',
+            "e.setstate(5).print()",
+            "e.getstate().print()",
+            'e.encode("ok").print()',
+            "Codecs.unregister(plain)",
+        ]
+    )
+    assert _printed(source, capsys) == "None\n0\nb'ok'\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "printed"),
+    [
+        ('Codecs.encode(memoryview(b"abc"), "base64")', "b'YWJj\\n'"),
+        ('Codecs.decode(memoryview(b"abc"), "utf-8")', "abc"),
+    ],
+    ids=["encode", "decode"],
+)
+def test_a_codec_is_handed_a_memoryview_s_bytes(
+    send: str, printed: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(f"{send}.print()", capsys) == f"{printed}\n"
+
+
 def test_a_search_block_answers_a_codec_info_or_none(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

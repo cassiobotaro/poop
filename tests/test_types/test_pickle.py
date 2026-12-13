@@ -1,4 +1,6 @@
+import argparse
 import ast
+import collections
 import io
 import pickle
 import pickletools
@@ -1017,6 +1019,62 @@ def test_a_find_class_override_reads_a_native_here(
         "Any(Io.BytesIO(Pickle.dumps(Decimal('1.5'), 2))).load().print()\n"
     )
     assert _printed(source, capsys) == "1.5\n"
+
+
+_ANY = """
+class Any(Pickle.Unpickler):
+    def find_class(self, module, name):
+        ("asked " + module + "." + name).print()
+        return super().find_class(module, name)
+"""
+
+
+@pytest.mark.parametrize(
+    ("value", "found", "what"),
+    [
+        # A call, then items set on what it answered.
+        (collections.OrderedDict(a=1), "collections.OrderedDict", "an OrderedDict"),
+        # A call, then items appended through its `extend`.
+        (collections.deque([1, 2]), "collections.deque", "a deque"),
+        # An instance made bare, then handed its state.
+        (argparse.Namespace(a=1), "argparse.Namespace", "a Namespace"),
+    ],
+    ids=["items", "appended", "state"],
+)
+def test_a_find_class_override_is_asked_about_a_whole_foreign_value(
+    value: object, found: str, what: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    send = f"Any(Io.BytesIO({pickle.dumps(value, 2)!r})).load()"
+    assert _caught("Pickle.UnpicklingError", send, capsys, _ANY) == (
+        f"asked {found}\ncannot load {what} — only POOP's values and the "
+        "program's own classes are loaded\n"
+    )
+
+
+def test_a_program_class_named_twice_comes_back_as_itself_twice(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = b"(c__main__\nPoint\nc__main__\nPoint\nt."
+    source = _POINT + (
+        f"t = Pickle.loads({data!r})\n"
+        "(t.at(0) == Point).print()\n"
+        "t.at(1).is_identical(t.at(0)).print()\n"
+    )
+    assert _printed(source, capsys) == "True\nTrue\n"
+
+
+def test_a_find_class_override_is_asked_about_a_program_class_by_reference(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The process that reads a foreign global writes a program class back as
+    # the reference `class:Point`; read here, it goes to `find_class` as the
+    # global `__main__.Point`.
+    source = (
+        _POINT
+        + _ONLY
+        + '(Only(Io.BytesIO(b"Pclass:Point\\n.")).load() == Point).print()\n'
+    )
+    assert _printed(source, capsys) == "asked __main__.Point\nTrue\n"
 
 
 def test_find_class_answers_a_global_or_a_program_class(

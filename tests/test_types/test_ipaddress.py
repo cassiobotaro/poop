@@ -384,6 +384,10 @@ def test_a_wrong_address_is_caught_as_the_module_s_exception(
             'Ipaddress.v4_int_to_packed("1")',
             "TypeError: #v4_int_to_packed's address must be an int, got a str",
         ),
+        (
+            'Ipaddress.ip_address("192.0.2.1") < 5',
+            "TypeError: IPv4Address does not understand #< with an int",
+        ),
     ],
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(source: str, refusal: str) -> None:
@@ -392,3 +396,26 @@ def test_a_wrong_kind_is_refused_in_poop_s_words(source: str, refusal: str) -> N
 
 def test_an_attribute_is_read_only() -> None:
     assert "AttributeError" in _refusal('Ipaddress.ip_address("192.0.2.1").version = 6')
+
+
+def test_a_network_holds_an_address_for_assert_in(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # `assertIn` asks with Python's own `in`, which the network answers.
+    source = """
+class T(Unittest.TestCase):
+    def test_in(self):
+        net = Ipaddress.ip_network("10.0.0.0/8")
+        self.assertIn(Ipaddress.ip_address("10.0.0.1"), net)
+        self.assertNotIn(Ipaddress.ip_address("11.0.0.1"), net)
+
+    def test_out(self):
+        self.assertIn(Ipaddress.ip_address("11.0.0.1"), Ipaddress.ip_network("10.0.0.0/8"))
+
+result = Unittest.main(exit=False).result
+result.testsRun.print()
+result.failures.len().print()
+result.failures.at(0).at(0).print()
+"""
+    out = _printed(source, capsys)
+    assert out == "2\n1\ntest_out (T.test_out)\n"

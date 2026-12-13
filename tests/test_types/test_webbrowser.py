@@ -203,3 +203,17 @@ def test_a_browser_s_refusal_is_raised_as_its_mirror(
         Interpreter().run_source(source)
     assert sentence in str(exc_info.value)
     assert isinstance(type(exc_info.value.__cause__), PoopExcMeta)
+
+
+@pytest.mark.usefixtures("fake")
+def test_register_with_preferred_none_is_not_preferred(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    other = _Fake("other")
+    monkeypatch.setitem(webbrowser._browsers, "other", [None, other])
+    source = """
+Webbrowser.register("mine", None, Webbrowser.get("other"), preferred=None).print()
+Webbrowser.get().name.print()
+Webbrowser.get("mine").name.print()
+"""
+    assert _printed(source, capsys) == "None\nfake\nother\n"

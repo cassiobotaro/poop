@@ -148,7 +148,7 @@ def _twin(native: object) -> Any:  # noqa: ANN401 — the twin's class follows t
     for native_cls, poop_cls in _WRAPPED:
         if isinstance(native, native_cls):
             return poop_cls._of(native)
-    return none
+    return none  # pragma: no cover — a program reaches only wrapped natives
 
 
 def _overrides(poop: object, owner: type, name: str) -> bool:
@@ -162,7 +162,7 @@ def _overrides(poop: object, owner: type, name: str) -> bool:
             return False
         if name in cls.__dict__:
             return True
-    return False
+    return False  # pragma: no cover — the twin is always an owner
 
 
 def _formatted_exception(ei: Any) -> str:  # noqa: ANN401 — `logging`'s exc_info triple

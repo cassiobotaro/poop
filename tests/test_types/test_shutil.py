@@ -157,6 +157,16 @@ Shutil.chown("a.txt", group=None, user=None, follow_symlinks=True)
     assert printed == "True\nNone\nNone\nint\nint\nTrue\nTrue\n"
 
 
+def test_chown_to_the_owner_already_there_answers_none(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'Shutil.chown("a.txt", Os.getuid(), Os.getgid()).print()\n'
+        '(Path("a.txt").stat().st_uid == Os.getuid()).print()\n'
+    )
+    assert _printed(source, capsys) == "None\nTrue\n"
+
+
 @pytest.mark.parametrize(
     ("kind", "send", "sentence"),
     [

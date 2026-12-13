@@ -203,6 +203,30 @@ def test_encode_and_decode_read_one_file_and_write_another(
 
 
 @pytest.mark.parametrize(
+    ("send", "data"),
+    [("encode", b"hi"), ("decode", b"aGk=\n")],
+    ids=["encode", "decode"],
+)
+def test_an_output_opened_for_reading_is_refused_as_an_os_error(
+    send: str,
+    data: bytes,
+    tmp_path: pytest.TempPathFactory,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    folder = str(tmp_path).replace("\\", "/")
+    source = (
+        f'src = Path("{folder}/in.bin")\n'
+        f'out = Path("{folder}/out.bin")\n'
+        f"src.write_bytes({data!r})\n"
+        'out.write_bytes(b"")\n'
+        'With(lambda: src.open("rb")).do(lambda i: With(lambda: out.open("rb"))'
+        f".do(lambda o: Try(lambda: Base64.{send}(i, o))"
+        ".except_(OSError, lambda e: e.print()).run()))\n"
+    )
+    assert _printed(source, capsys) == "UnsupportedOperation: write\n"
+
+
+@pytest.mark.parametrize(
     ("source", "refusal"),
     [
         (

@@ -74,6 +74,8 @@ def test_a_class_answers_every_method_of_python_s(
         ('Http.cookies.Morsel().at("path")', ""),
         ('Http.cookies.Morsel().get("x", 1)', "1"),
         ('Http.cookies.Morsel().get("Path")', "None"),
+        ('Http.cookies.SimpleCookie("a=1; Path=/x").at("a").get("path")', "/x"),
+        ('Http.cookies.Morsel().get("domain", "unset").repr()', "''"),
         ('Http.cookies.Morsel().includes("PATH")', "False"),
         ('Http.cookies.Morsel().includes("path")', "True"),
         ("Http.cookies.Morsel().values().len()", "10"),

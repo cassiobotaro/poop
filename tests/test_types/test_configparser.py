@@ -1,4 +1,5 @@
 import configparser
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -294,6 +295,22 @@ c.read_string("[a]\\nflag\\n")
 Try(lambda: c.getint("a", "flag")).except_(ValueError, lambda e: e.message().print()).run()
 """
     assert _printed(source, capsys) == "#getint cannot read None as an int\n"
+
+
+def test_an_int_too_long_to_read_is_refused_in_int_s_words(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Not a value `getint` could not read as an int: one past the digits an
+    # int reads, refused as `int` refuses it.
+    limit = sys.get_int_max_str_digits()
+    source = f"""
+c = Configparser.ConfigParser()
+c.read_string("[a]\\nbig = {"1" * (limit + 1)}\\n")
+Try(lambda: c.getint("a", "big")).except_(ValueError, lambda e: e.message().print()).run()
+"""
+    assert _printed(source, capsys) == (
+        f"int reads at most {limit} decimal digits, got {limit + 1}\n"
+    )
 
 
 def test_the_exceptions_descend_as_in_python(

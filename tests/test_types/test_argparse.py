@@ -327,3 +327,193 @@ def test_a_refusal_left_uncaught_is_raised_as_its_mirror(
         Interpreter().run_source(source)
     assert isinstance(type(exc_info.value.__cause__), PoopExcMeta)
     assert sentence in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    ("send", "sentence"),
+    [
+        pytest.param(
+            'p.add_argument("--x").class_()()',
+            "Action has no constructor — a parser answers one, as in "
+            'p.add_argument("--name")',
+            id="action",
+        ),
+        pytest.param(
+            'p.add_argument_group("g").class_()()',
+            "ArgumentGroup has no constructor — a parser answers one, as in "
+            'p.add_argument_group("output")',
+            id="argument-group",
+        ),
+        pytest.param(
+            "p.add_mutually_exclusive_group().class_()()",
+            "MutuallyExclusiveGroup has no constructor — a parser answers one, "
+            "as in p.add_mutually_exclusive_group()",
+            id="mutually-exclusive-group",
+        ),
+        pytest.param(
+            "p.add_subparsers().class_()()",
+            "SubParsersAction has no constructor — a parser answers one, "
+            "as in p.add_subparsers()",
+            id="subparsers-action",
+        ),
+    ],
+)
+def test_what_a_parser_answers_has_no_constructor(send: str, sentence: str) -> None:
+    assert f"TypeError: {sentence}" in _refusal(
+        f"p = Argparse.ArgumentParser()\n{send}\n"
+    )
+
+
+def test_what_a_parser_answers_reprs_itself(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        'p = Argparse.ArgumentParser(prog="tool")\n'
+        'p.add_argument("--x").repr().print()\n'
+        'p.add_argument_group("g").repr().print()\n'
+        "p.add_mutually_exclusive_group(required=True).repr().print()\n"
+        "p.repr().print()\n"
+        'p.add_subparsers(dest="cmd").repr().print()\n'
+        'Argparse.Namespace(a=1, b="x").repr().print()\n'
+    )
+    assert _printed(source, capsys).splitlines() == [
+        "Action(option_strings=['--x'], dest='x')",
+        "ArgumentGroup('g')",
+        "MutuallyExclusiveGroup(required=True)",
+        "ArgumentParser(prog='tool')",
+        "SubParsersAction(dest='cmd')",
+        "Namespace(a=1, b='x')",
+    ]
+
+
+def test_a_namespace_compares_unequal_and_is_unhashable(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "n = Argparse.Namespace(a=1)\n"
+        "(n != Argparse.Namespace(a=2)).print()\n"
+        "(n != Argparse.Namespace(a=1)).print()\n"
+        "(n != 1).print()\n"
+        "Try(lambda: {n: 1}).except_(TypeError, lambda e: e.print()).run()\n"
+    )
+    assert _printed(source, capsys) == (
+        "True\nFalse\nTrue\nTypeError: unhashable type: 'Namespace'\n"
+    )
+
+
+def test_a_namespace_subclass_cannot_hold_a_private_name(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Opts(Argparse.Namespace):\n"
+        "    def hide(self):\n"
+        "        self._secret = 1\n"
+        "Try(lambda: Opts(a=1).hide())"
+        ".except_(AttributeError, lambda e: e.message().print()).run()\n"
+    )
+    assert _printed(source, capsys) == (
+        "Namespace cannot hold _secret — an argument's name starts with a letter\n"
+    )
+
+
+def test_parse_args_fills_the_namespace_it_is_given(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "p = Argparse.ArgumentParser()\n"
+        'p.add_argument("--x")\n'
+        "n = Argparse.Namespace(y=1)\n"
+        '(p.parse_args(["--x", "2"], n) == n).print()\n'
+        "n.print()\n"
+    )
+    assert _printed(source, capsys) == "True\nNamespace(y=1, x='2')\n"
+
+
+def test_intermixed_parsing_gathers_positionals_around_options(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "p = Argparse.ArgumentParser()\n"
+        'p.add_argument("--x")\n'
+        'p.add_argument("rest", nargs="*")\n'
+        'p.parse_intermixed_args(["a", "--x", "1", "b"]).print()\n'
+        'p.parse_known_intermixed_args(["a", "--y", "b"]).print()\n'
+        "n = Argparse.Namespace()\n"
+        '(p.parse_intermixed_args(["c"], n) == n).print()\n'
+        "n.rest.print()\n"
+    )
+    assert _printed(source, capsys).splitlines() == [
+        "Namespace(x='1', rest=['a', 'b'])",
+        "Namespace(x=None, rest=['a', 'b']) ['--y']",
+        "True",
+        "c",
+    ]
+
+
+def test_a_parser_inherits_its_parents_arguments(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "base = Argparse.ArgumentParser(add_help=False)\n"
+        'base.add_argument("--v", action="store_true")\n'
+        'Argparse.ArgumentParser(parents=[base]).parse_args(["--v"]).v.print()\n'
+        "Argparse.ArgumentParser(parents=(base,)).parse_args([]).v.print()\n"
+    )
+    assert _printed(source, capsys) == "True\nFalse\n"
+
+
+@pytest.mark.parametrize(
+    ("parents", "kind"),
+    [
+        pytest.param("[1]", "a list", id="list-of-ints"),
+        pytest.param('"ab"', "a str", id="str"),
+        pytest.param("5", "an int", id="int"),
+    ],
+)
+def test_parents_must_be_a_list_of_parsers(
+    parents: str, kind: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _caught(f"Argparse.ArgumentParser(parents={parents})", capsys) == (
+        f"#ArgumentParser's parents must be a list of parsers, got {kind}\n"
+    )
+
+
+def test_a_text_setting_is_assigned(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        'p = Argparse.ArgumentParser(prog="tool")\n'
+        'p.description = "Does things."\n'
+        "p.description.print()\n"
+        'p.format_help().includes("Does things.").print()\n'
+        "p.usage = None\n"
+        "p.usage.print()\n"
+    )
+    assert _printed(source, capsys) == "Does things.\nTrue\nNone\n"
+    assert (
+        _caught("Argparse.ArgumentParser().set_attr('epilog', 5)", capsys)
+        == "#ArgumentParser's epilog must be a str, got an int\n"
+    )
+
+
+def test_add_parser_takes_a_parsers_settings_and_its_own(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "base = Argparse.ArgumentParser(add_help=False)\n"
+        'base.add_argument("--v", action="store_true")\n'
+        'p = Argparse.ArgumentParser(prog="tool")\n'
+        'sub = p.add_subparsers(dest="cmd")\n'
+        'add = sub.add_parser("add", help=None, aliases=["a"], prog="tool-add", '
+        'description="Adds.", parents=[base])\n'
+        "add.prog.print()\n"
+        "add.description.print()\n"
+        'args = p.parse_args(["a", "--v"])\n'
+        "args.cmd.print()\n"
+        "args.v.print()\n"
+        "sub.choices.print()\n"
+    )
+    assert _printed(source, capsys) == "tool-add\nAdds.\na\nTrue\nadd a\n"
+
+
+def test_add_parser_refuses_an_unknown_setting(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = 'Argparse.ArgumentParser().add_subparsers().add_parser("rm", colour=1)'
+    assert _caught(source, capsys) == "#add_parser has no setting named colour\n"

@@ -231,3 +231,19 @@ def test_each_name_answers_its_python_name(
 
 def test_auto_answers_poop_messages(capsys: pytest.CaptureFixture[str]) -> None:
     assert _printed("auto().class_name().print()", capsys) == "auto\n"
+
+
+def test_a_negative_value_finds_the_combination_already_made(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # `Bits(-1)` is every bit, `A|B`: `enum` answers the combination `Bits(3)`
+    # already made, whose number is set.
+    source = (
+        _BITS + "both = Bits(3)\n"
+        "every = Bits(-1)\n"
+        "every.is_identical(both).print()\n"
+        "every.print()\n"
+        "(every + 0).print()\n"
+        "every.name.print()\n"
+    )
+    assert _printed(source, capsys) == "True\n3\n3\nA|B\n"

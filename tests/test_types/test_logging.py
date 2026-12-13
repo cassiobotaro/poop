@@ -445,3 +445,347 @@ def test_a_dot_that_reads_no_attribute_is_kept() -> None:
         'Logging.Formatter("${name}.${message}", style="$")\n'
         'Logging.Formatter("{name}.{message:.5}", style="{")\n'
     )
+
+
+def test_stacklevel_names_a_callers_line(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        'Logging.basicConfig(format="%(lineno)d %(message)s", force=True)\n'
+        "class Alarm:\n"
+        "    def warn(self, text):\n"
+        '        Logging.getLogger("t.stack").warning(text, stacklevel=2)\n'
+        'Alarm().warn("from line 5")\n'
+    )
+    assert _logged(source, capsys) == "5 from line 5\n"
+
+
+def test_a_stacklevel_past_every_frame_still_logs(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'Logging.basicConfig(format="%(message)s", force=True)\n'
+        'Logging.getLogger("t.far").warning("far", stacklevel=100000)\n'
+    )
+    assert _logged(source, capsys) == "far\n"
+
+
+def test_the_handler_and_formatter_basic_config_made_are_wrapped(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'Logging.basicConfig(format="%(message)s", force=True)\n'
+        "h = Logging.root.handlers.at(0)\n"
+        "h.is_identical(Logging.root.handlers.at(0)).print()\n"
+        "h.formatter.print()\n"
+        "h.formatter.is_identical(h.formatter).print()\n"
+        "h.formatter.repr().print()\n"
+    )
+    assert _printed(source, capsys) == (
+        "True\n<Formatter '%(message)s'>\nTrue\n<Formatter '%(message)s'>\n"
+    )
+
+
+def test_exception_names_the_programs_method_in_the_traceback(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'Logging.basicConfig(format="%(levelname)s %(message)s", force=True)\n'
+        "class Job:\n"
+        "    def run(self):\n"
+        "        return 1 / 0\n"
+        "Try(lambda: Job().run()).except_(ZeroDivisionError, "
+        'lambda e: Logging.exception("failed")).run()\n'
+    )
+    assert _logged(source, capsys) == (
+        "ERROR failed\n"
+        "Traceback (most recent call last):\n"
+        '  File "<string>", line 5, in <block>\n'
+        '  File "<string>", line 4, in run\n'
+        "ZeroDivisionError: division by zero\n"
+    )
+
+
+def test_exc_info_takes_a_programs_error_or_false(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Boom(Exception):\n"
+        "    pass\n"
+        'Logging.basicConfig(format="%(message)s", force=True)\n'
+        'Logging.error("with", exc_info=Boom("bad"))\n'
+        'Logging.error("without", exc_info=False)\n'
+    )
+    assert _logged(source, capsys) == (
+        "with\nTraceback (most recent call last):\nBoom: bad\nwithout\n"
+    )
+
+
+def test_asctime_follows_the_formatters_datefmt(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'r = Logging.LogRecord("app", Logging.INFO, "app.py", 3, "hi", None, None)\n'
+        'f = Logging.Formatter("%(asctime)s|%(message)s", datefmt="fixed")\n'
+        "f.format(r).print()\n"
+        'f.formatTime(r, "given").print()\n'
+        "f.usesTime().print()\n"
+    )
+    assert _printed(source, capsys) == "fixed|hi\ngiven\nTrue\n"
+
+
+def test_a_formatter_with_defaults_fills_a_missing_field(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'r = Logging.LogRecord("app", Logging.INFO, "app.py", 3, "hi", None, None)\n'
+        'Logging.Formatter("%(user)s %(message)s", defaults={"user": "ana"})'
+        ".format(r).print()\n"
+    )
+    assert _printed(source, capsys) == "ana hi\n"
+
+
+def test_a_cleared_exc_text_is_formatted_again_from_the_programs_frames(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Again(Logging.Handler):\n"
+        "    def emit(self, record):\n"
+        "        record.exc_text = None\n"
+        "        self.format(record).print()\n"
+        "h = Again()\n"
+        'h.setFormatter(Logging.Formatter("%(message)s"))\n'
+        'log = Logging.getLogger("t.again")\n'
+        "log.propagate = False\n"
+        "log.addHandler(h)\n"
+        'Try(lambda: [].pop()).except_(IndexError, lambda e: log.exception("gone")).run()\n'
+    )
+    assert _printed(source, capsys) == (
+        "gone\n"
+        "Traceback (most recent call last):\n"
+        '  File "<string>", line 10, in <block>\n'
+        "IndexError: list has no element to remove — it is empty\n"
+    )
+
+
+def test_a_handlers_format_override_shapes_what_it_writes(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Tag(Logging.StreamHandler):\n"
+        "    def format(self, record):\n"
+        '        return "tag:" + record.getMessage()\n'
+        'log = Logging.getLogger("t.tag")\n'
+        "log.propagate = False\n"
+        "log.addHandler(Tag())\n"
+        'log.warning("hi")\n'
+    )
+    assert _logged(source, capsys) == "tag:hi\n"
+
+
+def test_a_format_override_answering_no_text_is_refused(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Bad(Logging.Formatter):\n"
+        "    def format(self, record):\n"
+        "        return 5\n"
+        "h = Logging.Handler()\n"
+        "h.setFormatter(Bad())\n"
+        'r = Logging.makeLogRecord({"msg": "m"})\n'
+        "Try(lambda: h.format(r)).except_(TypeError, lambda e: e.message().print()).run()\n"
+    )
+    assert _printed(source, capsys) == "#format must answer a str, got an int\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "message"),
+    [
+        pytest.param(
+            'Logging.LogRecord("a", 20, "a.py", 3, "m", None, "yes")',
+            "LogRecord's exc_info must be None — a logger sets it from the "
+            "exception being handled",
+            id="record-exc-info",
+        ),
+        pytest.param(
+            'Logging.LogRecord("a", 20, "a.py", "3", "m", None, None)',
+            "#LogRecord's lineno must be an int, got a str",
+            id="record-lineno",
+        ),
+        pytest.param(
+            'Logging.LogRecord("a", 20, "a.py", 3, "m", [1], None)',
+            "LogRecord's args must be a tuple or a dict, got a list",
+            id="record-args",
+        ),
+        pytest.param(
+            'Logging.getLogger("t").warning("m", stacklevel="2")',
+            "#log's stacklevel must be an int, got a str",
+            id="stacklevel",
+        ),
+        pytest.param(
+            'Logging.getLogger("t").warning("m", extra=5)',
+            "#log's extra must be a dict, got an int",
+            id="extra",
+        ),
+        pytest.param(
+            "Logging.makeLogRecord(5)",
+            "#makeLogRecord expects a dict, got an int",
+            id="make-log-record",
+        ),
+        pytest.param(
+            'Logging.Formatter("%(message)s", defaults=5)',
+            "#Formatter's defaults must be a dict, got an int",
+            id="formatter-defaults",
+        ),
+        pytest.param(
+            "Logging.basicConfig(handlers=5)",
+            "#basicConfig's handlers must be a list of handlers, got an int",
+            id="handlers-int",
+        ),
+        pytest.param(
+            'Logging.basicConfig(handlers="h")',
+            "#basicConfig's handlers must be a list of handlers, got a str",
+            id="handlers-str",
+        ),
+    ],
+)
+def test_a_wrong_kind_of_argument_is_refused(
+    send: str, message: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _caught(send, capsys) == f"{message}\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "message"),
+    [
+        pytest.param(
+            'Logging.Formatter(style="#")', "Style must be one of: $,%,{", id="style"
+        ),
+        pytest.param(
+            'Logging.Formatter("{", style="{")',
+            "invalid format: Single '{' encountered in format string",
+            id="unreadable-brace-template",
+        ),
+    ],
+)
+def test_a_wrong_format_is_refused(
+    send: str, message: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _caught(send, capsys, "ValueError") == f"{message}\n"
+
+
+def test_each_object_shows_itself(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = tmp_path / "shown.log"
+    source = (
+        'r = Logging.LogRecord("app", 20, "app.py", 3, "hi %s", ("you",), None)\n'
+        "r.repr().print()\n"
+        'Logging.Filter("a").repr().print()\n'
+        'Logging.getLogger("t.shown").repr().print()\n'
+        "Logging.Handler().repr().print()\n"
+        f'f = Path("{target}").open("w")\n'
+        "Logging.StreamHandler(f).print()\n"
+        "f.close()\n"
+        f'h = Logging.FileHandler(Path("{target}"), delay=True)\n'
+        "h.print()\n"
+        "h.close()\n"
+    )
+    assert _printed(source, capsys) == (
+        '<LogRecord: app, 20, app.py, 3, "hi %s">\n'
+        "<Filter 'a'>\n"
+        "<Logger t.shown (WARNING)>\n"
+        "<Handler (NOTSET)>\n"
+        f"<StreamHandler {target} (NOTSET)>\n"
+        f"<FileHandler {target} (NOTSET)>\n"
+    )
+
+
+def test_a_handler_emits_handles_and_filters_a_record(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = tmp_path / "handled.log"
+    source = (
+        f'f = Path("{target}").open("w")\n'
+        "h = Logging.StreamHandler(f)\n"
+        'r = Logging.makeLogRecord({"name": "app", "msg": "m"})\n'
+        "h.emit(r)\n"
+        "h.handle(r).getMessage().print()\n"
+        "h.filter(r).getMessage().print()\n"
+        'h.addFilter(Logging.Filter("other"))\n'
+        "h.filter(r).print()\n"
+        "h.handle(r).print()\n"
+        "h.flush()\n"
+        "f.close()\n"
+    )
+    assert _printed(source, capsys) == "m\nm\nFalse\nFalse\n"
+    assert target.read_text() == "m\nm\n"
+
+
+def test_a_logger_handles_filters_and_lets_go_of_a_handler(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'log = Logging.getLogger("t.kids")\n'
+        "log.propagate = False\n"
+        "h = Logging.StreamHandler()\n"
+        "log.addHandler(h)\n"
+        'r = Logging.makeLogRecord({"name": "t.kids", "msg": "direct", "levelno": 30})\n'
+        "log.handle(r)\n"
+        "log.filter(r).getMessage().print()\n"
+        'log.addFilter(Logging.Filter("other"))\n'
+        "log.filter(r).print()\n"
+        "log.disabled = True\n"
+        "log.disabled.print()\n"
+        "log.disabled = False\n"
+        "log.removeHandler(h)\n"
+        "log.hasHandlers().print()\n"
+        'child = Logging.getLogger("t.kids.a")\n'
+        "log.getChildren().includes(child).print()\n"
+    )
+    out, err = _run(source, capsys)
+    assert err == "direct\n"
+    assert out == "direct\nFalse\nTrue\nFalse\nTrue\n"
+
+
+def test_basic_config_takes_a_list_of_handlers_and_skips_none(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = tmp_path / "listed.log"
+    source = (
+        f'f = Path("{target}").open("w")\n'
+        "h = Logging.StreamHandler(f)\n"
+        "Logging.basicConfig(handlers=[h], format=None, force=True)\n"
+        'Logging.warning("via list")\n'
+        "f.close()\n"
+    )
+    _run(source, capsys)
+    assert target.read_text() == "WARNING:root:via list\n"
+
+
+def test_debug_logs_to_the_root(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        'Logging.basicConfig(level=Logging.DEBUG, format="%(levelname)s %(message)s", force=True)\n'
+        'Logging.debug("d %d", 1)\n'
+    )
+    assert _logged(source, capsys) == "DEBUG d 1\n"
+
+
+def test_shutdown_flushes_and_closes_every_handler(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Only the handlers this test makes: `shutdown` closes every handler
+    # `logging` has ever built, pytest's own included.
+    monkeypatch.setattr(logging, "_handlerList", [])
+    target = tmp_path / "shut.log"
+    source = (
+        f'h = Logging.FileHandler(Path("{target}"))\n'
+        'log = Logging.getLogger("t.shut")\n'
+        "log.propagate = False\n"
+        "log.addHandler(h)\n"
+        'log.error("before")\n'
+        "Logging.shutdown()\n"
+        "log.removeHandler(h)\n"
+    )
+    _run(source, capsys)
+    assert target.read_text() == "before\n"

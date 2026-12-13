@@ -272,6 +272,18 @@ def test_run_cannot_reenter_its_own_context(
     )
 
 
+def test_run_lets_another_runtime_error_through(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # A message handed as the block raises from POOP's own code, with no
+    # frame of the program's under `run`: its sentence is kept, not reworded
+    # as a re-entry.
+    assert (
+        _caught("RuntimeError", "Contextvars.Context().run(Async.current_task)", capsys)
+        == "no running event loop — send #current_task inside an async method\n"
+    )
+
+
 def test_each_task_runs_in_a_copy_of_the_context(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

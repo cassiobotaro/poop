@@ -96,6 +96,7 @@ def test_what_answers_a_defaultdict(capsys: pytest.CaptureFixture[str]) -> None:
             "got an int",
         ),
         ("defaultdict() | 1", "defaultdict does not understand #| with an int"),
+        ("1 | defaultdict()", "int does not understand #| with a defaultdict"),
     ],
 )
 def test_refusals(source: str, sentence: str) -> None:

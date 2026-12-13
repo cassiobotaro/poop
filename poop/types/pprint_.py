@@ -92,7 +92,7 @@ def _container(
             native = {_native(item, memo) for item in value._data}
         case FrozenSet():
             native = frozenset(_native(item, memo) for item in value._data)
-        case FrozenDict():
+        case FrozenDict():  # pragma: no branch — _native sends only these six kinds
             native = frozendict(
                 {_native(k, memo): _native(v, memo) for k, v in value._data.items()}
             )

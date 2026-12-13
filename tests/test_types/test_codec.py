@@ -4,10 +4,13 @@ The argument's kind is checked before CPython reads it; its value is CPython's
 to judge, and a failure is CPython's own exception and sentence (ADR 297).
 """
 
+import codecs
 from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from poop.interpreter import Interpreter
+from poop.types import codecs_
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.int import Int
@@ -86,6 +89,32 @@ def test_a_codec_that_is_not_a_text_encoding_points_at_codecs() -> None:
 def test_an_unknown_error_handler_is_python_s_lookup_error() -> None:
     with pytest.raises(LookupError, match="unknown error handler name 'nope'"):
         Str("é").encode(Str("ascii"), Str("nope"))
+
+
+def test_a_program_s_codec_refusing_its_arguments_is_refused_as_it_said(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # CPython's own wrong-kind sentences are reworded; a refusal that is not
+    # one of them, such as the block's arity, reaches the program unchanged.
+    source = (
+        'bare = lambda name: Codecs.CodecInfo(lambda: (b"", 0), lambda: ("", 0))\n'
+        "Codecs.register(bare)\n"
+        'Try(lambda: "ab".encode("bare"))'
+        ".except_(TypeError, lambda e: e.message().print()).run()\n"
+        'Try(lambda: b"ab".decode("bare"))'
+        ".except_(TypeError, lambda e: e.message().print()).run()\n"
+        "Codecs.unregister(bare)\n"
+    )
+    try:
+        Interpreter().run_source(source)
+    finally:
+        # The registry is the process's: leave no search block behind.
+        for search in list(codecs_._searches):
+            codecs_._searches.remove(search)
+            codecs.unregister(search)
+    assert capsys.readouterr().out == (
+        "block expects 0 arguments, got 1\nblock expects 0 arguments, got 1\n"
+    )
 
 
 def test_the_default_encoding_is_still_utf_8() -> None:

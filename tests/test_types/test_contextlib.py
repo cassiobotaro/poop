@@ -259,6 +259,20 @@ def test_an_async_stack_is_closed_and_moved(capsys: pytest.CaptureFixture[str]) 
     assert _printed(source, capsys) == "None\nbye moved\n<AsyncExitStack>\n"
 
 
+def test_an_async_stack_takes_a_synchronous_manager_s_exit(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _async(
+        "AsyncWith(lambda: Contextlib.AsyncExitStack()).do(lambda s: "
+        "[s.push(Contextlib.suppress(ZeroDivisionError)).print(), 1 / 0]"
+        ").await_().print()\n"
+        "Try(lambda: AsyncWith(lambda: Contextlib.AsyncExitStack()).do(lambda s: "
+        "[s.push(Contextlib.suppress(KeyError)), 1 / 0])).except_("
+        'ZeroDivisionError, lambda e: "not dropped").await_().print()'
+    )
+    assert _printed(source, capsys) == "<suppress>\nNone\nnot dropped\n"
+
+
 @pytest.mark.parametrize(
     ("body", "message"),
     [

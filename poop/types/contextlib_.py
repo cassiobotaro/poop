@@ -54,7 +54,7 @@ def _native(kind: object, error: object, _trace: object) -> Native:
     if _is_absent(kind):
         return None, None, None
     exc = error._exception if isinstance(error, Error) else error
-    if not isinstance(exc, BaseException):
+    if not isinstance(exc, BaseException):  # pragma: no cover — a kind comes with one
         return None, None, None
     # The mirror class, as `With` hands it, so a manager that matches the
     # kind (`suppress(ZeroDivisionError)`) matches POOP's classes, which are

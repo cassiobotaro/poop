@@ -160,6 +160,8 @@ def test_a_counter_is_a_collection(capsys: pytest.CaptureFixture[str]) -> None:
         ('Counter("a").most_common("x")', "#most_common's n must be an int, got a str"),
         ('Counter("a") + 1', "Counter does not understand #+ with an int"),
         ('Counter("a") < 1', "Counter does not understand #< with an int"),
+        ('c = Counter("a")\nc += 1', "Counter does not understand #+= with an int"),
+        ('c = Counter("a")\nc &= 1', "Counter does not understand #&= with an int"),
     ],
 )
 def test_refusals(source: str, sentence: str) -> None:

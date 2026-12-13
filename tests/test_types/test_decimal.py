@@ -7,6 +7,10 @@ from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
 from poop.types.decimal_ import Decimal
 from poop.types.decimal_context import Context
+from poop.types.decimal_signals import mirror_of, native_answer
+from poop.types.int import Int
+from poop.types.string import Str
+from poop.types.tuple import Tuple
 
 
 @pytest.fixture(autouse=True)
@@ -168,6 +172,8 @@ def test_int_and_float_convert_a_decimal(capsys: pytest.CaptureFixture[str]) -> 
         ('Decimal("-1.5").abs()', "1.5"),
         ("Decimal(7).divmod(2)", "3 1"),
         ("Decimal(2).pow(10, 1000)", "24"),
+        ('Decimal("5.5") - 2', "3.5"),
+        ('Decimal("5.5") - Decimal("0.25")', "5.25"),
     ],
 )
 def test_arithmetic_with_ints_answers_a_decimal(
@@ -528,3 +534,52 @@ ctx.capitals.print()
 )
 def test_wrong_arguments_are_refused(source: str, refusal: str) -> None:
     assert refusal in _refusal(source)
+
+
+def test_an_absent_setting_keeps_python_s_default(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+ctx = Decimal.Context(prec=None, traps=None, flags=None)
+ctx.prec.print()
+ctx.traps.at(Decimal.DivisionByZero).print()
+ctx.flags.values().count(True).print()
+"""
+    assert _lines(source, capsys) == ["28", "True", "0"]
+
+
+def test_a_context_is_a_dict_key_by_identity(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Python's `decimal.Context` hashes by identity; two equal settings are
+    # still two contexts.
+    source = """
+ctx = Decimal.Context(prec=4)
+seen = {ctx: "four"}
+seen.at(ctx).print()
+seen.includes(Decimal.Context(prec=4)).print()
+{Decimal.getcontext(): 1}.includes(Decimal.getcontext()).print()
+"""
+    assert _lines(source, capsys) == ["four", "False", "True"]
+
+
+def test_rdivmod_answers_two_decimals() -> None:
+    # No program reaches `__rdivmod__`: `Int.divmod` divides a Decimal itself
+    # (and answers ints), so the reflected slot is driven directly here.
+    answer = Decimal(Str("2.5")).__rdivmod__(Int(7))
+    assert isinstance(answer, Tuple)
+    q, r = answer
+    assert (type(q), str(q), type(r), str(r)) == (Decimal, "2", Decimal, "2.0")
+    assert Decimal(Str("2.5")).__rdivmod__(Str("7")) is NotImplemented
+
+
+def test_a_signal_raised_without_a_condition_list_keeps_its_own_class() -> None:
+    # CPython's C `decimal` raises a signal with the list of conditions it
+    # reports; the pure-Python `_pydecimal` raises one with a sentence. No
+    # program reaches the second shape, so the guard is driven directly.
+    def divide() -> None:
+        raise decimal.DivisionByZero("x / 0")
+
+    with pytest.raises(mirror_of(decimal.DivisionByZero)) as exc_info:
+        native_answer(divide)
+    assert str(exc_info.value) == "division by zero"

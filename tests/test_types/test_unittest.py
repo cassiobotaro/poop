@@ -1,3 +1,4 @@
+import sys
 import unittest
 
 import pytest
@@ -611,6 +612,58 @@ def test_skip_skips_a_whole_case(capsys: pytest.CaptureFixture[str]) -> None:
     code, _, err = _run(source, capsys)
     assert code == 0
     assert "test_it (T.test_it) ... skipped 'whole'" in err
+
+
+def test_marks_stack_on_a_test_already_marked(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The outer mark keeps the inner one: a skip's reason wins over none, and
+    # a test expected to fail stays expected to fail.
+    body = (
+        '    test_f = Unittest.skip("both")(Unittest.expectedFailure('
+        "lambda self: self.fail()))\n"
+        "    test_g = Unittest.expectedFailure(Unittest.skip("
+        '"inner")(lambda self: self.fail()))\n'
+        "    test_h = Unittest.expectedFailure(Unittest.expectedFailure("
+        "lambda self: self.fail()))"
+    )
+    code, _, err = _run(_case(body, verbosity=2), capsys)
+    assert code == 0
+    assert "test_f (T.test_f) ... skipped 'both'" in err
+    assert "test_g (T.test_g) ... skipped 'inner'" in err
+    assert "test_h (T.test_h) ... expected failure" in err
+    assert "OK (skipped=2, expected failures=1)" in err
+
+
+def test_a_result_s_repr_is_its_summary(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "class T(Unittest.TestCase):\n"
+        "    def test_bad(self):\n"
+        "        self.assertEqual(1, 2)\n\n"
+        "result = Unittest.main(exit=False).result\n"
+        "result.repr().print()\n"
+        "(result.repr() == str(result)).print()\n"
+    )
+    out = _printed(source, capsys)
+    assert out == "<TestResult run=1 errors=0 failures=1>\nTrue\n"
+
+
+def test_a_run_with_no_main_module_leaves_none_behind(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Embedded, Python may have no `__main__`: the run stands the program in
+    # as one, and takes it away again after.
+    monkeypatch.delitem(sys.modules, "__main__")
+    source = (
+        "class T(Unittest.TestCase):\n"
+        "    def test_ok(self):\n"
+        "        self.assertEqual(1, 1)\n\n"
+        'setUpModule = lambda: "module set up".print()\n'
+        "Unittest.main(exit=False).result.testsRun.print()\n"
+    )
+    out = _printed(source, capsys)
+    assert out == "module set up\n1\n"
+    assert "__main__" not in sys.modules
 
 
 @pytest.mark.parametrize(

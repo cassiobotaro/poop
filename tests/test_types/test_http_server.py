@@ -357,3 +357,71 @@ a.shutdown_ready = None
         source.replace("a.shutdown_ready = None\n", "a.server_close()\n"), capsys
     )
     assert out.splitlines()[-1] == "True"
+
+
+def test_a_simple_handler_maps_a_path_and_guesses_its_type(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f"""
+class Look(Http.server.SimpleHTTPRequestHandler):
+    directory = {str(tmp_path)!r}
+
+    def do_GET(self):
+        self.translate_path("/sub/a.txt?q=1").print()
+        self.guess_type("page.html").print()
+        self.guess_type("data.json").print()
+        self.send_response(204)
+        self.end_headers()
+
+    def log_message(self, fmt, *args):
+        pass
+
+server = Http.server.HTTPServer(("127.0.0.1", 0), Look)
+conn = Http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+conn.request("GET", "/")
+server.handle_request()
+conn.getresponse().status.print()
+server.server_close()
+"""
+    assert _printed(source, capsys) == (
+        f"{tmp_path}/sub/a.txt\ntext/html\napplication/json\n204\n"
+    )
+
+
+def test_a_server_built_unbound_binds_and_listens_when_told(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Ok(Http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Length", "2")
+        self.end_headers()
+        self.wfile.write(b"ok")
+
+    def log_message(self, fmt, *args):
+        pass
+
+server = Http.server.HTTPServer(("127.0.0.1", 0), Ok, False)
+server.server_bind().print()
+server.server_activate().print()
+conn = Http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+conn.request("GET", "/")
+server.handle_request()
+conn.getresponse().read().print()
+server.server_close()
+"""
+    assert _printed(source, capsys) == "None\nNone\nb'ok'\n"
+
+
+def test_binding_a_port_in_use_later_raises_os_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+a = Http.server.HTTPServer(("127.0.0.1", 0), Http.server.BaseHTTPRequestHandler)
+b = Http.server.HTTPServer(a.server_address, Http.server.BaseHTTPRequestHandler, False)
+Try(lambda: b.server_bind()).except_(OSError, lambda e: e.kind().name().print()).run()
+b.server_close()
+a.server_close()
+"""
+    assert _printed(source, capsys) == "OSError\n"

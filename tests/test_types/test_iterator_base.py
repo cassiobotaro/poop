@@ -1,5 +1,6 @@
 import pytest
 
+from poop.interpreter import Interpreter
 from poop.types._iterator_base import _IteratorBase
 from poop.types.exceptions import MIRRORS
 from poop.types.int import Int
@@ -129,3 +130,21 @@ def test_iter_answers_the_iterator_itself() -> None:
     # class, so the fifteen concrete iterators were the half without one.
     it = _IteratorBase([Int(1)])
     assert it.iter() is it
+
+
+def test_a_program_s_subclass_of_an_iterator_keeps_its_own_name(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # A subclass declares no `name=`, so it is shown by its own class name and
+    # walks as the iterator it extends.
+    source = """
+class MyIt([1].iter().class_()):
+    pass
+it = MyIt([1, 2, 3])
+it.print()
+MyIt.name().print()
+it.next().print()
+list(it).print()
+"""
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "<MyIt>\nMyIt\n1\n2 3\n"

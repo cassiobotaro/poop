@@ -140,3 +140,88 @@ def test_a_struct_time_field_is_read_only() -> None:
 )
 def test_time_refuses_in_poop_words(source: str, expected: str) -> None:
     assert expected in _refusal(source)
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("Time.monotonic_ns().is_instance(int).print()", "True"),
+        ("Time.process_time_ns().is_instance(int).print()", "True"),
+        ("Time.thread_time().is_instance(float).print()", "True"),
+        ("Time.thread_time_ns().is_instance(int).print()", "True"),
+        ("(Time.monotonic_ns() <= Time.monotonic_ns()).print()", "True"),
+    ],
+)
+def test_the_ns_clocks_answer_ints(
+    source: str, expected: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(source, capsys) == f"{expected}\n"
+
+
+def test_strftime_without_a_moment_formats_now(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # `%%` is the one directive whose answer does not depend on the clock.
+    assert _printed('Time.strftime("100%%").print()', capsys) == "100%\n"
+
+
+def test_a_built_struct_time_has_no_zone(capsys: pytest.CaptureFixture[str]) -> None:
+    # Nine fields leave the two named-only ones unset, as Python's does.
+    source = (
+        "t = Time.struct_time([2026, 12, 8, 9, 30, 0, 1, 342, 0])\n"
+        "t.tm_zone.print()\n"
+        "t.tm_gmtoff.print()\n"
+    )
+    assert _printed(source, capsys) == "None\nNone\n"
+
+
+def test_a_struct_time_and_a_clock_info_answer_their_repr(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "Time.gmtime(0).repr().print()\n"
+        'Time.get_clock_info("monotonic").repr().print()\n'
+    )
+    lines = _printed(source, capsys).splitlines()
+    assert lines[0] == (
+        "Time.struct_time(tm_year=1970, tm_mon=1, tm_mday=1, tm_hour=0, "
+        "tm_min=0, tm_sec=0, tm_wday=3, tm_yday=1, tm_isdst=0)"
+    )
+    assert lines[1].startswith("ClockInfo(implementation=")
+    assert "monotonic=True, adjustable=False" in lines[1]
+
+
+def test_a_clock_info_has_no_constructor() -> None:
+    assert (
+        "TypeError: ClockInfo has no constructor — Time answers one, as in "
+        'Time.get_clock_info("time")'
+    ) in _refusal('Time.get_clock_info("time").class_()()')
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param(
+            "Time.gmtime(1e20)",
+            "OverflowError: timestamp out of range for platform time_t",
+            id="overflow",
+        ),
+        pytest.param(
+            "Time.clock_gettime(-12345)",
+            "OSError: [Errno 22] Invalid argument",
+            id="unknown-clock-id",
+        ),
+    ],
+)
+def test_time_passes_its_overflow_and_os_errors_through(
+    source: str, expected: str
+) -> None:
+    assert expected in _refusal(source)
+
+
+def test_an_os_error_is_caught_as_os_error(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "Try(lambda: Time.clock_getres(-12345))"
+        ".except_(OSError, lambda e: e.print()).run()"
+    )
+    assert _printed(source, capsys) == "OSError: [Errno 22] Invalid argument\n"

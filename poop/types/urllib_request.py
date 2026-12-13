@@ -210,7 +210,7 @@ def _mirrored(exc: BaseException) -> BaseException:  # noqa: C901, PLR0911 — o
         return mirrors.TypeError(str(exc))
     if isinstance(exc, ValueError):
         return mirrors.ValueError(str(exc))
-    return exc
+    return exc  # pragma: no cover — callers catch only the families above; a URLError's reason is an OSError or a str
 
 
 def _reraise(exc: BaseException) -> Never:

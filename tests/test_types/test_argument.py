@@ -67,6 +67,22 @@ def test_an_integer_argument_names_its_message_and_its_role(
     assert _failure(source) == wanted
 
 
+@pytest.mark.parametrize(
+    ("source", "spelt"),
+    [
+        pytest.param('(5).to_bytes(2, "Big")', "Big", id="to_bytes"),
+        pytest.param('int.from_bytes(b"ab", "LITTLE")', "LITTLE", id="from_bytes"),
+        pytest.param('(5).to_bytes(2, byteorder="")', "", id="empty"),
+    ],
+)
+def test_a_misspelt_byte_order_is_a_value_error(source: str, spelt: str) -> None:
+    # The two spellings are named, so a typo is refused by the message that
+    # takes it rather than left to CPython's conversion.
+    assert _failure(source) == (
+        f"ValueError: byte order must be 'big' or 'little', got {spelt!r} (line 1)"
+    )
+
+
 def test_a_mandatory_integer_refuses_a_float_and_none() -> None:
     assert "must be an int, got a float" in _failure('"ab".center(2.5)')
     assert "must be an int, got a NoneType" in _failure('"ab".center(None)')

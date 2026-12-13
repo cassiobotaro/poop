@@ -153,6 +153,8 @@ def test_operators_and_comparisons(capsys: pytest.CaptureFixture[str]) -> None:
         ("deque([1], 1).insert(0, 2)", "deque is full — it holds its maxlen of 1"),
         ('deque().rotate("x")', "#rotate's n must be an int, got a str"),
         ("deque() + [1]", "deque does not understand #+ with a list"),
+        ("d = deque()\nd += [1]", "deque does not understand #+= with a list"),
+        ('d = deque()\nd *= "x"', "deque does not understand #*= with a str"),
     ],
 )
 def test_refusals(source: str, sentence: str) -> None:

@@ -459,7 +459,7 @@ def _native_lines(value: object, selector: str) -> list[str]:
 def _faithful_list(value: object, selector: str) -> list[object]:
     if isinstance(value, List):
         return list(value)
-    raise mirrors.TypeError(
+    raise mirrors.TypeError(  # pragma: no cover — walk hands it the List it built
         f"#{selector} expects a list, got {article(type(value).__name__)}"
     )
 
@@ -712,7 +712,7 @@ class Path(PurePath, name="Path"):
         while True:
             try:
                 native = answer(next, natives)
-            except mirrors.StopIteration:
+            except mirrors.StopIteration:  # pragma: no cover — never from pathlib
                 return
             except StopIteration:
                 return

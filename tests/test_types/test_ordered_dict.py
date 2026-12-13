@@ -91,6 +91,7 @@ def test_what_answers_an_ordered_dict(capsys: pytest.CaptureFixture[str]) -> Non
             "OrderedDict has no element to remove — it is empty",
         ),
         ("OrderedDict() | 1", "OrderedDict does not understand #| with an int"),
+        ("1 | OrderedDict()", "int does not understand #| with an OrderedDict"),
     ],
 )
 def test_refusals(source: str, sentence: str) -> None:

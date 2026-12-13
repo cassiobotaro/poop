@@ -18,6 +18,7 @@ from poop.types.email_ import (
     PolicyModule,
     UtilsModule,
 )
+from poop.types.string import Str
 
 if TYPE_CHECKING:
     import pathlib
@@ -631,3 +632,41 @@ def test_a_policy_s_header_factory_is_handed_strs(
         '.get("Subject").print()\n'
     )
     assert _printed(source, capsys) == "SUBJECT: HI\n"
+
+
+def test_a_date_time_is_a_date_header_s_value(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "m = Email.message.EmailMessage()\n"
+        'm.at_put("Date", DateTime(2026, 1, 1, 10, 0, tzinfo=TimeZone.utc))\n'
+        'm.at("Date").print()\n'
+        'm.as_string().startswith("Date: Thu, 01 Jan 2026 10:00:00 +0000").print()\n'
+    )
+    assert _printed(source, capsys) == "Thu, 01 Jan 2026 10:00:00 +0000\nTrue\n"
+
+
+def test_compat32_keeps_a_policy_set_as_a_header_as_itself(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Python's `compat32` stores a header's value as it is given, and so does
+    # the mirror: the policy comes back as the same policy, not as its text.
+    source = (
+        "m = Email.message.Message()\n"
+        'm.at_put("X-Policy", Email.policy.SMTP)\n'
+        '(m.at("X-Policy") == Email.policy.SMTP).print()\n'
+        'm.at("X-Policy").linesep.repr().print()\n'
+    )
+    assert _printed(source, capsys) == "True\n'\\r\\n'\n"
+
+
+def test_deleting_a_header_from_python_removes_every_copy() -> None:
+    # `del m["X"]` is Python's protocol: a program's `del` of a subscript is
+    # refused and its dunders are forbidden, so only Python code sends it.
+    message = EmailMessage()
+    message.at_put(Str("X-Tag"), Str("a"))
+    message.at_put(Str("X-Tag"), Str("b"))
+    message.at_put(Str("Subject"), Str("kept"))
+    del message["X-Tag"]
+    assert message._native.get_all("X-Tag") is None
+    assert message._native["Subject"] == "kept"

@@ -85,6 +85,12 @@ def test_open_names_path_open() -> None:
         ('Path.PureWindowsPath("C:/a/b").drive', "C:"),
         ('Path.PurePosixPath("a") == Path.PurePosixPath("a")', "True"),
         ('Path("a") < Path("b")', "True"),
+        ('Path("a") != Path("b")', "True"),
+        ('Path("a") != Path("a")', "False"),
+        ('Path("a") <= Path("a")', "True"),
+        ('Path("b") > Path("a")', "True"),
+        ('Path("a") >= Path("b")', "False"),
+        ('{Path("a"): 1}.at(Path("a"))', "1"),
         ('Path("a").repr()', "Path('a')"),
         ('Path("/a b").as_uri()', "file:///a%20b"),
     ],
@@ -142,6 +148,19 @@ def test_a_binary_file_reads_bytes(capsys: pytest.CaptureFixture[str]) -> None:
 def test_a_text_file_refuses_bytes() -> None:
     source = 'With(lambda: Path("t.txt").open("w")).do(lambda f: f.write(b"x"))'
     assert "#write expects a str, got a bytes" in _refusal(source)
+
+
+@pytest.mark.parametrize(
+    ("answer", "sentence"),
+    [
+        ("stat()", "stat_result has no constructor — Path.stat answers one"),
+        ("info()", "PathInfo has no constructor — Path.info answers one"),
+    ],
+    ids=["stat", "info"],
+)
+def test_what_a_path_answers_has_no_constructor(answer: str, sentence: str) -> None:
+    source = f'Path("t.txt").touch()\nPath("t.txt").{answer}.class_()()'
+    assert sentence in _refusal(source)
 
 
 def test_a_file_has_no_constructor() -> None:
@@ -298,6 +317,13 @@ def test_walk_hands_a_failure_to_its_block(capsys: pytest.CaptureFixture[str]) -
         ('Path("a").write_text(1)', "#write_text's data must be a str, got an int"),
         ('Path("a").mkdir("x")', "#mkdir's mode must be an int, got a str"),
         ('Path("a").walk().at(0)', "path_iterator does not understand #at"),
+        ('Path("a") / 5', "Path does not understand #/ with an int"),
+        ('5 / Path("a")', "int does not understand #/ with a Path"),
+        ('Path("a") < 3', "Path does not understand #< with an int"),
+        (
+            'Path("a") <= Path.PureWindowsPath("b")',
+            "Path does not understand #<= with a PureWindowsPath",
+        ),
     ],
 )
 def test_a_wrong_argument_is_refused_in_poop_s_words(

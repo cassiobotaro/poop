@@ -680,7 +680,9 @@ class Policy(Object, name="Policy"):
         cls: type[Policy] = Policy
         if isinstance(native, email.policy.EmailPolicy):
             cls = EmailPolicy
-        elif isinstance(native, email.policy.Compat32):
+        elif isinstance(  # pragma: no branch — every native policy is one of the two
+            native, email.policy.Compat32
+        ):
             cls = Compat32
         policy = object.__new__(cls)
         policy._native = native

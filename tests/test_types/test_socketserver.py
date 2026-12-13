@@ -531,3 +531,31 @@ def test_a_hook_s_request_must_be_the_one_handed() -> None:
             'server.close_request("x")\n'
         )
     )
+
+
+def test_the_base_handle_answers_nothing_and_the_request_closes(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    port = free_port()
+    source = (
+        "class Silent(Socketserver.BaseRequestHandler):\n"
+        "    def handle(self):\n"
+        "        super().handle().print()\n"
+        f'server = Socketserver.TCPServer(("127.0.0.1", {port}), Silent)\n'
+        "server.handle_request()\n"
+        "server.server_close()\n"
+    )
+    with Client(("127.0.0.1", port), b"hi", kind=socket.SOCK_STREAM) as client:
+        printed = _printed(source, capsys)
+    assert printed == "None\n"
+    assert client.reply == b""
+
+
+def test_a_hook_s_datagram_request_must_hold_the_socket_handed() -> None:
+    assert (
+        "#close_request's request must be the one the server handed, got a tuple"
+    ) in _refusal(
+        'server = Socketserver.UDPServer(("127.0.0.1", 0), '
+        "Socketserver.BaseRequestHandler)\n"
+        'server.close_request((b"x", 1))\n'
+    )

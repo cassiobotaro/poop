@@ -184,3 +184,10 @@ def test_running_twice_is_refused() -> None:
         "RuntimeError: AsyncWith has already run; create a new AsyncWith instance "
         "to run again."
     ) in _refusal(_in_main(body))
+
+
+def test_an_async_with_prints_its_class_name(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "w = AsyncWith(lambda: Cm())\nw.print()\nstr(w).len().print()\n"
+    assert _printed(_MANAGERS + source, capsys) == "AsyncWith\n9\n"

@@ -127,7 +127,7 @@ def _library_str(cls: type) -> bool:
     for klass in cls.__mro__:
         if "__str__" in vars(klass):
             return klass.__module__ != "__main__"
-    return True
+    return True  # pragma: no cover — `object`, last in every MRO, defines `__str__`
 
 
 def _set(cls: type, name: str, value: object) -> None:

@@ -4,6 +4,7 @@ import re
 import pytest
 
 from poop.errors import ValidationError
+from poop.interpreter import Interpreter
 from poop.transformers import DEFAULT_NAMESPACE
 from poop.validators.no_import import NoImportValidator
 
@@ -1408,3 +1409,16 @@ def test_importing_abc_names_abc(source: str) -> None:
         "import is forbidden — abc is already in scope as Abc, "
         "as in class Shape(Abc.ABC)"
     )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["from . import helpers", "from .. import json", "from . import helpers as h"],
+    ids=["sibling", "parent_naming_a_mirror", "alias"],
+)
+def test_a_relative_import_gets_the_general_sentence(source: str) -> None:
+    # A relative import names no module, so no mirrored one is suggested, even
+    # when the alias spells one.
+    assert _refusal(source) == _refusal("import ast")
+    with pytest.raises(ValidationError, match="import is forbidden — POOP is the"):
+        Interpreter().run_source(source)

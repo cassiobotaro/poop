@@ -504,6 +504,36 @@ def test_abort_ends_the_process(tmp_path: pathlib.Path) -> None:
     assert done.stdout == "before\n"
 
 
+@pytest.mark.parametrize(
+    "call",
+    [
+        'Os.execvp("/no/such/program", ["x"])',
+        'Os.execvpe("/no/such/program", ["x"], {"PATH": "/bin"})',
+        'Os.execl("/no/such/program", "x")',
+        'Os.execle("/no/such/program", "x", {})',
+        'Os.execlp("/no/such/program", "x")',
+        'Os.execlpe("/no/such/program", "x", {"PATH": "/bin"})',
+    ],
+    ids=["execvp", "execvpe", "execl", "execle", "execlp", "execlpe"],
+)
+def test_an_exec_that_finds_no_program_leaves_the_program_running(
+    call: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        f"Try(lambda: {call}).except_(FileNotFoundError, "
+        "lambda e: e.kind().name().print()).run()\n"
+        '"still here".print()\n'
+    )
+    assert _printed(source, capsys) == "FileNotFoundError\nstill here\n"
+
+
+def test_killpg_with_signal_0_answers_none_for_this_process_s_group(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Signal 0 delivers nothing: the system only checks the group is there.
+    assert _printed("Os.killpg(Os.getpgrp(), 0).print()", capsys) == "None\n"
+
+
 def test_descriptors_are_opened_read_written_and_closed(
     tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

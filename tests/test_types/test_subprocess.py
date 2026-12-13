@@ -292,6 +292,10 @@ Try(lambda: Subprocess.run(["poop-no-such-program"])).except_(
             "#run's extra_groups must be a list of strs or ints, got a list",
         ),
         (
+            'Subprocess.run(["true"], extra_groups="wheel")',
+            "#run's extra_groups must be a list of strs or ints, got a str",
+        ),
+        (
             'Subprocess.run(["true"], encoding=1)',
             "#run's encoding must be a str, got an int",
         ),

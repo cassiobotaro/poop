@@ -230,3 +230,50 @@ def test_attrgetter_follows_a_dotted_path(capsys: pytest.CaptureFixture[str]) ->
 )
 def test_a_wrong_argument_is_refused_in_poops_words(send: str, refusal: str) -> None:
     assert refusal in _refusal(send)
+
+
+def test_matmul_and_imatmul_send_the_programs_own_at_operator(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Grid(Object):\n"
+        "    def __matmul__(self, other):\n"
+        "        return other * 10\n"
+        "Operator.matmul(Grid(), 4).print()\n"
+        "Operator.imatmul(Grid(), 5).print()\n"
+    )
+    assert _printed(source, capsys) == "40\n50\n"
+
+
+def test_matmul_refuses_what_has_no_at_operator() -> None:
+    assert "TypeError: int does not understand #@ with an int" in _refusal(
+        "Operator.matmul(1, 2)"
+    )
+
+
+def test_length_hint_raises_a_negative_length_as_a_value_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Broken(Object):\n"
+        "    def __len__(self):\n"
+        "        return -1\n"
+        "Try(lambda: Operator.length_hint(Broken()))"
+        ".except_(ValueError, lambda e: e.print()).run()\n"
+    )
+    assert _printed(source, capsys) == (
+        "ValueError: Broken's length must not be negative, got -1\n"
+    )
+
+
+def test_length_hint_keeps_the_programs_own_value_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Endless(Object):\n"
+        "    def __len__(self):\n"
+        "        ValueError.raise_('no end in sight')\n"
+        "Try(lambda: Operator.length_hint(Endless()))"
+        ".except_(ValueError, lambda e: e.print()).run()\n"
+    )
+    assert _printed(source, capsys) == "ValueError: no end in sight\n"
