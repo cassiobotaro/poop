@@ -1167,3 +1167,32 @@ def test_a_named_tuple_not_at_the_top_level_is_refused() -> None:
     assert "only a class the program defines at its top level is found again" in (
         _refusal(source)
     )
+
+
+def test_an_array_pickles_as_python_s_and_comes_back_a_copy(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    printed = _printed(
+        'a = Array("d", [1.5, 2.5])\n'
+        "b = Pickle.loads(Pickle.dumps(a))\n"
+        "b.print()\nb.class_().name().print()\nb.is_identical(a).print()\n"
+        "both = Pickle.loads(Pickle.dumps([a, a], protocol=2))\n"
+        "both.at(0).is_identical(both.at(1)).print()\n"
+        'Pickle.loads(Pickle.dumps(Array("u", "hi"), protocol=0)).print()\n',
+        capsys,
+    )
+    assert printed == "array('d', [1.5, 2.5])\narray\nFalse\nTrue\narray('u', 'hi')\n"
+
+
+@pytest.mark.parametrize("protocol", [0, 2, 5])
+def test_python_s_pickled_array_loads_as_poop_s(
+    protocol: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import array  # noqa: PLC0415 — only here
+
+    data = pickle.dumps(array.array("i", [4, 5]), protocol=protocol)
+    printed = _printed(f"Pickle.loads({data!r}).print()\n", capsys)
+    assert printed == "array('i', [4, 5])\n"
+    assert pickle.loads(pickle_.dumped(pickle_.loaded(data))) == array.array(
+        "i", [4, 5]
+    )  # noqa: S301 — our own bytes

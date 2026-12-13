@@ -22,6 +22,7 @@ overrides (`doc/adr/0324-pickle-asks-a-program-s-find-class.md`).
 """
 
 import _compat_pickle
+import array
 import builtins
 import contextlib
 import copyreg
@@ -206,6 +207,9 @@ def _native(value: object, memo: Memo) -> object:
         native = _Reduced(kind, tuple(_native(item, memo) for item in items))
     elif kind is Tuple:
         native = tuple(_native(item, memo) for item in value._items)  # ty: ignore[missing-attribute]
+    elif kind is _array_class():
+        raw: Any = value._value  # ty: ignore[missing-attribute]
+        native = array.array(raw.typecode, raw)
     else:
         native = to_python(value)
         # A `Counter`, a named tuple or any wrapper `to_python` leaves alone
@@ -262,6 +266,12 @@ def _poop(native: object, memo: Memo) -> object:
     return value
 
 
+def _array_class() -> type:
+    from poop.types.array_ import Array  # noqa: PLC0415 — circular
+
+    return Array
+
+
 def _poop_value(native: object, memo: Memo) -> object:
     """The POOP value for a native that holds no cycle: a scalar or a set."""
     if isinstance(native, tuple):
@@ -270,6 +280,8 @@ def _poop_value(native: object, memo: Memo) -> object:
         value = Set(*(_poop(item, memo) for item in native))  # ty: ignore[invalid-argument-type]
     elif isinstance(native, frozenset):
         value = FrozenSet(*(_poop(item, memo) for item in native))  # ty: ignore[invalid-argument-type]
+    elif type(native) is array.array:
+        value = _array_class()._of(array.array(native.typecode, native))  # ty: ignore[missing-attribute]
     elif isinstance(native, frozendict):
         value = FrozenDict._wrapping(
             {_poop(k, memo): _poop(v, memo) for k, v in native.items()}  # ty: ignore[invalid-argument-type]
@@ -599,6 +611,7 @@ _LOADABLE: dict[str, frozenset[str]] = {
         {"bytearray", "bytes", "complex", "frozendict", "frozenset", "set"}
     ),
     "_codecs": frozenset({"encode"}),
+    "array": frozenset({"_array_reconstructor", "array"}),
     "datetime": frozenset({"date", "datetime", "time", "timedelta", "timezone"}),
     "decimal": frozenset({"Decimal"}),
     "zoneinfo": frozenset({"ZoneInfo"}),
@@ -607,6 +620,7 @@ _LOADABLE: dict[str, frozenset[str]] = {
 _NATIVES: dict[str, object] = {
     "builtins": builtins,
     "_codecs": sys.modules["_codecs"],
+    "array": array,
     "datetime": datetime,
     "decimal": decimal,
     "zoneinfo": zoneinfo,
@@ -764,7 +778,7 @@ class _Unpickler(pickle.Unpickler):
 # natives `_LOADABLE` names, and each stand-in as a `copyreg.__newobj__` of
 # its class and its record.
 _ELSEWHERE = r"""
-import copyreg, datetime, decimal, fractions, io, json, os, pickle, sys, zoneinfo
+import array, copyreg, datetime, decimal, fractions, io, json, os, pickle, sys, zoneinfo
 
 data_fd, answer_fd = int(sys.argv[1]), int(sys.argv[2])
 allowed = json.loads(sys.argv[6])
@@ -831,7 +845,7 @@ class Writer(pickle.Pickler):
 
 
 LEAVES = {
-    type(None), bool, int, float, complex, str, bytes, bytearray,
+    type(None), bool, int, float, complex, str, bytes, bytearray, array.array,
     decimal.Decimal, fractions.Fraction, datetime.date, datetime.datetime,
     datetime.time, datetime.timedelta, datetime.timezone, zoneinfo.ZoneInfo,
 }
