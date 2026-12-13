@@ -94,3 +94,11 @@ an instance of its class.
 #### Scenario: A named tuple
 - **WHEN** a program runs `P = namedtuple("P", ["x", "y"])` and `Pickle.loads(Pickle.dumps(P(1, 2))).is_instance(P)`
 - **THEN** it answers `True`
+
+### Requirement: A program class is named as Python names it
+`Pickle.dumps` SHALL write a program class as the global `__main__` and its
+name, so that the Python program that defines the same class reads it.
+
+#### Scenario: Python reads it
+- **WHEN** a POOP program writes `Pickle.dumps(Point(1, 2))` and a Python script that defines `class Point` reads the bytes with `pickle.loads`
+- **THEN** it answers a `Point` whose `x` is `1`

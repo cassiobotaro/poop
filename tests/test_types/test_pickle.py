@@ -2,6 +2,7 @@ import ast
 import io
 import pickle
 import pickletools
+import subprocess
 import sys
 import zoneinfo
 
@@ -235,12 +236,41 @@ def test_a_program_instance_is_written_by_its_class_s_name_and_state(
         _printed(_POINT + "Pickle.dumps(Point(1, 2)).print()", capsys)
     )
     ops = [(op.name, arg) for op, arg, _ in pickletools.genops(data)]
-    assert ("SHORT_BINUNICODE", "class:Point") in ops
-    assert [name for name, _ in ops if name in {"BINPERSID", "NEWOBJ", "BUILD"}] == [
-        "BINPERSID",
+    assert ("SHORT_BINUNICODE", "__main__") in ops
+    assert ("SHORT_BINUNICODE", "Point") in ops
+    names = {"STACK_GLOBAL", "NEWOBJ", "BUILD", "BINPERSID"}
+    assert [name for name, _ in ops if name in names] == [
+        "STACK_GLOBAL",
         "NEWOBJ",
         "BUILD",
     ]
+
+
+@pytest.mark.parametrize("protocol", [0, 2, 5])
+def test_python_reads_a_program_s_pickle(
+    protocol: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = _POINT + (
+        "class Color(Enum):\n    RED = 1\n"
+        'P = namedtuple("P", ["x", "y"])\n'
+        f"Pickle.dumps([Point(1, 2), Color.RED, P(3, 4)], {protocol}).print()"
+    )
+    data = ast.literal_eval(_printed(source, capsys))
+    script = (
+        "import collections, enum, pickle, sys\n"
+        "class Point:\n    pass\n"
+        "class Color(enum.Enum):\n    RED = 1\n"
+        'P = collections.namedtuple("P", ["x", "y"])\n'
+        "point, color, p = pickle.loads(sys.stdin.buffer.read())\n"
+        "print(point.x + point.y, color is Color.RED, p)\n"
+    )
+    read = subprocess.run(  # noqa: S603 — the interpreter itself, with a fixed script
+        [sys.executable, "-I", "-c", script],
+        input=data,
+        capture_output=True,
+        check=True,
+    )
+    assert read.stdout == b"3 True P(x=3, y=4)\n"
 
 
 @pytest.mark.parametrize(

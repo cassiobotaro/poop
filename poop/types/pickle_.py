@@ -83,8 +83,8 @@ UnpicklingError = module_mirror(pickle.UnpicklingError, PickleError)
 _PROGRAM = "__poop__"
 _MAIN = "__main__"
 
-# A program class is written as this and its name: text, which protocol 0
-# requires of a reference.
+# A program class was written as this and its name, a reference, before it
+# was written as Python writes it (ADR 327); data written so is still read.
 _CLASS = "class:"
 
 # What protocol 2 writes as `NEWOBJ`, and older ones by its name.
@@ -391,8 +391,13 @@ def _program_class_named(name: object) -> type:
     raise UnpicklingError(f"this program defines no class named {name!s}")
 
 
-class _Pickler(pickle.Pickler):
-    """`pickle`'s own writer, naming a program class instead of importing it.
+class _Pickler(pickle._Pickler):
+    """`pickle`'s own writer, naming a program class as Python names one.
+
+    A class the program defines, its enums and named tuples included, is
+    written as the global `__main__.Point`, as Python writes a class of the
+    script that runs, without looking it up in the interpreter's own
+    `__main__`, which is not the program's (ADR 327).
 
     With `consult`, the program's subclass of `Pickler` that overrides
     `persistent_id`, each native written for a POOP value is first handed to
@@ -416,23 +421,54 @@ class _Pickler(pickle.Pickler):
         self._origins = {id(twin): value for value, twin in memo.values()}
         try:
             self.dump(native)
+        except _Carried as carried:
+            raise carried.carried from None
         finally:
             self._origins = {}
+
+    def save(self, obj: object, save_persistent_id: bool = True) -> None:
+        # `pickle`'s writer adds a note to whatever fails beneath it, and a
+        # POOP error answers no `add_note`: what fails is carried past it.
+        try:
+            super().save(obj, save_persistent_id)  # ty: ignore[missing-attribute]
+        except _Carried:
+            raise
+        except BaseException as exc:  # noqa: BLE001 — carried out unchanged
+            raise _Carried(exc) from None
 
     def persistent_id(self, obj: object) -> object:
         if self._consult is not None and id(obj) in self._origins:
             pid = self._consult.persistent_id(self._origins[id(obj)])
             if pid is not none and pid is not None:
                 return _native(pid, {})
-        if isinstance(obj, type) and _by_name(obj):
-            namespace = _program_namespace()
-            if namespace is not None and namespace.get(obj.__name__) is not obj:
-                raise PicklingError(
-                    f"cannot pickle the class {obj.__name__} — only a class "
-                    "the program defines at its top level is found again by name"
-                )
-            return f"{_CLASS}{obj.__name__}"
         return None
+
+    def save_global(self, obj: object, name: str | None = None) -> None:
+        if not _by_name(obj):
+            super().save_global(obj, name)  # ty: ignore[missing-attribute]
+            return
+        named = cast("type", obj).__name__
+        namespace = _program_namespace()
+        if namespace is not None and namespace.get(named) is not obj:
+            raise PicklingError(
+                f"cannot pickle the class {named} — only a class "
+                "the program defines at its top level is found again by name"
+            )
+        if self.proto >= 4:  # ty: ignore[missing-attribute]
+            self.save(_PROGRAM_MODULE)
+            self.save(named)
+            self.write(pickle.STACK_GLOBAL)  # ty: ignore[missing-attribute]
+        else:
+            self._save_toplevel_by_name(_PROGRAM_MODULE, named)  # ty: ignore[missing-attribute]
+        self.memoize(obj)  # ty: ignore[missing-attribute]
+
+
+class _Carried(Exception):
+    """What failed while `_Pickler` wrote, carried out unchanged."""
+
+    def __init__(self, carried: BaseException) -> None:
+        super().__init__()
+        self.carried = carried
 
 
 class _Foreign(Exception):

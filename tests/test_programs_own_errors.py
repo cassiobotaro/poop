@@ -33,6 +33,10 @@ _EXEMPT: dict[str, str] = {
     "poop/types/unittest_.py:_raised": (
         "assertRaises catches the program's error to check it, as Python's does"
     ),
+    "poop/types/pickle_.py:save": (
+        "carries every error past pickle's add_note, unchanged, to dump_walked"
+    ),
+    "poop/types/pickle_.py:dump_walked": ("raises again, unchanged, what save carried"),
 }
 
 # What a handler calls, or tests, to let the program's error through.
