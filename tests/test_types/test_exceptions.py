@@ -155,10 +155,28 @@ def test_raise_still_works_after_the_name_is_rewritten() -> None:
 
 
 def test_poop_class_of_falls_back_to_exception_for_unmirrored_base() -> None:
-    # A BaseException subtree with no mirror (KeyboardInterrupt is not under
+    # A BaseException subtree with no mirror (GeneratorExit is not under
     # Exception) answers with the root Exception mirror rather than leaking the
     # raw native class back to user code.
-    assert poop_class_of(KeyboardInterrupt()) is MIRRORS["Exception"]
+    assert poop_class_of(GeneratorExit()) is MIRRORS["Exception"]
+
+
+def test_keyboard_interrupt_is_mirrored_outside_exception(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Ctrl-C's exception, raised as `Signal.default_int_handler` raises it, is
+    # one a program names and catches to tidy up (ADR 319).
+    source = """
+Try(lambda: Signal.default_int_handler(2, None)).except_(KeyboardInterrupt, lambda e: e.class_name().print()).run()
+Try(lambda: KeyboardInterrupt.raise_()).except_(KeyboardInterrupt, lambda e: "caught".print()).run()
+KeyboardInterrupt.is_subclass(Exception).print()
+Try(lambda: Try(lambda: KeyboardInterrupt.raise_()).except_(Exception, lambda e: "wrong".print()).run()).except_(KeyboardInterrupt, lambda e: "passed Exception".print()).run()
+"""
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == (
+        "KeyboardInterrupt\ncaught\nFalse\npassed Exception\n"
+    )
+    assert poop_class_of(KeyboardInterrupt()) is MIRRORS["KeyboardInterrupt"]
 
 
 # `raise_` as a real message

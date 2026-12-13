@@ -1042,6 +1042,21 @@ if balance < 0:
 
 > `exit` and `quit` are Python's: called, each raises `SystemExit` with the code it is handed, and an uncaught `SystemExit` ends the program with that status, `0` for none and `1` after printing anything that is not an `int`. `SystemExit` sits outside `Exception`, as in Python, so `except_(Exception, h)` does not stop an exit and `except_(SystemExit, lambda e: e.code.print())` does. Printed, `exit` says `Use exit() or Ctrl-D (i.e. EOF) to exit`. At the REPL, `exit()` leaves the session. See [ADR 302](doc/adr/0302-exit-and-quit-end-the-program-as-python-s-do.md).
 
+```python
+# Python
+try:
+    work()
+except KeyboardInterrupt:
+    print("stopped")
+```
+
+```python
+# POOP
+Try(lambda: work()).except_(KeyboardInterrupt, lambda e: "stopped".print()).run()
+```
+
+> Ctrl-C raises `KeyboardInterrupt`, outside `Exception` as in Python, so `except_(Exception, h)` does not stop it and `except_(KeyboardInterrupt, h)` does. Uncaught, it is reported with its traceback, ending in `KeyboardInterrupt`, and `poop` exits 130, the status a shell reads for a program Ctrl-C stopped. See [ADR 319](doc/adr/0319-keyboardinterrupt-is-mirrored-and-reported.md).
+
 ## The `argparse` module
 
 ```python

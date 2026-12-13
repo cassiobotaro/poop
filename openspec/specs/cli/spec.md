@@ -46,12 +46,16 @@ Every line that reports a failure SHALL be written to stderr, prefixed
 
 ### Requirement: Exit codes tell the failure kinds apart
 `poop` SHALL exit 0 on success, 1 when the source cannot be read, 2 on a
-parse error or a usage error, 3 when validation fails and 4 when the
-program fails at run time.
+parse error or a usage error, 3 when validation fails, 4 when the
+program fails at run time and 130 when Ctrl-C stops it.
 
 #### Scenario: Each kind
 - **WHEN** `poop` runs on a missing file, a file with `x = (`, a file with `print(1)` and a file with `(1).at(0)`
 - **THEN** the exit codes are 1, 2, 3 and 4 respectively
+
+#### Scenario: Interrupted
+- **WHEN** `poop -c 'Signal.raise_signal(Signal.SIGINT)'` runs
+- **THEN** stderr ends with the traceback's `KeyboardInterrupt` and the exit code is 130
 
 ### Requirement: --format json reports validation errors as data
 With `--validators-only --format json`, `poop` SHALL write to stdout one

@@ -147,6 +147,24 @@ program with the code as its status, as Python's does.
 - **WHEN** `poop -c 'exit(3)'` is run
 - **THEN** the process exits with status 3
 
+### Requirement: KeyboardInterrupt is mirrored outside Exception
+`KeyboardInterrupt` SHALL be a name a program can write, outside `Exception`
+as in CPython's tree, so a program catches Ctrl-C to tidy up. Uncaught, it
+SHALL be reported with its traceback, as any uncaught failure is, and the
+program SHALL exit 130.
+
+#### Scenario: Caught
+- **WHEN** a program runs `Try(lambda: Signal.raise_signal(Signal.SIGINT)).except_(KeyboardInterrupt, lambda e: "tidied".print()).run()`
+- **THEN** it prints `tidied` and goes on
+
+#### Scenario: Not an Exception
+- **WHEN** a program prints `KeyboardInterrupt.is_subclass(Exception)`
+- **THEN** it prints `False`
+
+#### Scenario: Uncaught
+- **WHEN** `poop -c 'KeyboardInterrupt.raise_()'` is run
+- **THEN** standard error ends with `KeyboardInterrupt` and the process exits with status 130
+
 ### Requirement: The OSError classes a file operation raises are mirrored
 `FileNotFoundError`, `FileExistsError`, `PermissionError`, `IsADirectoryError`
 and `NotADirectoryError` SHALL be names a program can write, each under

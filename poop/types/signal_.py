@@ -105,7 +105,7 @@ class _Installed:
 
 
 def _interrupt(_signalnum: object, _frame: object, /) -> Never:
-    raise KeyboardInterrupt
+    raise mirrors.KeyboardInterrupt
 
 
 # `signal.default_int_handler`, as a block a program can hold, install, and

@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from itertools import islice
 from typing import TYPE_CHECKING, Literal, cast
 
-from poop.errors import ExecutionError, Frame, Link
+from poop.errors import ExecutionError, Frame, Interrupted, Link
 from poop.types._bridge import to_python
 from poop.types._message import too_deep
 from poop.types.exceptions import chain_links, describe, describe_chain
@@ -189,10 +189,14 @@ def program_frames(
 
 
 def _failure(
-    message: str, exc: BaseException, filename: str, namespace: dict[str, object]
+    message: str,
+    exc: BaseException,
+    filename: str,
+    namespace: dict[str, object],
+    kind: type[ExecutionError] = ExecutionError,
 ) -> ExecutionError:
-    """The `ExecutionError` reporting `exc` as `message`, with its traceback."""
-    return ExecutionError(
+    """The `ExecutionError`, or `kind`, reporting `exc` as `message`, with its traceback."""
+    return kind(
         message,
         _user_lineno(exc, filename),
         tuple(describe_chain(exc)),
@@ -274,8 +278,12 @@ def execute(
         # through: this one is about the *interpreter's* budget, not about
         # anything the program's own objects said.
         raise _failure(f"RecursionError: {too_deep()}", exc, filename, ns) from exc
+    except KeyboardInterrupt as exc:
+        # Ctrl-C, reported as Python reports it, with the traceback, and
+        # ending the program with an interrupt's status
+        # (`doc/adr/0319-keyboardinterrupt-is-mirrored-and-reported.md`).
+        raise _failure(describe(exc), exc, filename, ns, Interrupted) from exc
     # `CancelledError` derives from `BaseException`, as `KeyboardInterrupt`
-    # does, but a program raises it, and it is mirrored: it is reported, where
-    # an interrupt is left to stop the interpreter.
+    # does, and is reported as any failure is.
     except (Exception, asyncio.CancelledError) as exc:
         raise _failure(describe(exc), exc, filename, ns) from exc

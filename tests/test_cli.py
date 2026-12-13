@@ -10,6 +10,7 @@ from typer.testing import CliRunner
 
 from poop import cli
 from poop.cli import app
+from poop.errors import ExitCode
 from tests._support import REPO_ROOT, FeedInput, SourceFile, console
 
 if TYPE_CHECKING:
@@ -576,6 +577,33 @@ def test_an_exit_with_text_prints_it_and_fails() -> None:
     result = _run_main("-c", 'exit("bye")')
     assert result.returncode == 1
     assert result.stderr == "bye\n"
+
+
+@pytest.mark.parametrize(
+    "program", ["KeyboardInterrupt.raise_()", "Signal.raise_signal(Signal.SIGINT)"]
+)
+def test_ctrl_c_is_reported_with_its_traceback(program: str) -> None:
+    # Python prints the traceback and the bare `KeyboardInterrupt`; the status
+    # is the one a shell reads for a program Ctrl-C ended (ADR 319).
+    result = _run_main("-c", f'"before".print()\n{program}\n"not reached".print()')
+    assert result.returncode == ExitCode.INTERRUPTED == 130
+    assert result.stdout == "before\n"
+    assert "Traceback (most recent call last)" in result.stderr
+    assert result.stderr.rstrip().endswith("KeyboardInterrupt")
+
+
+def test_ctrl_c_runs_a_program_s_cleanup() -> None:
+    program = (
+        "Try(lambda: Signal.raise_signal(Signal.SIGINT))"
+        '.except_(KeyboardInterrupt, lambda e: "tidied".print()).run()\n'
+        '"after".print()'
+    )
+    result = _run_main("-c", program)
+    assert (result.returncode, result.stdout, result.stderr) == (
+        0,
+        "tidied\nafter\n",
+        "",
+    )
 
 
 # --- a hinted syntax error, however the program is handed over ---

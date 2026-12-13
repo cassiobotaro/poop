@@ -11,6 +11,11 @@ one 3.15 added under `ImportError`, and of the `OSError` subtree it reaches
 `Warning` tree whole, since a program reaches each class of it by warning with
 it (`doc/adr/0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md`).
 
+`SystemExit` and `KeyboardInterrupt` are mirrored as roots outside
+`Exception`, as in CPython's tree: `exit()` raises the one, Ctrl-C the other
+(`doc/adr/0302-exit-and-quit-end-the-program-as-python-s-do.md`,
+`doc/adr/0319-keyboardinterrupt-is-mirrored-and-reported.md`).
+
 The `Unicode*` family is mirrored under `ValueError`, as in CPython's tree:
 `encode` and `decode` raise them with CPython's sentences, and a handler reads
 `encoding`, `object`, `start`, `end` and `reason` off a caught one
@@ -127,6 +132,7 @@ type MirrorName = Literal[
     "NotADirectoryError",
     "CancelledError",
     "SystemExit",
+    "KeyboardInterrupt",
     "Warning",
     "UserWarning",
     "DeprecationWarning",
@@ -198,6 +204,13 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     # uncaught, it ends the program with that status
     # (`doc/adr/0302-exit-and-quit-end-the-program-as-python-s-do.md`).
     (SystemExit, None),
+    # The fourth root, under `BaseException` as in CPython: Ctrl-C raises it,
+    # through `Signal.default_int_handler`. `except_(KeyboardInterrupt, …)`
+    # catches it, so a program tidies up before it stops; uncaught, it is
+    # reported with its traceback and ends the program with the status a
+    # shell reads for an interrupt
+    # (`doc/adr/0319-keyboardinterrupt-is-mirrored-and-reported.md`).
+    (KeyboardInterrupt, None),
     # The `Warning` tree, whole: `Warnings.warn` takes any of them as its
     # category and a filter names them, and a filter set to "error" raises
     # one, so each is a class a program writes and a handler catches. Built

@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from poop.errors import ExecutionError, ValidationError
+from poop.errors import ExecutionError, Interrupted, ValidationError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
 from poop.types.int import Int
@@ -117,7 +117,7 @@ def test_default_int_handler_raises_an_interrupt() -> None:
 Signal.getsignal(Signal.SIGINT).is_identical(Signal.default_int_handler).print()
 Signal.default_int_handler(2, None)
 """
-    with pytest.raises(KeyboardInterrupt):
+    with pytest.raises(Interrupted, match="KeyboardInterrupt"):
         Interpreter().run_source(source)
     assert signal.getsignal(signal.SIGINT) is signal.default_int_handler
 

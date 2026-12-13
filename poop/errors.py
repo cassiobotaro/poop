@@ -16,6 +16,8 @@ class ExitCode(IntEnum):
     NOT_A_PROGRAM = 2
     REFUSED = 3
     FAILED = 4
+    # 128 plus `SIGINT`'s 2: what a shell reads from a program Ctrl-C ended.
+    INTERRUPTED = 130
 
 
 class PoopError(Exception):
@@ -177,3 +179,14 @@ class ExecutionError(PoopError):
         self.frames = frames
         self.links = links
         self.filename = filename
+
+
+class Interrupted(ExecutionError):
+    """Raised when Ctrl-C stopped the program: its `KeyboardInterrupt`, uncaught.
+
+    Reported as any uncaught failure is, with its traceback, and the CLI exits
+    `INTERRUPTED`, the status a shell reads for a program an interrupt ended
+    (`doc/adr/0319-keyboardinterrupt-is-mirrored-and-reported.md`).
+    """
+
+    exit_code = ExitCode.INTERRUPTED
