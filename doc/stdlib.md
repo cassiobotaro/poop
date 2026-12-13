@@ -3307,6 +3307,40 @@ None
 
 An instance of a program's class can be referenced weakly; an `int`, a `str`, a `list` or a `dict` cannot, and `Weakref.ref(5)` raises `TypeError`, as in Python. A proxy forwards every message to its object and raises `ReferenceError` once the object is gone.
 
+## Abc
+
+Python's `abc` module is `Abc`, in scope with no import. A class that extends `Abc.ABC` cannot be created while a method marked with `@Abc.abstractmethod` has no implementation, by it or by a class it extends ([ADR 352](adr/0352-abc-mirrors-python-s-abc-module.md)):
+
+```python
+class Shape(Abc.ABC):
+    @Abc.abstractmethod
+    def area(self):
+        pass
+
+    def describe(self):
+        f"area {self.area()}".print()
+
+
+class Square(Shape):
+    def __init__(self, side):
+        self.side = side
+
+    def area(self):
+        return self.side * self.side
+
+
+Square(3).describe()
+Try(lambda: Shape()).except_(TypeError, lambda e: e.print()).run()
+```
+
+```console
+$ poop shapes.py
+area 9
+TypeError: Shape is abstract and cannot be created — it has no implementation for #area
+```
+
+`abstractmethod` also marks a method under `classmethod` or `property`, and `Abc.update_abstractmethods(cls)` reads again what a class leaves abstract after a method is added to it. `ABCMeta`, and with it `register` and `get_cache_token`, is left out, since every POOP class has the one metaclass.
+
 ## Signal
 
 Python's `signal` module is `Signal`, in scope with no import. A handler is a block, called on the main thread with the signal's number and `None` where Python passes the frame, so a program can stop cleanly when it is asked to, or wake when a timer fires:

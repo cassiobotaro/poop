@@ -39,6 +39,7 @@ from poop.types import mirrors
 from poop.types._message import poop_message
 from poop.types._os_bridge import STRUCTS, DirEntry, Scandir, walked
 from poop.types._selectors import is_message
+from poop.types.abc_ import ABC, Abc
 from poop.types.argparse_ import (
     Argparse,
     ArgumentDefaultsHelpFormatter,
@@ -2097,6 +2098,10 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Epoll,
         # A class with no instances, whose functions `test_weakref.py` pins.
         Weakref,
+        # A class with no instances, whose functions `test_abc.py` pins; its
+        # `ABC` is a base, sampled through a program's subclass there.
+        Abc,
+        ABC,
         # An executor starts threads or forks children; `test_concurrent.py`
         # pins its refusals and its classes'.
         Concurrent,
