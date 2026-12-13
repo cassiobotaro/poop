@@ -37,7 +37,7 @@ message, and `shutil`'s own failures SHALL be raised as `Shutil.Error`,
 
 #### Scenario: An int as a path
 - **WHEN** a program runs `Shutil.copy(5, "x")`
-- **THEN** a `TypeError` is raised reading `#copy expects a str or a path, got an int`
+- **THEN** a `TypeError` is raised reading `#copy expects a str, a bytes or a path, got an int`
 
 #### Scenario: A file copied onto itself
 - **WHEN** a program runs `Shutil.copy("a.txt", "a.txt")`

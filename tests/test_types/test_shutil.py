@@ -212,7 +212,7 @@ Shutil.SpecialFileError.is_subclass(OSError).print()
 @pytest.mark.parametrize(
     ("send", "message"),
     [
-        ('Shutil.copy(5, "x")', "#copy expects a str or a path, got an int"),
+        ('Shutil.copy(5, "x")', "#copy expects a str, a bytes or a path, got an int"),
         (
             'Shutil.copy("a.txt", "b.txt", follow_symlinks="yes")',
             "#copy's follow_symlinks must be a bool, got a str",
@@ -260,9 +260,23 @@ Shutil.SpecialFileError.is_subclass(OSError).print()
         ),
         (
             "Shutil.disk_usage(None)",
-            "#disk_usage expects a str or a path, got a NoneType",
+            "#disk_usage expects a str, a bytes or a path, got a NoneType",
         ),
     ],
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, message: str) -> None:
     assert f"TypeError: {message}" in _refusal(send)
+
+
+def test_a_bytes_path_answers_a_bytes_destination(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = """
+Shutil.copy(b"a.txt", b"b.txt").print()
+Shutil.move(b"b.txt", b"c.txt").print()
+Shutil.copytree(b"tree", b"tree2").print()
+Shutil.rmtree(b"tree2")
+(Shutil.disk_usage(b".").total > 0).print()
+"""
+    assert _printed(source, capsys) == "b'b.txt'\nb'c.txt'\nb'tree2'\nTrue\n"
+    assert not (tmp_path / "tree2").exists()

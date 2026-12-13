@@ -2757,6 +2757,21 @@ hello
 
 `Os.environ` is read and written with `Dict`'s spelling, its keys and values `str`s, and a write reaches the programs `Subprocess` runs afterwards. `Os.path` holds `os.path`'s functions and constants ([ADR 278](adr/0278-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md)).
 
+A path may be a `bytes`, as in Python, and then `Os` answers `bytes` names ([ADR 336](adr/0336-os-and-shutil-take-a-bytes-path.md)):
+
+```python
+Os.mkdir(b"notes")
+Path("notes/todo.txt").write_text("buy milk")
+Os.listdir(b"notes").print()
+Os.path.join(b"notes", b"todo.txt").print()
+```
+
+```console
+$ poop bytes_paths.py
+b'todo.txt'
+b'notes/todo.txt'
+```
+
 A process is started, replaced and waited for as in Python:
 
 ```python

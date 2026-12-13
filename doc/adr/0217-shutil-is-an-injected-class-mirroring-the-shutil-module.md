@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [336. Os and Shutil take a bytes path](0336-os-and-shutil-take-a-bytes-path.md)
+
 ## Context
 
 ADR 111 let a POOP program reach the disk through `Path`, with no sandbox. `Path` copies nothing and removes only an empty directory, so a program that copies a tree, removes a directory with what it holds, packs a folder into an archive or finds a program on the `PATH` writes the walk by hand, and `import shutil` is refused (ADR 9).

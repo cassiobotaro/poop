@@ -117,7 +117,8 @@ and values, and a write SHALL change the process's environment.
 ### Requirement: Os.path is os.path
 `Os.path` SHALL answer every name in `posixpath.__all__` but `sameopenfile`,
 `samestat`, `commonprefix`, `ALLOW_MISSING` and `ALL_BUT_LAST`, as `os.path`
-answers it.
+answers it. A path SHALL be a `str`, a `bytes` or a `Path`, and a `bytes` path
+SHALL answer `bytes`.
 
 #### Scenario: Joining
 - **WHEN** a program runs `Os.path.join("a", "b.txt").print()`
@@ -126,3 +127,7 @@ answers it.
 #### Scenario: Splitting an extension
 - **WHEN** a program runs `Os.path.splitext("a/b.tar.gz").repr().print()`
 - **THEN** it prints `('a/b.tar', '.gz')`
+
+#### Scenario: A bytes path
+- **WHEN** a program runs `Os.path.join(b"a", b"b.txt").print()`
+- **THEN** it prints `b'a/b.txt'`

@@ -10,7 +10,7 @@ they hand around. ADR 331 sends every other name of `os` through one bridge,
 `_os_bridge`. The disk is reached with no sandbox (ADR 111).
 """
 
-# ruff: noqa: PTH110, PTH111, PTH112, PTH113, PTH114, PTH117, PTH118, PTH119, PTH120, PTH122 — `os.path` is what this module mirrors
+# ruff: noqa: PTH110, PTH111, PTH112, PTH113, PTH114, PTH117, PTH119, PTH120, PTH122 — `os.path` is what this module mirrors
 
 import os
 import posixpath
@@ -59,8 +59,25 @@ def _kind(value: object) -> str:
     return article(type(value).__name__)
 
 
-def _path(value: object, selector: str) -> str | pathlib.PurePath:
-    return a_segment(value, selector)
+def _path(value: object, selector: str) -> str | bytes | pathlib.PurePath:
+    """A path argument: a `str`, a `bytes` or a path, as Python's `os` takes.
+
+    A `bytes` path answers `bytes` names, as `os.listdir(b".")` does.
+    """
+    if isinstance(_faithful(value), bytes):
+        return cast("bytes", _faithful(value))
+    if isinstance(value, PurePath) or isinstance(_faithful(value), str):
+        return a_segment(value, selector)
+    raise mirrors.TypeError(
+        f"#{selector} expects a str, a bytes or a path, got {_kind(value)}"
+    )
+
+
+def _name(native: str | bytes) -> Str | Bytes:
+    """A path `os` answers, as the kind it was given: a `str` or a `bytes`."""
+    if isinstance(native, bytes):
+        return Bytes(native)
+    return Str(native)
 
 
 def _text(value: object, selector: str, role: str) -> str:
@@ -198,7 +215,7 @@ def _strict(value: object) -> bool:
     raise mirrors.TypeError(f"#realpath's strict must be a bool, got {_kind(value)}")
 
 
-def _paths(value: object, selector: str) -> list[str | pathlib.PurePath]:
+def _paths(value: object, selector: str) -> list[str | bytes | pathlib.PurePath]:
     return [_path(p, selector) for p in a_collection(value, selector)]
 
 
@@ -232,20 +249,20 @@ class OsPath(Object, name="Os.path"):
         )
 
     @staticmethod
-    def abspath(path: object) -> Str:
-        return Str(on_disk(os.path.abspath, _path(path, "abspath")))
+    def abspath(path: object) -> Str | Bytes:
+        return _name(on_disk(os.path.abspath, _path(path, "abspath")))
 
     @staticmethod
-    def basename(p: object) -> Str:
-        return Str(os.path.basename(_path(p, "basename")))
+    def basename(p: object) -> Str | Bytes:
+        return _name(os.path.basename(_path(p, "basename")))
 
     @staticmethod
-    def dirname(p: object) -> Str:
-        return Str(os.path.dirname(_path(p, "dirname")))
+    def dirname(p: object) -> Str | Bytes:
+        return _name(os.path.dirname(_path(p, "dirname")))
 
     @staticmethod
-    def commonpath(paths: object) -> Str:
-        return Str(on_disk(os.path.commonpath, _paths(paths, "commonpath")))
+    def commonpath(paths: object) -> Str | Bytes:
+        return _name(on_disk(os.path.commonpath, _paths(paths, "commonpath")))
 
     @staticmethod
     def exists(path: object) -> Boolean:
@@ -306,53 +323,54 @@ class OsPath(Object, name="Os.path"):
         )
 
     @staticmethod
-    def join(a: object, *p: object) -> Str:
-        return Str(os.path.join(_path(a, "join"), *(_path(s, "join") for s in p)))
+    def join(a: object, *p: object) -> Str | Bytes:
+        joined: Any = os.path.join
+        return _name(joined(_path(a, "join"), *(_path(s, "join") for s in p)))
 
     @staticmethod
     def split(p: object) -> Tuple:
-        return Tuple(*(Str(s) for s in os.path.split(_path(p, "split"))))
+        return Tuple(*(_name(s) for s in os.path.split(_path(p, "split"))))
 
     @staticmethod
     def splitext(p: object) -> Tuple:
-        return Tuple(*(Str(s) for s in os.path.splitext(_path(p, "splitext"))))
+        return Tuple(*(_name(s) for s in os.path.splitext(_path(p, "splitext"))))
 
     @staticmethod
     def splitdrive(p: object) -> Tuple:
-        return Tuple(*(Str(s) for s in os.path.splitdrive(_path(p, "splitdrive"))))
+        return Tuple(*(_name(s) for s in os.path.splitdrive(_path(p, "splitdrive"))))
 
     @staticmethod
     def splitroot(p: object) -> Tuple:
-        return Tuple(*(Str(s) for s in os.path.splitroot(_path(p, "splitroot"))))
+        return Tuple(*(_name(s) for s in os.path.splitroot(_path(p, "splitroot"))))
 
     @staticmethod
-    def normcase(s: object) -> Str:
-        return Str(os.path.normcase(_path(s, "normcase")))
+    def normcase(s: object) -> Str | Bytes:
+        return _name(os.path.normcase(_path(s, "normcase")))
 
     @staticmethod
-    def normpath(path: object) -> Str:
-        return Str(os.path.normpath(_path(path, "normpath")))
+    def normpath(path: object) -> Str | Bytes:
+        return _name(os.path.normpath(_path(path, "normpath")))
 
     @staticmethod
-    def expanduser(path: object) -> Str:
-        return Str(os.path.expanduser(_path(path, "expanduser")))
+    def expanduser(path: object) -> Str | Bytes:
+        return _name(os.path.expanduser(_path(path, "expanduser")))
 
     @staticmethod
-    def expandvars(path: object) -> Str:
-        return Str(os.path.expandvars(_path(path, "expandvars")))
+    def expandvars(path: object) -> Str | Bytes:
+        return _name(os.path.expandvars(_path(path, "expandvars")))
 
     @staticmethod
-    def realpath(filename: object, *, strict: Flag = False) -> Str:
-        return Str(
+    def realpath(filename: object, *, strict: Flag = False) -> Str | Bytes:
+        return _name(
             on_disk(
                 os.path.realpath, _path(filename, "realpath"), strict=_strict(strict)
             )
         )
 
     @staticmethod
-    def relpath(path: object, start: object = None) -> Str:
+    def relpath(path: object, start: object = None) -> Str | Bytes:
         origin = None if _is_absent(start) else _path(start, "relpath")
-        return Str(on_disk(os.path.relpath, _path(path, "relpath"), origin))
+        return _name(on_disk(os.path.relpath, _path(path, "relpath"), origin))
 
 
 type Word = str | bytes | pathlib.PurePath
@@ -549,7 +567,7 @@ class Os(Object, name="Os"):
 
     @staticmethod
     def listdir(path: object = ".") -> List:
-        return List(*(Str(n) for n in on_disk(os.listdir, _path(path, "listdir"))))
+        return List(*(_name(n) for n in on_disk(os.listdir, _path(path, "listdir"))))
 
     @staticmethod
     def mkdir(path: object, mode: object = 0o777) -> NoneClass:

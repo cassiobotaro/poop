@@ -189,9 +189,9 @@ def test_mkdir_on_an_existing_directory(
 @pytest.mark.parametrize(
     ("source", "sentence"),
     [
-        ("Os.remove(1)", "#remove expects a str or a path, got an int"),
+        ("Os.remove(1)", "#remove expects a str, a bytes or a path, got an int"),
         ('Os.mkdir("d", "rw")', "#mkdir's mode must be an int, got a str"),
-        ('Os.path.join("a", 1)', "#join expects a str or a path, got an int"),
+        ('Os.path.join("a", 1)', "#join expects a str, a bytes or a path, got an int"),
         (
             'Os.path.realpath("a", strict="yes")',
             "#realpath's strict must be a bool, got a str",
@@ -814,3 +814,31 @@ def test_a_programs_own_error_from_a_block_goes_on_as_raised(
         capsys,
     )
     assert printed == "mine\n"
+
+
+def test_a_bytes_path_answers_bytes_as_python_s_os_does(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "a.txt").write_text("hi", encoding="utf-8")
+    source = f"""
+root = {str(tmp_path).encode()!r}
+Os.path.join(root, b"a.txt").print()
+Os.path.exists(Os.path.join(root, b"a.txt")).print()
+Os.path.splitext(b"a.txt").repr().print()
+Os.path.basename(b"/x/y").print()
+Os.listdir(root).repr().print()
+Os.mkdir(Os.path.join(root, b"made"))
+Os.path.isdir(Os.path.join(root, b"made")).print()
+"""
+    root = str(tmp_path).encode()
+    assert _printed(source, capsys) == (
+        f"{root + b'/a.txt'}\nTrue\n(b'a', b'.txt')\nb'y'\n[b'a.txt']\nTrue\n"
+    )
+
+
+def test_a_str_and_a_bytes_do_not_mix_as_in_python(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert _caught('Os.path.join(b"a", "b")', "TypeError", capsys) == (
+        "Can't mix strings and bytes in path components\n"
+    )

@@ -56,6 +56,24 @@ def _path(value: object, selector: str) -> str | pathlib.PurePath:
     return a_segment(value, selector)
 
 
+def _word(value: object, selector: str) -> str | bytes | pathlib.PurePath:
+    """A path a copy, a move or a removal takes: a `str`, a `bytes` or a path.
+
+    `shutil` answers a `bytes` destination for a `bytes` source, as
+    `shutil.copy(b"a", b"b")` does; `make_archive` and `unpack_archive` take
+    no `bytes`, as Python's do not.
+    """
+    raw = _faithful(value)
+    if isinstance(raw, bytes):
+        return raw
+    if isinstance(value, PurePath) or isinstance(raw, str):
+        return a_segment(value, selector)
+    raise mirrors.TypeError(
+        f"#{selector} expects a str, a bytes or a path, "
+        f"got {article(type(value).__name__)}"
+    )
+
+
 def _answered(native: object) -> object:
     """The destination `shutil` answers, as the kind the program gave."""
     if isinstance(native, pathlib.PurePath):
@@ -135,8 +153,8 @@ def _copy(
     return _answered(
         on_disk(
             fn,
-            _path(src, selector),
-            _path(dst, selector),
+            _word(src, selector),
+            _word(dst, selector),
             follow_symlinks=_flag(follow, selector, "follow_symlinks"),
         )
     )
@@ -228,8 +246,8 @@ class Shutil(Object, name="Shutil"):
         return _answered(
             on_disk(
                 shutil.copytree,
-                _path(src, selector),
-                _path(dst, selector),
+                _word(src, selector),
+                _word(dst, selector),
                 symlinks=_flag(symlinks, selector, "symlinks"),
                 ignore=_ignorer(ignore, selector),
                 copy_function=(
@@ -252,7 +270,7 @@ class Shutil(Object, name="Shutil"):
     def rmtree(path: Name, ignore_errors: Flag = False) -> NoneClass:
         on_disk(
             shutil.rmtree,
-            _path(path, "rmtree"),
+            _word(path, "rmtree"),
             ignore_errors=_flag(ignore_errors, "rmtree", "ignore_errors"),
         )
         return none
@@ -262,8 +280,8 @@ class Shutil(Object, name="Shutil"):
         return _answered(
             on_disk(
                 shutil.move,
-                _path(src, "move"),
-                _path(dst, "move"),
+                _word(src, "move"),
+                _word(dst, "move"),
                 copy_function=(
                     shutil.copy2
                     if _is_absent(copy_function)
@@ -338,7 +356,7 @@ class Shutil(Object, name="Shutil"):
     ) -> NoneClass:
         on_disk(
             shutil.chown,
-            _path(path, "chown"),
+            _word(path, "chown"),
             _owner(user, "chown", "user"),
             _owner(group, "chown", "group"),
             follow_symlinks=_flag(follow_symlinks, "chown", "follow_symlinks"),
@@ -350,13 +368,13 @@ class Shutil(Object, name="Shutil"):
         cmd: Name,
         mode: Int | int = os.F_OK | os.X_OK,
         path: Str | NoneClass | None = None,
-    ) -> Str | NoneClass:
+    ) -> object:
         found = shutil.which(
-            _path(cmd, "which"),
+            _word(cmd, "which"),
             an_int(mode, "which", "mode"),
             _optional_text(path, "which", "path"),
         )
-        return none if found is None else Str(found)
+        return none if found is None else to_poop(found)
 
     @staticmethod
     def get_terminal_size(fallback: object = None) -> Tuple:
@@ -372,5 +390,5 @@ class Shutil(Object, name="Shutil"):
 
     @staticmethod
     def disk_usage(path: Name) -> Tuple:
-        usage = on_disk(shutil.disk_usage, _path(path, "disk_usage"))
+        usage = on_disk(shutil.disk_usage, _word(path, "disk_usage"))
         return _Usage(Int(usage.total), Int(usage.used), Int(usage.free))
