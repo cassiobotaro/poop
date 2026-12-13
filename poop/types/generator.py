@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Self, cast, final
+from typing import TYPE_CHECKING, Any, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._iterator_base import _IteratorBase
@@ -25,7 +25,7 @@ class Generator(_IteratorBase["Object"], name="generator"):
     __slots__ = ("_returned",)
 
     @classmethod
-    def _of(cls, raw: _Raw[Object, object, object]) -> Self:
+    def _of(cls, raw: _Raw[Object, Any, object]) -> Self:
         generator = cls(raw)
         generator._returned = None
         return generator
@@ -46,8 +46,8 @@ class Generator(_IteratorBase["Object"], name="generator"):
             return super()._exhausted()
         return mirrors.StopIteration(returned)
 
-    def _raw(self) -> _Raw[Object, object, object]:
-        return cast("_Raw[Object, object, object]", self._iter)
+    def _raw(self) -> _Raw[Object, Any, object]:
+        return cast("_Raw[Object, Any, object]", self._iter)
 
     def _refuse_parked(self, selector: str) -> None:
         # `has_next` already ran the body to its next `yield`; a value sent now
