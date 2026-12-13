@@ -145,6 +145,35 @@ xs.zip(ys).do(lambda a, b: ...)
 
 A block whose parameters ask for the parts of a tuple receives them: `d.items().do(lambda k, v: …)` walks a dict's pairs, and `lambda pair: …` still receives the whole tuple. See [ADR 91](doc/adr/0091-a-block-of-n-parameters-receives-the-elements-of-one-n-tuple.md).
 
+### Generators (`yield`)
+
+A method or a block with `yield` in it answers a `generator`, as in Python ([ADR 347](doc/adr/0347-a-generator-is-an-iterator-answering-send-throw-and-close.md)). It is an iterator: it answers `next`, `has_next` and the collection protocol, and Python's `send`, `throw` and `close`.
+
+```python
+# Python
+class Countdown:
+    def __init__(self, n):
+        self.n = n
+    def __iter__(self):
+        yield from range(self.n, 0, -1)
+
+for n in Countdown(3):
+    print(n)
+```
+
+```python
+# POOP
+class Countdown:
+    def __init__(self, n):
+        self.n = n
+    def __iter__(self):
+        yield from range(self.n, 0, -1)
+
+Countdown(3).iter().do(lambda n: n.print())
+```
+
+> A class that defines `__iter__` answers `iter`. A `yield` that `next` resumed answers `None`, and a generator's `return` value is the `value` of the `StopIteration` that ends it. A generator that `has_next` has looked ahead in refuses `send` and `throw` until `next` takes that value. `yield` in an `async def` is refused, since nothing in POOP walks an async generator yet.
+
 ## Free functions on objects
 
 ```python
@@ -3195,8 +3224,8 @@ This table lists every construct a validator refuses and what to write instead. 
 | `ast.Compare` with `ast.IsNot` | `x.not_none()` or `x.not_identical(other)` | `no_is` |
 | `ast.Global` | `global` breaks encapsulation — state lives in instances, not in global scope | `no_global` |
 | `ast.Nonlocal` | `nonlocal` manipulates outer scope — use instance variables | `no_global` |
-| `ast.Yield` | `col.do(block)`, `col.map(block)` | `no_yield` |
-| `ast.YieldFrom` | `col.do(block)`, `col.map(block)` | `no_yield` |
+| `ast.Yield` (nearest function is an `async def`) | yield from a method defined with `def`, which answers a generator | `no_yield` |
+| `ast.YieldFrom` (nearest function is an `async def`) | yield from a method defined with `def`, which answers a generator | `no_yield` |
 | `ast.Name` `staticmethod` / `classmethod` / `property` (not a `decorator_list` entry) | use it as a decorator | `no_class_machinery` |
 | `ast.Name` `super` (not the callee of an `ast.Call`) | `super().method(...)` | `no_class_machinery` |
 | `super()` (the nearest enclosing function is a `lambda`) | send it from the method and hand the block its answer | `no_class_machinery` |
@@ -4722,7 +4751,7 @@ Python's `contextlib` module, as a class with no instances ([ADR 221](doc/adr/02
 | `async with AsyncExitStack() as stack:` | `AsyncWith(lambda: Contextlib.AsyncExitStack()).do(lambda stack: self.body(stack))` ([ADR 250](doc/adr/0250-contextlib-async-exit-stack-is-entered-with-asyncwith.md)) | the stack, which also answers `ExitStack`'s messages |
 | `await stack.enter_async_context(cm)`, `stack.push_async_exit(exit)`, `stack.push_async_callback(fn, *args, **kwds)`, `await stack.aclose()` | `stack.enter_async_context(cm).await_()`, `stack.push_async_exit(exit)`, `stack.push_async_callback(self.fn, ...)`, `stack.aclose().await_()`; a pushed block answers a coroutine | what `cm`'s entry answers; `exit`; `fn`; `None` |
 
-A pushed block is handed what `Try` hands a handler: the failure's class, the error, and `None` for the trace, or three `None`s when the body succeeded. A wrong kind is refused in POOP's words: `Contextlib.suppress(5)` answers `#suppress expects exception classes, got an int`. `contextmanager` and `asynccontextmanager` need `yield`, which POOP bans, and `ContextDecorator` is not mirrored; `aclosing` closes an async generator, which POOP has no way to write; `AbstractContextManager` and `AbstractAsyncContextManager` have no POOP form either. A block an `AsyncExitStack` unwinds must answer a coroutine, or it is refused as `#push_async_callback's block answered an int, which cannot be awaited — hand it an async method`.
+A pushed block is handed what `Try` hands a handler: the failure's class, the error, and `None` for the trace, or three `None`s when the body succeeded. A wrong kind is refused in POOP's words: `Contextlib.suppress(5)` answers `#suppress expects exception classes, got an int`. `contextmanager` and `asynccontextmanager` are not mirrored, nor is `ContextDecorator`; `aclosing` closes an async generator, which POOP has no way to write; `AbstractContextManager` and `AbstractAsyncContextManager` have no POOP form either. A block an `AsyncExitStack` unwinds must answer a coroutine, or it is refused as `#push_async_callback's block answered an int, which cannot be awaited — hand it an async method`.
 
 ### `Io`
 

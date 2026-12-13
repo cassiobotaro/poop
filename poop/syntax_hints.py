@@ -196,7 +196,6 @@ FORBIDDEN_STATEMENTS: dict[str, str] = {
     "while": "while",
     "try": "try",
     "with": "with",
-    "yield": "yield",
     "global": "global",
     "def": "def",
 }
@@ -206,6 +205,7 @@ _OWN_REMEDY = {
     "return": "a block answers its expression — drop the return",
     "pass": "a block that does nothing is lambda: None",
     "del": "it cannot delete — write del on a line of its own, or send obj.del_attr(name)",
+    "yield": "it yields in parentheses, as in lambda x: (yield x)",
 }
 # Smalltalk's `^`, which is `return` spelled with an operator.
 _DROP_THE_CARET = "a block answers its expression — drop the ^"

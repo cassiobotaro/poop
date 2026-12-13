@@ -302,14 +302,15 @@ NATIVE_TO_POOP: dict[type[BaseException], type[Mirror]] = {}
 # Every one of them is an attribute of an exception *instance* in CPython, which
 # is why none means anything on the class — including `obj` and `value`, which
 # only two natives carry, and the five `OSError` adds, all of them installed only
-# where they exist. The five `OSError` adds are refused on the class alone: a
-# caught or built one answers each under its own name (`_answered_by_instance`).
+# where they exist. `value` and the five `OSError` adds are refused on the class
+# alone: a caught or built one answers each under its own name
+# (`_answered_by_instance`).
 _PYTHON_ATTRIBUTES: dict[str, str | None] = {
     "args": "message",
     "add_note": None,
     "with_traceback": None,
     "obj": None,
-    "value": None,
+    "value": "value",
     "errno": "errno",
     "strerror": "strerror",
     "filename": "filename",
@@ -777,6 +778,9 @@ _NAMESPACES: dict[str, dict[str, object]] = {
         for native in (UnicodeEncodeError, UnicodeDecodeError, UnicodeTranslateError)
     },
     "SystemExit": {"code": _coded_attribute(SystemExit, "code")},
+    # What a generator's `return` answers, carried by the `StopIteration` that
+    # ends it (ADR 347).
+    "StopIteration": {"value": _coded_attribute(StopIteration, "value", writable=True)},
     "OSError": {
         "__new__": _os_error_constructor(),
         "__str__": _os_error_str,

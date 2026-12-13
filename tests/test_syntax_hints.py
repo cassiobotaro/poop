@@ -132,7 +132,10 @@ _HINTED: list[tuple[str, str]] = [
     ("f = lambda: import os", _quoting("import")),
     ("f = lambda: if x: 1", _quoting("if")),
     ("f = lambda: while x: 1", _quoting("while")),
-    ("f = lambda x: yield x", _quoting("yield")),
+    (
+        "f = lambda x: yield x",
+        _ONE_EXPRESSION + "it yields in parentheses, as in lambda x: (yield x)",
+    ),
     ("f = lambda: try: 1", _quoting("try")),
     ("f = lambda: with x: 1", _quoting("with")),
     ("f = lambda: global x", _quoting("global")),

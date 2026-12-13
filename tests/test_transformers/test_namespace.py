@@ -182,6 +182,7 @@ list(x); tuple(x); set(x); dict(x); bytes(x); bytearray(x); memoryview(x)
 frozenset(x); frozendict(x); slice(x); range(x); zip(x); enumerate(x); sentinel(x)
 A().m(*(1,), **{"a": 1})
 del A().x
+B = lambda: (yield 1)
 """
 
 

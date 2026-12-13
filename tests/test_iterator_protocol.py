@@ -36,6 +36,7 @@ from poop.types.enumerate import Enumerate
 from poop.types.file import File
 from poop.types.filter import Filter
 from poop.types.frozen_set import FrozenSet
+from poop.types.generator import Generator
 from poop.types.glob_ import GlobIterator
 from poop.types.graphlib_ import TopologicalSorter
 from poop.types.heapq_ import Heapq
@@ -132,6 +133,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("zip", Zip(List(Int(1)))),
     ("map", Map(List(Int(1)), lambda x: x)),
     ("filter", Filter(List(Int(1)), lambda x: x)),
+    ("generator", Generator._of(value for value in (Int(1),))),
     ("Re.finditer", Re.finditer(Str("a"), Str("a"))),
     ("Heapq.merge", Heapq.merge(List(Int(1)))),
     ("Json.JSONEncoder.iterencode", Json.JSONEncoder().iterencode(List(Int(1)))),

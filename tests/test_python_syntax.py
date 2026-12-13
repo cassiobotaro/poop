@@ -227,3 +227,136 @@ def test_a_class_s_own_negated_wins_over_its_neg(
 def test_unary_minus_on_a_value_without_it_is_not_understood() -> None:
     with pytest.raises(ExecutionError, match="does not understand #negated"):
         Interpreter().run_source('(-"text").print()')
+
+
+_SEQUENCE = (
+    "class Seq(Object):\n"
+    "    def __init__(self, n):\n        self.n = n\n"
+    "    def __iter__(self):\n        yield from range(self.n)\n"
+    "    def evens(self):\n"
+    "        yield 0\n        yield 2\n        return 'end'\n"
+    "    def echo(self):\n"
+    "        got = yield 'ready'\n        yield got\n"
+    "    @staticmethod\n    def ones():\n        yield 1\n"
+    "    @classmethod\n    def twos(cls):\n        yield 2\n"
+    "    @property\n    def threes(self):\n        yield 3\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("list(Seq(3)).print()", "0 1 2"),
+        ("list(Seq(3).iter().map(lambda x: x * 10)).print()", "0 10 20"),
+        ("Seq(1).evens().class_().name().print()", "generator"),
+        ("Seq(1).evens().print()", "<generator>"),
+        ("g = Seq(1).evens()\ng.next().print()\ng.next().print()", "0\n2"),
+        ("g = Seq(1).evens()\ng.has_next().print()\ng.next().print()", "True\n0"),
+        ("list(Seq(1).evens().filter(lambda x: x > 0)).print()", "2"),
+        ("Seq(1).evens().sum().print()", "2"),
+        (
+            "g = Seq(1).evens()\ng.next()\ng.next()\n"
+            "Try(lambda: g.next()).except_(StopIteration, "
+            "lambda e: e.value.print()).run()",
+            "end",
+        ),
+        (
+            "g = Seq(1).evens()\nlist(g)\n"
+            "Try(lambda: g.next()).except_(StopIteration, "
+            "lambda e: e.value.is_none().print()).run()",
+            "True",
+        ),
+        ("g = Seq(1).echo()\ng.send(None).print()\ng.send(5).print()", "ready\n5"),
+        ("g = Seq(1).echo()\ng.next()\ng.next().is_none().print()", "True"),
+        ("Seq.ones().next().print()", "1"),
+        ("Seq.twos().next().print()", "2"),
+        ("Seq(1).threes.next().print()", "3"),
+        ("(lambda n: (yield n * 2))(4).next().print()", "8"),
+        ("g = Seq(1).evens()\ng.close().print()\ng.has_next().print()", "None\nFalse"),
+    ],
+    ids=[
+        "an-iter-slot-that-yields",
+        "the-iter-message",
+        "answers-a-generator",
+        "prints-as-a-generator",
+        "next",
+        "has-next-looks-ahead",
+        "the-collection-protocol",
+        "sum",
+        "return-is-the-stop-value",
+        "an-exhausted-walk-has-no-value",
+        "send",
+        "next-sends-none",
+        "a-static-method",
+        "a-class-method",
+        "a-property",
+        "a-block",
+        "close",
+    ],
+)
+def test_a_generator_runs_as_in_python(
+    source: str, expected: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(_SEQUENCE + source, capsys) == expected + "\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "refusal"),
+    [
+        (
+            "g = Seq(1).echo()\ng.has_next()\ng.send(1)",
+            "generator holds a value #has_next looked ahead to — send #next for it before #send",
+        ),
+        (
+            "g = Seq(1).echo()\ng.has_next()\ng.throw(ValueError('x'))",
+            "send #next for it before #throw",
+        ),
+        (
+            "Seq(1).echo().send(1)",
+            "can't send non-None value to a just-started generator",
+        ),
+        ("g = Seq(1).echo()\ng.next()\ng.throw(ValueError('boom'))", "boom"),
+    ],
+    ids=["send-after-has-next", "throw-after-has-next", "send-first", "throw"],
+)
+def test_a_generator_refuses_as_python_does(source: str, refusal: str) -> None:
+    with pytest.raises(ExecutionError, match=re.escape(refusal)):
+        Interpreter().run_source(_SEQUENCE + source)
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        (
+            "g = Seq(1).evens()\ng.next()\ng.next()\n"
+            "Try(lambda: g.send(None)).except_(StopIteration, "
+            "lambda e: e.value.print()).run()",
+            "end",
+        ),
+        (
+            "g = Seq(1).echo()\ng.next()\ng.next()\n"
+            "Try(lambda: g.send(None)).except_(StopIteration, "
+            "lambda e: e.message().print()).run()",
+            "generator is exhausted — send #next with a default, or ask #has_next",
+        ),
+    ],
+    ids=["send-at-the-end", "send-past-the-end"],
+)
+def test_a_finished_generator_stops(
+    source: str, expected: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(_SEQUENCE + source, capsys) == expected + "\n"
+
+
+def test_yield_in_an_async_method_is_refused() -> None:
+    with pytest.raises(ValidationError, match="yield in an async method is forbidden"):
+        Interpreter().run_source(
+            "class A(Object):\n    async def m(self):\n        yield 1\n"
+        )
+
+
+def test_a_built_stop_iteration_answers_its_value(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "StopIteration(5).value.print()\nStopIteration().value.is_none().print()\n"
+    assert _printed(source, capsys) == "5\nTrue\n"

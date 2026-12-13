@@ -64,10 +64,14 @@ class _PeekMixin[T: Object](_Mixin):
         raise NotImplementedError
 
     def _exhausted(self) -> Exception:
-        return mirrors.StopIteration(
+        stop = mirrors.StopIteration(
             f"{type(self).__name__} is exhausted — "
             "send #next with a default, or ask #has_next"
         )
+        # Python's exhausted iterator carries no value; the sentence is the
+        # message, not what the walk answered.
+        vars(StopIteration)["value"].__set__(stop, None)
+        return stop
 
     def _pull(self) -> T:
         """The next element, with CPython's mutation sentence reworded.

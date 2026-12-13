@@ -337,7 +337,8 @@ def test_a_name_only_one_native_carries_is_refused_only_there() -> None:
     # refusal asks the native before claiming a name is Python's.
     with pytest.raises(MessageNotUnderstood, match="#obj is Python's"):
         MIRRORS["AttributeError"].obj  # noqa: B018
-    with pytest.raises(MessageNotUnderstood, match="#value is Python's"):
+    # A caught or built one answers it: a generator's return value.
+    with pytest.raises(MessageNotUnderstood, match="a caught error answers #value"):
         MIRRORS["StopIteration"].value  # noqa: B018
     # ValueError has neither in CPython, so neither sentence would be true.
     with pytest.raises(MessageNotUnderstood, match="try :methods"):

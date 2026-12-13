@@ -114,3 +114,31 @@ or `__pos__` SHALL answer the matching message (ADR 346).
 #### Scenario: A value without the message
 - **WHEN** a program runs `-"text"`
 - **THEN** it fails with `str does not understand #negated`
+
+### Requirement: A method or block that yields answers a generator
+A method, static method, class method, property getter or block with `yield`
+in it SHALL answer a `generator`, an iterator that also answers `send`,
+`throw` and `close`; a `yield` that `next` resumed SHALL answer `None`, a
+`return` value SHALL be the `value` of the ending `StopIteration`, and a
+class that defines `__iter__` SHALL answer `iter` (ADR 347). `yield` in an
+`async def` SHALL be refused.
+
+#### Scenario: An iteration slot that yields
+- **WHEN** a program's class defines `__iter__` with `yield from range(self.n)` and runs `list(Seq(3)).print()`
+- **THEN** it prints `0 1 2`
+
+#### Scenario: send
+- **WHEN** a generator's body is `got = yield "ready"` then `yield got`, and a program sends it `None` and then `5`
+- **THEN** the sends answer `ready` and `5`
+
+#### Scenario: The return value
+- **WHEN** a generator ends with `return "end"` and a program catches the `StopIteration` its last `next` raises
+- **THEN** the error's `value` is `end`
+
+#### Scenario: Looked ahead
+- **WHEN** a program asks a generator `has_next` and then sends it a value
+- **THEN** it fails with `generator holds a value #has_next looked ahead to — send #next for it before #send`
+
+#### Scenario: An async method
+- **WHEN** a program's `async def` method holds `yield 1`
+- **THEN** it is refused with `yield in an async method is forbidden`

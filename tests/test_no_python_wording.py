@@ -156,6 +156,7 @@ from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.ftplib_ import FTP, FTP_TLS, Ftplib
 from poop.types.functools_ import Functools, SingleDispatchMethod
+from poop.types.generator import Generator
 from poop.types.getpass_ import Getpass
 from poop.types.gettext_ import Gettext, GNUTranslations, NullTranslations
 from poop.types.glob_ import Glob, GlobIterator
@@ -444,7 +445,10 @@ _FORBIDDEN = {
     # The metaclasses, and the union `type.__or__` builds: words no program
     # can write, which a class-side operator used to answer with.
     "a POOP internal": re.compile(r"_AliasMeta|PoopMeta|PoopExcMeta|typing\.Union"),
-    "a generator": re.compile(r"\bgenerator\b|\byield\b"),
+    # PEP 479's report on a `StopIteration` inside a generator's own frame:
+    # a map's or a filter's, which a program did not write as one. A
+    # program's own generator is named `generator` (ADR 347).
+    "a generator's internals": re.compile(r"generator raised"),
     # CPython's format-spec reports. Nothing in them is a call, a dunder or an
     # operator, so the six patterns above ran over ~17 leaking sites every time
     # the suite ran and passed. `object of type 'int'` names the type-level
@@ -625,7 +629,7 @@ _FAILING = [
     '(5).divmod("a")',
     "b = lambda x: x\nb(1, 2)",
     # PEP 479 turned this into `generator raised StopIteration` — a report
-    # about a construct POOP does not have and no_yield bans.
+    # about a generator the program did not write.
     "i = [1].iter()\nlist([1, 2, 3].map(lambda v: i.next()))",
     "i = [1].iter()\nlist([1, 2, 3].filter(lambda v: i.next()))",
     "i = [].iter()\n[1, 2, 3].find(lambda v: i.next())",
@@ -1168,6 +1172,7 @@ def _receivers() -> dict[str, object]:
     _SAMPLES.update(
         {
             "int": Int(5),
+            "generator": Generator._of(value for value in (Int(1), Int(2))),
             "float": Float(2.5),
             "complex": Complex(complex(1, 2)),
             "bool": true,

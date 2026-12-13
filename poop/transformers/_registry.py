@@ -155,6 +155,7 @@ from poop.transformers.weakref_ import NAMESPACE as _WEAKREF_NAMESPACE
 from poop.transformers.webbrowser_ import NAMESPACE as _WEBBROWSER_NAMESPACE
 from poop.transformers.with_ import NAMESPACE as _WITH_NAMESPACE
 from poop.transformers.xmlrpc_ import NAMESPACE as _XMLRPC_NAMESPACE
+from poop.transformers.yield_ import YieldTransformer
 from poop.transformers.zip import ZipTransformer
 from poop.transformers.zipfile_ import NAMESPACE as _ZIPFILE_NAMESPACE
 from poop.transformers.zlib_ import NAMESPACE as _ZLIB_NAMESPACE
@@ -210,6 +211,7 @@ _TRANSFORMER_CLASSES: tuple[type[BaseTransformer], ...] = (
     ReturnTransformer,
     DelTransformer,
     BlockTransformer,
+    YieldTransformer,
     VarargsTransformer,
     UnpackTransformer,
     SliceTransformer,

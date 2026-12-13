@@ -10,7 +10,7 @@ binding failure — `Object.print() missing 1 required positional argument:
 import builtins
 import operator
 from functools import wraps
-from inspect import iscoroutinefunction
+from inspect import iscoroutinefunction, isgeneratorfunction
 from types import FunctionType, MethodType
 from typing import TYPE_CHECKING, Any, Never, Protocol, Self, cast, overload
 
@@ -34,6 +34,7 @@ lazy from poop.types._unwrap import _is_absent, _unwrap_bool
 lazy from poop.types.block import _as_block, _MethodBlock
 lazy from poop.types.boolean import false, to_boolean, true
 lazy from poop.types.coroutine import Coroutine
+lazy from poop.types.generator import Generator
 lazy from poop.types.int import Int
 lazy from poop.types.list import List
 lazy from poop.types.none import none
@@ -41,7 +42,7 @@ lazy from poop.types.object import _PAIR, _PAIR_SWAPPED, MessageNotUnderstood
 lazy from poop.types.string import Str, _template_refusal
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sized
+    from collections.abc import Callable, Iterable, Sized
 
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
@@ -435,6 +436,34 @@ def _answering_a_coroutine(entry: object) -> object:
     return send
 
 
+def _answering_a_generator(entry: object) -> object:
+    """`entry` with a generator function in it made to answer a `Generator`.
+
+    Wrapped where the class is built, as an async method is
+    (`_answering_a_coroutine`), so every way of reaching the method answers
+    the POOP value (ADR 347).
+    """
+    if isinstance(entry, (staticmethod, classmethod)):
+        inner = cast("Callable[..., Any]", _answering_a_generator(entry.__func__))
+        return entry if inner is entry.__func__ else type(entry)(inner)
+    if isinstance(entry, property) and entry.fget is not None:
+        getter = cast("Callable[..., Any]", _answering_a_generator(entry.fget))
+        return entry if getter is entry.fget else entry.getter(getter)
+    if not isgeneratorfunction(entry):
+        return entry
+    return generating(cast("Callable[..., Any]", entry))
+
+
+def generating(function: Callable[..., Any]) -> Callable[..., object]:
+    """`function`, whose body yields, made to answer a `Generator`."""
+
+    @wraps(function)
+    def send(*args: object, **kwargs: object) -> Generator:
+        return Generator._of(function(*args, **kwargs))
+
+    return send
+
+
 def _adapted(slot: str, method: Callable[..., object]) -> Callable[..., object]:
     """`method` with its POOP answer unwrapped for CPython's protocol.
 
@@ -559,6 +588,11 @@ def _length_message(self: Sized) -> Int:
     return Int(builtins.len(self))
 
 
+def _iterator_message(self: Iterable[object]) -> object:
+    """`iter` for a class that declared `__iter__` and no message to ask with."""
+    return builtins.iter(self)
+
+
 def _negated_message(self: Any) -> object:  # noqa: ANN401 — any program class
     """`negated` for a class that declared `__neg__` and no message for it."""
     return operator.neg(self)
@@ -569,9 +603,12 @@ def _positive_message(self: Any) -> object:  # noqa: ANN401 — any program clas
     return operator.pos(self)
 
 
-# `-x` and `+x` are rewritten into these sends (ADR 346), so a class that
-# spells the slot the Python way still answers the operator.
-_UNARY_MESSAGES: dict[str, tuple[str, Callable[[Any], object]]] = {
+# The message a program's class that declares the slot, and no message for
+# it, is given. `iter` is how POOP asks for the builtin, as `len` is; `-x` and
+# `+x` are rewritten into the other two sends (ADR 346), so a class that spells
+# the slot the Python way still answers the operator.
+_SLOT_MESSAGES: dict[str, tuple[str, Callable[[Any], object]]] = {
+    "__iter__": ("iter", _iterator_message),
     "__neg__": ("negated", _negated_message),
     "__pos__": ("positive", _positive_message),
 }
@@ -614,8 +651,8 @@ class PoopMeta(type):
         A class that declares `__len__` and no `len` also gets the message
         for it: `len` is how POOP asks, `no_len` names it as the substitute
         for the builtin, and a slot that raises nothing and answers nothing
-        is the quiet member of the same family. `__neg__` and `__pos__` get
-        `negated` and `positive` the same way, since `-x` and `+x` are sent as
+        is the quiet member of the same family. `__iter__` gets `iter`, and
+        `__neg__` and `__pos__` get `negated` and `positive`, the same way, since `-x` and `+x` are sent as
         those messages.
 
         Only a *program's* class is adapted. The library's own wrappers are
@@ -638,7 +675,7 @@ class PoopMeta(type):
             # `enum`'s own namespace, which refuses a second assignment to a
             # member name (`poop/types/enum_.py`).
             for key, entry in list(namespace.items()):
-                wrapped = _answering_a_coroutine(entry)
+                wrapped = _answering_a_generator(_answering_a_coroutine(entry))
                 if wrapped is not entry:
                     namespace[key] = wrapped
             for slot in _PROTOCOL_SLOTS:
@@ -648,6 +685,9 @@ class PoopMeta(type):
             walk = namespace.get("__iter__")
             if callable(walk):
                 namespace["__iter__"] = _answering_an_iterator(walk)
+            for slot, (selector, answer) in _SLOT_MESSAGES.items():
+                if callable(namespace.get(slot)) and selector not in namespace:
+                    namespace[selector] = answer
             # CPython names a class in its sentences by module and qualified
             # name, and leaves the module out for `builtins` and `__main__`:
             # under the marker an unhashable object reads `cannot use
@@ -659,9 +699,6 @@ class PoopMeta(type):
             namespace["__qualname__"] = name
         if callable(namespace.get("__len__")) and "len" not in namespace:
             namespace["len"] = _length_message
-        for slot, (selector, answer) in _UNARY_MESSAGES.items():
-            if callable(namespace.get(slot)) and selector not in namespace:
-                namespace[selector] = answer
         # Every public method becomes a `message` descriptor, so a method read
         # off an instance answers a `_MethodBlock` without an
         # `Object.__getattribute__` running on every attribute read.

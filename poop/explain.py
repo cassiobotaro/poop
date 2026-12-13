@@ -47,7 +47,7 @@ SNIPPETS: dict[str, str] = {
     "in": "x in y",
     "is": "x is y",
     "global": "class C:\n    def m(self):\n        global x",
-    "yield": "class C:\n    def m(self):\n        yield x",
+    "yield": "class C:\n    async def m(self):\n        yield x",
     # Bare `await x` parses; only compile() rejects it.
     "await": "await x",
     # Every misuse no_misplaced_await words, each listed by `validate_all`.
