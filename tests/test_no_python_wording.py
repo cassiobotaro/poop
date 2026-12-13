@@ -16,6 +16,7 @@ import contextlib
 import importlib
 import inspect
 import io
+import os
 import pathlib
 import pkgutil
 import re
@@ -36,6 +37,7 @@ from poop import Interpreter
 from poop.errors import PoopError
 from poop.types import mirrors
 from poop.types._message import poop_message
+from poop.types._os_bridge import STRUCTS, DirEntry, Scandir, walked
 from poop.types._selectors import is_message
 from poop.types.argparse_ import (
     Argparse,
@@ -236,7 +238,7 @@ from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
 from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
-from poop.types.os_ import Environ, Os, OsPath, PipeFile
+from poop.types.os_ import Environ, EnvironB, Os, OsPath, PipeFile
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
 from poop.types.pickle_ import Global, Pickle, Pickler, Unpickler, dumped, loaded
 from poop.types.pickletools_ import Pickletools
@@ -1538,6 +1540,12 @@ def _receivers() -> dict[str, object]:
             "Pickler": Pickler(File._of(io.BytesIO(), binary=True)),
             "Unpickler": Unpickler(File._of(io.BytesIO(), binary=True)),
             "global": Global._of("os", "getcwd"),
+            # What `Os.stat`, `Os.scandir` and `Os.walk` answer, over this
+            # suite's own directory.
+            "struct_result": STRUCTS["stat_result"]._of(os.stat(_HERE)),  # noqa: PTH116 — the native `os.stat` answers
+            "DirEntry": DirEntry._of(next(os.scandir(_HERE))),
+            "scandir": Scandir._of(os.scandir(_HERE)),
+            "walk": walked("walk", Str(str(_HERE))),
             # What a program builds from `Json` to encode and decode.
             "JSONEncoder": Json.JSONEncoder(),
             "JSONDecoder": Json.JSONDecoder(),
@@ -1668,6 +1676,7 @@ def _member(base: type, name: str, members: str, which: str) -> object:
 
 
 _SWEEP_DIR = pathlib.Path(tempfile.mkdtemp(prefix="poop-sweep-"))
+_HERE = pathlib.Path(__file__).parent
 
 
 def _sample_file() -> Path:
@@ -1956,6 +1965,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         # The sweep's `"zz"` would be written to the process's environment;
         # `test_os.py` pins its refusals.
         Environ,
+        EnvironB,
         CmdModule,
         Traceback,
         Warnings,

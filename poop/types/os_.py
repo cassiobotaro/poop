@@ -1,4 +1,4 @@
-"""`Os`, the injected class that mirrors the part of Python's `os` ADRs 278 and 306 keep.
+"""`Os`, the injected class that mirrors Python's `os`.
 
 Built as `Platform` is
 (`doc/adr/0278-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md`):
@@ -6,7 +6,8 @@ Built as `Platform` is
 `environ` is the process's environment read and written with `Dict`'s
 spelling, and `path` is `os.path`, a class of its own. ADR 306 adds the calls
 that start, replace, signal and wait for a process, and the file descriptors
-they hand around. The disk is reached with no sandbox (ADR 111).
+they hand around. ADR 331 sends every other name of `os` through one bridge,
+`_os_bridge`. The disk is reached with no sandbox (ADR 111).
 """
 
 # ruff: noqa: PTH110, PTH111, PTH112, PTH113, PTH114, PTH117, PTH118, PTH119, PTH120, PTH122 — `os.path` is what this module mirrors
@@ -21,6 +22,13 @@ from poop.types._argument import a_collection, an_int, bytes_like
 from poop.types._at import no_key
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
+from poop.types._os_bridge import (
+    STRUCTS,
+    DirEntry,
+    Walk,
+    bridged,
+    walked,
+)
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
@@ -62,20 +70,20 @@ def _text(value: object, selector: str, role: str) -> str:
     raise mirrors.TypeError(f"#{selector}'s {role} must be a str, got {_kind(value)}")
 
 
-@final
 class Environ(Object, name="Os.environ"):
     """The process's environment: `Os.environ.at("HOME")`.
 
     Read and written with `Dict`'s spelling, its keys and values `str`s. A
     change is the process's own, as in Python, so a program `Subprocess` runs
-    afterwards sees it.
+    afterwards sees it. `Os.environb` is the same environment with `bytes`
+    keys and values, as Python's `os.environb`.
     """
 
     __slots__ = ()
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(
-            "Os.environ has no constructor — it is the one environment, "
+            f"{cls.__name__} has no constructor — it is the one environment, "
             'as in Os.environ.at("HOME")'
         )
 
@@ -83,69 +91,104 @@ class Environ(Object, name="Os.environ"):
     def _the_one(cls) -> Environ:
         return object.__new__(cls)
 
-    def at(self, key: object) -> Str:
-        native = _text(key, "at", "key")
-        if native not in os.environ:
-            raise no_key(self, native)
-        return Str(os.environ[native])
+    @property
+    def _map(self) -> Any:  # noqa: ANN401 — `os.environ` or `os.environb`
+        return os.environ
 
-    @staticmethod
-    def _put(key: str, value: str) -> None:
+    def _key(self, value: object, selector: str, role: str) -> Any:  # noqa: ANN401 — a str here, bytes in `Os.environb`
+        return _text(value, selector, role)
+
+    def _wrap(self, native: Any) -> Object:  # noqa: ANN401 — a str here, bytes in `Os.environb`
+        return Str(native)
+
+    def at(self, key: object) -> Object:
+        native = self._key(key, "at", "key")
+        if native not in self._map:
+            raise no_key(self, native)
+        return self._wrap(self._map[native])
+
+    def _put(self, key: object, value: object) -> None:
         """`key` set to `value`, with the system's refusal raised as its mirror.
 
         `illegal environment variable name` for a key holding `=`, `embedded
         null byte` for a NUL, and `Invalid argument` for an empty key.
         """
-        on_disk(os.environ.__setitem__, key, value)
+        on_disk(self._map.__setitem__, key, value)
 
     def at_put(self, key: object, value: object) -> object:
-        self._put(_text(key, "at_put", "key"), _text(value, "at_put", "value"))
+        self._put(self._key(key, "at_put", "key"), self._key(value, "at_put", "value"))
         return value
 
     def includes(self, key: object) -> Boolean:
-        return to_boolean(_text(key, "includes", "key") in os.environ)
+        return to_boolean(self._key(key, "includes", "key") in self._map)
 
     def get(self, key: object, default: object = None) -> object:
-        native = _text(key, "get", "key")
-        if native in os.environ:
-            return Str(os.environ[native])
+        native = self._key(key, "get", "key")
+        if native in self._map:
+            return self._wrap(self._map[native])
         return none if default is None else default
 
-    def setdefault(self, key: object, default: object) -> Str:
-        native = _text(key, "setdefault", "key")
-        if native not in os.environ:
-            self._put(native, _text(default, "setdefault", "default"))
-        return Str(os.environ[native])
+    def setdefault(self, key: object, default: object) -> Object:
+        native = self._key(key, "setdefault", "key")
+        if native not in self._map:
+            self._put(native, self._key(default, "setdefault", "default"))
+        return self._wrap(self._map[native])
 
     def pop(self, key: object, default: object = MISSING) -> object:
-        native = _text(key, "pop", "key")
-        if native not in os.environ:
+        native = self._key(key, "pop", "key")
+        if native not in self._map:
             if default is MISSING:
                 raise no_key(self, native)
             return none if default is None else default
-        return Str(os.environ.pop(native))
+        return self._wrap(self._map.pop(native))
 
     def keys(self) -> List:
-        return List(*(Str(k) for k in os.environ))
+        return List(*(self._wrap(k) for k in self._map))
 
     def values(self) -> List:
-        return List(*(Str(v) for v in os.environ.values()))
+        return List(*(self._wrap(v) for v in self._map.values()))
 
     def items(self) -> List:
-        return List(*(Tuple(Str(k), Str(v)) for k, v in os.environ.items()))
+        return List(
+            *(Tuple(self._wrap(k), self._wrap(v)) for k, v in self._map.items())
+        )
 
     def len(self) -> Int:
-        return Int(len(os.environ))
+        return Int(len(self._map))
 
     def copy(self) -> Dict:
         """A `dict` of the environment as it is now, which later changes miss."""
-        return Dict._wrapping({Str(k): Str(v) for k, v in os.environ.items()})
+        return Dict._wrapping(
+            {self._wrap(k): self._wrap(v) for k, v in self._map.items()}
+        )
 
     def __str__(self) -> str:
         return f"environ({self.copy()!r})"
 
     def __repr__(self) -> str:
         return str(self)
+
+
+@final
+class EnvironB(Environ, name="Os.environb"):
+    """`Os.environ` with `bytes` keys and values, as Python's `os.environb`."""
+
+    __slots__ = ()
+
+    @property
+    def _map(self) -> Any:  # noqa: ANN401 — `os.environb`
+        return os.environb
+
+    def _key(self, value: object, selector: str, role: str) -> bytes:
+        raw = _faithful(value)
+        if isinstance(raw, bytes):
+            return raw
+        raise mirrors.TypeError(
+            f"#{selector}'s {role} must be a bytes, got {_kind(value)}"
+        )
+
+    def _wrap(self, native: Any) -> Object:  # noqa: ANN401 — bytes
+        return Bytes(native)
 
 
 def _strict(value: object) -> bool:
@@ -419,22 +462,62 @@ def _answer_status(native: io.IOBase) -> int | None:
     return on_disk(native.close)
 
 
+def _the_rest(written: dict[str, object]) -> dict[str, object]:
+    """Python's `os` names `Os` has not written by hand, as Python's own.
+
+    Functions go through the bridge, result classes are their wrappers, and
+    constants are their values. `_exit` and `_clearenv` stay out: a leading
+    underscore is private in POOP (ADR 15).
+    """
+    rest: dict[str, object] = {}
+    for name in os.__all__:
+        if name in written or name.startswith("_"):
+            continue
+        value = getattr(os, name)
+        if name in STRUCTS:
+            rest[name] = STRUCTS[name]
+        elif name == "DirEntry":
+            rest[name] = DirEntry
+        elif name in {"walk", "fwalk"}:
+            rest[name] = _walker(name)
+        elif callable(value):
+            rest[name] = bridged(name)
+        else:
+            rest[name] = to_poop(value)
+    return rest
+
+
+def _walker(name: str) -> staticmethod[..., Walk]:
+    def send(*args: object, **kwargs: object) -> Walk:
+        return walked(name, *args, **kwargs)
+
+    send.__name__ = name
+    send.__qualname__ = f"Os.{name}"
+    send.__doc__ = (
+        f"Python's `os.{name}`: each directory's tuple, its list yours to prune."
+    )
+    return staticmethod(send)
+
+
 @final
 class Os(Object, name="Os"):
-    """Python's `os`, in part, as a class: `Os.getcwd()`.
+    """Python's `os`, as a class: `Os.getcwd()`.
 
     The working directory, a directory's entries, `mkdir`, `remove` and
     `rename`, the environment as `environ` and `os.path` as `path` (ADR 278);
     and the process: `system`, `popen`, `fork`, the `exec*` and `spawn*`
     families, `kill`, `wait`, the wait-status helpers and the file
-    descriptors they pass around (ADR 306). `tests/test_types/test_os.py`
-    holds the class to that list.
+    descriptors they pass around (ADR 306); and every other public name of
+    `os`, through one bridge (ADR 331). `tests/test_types/test_os.py` holds
+    the class to that list.
     """
 
     __slots__ = ()
 
     environ = Environ._the_one()
+    environb = EnvironB._the_one()
     path = OsPath
+    error = mirrors.OSError
 
     P_WAIT = Int(os.P_WAIT)
     P_NOWAIT = Int(os.P_NOWAIT)
@@ -790,6 +873,10 @@ class Os(Object, name="Os"):
             _closefd(closefd),
         )
         return File._of(native, binary="b" in raw_mode)
+
+    # --- the rest of Python's `os`, through one bridge (ADR 331) ---
+
+    locals().update(_the_rest(locals()))
 
 
 def _optional(value: object, selector: str, role: str) -> str | None:

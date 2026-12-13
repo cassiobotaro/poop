@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Os, the injected class mirroring the working directory, a directory's entries, mkdir, remove, rename, environ, os.path, and the process and file-descriptor calls of Python's os module.
+Os, the injected class mirroring Python's os module: the working directory, a directory's entries, mkdir, remove, rename, environ, os.path, the process and file-descriptor calls, and every other public name of os through one bridge.
 
 ## Requirements
 
@@ -34,8 +34,8 @@ does, taking a `str` or a `Path`.
 `Os` SHALL answer `system`, `popen`, `fork`, `abort`, the `exec*` and `spawn*`
 families with `P_WAIT`, `P_NOWAIT` and `P_NOWAITO`, `kill`, `killpg`, `wait`,
 `waitpid`, the wait-status helpers, `getpid`, `getppid`, and `open`, `close`,
-`read`, `write`, `pipe` and `fdopen`, as `os` does. `_exit` SHALL stay out,
-as every `_private` name does.
+`read`, `write`, `pipe` and `fdopen`, as `os` does. `_exit` and `_clearenv`
+SHALL stay out, as every `_private` name does.
 
 #### Scenario: system
 - **WHEN** a program runs `Os.waitstatus_to_exitcode(Os.system("exit 3")).print()`
@@ -48,6 +48,55 @@ as every `_private` name does.
 #### Scenario: A list that is not one
 - **WHEN** a program runs `Os.execv("/bin/true", "true")`
 - **THEN** a `TypeError` is raised reading `#execv's args must be a list of strs, got a str`
+
+### Requirement: Os holds every other name of os
+`Os` SHALL answer every public name of `os.__all__`. A name not written by hand
+SHALL call Python's function with each argument as the value it wraps, SHALL
+answer Python's result as a POOP value, a struct sequence as a `tuple` whose
+fields read by name, SHALL raise an `OSError` as its mirror, and SHALL refuse a
+kind Python's function refuses in POOP's words.
+
+#### Scenario: getenv with a default
+- **WHEN** a program runs `Os.getenv("POOP_NO_SUCH_VARIABLE", "fallback").print()`
+- **THEN** it prints `fallback`
+
+#### Scenario: A stat result's field
+- **WHEN** a program writes `hello` to `f.txt` and runs `Os.stat("f.txt").st_size.print()`
+- **THEN** it prints `5`
+
+#### Scenario: A struct built from a sequence
+- **WHEN** a program runs `Os.sched_param(3).sched_priority.print()`
+- **THEN** it prints `3`
+
+#### Scenario: A kind the function refuses
+- **WHEN** a program runs `Os.chmod(".", "x")`
+- **THEN** a `TypeError` is raised reading `#chmod cannot take a str and a str`
+
+#### Scenario: Too few arguments
+- **WHEN** a program runs `Os.chmod(".")`
+- **THEN** a `TypeError` is raised reading `Os.chmod() missing required argument 'mode' (pos 2)`
+
+### Requirement: Os.walk and Os.scandir answer iterators
+`Os.walk` and `Os.fwalk` SHALL answer an iterator of tuples whose directory
+list the program prunes: the walk SHALL go on only into what the program leaves
+in it. `Os.scandir` SHALL answer an iterator of `DirEntry`s that `close` and
+`With` close.
+
+#### Scenario: Pruning a walk
+- **WHEN** a directory holds `keep/inner` and `skip/inner`, and a program walks it, removing `skip` from each step's directory list
+- **THEN** the walk visits the top, `keep` and `keep/inner`, and not `skip`
+
+#### Scenario: A directory's entries
+- **WHEN** a directory holds `d` and `f.txt`, and a program runs `With(lambda: Os.scandir(top)).do(lambda it: list(it).map(lambda e: e.name).sorted().print())`
+- **THEN** it prints `d f.txt`
+
+### Requirement: Os.environb is the environment in bytes
+`Os.environb` SHALL be read and written with `Os.environ`'s messages, with
+`bytes` keys and values, and `Os.error` SHALL be `OSError`.
+
+#### Scenario: Writing in bytes, reading as text
+- **WHEN** a program runs `Os.environb.at_put(b"POOP_B", b"v")` and then `Os.environ.at("POOP_B").print()`
+- **THEN** it prints `v`
 
 ### Requirement: Os.environ is the process's environment
 `Os.environ` SHALL be read and written with `Dict`'s spelling, with `str` keys

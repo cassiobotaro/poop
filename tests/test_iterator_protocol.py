@@ -10,6 +10,8 @@ per-iterator assertion says nothing about the sixteenth, and `no_iter` names
 import importlib
 import inspect
 import io
+import os
+import pathlib
 import pkgutil
 from typing import Any
 
@@ -17,6 +19,7 @@ import pytest
 
 import poop.types
 from poop.types._iterator_base import _IteratorBase
+from poop.types._os_bridge import Scandir, walked
 from poop.types.array_ import Array
 from poop.types.async_ import _AsCompleted
 from poop.types.byte_array import ByteArray
@@ -186,6 +189,8 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Io.BytesIO", BytesIO(Bytes(b"a\n"))),
     # What `Os.popen` answers, over a file in memory so no command runs.
     ("Os.popen", PipeFile._of(io.StringIO("a\n"), binary=False)),
+    ("Os.scandir", Scandir._of(os.scandir(pathlib.Path(__file__).parent))),
+    ("Os.walk", walked("walk", Str(str(pathlib.Path(__file__).parent)))),
     ("Path.iterdir", PathIterator(iter(()))),
     ("Glob.iglob", GlobIterator(iter(()))),
     ("Ipaddress hosts", AddressIterator(iter(()))),

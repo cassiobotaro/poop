@@ -2715,7 +2715,7 @@ hello
 
 ## Os
 
-Python's `os` is `Os`, in scope with no import, in part: the working directory, a directory's entries, `mkdir`, `remove` and `rename`, the environment as `environ`, `os.path` as `Os.path`, and the calls that start, replace, signal and wait for a process, with the file descriptors they pass around.
+Python's `os` is `Os`, in scope with no import: the working directory, a directory's entries, `mkdir`, `remove` and `rename`, the environment as `environ`, `os.path` as `Os.path`, the calls that start, replace, signal and wait for a process, with the file descriptors they pass around, and every other public name of `os`.
 
 ```python
 Os.mkdir("notes")
@@ -2768,6 +2768,39 @@ b'through a pipe'
 ```
 
 `system`, `popen`, `fork`, `abort`, the `exec*` and `spawn*` families, `kill`, `killpg`, `wait`, `waitpid`, the `W*` helpers, `getpid`, `getppid`, and the descriptors' `open`, `close`, `read`, `write`, `pipe` and `fdopen` answer as `os`'s do. `os._exit` has no POOP form, since a leading underscore is never sent: a forked child that must not run the rest of the program replaces itself with an `exec*` call ([ADR 306](adr/0306-os-starts-replaces-signals-and-waits-for-processes.md)).
+
+The rest of `os` answers as Python's does ([ADR 331](adr/0331-os-mirrors-the-rest-of-python-s-os-through-one-bridge.md)). `Os.stat` answers a tuple whose fields read by name, `Os.scandir` an iterator of entries, and `Os.walk` a tuple for each directory, whose list of subdirectories the program prunes:
+
+```python
+Os.makedirs("site/docs/drafts", exist_ok=True)
+Os.makedirs("site/.git/objects", exist_ok=True)
+Path("site/docs/index.md").write_text("# Home")
+Os.getenv("EDITOR", "vi").print()
+Os.stat("site/docs/index.md").st_size.print()
+
+Os.walk("site").do(
+    lambda step: [
+        step.at(1).includes(".git").if_true(lambda: step.at(1).remove(".git")),
+        step.at(1).sort(),
+        Os.path.relpath(step.at(0), "site").print(),
+    ]
+)
+With(lambda: Os.scandir("site/docs")).do(
+    lambda entries: list(entries).map(lambda e: e.name).sorted().print()
+)
+```
+
+```console
+$ poop tree.py
+vi
+6
+.
+docs
+docs/drafts
+drafts index.md
+```
+
+A kind a function refuses is refused in POOP's words: `Os.chmod(".", "x")` answers `#chmod cannot take a str and a str`. `Os.environb` is the environment in `bytes`, and `Os.error` is `OSError`.
 
 ## Unittest
 

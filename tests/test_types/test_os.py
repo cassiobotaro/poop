@@ -10,80 +10,15 @@ import pytest
 from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
+from poop.types.block import Block
 from poop.types.exceptions import PoopExcMeta
 from poop.types.int import Int
 from poop.types.os_ import Os, OsPath
 
-# The names ADRs 278 and 306 mirror from `os`: the disk and the environment,
-# then the process and the descriptors it hands around. `_exit` stays out, as
-# every `_private` name does.
-_OS_NAMES = {
-    "getcwd",
-    "listdir",
-    "mkdir",
-    "remove",
-    "rename",
-    "environ",
-    "path",
-    "getpid",
-    "getppid",
-    "system",
-    "popen",
-    "fork",
-    "abort",
-    "kill",
-    "killpg",
-    "wait",
-    "waitpid",
-    "waitstatus_to_exitcode",
-    "WIFEXITED",
-    "WEXITSTATUS",
-    "WIFSIGNALED",
-    "WTERMSIG",
-    "WIFSTOPPED",
-    "WSTOPSIG",
-    "WCOREDUMP",
-    "WIFCONTINUED",
-    "WNOHANG",
-    "WUNTRACED",
-    "WCONTINUED",
-    "execv",
-    "execve",
-    "execvp",
-    "execvpe",
-    "execl",
-    "execle",
-    "execlp",
-    "execlpe",
-    "spawnv",
-    "spawnve",
-    "spawnvp",
-    "spawnvpe",
-    "spawnl",
-    "spawnle",
-    "spawnlp",
-    "spawnlpe",
-    "P_WAIT",
-    "P_NOWAIT",
-    "P_NOWAITO",
-    "open",
-    "close",
-    "read",
-    "write",
-    "pipe",
-    "fdopen",
-    "O_RDONLY",
-    "O_WRONLY",
-    "O_RDWR",
-    "O_APPEND",
-    "O_CREAT",
-    "O_EXCL",
-    "O_TRUNC",
-    "O_NONBLOCK",
-    "O_CLOEXEC",
-    "O_NOCTTY",
-    "O_SYNC",
-}
+# Every name of Python's `os` (ADR 331), and `path`, which Python's `os`
+# answers without listing it. `_exit` and `_clearenv` stay out, as every
+# `_private` name does.
+_OS_NAMES = {name for name in os.__all__ if not name.startswith("_")} | {"path"}
 
 # The child every test of a process that replaces or ends itself runs in: a
 # POOP program of its own, so pytest is never forked, replaced or aborted.
@@ -119,7 +54,7 @@ def _caught(send: str, kind: str, capsys: pytest.CaptureFixture[str]) -> str:
     )
 
 
-def test_os_mirrors_only_the_names_adrs_278_and_306_keep() -> None:
+def test_os_mirrors_every_name_of_pythons() -> None:
     assert {name for name in vars(Os) if is_message(name)} == _OS_NAMES
     assert set(dir(os)) >= _OS_NAMES
     # Each constant is Python's own value.
@@ -673,3 +608,209 @@ def test_the_process_calls_refuse_a_wrong_kind_in_poops_words(
     source: str, sentence: str
 ) -> None:
     assert _refusal(source) == f"{sentence} (line 1)"
+
+
+# --- the rest of Python's `os`, through one bridge (ADR 331) ---
+
+
+def test_getenv_and_makedirs_answer_as_pythons(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    deep = tmp_path / "a" / "b"
+    printed = _printed(
+        f'Os.putenv("POOP_ADR_331", "x")\n'
+        f'Os.getenv("POOP_NO_SUCH_VARIABLE", "fallback").print()\n'
+        f'Os.makedirs("{deep}", exist_ok=True)\n'
+        f'Os.path.isdir("{deep}").print()\n'
+        f'Os.removedirs("{deep}")\n'
+        f'Os.path.exists("{tmp_path / "a"}").print()\n',
+        capsys,
+    )
+    assert printed == "fallback\nTrue\nFalse\n"
+
+
+def test_stat_answers_a_tuple_whose_fields_read_by_name(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = tmp_path / "f.txt"
+    target.write_text("hello", encoding="utf-8")
+    printed = _printed(
+        f'st = Os.stat("{target}")\n'
+        "st.st_size.print()\n"
+        "st.at(6).print()\n"
+        "st.class_().name().print()\n"
+        "(st.n_sequence_fields == 10).print()\n"
+        'st.repr().startswith("os.stat_result(st_mode=").print()\n'
+        f'Os.stat(Path("{target}")).st_size.print()\n',
+        capsys,
+    )
+    assert printed == "5\n5\nstat_result\nTrue\nTrue\n5\n"
+
+
+def test_a_struct_is_built_from_a_sequence_as_pythons(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    printed = _printed(
+        "Os.sched_param(3).sched_priority.print()\n"
+        "Os.terminal_size([80, 24]).columns.print()\n"
+        "Os.uname().sysname.print()\n",
+        capsys,
+    )
+    assert printed == f"3\n80\n{os.uname().sysname}\n"
+
+
+def test_walk_goes_on_into_only_what_the_program_leaves(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name in ("keep", "skip"):
+        (tmp_path / name / "inner").mkdir(parents=True)
+    printed = _printed(
+        "seen = []\n"
+        f'Os.walk("{tmp_path}").do(lambda step: [\n'
+        '    step.at(1).includes("skip").if_true(lambda: step.at(1).remove("skip")),\n'
+        "    seen.append(Os.path.relpath(step.at(0), "
+        f'"{tmp_path}")),\n'
+        "])\n"
+        "seen.sort()\nseen.print()\n",
+        capsys,
+    )
+    assert printed == ". keep keep/inner\n"
+
+
+def test_fwalk_answers_a_descriptor_with_each_directory(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    printed = _printed(
+        f'Os.fwalk("{tmp_path}").do(lambda step: step.len().print())\n', capsys
+    )
+    assert printed == "4\n"
+
+
+def test_walk_hands_an_error_to_the_programs_block(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    printed = _printed(
+        f'Os.walk("{tmp_path / "missing"}", onerror=lambda e: '
+        "e.class_().name().print()).do(lambda step: step.print())\n",
+        capsys,
+    )
+    assert printed == "FileNotFoundError\n"
+
+
+def test_scandir_answers_entries_and_closes_with_with(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "f.txt").write_text("hi", encoding="utf-8")
+    (tmp_path / "d").mkdir()
+    printed = _printed(
+        f'entries = With(lambda: Os.scandir("{tmp_path}")).do(lambda it: list(it))\n'
+        "entries.sort(key=lambda e: e.name)\n"
+        "entries.do(lambda e: [e.name, e.is_dir(), e.is_file(follow_symlinks=False), "
+        "e.is_symlink(), e.is_junction(), e.stat().st_size > -1, e.inode() > 0].print())\n"
+        "entries.at(0).print()\nentries.repr().print()\n"
+        "Os.path.basename(entries.at(1).path).print()\n"
+        "Os.fspath(entries.at(1)).endswith('f.txt').print()\n"
+        f'it = Os.scandir("{tmp_path}")\nit.close()\n',
+        capsys,
+    )
+    assert printed == (
+        "d True False False False True True\n"
+        "f.txt False True False False True True\n"
+        "<DirEntry 'd'>\n[<DirEntry 'd'>, <DirEntry 'f.txt'>]\nf.txt\nTrue\n"
+    )
+
+
+def test_a_dir_entry_has_no_constructor() -> None:
+    assert "DirEntry has no constructor — Os.scandir answers them" in _refusal(
+        "Os.DirEntry()"
+    )
+
+
+def test_a_dir_entry_refuses_a_flag_that_is_not_one(tmp_path: pathlib.Path) -> None:
+    (tmp_path / "f.txt").write_text("hi", encoding="utf-8")
+    assert "#follow_symlinks must be a bool, got a str" in _refusal(
+        f'list(Os.scandir("{tmp_path}")).at(0).is_dir(follow_symlinks="yes")'
+    )
+
+
+def test_environb_is_the_environment_in_bytes(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    printed = _printed(
+        'Os.environb.at_put(b"POOP_ADR_331B", b"v")\n'
+        'Os.environb.at(b"POOP_ADR_331B").print()\n'
+        'Os.environ.at("POOP_ADR_331B").print()\n'
+        'Os.environb.pop(b"POOP_ADR_331B").print()\n',
+        capsys,
+    )
+    assert printed == "b'v'\nv\nb'v'\n"
+
+
+def test_environb_refuses_a_str_key() -> None:
+    assert "#at's key must be a bytes, got a str" in _refusal('Os.environb.at("X")')
+
+
+def test_the_constants_and_the_error_class_are_pythons(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    printed = _printed(
+        "Os.sep.print()\nOs.SEEK_END.print()\nOs.altsep.print()\n"
+        "Os.error.is_identical(OSError).print()\nOs.supports_bytes_environ.print()\n",
+        capsys,
+    )
+    assert printed == f"/\n{os.SEEK_END}\nNone\nTrue\nTrue\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "sentence"),
+    [
+        ('Os.chmod(".", "x")', "#chmod cannot take a str and a str"),
+        ('Os.chmod(".", mode="x")', "#chmod cannot take a str and a str as mode"),
+        ("Os.urandom([])", "#urandom cannot take a list"),
+        ('Os.chmod(".")', "Os.chmod() missing required argument 'mode' (pos 2)"),
+        ("Os.sched_param()", "Os.sched_param() missing required argument"),
+        ("Os.walk(5).do(lambda s: s)", "#walk cannot take an int"),
+    ],
+)
+def test_a_kind_the_native_refuses_is_refused_in_poops_words(
+    send: str, sentence: str
+) -> None:
+    assert sentence in _refusal(send)
+
+
+def test_a_native_refusing_no_arguments_is_worded_too() -> None:
+    from poop.types._os_bridge import _reworded  # noqa: PLC0415 — the one case no `os` function reaches
+
+    assert (
+        _reworded("f", TypeError("bad"), (), {})
+        == "#f cannot be sent without arguments"
+    )
+
+
+def test_a_missing_file_is_raised_as_its_mirror(tmp_path: pathlib.Path) -> None:
+    missing = tmp_path / "missing"
+    assert f"No such file or directory: '{missing}'" in _refusal(
+        f'Os.rmdir("{missing}")'
+    )
+
+
+def test_a_tuple_answers_as_a_tuple(capsys: pytest.CaptureFixture[str]) -> None:
+    assert _printed("Os.getloadavg().class_().name().print()\n", capsys) == "tuple\n"
+
+
+def test_a_block_python_calls_is_handed_poop_values() -> None:
+    from poop.types._os_bridge import _callback  # noqa: PLC0415 — `os` calls back with errors only
+
+    assert _callback(Block(lambda x: x + Int(1)))(2) == 3
+
+
+def test_a_programs_own_error_from_a_block_goes_on_as_raised(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    printed = _printed(
+        f'Try(lambda: Os.walk("{tmp_path / "missing"}", onerror=lambda e: '
+        'TypeError("mine").raise_()).do(lambda s: s))'
+        ".except_(TypeError, lambda e: e.message().print()).run()\n",
+        capsys,
+    )
+    assert printed == "mine\n"

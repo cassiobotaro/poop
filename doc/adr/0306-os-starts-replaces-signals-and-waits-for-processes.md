@@ -8,6 +8,8 @@ Accepted
 
 Amends [278. Os is an injected class mirroring files, directories and the environment](0278-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md)
 
+Amended by [331. Os mirrors the rest of Python's os through one bridge](0331-os-mirrors-the-rest-of-python-s-os-through-one-bridge.md)
+
 ## Context
 
 `Os` mirrored `getcwd`, `listdir`, `mkdir`, `remove`, `rename`, `environ` and `os.path` (ADR 278). It left out, on purpose, every call that starts, replaces, signals or ends a process, `fork`, the `exec*` and `spawn*` families, `system`, `popen`, `kill`, `abort` and `_exit`, since `Subprocess` was to be the one way to run a program, from a list of words and never through a shell (ADR 277). It left out file descriptors too, which those calls hand around and which a program that holds a descriptor from `mkstemp` needs to write and close.
