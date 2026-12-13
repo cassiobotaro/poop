@@ -2251,6 +2251,27 @@ b'pong'
 
 `Socket.socket(Socket.AF_INET, Socket.SOCK_DGRAM)` builds one as Python's `socket.socket` does, and `With` closes it. `makefile` answers a `File`, `recv_into` fills a `bytearray`, and a timeout is raised as `TimeoutError`, which `Socket.timeout` names, as in Python. A name that does not resolve is raised as `Socket.gaierror`.
 
+## Select
+
+Python's `select` module is `Select`, in scope with no import. `Select.select` waits until one of a program's sockets, files or descriptors is ready, and answers the program's own objects, as Python's does; `Select.poll()` and `Select.epoll()` register descriptors and poll them ([ADR 339](adr/0339-select-mirrors-python-s-select-module.md)):
+
+```python
+pair = Socket.socketpair()
+a = pair.at(0)
+pair.at(1).sendall(b"x")
+ready = Select.select([a], [], [], 1.0)
+ready.at(0).at(0).is_identical(a).print()
+p = Select.poll()
+p.register(a, Select.POLLIN)
+p.poll(0).len().print()
+```
+
+```console
+$ poop wait.py
+True
+1
+```
+
 ## Xmlrpc
 
 Python's `xmlrpc` package is `Xmlrpc`, in scope with no import; its two modules are `Xmlrpc.client` and `Xmlrpc.server`. A proxy sends a remote procedure call as a message: any message it does not understand is the server's method of that name.

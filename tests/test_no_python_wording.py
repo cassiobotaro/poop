@@ -291,6 +291,7 @@ from poop.types.reprlib_ import Repr, Reprlib
 from poop.types.sched_ import Event as SchedEvent
 from poop.types.sched_ import Sched, Scheduler
 from poop.types.secrets_ import Secrets
+from poop.types.select_ import Epoll, Poll, Select
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
 from poop.types.shelve_ import Shelf, Shelve
@@ -2025,6 +2026,10 @@ _UNSAMPLED: frozenset[type] = frozenset(
         # A socket is built on the network; `test_socket.py` pins its refusals.
         Socket,
         SocketObject,
+        # `select` waits on descriptors; `test_select.py` pins its refusals.
+        Select,
+        Poll,
+        Epoll,
         # A server that is never built: `BaseServer` refuses construction.
         BaseServer,
         Getpass,

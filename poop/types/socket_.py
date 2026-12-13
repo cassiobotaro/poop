@@ -75,7 +75,7 @@ herror = module_mirror(socket.herror, "OSError")
 # --- the bridge --------------------------------------------------------------
 
 
-def _native(value: object) -> object:
+def bridge_native(value: object) -> object:
     """The value a POOP argument stands for, as Python's `socket` takes it.
 
     A `bytearray` is handed as itself, so `recv_into` fills the program's.
@@ -104,28 +104,37 @@ def _answered(value: object) -> Any:  # noqa: ANN401 — one case per kind of an
     return to_poop(value)
 
 
-def _sent(name: str, fn: Callable[..., object], *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — a POOP value of any class
-    """`fn` called with `args` as natives, its answer as POOP's.
+def bridge_sent(
+    name: str,
+    fn: Callable[..., object],
+    *args: object,
+    owner: str = "Socket",
+    raw: bool = False,
+    **kwargs: object,
+) -> Any:  # noqa: ANN401 — a POOP value of any class, or the native's answer
+    """`fn` called with `args` as natives, its answer as POOP's, or as itself if `raw`.
 
-    A kind the native refuses is refused in POOP's words, as `Os`'s are.
+    A kind the native refuses is refused in POOP's words, as `Os`'s are, the
+    message's arity named on `owner`.
     """
-    natives = [_native(arg) for arg in args]
-    keywords = {key: _native(value) for key, value in kwargs.items()}
+    natives = [bridge_native(arg) for arg in args]
+    keywords = {key: bridge_native(value) for key, value in kwargs.items()}
     try:
-        return _answered(answer(fn, *natives, **keywords))
+        native = answer(fn, *natives, **keywords)
     except TypeError as exc:
         reraise_programs_own(exc)
         raise mirrors.TypeError(
-            reworded(name, exc, args, kwargs, owner="Socket")
+            reworded(name, exc, args, kwargs, owner=owner)
         ) from None
+    return native if raw else _answered(native)
 
 
 def _function(name: str) -> staticmethod[..., object]:
     """`Socket.<name>`, Python's `socket.<name>` through the bridge."""
     fn = getattr(socket, name)
 
-    def send(*args: object, **kwargs: object) -> object:
-        return _sent(name, fn, *args, **kwargs)
+    def send(*args: object, **kwargs: Any) -> object:  # noqa: ANN401 — handed to the native
+        return bridge_sent(name, fn, *args, **kwargs)
 
     send.__name__ = name
     send.__qualname__ = f"Socket.{name}"
@@ -136,8 +145,8 @@ def _function(name: str) -> staticmethod[..., object]:
 def _method(name: str) -> Callable[..., object]:
     """`socket#<name>`, the native socket's own method through the bridge."""
 
-    def send(self: SocketObject, *args: object, **kwargs: object) -> object:
-        return _sent(name, getattr(self._native, name), *args, **kwargs)
+    def send(self: SocketObject, *args: object, **kwargs: Any) -> object:  # noqa: ANN401 — handed to the native
+        return bridge_sent(name, getattr(self._native, name), *args, **kwargs)
 
     send.__name__ = name
     send.__qualname__ = f"socket.{name}"
@@ -217,7 +226,7 @@ class SocketObject(Object, name="socket"):
 
     _native: socket.socket
 
-    def __new__(cls, *args: object, **kwargs: object) -> Self:
+    def __new__(cls, *args: object, **kwargs: Any) -> Self:  # noqa: ANN401 — handed to the native
         return cls._of(_raw_socket(*args, **kwargs))
 
     @classmethod
@@ -260,8 +269,8 @@ class SocketObject(Object, name="socket"):
             raise mirrors.TypeError(
                 f"#makefile's mode must be a str, got {article(type(mode).__name__)}"
             )
-        natives = [_native(arg) for arg in args]
-        keywords = {key: _native(value) for key, value in kwargs.items()}
+        natives = [bridge_native(arg) for arg in args]
+        keywords = {key: bridge_native(value) for key, value in kwargs.items()}
         made: io.IOBase = answer(self._native.makefile, raw, *natives, **keywords)
         return File._of(made, binary="b" in raw)
 
@@ -284,16 +293,8 @@ class SocketObject(Object, name="socket"):
         return repr(self._native)
 
 
-def _raw_socket(*args: object, **kwargs: object) -> socket.socket:
-    natives = [_native(arg) for arg in args]
-    keywords = {key: _native(value) for key, value in kwargs.items()}
-    try:
-        return answer(socket.socket, *natives, **keywords)
-    except TypeError as exc:
-        reraise_programs_own(exc)
-        raise mirrors.TypeError(
-            reworded("socket", exc, args, kwargs, owner="Socket")
-        ) from None
+def _raw_socket(*args: object, **kwargs: Any) -> socket.socket:  # noqa: ANN401 — handed to the native
+    return bridge_sent("socket", socket.socket, *args, raw=True, **kwargs)
 
 
 def _the_rest() -> dict[str, object]:
