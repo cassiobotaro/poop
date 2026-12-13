@@ -3422,6 +3422,35 @@ TypeError: Shape is abstract and cannot be created — it has no implementation 
 
 `abstractmethod` also marks a method under `classmethod` or `property`, and `Abc.update_abstractmethods(cls)` reads again what a class leaves abstract after a method is added to it. `ABCMeta`, and with it `register` and `get_cache_token`, is left out, since every POOP class has the one metaclass.
 
+## Typing
+
+Python's `typing` module is `Typing`, in scope with no import. An annotation is written as in Python ([ADR 356](adr/0356-an-annotation-takes-python-s-own-notation.md)), with `Typing.` before each of `typing`'s names, and those names are `typing`'s own objects, so `dataclass` reads a `ClassVar` as a class variable ([ADR 357](adr/0357-typing-mirrors-python-s-typing-module.md)):
+
+```python
+@dataclass
+class Point:
+    x: int
+    tag: Typing.Optional[str] = None
+    made: Typing.ClassVar[int] = 0
+
+    def moved(self, by: Typing.Callable[[int], int]) -> Typing.Self:
+        return Point(by(self.x), self.tag)
+
+
+Point(1, "a").moved(lambda n: n + 1).print()
+Typing.cast(int, "seven").print()
+Try(lambda: Typing.assert_never(3)).except_(AssertionError, lambda e: e.print()).run()
+```
+
+```console
+$ poop points.py
+Point(x=2, tag='a')
+seven
+AssertionError: Expected code to be unreachable, but got: 3
+```
+
+`Typing.reveal_type(obj)` writes `Runtime type is 'int'` to standard error and answers `obj`, `Typing.TYPE_CHECKING` is false, and `TypeVar`, `ParamSpec`, `TypeVarTuple` and `NewType` take a string for the name. `overload`, `final`, `override`, `no_type_check`, `disjoint_base` and `dataclass_transform` hand back what they mark. What `TypeVar` answers, and every annotation name, is `typing`'s own object: `str(T)` reads `~T`, and it does not answer POOP's messages. `get_type_hints`, `get_origin`, `get_args` and the other readers of annotations are left out, and so are `Generic`, `Protocol`, `NamedTuple`, `TypedDict` and `TypeAliasType`, which build a class. A subscript outside an annotation stays refused.
+
 ## Signal
 
 Python's `signal` module is `Signal`, in scope with no import. A handler is a block, called on the main thread with the signal's number and `None` where Python passes the frame, so a program can stop cleanly when it is asked to, or wake when a timer fires:

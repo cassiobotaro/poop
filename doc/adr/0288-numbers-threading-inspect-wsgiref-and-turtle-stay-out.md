@@ -16,6 +16,8 @@ Amended by [341. Weakref mirrors Python's weakref module](0341-weakref-mirrors-p
 
 Amended by [352. Abc mirrors Python's abc module](0352-abc-mirrors-python-s-abc-module.md)
 
+Amended by [357. Typing mirrors Python's typing module](0357-typing-mirrors-python-s-typing-module.md)
+
 ## Context
 
 POOP mirrors one hundred and five standard library modules, each under its own decision (ADRs 94 to 287). Each of those ADRs records what it leaves out of its own module, but no decision records the modules the project owner looked at and declined. A reader who reaches for one gets the general sentence of `no_import` and has no record of why.

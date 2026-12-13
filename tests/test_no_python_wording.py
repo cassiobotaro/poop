@@ -380,6 +380,7 @@ from poop.types.tomllib_ import Tomllib
 from poop.types.traceback_ import Traceback
 from poop.types.try_ import Try
 from poop.types.tuple import Tuple
+from poop.types.typing_ import Typing
 from poop.types.unicodedata_ import Unicodedata
 from poop.types.unittest_ import TestCase as UnittestTestCase
 from poop.types.unittest_ import TestProgram, TestResult, Unittest
@@ -2117,6 +2118,8 @@ _UNSAMPLED: frozenset[type] = frozenset(
         # `ABC` is a base, sampled through a program's subclass there.
         Abc,
         ABC,
+        # A class with no instances, whose functions `test_typing.py` pins.
+        Typing,
         # An executor starts threads or forks children; `test_concurrent.py`
         # pins its refusals and its classes'.
         Concurrent,
