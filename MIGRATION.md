@@ -1057,6 +1057,8 @@ Try(lambda: work()).except_(KeyboardInterrupt, lambda e: "stopped".print()).run(
 
 > Ctrl-C raises `KeyboardInterrupt`, outside `Exception` as in Python, so `except_(Exception, h)` does not stop it and `except_(KeyboardInterrupt, h)` does. Uncaught, it is reported with its traceback, ending in `KeyboardInterrupt`, and `poop` exits 130, the status a shell reads for a program Ctrl-C stopped. See [ADR 319](doc/adr/0319-keyboardinterrupt-is-mirrored-and-reported.md).
 
+> `ImportError`, with `ModuleNotFoundError` and `ImportCycleError` under it, `MemoryError` and `BufferError` are mirrored under `Exception`, as in Python. `Pickle.loads` raises `ModuleNotFoundError` for data naming a module that is gone, an allocation too large raises `MemoryError`, and writing past the end of an `Io.BytesIO` that `getbuffer` still views raises `BufferError`; `except_` names each, and a caught `ImportError` answers `msg`, `name`, `path` and `name_from`. See [ADR 321](doc/adr/0321-import-memory-and-buffer-errors-are-mirrored.md).
+
 ## The `argparse` module
 
 ```python

@@ -184,13 +184,8 @@ def test_a_type_error_that_is_not_about_hashing_is_re_raised() -> None:
             "ReferenceError",
             "'ReferenceError' is a Python exception POOP does not mirror",
         ),
-        # 3.15's one new exception, under the unreachable `ImportError`.
-        (
-            "ImportCycleError",
-            "'ImportCycleError' is a Python exception POOP does not mirror",
-        ),
     ],
-    ids=["copyright", "NotImplemented", "ReferenceError", "ImportCycleError"],
+    ids=["copyright", "NotImplemented", "ReferenceError"],
 )
 def test_a_withheld_builtin_says_poop_chose_not_to_offer_it(
     name: str, expected: str

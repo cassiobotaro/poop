@@ -120,6 +120,11 @@ type MirrorName = Literal[
     "AssertionError",
     "StopIteration",
     "EOFError",
+    "ImportError",
+    "ModuleNotFoundError",
+    "ImportCycleError",
+    "MemoryError",
+    "BufferError",
     "OSError",
     "TimeoutError",
     "FileNotFoundError",
@@ -187,6 +192,17 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     # program can write, and `except_(Exception, …)` would report the kind as
     # `Exception`.
     (EOFError, "Exception"),
+    # `Pickle.loads` raises the import pair on a class whose module is gone, an
+    # allocation too large for the machine raises `MemoryError`, and resizing
+    # a buffer something still views raises `BufferError`, as an `Io.BytesIO`
+    # does under `getbuffer`. Unmirrored, each reached a handler as
+    # `Exception`, a kind no program wrote
+    # (`doc/adr/0321-import-memory-and-buffer-errors-are-mirrored.md`).
+    (ImportError, "Exception"),
+    (ModuleNotFoundError, "ImportError"),
+    (ImportCycleError, "ImportError"),
+    (MemoryError, "Exception"),
+    (BufferError, "Exception"),
     # The `OSError` subtree, whole: a program reaches the disk through `Path`
     # and `Os`, other processes through `Os` and `Subprocess`, and the network
     # through `Urllib` and its neighbours, so each class CPython raises there
@@ -761,6 +777,12 @@ _NAMESPACES: dict[str, dict[str, object]] = {
         "__new__": _os_error_constructor(),
         "__str__": _os_error_str,
         **{name: _coded_attribute(OSError, name, writable=True) for name in _OS_FIELDS},
+    },
+    # What `Pickle.loads` sets on the error it raises for a missing module:
+    # the module's `name`, and `msg`, `path` and `name_from` as Python has them.
+    "ImportError": {
+        name: _coded_attribute(ImportError, name, writable=True)
+        for name in ("msg", "name", "path", "name_from")
     },
     "BlockingIOError": {
         "characters_written": _coded_attribute(

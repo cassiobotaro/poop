@@ -90,9 +90,9 @@ def test_poop_class_of_answers_a_user_exception_itself() -> None:
 
 
 def test_poop_class_of_never_leaks_an_unmirrored_native() -> None:
-    # MemoryError has no mirror; the nearest one answers rather than the raw
+    # ReferenceError has no mirror; the nearest one answers rather than the raw
     # class escaping back out.
-    answered = poop_class_of(MemoryError())
+    answered = poop_class_of(ReferenceError())
     assert isinstance(answered, PoopExcMeta)
     assert answered is _Exception
 
@@ -614,6 +614,49 @@ def test_an_os_error_built_from_its_fields_reads_as_python_s(
     assert capsys.readouterr().out == (
         "FileNotFoundError: [Errno 2] gone: 'f.txt'\nBrokenPipeError\nNone None\n5\n3\n"
     )
+
+
+@pytest.mark.parametrize(
+    ("name", "parent"),
+    [
+        ("ImportError", "Exception"),
+        ("ModuleNotFoundError", "ImportError"),
+        ("ImportCycleError", "ImportError"),
+        ("MemoryError", "Exception"),
+        ("BufferError", "Exception"),
+    ],
+)
+def test_import_memory_and_buffer_errors_are_mirrored(
+    name: str, parent: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # ADR 321: each reached a handler as `Exception` before.
+    Interpreter().run_source(f"{name}.superclass().name().print()")
+    assert capsys.readouterr().out == f"{parent}\n"
+
+
+def test_a_buffer_resized_under_a_view_is_a_buffer_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        'b = Io.BytesIO(b"abc")\n'
+        "view = b.getbuffer()\n"
+        'Try(lambda: b.write(b"more" * 100)).except_(\n'
+        "    BufferError, lambda e: e.kind().name().print()\n"
+        ").run()\n"
+    )
+    assert capsys.readouterr().out.startswith("BufferError\n")
+
+
+def test_a_missing_module_in_a_pickle_is_a_module_not_found_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        'Try(lambda: Pickle.loads(b"cnosuchmodule\\nthing\\n.")).except_(\n'
+        "    ImportError, lambda e: e.kind().name().print()\n"
+        ").run()\n"
+        'ImportError("gone", name="m").name.print()\n'
+    )
+    assert capsys.readouterr().out == "ModuleNotFoundError\nm\n"
 
 
 def test_cancelled_error_is_a_root_outside_exception(

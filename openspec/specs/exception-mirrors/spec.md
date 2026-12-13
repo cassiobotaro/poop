@@ -178,6 +178,15 @@ and `NotADirectoryError` SHALL be names a program can write, each under
 - **WHEN** a program runs `Try(lambda: Path("nope").unlink()).except_(OSError, lambda e: e.message().print()).run()`
 - **THEN** it prints `No such file or directory: 'nope'`
 
+### Requirement: Import, memory and buffer errors are mirrored
+`ImportError`, `ModuleNotFoundError`, `ImportCycleError`, `MemoryError` and
+`BufferError` SHALL be names a program can write, each where CPython's tree
+puts it, so a handler is given the class that was raised and not `Exception`.
+
+#### Scenario: A pickle naming a missing module
+- **WHEN** a program runs `Try(lambda: Pickle.loads(b"cnosuchmodule\nthing\n.")).except_(ImportError, lambda e: e.kind().name().print()).run()`
+- **THEN** it prints `ModuleNotFoundError`
+
 ### Requirement: The rest of the OSError family is mirrored
 `BlockingIOError`, `ChildProcessError`, `ConnectionError`, `BrokenPipeError`,
 `ConnectionAbortedError`, `ConnectionRefusedError`, `ConnectionResetError`,
