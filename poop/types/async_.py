@@ -33,6 +33,11 @@ from poop.types.async_streams import (
     start_server,
     start_unix_server,
 )
+from poop.types.async_subprocess import (
+    AsyncSubprocess,
+    create_subprocess_exec,
+    create_subprocess_shell,
+)
 from poop.types.async_sync import (
     Barrier,
     BoundedSemaphore,
@@ -169,6 +174,7 @@ class Async(Object, name="Async"):
     StreamReader = StreamReader
     StreamWriter = StreamWriter
     Server = Server
+    subprocess = AsyncSubprocess
     CancelledError = mirrors.CancelledError
     TimeoutError = mirrors.TimeoutError
     InvalidStateError = InvalidStateError
@@ -344,6 +350,44 @@ class Async(Object, name="Async"):
     ) -> Coroutine:
         """Python's `asyncio.start_unix_server`, listening on a socket file."""
         return start_unix_server(client_connected_cb, path, limit=limit)
+
+    @staticmethod
+    def create_subprocess_exec(
+        program: object = MISSING,
+        *args: object,
+        stdin: object = none,
+        stdout: object = none,
+        stderr: object = none,
+        limit: object = none,
+        **kwargs: object,
+    ) -> Coroutine:
+        """Python's `asyncio.create_subprocess_exec`: a `Process` (ADR 355)."""
+        if program is MISSING:
+            raise mirrors.TypeError(
+                "#create_subprocess_exec takes the program to run, got nothing — "
+                'write .create_subprocess_exec("ls", "-l")'
+            )
+        options = {"stdin": stdin, "stdout": stdout, "stderr": stderr, "limit": limit}
+        return create_subprocess_exec((program, *args), options | kwargs)
+
+    @staticmethod
+    def create_subprocess_shell(
+        cmd: object = MISSING,
+        *,
+        stdin: object = none,
+        stdout: object = none,
+        stderr: object = none,
+        limit: object = none,
+        **kwargs: object,
+    ) -> Coroutine:
+        """Python's `asyncio.create_subprocess_shell`: a `Process` running a shell line."""
+        if cmd is MISSING:
+            raise mirrors.TypeError(
+                "#create_subprocess_shell takes a command line, got nothing — "
+                'write .create_subprocess_shell("ls -l")'
+            )
+        options = {"stdin": stdin, "stdout": stdout, "stderr": stderr, "limit": limit}
+        return create_subprocess_shell(cmd, options | kwargs)
 
     @staticmethod
     def for_each(iterable: object = MISSING, block: object = MISSING) -> Coroutine:

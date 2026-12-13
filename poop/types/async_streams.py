@@ -65,7 +65,7 @@ LimitOverrunError = module_mirror(
 )
 
 
-async def _over_the_network[T](step: Awaitable[T]) -> T:
+async def mirroring_os_errors[T](step: Awaitable[T]) -> T:
     """`step`'s answer, with an `OSError` raised as its mirror, as `Path`'s are."""
     try:
         return await step
@@ -75,7 +75,7 @@ async def _over_the_network[T](step: Awaitable[T]) -> T:
 
 
 async def _poop[T](step: Awaitable[T], into: Callable[[T], object]) -> object:
-    return into(await _over_the_network(step))
+    return into(await mirroring_os_errors(step))
 
 
 def _data(value: object, selector: str) -> bytes:
@@ -182,7 +182,7 @@ class StreamReader(Object, name="StreamReader"):
 
     async def __anext__(self) -> Bytes:
         """The next line, as `async for line in reader` reads it."""
-        line = await _over_the_network(self._native.readline())
+        line = await mirroring_os_errors(self._native.readline())
         if not line:
             raise mirrors.StopAsyncIteration
         return Bytes(line)

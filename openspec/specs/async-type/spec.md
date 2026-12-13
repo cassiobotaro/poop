@@ -273,3 +273,22 @@ its mirror (ADR 354).
 #### Scenario: Data that is not bytes
 - **WHEN** a program sends `write("text")` to a `StreamWriter`
 - **THEN** a `TypeError` is raised reading `#write takes a bytes, a bytearray or a memoryview, got a str`
+
+### Requirement: Async holds asyncio's subprocesses
+`Async.create_subprocess_exec` and `Async.create_subprocess_shell` SHALL answer
+a coroutine of a `Process`, whose `stdin` is a `StreamWriter` and whose
+`stdout` and `stderr` are `StreamReader`s when they are
+`Async.subprocess.PIPE`. `communicate(input)` SHALL answer a tuple of what the
+child wrote, and `wait()` its exit status (ADR 355).
+
+#### Scenario: Talking to a child
+- **WHEN** an async method starts `Async.create_subprocess_exec("cat", stdin=Async.subprocess.PIPE, stdout=Async.subprocess.PIPE)` and prints `p.communicate(b"meow").await_()`
+- **THEN** it prints `b'meow' None`
+
+#### Scenario: A missing program
+- **WHEN** a program awaits `Async.create_subprocess_exec("no-such-program-poop")`
+- **THEN** `FileNotFoundError` is raised
+
+#### Scenario: Text mode
+- **WHEN** a program runs `Async.create_subprocess_exec("ls", text=True)`
+- **THEN** a `ValueError` is raised reading `#create_subprocess_exec's text must be False, since its pipes carry bytes`

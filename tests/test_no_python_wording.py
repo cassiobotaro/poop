@@ -57,6 +57,7 @@ from poop.types.async_future import Future, Task
 from poop.types.async_generator import AsyncGenerator
 from poop.types.async_queue import LifoQueue, PriorityQueue, Queue
 from poop.types.async_streams import Server, StreamReader, StreamWriter
+from poop.types.async_subprocess import AsyncSubprocess, Process
 from poop.types.async_sync import (
     Barrier,
     BoundedSemaphore,
@@ -1928,6 +1929,10 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Server,
         StreamReader,
         StreamWriter,
+        # A `Process` runs a program as it is made, and `Async.subprocess`
+        # has no instances; `test_async_subprocess.py` pins their refusals.
+        Process,
+        AsyncSubprocess,
         ThreadingModule,
         SignalModule,
         MultiprocessingModule,

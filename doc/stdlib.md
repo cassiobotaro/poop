@@ -159,6 +159,27 @@ $ poop echo.py
 b'HELLO\n'
 ```
 
+`Async.create_subprocess_exec(program, *args)` and `Async.create_subprocess_shell(cmd)` run another program and answer a `Process`, whose pipes are those streams when they are `Async.subprocess.PIPE`; `communicate(input)` answers what the child wrote ([ADR 355](adr/0355-async-holds-asyncio-s-subprocesses.md)):
+
+```python
+class Child(Object):
+    async def main(self):
+        p = Async.create_subprocess_exec(
+            "tr", "a-z", "A-Z", stdin=Async.subprocess.PIPE, stdout=Async.subprocess.PIPE
+        ).await_()
+        p.communicate(b"quiet").await_().at(0).print()
+        p.returncode.print()
+
+
+Async.run(Child().main())
+```
+
+```console
+$ poop child.py
+b'QUIET'
+0
+```
+
 ## Math
 
 Python's `math` module is `Math`, in scope with no import. Its constants are attributes and its functions are messages:
