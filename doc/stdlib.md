@@ -1969,6 +1969,27 @@ $ poop points.py
 cannot load a builtin_function_or_method — only POOP's values and the program's own classes are loaded
 ```
 
+A program restricts what a pickle may load as a Python program does, with a subclass of `Pickle.Unpickler` that overrides `find_class`. The override is asked about every global the data names before any of them runs, and lets one through by answering what `super().find_class(module, name)` answers ([ADR 324](adr/0324-pickle-asks-a-program-s-find-class.md)):
+
+```python
+class Safe(Pickle.Unpickler):
+    def find_class(self, module, name):
+        Pickle.UnpicklingError.raise_("forbidden: " + module + "." + name)
+
+
+data = b"cos\nsystem\n(S'echo hi'\ntR."
+Try(lambda: Safe(Io.BytesIO(data)).load()).except_(
+    Pickle.UnpicklingError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop safe.py
+forbidden: os.system
+```
+
+`persistent_id` and `persistent_load` reach a program's overrides too. `reducer_override` and `dispatch_table` have no POOP form.
+
 ## Shelve
 
 Python's `shelve` module is `Shelve`, in scope with no import: a dictionary kept on disk, whose values are written and read by `Pickle`. It keeps what `Pickle` writes, POOP's values and the program's own classes and their instances, and reads what `Pickle` reads, refusing a value no POOP type twins. A shelf is read and written with `Dict`'s spelling, and `writeback=True` writes back a value changed in place when the shelf closes:

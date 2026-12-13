@@ -8,6 +8,8 @@ Accepted
 
 Amends [300. Pickle loads any global Python's pickle loads](0300-pickle-loads-any-global-python-s-pickle-loads.md)
 
+Amended by [324. Pickle asks a program's find_class](0324-pickle-asks-a-program-s-find-class.md)
+
 ## Context
 
 ADR 300 had `Pickle.loads` find every global the data names in the interpreter that runs the program. A global reaches more than the system: it reaches that interpreter. Three pickles showed it.

@@ -8,6 +8,8 @@ Accepted
 
 Amended by [300. Pickle loads any global Python's pickle loads](0300-pickle-loads-any-global-python-s-pickle-loads.md)
 
+Amended by [324. Pickle asks a program's find_class](0324-pickle-asks-a-program-s-find-class.md)
+
 ## Context
 
 A POOP program that keeps its objects between runs can write them with `Json`, which keeps no class: an instance comes back, at best, as a `dict`. `import pickle` is refused (ADR 9).

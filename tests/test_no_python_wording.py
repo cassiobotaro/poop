@@ -238,7 +238,7 @@ from poop.types.operator_ import Operator
 from poop.types.ordered_dict import OrderedDict
 from poop.types.os_ import Environ, Os, OsPath, PipeFile
 from poop.types.path_ import Path, PathIterator, PurePosixPath, PureWindowsPath
-from poop.types.pickle_ import Pickle, Pickler, Unpickler, dumped, loaded
+from poop.types.pickle_ import Global, Pickle, Pickler, Unpickler, dumped, loaded
 from poop.types.pickletools_ import Pickletools
 from poop.types.platform_ import Platform
 from poop.types.plistlib_ import UID, Plistlib
@@ -1537,6 +1537,7 @@ def _receivers() -> dict[str, object]:
             # What `Pickle` answers, over a file in memory.
             "Pickler": Pickler(File._of(io.BytesIO(), binary=True)),
             "Unpickler": Unpickler(File._of(io.BytesIO(), binary=True)),
+            "global": Global._of("os", "getcwd"),
             # A program's context variable, the token its `set` answers, and a
             # context of its own, so the sweep's `set` and `run` leave the
             # process's context alone.

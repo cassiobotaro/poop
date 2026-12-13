@@ -928,3 +928,154 @@ def test_a_process_that_cannot_start_fails_as_python_fails(
     monkeypatch.setattr(sys, "executable", "/no/such/python")
     with pytest.raises(FileNotFoundError):
         pickle_.loaded(b"cos\ngetcwd\n)R.")
+
+
+# --- the hooks a program's subclass overrides (ADR 324) ---
+
+_ONLY = """
+class Only(Pickle.Unpickler):
+    def find_class(self, module, name):
+        ("asked " + module + "." + name).print()
+        found = super().find_class(module, name)
+        return (name == "getcwd").or_(lambda: name == "Point").if_true_if_false(
+            lambda: found,
+            lambda: Pickle.UnpicklingError.raise_("forbidden " + module + "." + name),
+        )
+"""
+
+
+def test_a_find_class_override_is_asked_and_lets_a_global_be_read(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _ONLY + (
+        'Only(Io.BytesIO(b"cos\\ngetcwd\\n)R.")).load().is_instance(str).print()\n'
+    )
+    assert _printed(source, capsys) == "asked os.getcwd\nTrue\n"
+
+
+def test_a_find_class_override_is_asked_about_every_global_before_any_runs(
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    # The process that would run `os.system` writes to the descriptor itself.
+    data = b"(cos\ngetcwd\n)Rcos\nsystem\n(S'echo ran'\ntR\x86."
+    source = _ONLY + (
+        f"Try(lambda: Only(Io.BytesIO({data!r})).load()).except_("
+        "Pickle.UnpicklingError, lambda e: e.message().print()).run()\n"
+    )
+    assert _printed(source, capfd) == (
+        "asked os.getcwd\nasked os.system\nforbidden os.system\n"
+    )
+
+
+def test_a_find_class_override_is_asked_about_a_program_class(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        _POINT
+        + _ONLY
+        + "Only(Io.BytesIO(Pickle.dumps(Point(1, 2)))).load().sum().print()\n"
+    )
+    assert _printed(source, capsys) == "asked __main__.Point\n3\n"
+
+
+def test_a_find_class_override_reads_a_native_here(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Any(Pickle.Unpickler):\n"
+        "    def find_class(self, module, name):\n"
+        "        return super().find_class(module, name)\n"
+        "Any(Io.BytesIO(Pickle.dumps(Decimal('1.5'), 2))).load().print()\n"
+    )
+    assert _printed(source, capsys) == "1.5\n"
+
+
+def test_find_class_answers_a_global_or_a_program_class(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _POINT + (
+        "u = Pickle.Unpickler(Io.BytesIO())\n"
+        'u.find_class("os", "getcwd").print()\n'
+        '(u.find_class("__main__", "Point") == Point).print()\n'
+    )
+    assert _printed(source, capsys) == "<global os.getcwd>\nTrue\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "message"),
+    [
+        (
+            'Odd(Io.BytesIO(b"cos\\ngetcwd\\n)R.")).load()',
+            "#find_class must answer what the mirror's own #find_class answers "
+            "or one of the program's classes, got an int",
+        ),
+        (
+            'Pickle.Unpickler(Io.BytesIO()).find_class(1, "x")',
+            "#find_class's module must be a str, got an int",
+        ),
+        (
+            "Pickle.Unpickler(Io.BytesIO()).find_class('os', 1).kind()",
+            "#find_class's name must be a str, got an int",
+        ),
+    ],
+)
+def test_find_class_refuses_a_wrong_kind(send: str, message: str) -> None:
+    program = (
+        "class Odd(Pickle.Unpickler):\n"
+        "    def find_class(self, module, name):\n"
+        "        return 5\n"
+    )
+    assert message in _refusal(program + send + "\n")
+
+
+def test_persistent_id_and_persistent_load_reach_the_program_s_overrides(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _POINT + (
+        "class Ids(Pickle.Pickler):\n"
+        "    def persistent_id(self, obj):\n"
+        "        return obj.is_instance(Point).if_true_if_false(\n"
+        '            lambda: ("point", obj.x), lambda: None)\n'
+        "class Loads(Pickle.Unpickler):\n"
+        "    def persistent_load(self, pid):\n"
+        '        ("loading " + pid.at(0)).print()\n'
+        "        return Point(pid.at(1) * 10, 0)\n"
+        "f = Io.BytesIO()\n"
+        "Ids(f).dump([Point(1, 2), 2])\n"
+        "f.seek(0)\n"
+        "xs = Loads(f).load()\n"
+        "xs.at(0).x.print()\n"
+        "xs.at(1).print()\n"
+    )
+    assert _printed(source, capsys) == "loading point\n10\n2\n"
+
+
+def test_the_mirror_s_own_persistent_hooks_are_python_s(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "Pickle.Pickler(Io.BytesIO()).persistent_id(1).print()\n"
+        "Try(lambda: Pickle.Unpickler(Io.BytesIO()).persistent_load(1)).except_("
+        "Pickle.UnpicklingError, lambda e: e.message().print()).run()\n"
+    )
+    assert _printed(source, capsys) == (
+        "None\nA load persistent id instruction was encountered, but no "
+        "persistent_load function was specified.\n"
+    )
+
+
+@pytest.mark.parametrize("hook", ["reducer_override", "dispatch_table"])
+def test_a_pickler_hook_with_no_poop_form_is_refused(hook: str) -> None:
+    source = (
+        "class Reducing(Pickle.Pickler):\n"
+        f"    def {hook}(self, obj):\n"
+        "        return None\n"
+        "Reducing(Io.BytesIO())\n"
+    )
+    assert f"Reducing defines {hook}, which has no POOP form" in _refusal(source)
+
+
+def test_a_global_has_no_maker() -> None:
+    assert "a global is answered by an Unpickler's #find_class" in _refusal(
+        "Pickle.Unpickler(Io.BytesIO()).find_class('os', 'getcwd').class_()()\n"
+    )

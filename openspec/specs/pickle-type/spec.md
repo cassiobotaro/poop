@@ -66,3 +66,17 @@ twins SHALL be refused with `Pickle.UnpicklingError`.
 #### Scenario: A block
 - **WHEN** a program runs `Pickle.dumps(lambda: 1)`
 - **THEN** a `Pickle.PicklingError` is raised reading `cannot pickle a block — only POOP's values and the program's own classes are pickled`
+
+### Requirement: A program's find_class is asked about every global
+A program's subclass of `Pickle.Unpickler` that overrides `find_class` SHALL
+be asked about each global the data names before any global it lets through
+is read, and SHALL let one through only by answering what
+`super().find_class(module, name)` answers or one of the program's classes.
+
+#### Scenario: A refused global
+- **WHEN** a program's `find_class` raises `Pickle.UnpicklingError` for `os.system` and loads data that calls `os.getcwd` and then `os.system`
+- **THEN** the error is raised and neither global runs
+
+#### Scenario: A wrong answer
+- **WHEN** a program's `find_class` answers `5`
+- **THEN** a `TypeError` is raised reading `#find_class must answer what the mirror's own #find_class answers or one of the program's classes, got an int`

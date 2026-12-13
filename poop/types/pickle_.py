@@ -14,8 +14,11 @@ calls runs outside the interpreter that runs the program
 What was read comes back as POOP values; a value with no POOP twin is refused
 at that boundary, as `dumps` refuses one on the way out. A program class is
 written by its name and found again in the running program, and its instances
-are built there from POOP values. `PickleBuffer` and the hooks a subclass of
-`Pickler` or `Unpickler` overrides are left out.
+are built there from POOP values. A program's subclass of `Unpickler` that
+overrides `find_class` is asked about every global the data names before any
+of them is read, and `persistent_id` and `persistent_load` reach a program's
+overrides (`doc/adr/0324-pickle-asks-a-program-s-find-class.md`).
+`PickleBuffer`, `reducer_override` and `dispatch_table` are left out.
 """
 
 import _compat_pickle
@@ -53,6 +56,7 @@ from poop.types.meta import PoopMeta
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.set import Set
+from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
@@ -209,6 +213,8 @@ def _poop(native: object, memo: Memo) -> object:
     """
     if id(native) in memo:
         return memo[id(native)][1]
+    if type(native) is _Kept:
+        return native.value
     if type(native) in (list, dict):
         return _poop_container(native, memo)
     if isinstance(native, _Ghost):
@@ -350,9 +356,38 @@ def _program_class_named(name: object) -> type:
 
 
 class _Pickler(pickle.Pickler):
-    """`pickle`'s own writer, naming a program class instead of importing it."""
+    """`pickle`'s own writer, naming a program class instead of importing it.
+
+    With `consult`, the program's subclass of `Pickler` that overrides
+    `persistent_id`, each native written for a POOP value is first handed to
+    that override as the POOP value it was written for.
+    """
+
+    def __init__(
+        self,
+        file: Any,  # noqa: ANN401 — a native file
+        protocol: int | None = None,
+        *,
+        fix_imports: bool = True,
+        consult: Any = None,  # noqa: ANN401 — the program's subclass
+    ) -> None:
+        super().__init__(file, protocol, fix_imports=fix_imports)
+        self._consult = consult
+        self._origins: dict[int, object] = {}
+
+    def dump_walked(self, native: object, memo: Memo) -> None:
+        """Write `native`, the twin `_native` walked into `memo`."""
+        self._origins = {id(twin): value for value, twin in memo.values()}
+        try:
+            self.dump(native)
+        finally:
+            self._origins = {}
 
     def persistent_id(self, obj: object) -> object:
+        if self._consult is not None and id(obj) in self._origins:
+            pid = self._consult.persistent_id(self._origins[id(obj)])
+            if pid is not none and pid is not None:
+                return _native(pid, {})
         if isinstance(obj, type) and _program_class(obj):
             namespace = _program_namespace()
             if namespace is not None and namespace.get(obj.__name__) is not obj:
@@ -366,6 +401,42 @@ class _Pickler(pickle.Pickler):
 
 class _Foreign(Exception):
     """A global the data names that is read in a process of its own."""
+
+
+class _Stub:
+    """What a global read elsewhere stands for while `find_class` is asked.
+
+    It takes any call, state, item or attribute, so the rest of the data is
+    walked and every global it names is put to the program's `find_class`
+    before any of them is read.
+    """
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Self:
+        return object.__new__(cls)
+
+    def __init__(self, *_args: object, **_kwargs: object) -> None:
+        pass
+
+    def __call__(self, *_args: object, **_kwargs: object) -> _Stub:
+        return _Stub()
+
+    def __setstate__(self, _state: object) -> None:
+        pass
+
+    def __setitem__(self, _key: object, _value: object) -> None:
+        pass
+
+    def __getattr__(self, _name: str) -> _Stub:
+        return _Stub()
+
+
+class _Kept:
+    """A POOP value a program's `persistent_load` answered, inside what was read."""
+
+    __slots__ = ("value",)
+
+    def __init__(self, value: object) -> None:
+        self.value = value
 
 
 class _Sealed(type):
@@ -470,7 +541,9 @@ _NATIVES: dict[str, object] = {
 }
 
 
-def _loadable(module: str, name: str) -> object | None:
+def _loadable(
+    module: str, name: str, foreign: Callable[[str], object]
+) -> object | None:
     """What the data's `module.name` is read as here, or `None` if not here.
 
     The classes are immutable, so the data's `BUILD` cannot change them. The
@@ -483,7 +556,7 @@ def _loadable(module: str, name: str) -> object | None:
     if (module, name) == ("copyreg", "__newobj__"):
         return _newobj()
     if (module, name) == ("builtins", "getattr"):
-        return _zone_getattr()
+        return _zone_getattr(foreign)
     if (module, name) == ("fractions", "Fraction"):
         return _Sealed("Fraction", (), {"__slots__": (), "__new__": _fraction})
     return None
@@ -496,13 +569,15 @@ def _newobj() -> Callable[..., object]:
     return newobj
 
 
-def _zone_getattr() -> Callable[[object, object], object]:
+def _zone_getattr(
+    foreign: Callable[[str], object],
+) -> Callable[[object, object], object]:
     """`getattr` as a `ZoneInfo` is written with; for any other, read elsewhere."""
 
     def zone_getattr(owner: object, name: object) -> object:
         if owner is zoneinfo.ZoneInfo and name == "_unpickle":
             return zoneinfo.ZoneInfo._unpickle  # ty: ignore[missing-attribute]
-        raise _Foreign("builtins.getattr")
+        return foreign("builtins.getattr")
 
     return zone_getattr
 
@@ -518,9 +593,15 @@ class _Unpickler(pickle.Unpickler):
     what that process answers (`records`), it is refused. A name `__main__`
     holds is a program class, answered by a `_Sealed` class whose instances
     are `_Ghost`s.
+
+    With `consult`, the program's subclass of `Unpickler`, every global goes
+    first to its `find_class`, and to its `persistent_load` every reference.
+    A global its `find_class` lets be read elsewhere is a `_Stub` here, so
+    the whole of the data is asked about; `allowed` maps each global the
+    data names to the one `find_class` answered for it.
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 — Python's keywords, and the two of POOP's
         self,
         file: Any,  # noqa: ANN401 — a native file
         *,
@@ -528,6 +609,7 @@ class _Unpickler(pickle.Unpickler):
         encoding: str = "ASCII",
         errors: str = "strict",
         records: bool = False,
+        consult: Any = None,  # noqa: ANN401 — the program's subclass
     ) -> None:
         super().__init__(
             file, fix_imports=fix_imports, encoding=encoding, errors=errors
@@ -535,8 +617,34 @@ class _Unpickler(pickle.Unpickler):
         self._fix_imports = fix_imports
         self._records = records
         self._ghosts: dict[str, type] = {}
+        self._consult = consult
+        self.allowed: dict[tuple[str, str], tuple[str, str]] = {}
+        self.went_foreign = False
+
+    def _foreign(self, name: str) -> object:
+        """A global read elsewhere: a `_Stub` while `find_class` is asked."""
+        if self._consult is None:
+            raise _Foreign(name)
+        self.went_foreign = True
+        return _Stub
 
     def find_class(self, module: str, name: str) -> object:
+        if self._consult is None:
+            return self._found(module, name)
+        answered = self._consult.find_class(Str(module), Str(name))
+        if isinstance(answered, Global):
+            target = (answered.module, answered.name)
+        elif isinstance(answered, type) and _program_class(answered):
+            target = (_PROGRAM_MODULE, answered.__name__)
+        else:
+            raise mirrors.TypeError(
+                "#find_class must answer what the mirror's own #find_class answers "
+                f"or one of the program's classes, got {_described(answered)}"
+            )
+        self.allowed[module, name] = target
+        return self._found(*target)
+
+    def _found(self, module: str, name: str) -> object:
         # Python finds `__main__.Point` in the script that runs; the script
         # here is the POOP program, not the interpreter's own `__main__`.
         if module == _PROGRAM_MODULE:
@@ -548,16 +656,22 @@ class _Unpickler(pickle.Unpickler):
                 (module, name),
                 (_compat_pickle.IMPORT_MAPPING.get(module, module), name),
             )
-        found = _loadable(module, name)
+        found = _loadable(module, name, self._foreign)
         if found is not None:
             return found
         if self._records:
             raise UnpicklingError(f"cannot load {module}.{name} — {_ONLY} loaded")
-        raise _Foreign(f"{module}.{name}")
+        return self._foreign(f"{module}.{name}")
 
     def persistent_load(self, pid: object) -> object:
         if isinstance(pid, str) and pid.startswith(_CLASS):
+            # Python names a program class as the global `__main__.Point`,
+            # which it puts to `find_class`; POOP writes it as a reference.
+            if self._consult is not None:
+                return self.find_class(_PROGRAM_MODULE, pid.removeprefix(_CLASS))
             return self._ghost(pid.removeprefix(_CLASS))
+        if self._consult is not None:
+            return _Kept(self._consult.persistent_load(_poop(pid, {})))
         raise UnpicklingError(f"refused to load the reference {pid!r}")
 
     def _ghost(self, name: str) -> type:
@@ -581,6 +695,8 @@ _ELSEWHERE = r"""
 import copyreg, datetime, decimal, fractions, io, json, os, pickle, sys, zoneinfo
 
 data_fd, answer_fd = int(sys.argv[1]), int(sys.argv[2])
+allowed = json.loads(sys.argv[6])
+allowed = None if allowed is None else {(m, n): (tm, tn) for m, n, tm, tn in allowed}
 os.set_inheritable(data_fd, False)
 os.set_inheritable(answer_fd, False)
 chunks = []
@@ -619,6 +735,12 @@ def ghost(name):
 
 class Reader(pickle.Unpickler):
     def find_class(self, module, name):
+        if allowed is not None:
+            if (module, name) not in allowed:
+                raise pickle.UnpicklingError(
+                    f"find_class was not asked about {module}.{name}"
+                )
+            module, name = allowed[module, name]
         if module == "__main__":
             return ghost(name)
         return super().find_class(module, name)
@@ -698,14 +820,26 @@ with open(answer_fd, "wb") as sink:
 
 
 def _elsewhere(
-    data: bytes, *, fix_imports: bool, encoding: str, errors: str
+    data: bytes,
+    *,
+    fix_imports: bool,
+    encoding: str,
+    errors: str,
+    allowed: dict[tuple[str, str], tuple[str, str]] | None = None,
 ) -> tuple[object, int]:
     """What `data` holds, read in a Python process of its own, and its length.
 
     What the data calls runs there, so it reaches the system as it does in
     Python and nothing of the interpreter that runs the program. The process
-    shares the program's standard streams and directory.
+    shares the program's standard streams and directory. With `allowed`, the
+    process reads only the globals a program's `find_class` was asked about,
+    as the ones it answered.
     """
+    told_allowed = (
+        None
+        if allowed is None
+        else [[*key, *target] for key, target in allowed.items()]
+    )
     data_read, data_write = os.pipe()
     answer_read, answer_write = os.pipe()
     for stream in (sys.stdout, sys.stderr):
@@ -723,6 +857,7 @@ def _elsewhere(
                 "1" if fix_imports else "0",
                 encoding,
                 errors,
+                json.dumps(told_allowed),
             ],
             pass_fds=(data_read, answer_write),
         )
@@ -826,8 +961,9 @@ def _read[R](fn: Callable[[], R]) -> R:
 def dumped(obj: object, protocol: int | None = None) -> bytes:
     """`obj` written as `pickle.dumps` writes its native twin."""
     buffer = io.BytesIO()
-    native = _native(obj, {})
-    _guarded(lambda: _Pickler(buffer, protocol).dump(native))
+    memo: Memo = {}
+    native = _native(obj, memo)
+    _guarded(lambda: _Pickler(buffer, protocol).dump_walked(native, memo))
     return buffer.getvalue()
 
 
@@ -854,7 +990,53 @@ def loaded(
     return _poop(native, {})
 
 
+def _overrides(cls: type, name: str) -> bool:
+    """Whether a class the program wrote, below the mirror, defines `name`."""
+    return any(name in vars(k) for k in cls.__mro__ if _program_class(k))
+
+
+# What a subclass of Python's pickler overrides that has no POOP form.
+_LEFT_OUT_HOOKS = ("reducer_override", "dispatch_table")
+
+
 @final
+class Global(Object, name="global"):
+    """A global as `Unpickler.find_class` finds it: `<global os.getcwd>`.
+
+    What the mirror's own `find_class` answers for a module other than the
+    program's, for a program's override to answer in turn; the global is
+    read as Python's `pickle` reads it, in a process of its own when it is
+    not one of POOP's values (ADR 324).
+    """
+
+    __slots__ = ("module", "name")
+
+    module: str
+    name: str
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError("a global is answered by an Unpickler's #find_class")
+
+    @classmethod
+    def _of(cls, module: str, name: str) -> Global:
+        found = object.__new__(cls)
+        found.module = module
+        found.name = name
+        return found
+
+    def __str__(self) -> str:
+        return f"<global {self.module}.{self.name}>"
+
+
+def _a_str(value: object, selector: str, role: str) -> str:
+    native = to_python(value)
+    if not isinstance(native, str):
+        raise mirrors.TypeError(
+            f"#{selector}'s {role} must be a str, got {_described(value)}"
+        )
+    return native
+
+
 class Pickler(Object, name="Pickler"):
     """A writer onto a file opened as bytes: `Pickle.Pickler(f)`.
 
@@ -872,12 +1054,21 @@ class Pickler(Object, name="Pickler"):
         file: File,
         protocol: Int | int | NoneClass | None = None,
         fix_imports: Flag = True,
-    ) -> Pickler:
+    ) -> Self:
         pickler = object.__new__(cls)
         native = _binary(file, "Pickler")
         number = _protocol(protocol, "Pickler")
         flag = _flag(fix_imports, "Pickler", "fix_imports")
-        pickler._native = _guarded(lambda: _Pickler(native, number, fix_imports=flag))
+        for hook in _LEFT_OUT_HOOKS:
+            if _overrides(cls, hook):
+                raise mirrors.TypeError(
+                    f"{cls.__name__} defines {hook}, which has no POOP form — "
+                    "a pickler writes POOP's values and the program's classes"
+                )
+        consult = pickler if _overrides(cls, "persistent_id") else None
+        pickler._native = _guarded(
+            lambda: _Pickler(native, number, fix_imports=flag, consult=consult)
+        )
         pickler._memo = {}
         return pickler
 
@@ -886,7 +1077,10 @@ class Pickler(Object, name="Pickler"):
 
     def dump(self, obj: object) -> NoneClass:
         native = _native(obj, self._memo)
-        _guarded(lambda: self._native.dump(native))
+        _guarded(lambda: self._native.dump_walked(native, self._memo))
+        return none
+
+    def persistent_id(self, _obj: object) -> NoneClass:
         return none
 
     def clear_memo(self) -> NoneClass:
@@ -898,7 +1092,6 @@ class Pickler(Object, name="Pickler"):
         return "<Pickler>"
 
 
-@final
 class Unpickler(Object, name="Unpickler"):
     """A reader from a file opened as bytes: `Pickle.Unpickler(f)`.
 
@@ -920,7 +1113,7 @@ class Unpickler(Object, name="Unpickler"):
         fix_imports: Flag = True,
         encoding: object = "ASCII",
         errors: object = "strict",
-    ) -> Unpickler:
+    ) -> Self:
         unpickler = object.__new__(cls)
         unpickler._file = _binary(file, "Unpickler")
         unpickler._options = {
@@ -928,7 +1121,14 @@ class Unpickler(Object, name="Unpickler"):
             "encoding": encoding_name(encoding, "Unpickler"),
             "errors": handler_name(errors, "Unpickler"),
         }
-        unpickler._native = _Unpickler(unpickler._file, **unpickler._options)
+        consult = (
+            unpickler
+            if _overrides(cls, "find_class") or _overrides(cls, "persistent_load")
+            else None
+        )
+        unpickler._native = _Unpickler(
+            unpickler._file, consult=consult, **unpickler._options
+        )
         unpickler._memo = {}
         return unpickler
 
@@ -940,20 +1140,42 @@ class Unpickler(Object, name="Unpickler"):
         foreign global, and the file left where that value ends."""
         file = self._file
         start = file.tell() if file.seekable() else None
+        reader = self._native
+        reader.went_foreign = False
         try:
-            native = _read(self._native.load)
+            native = _read(reader.load)
         except _Foreign as foreign:
             native = foreign
-        if isinstance(native, _Foreign):
+        if isinstance(native, _Foreign) or reader.went_foreign:
             if start is None:
                 raise UnpicklingError(
-                    f"cannot load {native} from a file that cannot seek back — "
-                    "data that names it is read again, in a process of its own"
+                    f"cannot load {native if isinstance(native, _Foreign) else 'a global'} "
+                    "from a file that cannot seek back — data that names it is "
+                    "read again, in a process of its own"
                 )
             file.seek(start)
-            native, length = _elsewhere(file.read(), **self._options)
+            native, length = _elsewhere(
+                file.read(),
+                allowed=dict(reader.allowed) if reader.went_foreign else None,
+                **self._options,
+            )
             file.seek(start + length)
         return _poop(native, self._memo)
+
+    def find_class(self, module: object, name: object) -> object:
+        """The global `module.name`, as Python's `find_class` finds it: one of
+        the program's classes for `__main__`, a `global` for any other."""
+        found_module = _a_str(module, "find_class", "module")
+        found_name = _a_str(name, "find_class", "name")
+        if found_module == _PROGRAM_MODULE:
+            return _program_class_named(found_name)
+        return Global._of(found_module, found_name)
+
+    def persistent_load(self, _pid: object) -> Never:
+        raise UnpicklingError(
+            "A load persistent id instruction was encountered, but no "
+            "persistent_load function was specified."
+        )
 
     def __str__(self) -> str:
         return "<Unpickler>"
