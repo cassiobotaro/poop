@@ -3161,7 +3161,6 @@ This table lists every construct a validator refuses and what to write instead. 
 | `ast.Nonlocal` | `nonlocal` manipulates outer scope — use instance variables | `no_global` |
 | `ast.Yield` | `col.do(block)`, `col.map(block)` | `no_yield` |
 | `ast.YieldFrom` | `col.do(block)`, `col.map(block)` | `no_yield` |
-| `ast.NamedExpr` | `:=` combines assignment and expression — use separate assignment | `no_walrus` |
 | `ast.Name` `staticmethod` / `classmethod` / `property` (not a `decorator_list` entry) | use it as a decorator | `no_class_machinery` |
 | `ast.Name` `super` (not the callee of an `ast.Call`) | `super().method(...)` | `no_class_machinery` |
 | `super()` (the nearest enclosing function is a `lambda`) | send it from the method and hand the block its answer | `no_class_machinery` |

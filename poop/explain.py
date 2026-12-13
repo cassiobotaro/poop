@@ -60,7 +60,6 @@ SNIPPETS: dict[str, str] = {
     "        g = x.await_\n"
     "    def await_(self):\n"
     "        pass",
-    "walrus": "(x := 1)",
     "match": "match x:\n    case _:\n        pass",
     "fstring": 'f"{x}"',
     # All four messages `no_subscript` composes. A load alone would show a

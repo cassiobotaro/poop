@@ -68,7 +68,6 @@ from poop.validators.no_type import NoTypeValidator
 from poop.validators.no_type_alias import NoTypeAliasValidator
 from poop.validators.no_unary_minus import NoUnaryMinusValidator
 from poop.validators.no_unary_plus import NoUnaryPlusValidator
-from poop.validators.no_walrus import NoWalrusValidator
 from poop.validators.no_with import NoWithValidator
 from poop.validators.no_yield import NoYieldValidator
 
@@ -94,7 +93,6 @@ DEFAULT_VALIDATORS: tuple[Validator, ...] = (
     NoInValidator(),
     NoGlobalValidator(),
     NoYieldValidator(),
-    NoWalrusValidator(),
     # The three method decorators stay legal on a `@`, and nowhere else.
     NoClassMachineryValidator(),
     # The rest of the class statement: its keywords and the dunders its body
