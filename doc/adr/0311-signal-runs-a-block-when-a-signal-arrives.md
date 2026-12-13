@@ -8,6 +8,10 @@ Accepted
 
 Amends [288. numbers, threading, inspect, wsgiref and turtle stay out](0288-numbers-threading-inspect-wsgiref-and-turtle-stay-out.md)
 
+Amended by [319. KeyboardInterrupt is mirrored and reported](0319-keyboardinterrupt-is-mirrored-and-reported.md)
+
+Amended by [328. The thread and descriptor reasons no longer hold](0328-the-thread-and-descriptor-reasons-no-longer-hold.md)
+
 ## Context
 
 ADR 288 left `signal` out of POOP with `threading` and `multiprocessing`, because "POOP runs one program on one thread". On 2026-12-12 the project owner set a new rule: POOP behaves like Python, with stronger object-oriented elements, and the only legitimate restrictions are on introspection and the interpreter's internals, and asked for every restriction beyond those to be removed. ADR 310 brought threads in. A signal handler is a function the interpreter calls between two steps of the main thread, which is neither introspection nor an internal of the interpreter.

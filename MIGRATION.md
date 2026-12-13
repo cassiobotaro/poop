@@ -2921,7 +2921,7 @@ m.close()
 f.close()
 ```
 
-> `Mmap` is in scope in every program, with no import, and holds `Mmap.mmap`. A map is built from the file itself, opened as bytes, since a POOP program never holds a descriptor, or from `-1`. `m[i]`, `m[i] = b` and `m[a:b]` are `m.at(i)`, `m.at_put(i, b)` and `m.slice(a, b)`. `import mmap` is refused with `import is forbidden — mmap is already in scope as Mmap, as in Mmap.mmap(Path("data.bin").open("r+b"), 0)`.
+> `Mmap` is in scope in every program, with no import, and holds `Mmap.mmap`. A map is built from the file itself, opened as bytes, or from `-1`; a descriptor is not taken yet ([ADR 328](doc/adr/0328-the-thread-and-descriptor-reasons-no-longer-hold.md)). `m[i]`, `m[i] = b` and `m[a:b]` are `m.at(i)`, `m.at_put(i, b)` and `m.slice(a, b)`. `import mmap` is refused with `import is forbidden — mmap is already in scope as Mmap, as in Mmap.mmap(Path("data.bin").open("r+b"), 0)`.
 
 ## The `threading` module
 
@@ -3470,7 +3470,7 @@ Attributes of `Async`, as in `asyncio`: the classes below; the constants `FIRST_
 | `Barrier` | `Async.Barrier(parties)` | `wait()`, `reset()`, `abort()` (coroutines); attributes `parties`, `n_waiting`, `broken`; entered with `AsyncWith`, which hands the body the arrival index |
 | `Queue`, `LifoQueue`, `PriorityQueue` | `Async.Queue(maxsize=0)` | `put(x)`, `get()`, `join()` (coroutines), `put_nowait(x)`, `get_nowait()`, `task_done()`, `qsize()`, `empty()`, `full()`, `shutdown(immediate=False)`; attribute `maxsize` |
 
-`Async` has no instances. Sending an async method answers a `coroutine`, which prints as `<coroutine>` and is awaited once with `.await_()`. A block cannot await, so a loop of awaits, such as a consumer reading a queue, is an async method that sends itself again. `TaskGroup`, `timeout_at`, threads (`to_thread`), streams, servers, subprocesses and the event loop are not exposed ([ADR 140](doc/adr/0140-async-exposes-tasks-primitives-and-queues.md)).
+`Async` has no instances. Sending an async method answers a `coroutine`, which prints as `<coroutine>` and is awaited once with `.await_()`. A block cannot await, so a loop of awaits, such as a consumer reading a queue, is an async method that sends itself again. `TaskGroup`, `timeout_at` and the event loop are not exposed ([ADR 140](doc/adr/0140-async-exposes-tasks-primitives-and-queues.md)); threads (`to_thread`), streams, servers and subprocesses are not mirrored yet ([ADR 328](doc/adr/0328-the-thread-and-descriptor-reasons-no-longer-hold.md)).
 
 ### `Math`
 
@@ -3803,7 +3803,7 @@ Python's `glob` module, as a class with no instances ([ADR 132](doc/adr/0132-glo
 | `glob.iglob(pathname, …)` | `Glob.iglob(pathname, …)` | a one-shot iterator over the same names |
 | `glob.escape(pathname)` | `Glob.escape(pathname)` | the name with its pattern characters escaped |
 | `glob.translate(pat, *, recursive=False, include_hidden=False, seps=None)` | `Glob.translate(pat, …)` | a `str`, the `re` pattern `Re` takes |
-| `glob.glob(p, dir_fd=fd)` | none | POOP has no way to open a file descriptor |
+| `glob.glob(p, dir_fd=fd)` | none | `dir_fd` is not mirrored yet |
 
 The pattern is a `str` or a `bytes`, as in Python, and never a `Path`, which Python's `glob` refuses too; `str(p)` is the pattern to write. A wrong kind of argument is refused in POOP's words: `Glob.glob("*", root_dir=1)` answers `#glob's root_dir must be a str, a bytes or a path, got an int`, and `Glob.translate(b"*")` answers `#translate's pattern must be a str, got a bytes`.
 
@@ -5395,7 +5395,7 @@ Python's `signal` module, as a class with no instances that holds its functions,
 | `signal.sigwait(sigset)`, `sigwaitinfo(sigset)`, `sigtimedwait(sigset, timeout)` | the same | a `Signals` member, a `struct_siginfo`, a `struct_siginfo` or none |
 | `signal.struct_siginfo`, `ItimerError`, `NSIG`, `ITIMER_REAL` | `Signal.struct_siginfo` and so on | a `tuple` with named fields, the exception `except_` catches, `int`s |
 
-`set_wakeup_fd` and `pidfd_send_signal` are not mirrored: they take a file descriptor, which a POOP program never holds. A handler runs on the main thread, and an error it raises surfaces where the signal arrived. Python's refusals are raised as their mirrors: `Signal.signal(Signal.SIGKILL, Signal.SIG_IGN)` answers `OSError: Invalid argument`, and `Signal.signal(Signal.SIGUSR1, 5)` answers `#signal's handler must be Signal.SIG_IGN, Signal.SIG_DFL or a block taking the signal number and the frame, got an int`.
+`set_wakeup_fd` and `pidfd_send_signal` are not mirrored yet ([ADR 328](doc/adr/0328-the-thread-and-descriptor-reasons-no-longer-hold.md)). A handler runs on the main thread, and an error it raises surfaces where the signal arrived. Python's refusals are raised as their mirrors: `Signal.signal(Signal.SIGKILL, Signal.SIG_IGN)` answers `OSError: Invalid argument`, and `Signal.signal(Signal.SIGUSR1, 5)` answers `#signal's handler must be Signal.SIG_IGN, Signal.SIG_DFL or a block taking the signal number and the frame, got an int`.
 
 ### `Multiprocessing`
 

@@ -6,6 +6,8 @@ Date: 2026-12-09
 
 Accepted
 
+Amended by [328. The thread and descriptor reasons no longer hold](0328-the-thread-and-descriptor-reasons-no-longer-hold.md)
+
 ## Context
 
 A program that changes a few bytes of a large file, or searches one, reads the whole file, changes the copy and writes it back. Python's `mmap` maps the file into memory: the program reads and writes the file's bytes where they lie. `import mmap` is refused (ADR 9).

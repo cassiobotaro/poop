@@ -16,6 +16,12 @@ Amended by [297. Text is coded in every encoding Python has](0297-text-is-coded-
 
 Amended by [302. Exit and quit end the program as Python's do](0302-exit-and-quit-end-the-program-as-python-s-do.md)
 
+Amended by [319. KeyboardInterrupt is mirrored and reported](0319-keyboardinterrupt-is-mirrored-and-reported.md)
+
+Amended by [320. The OSError family is mirrored whole](0320-the-oserror-family-is-mirrored-whole.md)
+
+Amended by [321. Import, memory and buffer errors are mirrored](0321-import-memory-and-buffer-errors-are-mirrored.md)
+
 ## Context
 
 `Try.except_` and `raise_` need exception classes a program can name. Python 3.15 has 72 builtin exceptions; the one it added, `ImportCycleError`, sits under `ImportError`. A language with no files and no modules can never raise the `OSError` or `ImportError` subtrees.

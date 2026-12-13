@@ -6,6 +6,8 @@ Date: 2026-12-09
 
 Accepted
 
+Amended by [318. An Atexit handler's exit does not stop the others](0318-an-atexit-handler-s-exit-does-not-stop-the-others.md)
+
 ## Context
 
 A program that writes a summary when it ends, or removes what it made, wants the code to run however it ends: after its last line, or after an error stopped it. Python's `atexit` registers functions that run when the interpreter exits, last registered first. `import atexit` is refused (ADR 9).

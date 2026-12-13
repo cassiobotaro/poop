@@ -8,6 +8,10 @@ Accepted
 
 Amends [288. numbers, threading, inspect, wsgiref and turtle stay out](0288-numbers-threading-inspect-wsgiref-and-turtle-stay-out.md)
 
+Amended by [317. A process forks unless the program chooses another method](0317-a-process-forks-unless-the-program-chooses-another-method.md)
+
+Amended by [328. The thread and descriptor reasons no longer hold](0328-the-thread-and-descriptor-reasons-no-longer-hold.md)
+
 ## Context
 
 ADR 288 left `multiprocessing` out of POOP with `threading` and `signal`, because "POOP runs one program on one thread". On 2026-12-12 the project owner set a new rule: POOP behaves like Python, with stronger object-oriented elements, and the only legitimate restrictions are on introspection and the interpreter's internals, and asked for every restriction beyond those to be removed. ADRs 310 and 311 brought threads and signals in.
