@@ -853,6 +853,17 @@ class _Context(Object, name="BaseContext"):
     ) -> Object:
         return Barrier(parties, action, timeout, ctx=self)
 
+    def Pool(
+        self,
+        processes: object = None,
+        initializer: object = None,
+        initargs: object = (),
+        maxtasksperchild: object = None,
+    ) -> Object:
+        from poop.types.multiprocessing_pool import Pool  # noqa: PLC0415 — circular
+
+        return Pool(processes, initializer, initargs, maxtasksperchild, self)
+
     def cpu_count(self) -> Int:
         return MultiprocessingModule.cpu_count()
 
@@ -1030,3 +1041,15 @@ class MultiprocessingModule(Object, name="Multiprocessing"):
         parties: object, action: object = None, timeout: object = None
     ) -> Object:
         return Barrier(parties, action, timeout)
+
+    @staticmethod
+    def Pool(
+        processes: object = None,
+        initializer: object = None,
+        initargs: object = (),
+        maxtasksperchild: object = None,
+        context: object = None,
+    ) -> Object:
+        from poop.types.multiprocessing_pool import Pool  # noqa: PLC0415 — circular
+
+        return Pool(processes, initializer, initargs, maxtasksperchild, context)

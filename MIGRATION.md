@@ -5407,7 +5407,7 @@ Python's `signal` module, as a class with no instances that holds its functions,
 
 ### `Multiprocessing`
 
-Python's `multiprocessing` module, as a class with no instances that holds its processes, queues, pipes, locks, contexts and exceptions ([ADR 312](doc/adr/0312-multiprocessing-runs-a-block-in-a-forked-process.md)).
+Python's `multiprocessing` module, as a class with no instances that holds its processes, pools, queues, pipes, locks, contexts and exceptions ([ADR 312](doc/adr/0312-multiprocessing-runs-a-block-in-a-forked-process.md), [ADR 332](doc/adr/0332-a-pool-forks-its-workers-for-each-call.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5423,9 +5423,13 @@ Python's `multiprocessing` module, as a class with no instances that holds its p
 | `c.send(obj)`, `c.recv()`, `c.send_bytes(buf, offset=0, size=None)`, `c.recv_bytes(maxlength=None)`, `c.poll(timeout=0.0)`, `c.close()`, `with c:` | the same; `With(lambda: c)` | none, the value, none, a `bytes`, a `bool`, none |
 | `ctx.Lock()`, `RLock()`, `Semaphore(value=1)`, `BoundedSemaphore(value=1)`, `Condition(lock=None)`, `Event()`, `Barrier(parties, action=None, timeout=None)` | the same; `action` a block | Python's own, shared by the processes; the locks entered with `With` |
 | `multiprocessing.current_process()`, `parent_process()`, `active_children()`, `cpu_count()`, `freeze_support()` | the same | a `Process`, a `Process` or none, a `list`, an `int`, none |
+| `multiprocessing.Pool(processes=None, initializer=None, initargs=(), maxtasksperchild=None, context=None)`, `ctx.Pool(...)` | the same; `initializer` a block | a `Pool`, whose workers are forked for each call; `With` terminates it |
+| `pool.map(func, iterable, chunksize=None)`, `starmap`, `apply(func, args=(), kwds={})`, `imap(func, iterable, chunksize=1)`, `imap_unordered` | the same; `func` a block | a `list`, a `list`, the answer, an iterator in order, an iterator as the answers come |
+| `pool.map_async(func, iterable, chunksize=None, callback=None, error_callback=None)`, `starmap_async`, `apply_async` | the same | a `MapResult` or `ApplyResult`, whose `get(timeout=None)`, `wait`, `ready` and `successful` answer as Python's |
+| `pool.close()`, `pool.terminate()`, `pool.join()` | the same | none |
 | `multiprocessing.ProcessError`, `BufferTooShort`, `TimeoutError`, `AuthenticationError` | `Multiprocessing.ProcessError` and so on | the exception `except_` catches |
 
-`Pool` and `Manager` are not mirrored: they send functions and values through CPython's own pickler, which refuses a block and a POOP value. `Value`, `Array`, `RawValue` and `RawArray`, the logger functions and the pickling and interpreter settings are not mirrored either. A child's error is printed on its standard error as `Process <name>:` and the uncaught report's traceback, and the child ends with status 1. `Multiprocessing.get_context("spawn").Process(target=lambda: 1).start()` answers `PicklingError: a 'spawn' process is sent its target pickled, and a block does not pickle — a block runs in a 'fork' process, from Multiprocessing.get_context('fork')`.
+A pool forks its workers for each call, so a block made after the pool was built runs in them, and a worker's error is raised again in the program with its class: `Multiprocessing.Pool(2).map(lambda n: 1 // n, [0])` raises `ZeroDivisionError`. `Manager` is not mirrored: it sends values through CPython's own pickler, which refuses a POOP value. `Value`, `Array`, `RawValue` and `RawArray`, the logger functions and the pickling and interpreter settings are not mirrored either. A child's error is printed on its standard error as `Process <name>:` and the uncaught report's traceback, and the child ends with status 1. `Multiprocessing.get_context("spawn").Process(target=lambda: 1).start()` answers `PicklingError: a 'spawn' process is sent its target pickled, and a block does not pickle — a block runs in a 'fork' process, from Multiprocessing.get_context('fork')`.
 
 ### Builtins a program may call
 

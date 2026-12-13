@@ -3142,4 +3142,33 @@ Traceback (most recent call last):
 PicklingError: a 'spawn' process is sent its target pickled, and a block does not pickle — a block runs in a 'fork' process, from Multiprocessing.get_context('fork')
 ```
 
-A block runs in a "fork" process, a copy of the program. Python sends a "spawn" or "forkserver" child its target pickled, and a block does not pickle, so the last line fails. A program that chooses no start method gets "fork" wherever the system has it, though Python 3.14 made "forkserver" the default on Linux and "spawn" is the default on macOS. A value on a queue or a pipe crosses as `Pickle` writes it. `Lock`, `RLock`, `Semaphore`, `BoundedSemaphore`, `Condition`, `Event` and `Barrier` are Python's and shared by the processes. `Pool` and `Manager`, which pickle functions and values with CPython's own pickler, are left out.
+A block runs in a "fork" process, a copy of the program. Python sends a "spawn" or "forkserver" child its target pickled, and a block does not pickle, so the last line fails. A program that chooses no start method gets "fork" wherever the system has it, though Python 3.14 made "forkserver" the default on Linux and "spawn" is the default on macOS. A value on a queue or a pipe crosses as `Pickle` writes it. `Lock`, `RLock`, `Semaphore`, `BoundedSemaphore`, `Condition`, `Event` and `Barrier` are Python's and shared by the processes. `Manager`, which pickles values with CPython's own pickler, is left out.
+
+A `Pool` runs a block over many arguments in worker processes, as Python's does. It forks its workers for each call, so the block can be made after the pool, and an error a worker raises is raised again in the program with its class ([ADR 332](adr/0332-a-pool-forks-its-workers-for-each-call.md)):
+
+```python
+With(lambda: Multiprocessing.Pool(4)).do(
+    lambda pool: [
+        pool.map(lambda n: n * n, range(8)).print(),
+        pool.starmap(lambda a, b: a**b, [(2, 3), (3, 2)]).print(),
+        pool.apply_async(
+            lambda: Multiprocessing.current_process().name.startswith("ForkPoolWorker")
+        )
+        .get()
+        .print(),
+        Try(lambda: pool.map(lambda n: 10 // n, [5, 0]))
+        .except_(ZeroDivisionError, lambda e: e.message().print())
+        .run(),
+    ]
+)
+```
+
+```console
+$ poop pool.py
+0 1 4 9 16 25 36 49
+8 9
+True
+division by zero
+```
+
+`imap` and `imap_unordered` answer iterators, and `map_async`, `starmap_async` and `apply_async` answer a result whose `get` waits for the answer. A worker's own state does not last from one call to the next, since each call's workers are new.

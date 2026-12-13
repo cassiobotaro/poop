@@ -30,7 +30,6 @@ if TYPE_CHECKING:
 _LEFT_OUT = {
     "Array",
     "Manager",
-    "Pool",
     "RawArray",
     "RawValue",
     "Value",

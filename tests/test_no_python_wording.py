@@ -231,6 +231,13 @@ from poop.types.multiprocessing_ import Queue as ProcessQueue
 from poop.types.multiprocessing_ import RLock as ProcessRLock
 from poop.types.multiprocessing_ import Semaphore as ProcessSemaphore
 from poop.types.multiprocessing_ import SimpleQueue as ProcessSimpleQueue
+from poop.types.multiprocessing_pool import (
+    ApplyResult,
+    AsyncResult,
+    IMapIterator,
+    MapResult,
+    Pool,
+)
 from poop.types.named_tuple import namedtuple
 from poop.types.netrc_ import Netrc, netrc
 from poop.types.none import none
@@ -1546,6 +1553,8 @@ def _receivers() -> dict[str, object]:
             "DirEntry": DirEntry._of(next(os.scandir(_HERE))),
             "scandir": Scandir._of(os.scandir(_HERE)),
             "walk": walked("walk", Str(str(_HERE))),
+            # What `Pool.imap` answers, over values already in hand.
+            "IMapIterator": IMapIterator(iter([Int(1), Int(2)])),
             # What a program builds from `Json` to encode and decode.
             "JSONEncoder": Json.JSONEncoder(),
             "JSONDecoder": Json.JSONDecoder(),
@@ -1829,6 +1838,12 @@ _UNSAMPLED: frozenset[type] = frozenset(
         ProcessJoinableQueue,
         ProcessSimpleQueue,
         ProcessConnection,
+        # A pool forks its workers for a call, and a result waits for one;
+        # `test_multiprocessing_pool.py` pins their refusals.
+        Pool,
+        AsyncResult,
+        ApplyResult,
+        MapResult,
         # The sweep's `acquire` holds each, and its `acquire(True, True)`
         # and `wait(3)` would then wait out their timeouts;
         # `test_threading.py` pins their refusals.

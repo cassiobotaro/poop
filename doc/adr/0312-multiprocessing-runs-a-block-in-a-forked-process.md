@@ -10,6 +10,8 @@ Amends [288. numbers, threading, inspect, wsgiref and turtle stay out](0288-numb
 
 Amended by [317. A process forks unless the program chooses another method](0317-a-process-forks-unless-the-program-chooses-another-method.md)
 
+Amended by [332. A pool forks its workers for each call](0332-a-pool-forks-its-workers-for-each-call.md)
+
 Amended by [328. The thread and descriptor reasons no longer hold](0328-the-thread-and-descriptor-reasons-no-longer-hold.md)
 
 ## Context

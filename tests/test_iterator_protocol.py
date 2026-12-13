@@ -47,6 +47,7 @@ from poop.types.list import List
 from poop.types.mailbox_ import MailboxIterator
 from poop.types.map import Map
 from poop.types.memory_view import MemoryView
+from poop.types.multiprocessing_pool import IMapIterator
 from poop.types.none import none
 from poop.types.os_ import PipeFile
 from poop.types.path_ import PathIterator
@@ -189,6 +190,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Io.BytesIO", BytesIO(Bytes(b"a\n"))),
     # What `Os.popen` answers, over a file in memory so no command runs.
     ("Os.popen", PipeFile._of(io.StringIO("a\n"), binary=False)),
+    ("Pool.imap", IMapIterator(iter([Int(1), Int(2)]))),
     ("Os.scandir", Scandir._of(os.scandir(pathlib.Path(__file__).parent))),
     ("Os.walk", walked("walk", Str(str(pathlib.Path(__file__).parent)))),
     ("Path.iterdir", PathIterator(iter(()))),
