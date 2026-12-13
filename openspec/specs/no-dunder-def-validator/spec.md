@@ -39,22 +39,27 @@ and unary operator slot untouched.
 - **WHEN** a class body defines `__init__`, `__eq__`, `__lt__`, `__add__`, `__radd__`, `__neg__`, `__str__`, `__enter__` and `__exit__`
 - **THEN** this validator reports nothing and the program runs as before
 
-### Requirement: Only three dunders may be async
+### Requirement: Only the dunders Python awaits may be async
 The validator SHALL refuse an `async def` in a class body whose name is a
-dunder other than `__call__`, `__aenter__` and `__aexit__`, since Python
-calls the others without awaiting them.
+dunder other than `__call__`, `__anext__`, `__aenter__` and `__aexit__`,
+since Python calls the others without awaiting them, except an `__aiter__`
+that yields, which answers an async generator (ADR 350).
 
 #### Scenario: An async __str__
 - **WHEN** a class body contains `async def __str__(self): return "x"`
-- **THEN** validation fails with `async def __str__ is forbidden — Python calls __str__ without awaiting it; only __call__, __aenter__ and __aexit__ may be async`
+- **THEN** validation fails with `async def __str__ is forbidden — Python calls __str__ without awaiting it; only __call__, __anext__, __aenter__ and __aexit__ may be async, and __aiter__ when it yields`
 
 #### Scenario: An async __init__
 - **WHEN** a class body contains `async def __init__(self): pass`
-- **THEN** validation fails with `async def __init__ is forbidden — Python calls __init__ without awaiting it; only __call__, __aenter__ and __aexit__ may be async`
+- **THEN** validation fails with `async def __init__ is forbidden — Python calls __init__ without awaiting it; only __call__, __anext__, __aenter__ and __aexit__ may be async, and __aiter__ when it yields`
 
-#### Scenario: The three that may be async
-- **WHEN** a class body defines `async def __call__`, `async def __aenter__` and `async def __aexit__`
+#### Scenario: The four that may be async
+- **WHEN** a class body defines `async def __call__`, `async def __anext__`, `async def __aenter__` and `async def __aexit__`
 - **THEN** this validator reports nothing
+
+#### Scenario: An async __aiter__ that yields
+- **WHEN** a class body contains `async def __aiter__(self): yield 1`
+- **THEN** this validator reports nothing, and an `async def __aiter__` that does not yield is refused with the message above
 
 ### Requirement: A base-resolution hook and an awaitable cannot be defined
 The validator SHALL refuse a `def` in a class body whose name is

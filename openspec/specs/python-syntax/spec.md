@@ -120,8 +120,7 @@ A method, static method, class method, property getter or block with `yield`
 in it SHALL answer a `generator`, an iterator that also answers `send`,
 `throw` and `close`; a `yield` that `next` resumed SHALL answer `None`, a
 `return` value SHALL be the `value` of the ending `StopIteration`, and a
-class that defines `__iter__` SHALL answer `iter` (ADR 347). `yield` in an
-`async def` SHALL be refused.
+class that defines `__iter__` SHALL answer `iter` (ADR 347).
 
 #### Scenario: An iteration slot that yields
 - **WHEN** a program's class defines `__iter__` with `yield from range(self.n)` and runs `list(Seq(3)).print()`
@@ -139,6 +138,23 @@ class that defines `__iter__` SHALL answer `iter` (ADR 347). `yield` in an
 - **WHEN** a program asks a generator `has_next` and then sends it a value
 - **THEN** it fails with `generator holds a value #has_next looked ahead to — send #next for it before #send`
 
-#### Scenario: An async method
-- **WHEN** a program's `async def` method holds `yield 1`
-- **THEN** it is refused with `yield in an async method is forbidden`
+### Requirement: An async method that yields answers an async generator
+An `async def` method with `yield` in it SHALL answer an `async_generator`
+whose `anext`, `asend`, `athrow` and `aclose` answer coroutines, and whose
+`do(block)` and `Async.for_each(iterable, block)` answer a coroutine that
+runs `block` on each value, awaiting a coroutine it answers (ADR 350). An
+exhausted one SHALL raise `StopAsyncIteration` at `anext` unless a default
+is given. `yield from` in an `async def` SHALL be refused, as Python refuses
+it.
+
+#### Scenario: Walking an async generator
+- **WHEN** a program's `async def count(self)` yields `1` and `2`, and `Async.run` awaits `self.count().do(lambda x: x.print())`
+- **THEN** it prints `1` and then `2`
+
+#### Scenario: Past the end
+- **WHEN** a program awaits `g.anext("done")` on an exhausted async generator
+- **THEN** it answers `done`
+
+#### Scenario: yield from in an async method
+- **WHEN** a program's `async def` method holds `yield from xs`
+- **THEN** it is refused with `yield from in an async method is forbidden, as in Python — yield each value with yield`

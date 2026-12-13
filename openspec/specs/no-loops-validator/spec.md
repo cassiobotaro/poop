@@ -6,10 +6,10 @@ the wording of its `async for` row.
 
 ## Requirements
 
-### Requirement: async for is refused for want of an asynchronous iterator
-The validator SHALL refuse `async for` with a sentence that does not point
-at an `async def` ban, since `async def` is a method in a class body.
+### Requirement: async for names its message substitutes
+The validator SHALL refuse `async for` with a sentence that names `do` on an
+async generator and `Async.for_each`, its substitutes (ADR 350).
 
 #### Scenario: An async for loop
 - **WHEN** an async method contains `async for x in xs: pass`
-- **THEN** validation fails with `async for loops are forbidden — no POOP value is an asynchronous iterator`
+- **THEN** validation fails with `async for loops are forbidden — use stream.do(lambda x: …).await_() or Async.for_each(stream, lambda x: …).await_()`

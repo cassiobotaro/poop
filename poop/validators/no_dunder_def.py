@@ -38,10 +38,27 @@ _REFUSED: dict[str, str] = {
 }
 
 # The dunders Python awaits when it calls them: `obj()` answers whatever
-# `__call__` answers, and `AsyncWith` awaits the other two. Every other slot is
-# called without an await, so an async one would hand Python a coroutine where
-# it expects a `str`, a `bool` or `None`.
-_MAY_BE_ASYNC = frozenset({"__call__", "__aenter__", "__aexit__"})
+# `__call__` answers, `AsyncWith` awaits `__aenter__` and `__aexit__`, and
+# `async for` awaits `__anext__` (ADR 350). Every other slot is called without
+# an await, so an async one would hand Python a coroutine where it expects a
+# `str`, a `bool` or `None`. `__aiter__` is the exception that yields: an
+# async one with `yield` in it answers an async generator when called, which
+# is the iterator `async for` wants.
+_MAY_BE_ASYNC = frozenset({"__call__", "__anext__", "__aenter__", "__aexit__"})
+
+
+def _yields(function: ast.AsyncFunctionDef) -> bool:
+    """Whether `function` itself yields, not a function or block inside it."""
+    pending: list[ast.AST] = list(function.body)
+    while pending:
+        node = pending.pop()
+        if isinstance(node, (ast.Yield, ast.YieldFrom)):
+            return True
+        if not isinstance(
+            node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
+        ):
+            pending.extend(ast.iter_child_nodes(node))
+    return False
 
 
 def _is_dunder(name: str) -> bool:
@@ -71,12 +88,15 @@ class _Visitor(ErrorCollector):
                         f"defining {name} is forbidden — {_REFUSED[name]}", stmt
                     )
                 case ast.AsyncFunctionDef(name=name) if (
-                    _is_dunder(name) and name not in _MAY_BE_ASYNC
+                    _is_dunder(name)
+                    and name not in _MAY_BE_ASYNC
+                    and not (name == "__aiter__" and _yields(stmt))
                 ):
                     self.report(
                         f"async def {name} is forbidden — Python calls {name} "
-                        "without awaiting it; only __call__, __aenter__ and "
-                        "__aexit__ may be async",
+                        "without awaiting it; only __call__, __anext__, "
+                        "__aenter__ and __aexit__ may be async, and __aiter__ "
+                        "when it yields",
                         stmt,
                     )
         self.generic_visit(node)

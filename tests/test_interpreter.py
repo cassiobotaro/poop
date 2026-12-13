@@ -216,10 +216,10 @@ def test_async_with_in_an_async_method_reports_the_with() -> None:
         )
 
 
-def test_async_generator_raises() -> None:
-    with pytest.raises(ValidationError, match="yield"):
+def test_async_yield_from_raises() -> None:
+    with pytest.raises(ValidationError, match="yield from"):
         Interpreter().run_source(
-            "class Foo:\n    async def bar(self):\n        yield 1\n"
+            "class Foo:\n    async def bar(self):\n        yield from [1]\n"
         )
 
 

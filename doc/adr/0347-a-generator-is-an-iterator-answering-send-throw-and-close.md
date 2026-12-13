@@ -6,6 +6,8 @@ Date: 2026-12-13
 
 Accepted
 
+Amended by [350. An async method that yields answers an async generator](0350-an-async-method-that-yields-answers-an-async-generator.md)
+
 ## Context
 
 `no_yield` refused `yield` and `yield from` everywhere, naming `col.do(block)` and `col.map(block)`. A method that yields answers CPython's generator, a native object no message reaches, and nothing in POOP made it a POOP value.

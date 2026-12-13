@@ -46,7 +46,8 @@ def test_async_for_loop_raises_validation_error() -> None:
     with pytest.raises(ValidationError) as exc_info:
         NoLoopsValidator().validate(ast.parse(source))
     assert exc_info.value.message == (
-        "async for loops are forbidden — no POOP value is an asynchronous iterator"
+        "async for loops are forbidden — use stream.do(lambda x: …).await_() "
+        "or Async.for_each(stream, lambda x: …).await_()"
     )
 
 

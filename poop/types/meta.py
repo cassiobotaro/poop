@@ -10,7 +10,7 @@ binding failure — `Object.print() missing 1 required positional argument:
 import builtins
 import operator
 from functools import wraps
-from inspect import iscoroutinefunction, isgeneratorfunction
+from inspect import isasyncgenfunction, iscoroutinefunction, isgeneratorfunction
 from types import FunctionType, MethodType
 from typing import TYPE_CHECKING, Any, Never, Protocol, Self, cast, overload
 
@@ -31,6 +31,7 @@ lazy from poop.types._argument import a_block, a_class, a_text, text_like
 lazy from poop.types._bridge import to_python
 lazy from poop.types._message import describe_operand
 lazy from poop.types._unwrap import _is_absent, _unwrap_bool
+lazy from poop.types.async_generator import async_generating
 lazy from poop.types.block import _as_block, _MethodBlock
 lazy from poop.types.boolean import false, to_boolean, true
 lazy from poop.types.coroutine import Coroutine
@@ -437,7 +438,8 @@ def _answering_a_coroutine(entry: object) -> object:
 
 
 def _answering_a_generator(entry: object) -> object:
-    """`entry` with a generator function in it made to answer a `Generator`.
+    """`entry` with a generator function in it made to answer a `Generator`,
+    or an async one an `AsyncGenerator`.
 
     Wrapped where the class is built, as an async method is
     (`_answering_a_coroutine`), so every way of reaching the method answers
@@ -449,6 +451,9 @@ def _answering_a_generator(entry: object) -> object:
     if isinstance(entry, property) and entry.fget is not None:
         getter = cast("Callable[..., Any]", _answering_a_generator(entry.fget))
         return entry if getter is entry.fget else entry.getter(getter)
+    if isasyncgenfunction(entry):
+        # An async method that yields answers an `AsyncGenerator` (ADR 350).
+        return async_generating(cast("Callable[..., Any]", entry))
     if not isgeneratorfunction(entry):
         return entry
     return generating(cast("Callable[..., Any]", entry))

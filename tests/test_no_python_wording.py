@@ -53,6 +53,7 @@ from poop.types.argparse_ import (
 from poop.types.array_ import Array
 from poop.types.async_ import Async, _AsCompleted
 from poop.types.async_future import Future, Task
+from poop.types.async_generator import AsyncGenerator
 from poop.types.async_queue import LifoQueue, PriorityQueue, Queue
 from poop.types.async_sync import (
     Barrier,
@@ -1901,6 +1902,10 @@ def _closed_coroutine() -> Coroutine:
 # server listens as it is built; all are pinned in `test_xmlrpc.py`.
 _UNSAMPLED: frozenset[type] = frozenset(
     {
+        # Every step of an async generator answers a coroutine, which the
+        # sweep would leave unawaited; `test_async_generator.py` pins its
+        # refusals.
+        AsyncGenerator,
         ThreadingModule,
         SignalModule,
         MultiprocessingModule,

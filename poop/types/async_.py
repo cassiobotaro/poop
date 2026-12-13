@@ -20,6 +20,7 @@ from poop.types.async_future import (
     require_loop,
     wrap,
 )
+from poop.types.async_generator import walk
 from poop.types.async_queue import LifoQueue, PriorityQueue, Queue
 from poop.types.async_sync import (
     Barrier,
@@ -29,6 +30,7 @@ from poop.types.async_sync import (
     Lock,
     Semaphore,
 )
+from poop.types.block import _require_block
 from poop.types.coroutine import Coroutine, discard
 from poop.types.exceptions import module_mirror
 from poop.types.float import Float
@@ -268,6 +270,35 @@ class Async(Object, name="Async"):
             awaitable._raw if isinstance(awaitable, Future) else coroutine_of(awaitable)
         )
         return wrap(asyncio.shield(inner))
+
+    @staticmethod
+    def for_each(iterable: object = MISSING, block: object = MISSING) -> Coroutine:
+        """Python's `async for`, as a coroutine: `block` on each value.
+
+        `iterable` is anything with `__aiter__`: an `AsyncGenerator`, or a
+        program's own class. A coroutine `block` answers is awaited before
+        the next value, as an `async for` body's `await` is (ADR 350).
+        """
+        if iterable is MISSING or block is MISSING:
+            raise mirrors.TypeError(
+                "#for_each takes an async stream and a block — write "
+                ".for_each(stream, lambda value: …)"
+            )
+        if not hasattr(type(iterable), "__aiter__"):
+            raise mirrors.TypeError(
+                f"#for_each walks an async stream, got {describe_operand(iterable)}"
+                " — send #do to a collection"
+            )
+        return Coroutine._of(
+            walk(
+                iterable,
+                _require_block(
+                    block,
+                    "#for_each's block",
+                    "write Async.for_each(stream, lambda value: …)",
+                ),
+            )
+        )
 
     @staticmethod
     def as_completed(fs: object, *, timeout: object = none) -> _AsCompleted:

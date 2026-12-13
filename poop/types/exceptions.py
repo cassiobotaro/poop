@@ -120,6 +120,7 @@ type MirrorName = Literal[
     "RecursionError",
     "AssertionError",
     "StopIteration",
+    "StopAsyncIteration",
     "EOFError",
     "ImportError",
     "ModuleNotFoundError",
@@ -190,6 +191,10 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     (RecursionError, "RuntimeError"),
     (AssertionError, "Exception"),
     (StopIteration, "Exception"),
+    # What an exhausted async generator raises at `anext`, and what a
+    # program's own `__anext__` raises to end an `async for`
+    # (`doc/adr/0350-an-async-method-that-yields-answers-an-async-generator.md`).
+    (StopAsyncIteration, "Exception"),
     # `Str.input` is the one message that reads from outside the program, and
     # end-of-input is the one failure it has. The mirror is what lets a
     # program name what it catches: unmirrored, `EOFError` is not a name a

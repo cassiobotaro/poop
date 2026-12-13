@@ -348,10 +348,12 @@ def test_a_finished_generator_stops(
     assert _printed(_SEQUENCE + source, capsys) == expected + "\n"
 
 
-def test_yield_in_an_async_method_is_refused() -> None:
-    with pytest.raises(ValidationError, match="yield in an async method is forbidden"):
+def test_yield_from_in_an_async_method_is_refused() -> None:
+    with pytest.raises(
+        ValidationError, match="yield from in an async method is forbidden"
+    ):
         Interpreter().run_source(
-            "class A(Object):\n    async def m(self):\n        yield 1\n"
+            "class A(Object):\n    async def m(self):\n        yield from [1]\n"
         )
 
 

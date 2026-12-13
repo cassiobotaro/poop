@@ -172,7 +172,35 @@ class Countdown:
 Countdown(3).iter().do(lambda n: n.print())
 ```
 
-> A class that defines `__iter__` answers `iter`. A `yield` that `next` resumed answers `None`, and a generator's `return` value is the `value` of the `StopIteration` that ends it. A generator that `has_next` has looked ahead in refuses `send` and `throw` until `next` takes that value. `yield` in an `async def` is refused, since nothing in POOP walks an async generator yet.
+> A class that defines `__iter__` answers `iter`. A `yield` that `next` resumed answers `None`, and a generator's `return` value is the `value` of the `StopIteration` that ends it. A generator that `has_next` has looked ahead in refuses `send` and `throw` until `next` takes that value.
+
+### Async generators (`async def` with `yield`, `async for`)
+
+```python
+# Python
+class Ticker:
+    async def ticks(self, n):
+        for i in range(n):
+            yield i
+
+    async def main(self):
+        async for tick in self.ticks(3):
+            print(tick)
+```
+
+```python
+# POOP
+class Ticker:
+    async def ticks(self, n):
+        yield 0
+        yield 1
+        yield 2
+
+    async def main(self):
+        self.ticks(3).do(lambda tick: tick.print()).await_()
+```
+
+> An `async def` method that yields answers an `async_generator`. `anext()`, `asend(value)`, `athrow(error)` and `aclose()` are Python's, each answering a coroutine to await; `anext("done")` answers `"done"` past the end, where `anext()` raises `StopAsyncIteration`. `do(block)` is `async for`, and so is `Async.for_each(stream, block)`, which walks anything with `__aiter__`, a program's own class included; a coroutine the block answers is awaited before the next value. `yield from` in an `async def` is refused, as Python refuses it. A loop around a `yield` is out of reach, since every POOP loop runs a block and a block that yields is a generator of its own. See [ADR 350](doc/adr/0350-an-async-method-that-yields-answers-an-async-generator.md).
 
 ## Free functions on objects
 
@@ -3222,7 +3250,7 @@ This table lists every construct a validator refuses and what to write instead. 
 | `ast.IfExp` | Ternary expression `x if cond else y`; use `x.if_true(block)` / `x.if_false(block)` | `no_if` |
 | `ast.For` | Loop looks procedural; use `col.do(block)`, `col.map(block)`, recursion | `no_loops` |
 | `ast.While` | use `(lambda: cond).while_true(lambda: body)` | `no_loops` |
-| `ast.AsyncFor` | none — no POOP value is an asynchronous iterator | `no_loops` |
+| `ast.AsyncFor` | `stream.do(lambda x: …).await_()`, or `Async.for_each(stream, lambda x: …).await_()` | `no_loops` |
 | `ast.FunctionDef` (direct parent is not a `ClassDef`) | Free function is not a message to any object | `no_free_functions` |
 | `ast.AsyncFunctionDef` (direct parent is not a `ClassDef`) | Async variant | `no_free_functions` |
 | `print(...)` | `obj.print()` | `no_print` |

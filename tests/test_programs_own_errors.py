@@ -24,6 +24,7 @@ _LET_THROUGH = {
     "GeneratorExit",
     "KeyboardInterrupt",
     "PoopError",
+    "StopAsyncIteration",
     "StopIteration",
     "SystemExit",
 }

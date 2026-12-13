@@ -133,14 +133,26 @@ def test_an_async_dunder_python_does_not_await_is_refused(name: str) -> None:
     source = f"class P:\n    async def {name}(self, *args):\n        return 1"
     assert [e.message for e in _errors(source)] == [
         f"async def {name} is forbidden — Python calls {name} without awaiting "
-        "it; only __call__, __aenter__ and __aexit__ may be async"
+        "it; only __call__, __anext__, __aenter__ and __aexit__ may be async, "
+        "and __aiter__ when it yields"
     ]
 
 
-def test_the_three_dunders_that_may_be_async_pass() -> None:
+@pytest.mark.parametrize(
+    ("body", "refused"),
+    [("yield 1", False), ("f = lambda: (yield 1)", True), ("return 1", True)],
+    ids=["yields", "a-block-yields", "does-not-yield"],
+)
+def test_an_async_aiter_passes_only_when_it_yields(body: str, refused: bool) -> None:
+    source = f"class P:\n    async def __aiter__(self):\n        {body}"
+    assert bool(_errors(source)) is refused
+
+
+def test_the_dunders_that_may_be_async_pass() -> None:
     source = (
         "class P:\n"
         "    async def __call__(self):\n        pass\n"
+        "    async def __anext__(self):\n        pass\n"
         "    async def __aenter__(self):\n        pass\n"
         "    async def __aexit__(self, *args):\n        pass\n"
         "    async def fetch(self):\n        pass\n"
