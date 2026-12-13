@@ -12,10 +12,11 @@ from typing import TYPE_CHECKING, Never, final
 
 from poop.types import mirrors
 from poop.types._message import article
-from poop.types.boolean import Boolean
+from poop.types._unwrap import as_flag
 from poop.types.object import Object
 from poop.types.string import Str
 from poop.types.text_wrapper import a_str
+lazy from poop.types.boolean import Boolean
 
 if TYPE_CHECKING:
     type Flag = Boolean | bool
@@ -24,8 +25,9 @@ if TYPE_CHECKING:
 def _flag(value: object, selector: str, role: str) -> bool:
     # CPython takes any value as a truth value; POOP has no truthiness, so a
     # flag is a `bool`, as `Json.dumps`'s are.
-    if isinstance(value, (bool, Boolean)):
-        return bool(value)
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a bool, got {article(type(value).__name__)}"
     )

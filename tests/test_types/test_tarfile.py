@@ -258,8 +258,8 @@ def test_the_exceptions_descend_as_in_python(
         ),
         ('Tarfile.open("a", encoding=5)', "#open's encoding must be a str, got an int"),
         (
-            'Tarfile.open("a", dereference=1)',
-            "#open's dereference must be a bool, got an int",
+            'Tarfile.open("a", dereference="yes")',
+            "#open's dereference must be a bool, got a str",
         ),
         (
             'Tarfile.open("a", "w:gz", compresslevel="9")',
@@ -290,8 +290,8 @@ def test_the_exceptions_descend_as_in_python(
             "#extract's path must be a str or a path, got an int",
         ),
         (
-            'Tarfile.open("site.tar.gz").list(1)',
-            "#list's verbose must be a bool, got an int",
+            'Tarfile.open("site.tar.gz").list("yes")',
+            "#list's verbose must be a bool, got a str",
         ),
         (
             'Tarfile.open("n.tar", "w").add(5)',

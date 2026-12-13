@@ -48,5 +48,5 @@ names the message and the argument.
 - **THEN** a `TypeError` is raised reading `#escape expects a str, got an int`
 
 #### Scenario: A quote that is not a bool
-- **WHEN** a program runs `Html.escape("<", quote=1)`
-- **THEN** a `TypeError` is raised reading `#escape's quote must be a bool, got an int`
+- **WHEN** a program runs `Html.escape("<", quote="yes")`
+- **THEN** a `TypeError` is raised reading `#escape's quote must be a bool, got a str`

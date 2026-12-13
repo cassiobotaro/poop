@@ -162,8 +162,8 @@ def test_an_overflow_keeps_its_sentence(capsys: pytest.CaptureFixture[str]) -> N
             "#getdefaultlocale's envvars must be a str, got an int",
         ),
         (
-            "Locale.getpreferredencoding(1)",
-            "#getpreferredencoding's do_setlocale must be a bool, got an int",
+            "Locale.getpreferredencoding('yes')",
+            "#getpreferredencoding's do_setlocale must be a bool, got a str",
         ),
         ("Locale.normalize(5)", "#normalize's localename must be a str, got an int"),
         ('Locale.strcoll(5, "a")', "#strcoll's os1 must be a str, got an int"),
@@ -178,11 +178,11 @@ def test_an_overflow_keeps_its_sentence(capsys: pytest.CaptureFixture[str]) -> N
             "#format_string's val must be a number, a str, a tuple or a dict, got a list",
         ),
         (
-            'Locale.format_string("%s", 1, 5)',
-            "#format_string's grouping must be a bool, got an int",
+            'Locale.format_string("%s", 1, "yes")',
+            "#format_string's grouping must be a bool, got a str",
         ),
         ('Locale.currency("x")', "#currency expects a number, got a str"),
-        ("Locale.currency(1, 5)", "#currency's symbol must be a bool, got an int"),
+        ("Locale.currency(1, 'yes')", "#currency's symbol must be a bool, got a str"),
     ],
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, sentence: str) -> None:

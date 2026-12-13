@@ -13,7 +13,7 @@ from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
-from poop.types._unwrap import _is_absent
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.urllib_request import _kind, _mirrored
 
 if TYPE_CHECKING:
@@ -97,9 +97,9 @@ def a_str_or_bytes(value: object, selector: str, role: str) -> str | bytes:
 
 
 def a_flag(value: object, selector: str, role: str) -> bool:
-    raw = to_python(value)
-    if isinstance(raw, bool):
-        return raw
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(f"#{selector}'s {role} must be a bool, got {_kind(value)}")
 
 

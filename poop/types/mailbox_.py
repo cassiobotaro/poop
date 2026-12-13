@@ -19,7 +19,7 @@ from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
-from poop.types._unwrap import _is_absent, _unwrap_bool
+from poop.types._unwrap import _is_absent, _unwrap_bool, as_flag
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.dict import Dict
@@ -306,8 +306,9 @@ def _factory(value: object, selector: str) -> Any:  # noqa: ANN401 — a native 
 
 
 def _create(value: object, selector: str) -> bool:
-    if isinstance(value, (bool, Boolean)):
-        return bool(value)
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(f"#{selector}'s create must be a bool, got {_kind(value)}")
 
 

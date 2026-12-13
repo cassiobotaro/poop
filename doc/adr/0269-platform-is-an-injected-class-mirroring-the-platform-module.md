@@ -8,6 +8,8 @@ Accepted
 
 Amended by [309. Platform reads a binary's architecture and libc](0309-platform-reads-a-binary-s-architecture-and-libc.md)
 
+Amended by [335. A flag takes an int, as Python's do](0335-a-flag-takes-an-int-as-python-s-do.md)
+
 ## Context
 
 A POOP program that reports what it runs on, the system, the machine or the Python version, has no way to ask, and `import platform` is refused (ADR 9).

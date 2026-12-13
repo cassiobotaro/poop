@@ -28,7 +28,7 @@ from poop.types._mapping import _MappingMixin
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
-from poop.types._unwrap import _is_absent
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.block import Block
 from poop.types.boolean import Boolean, to_boolean, true
 from poop.types.contextvars_ import Context
@@ -61,8 +61,9 @@ def a_flag(value: object, selector: str, role: str) -> bool:
     """
     if _is_absent(value):
         return False
-    if isinstance(value, (bool, Boolean)):
-        return bool(value)
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a bool, got {article(type(value).__name__)}"
     )

@@ -18,7 +18,7 @@ from poop.types._argument import an_int
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
-from poop.types._unwrap import _is_absent
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.exceptions import module_mirror
 from poop.types.none import none
@@ -50,8 +50,9 @@ def _url(value: object, selector: str) -> str:
 def _flag(value: object, selector: str, role: str, default: bool) -> bool:
     if _is_absent(value):
         return default
-    if isinstance(value, (bool, Boolean)):
-        return bool(value)
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a bool, got {article(type(value).__name__)}"
     )

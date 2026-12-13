@@ -347,8 +347,8 @@ def test_ssl_error_answers_its_fields(capsys: pytest.CaptureFixture[str]) -> Non
             "got an int — as in Ssl.SSLContext(Ssl.PROTOCOL_TLS_CLIENT)",
         ),
         (
-            "Ssl.create_default_context().check_hostname = 1",
-            "#check_hostname's value must be a bool, got an int",
+            "Ssl.create_default_context().check_hostname = 'yes'",
+            "#check_hostname's value must be a bool, got a str",
         ),
         (
             "Ssl.create_default_context(1)",

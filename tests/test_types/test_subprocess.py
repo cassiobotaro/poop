@@ -235,7 +235,10 @@ Try(lambda: Subprocess.run(["poop-no-such-program"])).except_(
             "#check_output's args must be a str or a list of strs, "
             "got an int among them",
         ),
-        ('Subprocess.run(["ls"], shell=1)', "#run's shell must be a bool, got an int"),
+        (
+            'Subprocess.run(["ls"], shell="yes")',
+            "#run's shell must be a bool, got a str",
+        ),
         (
             'Subprocess.run(["cat"], input="x")',
             "#run's input must be a bytes, since text is False, got a str",
@@ -297,8 +300,8 @@ Try(lambda: Subprocess.run(["poop-no-such-program"])).except_(
             "#run's process_group must be an int, got a str",
         ),
         (
-            'Subprocess.run(["true"], text=1)',
-            "#run's text must be a bool, got an int",
+            'Subprocess.run(["true"], text="yes")',
+            "#run's text must be a bool, got a str",
         ),
         (
             'Subprocess.getoutput("true", errors=1)',

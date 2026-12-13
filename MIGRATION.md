@@ -3995,7 +3995,7 @@ Python's `base64` module, as a class with no instances ([ADR 110](doc/adr/0110-b
 | `base64.encode(input, output)`, `base64.decode(input, output)` | the same, on `Base64` | `None`; each reads a `File` opened as bytes and writes another ([ADR 290](doc/adr/0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
 | `except binascii.Error` | `except_(ValueError, …)` | a malformed encoding; `base64` exports no name for it |
 
-A wrong kind of argument is refused in POOP's words: `Base64.b64encode("hi")` answers `#b64encode's s must be a bytes-like object, got a str`, and a flag such as `padded` must be a `bool`. A wrong value raises `base64`'s sentence: `Base64.b64decode("abc")` is `Error: Incorrect padding`.
+A wrong kind of argument is refused in POOP's words: `Base64.b64encode("hi")` answers `#b64encode's s must be a bytes-like object, got a str`, and a flag such as `padded` must be a `bool` or an `int`. A wrong value raises `base64`'s sentence: `Base64.b64decode("abc")` is `Error: Incorrect padding`.
 
 ### `Hashlib`
 
@@ -4147,7 +4147,7 @@ Python's `html` module, as a class with no instances ([ADR 150](doc/adr/0150-htm
 | `html.escape(s)`, `html.escape(s, quote=False)` | `Html.escape(s)`, `Html.escape(s, quote=False)` | a `str` with `&`, `<` and `>` replaced, and `"` and `'` too unless `quote` is `False` |
 | `html.unescape(s)` | `Html.unescape(s)` | a `str` with every named and numeric character reference replaced |
 
-A wrong kind of argument is refused in POOP's words: `Html.escape(5)` answers `#escape expects a str, got an int`, and `Html.escape("<", quote=1)` answers `#escape's quote must be a bool, got an int`, since POOP has no truthiness.
+A wrong kind of argument is refused in POOP's words: `Html.escape(5)` answers `#escape expects a str, got an int`, and `Html.escape("<", quote="yes")` answers `#escape's quote must be a bool, got a str`; an `int` is taken as Python takes one ([ADR 335](doc/adr/0335-a-flag-takes-an-int-as-python-s-do.md)).
 
 `html.parser.HTMLParser` and the tables of `html.entities` have no POOP form.
 
@@ -4161,7 +4161,7 @@ Python's `shlex` module, as a class with no instances ([ADR 151](doc/adr/0151-sh
 | `shlex.quote(s)` | `Shlex.quote(s)` | a `str` a shell reads back as the one word `s` |
 | `shlex.join(words)` | `Shlex.join(words)` | a `str`, each `str` of the collection quoted and joined by spaces |
 
-A wrong kind of argument is refused in POOP's words: `Shlex.split(None)` answers `#split expects a str, got a NoneType`, `Shlex.split("a", comments=1)` answers `#split's comments must be a bool, got an int`, and `Shlex.join(["a", 1])` answers `#join's split_command must hold strs, got an int`. A text `split` cannot read keeps `shlex`'s sentence: `Shlex.split("a 'b")` is `ValueError: No closing quotation`.
+A wrong kind of argument is refused in POOP's words: `Shlex.split(None)` answers `#split expects a str, got a NoneType`, `Shlex.split("a", comments="yes")` answers `#split's comments must be a bool, got a str`, and `Shlex.join(["a", 1])` answers `#join's split_command must hold strs, got an int`. A text `split` cannot read keeps `shlex`'s sentence: `Shlex.split("a 'b")` is `ValueError: No closing quotation`.
 
 `shlex.shlex`, the lexer read token by token, has no POOP form.
 
@@ -4194,7 +4194,7 @@ Python's `pprint` module, as a class with no instances ([ADR 153](doc/adr/0153-p
 | `pprint.PrettyPrinter(indent=4, width=40)` | `Pprint.PrettyPrinter(indent=4, width=40)` | a `PrettyPrinter`, answering `pprint`, `pformat`, `isreadable` and `isrecursive` |
 | `pprint.pprint(obj, stream=f)`, `printer.format(…)` | none | POOP prints to the console only; `format` is `object`'s message |
 
-A wrong kind of setting is refused in POOP's words: `Pprint.pformat(1, width="x")` answers `#pformat's width must be an int, got a str`, and `Pprint.pprint(1, compact=1)` answers `#pprint's compact must be a bool, got an int`. A wrong value keeps `pprint`'s sentence with the message in front: `Pprint.pformat(1, indent=-1)` is `ValueError: #pformat's indent must be >= 0`.
+A wrong kind of setting is refused in POOP's words: `Pprint.pformat(1, width="x")` answers `#pformat's width must be an int, got a str`, and `Pprint.pprint(1, compact="yes")` answers `#pprint's compact must be a bool, got a str`. A wrong value keeps `pprint`'s sentence with the message in front: `Pprint.pformat(1, indent=-1)` is `ValueError: #pformat's indent must be >= 0`.
 
 ### `HTTPStatus` and `HTTPMethod`
 
@@ -4452,7 +4452,7 @@ Python's `binascii` module, as a class with no instances ([ADR 212](doc/adr/0212
 | `binascii.BASE64_ALPHABET` and the nine other alphabets | `Binascii.BASE64_ALPHABET`, and so on | a `bytes` |
 | `binascii.Error`, `binascii.Incomplete` | `Binascii.Error`, `Binascii.Incomplete` | the classes of `binascii`'s failures; `Error` is a `ValueError` |
 
-Data is a `bytes`, a `bytearray` or a `memoryview`; a decoder also takes an ASCII `str`, as Python's does. A flag is a `bool`. Another kind is refused in POOP's words: `Binascii.hexlify(5)` answers `#hexlify's data must be a bytes-like object, got an int`, and `Binascii.b2a_base64(b"x", padded=5)` answers `#b2a_base64's padded must be a bool, got an int`. A malformed encoding keeps `binascii`'s sentence: `Binascii.unhexlify("zz")` is `Error: Non-hexadecimal digit found`.
+Data is a `bytes`, a `bytearray` or a `memoryview`; a decoder also takes an ASCII `str`, as Python's does. A flag is a `bool` or an `int`, as Python's is. Another kind is refused in POOP's words: `Binascii.hexlify(5)` answers `#hexlify's data must be a bytes-like object, got an int`, and `Binascii.b2a_base64(b"x", padded="yes")` answers `#b2a_base64's padded must be a bool, got a str`. A malformed encoding keeps `binascii`'s sentence: `Binascii.unhexlify("zz")` is `Error: Non-hexadecimal digit found`.
 
 ### `Mimetypes`
 
@@ -5112,7 +5112,7 @@ Python's `platform` module, as a class with no instances ([ADR 269](doc/adr/0269
 | `platform.architecture(executable=sys.executable, bits='', linkage='')` | `Platform.architecture(...)`; `executable` a `str` or a `Path`, the interpreter's when none | a `tuple` of two `str`s |
 | `platform.libc_ver(executable=None, lib='', version='', chunksize=16384)` | `Platform.libc_ver(...)`, the same | a `tuple` of two `str`s |
 
-The queries of one other system (`win32_ver`, `win32_edition`, `win32_is_iot`, `mac_ver`, `ios_ver`, `android_ver`) and `system_alias` are not mirrored. A missing os-release file is `platform`'s own `OSError`, caught as `except_(OSError, ...)`. A wrong kind is refused in POOP's words: `Platform.platform(1)` answers `#platform's aliased must be a bool, got an int`.
+The queries of one other system (`win32_ver`, `win32_edition`, `win32_is_iot`, `mac_ver`, `ios_ver`, `android_ver`) and `system_alias` are not mirrored. A missing os-release file is `platform`'s own `OSError`, caught as `except_(OSError, ...)`. A wrong kind is refused in POOP's words: `Platform.platform("yes")` answers `#platform's aliased must be a bool, got a str`.
 
 ### `Traceback`
 
@@ -5384,7 +5384,7 @@ Python's `threading` module, as a class with no instances that holds its classes
 | `threading.serialize_iterator(it)`, `synchronized_iterator(func)`, `concurrent_tee(it, n=2)` | the same; `func` a block | an iterator, a block, a `tuple` of iterators |
 | `threading.TIMEOUT_MAX`, `ThreadError`, `BrokenBarrierError` | `Threading.TIMEOUT_MAX` and so on | a `float`; `RuntimeError`; the exception `except_` catches |
 
-`settrace`, `setprofile`, `gettrace`, `getprofile`, `settrace_all_threads` and `setprofile_all_threads` are not mirrored: they hand a program the interpreter's frames. A thread's error is printed on standard error as `Exception in thread <name>:` and the uncaught report's traceback, unless the program assigned its own hook; `Threading.excepthook = None` puts the default back. A program ends when its last thread that is not a daemon ends, even when the main thread failed or called `exit()`, as in Python; the main thread's error is reported once they end. Python's refusals are raised as their mirrors: `Threading.Lock().release()` answers `RuntimeError: release unlocked lock`, and `Threading.Lock().acquire(1)` answers `#acquire's blocking must be a bool, got an int`.
+`settrace`, `setprofile`, `gettrace`, `getprofile`, `settrace_all_threads` and `setprofile_all_threads` are not mirrored: they hand a program the interpreter's frames. A thread's error is printed on standard error as `Exception in thread <name>:` and the uncaught report's traceback, unless the program assigned its own hook; `Threading.excepthook = None` puts the default back. A program ends when its last thread that is not a daemon ends, even when the main thread failed or called `exit()`, as in Python; the main thread's error is reported once they end. Python's refusals are raised as their mirrors: `Threading.Lock().release()` answers `RuntimeError: release unlocked lock`, and `Threading.Lock().acquire("yes")` answers `#acquire's blocking must be a bool, got a str`.
 
 ### `Signal`
 

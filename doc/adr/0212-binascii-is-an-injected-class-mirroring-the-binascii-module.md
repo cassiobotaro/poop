@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [335. A flag takes an int, as Python's do](0335-a-flag-takes-an-int-as-python-s-do.md)
+
 ## Context
 
 ADR 94 made `Math` an injected class mirroring Python's `math` module, and later ADRs did the same for other modules; every other module is its own decision. ADR 110 mirrored `base64`, whose functions sit on `binascii`'s, and ADR 125 `zlib`, which also answers `crc32`. A POOP program that prints a digest as hexadecimal pairs separated by colons, decodes quoted-printable or uuencoded text, or needs a CRC-16 has none of that in either, and `import binascii` is refused (ADR 9).

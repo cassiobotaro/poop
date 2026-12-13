@@ -17,9 +17,8 @@ from poop.types._argument import an_int, bytes_like
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
-from poop.types._unwrap import _is_absent
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types._value_eq import _ValueEqMixin
-from poop.types.boolean import Boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.dict import Dict
@@ -32,6 +31,7 @@ from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import _mirrored
 from poop.types.tuple import Tuple
+lazy from poop.types.boolean import Boolean
 
 if TYPE_CHECKING:
     import io
@@ -48,10 +48,9 @@ InvalidFileException = module_mirror(plistlib.InvalidFileException, "ValueError"
 
 
 def _flag(value: object, selector: str, role: str) -> bool:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, Boolean):
-        return bool(value)
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a bool, got {article(type(value).__name__)}"
     )

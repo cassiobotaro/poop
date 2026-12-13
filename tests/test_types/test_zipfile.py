@@ -235,8 +235,8 @@ Zipfile.LargeZipFile.is_subclass(Exception).print()
             "#ZipFile's compression must be an int, got a str",
         ),
         (
-            'Zipfile.ZipFile("a.zip", "r", 0, 1)',
-            "#ZipFile's allowZip64 must be a bool, got an int",
+            'Zipfile.ZipFile("a.zip", "r", 0, "yes")',
+            "#ZipFile's allowZip64 must be a bool, got a str",
         ),
         (
             "Zipfile.is_zipfile(None)",

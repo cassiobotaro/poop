@@ -203,7 +203,7 @@ Try(lambda: Platform.freedesktop_os_release()).except_(
 @pytest.mark.parametrize(
     ("send", "sentence"),
     [
-        ("Platform.platform(1)", "#platform's aliased must be a bool, got an int"),
+        ("Platform.platform('yes')", "#platform's aliased must be a bool, got a str"),
         (
             "Platform.architecture(1)",
             "#architecture's executable must be a str or a path, got an int",

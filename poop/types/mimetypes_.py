@@ -15,8 +15,7 @@ from poop.types import mirrors
 from poop.types._argument import a_collection
 from poop.types._bridge import to_poop
 from poop.types._message import article
-from poop.types._unwrap import _is_absent
-from poop.types.boolean import Boolean
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
@@ -24,6 +23,7 @@ from poop.types.path_ import a_segment
 from poop.types.path_ import answer as on_disk
 from poop.types.string import Str
 from poop.types.tuple import Tuple
+lazy from poop.types.boolean import Boolean
 
 if TYPE_CHECKING:
     import pathlib
@@ -46,10 +46,9 @@ def _text(value: object, selector: str, role: str) -> str:
 
 
 def _flag(value: object, selector: str) -> bool:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, Boolean):
-        return bool(value)
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(
         f"#{selector}'s strict must be a bool, got {article(type(value).__name__)}"
     )

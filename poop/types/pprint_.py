@@ -22,7 +22,7 @@ from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
-from poop.types._unwrap import _is_absent
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
@@ -117,8 +117,9 @@ def _shown(text: str) -> Str:
 
 def _flag(value: object, selector: str, role: str) -> bool:
     # CPython takes any value as a truth value; POOP has no truthiness.
-    if isinstance(value, (bool, Boolean)):
-        return bool(value)
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a bool, got {article(type(value).__name__)}"
     )

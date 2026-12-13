@@ -214,12 +214,12 @@ def test_a_failure_is_python_s_and_answers_where(
             "#decode: this codec does not take a Str",
         ),
         (
-            'Codecs.getincrementalencoder("utf-8")().encode("a", 1)',
-            "#encode's final must be a bool, got an int",
+            'Codecs.getincrementalencoder("utf-8")().encode("a", "yes")',
+            "#encode's final must be a bool, got a str",
         ),
         (
-            'Codecs.getincrementaldecoder("utf-8")().decode(b"a", 1)',
-            "#decode's final must be a bool, got an int",
+            'Codecs.getincrementaldecoder("utf-8")().decode(b"a", "yes")',
+            "#decode's final must be a bool, got a str",
         ),
         (
             'Codecs.getincrementalencoder("utf-8")().setstate("a")',

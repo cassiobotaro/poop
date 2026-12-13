@@ -198,8 +198,8 @@ def test_the_answers_are_poop_values(
             "TypeError: #pformat's width must be an int, got a str",
         ),
         (
-            "Pprint.pprint(1, compact=1)",
-            "TypeError: #pprint's compact must be a bool, got an int",
+            "Pprint.pprint(1, compact='yes')",
+            "TypeError: #pprint's compact must be a bool, got a str",
         ),
         (
             "Pprint.pformat(1, indent=-1)",

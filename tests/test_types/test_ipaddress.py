@@ -351,8 +351,8 @@ def test_a_wrong_address_is_caught_as_the_module_s_exception(
             "TypeError: #ip_address's address must be a str, an int, a bytes or a tuple, got a bool",
         ),
         (
-            'Ipaddress.ip_network("10.0.0.0/8", strict=1)',
-            "TypeError: #ip_network's strict must be a bool, got an int",
+            'Ipaddress.ip_network("10.0.0.0/8", strict="yes")',
+            "TypeError: #ip_network's strict must be a bool, got a str",
         ),
         (
             'Ipaddress.ip_network("10.0.0.0/8").includes("10.0.0.1")',

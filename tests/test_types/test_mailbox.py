@@ -282,8 +282,8 @@ def test_a_wrong_path_factory_or_create(capsys: pytest.CaptureFixture[str]) -> N
         "#mbox's factory must be one of Mailbox's message types, "
         "as Mailbox.mboxMessage, got an int\n"
     )
-    assert _caught("TypeError", 'Mailbox.mbox("x", None, 1)', capsys) == (
-        "#mbox's create must be a bool, got an int\n"
+    assert _caught("TypeError", 'Mailbox.mbox("x", None, "yes")', capsys) == (
+        "#mbox's create must be a bool, got a str\n"
     )
 
 

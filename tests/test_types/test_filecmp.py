@@ -136,7 +136,7 @@ Try(lambda: Filecmp.cmp("nope", "a/x.txt")).except_(FileNotFoundError, lambda e:
     ("send", "sentence"),
     [
         ('Filecmp.cmp(5, "a")', "#cmp expects a str or a path, got an int"),
-        ('Filecmp.cmp("a", "b", 5)', "#cmp's shallow must be a bool, got an int"),
+        ('Filecmp.cmp("a", "b", "yes")', "#cmp's shallow must be a bool, got a str"),
         ('Filecmp.cmpfiles("a", "b", 5)', "#cmpfiles expects a collection, got an int"),
         (
             'Filecmp.cmpfiles("a", "b", [5])',
@@ -152,8 +152,8 @@ Try(lambda: Filecmp.cmp("nope", "a/x.txt")).except_(FileNotFoundError, lambda e:
             "#dircmp's ignore must hold strs, got an int",
         ),
         (
-            'Filecmp.dircmp("a", "b", shallow=1)',
-            "#dircmp's shallow must be a bool, got an int",
+            'Filecmp.dircmp("a", "b", shallow="yes")',
+            "#dircmp's shallow must be a bool, got a str",
         ),
     ],
 )

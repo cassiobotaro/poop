@@ -189,8 +189,8 @@ def test_dumps_raises_json_s_own_refusals_as_mirrors(
             "#dumps's separators must be a pair of str, got a str",
         ),
         (
-            "Json.dumps([1], sort_keys=1)",
-            "#dumps's sort_keys must be a bool, got an int",
+            "Json.dumps([1], sort_keys='yes')",
+            "#dumps's sort_keys must be a bool, got a str",
         ),
         (
             "Json.dumps([1], default=3)",

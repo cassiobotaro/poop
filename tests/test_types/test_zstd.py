@@ -298,8 +298,8 @@ Try(lambda: d.decompress(b"x")).except_(EOFError, lambda e: e.message().print())
         ("Zstd.open(5)", "#open expects a str, a path or a file, got an int"),
         ('Zstd.open("x", level="a")', "#open's level must be an int, got a str"),
         (
-            'Zstd.ZstdDict(b"0123456789", is_raw=1)',
-            "#ZstdDict's is_raw must be a bool, got an int",
+            'Zstd.ZstdDict(b"0123456789", is_raw="yes")',
+            "#ZstdDict's is_raw must be a bool, got a str",
         ),
         (
             'Zstd.ZstdCompressor("a")',

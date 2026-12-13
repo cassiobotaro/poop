@@ -18,7 +18,7 @@ from poop.types._argument import a_text, an_int
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
-from poop.types._unwrap import _is_absent
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.exceptions import PoopExcMeta, module_mirror
 from poop.types.int import Int
@@ -92,12 +92,13 @@ def settings(selector: str, given: dict[str, object]) -> dict[str, object]:
         elif name in _TEXTS:
             natives[name] = a_text(value, selector, name, "")
         elif name in _BOOLS:
-            if not isinstance(value, Boolean):
+            flag = as_flag(value)
+            if flag is None:
                 raise mirrors.TypeError(
                     f"#{selector}'s {name} must be a bool, "
                     f"got {article(type(value).__name__)}"
                 )
-            natives[name] = value is to_boolean(True)
+            natives[name] = flag
         else:
             natives[name] = an_int(value, selector, name)
     return natives

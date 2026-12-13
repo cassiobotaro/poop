@@ -169,7 +169,7 @@ name.print()
             "Tempfile.mkstemp(dir=5)",
             "#mkstemp's dir must be a str or a path, got an int",
         ),
-        ("Tempfile.mkstemp(text=1)", "#mkstemp's text must be a bool, got an int"),
+        ("Tempfile.mkstemp(text='yes')", "#mkstemp's text must be a bool, got a str"),
     ],
 )
 def test_mkstemp_refuses_a_wrong_kind_in_poop_s_words(
@@ -236,8 +236,8 @@ def test_a_failure_is_raised_as_its_mirror(
             "#NamedTemporaryFile's suffix must be a str, got an int",
         ),
         (
-            "Tempfile.NamedTemporaryFile(delete=1)",
-            "#NamedTemporaryFile's delete must be a bool, got an int",
+            "Tempfile.NamedTemporaryFile(delete='yes')",
+            "#NamedTemporaryFile's delete must be a bool, got a str",
         ),
         (
             'Tempfile.SpooledTemporaryFile("1")',
@@ -249,8 +249,8 @@ def test_a_failure_is_raised_as_its_mirror(
         ),
         ("Tempfile.mktemp(5)", "#mktemp's suffix must be a str, got an int"),
         (
-            "Tempfile.TemporaryDirectory(delete=1)",
-            "#TemporaryDirectory's delete must be a bool, got an int",
+            "Tempfile.TemporaryDirectory(delete='yes')",
+            "#TemporaryDirectory's delete must be a bool, got a str",
         ),
         (
             "Tempfile.TemporaryDirectory(prefix=[])",

@@ -170,8 +170,8 @@ Try(lambda: Plistlib.load(f)).except_(OSError, lambda e: e.message().print()).ru
             "#dumps's fmt must be Plistlib.FMT_XML or Plistlib.FMT_BINARY, got a NoneType",
         ),
         (
-            "Plistlib.dumps({}, sort_keys=1)",
-            "#dumps's sort_keys must be a bool, got an int",
+            "Plistlib.dumps({}, sort_keys='yes')",
+            "#dumps's sort_keys must be a bool, got a str",
         ),
         ("Plistlib.load(5)", "#load's fp must be a file opened as bytes, got an int"),
         (

@@ -18,8 +18,7 @@ from poop.types._argument import a_block, a_collection, a_text, an_int
 from poop.types._bridge import to_poop
 from poop.types._message import article
 from poop.types._raw import _faithful
-from poop.types._unwrap import _is_absent
-from poop.types.boolean import Boolean
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.exceptions import module_mirror
 from poop.types.file import File
 from poop.types.int import Int
@@ -31,6 +30,7 @@ from poop.types.path_ import Path, PurePath, a_segment
 from poop.types.path_ import answer as on_disk
 from poop.types.set import Set
 from poop.types.string import Str
+lazy from poop.types.boolean import Boolean
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -64,10 +64,9 @@ def _answered(native: object) -> object:
 
 
 def _flag(value: object, selector: str, role: str) -> bool:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, Boolean):
-        return bool(value)
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a bool, got {article(type(value).__name__)}"
     )

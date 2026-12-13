@@ -202,11 +202,14 @@ Gettext.bindtextdomain("app").endswith("locale").print()
             "#translation's languages must be a str, got an int",
         ),
         (
-            'Gettext.translation("a", None, None, 5)',
-            "#translation's fallback must be a bool, got an int",
+            'Gettext.translation("a", None, None, "yes")',
+            "#translation's fallback must be a bool, got a str",
         ),
         ("Gettext.Catalog(5)", "#Catalog's domain must be a str, got an int"),
-        ('Gettext.find("a", None, None, 1)', "#find's all must be a bool, got an int"),
+        (
+            'Gettext.find("a", None, None, "yes")',
+            "#find's all must be a bool, got a str",
+        ),
         ("Gettext.textdomain(5)", "#textdomain's domain must be a str, got an int"),
         (
             "Gettext.bindtextdomain(5)",

@@ -46,6 +46,6 @@ interpreter's binary unless a `str` or a `Path` names another.
 An argument of the wrong kind SHALL be refused as a `TypeError` naming the
 message.
 
-#### Scenario: An int for aliased
-- **WHEN** a program runs `Platform.platform(1)`
-- **THEN** a `TypeError` is raised reading `#platform's aliased must be a bool, got an int`
+#### Scenario: A str for aliased
+- **WHEN** a program runs `Platform.platform("yes")`
+- **THEN** a `TypeError` is raised reading `#platform's aliased must be a bool, got a str`

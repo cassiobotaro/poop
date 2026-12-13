@@ -25,15 +25,15 @@ from poop.types._codec import encoding_name, handler_name, named_handler
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
-from poop.types._unwrap import _is_absent
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.block import Block
-from poop.types.boolean import Boolean
 from poop.types.bytes import Bytes
 from poop.types.error import Error
 from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
+lazy from poop.types.boolean import Boolean
 
 if TYPE_CHECKING:
     from poop.types.int import Int
@@ -296,10 +296,9 @@ def _errors(value: object, selector: str) -> str:
 
 
 def _flag(value: object, selector: str, role: str) -> bool:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, Boolean):
-        return bool(value)
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a bool, got {article(type(value).__name__)}"
     )

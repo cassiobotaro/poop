@@ -142,8 +142,8 @@ def test_a_browser_has_no_constructor() -> None:
             "TypeError: #open's new must be an int, got a str",
         ),
         (
-            'Webbrowser.open("u", 0, 1)',
-            "TypeError: #open's autoraise must be a bool, got an int",
+            'Webbrowser.open("u", 0, "yes")',
+            "TypeError: #open's autoraise must be a bool, got a str",
         ),
         ("Webbrowser.open_new(None)", "TypeError: #open_new's url must be a str"),
         ("Webbrowser.get(5)", "TypeError: #get's using must be a str, got an int"),

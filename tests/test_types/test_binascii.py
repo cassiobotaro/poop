@@ -147,8 +147,8 @@ def test_incomplete_is_an_exception(capsys: pytest.CaptureFixture[str]) -> None:
             "#unhexlify's hexstr must be a str or a bytes-like object, got an int",
         ),
         (
-            'Binascii.b2a_base64(b"x", padded=5)',
-            "#b2a_base64's padded must be a bool, got an int",
+            'Binascii.b2a_base64(b"x", padded="yes")',
+            "#b2a_base64's padded must be a bool, got a str",
         ),
         (
             'Binascii.b2a_base64(b"x", alphabet="abc")',
@@ -167,23 +167,26 @@ def test_incomplete_is_an_exception(capsys: pytest.CaptureFixture[str]) -> None:
             "#a2b_base85's data must be a str or a bytes-like object, got a NoneType",
         ),
         (
-            'Binascii.b2a_ascii85(b"x", adobe=1)',
-            "#b2a_ascii85's adobe must be a bool, got an int",
+            'Binascii.b2a_ascii85(b"x", adobe="yes")',
+            "#b2a_ascii85's adobe must be a bool, got a str",
         ),
         (
-            'Binascii.a2b_ascii85(b"x", foldspaces=1)',
-            "#a2b_ascii85's foldspaces must be a bool, got an int",
+            'Binascii.a2b_ascii85(b"x", foldspaces="yes")',
+            "#a2b_ascii85's foldspaces must be a bool, got a str",
         ),
         (
-            'Binascii.b2a_uu(b"x", backtick=1)',
-            "#b2a_uu's backtick must be a bool, got an int",
+            'Binascii.b2a_uu(b"x", backtick="yes")',
+            "#b2a_uu's backtick must be a bool, got a str",
         ),
         (
             "Binascii.a2b_uu(1)",
             "#a2b_uu's data must be a str or a bytes-like object, got an int",
         ),
-        ('Binascii.b2a_qp(b"x", 1)', "#b2a_qp's quotetabs must be a bool, got an int"),
-        ('Binascii.a2b_qp(b"x", 1)', "#a2b_qp's header must be a bool, got an int"),
+        (
+            'Binascii.b2a_qp(b"x", "yes")',
+            "#b2a_qp's quotetabs must be a bool, got a str",
+        ),
+        ('Binascii.a2b_qp(b"x", "yes")', "#a2b_qp's header must be a bool, got a str"),
         ('Binascii.crc32("x")', "#crc32's data must be a bytes-like object, got a str"),
         ('Binascii.crc_hqx(b"x", "0")', "#crc_hqx's crc must be an int, got a str"),
     ],

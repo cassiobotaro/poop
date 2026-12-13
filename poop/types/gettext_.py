@@ -18,8 +18,7 @@ from poop.types._argument import a_collection, an_int
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
-from poop.types._unwrap import _is_absent
-from poop.types.boolean import Boolean
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.dict import Dict
 from poop.types.file import File
 from poop.types.list import List
@@ -27,6 +26,7 @@ from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import _mirrored, a_segment
 from poop.types.string import Str
+lazy from poop.types.boolean import Boolean
 
 if TYPE_CHECKING:
     import pathlib
@@ -81,10 +81,9 @@ def _languages(value: object, selector: str) -> list[str] | None:
 
 
 def _flag(value: object, selector: str, role: str) -> bool:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, Boolean):
-        return bool(value)
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a bool, got {article(type(value).__name__)}"
     )

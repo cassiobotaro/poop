@@ -19,8 +19,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
-from poop.types._unwrap import _is_absent
-from poop.types.boolean import Boolean
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.exceptions import module_mirror
 from poop.types.float import Float
 from poop.types.int import Int
@@ -28,6 +27,7 @@ from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
 from poop.types.tuple import Tuple
+lazy from poop.types.boolean import Boolean
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -88,10 +88,9 @@ def _fitted(fn: Callable[..., str], f: str, val: object, *flags: bool) -> str:
 
 
 def _flag(value: object, selector: str, role: str) -> bool:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, Boolean):
-        return bool(value)
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a bool, got {article(type(value).__name__)}"
     )

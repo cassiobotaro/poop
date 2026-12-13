@@ -238,8 +238,8 @@ Try(lambda: s.read()).except_(ValueError, lambda e: e.message().print()).run()
             "#TextIOWrapper's encoding must be a str, got an int",
         ),
         (
-            "Io.TextIOWrapper(Io.BytesIO(), line_buffering=5)",
-            "#TextIOWrapper's line_buffering must be a bool, got an int",
+            "Io.TextIOWrapper(Io.BytesIO(), line_buffering='yes')",
+            "#TextIOWrapper's line_buffering must be a bool, got a str",
         ),
         ("Io.text_encoding(5)", "#text_encoding's encoding must be a str, got an int"),
         (

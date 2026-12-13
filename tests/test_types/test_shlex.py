@@ -111,8 +111,8 @@ def test_a_split_word_is_a_str(capsys: pytest.CaptureFixture[str]) -> None:
         ("Shlex.split(None)", "TypeError: #split expects a str, got a NoneType"),
         ('Shlex.split(b"a")', "TypeError: #split expects a str, got a bytes"),
         (
-            'Shlex.split("a", comments=1)',
-            "TypeError: #split's comments must be a bool, got an int",
+            'Shlex.split("a", comments="yes")',
+            "TypeError: #split's comments must be a bool, got a str",
         ),
         (
             'Shlex.split("a", posix="yes")',

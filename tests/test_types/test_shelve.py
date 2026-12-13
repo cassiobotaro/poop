@@ -268,8 +268,8 @@ def test_a_read_only_shelf_refuses_a_write(
         ("Shelve.open('x', 1)", "#open's flag must be a str, got an int"),
         ("Shelve.open('x', 'c', 'p')", "#open's protocol must be an int, got a str"),
         (
-            "Shelve.open('x', 'c', None, 1)",
-            "#open's writeback must be a bool, got an int",
+            "Shelve.open('x', 'c', None, 'yes')",
+            "#open's writeback must be a bool, got a str",
         ),
     ],
 )

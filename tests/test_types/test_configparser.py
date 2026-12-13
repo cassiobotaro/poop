@@ -321,7 +321,7 @@ Configparser.Error.is_subclass(Exception).print()
         ('c.at("db").at_put("x", 5)', "#at_put's value must be a str, got an int"),
         ("c.at(5)", "#at's key must be a str, got an int"),
         ('c.at_put("x", 5)', "#at_put's value must be a dict, got an int"),
-        ('c.get("db", "port", raw=1)', "#get's raw must be a bool, got an int"),
+        ('c.get("db", "port", raw="yes")', "#get's raw must be a bool, got a str"),
         ('c.get("db", "port", vars=1)', "#get's vars must be a dict, got an int"),
         ("c.read(5)", "#read's filenames must be a str or a path, got an int"),
         ("c.read_file(5)", "#read_file's f must be a file opened as text, got an int"),
@@ -340,8 +340,8 @@ Configparser.Error.is_subclass(Exception).print()
             "#ConfigParser expects a collection, got an int",
         ),
         (
-            "Configparser.RawConfigParser(strict=1)",
-            "#RawConfigParser's strict must be a bool, got an int",
+            "Configparser.RawConfigParser(strict='yes')",
+            "#RawConfigParser's strict must be a bool, got a str",
         ),
         (
             "c.optionxform = 5",

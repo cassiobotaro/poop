@@ -68,8 +68,8 @@ raises. A malformed encoding SHALL be catchable as `ValueError`.
 - **THEN** a `TypeError` is raised reading `#b64encode's s must be a bytes-like object, got a str`
 
 #### Scenario: A flag that is not a bool
-- **WHEN** a program runs `Base64.b64encode(b"hi", padded=1)`
-- **THEN** a `TypeError` is raised reading `#b64encode's padded must be a bool, got an int`
+- **WHEN** a program runs `Base64.b64encode(b"hi", padded="yes")`
+- **THEN** a `TypeError` is raised reading `#b64encode's padded must be a bool, got a str`
 
 #### Scenario: Bad padding
 - **WHEN** a program runs `Try(lambda: Base64.b64decode("abc")).except_(ValueError, lambda e: e.message()).run().print()`

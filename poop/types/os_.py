@@ -31,7 +31,7 @@ from poop.types._os_bridge import (
 )
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
-from poop.types._unwrap import _is_absent
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.dict import Dict
@@ -192,8 +192,9 @@ class EnvironB(Environ, name="Os.environb"):
 
 
 def _strict(value: object) -> bool:
-    if isinstance(value, (bool, Boolean)):
-        return bool(value)
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(f"#realpath's strict must be a bool, got {_kind(value)}")
 
 
@@ -884,6 +885,7 @@ def _optional(value: object, selector: str, role: str) -> str | None:
 
 
 def _closefd(value: object) -> bool:
-    if isinstance(value, (bool, Boolean)):
-        return bool(value)
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(f"#fdopen's closefd must be a bool, got {_kind(value)}")

@@ -96,8 +96,8 @@ out2.getvalue().print()
             "#decodestring's s must be a bytes-like object, got an int",
         ),
         (
-            'Quopri.encodestring(b"a", 1)',
-            "#encodestring's quotetabs must be a bool, got an int",
+            'Quopri.encodestring(b"a", "yes")',
+            "#encodestring's quotetabs must be a bool, got a str",
         ),
         (
             'Quopri.decodestring(b"a", "x")',
@@ -112,8 +112,8 @@ out2.getvalue().print()
             "#decode's output must be a file opened as bytes, got a StringIO",
         ),
         (
-            "Quopri.encode(Io.BytesIO(), Io.BytesIO(), 1)",
-            "#encode's quotetabs must be a bool, got an int",
+            "Quopri.encode(Io.BytesIO(), Io.BytesIO(), 'yes')",
+            "#encode's quotetabs must be a bool, got a str",
         ),
     ],
 )

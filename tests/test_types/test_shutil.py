@@ -214,8 +214,8 @@ Shutil.SpecialFileError.is_subclass(OSError).print()
     [
         ('Shutil.copy(5, "x")', "#copy expects a str or a path, got an int"),
         (
-            'Shutil.copy("a.txt", "b.txt", follow_symlinks=1)',
-            "#copy's follow_symlinks must be a bool, got an int",
+            'Shutil.copy("a.txt", "b.txt", follow_symlinks="yes")',
+            "#copy's follow_symlinks must be a bool, got a str",
         ),
         (
             'Shutil.copyfileobj("a", "b")',
@@ -233,7 +233,10 @@ Shutil.SpecialFileError.is_subclass(OSError).print()
             'Shutil.move("a.txt", "b.txt", 5)',
             "#move expects a block over a source and a destination, got an int",
         ),
-        ('Shutil.rmtree("x", 1)', "#rmtree's ignore_errors must be a bool, got an int"),
+        (
+            'Shutil.rmtree("x", "yes")',
+            "#rmtree's ignore_errors must be a bool, got a str",
+        ),
         (
             'Shutil.make_archive("x", 5)',
             "#make_archive's format must be a str, got an int",

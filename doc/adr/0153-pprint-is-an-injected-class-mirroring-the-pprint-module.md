@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [335. A flag takes an int, as Python's do](0335-a-flag-takes-an-int-as-python-s-do.md)
+
 ## Context
 
 ADRs 94 to 112 made a set of Python's modules injected mirrors; every other module is its own decision. A POOP program that shows a nested `dict` or a long `list` has `x.repr().print()`, which writes it on one line however long it is, and `import pprint` is refused (ADR 9).

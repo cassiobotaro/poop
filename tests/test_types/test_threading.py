@@ -508,7 +508,10 @@ threads.do(lambda t: t.join())
             "Threading.Thread(kwargs={1: 2})",
             "#Thread's kwargs must name parameters with a str, got an int",
         ),
-        ("Threading.Thread(daemon=1)", "#Thread's daemon must be a bool, got an int"),
+        (
+            "Threading.Thread(daemon='yes')",
+            "#Thread's daemon must be a bool, got a str",
+        ),
         (
             "Threading.Thread(context=1)",
             "#Thread's context must be a Context or none, got an int",
@@ -519,8 +522,8 @@ threads.do(lambda t: t.join())
             "#daemon's value must be a bool, got a str",
         ),
         (
-            "Threading.Lock().acquire(1)",
-            "#acquire's blocking must be a bool, got an int",
+            "Threading.Lock().acquire('yes')",
+            "#acquire's blocking must be a bool, got a str",
         ),
         (
             "Threading.Condition(5)",

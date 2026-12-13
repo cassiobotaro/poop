@@ -74,8 +74,8 @@ def test_the_answers_are_strs(send: str, capsys: pytest.CaptureFixture[str]) -> 
         ("Html.escape(5)", "TypeError: #escape expects a str, got an int"),
         ('Html.escape(b"<")', "TypeError: #escape expects a str, got a bytes"),
         (
-            'Html.escape("<", quote=1)',
-            "TypeError: #escape's quote must be a bool, got an int",
+            'Html.escape("<", quote="yes")',
+            "TypeError: #escape's quote must be a bool, got a str",
         ),
         ("Html.unescape(None)", "TypeError: #unescape expects a str, got a NoneType"),
     ],

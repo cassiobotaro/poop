@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [335. A flag takes an int, as Python's do](0335-a-flag-takes-an-int-as-python-s-do.md)
+
 ## Context
 
 ADR 94 made `Math` an injected class mirroring Python's `math` module, and later ADRs did the same for other modules; every other module is its own decision. A POOP program that serves files through `Http.server` (ADR 200), attaches a file to an `Email` or sorts a folder by kind has to tell a file's type from its name, and `import mimetypes` is refused (ADR 9).

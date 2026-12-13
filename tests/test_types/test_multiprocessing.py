@@ -520,12 +520,12 @@ def test_queue_mirrors_are_the_queue_module_s(native: type, mirror: type) -> Non
             "AssertionError: can only join a started process",
         ),
         (
-            "Multiprocessing.Process(daemon=3)",
-            "TypeError: #Process's daemon must be a bool, got an int",
+            "Multiprocessing.Process(daemon='yes')",
+            "TypeError: #Process's daemon must be a bool, got a str",
         ),
         (
-            "Multiprocessing.Process().daemon = 3",
-            "TypeError: #daemon's value must be a bool, got an int",
+            "Multiprocessing.Process().daemon = 'yes'",
+            "TypeError: #daemon's value must be a bool, got a str",
         ),
         ("Multiprocessing.Process().authkey = 3", "TypeError"),
         (
@@ -533,20 +533,20 @@ def test_queue_mirrors_are_the_queue_module_s(native: type, mirror: type) -> Non
             "TypeError: #Queue's maxsize must be an int, got a str",
         ),
         (
-            "Multiprocessing.Queue().put(1, 3)",
-            "TypeError: #put's block must be a bool, got an int",
+            "Multiprocessing.Queue().put(1, 'yes')",
+            "TypeError: #put's block must be a bool, got a str",
         ),
         (
             "Multiprocessing.Queue().get(True, 'x')",
             "TypeError: #get expects a real number, got a str",
         ),
         (
-            "Multiprocessing.Lock().acquire(3)",
-            "TypeError: #acquire's block must be a bool, got an int",
+            "Multiprocessing.Lock().acquire('yes')",
+            "TypeError: #acquire's block must be a bool, got a str",
         ),
         (
-            "Multiprocessing.Pipe(3)",
-            "TypeError: #Pipe's duplex must be a bool, got an int",
+            "Multiprocessing.Pipe('yes')",
+            "TypeError: #Pipe's duplex must be a bool, got a str",
         ),
         (
             "Multiprocessing.Condition(3)",
@@ -562,8 +562,8 @@ def test_queue_mirrors_are_the_queue_module_s(native: type, mirror: type) -> Non
         ),
         ("Multiprocessing.Semaphore(-1)", "OSError: Invalid argument"),
         (
-            "Multiprocessing.get_start_method(3)",
-            "TypeError: #get_start_method's allow_none must be a bool, got an int",
+            "Multiprocessing.get_start_method('yes')",
+            "TypeError: #get_start_method's allow_none must be a bool, got a str",
         ),
     ],
 )

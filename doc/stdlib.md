@@ -246,6 +246,19 @@ $ poop money.py
 {'cents': 250}
 ```
 
+A flag takes an `int` as well as a `bool`, as in Python, so `sort_keys=1` sorts and `sort_keys=0` does not. This holds for the flags of every mirror:
+
+```python
+Json.dumps({"b": 1, "a": 2}, sort_keys=1).print()
+Json.dumps({"b": 1, "a": 2}, sort_keys=0).print()
+```
+
+```console
+$ poop flags.py
+{"a": 2, "b": 1}
+{"b": 1, "a": 2}
+```
+
 ## Decimal
 
 Python's `Decimal` is `Decimal`, in scope with no import. It is the type, and its class holds the rest of `decimal`: the rounding constants, the contexts and the signals.

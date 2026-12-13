@@ -8,6 +8,8 @@ Accepted
 
 Amends [216. Tempfile is an injected class mirroring the tempfile module](0216-tempfile-is-an-injected-class-mirroring-the-tempfile-module.md)
 
+Amended by [335. A flag takes an int, as Python's do](0335-a-flag-takes-an-int-as-python-s-do.md)
+
 ## Context
 
 ADR 216 left `mkstemp` out of `Tempfile`. It answers an operating-system file descriptor, an `int`, and no POOP message read, wrote or closed one, so the file it opened would stay open; `NamedTemporaryFile(delete=False)` answers the same file as a `File`.

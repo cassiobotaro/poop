@@ -21,7 +21,7 @@ from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
-from poop.types._unwrap import _is_absent
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean, false, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.exceptions import PoopExcMeta, module_mirror, poop_class_of
@@ -119,8 +119,9 @@ def _ip(value: object, selector: str, role: str) -> _Native:
 def _flag(value: object, selector: str, role: str, default: bool) -> bool:
     if _is_absent(value):
         return default
-    if isinstance(value, Boolean):
-        return bool(value)
+    flag = as_flag(value)
+    if flag is not None:
+        return flag
     raise mirrors.TypeError(f"#{selector}'s {role} must be a bool, got {_kind(value)}")
 
 

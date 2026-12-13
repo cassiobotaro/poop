@@ -228,8 +228,8 @@ Try(lambda: Queue.Queue().get(False)).except_(Exception, lambda e: "caught".prin
             "ValueError: #get's timeout must be non-negative, got -1",
         ),
         (
-            "Queue.Queue().shutdown(1)",
-            "TypeError: #shutdown's immediate must be a bool, got an int",
+            "Queue.Queue().shutdown('yes')",
+            "TypeError: #shutdown's immediate must be a bool, got a str",
         ),
     ],
 )

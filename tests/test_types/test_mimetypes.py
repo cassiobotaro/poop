@@ -128,8 +128,8 @@ Mimetypes.init().print()
     [
         ("Mimetypes.guess_type(5)", "#guess_type expects a str or a path, got an int"),
         (
-            'Mimetypes.guess_type("a", 1)',
-            "#guess_type's strict must be a bool, got an int",
+            'Mimetypes.guess_type("a", "yes")',
+            "#guess_type's strict must be a bool, got a str",
         ),
         (
             "Mimetypes.guess_file_type(None)",

@@ -125,8 +125,8 @@ def test_what_comes_out_is_a_bytes(capsys: pytest.CaptureFixture[str]) -> None:
             "TypeError: #b64encode's altchars must be a bytes-like object, got a str",
         ),
         (
-            'Base64.b64encode(b"hi", padded=1)',
-            "TypeError: #b64encode's padded must be a bool, got an int",
+            'Base64.b64encode(b"hi", padded="yes")',
+            "TypeError: #b64encode's padded must be a bool, got a str",
         ),
         (
             'Base64.b64decode(b"aGk=", validate="yes")',

@@ -508,8 +508,8 @@ def test_dumps_refuses_a_protocol_past_the_highest(
     [
         ("Pickle.dumps(1, 'x')", "#dumps's protocol must be an int, got a str"),
         (
-            "Pickle.dumps(1, fix_imports=1)",
-            "#dumps's fix_imports must be a bool, got an int",
+            "Pickle.dumps(1, fix_imports='yes')",
+            "#dumps's fix_imports must be a bool, got a str",
         ),
         ("Pickle.loads(1)", "#loads expects bytes, got an int"),
         (

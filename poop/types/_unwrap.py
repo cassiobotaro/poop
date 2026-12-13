@@ -72,3 +72,21 @@ def _unwrap_bool(value: object, default: bool) -> bool:
     if _is_absent(value):
         return default
     return bool(value)
+
+
+def as_flag(value: object) -> bool | None:
+    """The truth of a flag argument Python takes, or `None` when it takes none.
+
+    A `bool` parameter of the standard library takes an `int` as well: Argument
+    Clinic's `bool` converters accept one, and a pure-Python function only asks
+    whether the value is true. `Json.dumps(x, sort_keys=1)` sorts, as
+    `json.dumps(x, sort_keys=1)` does (ADR 335). A `Boolean` crosses as its own
+    truth, an `Int`, an `IntEnum` member included, as its number's; any other
+    kind answers `None`, for the caller to refuse in its own words.
+    """
+    if isinstance(value, Boolean):
+        return bool(value)
+    raw = _faithful(value)
+    if isinstance(raw, int):
+        return bool(raw)
+    return None

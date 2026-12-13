@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [335. A flag takes an int, as Python's do](0335-a-flag-takes-an-int-as-python-s-do.md)
+
 ## Context
 
 ADRs 94 to 112 made a set of Python's modules injected mirrors; every other module is its own decision. A POOP program that writes a page, a fragment of one or an RSS item has no way to escape the text it puts between tags: `"<b>".replace("<", "&lt;")` by hand misses `&` and the quotes, and `import html` is refused (ADR 9).

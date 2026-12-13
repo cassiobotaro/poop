@@ -603,8 +603,8 @@ def test_shutdown_stops_serve_forever_from_another_thread() -> None:
             "H's rpc_paths must be a tuple of str, got an int",
         ),
         (
-            'Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 0), logRequests=1)',
-            "#SimpleXMLRPCServer's logRequests must be a bool, got an int",
+            'Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 0), logRequests="yes")',
+            "#SimpleXMLRPCServer's logRequests must be a bool, got a str",
         ),
         (
             'server = Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 0))\n'

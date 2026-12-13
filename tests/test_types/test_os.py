@@ -193,8 +193,8 @@ def test_mkdir_on_an_existing_directory(
         ('Os.mkdir("d", "rw")', "#mkdir's mode must be an int, got a str"),
         ('Os.path.join("a", 1)', "#join expects a str or a path, got an int"),
         (
-            'Os.path.realpath("a", strict=1)',
-            "#realpath's strict must be a bool, got an int",
+            'Os.path.realpath("a", strict="yes")',
+            "#realpath's strict must be a bool, got a str",
         ),
         ("Os.environ.at(1)", "#at's key must be a str, got an int"),
         ('Os.environ.at_put("POOP_K", 1)', "#at_put's value must be a str, got an int"),
@@ -599,8 +599,8 @@ Try(lambda: Os.close(fd)).except_(OSError, lambda e: e.print()).run()
             "TypeError: #fdopen's encoding must be a str, got an int",
         ),
         (
-            "Os.fdopen(0, closefd=1)",
-            "TypeError: #fdopen's closefd must be a bool, got an int",
+            "Os.fdopen(0, closefd='yes')",
+            "TypeError: #fdopen's closefd must be a bool, got a str",
         ),
     ],
 )
