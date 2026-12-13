@@ -796,16 +796,14 @@ def test_str_le_against_foreign_raises() -> None:
         _ = Str("a") <= Int(1)
 
 
-# --- a format field must not reach attributes or items ---
+# --- a format field must not reach a name that starts with _ ---
 
 
 @pytest.mark.parametrize(
     ("template", "args"),
     [
         pytest.param("{0.__class__}", (Int(5),), id="dunder_attribute"),
-        pytest.param("{0.real}", (Int(5),), id="plain_attribute"),
-        pytest.param("{0[0]}", (List(Int(1), Int(2)),), id="item"),
-        pytest.param("{0[a]}", (Dict(),), id="mapping_item"),
+        pytest.param("{0.real._x}", (Int(5),), id="private_after_a_name"),
         # A nested spec is parsed again at format time, so the same access
         # smuggles through unless the check recurses.
         pytest.param("{0:{1.__class__}}", (Int(1), Int(2)), id="nested_spec"),
@@ -814,8 +812,24 @@ def test_str_le_against_foreign_raises() -> None:
 def test_format_field_access_is_forbidden(template: str, args: tuple) -> None:
     # `str.format` reads attributes at runtime, from inside a string literal
     # no validator can see: "{0.__class__}".format(5) printed <class 'int'>.
-    with pytest.raises(ValueError, match="is forbidden"):
+    with pytest.raises(ValueError, match="starts with _, and a format field"):
         Str(template).format(*args)
+
+
+@pytest.mark.parametrize(
+    ("template", "args", "expected"),
+    [
+        pytest.param("{0.real}", (Int(5),), "5", id="attribute"),
+        pytest.param("{0[1]}", (List(Int(1), Int(2)),), "2", id="item"),
+        pytest.param(
+            "{0[_a]}", (Dict._wrapping({Str("_a"): Int(3)}),), "3", id="key_is_data"
+        ),
+    ],
+)
+def test_a_format_field_reads_as_in_python(
+    template: str, args: tuple, expected: str
+) -> None:
+    assert Str(template).format(*args) == Str(expected)
 
 
 @pytest.mark.parametrize(
@@ -955,7 +969,7 @@ def test_an_unmatched_brace_calls_it_a_template() -> None:
 
 def test_the_field_access_ban_still_answers_its_own_refusal() -> None:
     # POOP's own ValueError passes through the rewording untouched.
-    with pytest.raises(ValueError, match="is forbidden — a format field"):
+    with pytest.raises(ValueError, match="starts with _, and a format field"):
         Str("{0.__class__}").format(Int(5))
 
 
@@ -1082,7 +1096,7 @@ def test_format_map_takes_every_poop_mapping() -> None:
 
 def test_format_map_keeps_the_field_access_ban() -> None:
     # The same refusal `format` gives for `"{0.__class__}".format(1)`.
-    with pytest.raises(ValueError, match="is forbidden — a format field") as info:
+    with pytest.raises(ValueError, match="starts with _, and a format field") as info:
         Str("{a.__class__}").format_map(Dict())
     with pytest.raises(ValueError) as twin:
         Str("{0.__class__}").format(Int(1))
@@ -1214,3 +1228,56 @@ def test_index_misses_in_the_familys_words(source: str, expected: str) -> None:
 
 def test_find_still_answers_minus_one_on_a_miss() -> None:
     assert Str("ab").find(Str("z")) == Int(-1)
+
+
+# --- printf-style `%`, as in Python (ADR 345) ---
+
+
+@pytest.mark.parametrize(
+    ("template", "values", "expected"),
+    [
+        pytest.param("%s is %d", Tuple(Str("a"), Int(3)), "a is 3", id="a_tuple"),
+        pytest.param(
+            "%(n)s=%(v).1f",
+            Dict._wrapping({Str("n"): Str("pi"), Str("v"): Float(3.14)}),
+            "pi=3.1",
+            id="a_mapping",
+        ),
+        pytest.param("%r", Str("x"), "'x'", id="one_value"),
+        pytest.param("%5.1f%%", Float(12.345), " 12.3%", id="a_spec_and_a_percent"),
+    ],
+)
+def test_percent_fills_the_template_as_python_does(
+    template: str, values: object, expected: str
+) -> None:
+    assert Str(template) % values == Str(expected)
+
+
+@pytest.mark.parametrize(
+    ("template", "values", "kind", "message"),
+    [
+        pytest.param(
+            "%d %d",
+            Tuple(Int(1)),
+            TypeError,
+            "not enough arguments for template (got 1)",
+            id="too_few",
+        ),
+        pytest.param(
+            "%(k)s",
+            Dict(),
+            KeyError,
+            "the template asks for 'k', which the mapping does not hold",
+            id="a_missing_name",
+        ),
+        pytest.param(
+            "%z", Int(1), ValueError, "unsupported format %z", id="a_bad_code"
+        ),
+    ],
+)
+def test_percent_refuses_in_poop_words(
+    template: str, values: object, kind: type[Exception], message: str
+) -> None:
+    with pytest.raises(kind) as info:
+        _ = Str(template) % values
+    assert message in str(info.value)

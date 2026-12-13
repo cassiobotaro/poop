@@ -1489,7 +1489,7 @@ $ poop serve.py
 hello from /poop
 ```
 
-Python's `log_message` writes each request to standard error; `Hello` overrides it to print the status. A template is a `%` string, which POOP's `str` does not answer, so an override reads `args` instead.
+Python's `log_message` writes each request to standard error; `Hello` overrides it to print the status. An override can fill the `%` template it is sent, `(fmt % args).print()`, as Python's does.
 
 `Http.server.HTTPSServer` and `ThreadingHTTPSServer` serve over TLS, presenting the certificate in `certfile`: `Http.server.HTTPSServer(("127.0.0.1", 8443), Hello, certfile="cert.pem", keyfile="key.pem")`.
 

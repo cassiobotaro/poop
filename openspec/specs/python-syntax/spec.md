@@ -51,3 +51,33 @@ with `pop` as its substitute.
 #### Scenario: An entry of a collection
 - **WHEN** a program contains `del d["a"]`
 - **THEN** validation fails with `del obj[key] is forbidden — use obj.pop(key) instead`
+
+### Requirement: printf-style % fills a template
+`str`, `bytes` and `bytearray` SHALL answer `template % values` as Python's do,
+a `tuple` filling the fields in order and a mapping filling `%(name)s`
+(ADR 345). A refusal SHALL call the template a template.
+
+#### Scenario: A tuple
+- **WHEN** a program runs `("%s is %d" % ("a", 3)).print()`
+- **THEN** it prints `a is 3`
+
+#### Scenario: A mapping
+- **WHEN** a program runs `("%(n)s=%(v).2f" % {"n": "pi", "v": 3.14159}).print()`
+- **THEN** it prints `pi=3.14`
+
+#### Scenario: Too few values
+- **WHEN** a program runs `"%d %d" % (1,)`
+- **THEN** it fails with `not enough arguments for template (got 1)`
+
+### Requirement: A format field reads attributes and items
+`str.format` and `format_map` SHALL read `{0.name}` and `{0[key]}` as Python's
+do, and SHALL refuse a field that reaches an attribute whose name starts with
+`_` (ADR 345).
+
+#### Scenario: An attribute and an item
+- **WHEN** a program runs `"{0.real} {1[0]}".format(5, [7]).print()`
+- **THEN** it prints `5 7`
+
+#### Scenario: A dunder
+- **WHEN** a program runs `"{0.__class__}".format(5)`
+- **THEN** it fails with `{0.__class__} is forbidden — __class__ starts with _, and a format field reaches no name a program cannot send`

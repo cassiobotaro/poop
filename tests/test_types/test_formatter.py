@@ -112,16 +112,25 @@ def test_a_subclass_overrides_get_field(capsys: pytest.CaptureFixture[str]) -> N
     assert _printed(source, capsys) == "A.B\n"
 
 
+def test_get_field_reads_attributes_and_items_as_python_does(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'String.Formatter().format("{0.real}/{1[1]}/{2[k]}", 5, [1, 2], {"k": 3})'
+        ".print()\n"
+    )
+    assert _printed(source, capsys) == "5/2/3\n"
+
+
 @pytest.mark.parametrize(
     ("send", "refusal"),
     [
         (
-            'f.format("{0.real}", 1)',
-            "ValueError: {0.real} is forbidden — a format field reaching an "
-            "attribute or an item",
+            'f.format("{0.__class__}", 1)',
+            "ValueError: {0.__class__} is forbidden — __class__ starts with _, "
+            "and a format field reaches no name a program cannot send",
         ),
-        ('f.format("{0[0]}", "a")', "ValueError: {0[0]} is forbidden"),
-        ('f.format("{0:{1.real}}", 1, 2)', "ValueError: {1.real} is forbidden"),
+        ('f.format("{0:{1._x}}", 1, 2)', "ValueError: {1._x} is forbidden"),
         (
             'f.format("{1}", 1)',
             "IndexError: the template asks for more than the 1 value it was given",

@@ -32,13 +32,18 @@ SHALL answer where Python's would.
 - **WHEN** a program defines `class Lenient(String.Formatter):` whose `get_value(self, key, args, kwargs)` answers `kwargs.get(key, "?")`, and runs `Lenient().format("{a} {b}", a=1).print()`
 - **THEN** it prints `1 ?`
 
-### Requirement: A field cannot reach an attribute or an item
-`get_field` SHALL refuse a field that reaches an attribute or an item with the
-sentence `str.format` answers.
+### Requirement: A field reads attributes and items, except a name that starts with _
+`get_field` SHALL read `{0.name}` and `{0[key]}` as Python's does, and SHALL
+refuse a field that reaches an attribute whose name starts with `_` with the
+sentence `str.format` answers (ADR 345).
 
-#### Scenario: An attribute
-- **WHEN** a program runs `String.Formatter().format("{0.real}", 1)`
-- **THEN** a `ValueError` is raised reading `{0.real} is forbidden — a format field reaching an attribute or an item bypasses obj.get_attr(...) / obj.at(...); send the message and format the answer`
+#### Scenario: An attribute and an item
+- **WHEN** a program runs `String.Formatter().format("{0.real}/{1[1]}", 5, [1, 2]).print()`
+- **THEN** it prints `5/2`
+
+#### Scenario: A dunder
+- **WHEN** a program runs `String.Formatter().format("{0.__class__}", 1)`
+- **THEN** a `ValueError` is raised reading `{0.__class__} is forbidden — __class__ starts with _, and a format field reaches no name a program cannot send`
 
 ### Requirement: The formatter's refusals are str.format's
 A missing value, a spec the value does not take and an unknown conversion

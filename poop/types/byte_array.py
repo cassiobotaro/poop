@@ -10,6 +10,7 @@ from poop.types._at import (
 from poop.types._bytes_like import _BytesLikeMixin, _from_hex
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._ordered import _OrderedMixin
+from poop.types._printf import printf
 from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import (
     _faithful,
@@ -92,6 +93,10 @@ class ByteArray(
         if not isinstance(other, (ByteArray, Bytes)):
             return NotImplemented
         return ByteArray(self._value + other._value)
+
+    def __mod__(self, values: object) -> ByteArray:
+        # `template % values`, as `Str.__mod__` (ADR 345).
+        return ByteArray(printf(self._value, values))
 
     def append(self, byte: Int) -> NoneClass:
         self._value.append(an_int(byte, "append", "byte"))

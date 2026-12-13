@@ -571,6 +571,10 @@ _FAILING = [
     '"{0:d}".format(2.5)',
     '[1].format(">6")',
     '"{0:>6}".format([1])',
+    # Printf `%`, whose sentences called the template a `format string`.
+    '"%d %d" % (1,)',
+    '"%d" % (1, 2)',
+    '"%(k)s" % {"j": 1}',
     # `unhashable type: 'list'` — no call, no dunder, no operator,
     # and no reason either.
     "[1, 2].hash()",

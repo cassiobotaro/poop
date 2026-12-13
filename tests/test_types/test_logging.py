@@ -419,7 +419,6 @@ def test_the_root_functions_and_handler_names(
             'Logging.Formatter("{msg.__init__.__globals__}", style="{")',
             "msg.__init__.__globals__",
         ),
-        ('Logging.Formatter("{args[0]}", style="{")', "args[0]"),
         ('Logging.Formatter("{message:{msg.__class__}}", style="{")', "msg.__class__"),
         (
             'Logging.basicConfig(format="{msg.__init__}", style="{", force=True)',
@@ -432,10 +431,10 @@ def test_a_brace_field_reaching_an_attribute_or_an_item_is_refused(
 ) -> None:
     # `str.format` walks `.` and `[` at runtime, so the `{` style would print
     # what a dunder holds; it is refused as `Str.format` refuses it.
+    name = next(part for part in field.split(".") if part.startswith("_"))
     assert _caught(send, capsys, "ValueError") == (
-        f"{{{field}}} is forbidden — a format field reaching an attribute or an "
-        "item bypasses obj.get_attr(...) / obj.at(...); send the message and "
-        "format the answer\n"
+        f"{{{field}}} is forbidden — {name} starts with _, and a format field "
+        "reaches no name a program cannot send\n"
     )
 
 

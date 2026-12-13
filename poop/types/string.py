@@ -1,5 +1,6 @@
 import builtins
 import re
+from _string import formatter_field_name_split  # ty: ignore[import-not-found] — CPython's own, which `string.Formatter` uses
 from string import Formatter as _Formatter
 from typing import TYPE_CHECKING, ClassVar, Never, cast
 
@@ -21,6 +22,7 @@ from poop.types._codec import encoded
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._message import article, no_format_spec
 from poop.types._ordered import _OrderedMixin
+from poop.types._printf import printf
 from poop.types._raised import reraise_programs_own
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import MISSING, NOT_A_COUNT
@@ -67,14 +69,14 @@ _NO_SPEC = re.compile(r"^unsupported format string passed to (.+?)\.__format__$"
 
 
 def _reject_field_access(template: str) -> None:
-    """Refuse `{0.attr}` / `{0[key]}` — a format field is not an escape hatch.
+    """Refuse a format field that reaches a name starting with `_`.
 
-    `str.format` reads attributes and items at *runtime*, from inside a string
-    literal no validator can read, so without this `"{0.__class__}".format(5)`
-    would print `<class 'int'>` — reopening exactly what `no_dunder_attribute`
-    closes, and `{0[0]}` what `no_subscript` closes. This belongs to the same
-    ban as `_reject_dunder`: both guard a spelling that reaches the runtime as
-    data.
+    `str.format` reads attributes at *runtime*, from inside a string literal
+    no validator can read, so without this `"{0.__class__}".format(5)` would
+    print `<class 'int'>`, reopening what `no_dunder_attribute` closes, and
+    `{0._cache}` what `no_private_attribute` closes. Any other field reads as
+    in Python, `{0.name}` and `{0[key]}` both
+    (`doc/adr/0345-printf-style-formatting-and-format-fields-run-as-in-python.md`).
 
     Only the field *name* is inspected — a format spec may legitimately carry a
     dot (`{:.2f}`), and `Formatter.parse` already splits the two. The recursion
@@ -82,18 +84,29 @@ def _reject_field_access(template: str) -> None:
     otherwise smuggle the same access through (`"{0:{1.__class__}}"`).
     """
     for _, field, spec, _ in _Formatter().parse(template):
-        if field and ("." in field or "[" in field):
-            raise _field_access_refusal(field)
+        if field:
+            reject_private_field(field)
         if spec:
             _reject_field_access(spec)
 
 
-def _field_access_refusal(field: str) -> Exception:
-    """The refusal of `{field}`, shared with `String.Formatter.get_field`."""
+def reject_private_field(field: str) -> None:
+    """Refuse `field` when one of its attribute names starts with `_`.
+
+    Shared with `String.Formatter.get_field`. An item key is data, so
+    `{0[_id]}` reads the entry `"_id"`, as in Python.
+    """
+    _, rest = formatter_field_name_split(field)
+    for is_attribute, key in rest:
+        if is_attribute and str(key).startswith("_"):
+            raise _field_access_refusal(field, str(key))
+
+
+def _field_access_refusal(field: str, name: str) -> Exception:
+    """The refusal of `{field}`, which reaches the attribute `name`."""
     return mirrors.ValueError(
-        f"{{{field}}} is forbidden — a format field reaching an "
-        "attribute or an item bypasses obj.get_attr(...) / obj.at(...); "
-        "send the message and format the answer"
+        f"{{{field}}} is forbidden — {name} starts with _, "
+        "and a format field reaches no name a program cannot send"
     )
 
 
@@ -677,6 +690,13 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
         return Str(self._value * count)
 
     __rmul__ = __mul__
+
+    def __mod__(self, values: object) -> Str:
+        # `template % values`, printf-style, as in Python (ADR 345): a `tuple`
+        # fills the fields in order and a mapping fills `%(name)s`. CPython's
+        # refusals (`not enough arguments for format string`) name no
+        # construct POOP forbids, so they pass as their mirrors.
+        return Str(printf(self._value, values))
 
     def __hash__(self) -> int:
         return hash(self._value)

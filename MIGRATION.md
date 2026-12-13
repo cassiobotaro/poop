@@ -259,6 +259,24 @@ y = x.if_not_none_if_none(lambda x: f(x), lambda: d)
 
 > `is` is forbidden by the `no_is` validator. For `None` checks use `.is_none()` / `.not_none()`; for arbitrary identity use `.is_identical(other)` / `.not_identical(other)`. The two-branch form is `if_none_if_not_none(none_block, present_block)` or its twin `if_not_none_if_none`; chaining `.if_not_none(…).if_none(…)` tests the first block's *answer*, not `x`.
 
+## Templates (`%` and `str.format`)
+
+Printf-style `%` and `str.format` fill a template as in Python, `{0.name}` and `{0[key]}` included ([ADR 345](doc/adr/0345-printf-style-formatting-and-format-fields-run-as-in-python.md)). An f-string is still written as concatenation or a template.
+
+```python
+# Python
+"%s owes %.2f" % (name, total)
+"{0.name} owes {1[due]}".format(client, bill)
+```
+
+```python
+# POOP
+"%s owes %.2f" % (name, total)
+"{0.name} owes {1[due]}".format(client, bill)
+```
+
+> A field that reaches a name starting with `_`, `{0.__class__}` or `{0._cache}`, is refused, as `obj.__class__` and `obj._cache` are.
+
 ## `del`
 
 `del` removes a name or an attribute, as in Python ([ADR 344](doc/adr/0344-del-removes-a-name-or-an-attribute-as-in-python.md)). An entry of a collection is removed with `pop`, since a subscript has no POOP form:

@@ -16,7 +16,8 @@ reads.
 
 import builtins
 import string
-from typing import TYPE_CHECKING, override
+from _string import formatter_field_name_split  # ty: ignore[import-not-found] — CPython's own, which `string.Formatter` uses
+from typing import TYPE_CHECKING, Any, override
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, a_mapping, text_like
@@ -28,9 +29,9 @@ from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import (
     Str,
-    _field_access_refusal,
     _offered,
     _template_refusal,
+    reject_private_field,
 )
 from poop.types.tuple import Tuple
 
@@ -147,11 +148,20 @@ class Formatter(Object, name="Formatter"):
             raise _template_refusal(exc) from None
 
     def get_field(self, field_name: Str, args: Object, kwargs: Object) -> Tuple:
+        # As Python's: the first name through `get_value`, then each `.name`
+        # and `[key]` in turn, except a name that starts with `_` (ADR 345).
         field = _text(field_name, "get_field")
-        if "." in field or "[" in field:
-            raise _field_access_refusal(field)
-        key: Object = Int(int(field)) if field.isdigit() else Str(field)
-        return to_poop((self.get_value(key, args, kwargs), key))
+        reject_private_field(field)
+        first, rest = formatter_field_name_split(field)
+        key: Object = Int(first) if isinstance(first, int) else Str(first)
+        value: Any = self.get_value(key, args, kwargs)
+        for is_attribute, name in rest:
+            value = (
+                builtins.getattr(value, str(name))
+                if is_attribute
+                else value.at(to_poop(name))
+            )
+        return to_poop((value, key))
 
     def get_value(self, key: Object, args: Object, kwargs: Object) -> object:
         raw = to_python(key)
