@@ -114,11 +114,28 @@ def namedtuple(
 ) -> type[_NamedTuple]:
     name = text_like(typename, "namedtuple", "a str type name", (str,))
     given = [] if _is_absent(defaults) else list(a_collection(defaults, "namedtuple"))
+    return named_tuple_class(
+        name, _field_names(field_names), given, rename=_unwrap_bool(rename, False)
+    )
+
+
+def named_tuple_class(
+    name: str,
+    field_names: str | list[str],
+    given: list[Object],
+    *,
+    rename: bool = False,
+    namespace: dict[str, object] | None = None,
+) -> type[_NamedTuple]:
+    """The class `namedtuple` builds, with `namespace`'s methods beside its fields.
+
+    `Typing.NamedTuple`'s class form hands its body as `namespace` (ADR 358).
+    """
     try:
         native = collections.namedtuple(  # noqa: PYI024 — the check, not the class
             name,
-            _field_names(field_names),
-            rename=_unwrap_bool(rename, False),
+            field_names,
+            rename=rename,
             defaults=range(len(given)) if given else None,
         )
     except ValueError as exc:
@@ -132,7 +149,7 @@ def namedtuple(
     field_defaults = dict(zip(fields[len(fields) - len(given) :], given, strict=True))
     init = _initializer(name, fields)
     init.__defaults__ = tuple(given) or None
-    namespace: dict[str, object] = {
+    built: dict[str, object] = {
         "__slots__": (),
         "__init__": init,
         "_field_names": fields,
@@ -144,5 +161,5 @@ def namedtuple(
     }
     return cast(
         "type[_NamedTuple]",
-        type(_NamedTuple)(name, (_NamedTuple,), namespace, name=name),
+        type(_NamedTuple)(name, (_NamedTuple,), (namespace or {}) | built, name=name),
     )

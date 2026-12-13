@@ -1,7 +1,16 @@
 import ast
 
 from poop.transformers.base import BaseTransformer, name_at
+from poop.types._bases import poop_bases
 from poop.types.object import Object
+
+# The spellings of `Object` a base list may hold, before or after
+# `ObjectTransformer` rewrites them: a base that is plainly POOP's own.
+_OBJECT_NAMES = frozenset({"object", "Object", "_poop_object"})
+
+
+def _names_object(base: ast.expr) -> bool:
+    return isinstance(base, ast.Name) and base.id in _OBJECT_NAMES
 
 
 class _ClassRewriter(ast.NodeTransformer):
@@ -12,6 +21,13 @@ class _ClassRewriter(ast.NodeTransformer):
         # handles both spellings in every position.
         if not node.bases:
             node.bases = [name_at("_poop_object", node)]
+        elif not all(_names_object(base) for base in node.bases):
+            # `class Box(Typing.Generic[T])` names only Python's classes;
+            # `_poop_bases` adds `Object` where no base brings it (ADR 358).
+            call = ast.Call(
+                func=name_at("_poop_bases", node), args=node.bases, keywords=[]
+            )
+            node.bases = [ast.copy_location(ast.Starred(call, ast.Load()), node)]
         return node
 
 
@@ -20,7 +36,8 @@ class ClassTransformer(BaseTransformer):
 
     Rewrites:
         class Foo:         → class Foo(Object):
-        class Foo(Bar):    → unchanged (already has a POOP or custom base)
+        class Foo(Bar):    → class Foo(*_poop_bases(Bar)), which adds Object
+                             only where Bar does not already extend it
 
     `class Foo(object)` is `ObjectTransformer`'s, which rewrites the name
     wherever it appears.
@@ -31,4 +48,4 @@ class ClassTransformer(BaseTransformer):
     """
 
     rewriter = _ClassRewriter
-    BINDINGS = {"_poop_object": Object}
+    BINDINGS = {"_poop_object": Object, "_poop_bases": poop_bases}

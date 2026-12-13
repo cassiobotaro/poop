@@ -38,6 +38,22 @@ class _NoSubscriptVisitor(ErrorCollector):
 
     visit_AsyncFunctionDef = visit_FunctionDef
 
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        # A base is generic notation too, `Generic[T]` and `Box[int]` (ADR 358).
+        for child in ast.iter_child_nodes(node):
+            if child not in node.bases:
+                self.visit(child)
+
+    def visit_TypeAlias(self, node: ast.TypeAlias) -> None:  # noqa: ARG002 — the walk stops here
+        # `type X = list[int]`: the value is not run unless something asks (ADR 358).
+        return
+
+    def visit_type_param(self, node: ast.type_param) -> None:  # noqa: ARG002 — the walk stops here
+        # A type parameter's bound and default are not run unless asked (ADR 358).
+        return
+
+    visit_TypeVar = visit_ParamSpec = visit_TypeVarTuple = visit_type_param
+
     def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
         self.visit(node.target)
         if node.value is not None:

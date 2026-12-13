@@ -1,4 +1,4 @@
-"""`no_subscript` leaves annotations alone (ADR 356)."""
+"""`no_subscript` leaves annotations, bases and type aliases alone (ADRs 356, 358)."""
 
 import ast
 
@@ -77,3 +77,32 @@ def test_an_annotated_program_runs(capsys: pytest.CaptureFixture[str]) -> None:
     assert capsys.readouterr().out == (
         "{'a': 2, 'b': 1}\nPoint(xy=(1, 2), tags=['x'])\n"
     )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "class Box(Generic[T]):\n    pass",
+        "class IntBox(Box[int], Mixin):\n    pass",
+        "type IntList = list[int]",
+        "type Pair[T] = tuple[T, T]",
+        "class Box[T: list[int]]:\n    pass",
+        "def first[T: dict[str, int] = dict[str, int]](self, xs: T) -> T:\n    pass",
+    ],
+    ids=["generic", "subscripted-base", "alias", "generic-alias", "bound", "default"],
+)
+def test_generic_notation_takes_python_s_form(source: str) -> None:
+    assert _errors(source) == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "class Box(Base):\n    first = xs[0]",
+        "@marks[0]\nclass Box(Base):\n    pass",
+        "class Box[T]:\n    def m(self):\n        return xs[0]",
+    ],
+    ids=["class-body", "class-decorator", "generic-class-body"],
+)
+def test_a_class_body_still_refuses_a_subscript(source: str) -> None:
+    assert len(_errors(source)) == 1

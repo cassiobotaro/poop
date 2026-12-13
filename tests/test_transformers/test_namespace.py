@@ -185,6 +185,8 @@ frozenset(x); frozendict(x); slice(x); range(x); zip(x); enumerate(x); sentinel(
 A().m(*(1,), **{"a": 1})
 del A().x
 B = lambda: (yield 1)
+class C(A):
+    pass
 """
 
 

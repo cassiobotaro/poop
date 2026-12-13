@@ -24,13 +24,13 @@ def _pipeline(source: str) -> ast.Module:
     ("source", "expected"),
     [
         ("class Foo: pass", "class Foo(_poop_object):\n    pass"),
-        ("class Bar(Foo): pass", "class Bar(Foo):\n    pass"),
+        ("class Bar(Foo): pass", "class Bar(*_poop_bases(Foo)):\n    pass"),
         (
             "class Outer:\n    class Inner: pass",
             "class Outer(_poop_object):\n\n    class Inner(_poop_object):\n        pass",
         ),
     ],
-    ids=["without_base_gets_object", "custom_base_unchanged", "nested_class"],
+    ids=["without_base_gets_object", "custom_base_goes_through_bases", "nested_class"],
 )
 def test_class_bases(source: str, expected: str) -> None:
     assert rewritten(ClassTransformer(), source) == expected

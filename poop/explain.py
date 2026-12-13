@@ -69,8 +69,6 @@ SNIPPETS: dict[str, str] = {
     "subscript": "x[0]\nx[0] = 1\nx[1:2]\nx[1:2] = y",
     "import": "import ast",
     "invert": "~x",
-    "type_alias": "type X = int",
-    "type_params": "class C[T]:\n    pass",
     "class_keyword": "class C(metaclass=M):\n    pass",
     "dunder_def": "class C:\n    def __getattr__(self, name):\n        pass\n"
     "    async def __str__(self):\n        pass",

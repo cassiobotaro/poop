@@ -6,6 +6,8 @@ Date: 2026-04-22
 
 Accepted
 
+Amended by [358. Generic classes and type aliases are written as in Python](0358-generic-classes-and-type-aliases-are-written-as-in-python.md)
+
 ## Context
 
 A `class` statement can carry more than its bases, and the extra parts reached CPython's class-creation machinery without a validator reading them. Nothing read `ClassDef.keywords`. `metaclass=type` happened to be refused, because `no_type` bans the name. Every other keyword reached `type.__new__` and answered CPython's sentences: `X.__init_subclass__() takes no keyword arguments`, `metaclass conflict: …`.

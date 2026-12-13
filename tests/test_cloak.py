@@ -100,8 +100,10 @@ def test_own_functions_answer_the_cloaked_class_name(index: int, cls: type) -> N
     # under two names, and the cloak renames it after the function's own
     # `__name__` — the binding it is defined as, which is the one CPython
     # reports. What must never differ is the class part.
+    # `typing` hands every protocol, the one `Typing.Protocol` brings in
+    # included, its own `__subclasshook__`, named for `typing` (ADR 358).
     for _, fn in _own_functions(cls):
-        if inspect.isfunction(fn):
+        if inspect.isfunction(fn) and fn.__module__ != "typing":
             assert fn.__qualname__.startswith(f"{cls.__qualname__}.")
 
 

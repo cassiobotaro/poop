@@ -1,0 +1,53 @@
+"""`poop_bases`: the bases a program's class is built from (ADR 358).
+
+A class with no base extends `Object`, which `ClassTransformer` writes in. A
+class whose bases are only `typing`'s, `Typing.Generic[T]` or
+`Typing.Protocol`, would not: each is a Python class, so the program's class
+would answer none of POOP's messages. `ClassTransformer` hands an explicit
+base list to `poop_bases`, which adds `Object` where no base already brings
+it, as Python adds `object`.
+
+`Typing.Protocol`'s metaclass is not `type`, so `Object` cannot simply join
+it: the two metaclasses conflict. For it `poop_bases` puts first a protocol
+of its own that extends `Object` and whose metaclass derives from both, so
+the program's protocol is still a protocol, and still a POOP class.
+"""
+
+import abc
+import types
+import typing
+
+from poop.types.meta import PoopMeta
+from poop.types.object import Object
+
+_ProtocolMeta = type(typing.Protocol)
+
+
+class _PoopProtocolMeta(PoopMeta, _ProtocolMeta):
+    """The metaclass of a program's protocol: both POOP's and `typing`'s."""
+
+
+# `typing` refuses a protocol whose bases are not all protocols when it
+# builds one, and `Object` is not; `ABCMeta.__new__` builds the class past
+# that check, then `Protocol.__init_subclass__` marks it a protocol, as it
+# marks any class that names `Protocol` among its bases.
+_OBJECT_PROTOCOL = abc.ABCMeta.__new__(
+    _PoopProtocolMeta,
+    "object",
+    (Object, typing.Protocol),
+    {"__slots__": (), "__module__": "builtins", "__qualname__": "object"},
+)
+
+
+def _is_poop(base: object) -> bool:
+    return isinstance(base, type) and issubclass(base, Object)
+
+
+def poop_bases(*bases: object) -> tuple[object, ...]:
+    """`bases`, with `Object` added where none of them extends it."""
+    resolved = types.resolve_bases(bases)
+    if any(_is_poop(base) for base in resolved):
+        return bases
+    if typing.Protocol in resolved:
+        return (_OBJECT_PROTOCOL, *bases)
+    return (*bases, Object)

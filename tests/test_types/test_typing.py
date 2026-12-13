@@ -184,9 +184,198 @@ Base().print()
             "as in Typing.cast(int, value)",
         ),
         ("Typing.get_type_hints", "Typing does not understand"),
-        ("Typing.Protocol", "Typing does not understand"),
+        (
+            "class P(Typing.NamedTuple):\n    x: int = 1\n    y: int",
+            "TypeError: Non-default namedtuple field y cannot follow default field x",
+        ),
+        (
+            "class P(Typing.NamedTuple):\n    a: int = 1\n    b: int = 2\n    c: int",
+            "TypeError: Non-default namedtuple field c cannot follow default "
+            "fields a, b",
+        ),
+        (
+            "class P(Typing.NamedTuple):\n    def __init__(self):\n        pass",
+            "AttributeError: Cannot overwrite NamedTuple attribute __init__",
+        ),
+        (
+            "class Base:\n    pass\nclass P(Typing.NamedTuple, Base):\n    x: int",
+            "TypeError: a NamedTuple class can only extend Typing.NamedTuple",
+        ),
+        (
+            "class Base:\n    pass\nclass M(Typing.TypedDict, Base):\n    x: int",
+            "TypeError: cannot inherit from both a TypedDict type and a "
+            "non-TypedDict base class",
+        ),
+        (
+            "class M(Typing.TypedDict):\n    x: int\n[].is_instance(M)",
+            "TypeError: TypedDict does not support instance and class checks",
+        ),
+        (
+            "class M(Typing.TypedDict):\n    x: int\nM.is_subclass(M)",
+            "TypeError: TypedDict does not support instance and class checks",
+        ),
+        (
+            "class G(Typing.Protocol):\n    pass\nG()",
+            "TypeError: Protocols cannot be instantiated",
+        ),
+        (
+            'Typing.NamedTuple("P", [()])',
+            "a str field name",
+        ),
     ],
-    ids=["type-var", "param-spec", "new-type", "no-instances", "hints", "protocol"],
+    ids=[
+        "type-var",
+        "param-spec",
+        "new-type",
+        "no-instances",
+        "hints",
+        "default-order",
+        "default-order-many",
+        "own-init",
+        "named-tuple-base",
+        "typed-dict-base",
+        "typed-dict-instance",
+        "typed-dict-subclass",
+        "protocol-instance",
+        "named-tuple-empty-pair",
+    ],
 )
 def test_typing_refuses_in_poop_s_words(source: str, refusal: str) -> None:
     assert refusal in _refusal(source)
+
+
+def test_a_named_tuple_class_is_a_namedtuple(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Point(Typing.NamedTuple):
+    x: int
+    y: int = 0
+
+    def norm(self) -> int:
+        return self.x * self.x + self.y * self.y
+
+p = Point(3, 4)
+p.norm().print()
+str(p).print()
+str(p.replace(y=1)).print()
+str(Point(1)).print()
+Point.fields.print()
+Point.name().print()
+str(Typing.NamedTuple("Pair", [("a", int), ("b", str)])(1, "z")).print()
+str(Typing.NamedTuple).print()
+
+class Empty(Typing.NamedTuple):
+    pass
+
+str(Empty()).print()
+"""
+    assert _printed(source, capsys) == (
+        "25\nPoint(x=3, y=4)\nPoint(x=3, y=1)\nPoint(x=1, y=0)\nx y\nPoint\n"
+        "Pair(a=1, b='z')\ntyping.NamedTuple\nEmpty()\n"
+    )
+
+
+def test_a_typed_dict_class_answers_a_dict(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+class Movie(Typing.TypedDict):
+    title: str
+    year: Typing.NotRequired[int]
+
+class Sequel(Movie):
+    part: int
+
+m = Movie(title="Dune")
+m.print()
+m.at("title").print()
+Movie({"title": "X"}, year=1).print()
+Sequel(title="Dune", part=2).print()
+Typing.TypedDict("Plain", {"a": int}, total=False)(a=1).print()
+Movie.name().print()
+"""
+    assert _printed(source, capsys) == (
+        "{'title': 'Dune'}\nDune\n{'title': 'X', 'year': 1}\n"
+        "{'title': 'Dune', 'part': 2}\n{'a': 1}\nMovie\n"
+    )
+
+
+def test_a_protocol_and_a_generic_class_are_poop_classes(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+@Typing.runtime_checkable
+class Greeter(Typing.Protocol):
+    def greet(self) -> str: ...
+
+class English:
+    def greet(self) -> str:
+        return "hi"
+
+class Mute:
+    pass
+
+class Formal(Greeter):
+    def greet(self) -> str:
+        return "good day"
+
+English().is_instance(Greeter).print()
+Mute().is_instance(Greeter).print()
+Formal().greet().print()
+Formal().is_instance(Greeter).print()
+Greeter.name().print()
+
+T = Typing.TypeVar("T")
+
+class Stack(Typing.Generic[T]):
+    def __init__(self):
+        self.items = []
+
+    def push(self, item: T) -> None:
+        self.items.append(item)
+
+class IntStack(Stack[int]):
+    pass
+
+s = IntStack()
+s.push(1)
+s.items.print()
+s.print()
+s.is_instance(Stack).print()
+
+class GenericGreeter(Typing.Protocol[T]):
+    def greet(self) -> T: ...
+
+GenericGreeter.name().print()
+"""
+    assert _printed(source, capsys) == (
+        "True\nFalse\ngood day\nTrue\nGreeter\n1\n<IntStack>\nTrue\nGenericGreeter\n"
+    )
+
+
+def test_type_parameters_and_aliases_run_as_python_s(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Box[T]:
+    def __init__(self, item: T):
+        self.item = item
+
+    def first[U](self, xs: list[U]) -> U:
+        return xs.at(0)
+
+class IntBox(Box[int]):
+    pass
+
+class Many[*Ts, **P]:
+    pass
+
+IntBox(5).item.print()
+Box(1).first([7, 8]).print()
+Many().print()
+type IntList = list[int]
+type Pair[A] = tuple[A, A]
+str(IntList).print()
+str(Pair).print()
+str(Typing.TypeAliasType("Alias", int)).print()
+"""
+    assert _printed(source, capsys) == "5\n7\n<Many>\nIntList\nPair\nAlias\n"
