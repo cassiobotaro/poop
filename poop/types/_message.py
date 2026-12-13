@@ -121,8 +121,7 @@ def past_the_digit_limit(text: str) -> str | None:
 
 
 # `property 'p' of 'A' object has no setter` — what CPython says for `a.p =
-# 5` on a `@property`. It offers a setter, and `no_decorator` admits a bare
-# `@property` alone, so no program can write one. Reworded here because the
+# 5` on a `@property` with no setter. Reworded here because the
 # assignment fails inside CPython: `Object` defines no `__setattr__`, for the
 # reason `_NO_STATE` gives.
 _NO_SETTER = re.compile(r"^property '(.+?)' of '(.+?)' object has no setter$")

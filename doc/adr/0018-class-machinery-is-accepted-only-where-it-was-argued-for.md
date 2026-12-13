@@ -6,6 +6,8 @@ Date: 2026-04-22
 
 Accepted
 
+Amended by [342. A decorator is any expression, as in Python](0342-a-decorator-is-any-expression-as-in-python.md)
+
 ## Context
 
 Four pieces of class-definition machinery have no message-passing substitute. `super()` is the standard way to delegate to a parent method in both Python and Smalltalk; without it, subclasses cannot extend parent behaviour and inheritance breaks. `property`, `classmethod` and `staticmethod` are class-definition decorators, not runtime operations on values. They define how a method is bound, not what it does, and blocking them would prevent idiomatic class definitions with no POOP substitute. The allowance for the three decorators rested on one distinction. A bare decorator is definition, and a called one is a runtime operation.

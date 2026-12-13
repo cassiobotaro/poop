@@ -1034,7 +1034,7 @@ True
 
 ## Functools
 
-Python's `functools` module is `Functools`, in scope with no import. Its decorators are called on a block, as Python can call them too:
+Python's `functools` module is `Functools`, in scope with no import. Its decorators are written with `@` or called on a block, as Python's are:
 
 ```python
 Functools.reduce(lambda a, b: a * b, [1, 2, 3, 4]).print()
@@ -1057,6 +1057,41 @@ $ poop functions.py
 c bb aaa
 23416728348467685
 78
+```
+
+In a class body, `cached_property` computes an attribute once per instance, and `total_ordering` fills in the comparisons a class lacks:
+
+```python
+@Functools.total_ordering
+class Box(Object):
+    def __init__(self, w, h):
+        self.w = w
+        self.h = h
+
+    @Functools.cached_property
+    def area(self):
+        "computing".print()
+        return self.w * self.h
+
+    def __lt__(self, other):
+        return self.area < other.area
+
+    def __eq__(self, other):
+        return self.area == other.area
+
+
+small = Box(2, 3)
+small.area.print()
+small.area.print()
+(small >= small).print()
+```
+
+```console
+$ poop shapes.py
+computing
+6
+6
+True
 ```
 
 ## Sqlite3
@@ -1764,7 +1799,7 @@ released db
 False
 ```
 
-`contextmanager`, `asynccontextmanager` and `ContextDecorator` have no POOP form: they turn a generator into a manager or decorate a function, and POOP has neither `yield` nor decorators a program writes.
+`contextmanager` and `asynccontextmanager` have no POOP form, since they turn a generator into a manager and POOP has no `yield`. `ContextDecorator` is not mirrored.
 
 ## Io
 
@@ -2710,7 +2745,7 @@ caught RuntimeWarning
 kept
 ```
 
-The line a warning names is the program's: `stacklevel` counts the program's own calls, so `2` names the caller. To a filter's `module`, the program is `__main__`. `Warnings.deprecated("use New.total")` answers a block that a program sends the block or method to mark, as Python calls the decorator: `total = Warnings.deprecated("use New.total")(lambda self: 3)` warns at each caller's line ([ADR 291](adr/0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)).
+The line a warning names is the program's: `stacklevel` counts the program's own calls, so `2` names the caller. To a filter's `module`, the program is `__main__`. `Warnings.deprecated("use New.total")` answers a block that a program sends the block or method to mark, as Python calls the decorator, or written as `@Warnings.deprecated("use New.total")` over the method: `total = Warnings.deprecated("use New.total")(lambda self: 3)` warns at each caller's line ([ADR 291](adr/0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)).
 
 ## Timeit
 

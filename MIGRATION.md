@@ -320,6 +320,44 @@ With(lambda: lock).do(lambda _: critical_section())
 
 > `With` takes a *factory lambda*, not the cm directly — entry is deferred until `do()` runs.
 
+## Decorators
+
+A decorator is written as in Python, over a method or a class ([ADR 342](doc/adr/0342-a-decorator-is-any-expression-as-in-python.md)).
+
+```python
+# Python
+class Thermometer:
+    @property
+    def celsius(self):
+        return self._celsius
+
+    @celsius.setter
+    def celsius(self, value):
+        self._celsius = value
+
+    @functools.cache
+    def slow(self, n):
+        return n + 1
+```
+
+```python
+# POOP
+class Thermometer(Object):
+    @property
+    def celsius(self):
+        return self._celsius
+
+    @celsius.setter
+    def celsius(self, value):
+        self._celsius = value
+
+    @Functools.cache
+    def slow(self, n):
+        return n + 1
+```
+
+> A decorator of the program's own is a block bound to a name: `twice = lambda f: (lambda self: f(self) * 2)` and then `@twice`. `property`, `classmethod` and `staticmethod` are still refused anywhere but a `@`.
+
 ## Async methods (`async def` / `await`)
 
 ```python
@@ -1296,7 +1334,7 @@ fib(80).print()
 describe(1).print()
 ```
 
-> `Functools` is in scope in every program, with no import. `reduce`, `cmp_to_key`, `cache`, `lru_cache` and `singledispatch` are messages of the class, and `partial` and `Placeholder` are attributes, as in Python. A decorator is called on a block, since `@` takes only `property`, `classmethod` and `staticmethod`. `cached_property`, `partialmethod`, `singledispatchmethod`, `total_ordering`, `wraps` and `update_wrapper` have no POOP form. `import functools` is refused with `import is forbidden — functools is already in scope as Functools, as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])`.
+> `Functools` is in scope in every program, with no import. `reduce`, `cmp_to_key`, `cache`, `lru_cache` and `singledispatch` are messages of the class, and `partial` and `Placeholder` are attributes, as in Python. Each decorator is written with `@`, as `@Functools.cache` over a method, or called on a block. `cached_property`, `partialmethod`, `singledispatchmethod` and `total_ordering` work in a class body, and `wraps` and `update_wrapper` on a block. `import functools` is refused with `import is forbidden — functools is already in scope as Functools, as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])`.
 
 ## The `sqlite3` module
 
@@ -2323,7 +2361,7 @@ server.register_function(lambda a, b: a + b, "add")
 server.serve_forever()
 ```
 
-> `Xmlrpc` is in scope in every program, with no import, and holds `client` and `server` as attributes, as `Http` holds its modules. A `ServerProxy` answers every message it does not understand with the remote method of that name, except a name that starts with `_`, which Python's server would refuse too (ADR 293). `register_function` needs a name for a lambda, since POOP has no decorators; `register_instance` exposes only the public methods a program's class defines. A `MultiCall` answers a `list`. `transport` must be none, and `context` is an `Ssl` context or none. `import xmlrpc` is refused with `import is forbidden — xmlrpc is already in scope as Xmlrpc, as in Xmlrpc.client.ServerProxy("http://localhost:8000")`.
+> `Xmlrpc` is in scope in every program, with no import, and holds `client` and `server` as attributes, as `Http` holds its modules. A `ServerProxy` answers every message it does not understand with the remote method of that name, except a name that starts with `_`, which Python's server would refuse too (ADR 293). `register_function` needs a name for a lambda; `register_instance` exposes only the public methods a program's class defines. A `MultiCall` answers a `list`. `transport` must be none, and `context` is an `Ssl` context or none. `import xmlrpc` is refused with `import is forbidden — xmlrpc is already in scope as Xmlrpc, as in Xmlrpc.client.ServerProxy("http://localhost:8000")`.
 
 ## The `stat` module
 
@@ -2884,7 +2922,7 @@ def goodbye():
 Atexit.register(lambda: "bye".print())
 ```
 
-> `Atexit` is in scope in every program, with no import. POOP has no decorators: `register` is sent the block, and answers it, as Python's does. The blocks run when the interpreter exits, last registered first. `import atexit` is refused with `import is forbidden — atexit is already in scope as Atexit, as in Atexit.register(lambda: "bye".print())`.
+> `Atexit` is in scope in every program, with no import. `register` is sent the block, and answers it, as Python's does. The blocks run when the interpreter exits, last registered first. `import atexit` is refused with `import is forbidden — atexit is already in scope as Atexit, as in Atexit.register(lambda: "bye".print())`.
 
 ## The `webbrowser` module
 
@@ -3124,8 +3162,6 @@ This table lists every construct a validator refuses and what to write instead. 
 | `ast.Yield` | `col.do(block)`, `col.map(block)` | `no_yield` |
 | `ast.YieldFrom` | `col.do(block)`, `col.map(block)` | `no_yield` |
 | `ast.NamedExpr` | `:=` combines assignment and expression — use separate assignment | `no_walrus` |
-| a `decorator_list` entry on `ast.FunctionDef` / `ast.AsyncFunctionDef` (not a bare `ast.Name` among `staticmethod`, `classmethod`, `property`) | send the message | `no_decorator` |
-| a `decorator_list` entry on `ast.ClassDef` (not `dataclass` or a call of it) | `@dataclass` or `@dataclass(...)` | `no_decorator` |
 | `ast.Name` `staticmethod` / `classmethod` / `property` (not a `decorator_list` entry) | use it as a decorator | `no_class_machinery` |
 | `ast.Name` `super` (not the callee of an `ast.Call`) | `super().method(...)` | `no_class_machinery` |
 | `super()` (the nearest enclosing function is a `lambda`) | send it from the method and hand the block its answer | `no_class_machinery` |
@@ -3682,7 +3718,7 @@ Python's `enum` module, as the six names a program imports from it ([ADR 103](do
 | `Perm.R \| Perm.W`, `&`, `^` | the same | a `Flag`, printed as `Perm.R\|W` |
 | `Perm.R in flags`, `len(flags)`, `for p in flags:`, `~flags` | `flags.contains(Perm.R)`, `flags.len()`, `flags.do(lambda p: …)`, `flags.bit_invert()` | the canonical members `flags` combines |
 | `Enum("Color", "RED GREEN")` | the same | an enum built from a `str`, a `list` of names or of `(name, value)` pairs, or a `dict` |
-| `@unique`, `@verify(…)`, `member(…)`, `nonmember(…)`, `class F(Flag, boundary=STRICT)` | none | `no_decorator` and `no_class_keyword` refuse them |
+| `@unique`, `@verify(…)`, `member(…)`, `nonmember(…)`, `class F(Flag, boundary=STRICT)` | none | the four names are not mirrored yet, and `no_class_keyword` refuses the class keyword |
 
 ### `Heapq`
 
@@ -4129,9 +4165,13 @@ Python's `functools` module, as a class with no instances ([ADR 129](doc/adr/012
 | `functools.reduce(f, xs, initial)` | `Functools.reduce(block, xs, initial)` | the fold; `initial` may be left out |
 | `functools.partial(f, 1, k=2)`, `functools.Placeholder` | `Functools.partial(block, 1, k=2)`, `Functools.Placeholder` | a `partial`, with `func`, `args` and `keywords` as attributes |
 | `functools.cmp_to_key(cmp)` | `Functools.cmp_to_key(block)` | a block for `key=`; it wraps an element in a `KeyWrapper` |
-| `@functools.cache`, `@functools.lru_cache(maxsize=32)` | `Functools.cache(block)`, `Functools.lru_cache(maxsize=32)(block)` | a `lru_cache_wrapper`, with `cache_info()`, `cache_clear()` and `cache_parameters()` |
-| `@functools.singledispatch`, `@f.register` | `Functools.singledispatch(block)`, `f.register(int, block)` | a `singledispatch`, with `register`, `dispatch` and the attribute `registry` |
-| `cached_property`, `partialmethod`, `singledispatchmethod`, `total_ordering`, `wraps`, `update_wrapper` | none | they need a decorator inside a class body, or a function's dunders |
+| `@functools.cache`, `@functools.lru_cache(maxsize=32)` | `@Functools.cache`, `@Functools.lru_cache(maxsize=32)`, or `Functools.cache(block)` | a `lru_cache_wrapper`, with `cache_info()`, `cache_clear()` and `cache_parameters()` |
+| `@functools.singledispatch`, `@f.register` | `@Functools.singledispatch`, or `Functools.singledispatch(block)` and `f.register(int, block)` | a `singledispatch`, with `register`, `dispatch` and the attribute `registry` |
+| `@functools.cached_property` | `@Functools.cached_property` | an attribute computed once per instance |
+| `functools.partialmethod(m, 1)` | `Functools.partialmethod(block, 1)` | a method with its first arguments filled in |
+| `@functools.singledispatchmethod`, `@m.register` | `@Functools.singledispatchmethod`, `m.register(int, block)` | a method that runs the block registered for its first argument's class |
+| `@functools.total_ordering` | `@Functools.total_ordering` | the class, with the three comparisons it lacked; each answers a `Boolean` |
+| `@functools.wraps(f)`, `functools.update_wrapper(w, f)` | `@Functools.wraps(block)`, `Functools.update_wrapper(w, block)` | the wrapper, with the wrapped block's name and docstring |
 
 A wrong kind of argument is refused in POOP's words: `Functools.cache(1)` answers `#cache expects a block, got an int`, and `Functools.reduce(lambda a, b: a, [])` answers `#reduce of an empty collection needs an initial value`.
 
@@ -4647,7 +4687,7 @@ Python's `contextlib` module, as a class with no instances ([ADR 221](doc/adr/02
 | `async with AsyncExitStack() as stack:` | `AsyncWith(lambda: Contextlib.AsyncExitStack()).do(lambda stack: self.body(stack))` ([ADR 250](doc/adr/0250-contextlib-async-exit-stack-is-entered-with-asyncwith.md)) | the stack, which also answers `ExitStack`'s messages |
 | `await stack.enter_async_context(cm)`, `stack.push_async_exit(exit)`, `stack.push_async_callback(fn, *args, **kwds)`, `await stack.aclose()` | `stack.enter_async_context(cm).await_()`, `stack.push_async_exit(exit)`, `stack.push_async_callback(self.fn, ...)`, `stack.aclose().await_()`; a pushed block answers a coroutine | what `cm`'s entry answers; `exit`; `fn`; `None` |
 
-A pushed block is handed what `Try` hands a handler: the failure's class, the error, and `None` for the trace, or three `None`s when the body succeeded. A wrong kind is refused in POOP's words: `Contextlib.suppress(5)` answers `#suppress expects exception classes, got an int`. `contextmanager`, `asynccontextmanager` and `ContextDecorator` need `yield` or a decorator, which POOP bans; `aclosing` closes an async generator, which POOP has no way to write; `AbstractContextManager` and `AbstractAsyncContextManager` have no POOP form either. A block an `AsyncExitStack` unwinds must answer a coroutine, or it is refused as `#push_async_callback's block answered an int, which cannot be awaited — hand it an async method`.
+A pushed block is handed what `Try` hands a handler: the failure's class, the error, and `None` for the trace, or three `None`s when the body succeeded. A wrong kind is refused in POOP's words: `Contextlib.suppress(5)` answers `#suppress expects exception classes, got an int`. `contextmanager` and `asynccontextmanager` need `yield`, which POOP bans, and `ContextDecorator` is not mirrored; `aclosing` closes an async generator, which POOP has no way to write; `AbstractContextManager` and `AbstractAsyncContextManager` have no POOP form either. A block an `AsyncExitStack` unwinds must answer a coroutine, or it is refused as `#push_async_callback's block answered an int, which cannot be awaited — hand it an async method`.
 
 ### `Io`
 

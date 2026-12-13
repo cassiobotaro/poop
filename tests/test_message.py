@@ -284,8 +284,8 @@ def test_the_setter_shape_is_still_what_cpython_emits() -> None:
 
 
 def test_an_assignment_to_a_property_offers_no_setter() -> None:
-    # `no_decorator` admits a bare `@property` alone, so the setter CPython's
-    # sentence points at is one no program can write.
+    # POOP's sentence says the attribute is computed, which is what a
+    # property with no setter is.
     with pytest.raises(AttributeError) as info:
         _Computes().total = 5  # ty: ignore[invalid-assignment]
     assert poop_message(info.value) == (

@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [342. A decorator is any expression, as in Python](0342-a-decorator-is-any-expression-as-in-python.md)
+
 ## Context
 
 A POOP program that wanted a record wrote its `__init__`, its `__repr__` and its comparisons by hand. The project owner asked for Python's `dataclasses` module.

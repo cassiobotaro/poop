@@ -7,17 +7,8 @@ from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
 from poop.types.functools_ import Functools
 
-# The class-body tools and the dunder copiers, left out (ADR 129).
-_UNMIRRORED = {
-    "cached_property",
-    "partialmethod",
-    "singledispatchmethod",
-    "total_ordering",
-    "wraps",
-    "update_wrapper",
-    "WRAPPER_ASSIGNMENTS",
-    "WRAPPER_UPDATES",
-}
+# Every name, since a decorator is any expression (ADR 342).
+_UNMIRRORED: set[str] = set()
 
 
 def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
@@ -264,3 +255,175 @@ def test_singledispatch_runs_the_block_for_the_class(
 )
 def test_a_wrong_argument_is_refused_in_poops_words(send: str, refusal: str) -> None:
     assert refusal in _refusal(send)
+
+
+def test_a_cached_method_binds_its_receiver(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+class C:
+    def __init__(self):
+        self.calls = []
+    @Functools.cache
+    def slow(self, n):
+        self.calls.append(n)
+        return n + 1
+    @Functools.lru_cache(maxsize=2)
+    def bounded(self, n):
+        return n * 2
+c = C()
+c.slow(2).print()
+c.slow(2).print()
+c.calls.len().print()
+c.bounded(4).print()
+C.slow.cache_info().hits.print()
+"""
+    assert _printed(source, capsys) == "3\n3\n1\n8\n1\n"
+
+
+def test_a_single_dispatch_function_in_a_class_dispatches_on_the_receiver(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class C:
+    @Functools.singledispatch
+    def kind(self):
+        return "C"
+c = C()
+c.kind().print()
+"""
+    assert _printed(source, capsys) == "C\n"
+
+
+def test_a_cached_property_runs_once(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+class Circle:
+    def __init__(self, r):
+        self.r = r
+    @Functools.cached_property
+    def area(self):
+        "computed".print()
+        return self.r * self.r * 3
+c = Circle(2)
+c.area.print()
+c.area.print()
+"""
+    assert _printed(source, capsys) == "computed\n12\n12\n"
+
+
+def test_a_single_dispatch_method_dispatches_on_its_argument(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Show:
+    @Functools.singledispatchmethod
+    def show(self, arg):
+        return "thing"
+    @show.register(int)
+    def _(self, arg):
+        return "int " + str(arg)
+    show.register(str, lambda self, arg: "str " + arg)
+s = Show()
+s.show(1).print()
+s.show("a").print()
+s.show(1.5).print()
+Show.show.repr().print()
+Try(lambda: Functools.singledispatchmethod(lambda self, a: 1).register(5)).except_(
+    TypeError, lambda e: e.message().print()
+).run()
+"""
+    assert _printed(source, capsys) == (
+        "int 1\nstr a\nthing\n<block>\n#register expects a class, got an int\n"
+    )
+
+
+def test_a_partial_method_fixes_arguments(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+class Cell:
+    def __init__(self):
+        self.alive = False
+    def set_state(self, state):
+        self.alive = state
+    set_alive = Functools.partialmethod(set_state, True)
+c = Cell()
+c.set_alive()
+c.alive.print()
+"""
+    assert _printed(source, capsys) == "True\n"
+
+
+def test_total_ordering_fills_in_the_comparisons(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+@Functools.total_ordering
+class V:
+    def __init__(self, n):
+        self.n = n
+    def __lt__(self, other):
+        return self.n < other.n
+    def __eq__(self, other):
+        return self.n == other.n
+(V(1) <= V(2)).print()
+(V(3) >= V(2)).print()
+(V(1) > V(2)).print()
+(V(1) <= V(1)).repr().print()
+class Bare:
+    pass
+Try(lambda: Functools.total_ordering(Bare)).except_(
+    ValueError, lambda e: e.message().print()
+).run()
+"""
+    assert _printed(source, capsys) == (
+        "True\nTrue\nFalse\nTrue\n"
+        "#total_ordering needs the class to define one ordering comparison: "
+        "<, <=, > or >=\n"
+    )
+
+
+def test_total_ordering_passes_on_a_comparison_the_class_declines() -> None:
+    # A comparison a POOP type declines answers `NotImplemented`, which a
+    # program cannot spell: the written one passes it on for the other side.
+    from poop.types.functools_ import _booleaned  # noqa: PLC0415 — the helper itself
+
+    assert _booleaned(lambda _a, _b: NotImplemented)(1, 2) is NotImplemented
+
+
+def test_wraps_hands_the_wrapper_the_wrapped_name(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class W:
+    def deco(self, f):
+        return Functools.wraps(f)(lambda *args: f(*args) * 2)
+    def g(self, x):
+        return x
+w = W()
+w.deco(w.g)(5).print()
+Functools.update_wrapper(lambda: 1, w.g, ["__doc__"], []).print()
+Functools.WRAPPER_UPDATES.repr().print()
+"""
+    assert _printed(source, capsys) == "10\n<block>\n('__dict__',)\n"
+
+
+@pytest.mark.parametrize("message", ["register", "dispatch"])
+def test_a_tuple_of_classes_is_not_one_class_to_dispatch_on(message: str) -> None:
+    # `a_class` takes a tuple, as `is_instance` does; a dispatcher wants one
+    # class, and says so.
+    from poop.types import mirrors  # noqa: PLC0415 — the class the refusal raises
+    from poop.types.int import Int  # noqa: PLC0415 — a class to dispatch on
+
+    dispatcher = Functools.singledispatch(lambda x: x)
+    with pytest.raises(mirrors.TypeError, match=f"#{message} expects a class"):
+        getattr(dispatcher, message)((Int,))
+
+
+def test_a_single_dispatch_method_wants_one_class_too() -> None:
+    from poop.types import mirrors  # noqa: PLC0415 — the class the refusal raises
+    from poop.types.functools_ import SingleDispatchMethod  # noqa: PLC0415 — the class itself
+    from poop.types.int import Int  # noqa: PLC0415 — a class to dispatch on
+
+    with pytest.raises(mirrors.TypeError, match="#total_ordering expects a class"):
+        Functools.total_ordering((Int,))
+    method = SingleDispatchMethod(lambda self, x: x)
+    with pytest.raises(mirrors.TypeError, match="#register expects a class"):
+        method.register((Int,))
+    assert str(method) == "<singledispatchmethod>"

@@ -418,8 +418,8 @@ def _answering_a_coroutine(entry: object) -> object:
     if isinstance(entry, (staticmethod, classmethod)):
         inner = cast("Callable[..., Any]", _answering_a_coroutine(entry.__func__))
         return entry if inner is entry.__func__ else type(entry)(inner)
-    # Only the getter: `no_decorator` admits a bare `@property` alone, so a
-    # program cannot attach a setter or a deleter to make async.
+    # Only the getter: an assignment discards what a setter or a deleter
+    # answers, as Python's does, so there is no coroutine to hand back.
     if isinstance(entry, property) and entry.fget is not None:
         getter = cast("Callable[..., Any]", _answering_a_coroutine(entry.fget))
         return entry if getter is entry.fget else entry.getter(getter)

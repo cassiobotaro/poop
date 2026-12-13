@@ -1,7 +1,6 @@
 from typing import TYPE_CHECKING
 
 from poop.validators.base import CollectingValidator, ErrorCollector
-from poop.validators.no_decorator import ALLOWED as _DECORATORS
 
 if TYPE_CHECKING:
     import ast
@@ -9,6 +8,7 @@ if TYPE_CHECKING:
 # The four non-dunder entries in `_ALLOWED_BUILTINS` (`poop/executor.py`).
 # The other two, `__build_class__` and `__name__`, are dunders, and
 # `no_dunder_name` already refuses them as a bare `ast.Name`.
+_DECORATORS = ("staticmethod", "classmethod", "property")
 _MACHINERY = frozenset({*_DECORATORS, "super"})
 
 _DECORATOR_ONLY = (
@@ -36,8 +36,9 @@ class _Visitor(ErrorCollector):
     (`doc/adr/0018-class-machinery-is-accepted-only-where-it-was-argued-for.md`)
     scopes each one: `super` so
     inheritance works, the other three as decorators — "class-definition
-    decorators, not runtime operations on values". `no_decorator` enforces the
-    decorator half. Everywhere else a plain name would answer Python rather
+    decorators, not runtime operations on values". A decorator is any
+    expression, as in Python (ADR 342), but these three names are machinery
+    only there. Everywhere else a plain name would answer Python rather
     than POOP:
 
         property.print()   ->  AttributeError: type object 'property'

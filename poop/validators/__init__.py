@@ -14,7 +14,6 @@ from poop.validators.no_chr import NoChrValidator
 from poop.validators.no_class_keyword import NoClassKeywordValidator
 from poop.validators.no_class_machinery import NoClassMachineryValidator
 from poop.validators.no_comprehension import NoComprehensionValidator
-from poop.validators.no_decorator import NoDecoratorValidator
 from poop.validators.no_del import NoDelValidator
 from poop.validators.no_dir import NoDirValidator
 from poop.validators.no_divmod import NoDivmodValidator
@@ -96,9 +95,7 @@ DEFAULT_VALIDATORS: tuple[Validator, ...] = (
     NoGlobalValidator(),
     NoYieldValidator(),
     NoWalrusValidator(),
-    NoDecoratorValidator(),
-    # After NoDecoratorValidator, whose allowance it scopes: the three
-    # decorators stay legal on a `@`, and nowhere else.
+    # The three method decorators stay legal on a `@`, and nowhere else.
     NoClassMachineryValidator(),
     # The rest of the class statement: its keywords and the dunders its body
     # may not define, beside the decorator and machinery rules they extend.

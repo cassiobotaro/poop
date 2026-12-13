@@ -155,7 +155,7 @@ from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.ftplib_ import FTP, FTP_TLS, Ftplib
-from poop.types.functools_ import Functools
+from poop.types.functools_ import Functools, SingleDispatchMethod
 from poop.types.getpass_ import Getpass
 from poop.types.gettext_ import Gettext, GNUTranslations, NullTranslations
 from poop.types.glob_ import Glob, GlobIterator
@@ -478,8 +478,8 @@ _FORBIDDEN = {
     # changed size during iteration`. POOP's own says `changed while it was
     # being iterated`.
     "a loop the program did not write": re.compile(r"changed size during iteration"),
-    # `property 'p' of 'A' object has no setter`: only a bare `@property`
-    # passes `no_decorator`, so a setter is a construct no program can write.
+    # `property 'p' of 'A' object has no setter`: POOP's own sentence says
+    # the attribute is computed, as `_NO_SETTER` rewords it.
     "a setter": re.compile(r"\bsetter\b"),
 }
 
@@ -1272,6 +1272,7 @@ def _receivers() -> dict[str, object]:
             "DoneAndNotDoneFutures": DoneAndNotDoneFutures(Set(), Set()),
             "concurrent.as_completed": AsCompleted._of(iter(())),
             "Executor.map": Map._of([], None),
+            "singledispatchmethod": SingleDispatchMethod(lambda _self, x: x),
             # What `Weakref` builds, over a set the sweep keeps alive.
             "ReferenceType": ReferenceType(_KEPT),
             "WeakMethod": WeakMethod(_KEPT.len),

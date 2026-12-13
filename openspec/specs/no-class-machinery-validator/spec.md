@@ -1,8 +1,9 @@
 # no-class-machinery-validator Specification
 
 ## Purpose
-The validator that keeps class-definition machinery — `super`, the three
-allowed decorators, `__init__` — to the positions the allowance was argued for.
+The validator that keeps class-definition machinery — `super`, the method
+decorators `staticmethod`, `classmethod` and `property`, `__init__` — to the
+positions the allowance was argued for (ADRs 18 and 342).
 
 ## Requirements
 

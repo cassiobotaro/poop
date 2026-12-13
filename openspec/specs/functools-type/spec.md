@@ -4,7 +4,7 @@
 
 `Functools`, the injected class that mirrors Python's `functools` module: its
 functions as class-side messages, `partial` and `Placeholder` as attributes,
-the decorators reached by a call, and what each refuses.
+the decorators, reached by a call or written with `@`, and what each refuses.
 
 ## Requirements
 
@@ -45,9 +45,10 @@ arguments given first, leave a hole at each `Functools.Placeholder`, and keep
 - **WHEN** a program runs `Functools.partial(lambda a, b: a, 1).args.print()`
 - **THEN** it prints `1`
 
-### Requirement: The decorators are reached by a call
+### Requirement: The decorators are reached by a call or by @
 `cache`, `lru_cache` and `singledispatch` SHALL take a block and answer a
-callable, as Python's do when called.
+callable, as Python's do when called, and each SHALL be written with `@` over
+a method, binding its receiver (ADR 342).
 
 #### Scenario: A cached recursive block
 - **WHEN** a program runs `fib = Functools.cache(lambda n: (n < 2).if_true_if_false(lambda: n, lambda: fib(n - 1) + fib(n - 2)))` and `fib(80).print()`
@@ -60,6 +61,20 @@ callable, as Python's do when called.
 #### Scenario: A cache refuses an unhashable argument
 - **WHEN** a program runs `Functools.cache(lambda x: x)([1])`
 - **THEN** a `TypeError` is raised starting `list cannot be hashed`
+
+### Requirement: The class-body decorators are Python's
+`cached_property`, `partialmethod`, `singledispatchmethod`, `total_ordering`,
+`wraps` and `update_wrapper` SHALL behave as Python's do on a program's
+classes and blocks, and `total_ordering`'s comparisons SHALL answer a POOP
+`Boolean`.
+
+#### Scenario: A cached property
+- **WHEN** a program defines `@Functools.cached_property def area(self)` that prints `computed` and answers `12`, and reads `c.area` twice, printing each
+- **THEN** it prints `computed`, `12` and `12`
+
+#### Scenario: The comparisons filled in
+- **WHEN** a program defines class `V` with `__lt__` and `__eq__` under `@Functools.total_ordering` and runs `(V(1) <= V(2)).print()`
+- **THEN** it prints `True`
 
 ### Requirement: cmp_to_key answers a key
 `Functools.cmp_to_key` SHALL answer a block that `key=` takes.

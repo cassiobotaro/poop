@@ -7,14 +7,13 @@ parameters. `partial` is a class in CPython and an attribute holding a POOP
 class here; `Placeholder` is an attribute holding its singleton; the rest are
 messages.
 
-The decorators are reached by calling them, as Python can too:
-`Functools.cache(block)` answers the cached block, since `no_decorator` admits
-`@property`, `@classmethod` and `@staticmethod` alone (ADR 18). The ones that
-only make sense inside a class body, and the ones that copy a function's
-dunder metadata, are not mirrored.
+The decorators are written with `@` or called on a block, as in Python
+(ADR 342): `@Functools.cache` over a method binds its receiver, and
+`Functools.cache(block)` answers the cached block.
 """
 
 import functools
+from types import MethodType
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
@@ -245,6 +244,10 @@ class LruCacheWrapper(Object, name="lru_cache_wrapper"):
     def __call__(self, *args: object, **kwargs: object) -> object:
         return _answer(self._native, *args, **kwargs)
 
+    def __get__(self, obj: object, owner: object = None) -> object:
+        # A method in a class body, as Python's binds its receiver.
+        return self if obj is None else Block(MethodType(self, obj))
+
     def cache_info(self) -> CacheInfo:
         return CacheInfo(self._native.cache_info())
 
@@ -305,6 +308,11 @@ class SingleDispatch(Object, name="singledispatch"):
             )
         return self._native(*args, **kwargs)
 
+    def __get__(self, obj: object, owner: object = None) -> object:
+        # A method in a class body dispatches on its receiver, as Python's
+        # does; `singledispatchmethod` dispatches on the argument after it.
+        return self if obj is None else Block(MethodType(self, obj))
+
     def register(self, cls: object, func: object = MISSING) -> object:
         klass = a_class(unalias(cls), "register")
         if not isinstance(klass, type):
@@ -338,13 +346,61 @@ class SingleDispatch(Object, name="singledispatch"):
 
 
 @final
+class SingleDispatchMethod(Object, name="singledispatchmethod"):
+    """A message that runs the implementation registered for the class of its
+    first argument after the receiver, as Python's `singledispatchmethod`."""
+
+    __slots__ = ("_native",)
+
+    def __init__(self, func: object) -> None:
+        self._native = functools.singledispatchmethod(
+            a_block(func, "singledispatchmethod")
+        )
+
+    def register(self, cls: object, method: object = MISSING) -> object:
+        klass = a_class(unalias(cls), "register")
+        if not isinstance(klass, type):
+            raise mirrors.TypeError(
+                f"#register expects a class, got {article(type(cls).__name__)}"
+            )
+        if method is MISSING:
+            return Block(lambda block: self.register(klass, block))
+        block = a_block(method, "register")
+        self._native.register(klass, block)
+        return block
+
+    def __get__(self, obj: object, owner: object = None) -> object:
+        return Block(self._native.__get__(obj, cast("type | None", owner)))
+
+    def __str__(self) -> str:
+        return "<singledispatchmethod>"
+
+
+def _names(value: object, message: str) -> tuple[str, ...]:
+    return tuple(str(name) for name in a_collection(value, message))
+
+
+def _booleaned(compare: Callable[[object, object], object]) -> Callable[..., object]:
+    """`compare`, one of the comparisons `total_ordering` writes, answering a
+    `bool` as a POOP `Boolean`."""
+
+    @functools.wraps(compare)
+    def answer(self: object, other: object) -> object:
+        result = compare(self, other)
+        return result if result is NotImplemented else to_boolean(bool(result))
+
+    return answer
+
+
+_ORDER = ("__lt__", "__le__", "__gt__", "__ge__")
+
+
+@final
 class Functools(Object, name="Functools"):
     """Python's `functools`, as a class: `Functools.reduce(Operator.add, xs)`.
 
-    The names of Python 3.15's `functools` but the class-body ones
-    (`cached_property`, `partialmethod`, `singledispatchmethod`,
-    `total_ordering`) and the dunder copiers (`wraps`, `update_wrapper`,
-    `WRAPPER_ASSIGNMENTS`, `WRAPPER_UPDATES`).
+    Every name of Python 3.15's `functools`, and each decorator is used as
+    Python's is, with `@` (ADR 342).
     `tests/test_types/test_functools.py` holds the class to that list.
     """
 
@@ -352,6 +408,13 @@ class Functools(Object, name="Functools"):
 
     partial = Partial
     Placeholder = _PLACEHOLDER
+    # Python's own: each is a descriptor a class body holds, and answers what
+    # its method answers.
+    cached_property = functools.cached_property
+    partialmethod = functools.partialmethod
+    singledispatchmethod = SingleDispatchMethod
+    WRAPPER_ASSIGNMENTS = Tuple(*(Str(name) for name in functools.WRAPPER_ASSIGNMENTS))
+    WRAPPER_UPDATES = Tuple(*(Str(name) for name in functools.WRAPPER_UPDATES))
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(
@@ -399,3 +462,66 @@ class Functools(Object, name="Functools"):
     @staticmethod
     def singledispatch(func: object) -> SingleDispatch:
         return SingleDispatch._of(a_block(func, "singledispatch"))
+
+    @staticmethod
+    def total_ordering(klass_: object) -> object:
+        klass = a_class(klass_, "total_ordering")
+        if not isinstance(klass, type):
+            raise mirrors.TypeError(
+                f"#total_ordering expects a class, got {article(type(klass_).__name__)}"
+            )
+        before = {name: klass.__dict__.get(name) for name in _ORDER}
+        try:
+            functools.total_ordering(klass)
+        except ValueError as exc:
+            reraise_programs_own(exc)
+            raise mirrors.ValueError(
+                "#total_ordering needs the class to define one ordering "
+                "comparison: <, <=, > or >="
+            ) from None
+        for name in _ORDER:
+            written = klass.__dict__.get(name)
+            if written is not before[name]:
+                setattr(
+                    klass,
+                    name,
+                    _booleaned(cast("Callable[[object, object], object]", written)),
+                )
+        return klass
+
+    @staticmethod
+    def update_wrapper(
+        wrapper: object,
+        wrapped: object,
+        assigned: object = MISSING,
+        updated: object = MISSING,
+    ) -> object:
+        block = a_block(wrapper, "update_wrapper")
+        names = (
+            functools.WRAPPER_ASSIGNMENTS
+            if assigned is MISSING
+            else _names(assigned, "update_wrapper")
+        )
+        dicts = (
+            functools.WRAPPER_UPDATES
+            if updated is MISSING
+            else _names(updated, "update_wrapper")
+        )
+        # A lambda reaches here as a block, whose own slots hold no names:
+        # the function inside it is what takes the wrapped one's.
+        target = block._fn if isinstance(block, Block) else block
+        inner = wrapped._fn if isinstance(wrapped, Block) else wrapped
+        functools.update_wrapper(
+            target, cast("Callable[..., object]", inner), names, dicts
+        )
+        return block
+
+    @staticmethod
+    def wraps(
+        wrapped: object, assigned: object = MISSING, updated: object = MISSING
+    ) -> Block[[object], object]:
+        return Block(
+            lambda wrapper: Functools.update_wrapper(
+                wrapper, wrapped, assigned, updated
+            )
+        )
