@@ -231,6 +231,21 @@ from poop.types.multiprocessing_ import Queue as ProcessQueue
 from poop.types.multiprocessing_ import RLock as ProcessRLock
 from poop.types.multiprocessing_ import Semaphore as ProcessSemaphore
 from poop.types.multiprocessing_ import SimpleQueue as ProcessSimpleQueue
+from poop.types.multiprocessing_manager import (
+    AcquirerProxy,
+    ArrayProxy,
+    AutoProxy,
+    BarrierProxy,
+    BaseProxy,
+    Cell,
+    ConditionProxy,
+    DictProxy,
+    EventProxy,
+    ListProxy,
+    NamespaceProxy,
+    SyncManager,
+    ValueProxy,
+)
 from poop.types.multiprocessing_pool import (
     ApplyResult,
     AsyncResult,
@@ -1844,6 +1859,21 @@ _UNSAMPLED: frozenset[type] = frozenset(
         AsyncResult,
         ApplyResult,
         MapResult,
+        # A manager forks a server, and each proxy sends its messages there;
+        # `test_multiprocessing_manager.py` pins their refusals.
+        SyncManager,
+        Cell,
+        BaseProxy,
+        ListProxy,
+        DictProxy,
+        ArrayProxy,
+        ValueProxy,
+        NamespaceProxy,
+        AcquirerProxy,
+        ConditionProxy,
+        EventProxy,
+        BarrierProxy,
+        AutoProxy,
         # The sweep's `acquire` holds each, and its `acquire(True, True)`
         # and `wait(3)` would then wait out their timeouts;
         # `test_threading.py` pins their refusals.

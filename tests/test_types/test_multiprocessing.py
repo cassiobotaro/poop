@@ -29,7 +29,6 @@ if TYPE_CHECKING:
 # "spawn" child starts with, which never runs a block.
 _LEFT_OUT = {
     "Array",
-    "Manager",
     "RawArray",
     "RawValue",
     "Value",

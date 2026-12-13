@@ -853,6 +853,11 @@ class _Context(Object, name="BaseContext"):
     ) -> Object:
         return Barrier(parties, action, timeout, ctx=self)
 
+    def Manager(self) -> Object:
+        from poop.types.multiprocessing_manager import manager  # noqa: PLC0415 — circular
+
+        return manager(self)
+
     def Pool(
         self,
         processes: object = None,
@@ -1041,6 +1046,12 @@ class MultiprocessingModule(Object, name="Multiprocessing"):
         parties: object, action: object = None, timeout: object = None
     ) -> Object:
         return Barrier(parties, action, timeout)
+
+    @staticmethod
+    def Manager() -> Object:
+        from poop.types.multiprocessing_manager import manager  # noqa: PLC0415 — circular
+
+        return manager()
 
     @staticmethod
     def Pool(

@@ -3142,7 +3142,7 @@ Traceback (most recent call last):
 PicklingError: a 'spawn' process is sent its target pickled, and a block does not pickle — a block runs in a 'fork' process, from Multiprocessing.get_context('fork')
 ```
 
-A block runs in a "fork" process, a copy of the program. Python sends a "spawn" or "forkserver" child its target pickled, and a block does not pickle, so the last line fails. A program that chooses no start method gets "fork" wherever the system has it, though Python 3.14 made "forkserver" the default on Linux and "spawn" is the default on macOS. A value on a queue or a pipe crosses as `Pickle` writes it. `Lock`, `RLock`, `Semaphore`, `BoundedSemaphore`, `Condition`, `Event` and `Barrier` are Python's and shared by the processes. `Manager`, which pickles values with CPython's own pickler, is left out.
+A block runs in a "fork" process, a copy of the program. Python sends a "spawn" or "forkserver" child its target pickled, and a block does not pickle, so the last line fails. A program that chooses no start method gets "fork" wherever the system has it, though Python 3.14 made "forkserver" the default on Linux and "spawn" is the default on macOS. A value on a queue or a pipe crosses as `Pickle` writes it. `Lock`, `RLock`, `Semaphore`, `BoundedSemaphore`, `Condition`, `Event` and `Barrier` are Python's and shared by the processes.
 
 A `Pool` runs a block over many arguments in worker processes, as Python's does. It forks its workers for each call, so the block can be made after the pool, and an error a worker raises is raised again in the program with its class ([ADR 332](adr/0332-a-pool-forks-its-workers-for-each-call.md)):
 
@@ -3172,3 +3172,46 @@ division by zero
 ```
 
 `imap` and `imap_unordered` answer iterators, and `map_async`, `starmap_async` and `apply_async` answer a result whose `get` waits for the answer. A worker's own state does not last from one call to the next, since each call's workers are new.
+
+A `Manager` forks a server that holds values the processes share, and answers proxies that send it each message, as Python's does. The server holds POOP values, so a proxy's arguments and answers cross as `Pickle` writes them. A message that takes a block runs on a copy of the value, and one that would change the value that way is refused ([ADR 333](adr/0333-a-manager-holds-poop-values-in-a-forked-server.md)):
+
+```python
+manager = Multiprocessing.Manager()
+seen = manager.list()
+totals = manager.dict()
+lock = manager.Lock()
+count = manager.Value("i", 0)
+
+
+class Worker(Multiprocessing.Process):
+    def __init__(self, n):
+        super().__init__()
+        self.n = n
+
+    def run(self):
+        seen.append(self.n)
+        totals.at_put(self.n, self.n * self.n)
+        With(lambda: lock).do(lambda _: count.set(count.get() + 1))
+
+
+workers = list(range(4).map(lambda n: Worker(n)))
+workers.do(lambda w: w.start())
+workers.do(lambda w: w.join())
+seen.sorted().print()
+list(totals.keys().sorted().map(lambda k: totals.at(k))).print()
+count.value.print()
+Try(lambda: seen.sort(key=lambda n: n.negated())).except_(
+    Pickle.PicklingError, lambda e: e.message().print()
+).run()
+manager.shutdown()
+```
+
+```console
+$ poop manager.py
+0 1 2 3
+0 1 4 9
+4
+#sort changes a value its manager holds, and its block does not pickle to run there
+```
+
+`Namespace` reads and writes its fields as attributes, `Value` answers `get`, `set` and `value`, and the locks' proxies are entered by `With`. `Condition.wait_for` runs its block in the program, as Python's does.
