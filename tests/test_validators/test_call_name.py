@@ -2,8 +2,9 @@
 
 A call-name validator is two class attributes — `forbidden` and `message` —
 over one visitor, so its mechanical behaviour is the base's: any `Name` node
-spelling a forbidden builtin is refused, wherever it stands; an attribute or a
-keyword of the same spelling is not a `Name` and passes. Each validator's own
+reading a forbidden builtin is refused, wherever it stands, unless the program
+binds the name itself (ADR 359); an attribute or a keyword of the same
+spelling is not a `Name` and passes. Each validator's own
 test module keeps only what is specific to it.
 """
 
@@ -27,16 +28,41 @@ CALL_NAMES = [
     for name in sorted(validator.forbidden)
 ]
 
-# A bare reference to a forbidden builtin in any position — not only a call —
-# reopens the wrapper layer: `f = len` and `xs.map(len)` would hand user code
-# the raw builtin, so the names are reserved outright.
+# A bare read of a forbidden builtin in any position — not only a call — would
+# reach the builtin: `f = len` and `xs.map(len)` are refused with the call.
 REFUSED = {
     "call": "{name}(x)",
     "call without arguments": "{name}()",
     "call inside a method": "class Foo:\n    def m(self):\n        {name}(self)",
     "passed as a value": "f = {name}",
     "passed as an argument": "xs.map({name})",
+    # A class body's names are not seen by its methods, as in Python.
+    "class field read in a method": (
+        "class Foo:\n    {name} = 1\n    def m(self):\n        return {name}"
+    ),
+    "parameter of another method": (
+        "class Foo:\n    def a(self, {name}):\n        return 1\n"
+        "    def b(self):\n        return {name}"
+    ),
+}
+
+# A name the program binds is its own, as in Python (ADR 359).
+BOUND = {
     "assignment target": "{name} = 5",
+    "assignment then read": "{name} = 5\n{name}.print()",
+    "dataclass field": "@dataclass\nclass D:\n    {name}: int = 0",
+    "class body read": "class Foo:\n    {name} = 1\n    other = {name}",
+    "parameter": "class Foo:\n    def __init__(self, {name}):\n        self.x = {name}",
+    "keyword-only parameter": "class Foo:\n    def m(self, *, {name}=1):\n        return {name}",
+    "block parameter": "xs.map(lambda {name}: {name} + 1)",
+    "local variable": "class Foo:\n    def m(self, n):\n        {name} = n\n        return {name}",
+    "enclosing method's variable": (
+        "class Foo:\n    def m(self, {name}):\n        return xs.map(lambda x: x + {name})"
+    ),
+    "module variable read in a method": (
+        "{name} = 3\nclass Foo:\n    def m(self):\n        return {name}"
+    ),
+    "removed": "{name} = 5\ndel {name}",
 }
 
 ALLOWED = {
@@ -74,6 +100,14 @@ def test_refusal_carries_line_number(validator: CallNameValidator, name: str) ->
         validator.validate(tree)
     assert exc_info.value.lineno == 2
     assert exc_info.value.col_offset == 4
+
+
+@pytest.mark.parametrize("shape", BOUND)
+@pytest.mark.parametrize(("validator", "name"), CALL_NAMES)
+def test_name_the_program_binds_passes(
+    validator: CallNameValidator, name: str, shape: str
+) -> None:
+    validator.validate(ast.parse(BOUND[shape].format(name=name)))
 
 
 @pytest.mark.parametrize("shape", ALLOWED)

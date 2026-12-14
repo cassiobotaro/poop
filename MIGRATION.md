@@ -232,6 +232,8 @@ biggest = xs.max()
 
 > Same pattern for `getattr`/`setattr`/`hasattr`/`dir`/`format`/`hash`/`callable`/`ascii` → `x.get_attr(name)`, `x.set_attr(name, val)`, `x.has_attr(name)`, `x.dir()`, `x.format(spec)`, `x.hash()`, `x.callable()`, `x.ascii()`. `id(x)` has no method form: it answered CPython's address, which POOP has no business handing out — use `a.is_identical(b)`, the identity *question* it existed to enable. For `type(x)` use `x.class_name()` — or better, polymorphism instead of type dispatch.
 
+> The names themselves stay yours: a field `id: int = 0`, a parameter `type` or a variable `max` is the program's own, as in Python, and only reading the builtin is refused ([ADR 359](doc/adr/0359-a-name-the-program-binds-is-its-own-even-a-builtin-s.md)).
+
 ### First match, with a fallback
 
 ```python

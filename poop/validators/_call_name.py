@@ -1,21 +1,27 @@
+import ast
 from typing import TYPE_CHECKING, ClassVar
 
+from poop.validators._scopes import ScopeTracker
 from poop.validators.base import CollectingValidator, ErrorCollector, collect_errors
 
 if TYPE_CHECKING:
-    import ast
-
     from poop.errors import ValidationError
 
 
-class _Visitor(ErrorCollector):
+class _Visitor(ScopeTracker, ErrorCollector):
     def __init__(self, forbidden: frozenset[str], message: str) -> None:
         super().__init__()
         self._forbidden = forbidden
         self._message = message
 
     def visit_Name(self, node: ast.Name) -> None:
-        if node.id in self._forbidden:
+        # A name the program binds is its own, as in Python: only a read that
+        # would reach the builtin is refused (ADR 359).
+        if (
+            node.id in self._forbidden
+            and isinstance(node.ctx, ast.Load)
+            and not self.is_bound(node.id)
+        ):
             self.report(self._message.format(name=node.id), node)
         self.generic_visit(node)
 
@@ -23,10 +29,11 @@ class _Visitor(ErrorCollector):
 class CallNameValidator(CollectingValidator):
     """Forbids referencing a builtin by name.
 
-    Rejects any reference to a forbidden name regardless of context —
-    call (`len(xs)`), assignment (`f = len`), argument (`xs.map(len)`),
-    decorator, or default — so the forbidden names are fully reserved
-    identifiers and the wrapper layer cannot be reopened by aliasing.
+    Rejects every read of a forbidden builtin — call (`len(xs)`), alias
+    (`f = len`), argument (`xs.map(len)`), decorator or default — that no
+    binding of the program's own answers. A name the program binds, a field
+    `id: int = 0`, a parameter `type` or a variable `max`, is the program's,
+    as it is in Python, and reading it is not the builtin (ADR 359).
     Method substitutes are unaffected: `xs.len()` / `n.hex()` are
     `ast.Attribute` nodes and keyword-argument names are not `Name` nodes.
 
