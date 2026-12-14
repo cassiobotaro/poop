@@ -106,3 +106,21 @@ def test_generic_notation_takes_python_s_form(source: str) -> None:
 )
 def test_a_class_body_still_refuses_a_subscript(source: str) -> None:
     assert len(_errors(source)) == 1
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["Box[int](3)", "Pair[str, int]('a', 1)", "Typing.Box[int](x=xs)"],
+    ids=["one-argument", "two-arguments", "dotted-with-a-keyword"],
+)
+def test_a_generic_class_called_with_its_type_arguments_passes(source: str) -> None:
+    assert _errors(source) == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["xs[1:2]()", "Box[int](xs[0])", "Box[xs[0]](1)", "Box[int](k=xs[0])"],
+    ids=["a-slice", "an-argument", "a-type-argument", "a-keyword"],
+)
+def test_a_call_still_refuses_a_subscript_inside_it(source: str) -> None:
+    assert len(_errors(source)) == 1

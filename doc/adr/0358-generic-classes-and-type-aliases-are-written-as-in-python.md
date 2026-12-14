@@ -12,6 +12,8 @@ Amends [356. An annotation takes Python's own notation](0356-an-annotation-takes
 
 Amends [357. Typing mirrors Python's typing module](0357-typing-mirrors-python-s-typing-module.md)
 
+Amended by [366. A generic class is called with its type arguments](0366-a-generic-class-is-called-with-its-type-arguments.md)
+
 ## Context
 
 ADR 356 let an annotation be written in Python's notation and ADR 357 brought `Typing`, but a generic class still had no POOP form. `no_type_alias` refused `type X = int` and every PEP 695 type parameter, `no_subscript` refused `Generic[T]` and `Box[int]` in a base list, and `Typing` left out `Generic`, `Protocol`, `NamedTuple`, `TypedDict` and `TypeAliasType`. The project owner chose to follow Python here too: a type parameter names a type, as an annotation does, and reads no entry.

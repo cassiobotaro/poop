@@ -5686,12 +5686,13 @@ Python's `typing` module, as a class with no instances ([ADR 357](doc/adr/0357-t
 | `@overload`, `@final`, `@override` | `@Typing.overload`, `@Typing.final`, `@Typing.override` | what they mark |
 | `if TYPE_CHECKING:` | `Typing.TYPE_CHECKING.if_true(block)` | never runs: `TYPE_CHECKING` is false |
 | `class Stack(Generic[T])`, `class IntStack(Stack[int])` | `class Stack(Typing.Generic[T])`, `class IntStack(Stack[int])` | a POOP class |
+| `Box[int](3)` | the same | a `Box`, as Python's explicit type arguments make one; a value read this way, `xs[0]()`, is refused when it runs ([ADR 366](doc/adr/0366-a-generic-class-is-called-with-its-type-arguments.md)) |
 | `class Box[T]:`, `def first[T](self, xs: list[T]) -> T`, `type Pairs = list[tuple[int, int]]` | as written | a POOP class, a method, `typing`'s `TypeAliasType` |
 | `@runtime_checkable class Shape(Protocol)` | `@Typing.runtime_checkable` over `class Shape(Typing.Protocol)` | a POOP class; `isinstance(x, Shape)` answers as Python's |
 | `class Point(NamedTuple)` | `class Point(Typing.NamedTuple)`, or `Typing.NamedTuple("Point", [("x", int)])` | a POOP `namedtuple` |
 | `class Movie(TypedDict)` | `class Movie(Typing.TypedDict)`, or `Typing.TypedDict("Movie", {"title": str})` | a class whose call answers a POOP `dict` |
 
-What `TypeVar` answers, and every annotation name, is `typing`'s own object: `str(T)` reads `~T`, and it does not answer POOP's messages. `get_type_hints`, `get_origin`, `get_args` and the other readers of annotations are left out. A `TypedDict` class takes no `total=`, since a class statement takes no keyword: mark a key `Typing.NotRequired` instead. A subscript outside an annotation, a base list or a type alias stays refused ([ADR 358](doc/adr/0358-generic-classes-and-type-aliases-are-written-as-in-python.md)), so `Typing.cast(list[int], value)` has no POOP form. `Typing()` is refused.
+What `TypeVar` answers, and every annotation name, is `typing`'s own object: `str(T)` reads `~T`, and it does not answer POOP's messages. `get_type_hints`, `get_origin`, `get_args` and the other readers of annotations are left out. A `TypedDict` class takes no `total=`, since a class statement takes no keyword: mark a key `Typing.NotRequired` instead. A subscript outside an annotation, a base list, a type alias or a called class stays refused ([ADR 358](doc/adr/0358-generic-classes-and-type-aliases-are-written-as-in-python.md)), so `Typing.cast(list[int], value)` has no POOP form. `Typing()` is refused.
 
 ### `Signal`
 

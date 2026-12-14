@@ -187,6 +187,8 @@ del A().x
 B = lambda: (yield 1)
 class C(A):
     pass
+class D(A[int]):
+    pass
 """
 
 

@@ -64,6 +64,7 @@ from poop.transformers.frozen_set import FrozenSetTransformer
 from poop.transformers.fstring import FstringTransformer
 from poop.transformers.ftplib_ import NAMESPACE as _FTPLIB_NAMESPACE
 from poop.transformers.functools_ import NAMESPACE as _FUNCTOOLS_NAMESPACE
+from poop.transformers.generic import GenericTransformer
 from poop.transformers.getpass_ import NAMESPACE as _GETPASS_NAMESPACE
 from poop.transformers.gettext_ import NAMESPACE as _GETTEXT_NAMESPACE
 from poop.transformers.glob_ import NAMESPACE as _GLOB_NAMESPACE
@@ -217,6 +218,8 @@ _TRANSFORMER_CLASSES: tuple[type[BaseTransformer], ...] = (
     VarargsTransformer,
     UnpackTransformer,
     SliceTransformer,
+    # Last: it wraps a subscript every earlier rewrite has already seen.
+    GenericTransformer,
 )
 
 DEFAULT_TRANSFORMERS: tuple[Transformer, ...] = tuple(

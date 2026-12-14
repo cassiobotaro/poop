@@ -59,6 +59,22 @@ class _NoSubscriptVisitor(ErrorCollector):
         if node.value is not None:
             self.visit(node.value)
 
+    def visit_Call(self, node: ast.Call) -> None:
+        # `Box[int](3)` names a generic class with its type arguments, as a
+        # base does; a value read this way is refused when it runs (ADR 366).
+        func = node.func
+        if (
+            isinstance(func, ast.Subscript)
+            and isinstance(func.ctx, ast.Load)
+            and not _is_slice(func.slice)
+        ):
+            self.visit(func.value)
+            self.visit(func.slice)
+            for argument in [*node.args, *node.keywords]:
+                self.visit(argument)
+            return
+        self.generic_visit(node)
+
     def visit_Subscript(self, node: ast.Subscript) -> None:
         self.report(self._refusal(node), node)
         self.generic_visit(node)
