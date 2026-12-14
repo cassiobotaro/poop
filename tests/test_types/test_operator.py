@@ -277,3 +277,44 @@ def test_length_hint_keeps_the_programs_own_value_error(
         ".except_(ValueError, lambda e: e.print()).run()\n"
     )
     assert _printed(source, capsys) == "ValueError: no end in sight\n"
+
+
+@pytest.mark.parametrize(
+    ("body", "printed"),
+    [
+        ("return 5", "5"),
+        ("TypeError.raise_('mine')", "7"),
+    ],
+    ids=["an-int", "a-type-error-it-raises-answers-the-default"],
+)
+def test_length_hint_reads_a_programs_hint(
+    body: str, printed: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        "class Hinted(Object):\n"
+        "    def __length_hint__(self):\n"
+        f"        {body}\n"
+        "Operator.length_hint(Hinted(), 7).print()\n"
+    )
+    assert _printed(source, capsys) == f"{printed}\n"
+
+
+@pytest.mark.parametrize(
+    ("answer", "refusal"),
+    [
+        ('"x"', "TypeError: Hinted's length hint must be an int, got a str"),
+        ("-1", "ValueError: Hinted's length hint must not be negative, got -1"),
+    ],
+    ids=["a-str", "a-negative-int"],
+)
+def test_length_hint_refuses_a_hint_that_is_not_a_length(
+    answer: str, refusal: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        "class Hinted(Object):\n"
+        "    def __length_hint__(self):\n"
+        f"        return {answer}\n"
+        "Try(lambda: Operator.length_hint(Hinted()))"
+        ".except_(Exception, lambda e: e.print()).run()\n"
+    )
+    assert _printed(source, capsys) == f"{refusal}\n"

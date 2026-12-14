@@ -412,6 +412,7 @@ _PROTOCOL_SLOTS: dict[str, tuple[type, str]] = {
     "__bool__": (bool, "truth"),
     "__hash__": (int, "hash"),
     "__len__": (int, "length"),
+    "__length_hint__": (int, "length hint"),
     "__format__": (str, "format"),
     "__index__": (int, "index"),
 }
@@ -441,21 +442,28 @@ def _exact_int(_receiver: object, index: int) -> int:
     return int(index)
 
 
-def _not_negative(receiver: object, length: int) -> int:
-    # CPython's own refusal is `__len__() should return >= 0`, naming the
-    # slot. A `ValueError`, as CPython's is.
-    if length < 0:
-        raise mirrors.ValueError(
-            f"{type(receiver).__name__}'s length must not be negative, got {length}"
-        )
-    return length
+def _not_negative(role: str) -> Callable[[object, int], int]:
+    """A check that the answer of the slot playing `role` is not negative."""
+
+    def check(receiver: object, length: int) -> int:
+        # CPython's own refusal is `__len__() should return >= 0`, naming the
+        # slot. A `ValueError`, as CPython's is.
+        if length < 0:
+            raise mirrors.ValueError(
+                f"{type(receiver).__name__}'s {role} must not be negative, got {length}"
+            )
+        return length
+
+    return check
 
 
 # What an unwrapped answer still owes CPython, for the slots where being the
-# right kind is not enough. Both are `int` slots.
+# right kind is not enough. All are `int` slots.
 _VALUE_CHECKS: dict[str, Callable[[object, int], int]] = {
     "__index__": _exact_int,
-    "__len__": _not_negative,
+    "__len__": _not_negative("length"),
+    # `operator.length_hint` reads the slot (ADR 364).
+    "__length_hint__": _not_negative("length hint"),
 }
 
 
@@ -548,6 +556,11 @@ def _adapted(slot: str, method: Callable[..., object]) -> Callable[..., object]:
         raw = to_python(value)
         if isinstance(raw, native):
             return raw if check is None else check(self, cast("int", raw))
+        if slot == "__length_hint__":
+            # Raised here, CPython would take the `TypeError` for the method's
+            # own and answer the default; `Operator.length_hint` words the
+            # refusal CPython raises for the answer instead (ADR 364).
+            return value
 
         # Named by the role, never by the slot: a message spelling `__str__`
         # names the construct `no_dunder_attribute` bans — and CPython's own

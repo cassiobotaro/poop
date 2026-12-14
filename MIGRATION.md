@@ -3439,6 +3439,7 @@ A class may define these protocol slots and answers each with POOP values. A wro
 | `__bool__` | a `bool` | `obj.not_()`, `bool(obj)` |
 | `__hash__` | an `int` | `obj.hash()`, a set element, a dict key |
 | `__len__` | an `int` that is not negative | `obj.len()` |
+| `__length_hint__` | an `int` that is not negative | `Operator.length_hint(obj)` ([ADR 364](doc/adr/0364-length-hint-joins-the-adapted-protocol-slots.md)) |
 | `__format__` | a `str`; it receives the spec as a `str` | `obj.format(spec)`, a template field |
 | `__index__` | an `int` or a `bool` | a message that reads an integer: `xs.at(obj)`, `range(obj)`, `"ab" * obj` |
 | `__iter__` | an iterator, such as `xs.iter()` | `list(obj)`, and a message that takes a collection |

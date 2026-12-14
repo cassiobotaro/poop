@@ -406,6 +406,16 @@ class Operator(Object, metaclass=_OperatorMeta, name="Operator"):
         except ValueError as exc:
             reraise_programs_own(exc)
             raise mirrors.ValueError(str(exc)) from None
+        except TypeError as exc:
+            # The one `TypeError` CPython lets out of `length_hint` is its
+            # refusal of a hint that is not an `int`, which names the slot:
+            # `H.__length_hint__() must return an int, not str`. A `TypeError`
+            # the hint itself raises answers the default (ADR 364).
+            reraise_programs_own(exc)
+            got = str(exc).rpartition(", not ")[2]
+            raise mirrors.TypeError(
+                f"{type(obj).__name__}'s length hint must be an int, got {article(got)}"
+            ) from None
 
     @staticmethod
     def call(obj: Object, /, *args: object, **kwargs: object) -> object:
