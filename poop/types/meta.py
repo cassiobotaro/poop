@@ -72,8 +72,11 @@ class class_side[C, **P, R]:  # noqa: N801 — read as a word at `@class_side`
     `Foo.print` would otherwise never reach the metaclass: looking an attribute
     up on a class searches the class's own MRO before the metaclass, so
     `Object.print` wins and answers an unbound function — the exact failure the
-    class side exists to remove. A *data* descriptor is consulted first, which
-    is why `__set__` is defined here rather than left out.
+    class side exists to remove. `PoopMeta.__getattribute__` asks the class
+    side first (`class_side_answer`), unless a class the program wrote holds a
+    plain value under the name, which is then the class's own attribute, as in
+    Python (ADR 360). Rebinding is refused by `PoopMeta.__setattr__` and
+    `__delattr__`, with the same exception for a program's own value.
 
     Instances are unaffected: instance lookup never consults the metaclass, so
     `Foo().print()` still finds `Object.print`.
@@ -128,18 +131,12 @@ class class_side[C, **P, R]:  # noqa: N801 — read as a word at `@class_side`
         # `int.name.print()`, and two reads of `Foo.name` would compare unequal.
         return _MethodBlock(method)
 
-    def __set__(self, cls: type, value: object) -> None:
-        # A sentence, not the bare name: `AttributeError: name` reads as if the
-        # *word* `name` were the problem, and both spellings of the mistake —
-        # `Foo.name = 5` and the sanctioned `Foo.set_attr("name", 5)` — land
-        # here. `_reject_private` (`_attr_guard.py`) is the model.
-        raise _rebound(self._name)
-
-    def __delete__(self, cls: type) -> None:
-        # The same sentence: without this, `type.__delattr__` on a data
-        # descriptor with no `__delete__` answers the bare slot name
-        # (`AttributeError: __delete__`) to `Foo.del_attr("name")`.
-        raise _rebound(self._name)
+    if TYPE_CHECKING:
+        # Seen by the type checker alone: a data descriptor, so `Foo.print` is
+        # typed as the class side over `Object.print`, which is what
+        # `PoopMeta.__getattribute__` answers at run time (ADR 360).
+        def __set__(self, cls: type, value: object) -> None: ...
+        def __delete__(self, cls: type) -> None: ...
 
 
 class class_side_read_refusal[C, **P, R](class_side[C, P, R]):  # noqa: N801 — as `class_side`
@@ -202,6 +199,59 @@ def _read_refusal(metacls: type, name: str) -> class_side_read_refusal | None:
     """The read-refusing descriptor answering `name`, if the metaclass has one."""
     found = class_side_named(metacls, name)
     return found if isinstance(found, class_side_read_refusal) else None
+
+
+_NOT_CLASS_SIDE = object()
+
+# What a class body writes that is a message rather than a value: a class-side
+# message gives way to none of these, as `Foo.print` answers the class side
+# over `Object.print`.
+_MESSAGE_KINDS = (
+    FunctionType,
+    classmethod,
+    staticmethod,
+    property,
+    class_side,
+    message,
+)
+
+
+def _is_message(entry: object) -> bool:
+    """Whether `entry` is a message: a method, a descriptor or a block.
+
+    A class is a value, though it can be called: a nested class is an
+    attribute in Python too.
+    """
+    return isinstance(entry, _MESSAGE_KINDS) or (
+        callable(entry) and not isinstance(entry, type)
+    )
+
+
+def _programs_own_value(cls: type, name: str) -> bool:
+    """Whether the first class in `cls`'s MRO to hold `name` is the program's,
+    holding a plain value: `name = "anon"`, a dataclass field's default.
+
+    A class POOP defines is `builtins`'s (`_reject_builtin`), and what it holds
+    under a class-side name is a message the class side stands in front of.
+    """
+    for klass in type.__getattribute__(cls, "__mro__"):
+        if name in vars(klass):
+            entry = vars(klass)[name]
+            return klass.__module__ != "builtins" and not _is_message(entry)
+    return False
+
+
+def class_side_answer(cls: type, name: str) -> object:
+    """What `cls.name` answers when `name` is a class-side message.
+
+    `_NOT_CLASS_SIDE` when it is not one, or when a class the program wrote
+    holds a plain value under it, which Python answers as the class's own
+    attribute: a dataclass's `name: str = "anon"` (ADR 360).
+    """
+    found = class_side_named(type(cls), name)
+    if found is None or _programs_own_value(cls, name):
+        return _NOT_CLASS_SIDE
+    return found.__get__(cls, type(cls))
 
 
 def class_side_refusal[C, **P, R](fn: _Message[C, P, R]) -> class_side[C, P, R]:
@@ -289,6 +339,9 @@ def _reflected(cls: type, name: str) -> object:
     `_MethodBlock` is for the *written* read, `int.from_bytes`, and keeps the
     method's cloaked sentence.
     """
+    answer = class_side_answer(cls, name)
+    if answer is not _NOT_CLASS_SIDE:
+        return answer
     entry = _own_entry(cls, name)
     if isinstance(entry, message):
         return entry._entry.__get__(None, cls)
@@ -874,6 +927,10 @@ class PoopMeta(type):
             already draws that boundary and the interpreter reads `__mro__`,
             `__slots__` and the rest through it.
             """
+            if not name.startswith("_"):
+                answer = class_side_answer(cls, name)
+                if answer is not _NOT_CLASS_SIDE:
+                    return answer
             value = type.__getattribute__(cls, name)
             # Two tests, cheapest first. `FunctionType` alone is not enough:
             # `staticmethod.__get__` answers the *wrapped function*, so a
@@ -902,7 +959,9 @@ class PoopMeta(type):
         if name.startswith("_"):
             super().__delattr__(name)
             return
-        if class_side_named(type(cls), name) is not None:
+        if class_side_named(type(cls), name) is not None and not (
+            name in vars(cls) and _programs_own_value(cls, name)
+        ):
             raise _rebound(name)
         _reject_builtin(cls)
         try:
@@ -937,9 +996,10 @@ class PoopMeta(type):
         shared state, and `__module__` is not `builtins` there. `del` has its
         twin in `__delattr__`.
 
-        `class_side.__set__` keeps its own wording for the names it owns, since
-        "answered by every class" says something truer about `#print` than "is a
-        POOP builtin" does — and being a data descriptor, it is consulted first.
+        A class-side name keeps its own wording, since "answered by every
+        class" says something truer about `#print` than "is a POOP builtin"
+        does. A class the program wrote may still hold a plain value under it,
+        as a dataclass field's default (ADR 360).
 
         `_`-prefixed names are left alone, which `is_message` already calls the
         boundary of the message surface, and which is also what makes this
@@ -949,10 +1009,14 @@ class PoopMeta(type):
         program cannot reach those spellings anyway; `no_dunder_attribute`
         refuses them at parse time.
         """
-        # `class_side.__set__` first, where it owns the name: it is a data
-        # descriptor, so `type.__setattr__` would consult it anyway, and this
-        # override must not step in front of the truer sentence.
-        if not name.startswith("_") and class_side_named(type(cls), name) is None:
+        # A class-side message first, with its truer sentence. A class the
+        # program wrote may hold a plain value under the name, as a dataclass
+        # does with a field's default (ADR 360).
+        if not name.startswith("_"):
+            if class_side_named(type(cls), name) is not None and (
+                cls.__module__ == "builtins" or _is_message(value)
+            ):
+                raise _rebound(name)
             _reject_builtin(cls)
         super().__setattr__(name, value)
 

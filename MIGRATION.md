@@ -1189,6 +1189,8 @@ Dataclasses.astuple(p).repr().print()
 
 > `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses` are in scope in every program, with no import. `@dataclass` is the one decorator a class takes, bare or called with its options. A field is an attribute, `p.x`. `import dataclasses` is refused with `import is forbidden — dataclasses is already in scope as dataclass, field, KW_ONLY, InitVar and Dataclasses, as in @dataclass over class Point(Object)`.
 
+> A field may carry any name, `name`, `superclass` and `print` included: a class attribute under a name every class answers is the class's own value, as in Python ([ADR 360](doc/adr/0360-a-value-a-program-s-class-holds-is-read-before-the-class-side.md)).
+
 ## Ending the program: `exit()` and `quit()`
 
 ```python

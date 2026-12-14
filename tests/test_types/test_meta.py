@@ -334,27 +334,92 @@ def test_class_side_accessed_on_metaclass_returns_the_descriptor() -> None:
     assert PoopMeta.name is PoopMeta.__dict__["name"]
 
 
-def test_class_side_message_cannot_be_reassigned() -> None:
-    # A class-side name is a data descriptor; assigning over it on a class is
-    # rejected rather than silently shadowing the message.
+def test_class_side_message_cannot_be_reassigned_with_a_message() -> None:
+    # A block or method put over a class-side name would shadow the message;
+    # a plain value is the class's own attribute, as in Python (ADR 360).
     class _Thing(Object):
         __slots__ = ()
 
-    # And it says so: `AttributeError: name` read as if the *word* `name` were
-    # the problem, and said neither what was refused nor why.
+    def _method(self: object) -> None:
+        del self
+
     with pytest.raises(AttributeError) as info:
-        _Thing.name = 5
+        _Thing.name = _method
     assert str(info.value) == "#name is answered by every class — it cannot be rebound"
 
 
 def test_the_set_attr_spelling_lands_on_the_same_sentence() -> None:
     # Both spellings of the mistake — the assignment and the sanctioned
-    # substitute — reach `class_side.__set__`.
+    # substitute — land on the same refusal.
     class _Thing(Object):
         __slots__ = ()
 
     with pytest.raises(AttributeError, match="it cannot be rebound"):
-        _Thing.set_attr(Str("name"), Int(5))
+        _Thing.set_attr(Str("name"), Block(lambda: Int(5)))
+
+
+def test_a_builtin_class_side_name_cannot_take_a_value() -> None:
+    with pytest.raises(AttributeError, match="it cannot be rebound"):
+        Int.name = Int(5)
+
+
+def test_a_program_class_holds_a_plain_value_under_a_class_side_name() -> None:
+    # `name = "anon"` in a class body, or a dataclass field's default, is the
+    # class's own attribute in Python, and the class side gives way (ADR 360).
+    class _Thing(Object):
+        __slots__ = ()
+
+    _Thing.name = Int(5)
+    assert _Thing.name == Int(5)
+    del _Thing.name
+    assert _Thing.name() == Str("_Thing")
+
+
+def test_a_subclass_reads_the_value_its_parent_holds() -> None:
+    class _Parent(Object):
+        __slots__ = ()
+        superclass = Str("held")
+
+    class _Child(_Parent):
+        __slots__ = ()
+
+    assert _Child.superclass == Str("held")
+
+
+def test_a_subclass_method_stands_the_class_side_back_in_front() -> None:
+    class _Parent(Object):
+        __slots__ = ()
+        name = Str("held")
+
+    class _Child(_Parent):
+        __slots__ = ()
+
+        def name(self) -> Str:
+            return Str("instance")
+
+    assert _Child.name() == Str("_Child")
+
+
+def test_a_value_inherited_is_not_removed_through_the_subclass() -> None:
+    class _Parent(Object):
+        __slots__ = ()
+        name = Str("held")
+
+    class _Child(_Parent):
+        __slots__ = ()
+
+    with pytest.raises(AttributeError, match="it cannot be rebound"):
+        del _Child.name
+
+
+def test_a_nested_class_is_a_value() -> None:
+    class _Outer(Object):
+        __slots__ = ()
+
+        class name(Object):  # noqa: N801 — the class-side name under test
+            __slots__ = ()
+
+    assert _Outer.name.name() == Str("name")
 
 
 def test_del_attr_on_a_class_side_message_lands_on_the_same_sentence(
@@ -372,18 +437,6 @@ def test_del_attr_on_a_class_side_message_lands_on_the_same_sentence(
     assert capsys.readouterr().out == (
         "AttributeError: #name is answered by every class — it cannot be rebound\nFoo\n"
     )
-
-
-def test_the_descriptor_refuses_a_delete_that_bypasses_the_metaclass() -> None:
-    # `class_side.__delete__`, for a delete that reaches `type.__delattr__`
-    # directly: without it, CPython answers the bare slot name
-    # (`AttributeError: __delete__`).
-    class _Thing(Object):
-        __slots__ = ()
-
-    with pytest.raises(AttributeError) as info:
-        type.__delattr__(_Thing, "name")
-    assert str(info.value) == "#name is answered by every class — it cannot be rebound"
 
 
 @pytest.mark.parametrize(
@@ -993,11 +1046,13 @@ def test_a_class_the_program_defined_still_takes_both_spellings() -> None:
     )
 
 
-@pytest.mark.parametrize("source", ["Object.print = 5", "int.name = 5", "C.print = 5"])
+@pytest.mark.parametrize(
+    "source", ["Object.print = 5", "int.name = 5", "C.print = lambda self: 5"]
+)
 def test_a_class_side_message_keeps_its_own_wording(source: str) -> None:
-    # `class_side.__set__` says something truer about `#print` than "is a POOP
-    # builtin" does, and it is a data descriptor, so it must not be stepped in
-    # front of — including on a class the program defined.
+    # "answered by every class" says something truer about `#print` than "is a
+    # POOP builtin" does — including on a class the program defined, where
+    # only a plain value is its own attribute (ADR 360).
     prelude = "class C(Object):\n    pass\n" if source.startswith("C.") else ""
     with pytest.raises(PoopError, match="answered by every class"):
         Interpreter().run_source(prelude + source + "\n")

@@ -6,6 +6,8 @@ Date: 2026-07-15
 
 Accepted
 
+Amended by [360. A value a program's class holds is read before the class side](0360-a-value-a-program-s-class-holds-is-read-before-the-class-side.md)
+
 ## Context
 
 Classes are objects and answer messages, as in Smalltalk. In Python they did not: `Foo.print()` answered `Object.print() missing 1 required positional argument: 'self'`, which is Python failing to bind a method, not POOP refusing a message. The bans then contradicted themselves: `hash(Foo)` answers "use `obj.hash()` instead" while `Foo.hash()` answered a binding error, naming a substitute that did not exist on that receiver.

@@ -339,3 +339,23 @@ def test_order_without_eq_is_refused() -> None:
     assert "ValueError" in _refusal(
         "@dataclass(eq=False, order=True)\nclass A(Object):\n    x: int"
     )
+
+
+def test_a_field_named_as_a_class_side_message_keeps_its_default(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # `name`, `superclass` and `print` are messages every class answers; a
+    # field's default under one of them is the class's own value (ADR 360).
+    source = (
+        "@dataclass\n"
+        "class Person:\n"
+        '    name: str = "anon"\n'
+        '    superclass: str = field(default="s")\n'
+        "    print: list = field(default_factory=list)\n"
+        "Person().repr().print()\n"
+        "Person.name.print()\n"
+        'Person(name="Ana").name.print()\n'
+    )
+    assert _printed(source, capsys) == (
+        "Person(name='anon', superclass='s', print=[])\nanon\nAna\n"
+    )
