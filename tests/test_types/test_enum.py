@@ -117,6 +117,20 @@ def _refusal(source: str) -> str:
         (_BITS, "(Bits.A | Bits.B) + 1", "4"),
         (_BITS, "Bits(3).name", "A|B"),
         (_BITS, "Bits(2) == Bits.B", "True"),
+        # A combination `enum` builds for a negative number holds the bits it
+        # names, as Python's `int(Bits(-1))` is `3`.
+        (_BITS, "Bits(-1)", "3"),
+        (_BITS, "Bits(-1) + 0", "3"),
+        (_BITS, "Bits(-2).repr()", "Bits.B"),
+        (_BITS, "Bits(5)", "5"),
+        # `&`, `|` and `^` with an `int` answer a member, as Python's do.
+        (_BITS, "(Bits.A & 3).repr()", "Bits.A"),
+        (_BITS, "(3 & Bits.A).repr()", "Bits.A"),
+        (_BITS, "(Bits.A | 4).repr()", "Bits.A|4"),
+        (_BITS, "(4 | Bits.A).repr()", "Bits.A|4"),
+        (_BITS, "(Bits.A ^ 3).repr()", "Bits.B"),
+        (_BITS, "(3 ^ Bits.A).repr()", "Bits.B"),
+        (_BITS, "Bits.A.bit_invert().repr()", "Bits.B"),
         (_PLANET, "Planet.EARTH.value", "5.97 6.37"),
         (_PLANET, "Planet.EARTH.mass", "5.97"),
         (_PLANET, "Planet.EARTH.density() > 0.9", "True"),
@@ -247,3 +261,22 @@ def test_a_negative_value_finds_the_combination_already_made(
         "every.name.print()\n"
     )
     assert _printed(source, capsys) == "True\n3\n3\nA|B\n"
+
+
+def test_an_int_flag_refuses_a_str_operand() -> None:
+    assert _refusal(_BITS + 'Bits.A & "x"') == (
+        "TypeError: Bits does not understand #& with a str (line 5)"
+    )
+
+
+def test_an_int_flag_subclass_keeps_its_own_operator(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Mask(IntFlag):\n"
+        "    A = 1\n"
+        "    def __and__(self, other):\n"
+        '        return "own"\n'
+        "(Mask.A & 1).print()\n"
+    )
+    assert _printed(source, capsys) == "own\n"

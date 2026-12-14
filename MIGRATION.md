@@ -3853,6 +3853,7 @@ Python's `enum` module, as the six names a program imports from it ([ADR 103](do
 | `Color.__members__` | `Color.members()` | the names, aliases included, as a `list` of `str`s |
 | `Prio.HIGH + 1`, `Mode.READ.upper()` | the same | an `IntEnum` or `IntFlag` member is an `int`, a `StrEnum` member a `str` |
 | `Perm.R \| Perm.W`, `&`, `^` | the same | a `Flag`, printed as `Perm.R\|W` |
+| `Bits.A & 3`, `Bits(-1)`, `~Bits.A` | `Bits.A & 3`, `Bits(-1)`, `Bits.A.bit_invert()` | an `IntFlag` member: `&`, `\|` and `^` with an `int` answer one, and a negative number is the bits it names, `3` for two members ([ADR 362](doc/adr/0362-an-int-flag-combines-with-an-int-as-python-s-does.md)) |
 | `Perm.R in flags`, `len(flags)`, `for p in flags:`, `~flags` | `flags.contains(Perm.R)`, `flags.len()`, `flags.do(lambda p: …)`, `flags.bit_invert()` | the canonical members `flags` combines |
 | `Enum("Color", "RED GREEN")` | the same | an enum built from a `str`, a `list` of names or of `(name, value)` pairs, or a `dict` |
 | `@unique`, `@verify(…)`, `member(…)`, `nonmember(…)`, `class F(Flag, boundary=STRICT)` | none | the four names are not mirrored yet, and `no_class_keyword` refuses the class keyword |

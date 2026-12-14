@@ -14,6 +14,7 @@ text and answers that type's messages.
 """
 
 import enum
+import operator
 from typing import TYPE_CHECKING, Any, cast
 
 from poop.types import mirrors
@@ -76,7 +77,17 @@ class EnumType(PoopMeta, enum.EnumType):
                     _member_value(entry, flag=flag) if key in members else entry
                 )
             classdict = fresh
-        return super().__new__(mcls, name, bases, classdict, **kwargs)
+        enum_class = super().__new__(mcls, name, bases, classdict, **kwargs)
+        # `enum` gives every `Flag` its own `|`, `&` and `^` unless the class
+        # body wrote them, and `Flag`'s take an `int` only when the members'
+        # type is `int`, which for an `IntFlag` is `Int`, not `int`.
+        if "IntFlag" in globals() and issubclass(enum_class, IntFlag):
+            for operator_name in _INT_FLAG_OPERATORS:
+                if operator_name not in classdict:
+                    type.__setattr__(
+                        enum_class, operator_name, vars(IntFlag)[operator_name]
+                    )
+        return enum_class
 
     def __call__(
         cls, value: object, names: object = MISSING, /, *, start: object = 1
@@ -301,20 +312,59 @@ class Flag(_MemberMixin, Object, enum.Flag, metaclass=EnumType, name="Flag"):  #
         return none
 
 
+def _int_flag_operator(
+    combine: Callable[[int, int], int],
+) -> Callable[[IntFlag, object], object]:
+    """`|`, `&` or `^` between a member and a member or an `int`, as Python's."""
+
+    def apply(self: IntFlag, other: object) -> object:
+        if not isinstance(other, Int):
+            return NotImplemented
+        value = cast("enum.Flag", self)._value_
+        return type(self)(combine(value, operator.index(other)))
+
+    return apply
+
+
 class IntFlag(Int, Flag, boundary=enum.KEEP, name="IntFlag"):
-    """Python's `IntFlag`: a `Flag` whose members are `int`s."""
+    """Python's `IntFlag`: a `Flag` whose members are `int`s.
+
+    `Bits.A & 3` answers a `Bits` and `Bits.A.bit_invert()` the members `A`
+    leaves out, as Python's `&` and `~` do, rather than `Int`'s plain numbers
+    (`doc/adr/0362-an-int-flag-combines-with-an-int-as-python-s-does.md`).
+    """
 
     __slots__ = ()
+
+    __and__ = __rand__ = _int_flag_operator(operator.and_)
+    __or__ = __ror__ = _int_flag_operator(operator.or_)
+    __xor__ = __rxor__ = _int_flag_operator(operator.xor)
+
+    def bit_invert(self) -> Flag:
+        """`~flag`: the members `self` does not set, not `Int`'s `-n - 1`."""
+        return cast("Flag", enum.Flag.__invert__(self))
 
     @classmethod
     def _missing_(cls, value: object) -> object:
         # The combinations `|` and `~` make are built by `enum` with
         # `_member_type_.__new__`, which for an `int` sets the number and for
         # `Int`, which keeps it in a slot its `__init__` fills, sets nothing.
+        # The number is the member's `_value_`, not `value`: `Bits(-1)` is
+        # every bit `Bits` defines, `3` for two members, as Python answers.
         member = super()._missing_(value)
         if isinstance(member, Int) and not hasattr(member, "_value"):
-            Int.__init__(member, cast("int", value))
+            Int.__init__(member, cast("enum.Flag", member)._value_)
         return member
+
+
+_INT_FLAG_OPERATORS = (
+    "__and__",
+    "__rand__",
+    "__or__",
+    "__ror__",
+    "__xor__",
+    "__rxor__",
+)
 
 
 class auto(Object, enum.auto, name="auto"):  # noqa: N801 — Python's spelling
