@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from poop.errors import PoopError
+from poop.errors import ExecutionError, PoopError
 from poop.interpreter import Interpreter
 from poop.types._message import (
     article,
@@ -309,3 +309,46 @@ def test_a_call_on_a_value_says_it_is_no_block() -> None:
     with pytest.raises(TypeError) as info:
         value()
     assert poop_message(info.value) == "an int cannot be called — it is not a block"
+
+
+def test_a_python_object_refuses_a_message_in_poop_s_words() -> None:
+    # ADR 367: CPython's `'int' object has no attribute 'nope'`, read off the
+    # exception's own `obj` and `name`.
+    with pytest.raises(AttributeError) as exc_info:
+        _ = getattr(1, "nope")  # noqa: B009 — the miss CPython words
+    assert poop_message(exc_info.value) == (
+        "int does not understand #nope — it is Python's own object "
+        "and answers no POOP message"
+    )
+
+
+@pytest.mark.parametrize(
+    "obj",
+    [Object(), Object, None],
+    ids=["a-poop-value", "a-poop-class", "no-object"],
+)
+def test_a_poop_receiver_keeps_its_own_sentence(obj: object) -> None:
+    assert (
+        poop_message(AttributeError("as raised", name="nope", obj=obj)) == "as raised"
+    )
+
+
+@pytest.mark.parametrize(
+    ("source", "printed"),
+    [
+        ("type Pair = tuple[int, int]\nPair.repr()", "typing.TypeAliasType"),
+        ("T = Typing.TypeVar('T')\nT.print()", "typing.TypeVar"),
+        ("Typing.Optional.print()", "typing.Optional"),
+        ("Typing.Generic.print()", "typing.Generic"),
+    ],
+    ids=["an-alias", "a-type-variable", "a-special-form", "a-class"],
+)
+def test_a_typing_object_refuses_a_message_in_poop_s_words(
+    source: str, printed: str
+) -> None:
+    with pytest.raises(ExecutionError) as exc_info:
+        Interpreter().run_source(source)
+    assert f"{printed} does not understand #" in str(exc_info.value)
+    assert "it is typing's own object and answers no POOP message" in str(
+        exc_info.value
+    )

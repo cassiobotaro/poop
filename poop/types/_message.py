@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING
 lazy from poop.executor import _ALLOWED_BUILTINS
 lazy from poop.transformers import RESERVED_NAMES
 lazy from poop.types import mirrors
+lazy from poop.types.object import Object
 
 # A tuple, not the string "aeiou": `"" in "aeiou"` is True, so a nameless type
 # would answer `an ` — the empty string is a substring of every string.
@@ -310,6 +311,42 @@ def withheld_builtin(name: str) -> str | None:
     return f"{name!r} is a Python builtin POOP does not offer"
 
 
+def _native_label(obj: object) -> str:
+    """How CPython's object names itself: `typing.TypeVar`, `typing.Optional`."""
+    kind = obj if isinstance(obj, type) else type(obj)
+    # A private class, `typing._SpecialForm`, is no name a program wrote:
+    # the object's own repr is, `typing.Optional`.
+    if kind.__name__.startswith("_"):
+        return repr(obj)
+    if kind.__module__ == "builtins":
+        return kind.__qualname__
+    return f"{kind.__module__}.{kind.__qualname__}"
+
+
+def _not_understood_by_a_native(exc: AttributeError) -> str | None:
+    """POOP's refusal for a message sent to one of Python's own objects.
+
+    `typing`'s objects, a `TypeVar` or an alias, answer no POOP message
+    (ADR 357), and CPython words the miss as `'typing.TypeVar' object has
+    no attribute 'print'`, or as the bare name for a special form
+    (`doc/adr/0367-a-python-object-refuses-a-message-in-poop-s-words.md`).
+    """
+    # Read past the mirror's own lookup, which refuses `obj` and `name` to a
+    # program as Python's attributes.
+    obj = object.__getattribute__(exc, "obj")
+    name = object.__getattribute__(exc, "name")
+    if obj is None or name is None or isinstance(obj, Object):
+        return None
+    if isinstance(obj, type) and issubclass(obj, Object):
+        return None
+    label = _native_label(obj)
+    owner = label.partition(".")[0] if "." in label else "Python"
+    return (
+        f"{label} does not understand #{name} — it is {owner}'s own object "
+        "and answers no POOP message"
+    )
+
+
 def _reworded_attribute_error(text: str) -> str | None:
     stateless = _NO_STATE.prefixmatch(text)
     if stateless is not None:
@@ -348,6 +385,10 @@ def poop_message(exc: BaseException) -> str:
         withheld = withheld_builtin(exc.name)
         if withheld is not None:
             return withheld
+    if isinstance(exc, AttributeError):
+        foreign = _not_understood_by_a_native(exc)
+        if foreign is not None:
+            return foreign
     text = str(exc)
     for kind, reword in _REWORDINGS:
         if isinstance(exc, kind):

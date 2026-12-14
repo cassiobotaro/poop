@@ -10,6 +10,8 @@ Amends [288. numbers, threading, inspect, wsgiref and turtle stay out](0288-numb
 
 Amended by [358. Generic classes and type aliases are written as in Python](0358-generic-classes-and-type-aliases-are-written-as-in-python.md)
 
+Amended by [367. A Python object refuses a message in POOP's words](0367-a-python-object-refuses-a-message-in-poop-s-words.md)
+
 ## Context
 
 ADR 356 lets an annotation be written in Python's own notation, `xs: list[int]` included. The names a Python annotation reads beyond the builtins come from `typing`, which ADR 288 kept out with `inspect` and `ast`. The project owner chose to follow Python here: generic notation stays inside annotations, and a `Typing` class brings `Optional`, `Callable` and the rest. Without it, a dataclass field annotated `Typing.ClassVar[int]` would be read as an ordinary field, since Python 3.15 evaluates an unknown name in an annotation to a forward reference rather than refusing it.
