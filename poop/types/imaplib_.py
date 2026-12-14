@@ -121,6 +121,13 @@ def _moment(value: object, selector: str) -> Any:  # noqa: ANN401 — what Time2
     native = to_python(value)
     if isinstance(native, tuple) and len(native) == 9:
         return native
+    if isinstance(native, str) and not (
+        len(native) > 1 and native[0] == native[-1] == '"'
+    ):
+        raise mirrors.ValueError(
+            f"#{selector}'s date_time str must already be quoted, as in "
+            f"'\"01-Jan-2026 10:00:00 +0000\"', got {native!r}"
+        )
     if isinstance(native, int | float | str | datetime.datetime) and not isinstance(
         native, bool
     ):

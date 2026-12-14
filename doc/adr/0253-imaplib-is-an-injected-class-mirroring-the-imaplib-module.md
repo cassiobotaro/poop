@@ -8,6 +8,8 @@ Accepted
 
 Amended by [308. Imaplib speaks to a command through IMAP4_stream](0308-imaplib-speaks-to-a-command-through-imap4-stream.md)
 
+Amended by [368. A time for IMAP given as a str must already be quoted](0368-a-time-for-imap-given-as-a-str-must-already-be-quoted.md)
+
 ## Context
 
 A POOP program that reads a mailbox over IMAP has no client: `import imaplib` is refused (ADR 9). ADRs 251 and 252 brought `poplib` and `smtplib` in, with the network reached as in Python (ADR 172).

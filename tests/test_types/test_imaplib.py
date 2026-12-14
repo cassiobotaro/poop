@@ -273,7 +273,19 @@ def test_tls_is_spoken_to_a_server_that_does_not(server: LineServer) -> None:
             "Imaplib.Time2Internaldate([1])",
             "#Time2Internaldate's date_time must be a number, a struct_time",
         ),
-        ("Imaplib.Time2Internaldate('x')", "ValueError: date_time not of a known type"),
+        (
+            "Imaplib.Time2Internaldate('x')",
+            "#Time2Internaldate's date_time str must already be quoted, as in "
+            "'\"01-Jan-2026 10:00:00 +0000\"', got 'x'",
+        ),
+        (
+            "Imaplib.Time2Internaldate('')",
+            "#Time2Internaldate's date_time str must already be quoted",
+        ),
+        (
+            "Imaplib.Time2Internaldate('\"')",
+            "#Time2Internaldate's date_time str must already be quoted",
+        ),
     ],
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, message: str) -> None:

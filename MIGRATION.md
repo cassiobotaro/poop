@@ -5048,7 +5048,7 @@ Python's `smtplib` module, as a class with no instances ([ADR 252](doc/adr/0252-
 
 ### `Imaplib`
 
-Python's `imaplib` module, as a class with no instances ([ADR 253](doc/adr/0253-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md), [ADR 308](doc/adr/0308-imaplib-speaks-to-a-command-through-imap4-stream.md)).
+Python's `imaplib` module, as a class with no instances ([ADR 253](doc/adr/0253-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md), [ADR 308](doc/adr/0308-imaplib-speaks-to-a-command-through-imap4-stream.md), [ADR 368](doc/adr/0368-a-time-for-imap-given-as-a-str-must-already-be-quoted.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5064,7 +5064,7 @@ Python's `imaplib` module, as a class with no instances ([ADR 253](doc/adr/0253-
 | `IMAP4.error`, `IMAP4.abort`, `IMAP4.readonly` | `Imaplib.IMAP4.error`, and so on | the exceptions |
 | `Internaldate2tuple(resp)`, `Int2AP(num)`, `ParseFlags(resp)`, `Time2Internaldate(date_time)` | `Imaplib.Internaldate2tuple(...)`, and so on | a `struct_time` or `None`; a `bytes`; a `tuple` of `bytes`; a `str` |
 
-A `NO` or `BAD` reply is raised as `Imaplib.IMAP4.error`, and a lost connection as `IMAP4.abort`. A wrong kind is refused in POOP's words: `imap.append("INBOX", None, None, "x")` answers `#append's message must be a bytes, got a str`. `idle`, `open`, `socket`, `file` and `print_log` have no POOP form.
+A `NO` or `BAD` reply is raised as `Imaplib.IMAP4.error`, and a lost connection as `IMAP4.abort`. A wrong kind is refused in POOP's words: `imap.append("INBOX", None, None, "x")` answers `#append's message must be a bytes, got a str`. A `str` date is taken as the server writes it, double quotes included, as in Python: `Imaplib.Time2Internaldate("01-Jan-2026 10:00:00 +0000")` answers `#Time2Internaldate's date_time str must already be quoted, as in '"01-Jan-2026 10:00:00 +0000"', got '01-Jan-2026 10:00:00 +0000'`, where Python says `date_time not of a known type`. `idle`, `open`, `socket`, `file` and `print_log` have no POOP form.
 
 ### `Ftplib`
 
