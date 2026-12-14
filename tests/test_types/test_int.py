@@ -340,6 +340,22 @@ def test_divmod_with_float_returns_floats() -> None:
     assert Int(7).divmod(Float(2.0)) == Tuple(Float(3.0), Float(1.0))
 
 
+@pytest.mark.parametrize(
+    ("source", "printed"),
+    [
+        ('(7).divmod(Decimal("2.5")).repr()', "(Decimal('2'), Decimal('2.0'))"),
+        ("(7).divmod(Fraction(1, 2)).repr()", "(14, Fraction(0, 1))"),
+        ("(7).divmod(Fraction(1, 2)).at(1).class_name()", "Fraction"),
+        ('True.divmod(Decimal("2")).repr()', "(Decimal('0'), Decimal('1'))"),
+    ],
+)
+def test_divmod_with_a_decimal_or_fraction_answers_its_kind(
+    source: str, printed: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(f"{source}.print()")
+    assert capsys.readouterr().out == f"{printed}\n"
+
+
 def test_divmod_dunder_returns_notimplemented_for_foreign_operand() -> None:
     assert Int(7).__divmod__("x") is NotImplemented
 

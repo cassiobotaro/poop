@@ -247,7 +247,9 @@ class Int(_NumericCompareMixin, Object, name="int"):
 
     def __divmod__(self, other: object) -> Tuple:
         v = _num_value(other)
-        if v is NOT_NUMERIC:
+        # A `Decimal` or `Fraction` answers its own kind, as CPython's
+        # `divmod(7, Decimal("2.5"))` does, so its `__rdivmod__` runs.
+        if v is NOT_NUMERIC or not isinstance(v, (int, float)):
             return NotImplemented  # let other.__rdivmod__ run / faithful TypeError
         # A `float` operand answers floats, as CPython's `divmod(7, 2.0)` does;
         # the `int` operand — an `Int`, or a `Boolean` folded to 1/0 — ints.
@@ -256,7 +258,14 @@ class Int(_NumericCompareMixin, Object, name="int"):
         return Tuple(*map(Int, divmod(self._value, v)))
 
     def divmod(self, other: object) -> Tuple:
-        return answered(self.__divmod__(other), "int", "divmod", other)
+        # The reflected half is part of the operation, as for `pow`
+        # (`doc/adr/0363-an-int-s-divmod-answers-the-operand-s-kind.md`).
+        result = self.__divmod__(other)
+        if result is NotImplemented:
+            reflected = getattr(other, "__rdivmod__", None)
+            if reflected is not None:
+                result = reflected(self)
+        return answered(result, "int", "divmod", other)
 
     def _bitwise(
         self, other: object, op: Callable[[int, int], int], *, reflected: bool = False

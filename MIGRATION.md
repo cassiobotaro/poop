@@ -270,6 +270,8 @@ y = x.round(2)
 
 > Binary operators (`+`, `-`, `*`, `/`, `**`, `==`, `<`, …) stay native ([ADR 27](doc/adr/0027-binary-operators-stay-unary-ones-go-chained-comparison-is-allowed-on-ergonomics.md)). `-x` and `+x` run as written and are sent as `x.negated()` and `x.positive()`, so a class answers them by defining those messages, or `__neg__` and `__pos__` ([ADR 346](doc/adr/0346-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)). `~x` is still written `x.bit_invert()`.
 
+> `a.divmod(b)` answers what `divmod(a, b)` answers: `(7).divmod(Decimal("2.5"))` is `(Decimal('2'), Decimal('2.0'))`, and a `Fraction` operand keeps its kind too ([ADR 363](doc/adr/0363-an-int-s-divmod-answers-the-operand-s-kind.md)).
+
 ## Subscripting and slicing
 
 ```python

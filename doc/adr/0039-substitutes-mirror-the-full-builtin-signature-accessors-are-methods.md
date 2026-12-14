@@ -8,6 +8,8 @@ Accepted
 
 Amended by [115. A Python attribute is an attribute](0115-a-python-attribute-is-an-attribute.md)
 
+Amended by [363. An int's divmod answers the operand's kind](0363-an-int-s-divmod-answers-the-operand-s-kind.md)
+
 ## Context
 
 Every banned builtin or operator has a message as its substitute, and a substitute narrower than what it replaces leaves a program with nothing to write. Several were narrower, or read their arguments differently from CPython:
