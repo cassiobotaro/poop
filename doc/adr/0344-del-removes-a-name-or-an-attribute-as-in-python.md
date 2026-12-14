@@ -10,6 +10,8 @@ Amends [24. `Str` and `Dict` join the iterable mixin; subscripts follow the AST 
 
 Amends [191. Email is an injected class mirroring the email package](0191-email-is-an-injected-class-mirroring-the-email-package.md)
 
+Amended by [365. An email message answers pop](0365-an-email-message-answers-pop.md)
+
 ## Context
 
 `no_del` refused every `del` statement with `del is forbidden — objects have no explicit destruction`. `del` destroys nothing in Python either: it unbinds a name or removes an attribute, and `Object.del_attr` already did the second as a message.

@@ -323,6 +323,19 @@ class Message(_IterableMixin[Object], Object, name="Message"):
     def __delitem__(self, name: object) -> None:
         del self._native[_a_str(name, "delitem", "name")]
 
+    def pop(self, name: Str, failobj: object = None) -> object:
+        """`del msg[name]`, which `no_subscript` refuses and names `pop` for.
+
+        Every header under `name` goes, as `del` removes them all, and the
+        answer is what `get(name, failobj)` read first. A name the message
+        does not hold answers `failobj` and removes nothing, as `del` is
+        silent about it (`doc/adr/0365-an-email-message-answers-pop.md`).
+        """
+        header = _a_str(name, "pop", "name")
+        found = self.get(name, failobj)
+        del self._native[header]
+        return found
+
     def includes(self, name: object) -> Boolean:
         raw = _faithful(name)
         return to_boolean(isinstance(raw, str) and raw in self._native)

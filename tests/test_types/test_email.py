@@ -670,3 +670,28 @@ def test_deleting_a_header_from_python_removes_every_copy() -> None:
     del message["X-Tag"]
     assert message._native.get_all("X-Tag") is None
     assert message._native["Subject"] == "kept"
+
+
+def test_pop_removes_every_header_of_a_name(capsys: pytest.CaptureFixture[str]) -> None:
+    # `del msg[name]`, which `no_subscript` refuses and names `pop` for (ADR 365).
+    source = (
+        "m = Email.message.EmailMessage()\n"
+        "m.add_header('X-Tag', 'a')\n"
+        "m.add_header('X-Tag', 'b')\n"
+        "m.at_put('Subject', 'hi')\n"
+        "m.pop('X-Tag').print()\n"
+        "m.keys().print()\n"
+        "m.pop('Nope').print()\n"
+        "m.pop('Nope', 'd').print()\n"
+    )
+    assert _printed(source, capsys) == "a\nSubject\nNone\nd\n"
+
+
+def test_pop_refuses_a_name_that_is_not_a_str(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "m = Email.message.EmailMessage()\n"
+        "Try(lambda: m.pop(5)).except_(TypeError, lambda e: e.message().print()).run()\n"
+    )
+    assert _printed(source, capsys) == "#pop's name must be a str, got an int\n"

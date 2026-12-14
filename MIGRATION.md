@@ -1094,7 +1094,7 @@ back = Email.message_from_bytes(msg.as_bytes(), policy=Email.policy.default)
 (back.at("Subject"), Email.utils.parseaddr(back.at("To"))).print()
 ```
 
-> `Email` is in scope in every program, with no import. `email.message`, `email.parser`, `email.policy`, `email.utils` and `email.errors` are its attributes. `msg[name]` is `msg.at(name)`, `msg[name] = value` is `msg.at_put(name, value)`, and `del msg[name]` has no POOP form. `import email`, and every import from it, is refused with `import is forbidden — email is already in scope as Email, as in Email.message_from_string(text)`.
+> `Email` is in scope in every program, with no import. `email.message`, `email.parser`, `email.policy`, `email.utils` and `email.errors` are its attributes. `msg[name]` is `msg.at(name)`, `msg[name] = value` is `msg.at_put(name, value)`, and `del msg[name]` is `msg.pop(name)`, which answers the first value it removes ([ADR 365](doc/adr/0365-an-email-message-answers-pop.md)). `import email`, and every import from it, is refused with `import is forbidden — email is already in scope as Email, as in Email.message_from_string(text)`.
 
 ## The `zlib` module
 
