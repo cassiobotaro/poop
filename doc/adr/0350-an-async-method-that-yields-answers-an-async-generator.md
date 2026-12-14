@@ -6,6 +6,8 @@ Date: 2026-12-13
 
 Accepted
 
+Amended by [361. A yield in a block a loop or branch runs is refused](0361-a-yield-in-a-block-a-loop-or-branch-runs-is-refused.md)
+
 Amends [347. A generator is an iterator answering send, throw and close](0347-a-generator-is-an-iterator-answering-send-throw-and-close.md)
 
 ## Context

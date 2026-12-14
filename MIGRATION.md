@@ -178,6 +178,8 @@ Countdown(3).iter().do(lambda n: n.print())
 
 > A class that defines `__iter__` answers `iter`. A `yield` that `next` resumed answers `None`, and a generator's `return` value is the `value` of the `StopIteration` that ends it. A generator that `has_next` has looked ahead in refuses `send` and `throw` until `next` takes that value.
 
+> A `yield` belongs in the method, not in a block sent to `do`, `while_true`, `if_true` or another loop or branch: that block would be a generator of its own that the message never walks. `xs.do(lambda x: (yield x))` is refused; write `yield from xs` or `yield from xs.select(lambda x: …)` ([ADR 361](doc/adr/0361-a-yield-in-a-block-a-loop-or-branch-runs-is-refused.md)).
+
 ### Async generators (`async def` with `yield`, `async for`)
 
 ```python
@@ -204,7 +206,7 @@ class Ticker:
         self.ticks(3).do(lambda tick: tick.print()).await_()
 ```
 
-> An `async def` method that yields answers an `async_generator`. `anext()`, `asend(value)`, `athrow(error)` and `aclose()` are Python's, each answering a coroutine to await; `anext("done")` answers `"done"` past the end, where `anext()` raises `StopAsyncIteration`. `do(block)` is `async for`, and so is `Async.for_each(stream, block)`, which walks anything with `__aiter__`, a program's own class included; a coroutine the block answers is awaited before the next value. `yield from` in an `async def` is refused, as Python refuses it. A loop around a `yield` is out of reach, since every POOP loop runs a block and a block that yields is a generator of its own. See [ADR 350](doc/adr/0350-an-async-method-that-yields-answers-an-async-generator.md).
+> An `async def` method that yields answers an `async_generator`. `anext()`, `asend(value)`, `athrow(error)` and `aclose()` are Python's, each answering a coroutine to await; `anext("done")` answers `"done"` past the end, where `anext()` raises `StopAsyncIteration`. `do(block)` is `async for`, and so is `Async.for_each(stream, block)`, which walks anything with `__aiter__`, a program's own class included; a coroutine the block answers is awaited before the next value. `yield from` in an `async def` is refused, as Python refuses it. A `yield` in a block sent to a loop is refused (ADR 361): yield from the method itself. See [ADR 350](doc/adr/0350-an-async-method-that-yields-answers-an-async-generator.md).
 
 ## Free functions on objects
 
@@ -3284,6 +3286,7 @@ This table lists every construct a validator refuses and what to write instead. 
 | `ast.Nonlocal` | `nonlocal` manipulates outer scope — use instance variables | `no_global` |
 | `ast.Yield` (nearest function is an `async def`) | yield from a method defined with `def`, which answers a generator | `no_yield` |
 | `ast.YieldFrom` (nearest function is an `async def`) | yield from a method defined with `def`, which answers a generator | `no_yield` |
+| `ast.Yield` / `ast.YieldFrom` (nearest function is a block sent to a loop, a branch or `Try`) | yield from the method itself, as in `yield from xs.select(block)` | `no_yield` |
 | `ast.Name` `staticmethod` / `classmethod` / `property` (not a `decorator_list` entry) | use it as a decorator | `no_class_machinery` |
 | `ast.Name` `super` (not the callee of an `ast.Call`) | `super().method(...)` | `no_class_machinery` |
 | `super()` (the nearest enclosing function is a `lambda`) | send it from the method and hand the block its answer | `no_class_machinery` |
