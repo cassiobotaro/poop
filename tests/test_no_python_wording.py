@@ -383,7 +383,9 @@ from poop.types.tuple import Tuple
 from poop.types.typing_ import Typing
 from poop.types.unicodedata_ import Unicodedata
 from poop.types.unittest_ import TestCase as UnittestTestCase
-from poop.types.unittest_ import TestProgram, TestResult, Unittest
+from poop.types.unittest_ import TestProgram as UnittestTestProgram
+from poop.types.unittest_ import TestResult as UnittestTestResult
+from poop.types.unittest_ import Unittest
 from poop.types.urllib_ import Parse, Urllib
 from poop.types.urllib_request import (
     ErrorModule,
@@ -1370,8 +1372,10 @@ def _receivers() -> dict[str, object]:
             # What `Subprocess.run` answers.
             "CompletedProcess": CompletedProcess(List(Str("true")), Int(0)),
             # What `Unittest.main(exit=False)` answers, and its result.
-            "TestResult": TestResult(unittest.TestResult()),
-            "TestProgram": TestProgram(TestResult(unittest.TestResult())),
+            "TestResult": UnittestTestResult(unittest.TestResult()),
+            "TestProgram": UnittestTestProgram(
+                UnittestTestResult(unittest.TestResult())
+            ),
             # What `Timeit` answers: a timer.
             "Timer": Timer(Block(lambda: none)),
             "Sched.Event": SchedEvent(
