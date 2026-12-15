@@ -10,6 +10,7 @@ only what agents tend to miss.
 ```bash
 uv sync --dev && prek install              # setup (uv, not pip; hooks via prek)
 uv run pytest                              # tests; 95% coverage floor
+uv run pytest -n auto                      # the same, on every core (CI runs this)
 uv run pytest tests/test_x.py::test_name   # one test
 uv run ruff check --fix && uv run ruff format
 uv run ty check poop/ tests/               # examples/ is excluded on purpose
