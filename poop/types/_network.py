@@ -2,7 +2,7 @@
 
 Each module raises exceptions of its own beside `OSError`. `answer` raises
 the module's as their mirrors, copied with their fields, and every other
-failure as `Urllib.request` raises it (ADR 172), so a connection refused is
+failure as `Urllib.request` raises it (ADR 139), so a connection refused is
 `ConnectionRefusedError` whichever client met it.
 """
 

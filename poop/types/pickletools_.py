@@ -1,7 +1,7 @@
 """`Pickletools`, the injected class that mirrors Python's `pickletools` module.
 
 Built as `Keyword` is
-(`doc/adr/0282-pickletools-is-an-injected-class-mirroring-the-pickletools-module.md`):
+(`doc/adr/0199-pickletools-is-an-injected-class-mirroring-the-pickletools-module.md`):
 `dis`, `genops` and `optimize` are messages of the class. A pickle is the
 `bytes` `Pickle.dumps` answers. `genops` answers a `list` of `(name, arg,
 pos)` tuples, where Python's generator yields an `OpcodeInfo` first, since a

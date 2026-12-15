@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
 # What `Signal` leaves out of `signal`'s public names: the two that take a
-# file descriptor, which a POOP program never holds (ADR 311).
+# file descriptor, which a POOP program never holds (ADR 228).
 _LEFT_OUT = {"set_wakeup_fd", "pidfd_send_signal"}
 
 _TOUCHED = (signal.SIGUSR1, signal.SIGUSR2, signal.SIGALRM, signal.SIGINT)

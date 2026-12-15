@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 211
-(`doc/adr/0211-cmath-is-an-injected-class-mirroring-the-cmath-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 148
+(`doc/adr/0148-cmath-is-an-injected-class-mirroring-the-cmath-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Cmath` is built like `Math`
 

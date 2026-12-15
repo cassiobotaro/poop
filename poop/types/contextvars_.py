@@ -1,7 +1,7 @@
 """`Contextvars`, the injected class that mirrors Python's `contextvars` module.
 
 Built as `Copy` is
-(`doc/adr/0271-contextvars-is-an-injected-class-mirroring-the-contextvars-module.md`):
+(`doc/adr/0188-contextvars-is-an-injected-class-mirroring-the-contextvars-module.md`):
 `ContextVar`, `Token` and `Context` are POOP types reached through the class,
 and `copy_context` is its message. Each wraps the native object, so a task
 `Async` starts runs in a copy of the context it was started from, as Python's

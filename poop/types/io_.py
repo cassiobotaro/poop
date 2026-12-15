@@ -1,7 +1,7 @@
 """`Io`, the injected class that mirrors part of Python's `io` module.
 
 Built as `Zipfile` is
-(`doc/adr/0230-io-is-an-injected-class-mirroring-part-of-the-io-module.md`):
+(`doc/adr/0159-io-is-an-injected-class-mirroring-part-of-the-io-module.md`):
 its constants and exceptions are attributes, `text_encoding` is a message of
 the class, and `StringIO`, `BytesIO` and `TextIOWrapper` are reached through
 it. A stream in memory is a `File`, so every message that takes a `File`
@@ -167,7 +167,7 @@ def _text_wrapper(  # noqa: PLR0913, PLR0917 — io's own parameters
 class Io(Object, name="Io"):
     """Python's `io`, as a class: `Io.StringIO()`, `Io.BytesIO(b"ab")`.
 
-    Every name in Python 3.15's `io.__all__` but those ADR 230 leaves out.
+    Every name in Python 3.15's `io.__all__` but those ADR 159 leaves out.
     `tests/test_types/test_io.py` holds the class to the rest, so a name a
     later Python adds fails the suite instead of going unmirrored.
     """

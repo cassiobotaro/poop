@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 268
-(`doc/adr/0268-errno-is-an-injected-class-mirroring-the-errno-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 185
+(`doc/adr/0185-errno-is-an-injected-class-mirroring-the-errno-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Errno` is built like `Math`
 

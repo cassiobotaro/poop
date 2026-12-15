@@ -1,7 +1,7 @@
 """`Zlib`, the injected class that mirrors Python's `zlib` module.
 
 Built as `Math` is
-(`doc/adr/0125-zlib-is-an-injected-class-mirroring-the-zlib-module.md`): its
+(`doc/adr/0120-zlib-is-an-injected-class-mirroring-the-zlib-module.md`): its
 constants are attributes, its functions are messages of the class, under
 `zlib`'s names and with `zlib`'s parameters. `compressobj` and `decompressobj`
 answer a `Compress` and a `Decompress`, the streaming objects `zlib` answers,

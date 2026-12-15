@@ -1,7 +1,7 @@
 """`Array`, the type of Python's `array.array`, carrying the `array` module.
 
 Built as `Decimal` and `Struct` are
-(`doc/adr/0146-array-is-the-array-type-and-carries-the-array-module.md`): one
+(`doc/adr/0130-array-is-the-array-type-and-carries-the-array-module.md`): one
 injected name is the type and the module. `Array("i", [1, 2, 3])` builds an
 array of machine values of one type, which answers every method of Python's
 `array.array` and every collection message a `list` answers; the class holds

@@ -36,7 +36,7 @@ if TYPE_CHECKING:
 
 def _real(value: object, selector: str) -> Any:  # noqa: ANN401 — a native real
     # A `Decimal` or a `Fraction` too, as `math` takes any number with a
-    # `__float__` (ADR 330).
+    # `__float__` (ADR 247).
     return a_real_or_exact(value, selector)
 
 

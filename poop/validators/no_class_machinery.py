@@ -37,7 +37,7 @@ class _Visitor(ErrorCollector):
     scopes each one: `super` so
     inheritance works, the other three as decorators — "class-definition
     decorators, not runtime operations on values". A decorator is any
-    expression, as in Python (ADR 342), but these three names are machinery
+    expression, as in Python (ADR 259), but these three names are machinery
     only there. Everywhere else a plain name would answer Python rather
     than POOP:
 

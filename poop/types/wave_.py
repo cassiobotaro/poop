@@ -1,7 +1,7 @@
 """`Wave`, the injected class that mirrors Python's `wave` module.
 
 Built as `Bz2` is
-(`doc/adr/0264-wave-is-an-injected-class-mirroring-the-wave-module.md`):
+(`doc/adr/0181-wave-is-an-injected-class-mirroring-the-wave-module.md`):
 `open` is a message of the class, and `Wave_read`, `Wave_write`, `Error` and
 the three format constants are its attributes. A WAV file is read and written
 through `Wave_read` and `Wave_write`, POOP types answering Python's messages,

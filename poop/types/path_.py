@@ -91,7 +91,7 @@ def _mirrored(exc: OSError) -> Mirror:
         text = exc.strerror if not names else f"{exc.strerror}: {' -> '.join(names)}"
         made = mirror(text)
     # The sentence is POOP's and the fields are the native's, so a handler
-    # reads `e.errno` and `e.filename` as Python's does (ADR 320).
+    # reads `e.errno` and `e.filename` as Python's does (ADR 237).
     for field in ("errno", "strerror", "filename", "filename2"):
         vars(OSError)[field].__set__(made, getattr(exc, field))
     return made

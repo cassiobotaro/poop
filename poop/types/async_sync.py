@@ -2,7 +2,7 @@
 
 `Lock`, `Event`, `Condition`, `Semaphore`, `BoundedSemaphore` and `Barrier`
 each wrap CPython's class and answer its methods under its names
-(`doc/adr/0140-async-exposes-tasks-primitives-and-queues.md`). A method that
+(`doc/adr/0128-async-exposes-tasks-primitives-and-queues.md`). A method that
 is a coroutine in Python answers a `Coroutine`, awaited with `.await_()`; one
 that is not answers at once. Python's properties are read-only attributes.
 

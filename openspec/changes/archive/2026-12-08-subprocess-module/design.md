@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 277
-(`doc/adr/0277-subprocess-runs-other-programs-from-a-list-of-words.md`). This
+The decision, its alternatives and its consequences are ADR 194
+(`doc/adr/0194-subprocess-runs-other-programs-from-a-list-of-words.md`). This
 file keeps what is specific to the change.
 
 ## 1. `Subprocess` is built like `Platform`
@@ -34,4 +34,4 @@ child that is not captured prints after what the program printed before.
 ## 5. Holding the class to the module
 
 The test asserts `Subprocess`'s messages are `subprocess.__all__` minus the
-names ADR 277 leaves out, and runs every child with `sys.executable`.
+names ADR 194 leaves out, and runs every child with `sys.executable`.

@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 255
-(`doc/adr/0255-socketserver-serves-through-a-program-s-handler-class.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 175
+(`doc/adr/0175-socketserver-serves-through-a-program-s-handler-class.md`). This file keeps what is specific to the change.
 
 ## 1. `Socketserver` is built like `Http.client`
 

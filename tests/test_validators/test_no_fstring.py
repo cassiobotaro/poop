@@ -19,7 +19,7 @@ def test_concatenation_passes() -> None:
 
 
 def test_an_fstring_passes() -> None:
-    # An f-string is rewritten into a template sent `format` (ADR 346).
+    # An f-string is rewritten into a template sent `format` (ADR 263).
     tree = ast.parse('x = f"hi {n}"')
     NoFstringValidator().validate(tree)
 

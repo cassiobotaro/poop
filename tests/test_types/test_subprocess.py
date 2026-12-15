@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     import pathlib
 
 # The names of `subprocess.__all__` that `Subprocess` does not answer: none
-# since ADR 305.
+# since ADR 222.
 _LEFT_OUT: set[str] = set()
 
 # The child every test runs: this interpreter, so the suite needs no program

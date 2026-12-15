@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`Abc`, the injected class that mirrors Python's `abc` module: abstract bases and the methods they leave to subclasses (ADR 352).
+`Abc`, the injected class that mirrors Python's `abc` module: abstract bases and the methods they leave to subclasses (ADR 269).
 
 ## Requirements
 

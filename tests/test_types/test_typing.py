@@ -1,4 +1,4 @@
-"""`Typing`, Python's `typing` module as a class (ADR 357)."""
+"""`Typing`, Python's `typing` module as a class (ADR 274)."""
 
 import typing
 

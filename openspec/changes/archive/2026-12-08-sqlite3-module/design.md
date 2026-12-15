@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 160
-(`doc/adr/0160-sqlite3-is-an-injected-class-mirroring-the-sqlite3-module.md`).
+The decision, its alternatives and its consequences are ADR 136
+(`doc/adr/0136-sqlite3-is-an-injected-class-mirroring-the-sqlite3-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Sqlite3` is built like `Re`

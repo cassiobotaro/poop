@@ -6,7 +6,7 @@ Date: 2026-04-22
 
 Accepted
 
-Amended by [358. Generic classes and type aliases are written as in Python](0358-generic-classes-and-type-aliases-are-written-as-in-python.md)
+Amended by [275. Generic classes and type aliases are written as in Python](0275-generic-classes-and-type-aliases-are-written-as-in-python.md)
 
 ## Context
 

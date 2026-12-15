@@ -2,7 +2,7 @@
 
 `reader` and `writer` are functions in Python, answering a `reader` and a
 `writer`; `DictReader` and `DictWriter` are classes. All four are reached
-through `Csv` (`doc/adr/0116-csv-is-an-injected-class-mirroring-the-csv-module.md`).
+through `Csv` (`doc/adr/0115-csv-is-an-injected-class-mirroring-the-csv-module.md`).
 A reader reads any iterable of `str` lines, a `File` or a `list` alike, and is
 an iterator, so it answers every collection message. A writer writes to any
 object that answers `write`, sending it each line as a `str`.

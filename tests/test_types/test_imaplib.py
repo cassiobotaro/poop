@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-# Every name is mirrored since `IMAP4_stream` came in (ADR 308).
+# Every name is mirrored since `IMAP4_stream` came in (ADR 225).
 _LEFT_OUT: set[str] = set()
 
 _UNTAGGED = {

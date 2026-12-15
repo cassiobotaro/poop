@@ -20,7 +20,7 @@ POOP type only when Python has a builtin or a method of that type behind it.
   under `ValueError`.
 - **`import tomllib` is told where tomllib is.** Every other import's sentence
   lists `Tomllib`.
-- **New ADR 127.**
+- **New ADR 122.**
 - **Docs**: `README.md` (a *Tomllib* section), `MIGRATION.md` (the import row,
   a `tomllib` section and a `Tomllib` reference), `AGENTS.md` (the injected
   names).
@@ -43,7 +43,7 @@ POOP type only when Python has a builtin or a method of that type behind it.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0127-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0122-*.md`.
 
 ## Out of scope
 

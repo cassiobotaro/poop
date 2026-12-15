@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 234
-(`doc/adr/0234-plistlib-is-an-injected-class-mirroring-the-plistlib-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 163
+(`doc/adr/0163-plistlib-is-an-injected-class-mirroring-the-plistlib-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Plistlib` is built like `Math`
 

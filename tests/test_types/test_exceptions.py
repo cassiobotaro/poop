@@ -165,7 +165,7 @@ def test_keyboard_interrupt_is_mirrored_outside_exception(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     # Ctrl-C's exception, raised as `Signal.default_int_handler` raises it, is
-    # one a program names and catches to tidy up (ADR 319).
+    # one a program names and catches to tidy up (ADR 236).
     source = """
 Try(lambda: Signal.default_int_handler(2, None)).except_(KeyboardInterrupt, lambda e: e.class_name().print()).run()
 Try(lambda: KeyboardInterrupt.raise_()).except_(KeyboardInterrupt, lambda e: "caught".print()).run()
@@ -575,7 +575,7 @@ def test_os_error_class_points_at_the_caught_error_for_its_fields() -> None:
 def test_the_os_error_family_is_mirrored_whole(
     name: str, parent: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # ADR 320: a program meets each of these through `Os`, `Subprocess` or the
+    # ADR 237: a program meets each of these through `Os`, `Subprocess` or the
     # network, so each is a class it names.
     Interpreter().run_source(f"{name}.superclass().name().print()")
     assert capsys.readouterr().out == f"{parent}\n"
@@ -631,7 +631,7 @@ def test_an_os_error_built_from_its_fields_reads_as_python_s(
 def test_import_memory_and_buffer_errors_are_mirrored(
     name: str, parent: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # ADR 321: each reached a handler as `Exception` before.
+    # ADR 238: each reached a handler as `Exception` before.
     Interpreter().run_source(f"{name}.superclass().name().print()")
     assert capsys.readouterr().out == f"{parent}\n"
 

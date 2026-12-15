@@ -14,12 +14,12 @@ grammar's before it uses the word as a name, and `import keyword` is refused
   send its functions to the class, as in Keyword.iskeyword("class")`.
 - **What the module offers is reached through `Keyword`**, under `keyword`'s
   names: `iskeyword` and `issoftkeyword` as messages, `kwlist` and `softkwlist`
-  as attributes, as ADR 270 lists.
+  as attributes, as ADR 187 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import keyword` is told where keyword is**: `import is forbidden — keyword
   is already in scope as Keyword, as in Keyword.iskeyword("class")`. Every other
   import's sentence lists `Keyword`.
-- **New ADR 270.**
+- **New ADR 187.**
 - **Docs**: `README.md` (a *Keyword* section), `MIGRATION.md` (the import row,
   a `keyword` section and a `Keyword` reference), `AGENTS.md` (the injected names).
 
@@ -40,7 +40,7 @@ grammar's before it uses the word as a name, and `import keyword` is refused
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0270-keyword-is-an-injected-class-mirroring-the-keyword-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0187-keyword-is-an-injected-class-mirroring-the-keyword-module.md`.
 
 ## Out of scope
 

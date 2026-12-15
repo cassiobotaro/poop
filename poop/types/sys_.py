@@ -2,7 +2,7 @@
 
 What a program reads of its run: `argv`, the three standard streams, `exit`,
 the interpreter's version and the limits of its numbers
-(`doc/adr/0337-sys-mirrors-what-a-program-reads-of-its-run.md`). The names
+(`doc/adr/0254-sys-mirrors-what-a-program-reads-of-its-run.md`). The names
 that hand a program the interpreter's own machinery, `modules`, `path`,
 `settrace`, `getrefcount`, `_getframe` and the rest, are left out, as
 introspection is everywhere in POOP.

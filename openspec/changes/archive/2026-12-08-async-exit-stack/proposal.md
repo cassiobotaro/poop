@@ -2,7 +2,7 @@
 
 ## Why
 
-ADR 221 mirrored `contextlib`'s managers and left `AsyncExitStack` for a later
+ADR 158 mirrored `contextlib`'s managers and left `AsyncExitStack` for a later
 change. A POOP program that holds several asynchronous resources, such as an
 `Async.Lock()` and an `Async.timeout(delay)`, has no way to release them
 together.
@@ -15,7 +15,7 @@ together.
   coroutines.
 - **A pushed block that answers no coroutine is refused in POOP's words**,
   naming the message.
-- **New ADR 250**, amending ADR 221.
+- **New ADR 170**, amending ADR 158.
 - **Docs**: `README.md` (the *Contextlib* section), `MIGRATION.md` (the
   `contextlib` section and the `Contextlib` reference).
 
@@ -28,7 +28,7 @@ together.
 
 - Code: `poop/types/contextlib_.py`.
 - Tests: `tests/test_types/test_contextlib.py`, `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `doc/adr/0250-contextlib-async-exit-stack-is-entered-with-asyncwith.md`.
+- Docs: `README.md`, `MIGRATION.md`, `doc/adr/0170-contextlib-async-exit-stack-is-entered-with-asyncwith.md`.
 
 ## Out of scope
 

@@ -1,7 +1,7 @@
 """`Difflib`, the injected class that mirrors Python's `difflib` module.
 
 Built as `Math` and `Textwrap` are
-(`doc/adr/0123-difflib-is-an-injected-class-mirroring-the-difflib-module.md`):
+(`doc/adr/0119-difflib-is-an-injected-class-mirroring-the-difflib-module.md`):
 its functions are messages of the class, under `difflib`'s names and with
 `difflib`'s parameters, and its classes, `SequenceMatcher`, `Differ`,
 `HtmlDiff` and `Match`, are attributes. Python's `str` and `list` have no

@@ -15,7 +15,7 @@ that need no decision of their own.
   instances — send its functions to the class, as in
   Contextvars.ContextVar("user")`.
 - **`ContextVar`, `Token` and `Context` are reached through `Contextvars`**,
-  and `copy_context` is its message, as ADR 271 lists. `With` enters a
+  and `copy_context` is its message, as ADR 188 lists. `With` enters a
   `Token` and resets its variable; `Context.run` takes a block; a `Context`
   is read with `Dict`'s spelling.
 - **A wrong kind is refused in POOP's words**, naming the message, and
@@ -24,7 +24,7 @@ that need no decision of their own.
   contextvars is already in scope as Contextvars, as in
   Contextvars.ContextVar("user")`. Every other import's sentence lists
   `Contextvars`.
-- **New ADR 271.**
+- **New ADR 188.**
 - **Docs**: `README.md` (a *Contextvars* section), `MIGRATION.md` (the import
   row, a `contextvars` section and a `Contextvars` reference), `AGENTS.md`
   (the injected names).
@@ -47,9 +47,9 @@ that need no decision of their own.
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
 - Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`,
-  `doc/adr/0271-contextvars-is-an-injected-class-mirroring-the-contextvars-module.md`.
+  `doc/adr/0188-contextvars-is-an-injected-class-mirroring-the-contextvars-module.md`.
 
 ## Out of scope
 
-- **`Async.create_task`'s `context` keyword.** `Async` is ADR 140's, and a
+- **`Async.create_task`'s `context` keyword.** `Async` is ADR 128's, and a
   task already copies the context it is started from.

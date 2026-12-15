@@ -11,7 +11,7 @@ from poop.types.elementtree_ import ElementTree
 if TYPE_CHECKING:
     import pathlib
 
-# `QName` and the parser and builder classes are left out (ADR 190).
+# `QName` and the parser and builder classes are left out (ADR 144).
 _LEFT_OUT = {
     "QName",
     "XMLParser",

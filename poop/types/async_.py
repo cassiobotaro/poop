@@ -301,8 +301,8 @@ class Async(Object, name="Async"):
     ) -> Coroutine:
         """Python's `asyncio.to_thread`: `func` run on a thread, its answer awaited.
 
-        The thread is `Threading`'s kind (ADR 310), and the coroutine answers
-        what the block answered, or raises what it raised (ADR 353).
+        The thread is `Threading`'s kind (ADR 227), and the coroutine answers
+        what the block answered, or raises what it raised (ADR 270).
         """
         if func is MISSING or not callable(func):
             got = "nothing" if func is MISSING else describe_operand(func)
@@ -320,7 +320,7 @@ class Async(Object, name="Async"):
         limit: object = none,
         ssl: object = none,
     ) -> Coroutine:
-        """Python's `asyncio.open_connection`: a reader and a writer (ADR 354)."""
+        """Python's `asyncio.open_connection`: a reader and a writer (ADR 271)."""
         return open_connection(host, port, limit=limit, ssl=ssl)
 
     @staticmethod
@@ -361,7 +361,7 @@ class Async(Object, name="Async"):
         limit: object = none,
         **kwargs: object,
     ) -> Coroutine:
-        """Python's `asyncio.create_subprocess_exec`: a `Process` (ADR 355)."""
+        """Python's `asyncio.create_subprocess_exec`: a `Process` (ADR 272)."""
         if program is MISSING:
             raise mirrors.TypeError(
                 "#create_subprocess_exec takes the program to run, got nothing — "
@@ -395,7 +395,7 @@ class Async(Object, name="Async"):
 
         `iterable` is anything with `__aiter__`: an `AsyncGenerator`, or a
         program's own class. A coroutine `block` answers is awaited before
-        the next value, as an `async for` body's `await` is (ADR 350).
+        the next value, as an `async for` body's `await` is (ADR 267).
         """
         if iterable is MISSING or block is MISSING:
             raise mirrors.TypeError(

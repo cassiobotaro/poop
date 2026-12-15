@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 120
-(`doc/adr/0120-colorsys-is-an-injected-class-mirroring-the-colorsys-module.md`).
+The decision, its alternatives and its consequences are ADR 116
+(`doc/adr/0116-colorsys-is-an-injected-class-mirroring-the-colorsys-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Colorsys` is built like `Math`

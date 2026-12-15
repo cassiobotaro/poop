@@ -15,7 +15,7 @@ from poop.types.exceptions import PoopExcMeta
 from poop.types.int import Int
 from poop.types.os_ import Os, OsPath
 
-# Every name of Python's `os` (ADR 331), and `path`, which Python's `os`
+# Every name of Python's `os` (ADR 248), and `path`, which Python's `os`
 # answers without listing it. `_exit` and `_clearenv` stay out, as every
 # `_private` name does.
 _OS_NAMES = {name for name in os.__all__ if not name.startswith("_")} | {"path"}
@@ -640,7 +640,7 @@ def test_the_process_calls_refuse_a_wrong_kind_in_poops_words(
     assert _refusal(source) == f"{sentence} (line 1)"
 
 
-# --- the rest of Python's `os`, through one bridge (ADR 331) ---
+# --- the rest of Python's `os`, through one bridge (ADR 248) ---
 
 
 def test_getenv_and_makedirs_answer_as_pythons(

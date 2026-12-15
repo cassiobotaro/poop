@@ -18,7 +18,7 @@ among them, under the rules set for `Math` (ADR 94).
   a wrong kind is refused in POOP's words, naming the message.
 - **`import pickletools` is told where pickletools is.** Every other import's
   sentence lists `Pickletools`.
-- **New ADR 282.**
+- **New ADR 199.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -36,7 +36,7 @@ among them, under the rules set for `Math` (ADR 94).
   `poop/transformers/_registry.py`, `poop/validators/no_import.py`.
 - Tests: `tests/test_types/test_pickletools.py`, `test_no_import.py`,
   `test_namespace.py`, `test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 282.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 199.
 
 ## Out of scope
 

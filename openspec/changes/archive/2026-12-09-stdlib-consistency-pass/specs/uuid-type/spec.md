@@ -1,7 +1,7 @@
 ## REMOVED Requirements
 
 ### Requirement: The generators that need nothing from the host are messages
-**Reason**: `uuid1`, `uuid6` and `getnode` are mirrored (ADR 290).
+**Reason**: `uuid1`, `uuid6` and `getnode` are mirrored (ADR 207).
 **Migration**: replaced by *Every generator is a message*.
 
 ## ADDED Requirements

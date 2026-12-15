@@ -29,7 +29,7 @@ class _ReturnRewriter(ast.NodeTransformer):
     `__init__` is skipped: CPython raises `TypeError: __init__() should
     return None` for a non-`None` return, and POOP's `none` is not raw
     `None`. So is an async method that yields: Python refuses a `return`
-    with a value in an async generator (ADR 350). A generator's `return
+    with a value in an async generator (ADR 267). A generator's `return
     none` is what its `StopIteration` carries, which `Generator` reads as
     no value. Loops/`if`/`with` are forbidden, so a `return` is always a
     direct body statement and an appended trailing return is unreachable

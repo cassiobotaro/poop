@@ -11,7 +11,7 @@ from poop.types._selectors import is_message
 from poop.types.codecs_ import Codecs
 
 # Each opens or wraps a file, which `Path.open` does, or is a class a Python
-# codec extends (ADR 238).
+# codec extends (ADR 167).
 _LEFT_OUT = {
     "open",
     "EncodedFile",
@@ -27,7 +27,7 @@ _LEFT_OUT = {
 }
 
 # `codecs.unregister` is no name of `codecs.__all__`, but a program removes
-# the codec it registered with it, as a Python program does (ADR 298).
+# the codec it registered with it, as a Python program does (ADR 215).
 _BEYOND_ALL = {"unregister"}
 
 _BOMS = [name for name in codecs.__all__ if name.startswith("BOM")]

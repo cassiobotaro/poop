@@ -186,7 +186,7 @@ a sentence that names the five injected types.
 
 ### Requirement: Importing time names Time
 The validator SHALL refuse an import of `time`, or of a name from it, with a
-sentence that names `Time`, which carries the module (ADR 180).
+sentence that names `Time`, which carries the module (ADR 141).
 
 #### Scenario: import time
 - **WHEN** a program contains `import time`

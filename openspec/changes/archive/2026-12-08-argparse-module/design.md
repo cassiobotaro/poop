@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 182
-(`doc/adr/0182-argparse-is-an-injected-class-mirroring-the-argparse-module.md`).
+The decision, its alternatives and its consequences are ADR 143
+(`doc/adr/0143-argparse-is-an-injected-class-mirroring-the-argparse-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. The program's arguments

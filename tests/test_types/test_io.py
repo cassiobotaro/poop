@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 # `open`, `open_code`, `FileIO` and the buffered classes open a file by its
 # name, which only `Path` does; the abstract bases, `Reader`, `Writer` and
-# `IncrementalNewlineDecoder` are what a Python class builds on (ADR 230).
+# `IncrementalNewlineDecoder` are what a Python class builds on (ADR 159).
 _LEFT_OUT = {
     "open",
     "open_code",

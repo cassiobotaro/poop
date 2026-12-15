@@ -2,7 +2,7 @@
 
 `namedtuple("Point", "x y")` answers a new class, a `tuple` whose fields are
 attributes, `p.x`, as Python's are: the project owner chose the attribute over
-the message (`doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md`).
+the message (`doc/adr/0113-collections-is-injected-as-the-names-a-program-imports-from-it.md`).
 Python's own `namedtuple` checks the type name and the field names, so its
 refusals and its `rename` are CPython's; the class itself is a POOP `Tuple`.
 
@@ -129,7 +129,7 @@ def named_tuple_class(
 ) -> type[_NamedTuple]:
     """The class `namedtuple` builds, with `namespace`'s methods beside its fields.
 
-    `Typing.NamedTuple`'s class form hands its body as `namespace` (ADR 358).
+    `Typing.NamedTuple`'s class form hands its body as `namespace` (ADR 275).
     """
     try:
         native = collections.namedtuple(  # noqa: PYI024 — the check, not the class

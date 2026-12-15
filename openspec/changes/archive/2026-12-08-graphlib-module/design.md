@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 152
-(`doc/adr/0152-graphlib-is-an-injected-class-mirroring-the-graphlib-module.md`).
+The decision, its alternatives and its consequences are ADR 134
+(`doc/adr/0134-graphlib-is-an-injected-class-mirroring-the-graphlib-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Graphlib` is built like `Statistics`

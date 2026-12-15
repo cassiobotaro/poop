@@ -35,7 +35,7 @@ SHALL answer where Python's would.
 ### Requirement: A field reads attributes and items, except a name that starts with _
 `get_field` SHALL read `{0.name}` and `{0[key]}` as Python's does, and SHALL
 refuse a field that reaches an attribute whose name starts with `_` with the
-sentence `str.format` answers (ADR 345).
+sentence `str.format` answers (ADR 262).
 
 #### Scenario: An attribute and an item
 - **WHEN** a program runs `String.Formatter().format("{0.real}/{1[1]}", 5, [1, 2]).print()`

@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 272
-(`doc/adr/0272-getpass-is-an-injected-class-mirroring-the-getpass-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 189
+(`doc/adr/0189-getpass-is-an-injected-class-mirroring-the-getpass-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Getpass` is built like `Quopri`
 

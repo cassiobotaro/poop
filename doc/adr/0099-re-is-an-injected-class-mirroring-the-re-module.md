@@ -6,7 +6,7 @@ Date: 2026-12-07
 
 Accepted
 
-Amended by [115. A Python attribute is an attribute](0115-a-python-attribute-is-an-attribute.md)
+Amended by [114. A Python attribute is an attribute](0114-a-python-attribute-is-an-attribute.md)
 
 ## Context
 

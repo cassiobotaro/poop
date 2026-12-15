@@ -1,4 +1,4 @@
-"""`ExceptionGroup`, `BaseExceptionGroup` and `Try.except_star` (ADR 349)."""
+"""`ExceptionGroup`, `BaseExceptionGroup` and `Try.except_star` (ADR 266)."""
 
 import asyncio
 

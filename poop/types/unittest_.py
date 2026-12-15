@@ -1,7 +1,7 @@
 """`Unittest`, the injected class that mirrors part of Python's `unittest`.
 
 Built as `Subprocess` is
-(`doc/adr/0279-unittest-runs-a-program-s-test-cases.md`): `TestCase` and
+(`doc/adr/0196-unittest-runs-a-program-s-test-cases.md`): `TestCase` and
 `SkipTest` are attributes, and `main`, `skip`, `skipIf`, `skipUnless` and
 `expectedFailure` are messages of the class. A program
 subclasses `TestCase`, as in Python, and names each test `test_…`; `main` finds
@@ -123,7 +123,7 @@ class TestCase(Object, name="TestCase"):
     """What a program subclasses to write tests: `def test_sum(self): ...`.
 
     The asserts `unittest.TestCase` answers, under its names and with its
-    parameters, but for the ones ADR 279 leaves out. Each converts its
+    parameters, but for the ones ADR 196 leaves out. Each converts its
     operands to Python values, so `[1, 2]` and a POOP `list` compare and
     print as Python's.
     """
@@ -142,7 +142,7 @@ class TestCase(Object, name="TestCase"):
         return none
 
     # Run once for the class, around its tests, as Python's are; a program
-    # overrides them with `@classmethod` (ADR 322).
+    # overrides them with `@classmethod` (ADR 239).
     @classmethod
     def setUpClass(cls) -> NoneClass:
         return none
@@ -584,7 +584,7 @@ def _run_in_program_module(
     CPython's suite looks up `setUpModule` and `tearDownModule` on the module
     a test class names, `__main__` for a script's, so for the run `__main__`
     is a module holding the program's own, as blocks bound to those names
-    (ADR 322). The interpreter's own `__main__` is put back after.
+    (ADR 239). The interpreter's own `__main__` is put back after.
     """
     program = types.ModuleType("__main__")
     for name in _MODULE_FIXTURES:
@@ -676,7 +676,7 @@ class Unittest(Object, name="Unittest"):
 
     `TestCase`, `SkipTest`, `main`, and the four decorators as messages that
     answer a block or take the test. `tests/test_types/test_unittest.py`
-    holds the class to `unittest.__all__`, less what ADR 279 leaves out.
+    holds the class to `unittest.__all__`, less what ADR 196 leaves out.
     """
 
     __slots__ = ()

@@ -1,6 +1,6 @@
 """What Python reads as an attribute, POOP reads as an attribute.
 
-`doc/adr/0115-a-python-attribute-is-an-attribute.md`: a data attribute or a
+`doc/adr/0114-a-python-attribute-is-an-attribute.md`: a data attribute or a
 property of the Python object a POOP type mirrors is an attribute of the POOP
 type (a `property`, or a plain value on the class), and a Python method is a
 message. The sweep compares each type with a

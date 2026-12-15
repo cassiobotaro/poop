@@ -6,7 +6,7 @@ object has no attribute 'lower'`, the wrapper naming the Python method it
 happens to call. Past that, CPython decides: an unknown encoding is its
 `LookupError`, and text an encoding cannot carry its `UnicodeEncodeError` or
 `UnicodeDecodeError`, raised with its sentence and caught as their mirrors
-(`doc/adr/0297-text-is-coded-in-every-encoding-python-has.md`).
+(`doc/adr/0214-text-is-coded-in-every-encoding-python-has.md`).
 """
 
 from poop.types import mirrors
@@ -50,7 +50,7 @@ def _not_text(exc: LookupError, name: str, selector: str) -> Exception:
 def _not_answered(exc: TypeError, selector: str) -> Exception:
     """CPython's refusal of a codec that answered the wrong kind, in POOP's words.
 
-    A program's own codec (`doc/adr/0298-a-program-registers-its-own-codec.md`)
+    A program's own codec (`doc/adr/0215-a-program-registers-its-own-codec.md`)
     may answer text where `encode` wants bytes; CPython's sentence advises
     `codecs.encode()`, a call, and POOP's names the message that takes any
     answer.
@@ -68,7 +68,7 @@ def named_handler(errors: object, selector: str) -> tuple[str, ...]:
 
     Python hands a codec's function the handler only when its caller named
     one, so a program's own codec may take the text alone
-    (`doc/adr/0298-a-program-registers-its-own-codec.md`).
+    (`doc/adr/0215-a-program-registers-its-own-codec.md`).
     """
     return () if errors is None else (handler_name(errors, selector),)
 

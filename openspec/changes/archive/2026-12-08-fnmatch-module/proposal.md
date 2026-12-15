@@ -29,7 +29,7 @@ Python's `str` has no `fnmatch`, so the functions live on `Fnmatch` alone.
 - **`import fnmatch` is told where fnmatch is**: `import is forbidden —
   fnmatch is already in scope as Fnmatch, as in Fnmatch.fnmatch("poop.py",
   "*.py")`. Every other import's sentence lists `Fnmatch`.
-- **New ADR 131.**
+- **New ADR 126.**
 - **Docs**: `README.md` (a *Fnmatch* section), `MIGRATION.md` (the import row,
   an `fnmatch` section and a `Fnmatch` reference), `AGENTS.md` (the injected
   names).
@@ -51,7 +51,7 @@ Python's `str` has no `fnmatch`, so the functions live on `Fnmatch` alone.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0131-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0126-*.md`.
 
 ## Out of scope
 

@@ -27,7 +27,7 @@ both operands, so the functions live on `Operator` alone.
   of its own, where every other class answers them about itself.
 - **`import operator` is told where operator is.** Every other import's
   sentence lists `Operator`.
-- **New ADR 128.**
+- **New ADR 123.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -48,7 +48,7 @@ both operands, so the functions live on `Operator` alone.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0128-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0123-*.md`.
 
 ## Out of scope
 

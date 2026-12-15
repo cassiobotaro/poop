@@ -1,6 +1,6 @@
-"""`Typing`: Python's `typing` module, as a class with no instances (ADR 357).
+"""`Typing`: Python's `typing` module, as a class with no instances (ADR 274).
 
-An annotation is written as in Python (ADR 356), so the names inside one are
+An annotation is written as in Python (ADR 273), so the names inside one are
 `typing`'s own: `Typing.Optional[int]` is `typing.Optional[int]` when
 something, such as `dataclass`, evaluates the annotation, and nothing at all
 until then. The functions a program calls at run time answer as Python's do:
@@ -8,14 +8,14 @@ until then. The functions a program calls at run time answer as Python's do:
 decorators hand the function back.
 
 `Generic` and `Protocol` are `typing`'s own, and `ClassTransformer` adds
-`Object` beside them (ADR 358). `NamedTuple` and `TypedDict` are POOP's: a
+`Object` beside them (ADR 275). `NamedTuple` and `TypedDict` are POOP's: a
 class that extends `Typing.NamedTuple` is a `namedtuple`, and one that
 extends `Typing.TypedDict` answers a POOP `dict` when it is called.
 
 Left out: `get_type_hints`, `evaluate_forward_ref`, `get_origin`, `get_args`,
 `get_overloads`, `clear_overloads`, `get_protocol_members`, `is_protocol`,
 `is_typeddict` and `ForwardRef`, which read annotations back, as `inspect`
-does (ADR 288).
+does (ADR 205).
 """
 
 import annotationlib

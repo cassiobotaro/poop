@@ -18,7 +18,7 @@ still left out, `atexit` among them, under the rules set for `Math` (ADR 94).
   others still run.
 - **`import atexit` is told where atexit is.** Every other import's sentence
   lists `Atexit`.
-- **New ADR 285.**
+- **New ADR 202.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -36,4 +36,4 @@ still left out, `atexit` among them, under the rules set for `Math` (ADR 94).
   `poop/transformers/_registry.py`, `poop/validators/no_import.py`.
 - Tests: `tests/test_types/test_atexit.py`, `test_no_import.py`,
   `test_namespace.py`, `test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 285.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 202.

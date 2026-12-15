@@ -1,7 +1,7 @@
 """`Shutil`, the injected class that mirrors Python's `shutil` module.
 
 Built as `Tempfile` is
-(`doc/adr/0217-shutil-is-an-injected-class-mirroring-the-shutil-module.md`):
+(`doc/adr/0154-shutil-is-an-injected-class-mirroring-the-shutil-module.md`):
 its functions are messages of the class, under `shutil`'s names and with
 `shutil`'s parameters, and its three exceptions are attributes. A path is a
 `str` or a `Path`, and a file is the `File` that `Path.open` answers. The disk
@@ -165,7 +165,7 @@ class Shutil(Object, name="Shutil"):
     """Python's `shutil`, as a class: `Shutil.copy("a.txt", "b.txt")`.
 
     Every name in Python 3.15's `shutil.__all__` but the four that register
-    and unregister archive formats (ADR 217). `tests/test_types/
+    and unregister archive formats (ADR 154). `tests/test_types/
     test_shutil.py` holds the class to the rest, so a name a later Python
     adds fails the suite instead of going unmirrored.
     """

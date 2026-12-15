@@ -1,11 +1,11 @@
 """`Mailbox`, the injected class that mirrors Python's `mailbox` module.
 
 Built as `Dbm` is
-(`doc/adr/0266-mailbox-is-an-injected-class-mirroring-the-mailbox-module.md`):
+(`doc/adr/0183-mailbox-is-an-injected-class-mirroring-the-mailbox-module.md`):
 four of the five formats, `mbox`, `Maildir`, `MH` and `MMDF`, are POOP types
 built from a path and read and written with `Dict`'s spelling, `at`, `at_put`,
 `includes`, `keys` and `len`. What a mailbox answers is a message, a subclass
-of `Email`'s `Message` (ADR 191) that adds its format's flags or sequences. The disk is reached with no sandbox (ADR 111).
+of `Email`'s `Message` (ADR 145) that adds its format's flags or sequences. The disk is reached with no sandbox (ADR 111).
 """
 
 import mailbox
@@ -125,7 +125,7 @@ def _strs(value: object, selector: str, role: str) -> list[str]:
 class MailboxMessage(Message, name="Message"):
     """Python's `mailbox.Message`: `Mailbox.Message(text)`.
 
-    An `Email` message (ADR 191) built from another message, a `str` or a
+    An `Email` message (ADR 145) built from another message, a `str` or a
     `bytes`, or empty; each format's message adds what that format keeps.
     Built from a message of another format, it converts that format's state
     as Python does.
@@ -675,7 +675,7 @@ class Mailbox(Object, name="Mailbox"):
     """Python's `mailbox`, as a class: `Mailbox.mbox("inbox")`.
 
     Every name in Python 3.15's `mailbox.__all__` but `Babyl` and
-    `BabylMessage`, which cannot read back a message they wrote (ADR 266).
+    `BabylMessage`, which cannot read back a message they wrote (ADR 183).
     `tests/test_types/test_mailbox.py` holds the class to it, so a name a later
     Python adds fails the suite instead of going unmirrored.
     """

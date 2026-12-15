@@ -43,7 +43,7 @@ and unary operator slot untouched.
 The validator SHALL refuse an `async def` in a class body whose name is a
 dunder other than `__call__`, `__anext__`, `__aenter__` and `__aexit__`,
 since Python calls the others without awaiting them, except an `__aiter__`
-that yields, which answers an async generator (ADR 350).
+that yields, which answers an async generator (ADR 267).
 
 #### Scenario: An async __str__
 - **WHEN** a class body contains `async def __str__(self): return "x"`

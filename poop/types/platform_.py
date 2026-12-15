@@ -1,7 +1,7 @@
 """`Platform`, the injected class that mirrors Python's `platform` module.
 
 Built as `Math` is
-(`doc/adr/0269-platform-is-an-injected-class-mirroring-the-platform-module.md`):
+(`doc/adr/0186-platform-is-an-injected-class-mirroring-the-platform-module.md`):
 the module's queries about the machine and the running Python are messages of
 the class, under `platform`'s names and with `platform`'s parameters. Each
 answers POOP values: a `str`, a `tuple`, a named tuple for `uname` and a
@@ -70,7 +70,7 @@ class Platform(Object, name="Platform"):
     """Python's `platform`, as a class: `Platform.system()`.
 
     The queries every system answers, and `architecture` and `libc_ver`,
-    which read a binary (ADR 309). `platform` has no `__all__`;
+    which read a binary (ADR 226). `platform` has no `__all__`;
     `tests/test_types/test_platform.py` holds the class to the module's public
     names, so a name a later Python adds fails the suite instead of going
     unmirrored or unmentioned.

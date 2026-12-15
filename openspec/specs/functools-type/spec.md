@@ -48,7 +48,7 @@ arguments given first, leave a hole at each `Functools.Placeholder`, and keep
 ### Requirement: The decorators are reached by a call or by @
 `cache`, `lru_cache` and `singledispatch` SHALL take a block and answer a
 callable, as Python's do when called, and each SHALL be written with `@` over
-a method, binding its receiver (ADR 342).
+a method, binding its receiver (ADR 259).
 
 #### Scenario: A cached recursive block
 - **WHEN** a program runs `fib = Functools.cache(lambda n: (n < 2).if_true_if_false(lambda: n, lambda: fib(n - 1) + fib(n - 2)))` and `fib(80).print()`

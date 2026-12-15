@@ -11,7 +11,7 @@ for `Math` (ADR 94): the module is an injected class, its constants are
 attributes, and a message lives on a POOP type only when Python has a builtin
 or a method of that type behind it. Python's `str` has no `normalize` or
 `category`, so the functions live on `Unicodedata` alone. What is an
-attribute in Python is an attribute in POOP (ADR 115), so a `UCD`'s
+attribute in Python is an attribute in POOP (ADR 114), so a `UCD`'s
 `unidata_version` and a `Segment`'s `start` and `end` are attributes.
 
 ## What Changes
@@ -35,7 +35,7 @@ attribute in Python is an attribute in POOP (ADR 115), so a `UCD`'s
   `unicodedata`'s own exception and sentence.
 - **`import unicodedata` is told where unicodedata is.** Every other import's
   sentence lists `Unicodedata`.
-- **New ADR 122.**
+- **New ADR 118.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -57,7 +57,7 @@ attribute in Python is an attribute in POOP (ADR 115), so a `UCD`'s
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`, `tests/test_iterator_protocol.py`,
   `tests/test_cloak.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0122-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0118-*.md`.
 
 ## Out of scope
 

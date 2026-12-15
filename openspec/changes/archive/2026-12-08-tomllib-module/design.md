@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 127
-(`doc/adr/0127-tomllib-is-an-injected-class-mirroring-the-tomllib-module.md`).
+The decision, its alternatives and its consequences are ADR 122
+(`doc/adr/0122-tomllib-is-an-injected-class-mirroring-the-tomllib-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Tomllib` is built like `Json`

@@ -1,7 +1,7 @@
 """`Zstd`, the injected class that mirrors Python's `compression.zstd` module.
 
 Built as `Bz2` and `Lzma` are
-(`doc/adr/0262-zstd-is-an-injected-class-mirroring-the-compression-zstd-module.md`):
+(`doc/adr/0179-zstd-is-an-injected-class-mirroring-the-compression-zstd-module.md`):
 its constants are attributes, its functions are messages of the class, under
 `compression.zstd`'s names and with its parameters, `open` answers a `File`,
 and the streaming `ZstdCompressor` and `ZstdDecompressor`, the `ZstdDict` and

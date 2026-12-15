@@ -1,4 +1,4 @@
-"""`Async.open_connection`, `Async.start_server` and their streams (ADR 354)."""
+"""`Async.open_connection`, `Async.start_server` and their streams (ADR 271)."""
 
 import socket
 lazy from pathlib import Path

@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 276
-(`doc/adr/0276-ssl-is-an-injected-class-mirroring-the-verifying-part-of-ssl.md`).
+The decision, its alternatives and its consequences are ADR 193
+(`doc/adr/0193-ssl-is-an-injected-class-mirroring-the-verifying-part-of-ssl.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Ssl` is built like `Hmac`

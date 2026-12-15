@@ -8,7 +8,7 @@ Accepted
 
 Amended by [84. Format and index join the adapted protocol slots](0084-format-and-index-join-the-adapted-protocol-slots.md)
 
-Amended by [364. Length hint joins the adapted protocol slots](0364-length-hint-joins-the-adapted-protocol-slots.md)
+Amended by [281. Length hint joins the adapted protocol slots](0281-length-hint-joins-the-adapted-protocol-slots.md)
 
 ## Context
 

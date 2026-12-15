@@ -21,7 +21,7 @@ from poop.types.urllib_request import (
     RobotParserModule,
 )
 
-# The opener machinery ADR 172 leaves out: handlers a program would subclass,
+# The opener machinery ADR 139 leaves out: handlers a program would subclass,
 # and the opener that chains them.
 _LEFT_OUT = {
     "OpenerDirector",

@@ -2,7 +2,7 @@
 
 `Queue`, `LifoQueue` and `PriorityQueue` wrap CPython's and answer its
 methods under its names
-(`doc/adr/0140-async-exposes-tasks-primitives-and-queues.md`). `put`, `get`
+(`doc/adr/0128-async-exposes-tasks-primitives-and-queues.md`). `put`, `get`
 and `join` answer a `Coroutine`; the rest answer at once. The items are POOP
 values and pass through untouched. `maxsize` is a read-only attribute, as it
 is a property in Python.

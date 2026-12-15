@@ -20,7 +20,7 @@ to `name()`, and SHALL refuse to be instantiated.
 
 ### Requirement: A context is built and configured as ssl does it
 `Ssl.create_default_context` and `Ssl.SSLContext` SHALL answer an
-`SSLContext` that answers the methods and attributes ADR 276 lists, as POOP
+`SSLContext` that answers the methods and attributes ADR 193 lists, as POOP
 values. `Ssl.SSLContext` SHALL take every `Ssl.PROTOCOL_` constant Python
 has, and none, as Python does.
 
@@ -40,7 +40,7 @@ has, and none, as Python does.
 `check_hostname` and `verify_mode` SHALL be assigned as Python's are, so a
 program MAY turn verification off; `minimum_version` and `maximum_version`
 SHALL take every member of `Ssl.TLSVersion`, and `set_ciphers` any string
-`ssl` accepts (ADR 303).
+`ssl` accepts (ADR 220).
 
 #### Scenario: Turning verification off
 - **WHEN** a program runs `c = Ssl.create_default_context()`, then `c.check_hostname = False` and `c.verify_mode = Ssl.CERT_NONE`
@@ -71,7 +71,7 @@ A failure `ssl` raises SHALL be raised as its mirror under `Ssl`, with
 and their `stls` and `starttls`, `Http.client.HTTPSConnection`,
 `Urllib.request.urlopen` and `Xmlrpc.client.ServerProxy` SHALL take an
 `SSLContext` or none as `context` (`ssl_context` for `Imaplib`), and none
-SHALL mean the default their Python module uses (ADR 304): one that checks
+SHALL mean the default their Python module uses (ADR 221): one that checks
 no certificate for `poplib`, `smtplib`, `imaplib` and `ftplib`, and a
 verifying one for `http.client`, `urllib` and `xmlrpc`.
 

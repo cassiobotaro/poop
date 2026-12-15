@@ -1,4 +1,4 @@
-"""`Multiprocessing.Manager`: values a forked server holds, reached through proxies (ADR 333)."""
+"""`Multiprocessing.Manager`: values a forked server holds, reached through proxies (ADR 250)."""
 
 import multiprocessing
 from typing import TYPE_CHECKING

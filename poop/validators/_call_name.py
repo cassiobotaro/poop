@@ -16,7 +16,7 @@ class _Visitor(ScopeTracker, ErrorCollector):
 
     def visit_Name(self, node: ast.Name) -> None:
         # A name the program binds is its own, as in Python: only a read that
-        # would reach the builtin is refused (ADR 359).
+        # would reach the builtin is refused (ADR 276).
         if (
             node.id in self._forbidden
             and isinstance(node.ctx, ast.Load)
@@ -33,7 +33,7 @@ class CallNameValidator(CollectingValidator):
     (`f = len`), argument (`xs.map(len)`), decorator or default — that no
     binding of the program's own answers. A name the program binds, a field
     `id: int = 0`, a parameter `type` or a variable `max`, is the program's,
-    as it is in Python, and reading it is not the builtin (ADR 359).
+    as it is in Python, and reading it is not the builtin (ADR 276).
     Method substitutes are unaffected: `xs.len()` / `n.hex()` are
     `ast.Attribute` nodes and keyword-argument names are not `Name` nodes.
 

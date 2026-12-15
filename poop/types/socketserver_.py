@@ -1,7 +1,7 @@
 """`Socketserver`, the injected class that mirrors Python's `socketserver` module.
 
 Built as `Http.server` is
-(`doc/adr/0255-socketserver-serves-through-a-program-s-handler-class.md`): a
+(`doc/adr/0175-socketserver-serves-through-a-program-s-handler-class.md`): a
 program subclasses `BaseRequestHandler`, `StreamRequestHandler` or
 `DatagramRequestHandler` and answers `handle`; the server builds one native
 handler per request and hands it to a fresh instance of the program's class.
@@ -227,7 +227,7 @@ _SERVER_SETTINGS = (
 
 # What a native server calls on itself that a program's subclass overrides,
 # each with the kinds of what it is handed: a request, a client address, or
-# nothing (ADR 323).
+# nothing (ADR 240).
 _HOOKS: dict[str, tuple[str, ...]] = {
     "server_bind": (),
     "server_activate": (),

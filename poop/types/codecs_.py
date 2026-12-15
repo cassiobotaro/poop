@@ -1,16 +1,16 @@
 """`Codecs`, the injected class that mirrors part of Python's `codecs` module.
 
 Built as `Base64` is
-(`doc/adr/0238-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md`),
+(`doc/adr/0167-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md`),
 over every codec Python's registry holds, as `str.encode` is
-(`doc/adr/0297-text-is-coded-in-every-encoding-python-has.md`): `encode`,
+(`doc/adr/0214-text-is-coded-in-every-encoding-python-has.md`): `encode`,
 `decode`, `lookup`, the incremental codecs and the byte-order marks. A
 program builds its own codec as a `CodecInfo` over its blocks and adds it with
 `register`
-(`doc/adr/0298-a-program-registers-its-own-codec.md`), and adds and reads
+(`doc/adr/0215-a-program-registers-its-own-codec.md`), and adds and reads
 error handlers with `register_error`, `lookup_error` and Python's six
 `*_errors` functions
-(`doc/adr/0299-a-program-adds-and-reads-error-handlers.md`). `open` and the
+(`doc/adr/0216-a-program-adds-and-reads-error-handlers.md`). `open` and the
 stream classes are left out, since a file is opened by its `Path`.
 """
 
@@ -315,7 +315,7 @@ class CodecInfo(Object, name="CodecInfo"):
     coders are blocks over the error handler answering an object that answers
     `encode(input, final)` or `decode(input, final)`. The stream reader and
     writer take a class POOP does not mirror, and are left out
-    (`doc/adr/0298-a-program-registers-its-own-codec.md`).
+    (`doc/adr/0215-a-program-registers-its-own-codec.md`).
     """
 
     __slots__ = ("_native",)
@@ -478,7 +478,7 @@ class IncrementalDecoder(Object, name="IncrementalDecoder"):
 class Codecs(Object, name="Codecs"):
     """Python's `codecs`, as a class: `Codecs.encode("olá", "utf-8")`.
 
-    Every name in Python 3.15's `codecs.__all__` but those ADR 238 leaves out,
+    Every name in Python 3.15's `codecs.__all__` but those ADR 167 leaves out,
     and `unregister`.
     `tests/test_types/test_codecs.py` holds the class to the rest, so a name a
     later Python adds fails the suite instead of going unmirrored.

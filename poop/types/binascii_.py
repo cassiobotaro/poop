@@ -1,7 +1,7 @@
 """`Binascii`, the injected class that mirrors Python's `binascii` module.
 
 Built as `Base64` is
-(`doc/adr/0212-binascii-is-an-injected-class-mirroring-the-binascii-module.md`),
+(`doc/adr/0149-binascii-is-an-injected-class-mirroring-the-binascii-module.md`),
 and on its guards: the alphabets are attributes and the functions are
 messages of the class, under `binascii`'s names and with `binascii`'s
 parameters. Data goes in as a `bytes`, a `bytearray` or a `memoryview` (a

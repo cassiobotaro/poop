@@ -1,6 +1,6 @@
 ## Context
 
-`Time` is injected as `datetime.time` (ADR 101). `Decimal` (ADR 97) and `ZoneInfo` (ADR 147) already show one name being both a type and the holder of its module. The owner chose that `Time` carries `time` rather than a new name.
+`Time` is injected as `datetime.time` (ADR 101). `Decimal` (ADR 97) and `ZoneInfo` (ADR 131) already show one name being both a type and the holder of its module. The owner chose that `Time` carries `time` rather than a new name.
 
 ## Goals / Non-Goals
 
@@ -18,5 +18,5 @@
 
 ## Risks / Trade-offs
 
-- `Time.strftime` and `Time(…).strftime` differ → documented in README, MIGRATION and ADR 180, and each matches where Python keeps it.
+- `Time.strftime` and `Time(…).strftime` differ → documented in README, MIGRATION and ADR 141, and each matches where Python keeps it.
 - `Time.sleep` blocks async tasks → the docs point to `Async.sleep`.

@@ -1,7 +1,7 @@
 """`Bz2`, the injected class that mirrors Python's `bz2` module.
 
 Built as `Gzip` is
-(`doc/adr/0214-bz2-is-an-injected-class-mirroring-the-bz2-module.md`): its
+(`doc/adr/0151-bz2-is-an-injected-class-mirroring-the-bz2-module.md`): its
 functions are messages of the class, under `bz2`'s names and with `bz2`'s
 parameters. `open` answers the `File` that `Path.open` answers
 (`doc/adr/0111-path-is-pathlib-s-path-and-reaches-the-disk-as-python-does.md`),

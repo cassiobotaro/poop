@@ -6,7 +6,7 @@ Date: 2026-08-09
 
 Accepted
 
-Amended by [289. A refusal spells none, a file opened as text or bytes, and a list of strs](0289-a-refusal-spells-none-a-file-opened-as-text-or-bytes-and-a-list-of-strs.md)
+Amended by [206. A refusal spells none, a file opened as text or bytes, and a list of strs](0206-a-refusal-spells-none-a-file-opened-as-text-or-bytes-and-a-list-of-strs.md)
 
 ## Context
 

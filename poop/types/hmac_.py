@@ -1,7 +1,7 @@
 """`Hmac`, the injected class that mirrors Python's `hmac` module.
 
 Built as `Hashlib` is
-(`doc/adr/0260-hmac-is-an-injected-class-mirroring-the-hmac-module.md`): its
+(`doc/adr/0177-hmac-is-an-injected-class-mirroring-the-hmac-module.md`): its
 functions are messages of the class and its constants attributes, under
 `hmac`'s names and with `hmac`'s parameters. `HMAC` is a POOP class a program
 builds, as in Python, and answers the methods of Python's. The digest is named

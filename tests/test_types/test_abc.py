@@ -1,4 +1,4 @@
-"""`Abc`, Python's `abc` module as a class (ADR 352)."""
+"""`Abc`, Python's `abc` module as a class (ADR 269)."""
 
 import pytest
 

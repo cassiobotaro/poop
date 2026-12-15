@@ -1,7 +1,7 @@
 """`Plistlib`, the injected class that mirrors Python's `plistlib` module.
 
 Built as `Json` is
-(`doc/adr/0234-plistlib-is-an-injected-class-mirroring-the-plistlib-module.md`):
+(`doc/adr/0163-plistlib-is-an-injected-class-mirroring-the-plistlib-module.md`):
 `load`, `loads`, `dump` and `dumps` are messages of the class, and a property
 list crosses as POOP's own values, a `Dict`, a `list`, a `str`, an `int`, a
 `float`, a `bool`, a `bytes` and a `DateTime`. `UID`, the two formats and

@@ -1,8 +1,8 @@
 """`Shelve`, the injected class that mirrors Python's `shelve` module.
 
 Built as `Dbm` is
-(`doc/adr/0240-shelve-is-an-injected-class-mirroring-part-of-the-shelve-module.md`),
-over `Pickle` (ADR 239, ADR 300): `open` answers a `Shelf`, read and written
+(`doc/adr/0169-shelve-is-an-injected-class-mirroring-part-of-the-shelve-module.md`),
+over `Pickle` (ADR 168, ADR 217): `open` answers a `Shelf`, read and written
 with `Dict`'s spelling, whose keys are `str` and whose values are written by
 `Pickle.dumps` and read by `Pickle.loads`, so a shelf answers POOP values and
 refuses a value no POOP type twins. The disk is reached with no sandbox

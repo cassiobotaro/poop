@@ -3,7 +3,7 @@
 A call-name validator is two class attributes — `forbidden` and `message` —
 over one visitor, so its mechanical behaviour is the base's: any `Name` node
 reading a forbidden builtin is refused, wherever it stands, unless the program
-binds the name itself (ADR 359); an attribute or a keyword of the same
+binds the name itself (ADR 276); an attribute or a keyword of the same
 spelling is not a `Name` and passes. Each validator's own
 test module keeps only what is specific to it.
 """
@@ -46,7 +46,7 @@ REFUSED = {
     ),
 }
 
-# A name the program binds is its own, as in Python (ADR 359).
+# A name the program binds is its own, as in Python (ADR 276).
 BOUND = {
     "assignment target": "{name} = 5",
     "assignment then read": "{name} = 5\n{name}.print()",

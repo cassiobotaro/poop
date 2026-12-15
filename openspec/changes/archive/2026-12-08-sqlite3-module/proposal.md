@@ -7,7 +7,7 @@ A program that keeps its data in SQLite cannot be ported to POOP:
 `Path`, with no sandbox, so a database file is within reach.
 
 The project owner asked for Python's `sqlite3` module under the rules set for
-`Math` (ADR 94) and ADR 115: the module is an injected class with its
+`Math` (ADR 94) and ADR 114: the module is an injected class with its
 constants as attributes, a message lives on a POOP type only when Python has
 a method of that type behind it, and Python's attributes are attributes.
 
@@ -32,7 +32,7 @@ a method of that type behind it, and Python's attributes are attributes.
 - **The ten exceptions are module mirrors**, on `Sqlite3` and on a
   connection.
 - **`import sqlite3` names `Sqlite3`.**
-- **New ADR 160.**
+- **New ADR 136.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -51,7 +51,7 @@ a method of that type behind it, and Python's attributes are attributes.
 - Tests: `tests/test_types/test_sqlite3.py`, and the sweeps in
   `test_no_python_wording.py`, `test_iterator_protocol.py`,
   `test_python_attributes.py`, `test_namespace.py`, `test_no_import.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0160-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0136-*.md`.
 
 ## Out of scope
 

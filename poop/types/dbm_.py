@@ -1,7 +1,7 @@
 """`Dbm`, the injected class that mirrors Python's `dbm` module.
 
 Built as `Sqlite3` is
-(`doc/adr/0235-dbm-is-an-injected-class-mirroring-the-dbm-module.md`): `open`
+(`doc/adr/0164-dbm-is-an-injected-class-mirroring-the-dbm-module.md`): `open`
 and `whichdb` are messages of the class and `error` is its attribute. A
 database is a POOP type read and written with `Dict`'s spelling, `at`,
 `at_put`, `includes`, `keys` and `len`, whose keys and values are `bytes`; a

@@ -1,9 +1,9 @@
 """`Reprlib`, the injected class that mirrors Python's `reprlib` module.
 
 Built as `Pprint` is
-(`doc/adr/0233-reprlib-is-an-injected-class-mirroring-part-of-the-reprlib-module.md`):
+(`doc/adr/0162-reprlib-is-an-injected-class-mirroring-part-of-the-reprlib-module.md`):
 `repr` is a message of the class, and `Repr` is a POOP type reached through
-it, whose limits are attributes assigned as Python's are (ADR 115). A value
+it, whose limits are attributes assigned as Python's are (ADR 114). A value
 is shortened as its Python twin is, so `[1, 2, ...]` reads as the list
 prints. `recursive_repr` is sent the method a class answers `repr` with, as
 `Functools.lru_cache` is sent a block, and answers the block to keep.
@@ -157,7 +157,7 @@ class _ReprlibMeta(PoopMeta):
 
     Every class answers `repr()` with its own name, class-side (ADR 37), and a
     class-side message is found before the class's own entry, as
-    `Operator.not_` is (ADR 128). `reprlib.repr(x)` takes a value, so on
+    `Operator.not_` is (ADR 123). `reprlib.repr(x)` takes a value, so on
     `Reprlib` it answers about the value instead.
     """
 

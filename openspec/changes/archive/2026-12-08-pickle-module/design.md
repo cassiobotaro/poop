@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 239
-(`doc/adr/0239-pickle-is-an-injected-class-mirroring-part-of-the-pickle-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 168
+(`doc/adr/0168-pickle-is-an-injected-class-mirroring-part-of-the-pickle-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Pickle` is built like `Math`
 

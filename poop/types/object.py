@@ -60,7 +60,7 @@ def _holds_no_state(receiver: object) -> Exception:
 def remove_attribute(receiver: object, name: str) -> None:
     """Remove `name` from `receiver`, refusing in POOP's words.
 
-    What `del_attr` and the statement `del obj.name` both run (ADR 344). It
+    What `del_attr` and the statement `del obj.name` both run (ADR 261). It
     lives here rather than in an `Object.__delattr__`: defining one gives every
     instance a Python-level attribute slot, which would slow every assignment
     in the language and change CPython's own refusals for them.

@@ -1,7 +1,7 @@
 """`Dialect` and `Sniffer`, `csv.Dialect` and `csv.Sniffer` as POOP objects.
 
 Reached as `Csv.Dialect`, `Csv.excel`, `Csv.excel_tab`, `Csv.unix_dialect` and
-`Csv.Sniffer` (`doc/adr/0116-csv-is-an-injected-class-mirroring-the-csv-module.md`).
+`Csv.Sniffer` (`doc/adr/0115-csv-is-an-injected-class-mirroring-the-csv-module.md`).
 A Python program makes a dialect by subclassing one and overriding its class
 attributes; a POOP program passes those attributes to the constructor, as
 `TextWrapper`'s settings are passed (ADR 104): `Csv.excel(delimiter=";")`. The

@@ -29,7 +29,7 @@ Python's `str` has no `glob`, so the functions live on `Glob` alone.
 - **`import glob` is told where glob is**: `import is forbidden — glob is
   already in scope as Glob, as in Glob.glob("*.txt")`. Every other import's
   sentence lists `Glob`.
-- **New ADR 132.**
+- **New ADR 127.**
 - **Docs**: `README.md` (a *Glob* section), `MIGRATION.md` (the import row, a
   `glob` section and a `Glob` reference), `AGENTS.md` (the injected names and
   the disk).
@@ -51,7 +51,7 @@ Python's `str` has no `glob`, so the functions live on `Glob` alone.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`, `tests/test_iterator_protocol.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0132-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0127-*.md`.
 
 ## Out of scope
 

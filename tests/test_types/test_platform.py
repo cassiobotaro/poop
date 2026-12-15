@@ -14,8 +14,8 @@ if TYPE_CHECKING:
 # The public names of `platform` that `Platform` does not answer, and why:
 # the `*_ver`, `win32_*` and `ios_ver` queries answer one other system each;
 # `system_alias` is `platform`'s own helper; and the three classes are the
-# kinds of answers, not messages (ADR 269). `architecture` and `libc_ver`
-# are mirrored (ADR 309).
+# kinds of answers, not messages (ADR 186). `architecture` and `libc_ver`
+# are mirrored (ADR 226).
 _LEFT_OUT = {
     "win32_ver",
     "win32_edition",

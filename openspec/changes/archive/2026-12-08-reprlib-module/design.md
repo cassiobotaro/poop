@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 233
-(`doc/adr/0233-reprlib-is-an-injected-class-mirroring-part-of-the-reprlib-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 162
+(`doc/adr/0162-reprlib-is-an-injected-class-mirroring-part-of-the-reprlib-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Reprlib` is built like `Math`
 

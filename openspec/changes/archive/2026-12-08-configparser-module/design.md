@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 220
-(`doc/adr/0220-configparser-is-an-injected-class-mirroring-the-configparser-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 157
+(`doc/adr/0157-configparser-is-an-injected-class-mirroring-the-configparser-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Configparser` is built like `Math`
 

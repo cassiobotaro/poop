@@ -238,7 +238,7 @@ class Try(Object, name="Try"):
         part as an `ExceptionGroup`, and what no clause took is raised again
         as a group; a lone exception that matches is handed over in a group
         of one, as Python does. Several handlers can fire, so the Try answers
-        the last one's value (ADR 349).
+        the last one's value (ADR 266).
         """
         kind = _exception_kind(exc_type)
         for member in kind if isinstance(kind, tuple) else (kind,):

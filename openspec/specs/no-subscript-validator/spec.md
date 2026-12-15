@@ -10,7 +10,7 @@ list and a type alias are left alone.
 ### Requirement: An annotation takes Python's own notation
 The validator SHALL leave a subscript in a parameter's annotation, a return
 annotation or an annotated assignment's annotation alone, and SHALL still
-refuse a subscript anywhere else (ADR 356).
+refuse a subscript anywhere else (ADR 273).
 
 #### Scenario: A typed method
 - **WHEN** a program defines `def total(self, xs: list[int]) -> dict[str, int]: …`
@@ -27,7 +27,7 @@ refuse a subscript anywhere else (ADR 356).
 ### Requirement: A base list and a type alias take Python's own notation
 The validator SHALL leave a subscript in a class's bases, a type alias's value
 and a type parameter's bound or default alone, and SHALL still refuse one in a
-class body or a decorator (ADR 358).
+class body or a decorator (ADR 275).
 
 #### Scenario: A generic base
 - **WHEN** a program defines `class IntStack(Stack[int])`

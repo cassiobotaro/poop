@@ -39,7 +39,7 @@ class File(_IteratorBase[Any], name="File"):
     """An open file: `With(Path("a.txt").open("w"), lambda f: f.write("hi"))`.
 
     Not final: `Io.StringIO` and `Io.BytesIO` are files kept in memory, and
-    add what Python's add (ADR 230).
+    add what Python's add (ADR 159).
     """
 
     __slots__ = ("_binary", "_file")

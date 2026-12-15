@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 @final
 class TaskGroup(Object, name="TaskGroup"):
-    """What `Async.TaskGroup()` builds: tasks that end together (ADR 353).
+    """What `Async.TaskGroup()` builds: tasks that end together (ADR 270).
 
     Wraps `asyncio.TaskGroup`, entered with `AsyncWith`: the body is handed
     the group, `create_task` starts a task in it, and leaving waits for every

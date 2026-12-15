@@ -1230,7 +1230,7 @@ def test_find_still_answers_minus_one_on_a_miss() -> None:
     assert Str("ab").find(Str("z")) == Int(-1)
 
 
-# --- printf-style `%`, as in Python (ADR 345) ---
+# --- printf-style `%`, as in Python (ADR 262) ---
 
 
 @pytest.mark.parametrize(

@@ -233,7 +233,7 @@ def test_a_wrong_count_names_the_message() -> None:
     assert "missing 1 required positional argument" in _refusal("Statistics.mean()")
 
 
-# Decimal and Fraction (ADR 330)
+# Decimal and Fraction (ADR 247)
 
 
 def test_the_averages_keep_a_decimal_s_or_a_fraction_s_kind(

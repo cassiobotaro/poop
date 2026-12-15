@@ -1,12 +1,12 @@
 """`Ftplib`, the injected class that mirrors Python's `ftplib` module.
 
 Built as `Poplib` is
-(`doc/adr/0254-ftplib-is-an-injected-class-mirroring-the-ftplib-module.md`):
-an `FTP` session reaches the network as Python's does (ADR 172), and its
+(`doc/adr/0174-ftplib-is-an-injected-class-mirroring-the-ftplib-module.md`):
+an `FTP` session reaches the network as Python's does (ADR 139), and its
 commands are messages under their names. A transfer reads or writes a `File`
 a program opened through `Path` or holds in memory through `Io`, and a
 callback is a block. `FTP_TLS` takes an `Ssl` context; given none, it uses
-`ftplib`'s own default, which checks no certificate (ADR 304).
+`ftplib`'s own default, which checks no certificate (ADR 221).
 """
 
 import ftplib

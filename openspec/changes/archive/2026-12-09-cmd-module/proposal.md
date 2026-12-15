@@ -17,7 +17,7 @@ mirror `cmd`, with commands as `do_*` methods, as in Python.
   program's instance when its class overrides them.
 - **`import cmd` is told where cmd is**. Every other import's sentence lists
   `Cmd`.
-- **New ADR 280**.
+- **New ADR 197**.
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -38,7 +38,7 @@ mirror `cmd`, with commands as `do_*` methods, as in Python.
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
 - Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`,
-  `doc/adr/0280-cmd-builds-a-line-oriented-shell-from-a-program-s-class.md`.
+  `doc/adr/0197-cmd-builds-a-line-oriented-shell-from-a-program-s-class.md`.
 
 ## Out of scope
 

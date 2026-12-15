@@ -1,7 +1,7 @@
 # time-module Specification
 
 ## Purpose
-`Time`'s class side as Python's `time` module, with `struct_time` and `ClockInfo` (ADR 180).
+`Time`'s class side as Python's `time` module, with `struct_time` and `ClockInfo` (ADR 141).
 
 ## Requirements
 ### Requirement: Time holds the time module

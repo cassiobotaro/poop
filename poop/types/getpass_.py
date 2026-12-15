@@ -1,7 +1,7 @@
 """`Getpass`, the injected class that mirrors Python's `getpass` module.
 
 Built as `Quopri` is
-(`doc/adr/0272-getpass-is-an-injected-class-mirroring-the-getpass-module.md`):
+(`doc/adr/0189-getpass-is-an-injected-class-mirroring-the-getpass-module.md`):
 the two functions are messages of the class, under `getpass`'s names and with
 its parameters, and `GetPassWarning` is an attribute. `getpass` reads a line
 from the terminal without echoing it; `getuser` answers the login name.

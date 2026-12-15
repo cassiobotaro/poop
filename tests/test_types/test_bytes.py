@@ -952,6 +952,6 @@ def test_index_misses_in_the_familys_words(source: str, expected: str) -> None:
 
 
 def test_percent_fills_a_bytes_template() -> None:
-    # ADR 345: printf-style `%`, as in Python.
+    # ADR 262: printf-style `%`, as in Python.
     assert Bytes(b"%d-%s") % Tuple(Int(5), Bytes(b"ok")) == Bytes(b"5-ok")
     assert ByteArray(b"%x") % Int(255) == ByteArray(b"ff")

@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
 # The parser, marshaller and transport machinery a program never reaches for
-# (ADR 256).
+# (ADR 176).
 _CLIENT_LEFT_OUT = {
     "Transport",
     "SafeTransport",
@@ -59,7 +59,7 @@ _IMPORTED = {
     "urllib",
 }
 # Only the two servers and their handlers: CGI, the multi-path server and
-# the documentation machinery are left out (ADR 256).
+# the documentation machinery are left out (ADR 176).
 _SERVER_KEPT = {
     "SimpleXMLRPCServer",
     "DocXMLRPCServer",

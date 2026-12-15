@@ -17,7 +17,7 @@ for the standard library modules that fit POOP and were still left out,
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import webbrowser` is told where webbrowser is.** Every other import's
   sentence lists `Webbrowser`.
-- **New ADR 286.**
+- **New ADR 203.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -35,7 +35,7 @@ for the standard library modules that fit POOP and were still left out,
   `poop/transformers/_registry.py`, `poop/validators/no_import.py`.
 - Tests: `tests/test_types/test_webbrowser.py`, `test_no_import.py`,
   `test_namespace.py`, `test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 286.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 203.
 
 ## Out of scope
 

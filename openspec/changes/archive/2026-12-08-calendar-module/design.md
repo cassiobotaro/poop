@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 121
-(`doc/adr/0121-calendar-is-an-injected-class-mirroring-the-calendar-module.md`).
+The decision, its alternatives and its consequences are ADR 117
+(`doc/adr/0117-calendar-is-an-injected-class-mirroring-the-calendar-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Calendar` is built like `Textwrap`

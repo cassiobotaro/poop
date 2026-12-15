@@ -10,7 +10,7 @@ Every mirrored standard library module added a section with a program and its ou
 - The README keeps the first async example, one short `Math` example, the refusal an `import` answers, and a *Batteries included* table that names every module by area and links its section.
 - `tests/test_doc_counts.py` checks that the table links every section of `doc/stdlib.md` and no other.
 - `AGENTS.md`, `CONTRIBUTING.md` and `openspec/config.yaml` name `doc/stdlib.md` as where a new mirror is shown.
-- ADR 292 records the decision.
+- ADR 209 records the decision.
 
 ## Out of scope
 

@@ -2,9 +2,9 @@
 
 ## Why
 
-A POOP program serves HTTP through `Http.server` (ADR 200) and no other
+A POOP program serves HTTP through `Http.server` (ADR 146) and no other
 protocol: `import socketserver` is refused (ADR 9). The project owner asked
-for more modules, with the network reached as in Python (ADR 172).
+for more modules, with the network reached as in Python (ADR 139).
 
 ## What Changes
 
@@ -12,12 +12,12 @@ for more modules, with the network reached as in Python (ADR 172).
   classes, and has no instances: `Socketserver()` answers `Socketserver has no instances —
   send its functions to the class, as in class Echo(Socketserver.StreamRequestHandler)`.
 - **What the module offers is reached through `Socketserver`**, under `socketserver`'s names
-  and with its parameters, as ADR 255 lists.
+  and with its parameters, as ADR 175 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import socketserver` is told where socketserver is**: `import is forbidden — socketserver is
   already in scope as Socketserver, as in class Echo(Socketserver.StreamRequestHandler)`. Every other import's sentence
   lists `Socketserver`.
-- **New ADR 255.**
+- **New ADR 175.**
 - **Docs**: `README.md` (a *Socketserver* section), `MIGRATION.md` (the import row,
   a `socketserver` section and a `Socketserver` reference), `AGENTS.md` (the injected names).
 
@@ -38,7 +38,7 @@ for more modules, with the network reached as in Python (ADR 172).
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0255-socketserver-serves-through-a-program-s-handler-class.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0175-socketserver-serves-through-a-program-s-handler-class.md`.
 
 ## Out of scope
 

@@ -1,7 +1,7 @@
 """`Fnmatch`, the injected class that mirrors Python's `fnmatch` module.
 
 Built as `Math` is
-(`doc/adr/0131-fnmatch-is-an-injected-class-mirroring-the-fnmatch-module.md`):
+(`doc/adr/0126-fnmatch-is-an-injected-class-mirroring-the-fnmatch-module.md`):
 its functions are messages of the class, under `fnmatch`'s names and with
 `fnmatch`'s parameters. Python's `str` has no `fnmatch`, so none of them is a
 message of the text.

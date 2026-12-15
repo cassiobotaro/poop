@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 262
-(`doc/adr/0262-zstd-is-an-injected-class-mirroring-the-compression-zstd-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 179
+(`doc/adr/0179-zstd-is-an-injected-class-mirroring-the-compression-zstd-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Zstd` is built like `Lzma`
 

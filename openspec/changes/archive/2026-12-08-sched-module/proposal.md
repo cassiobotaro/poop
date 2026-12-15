@@ -11,13 +11,13 @@ refused (ADR 9). The project owner asked for more modules.
   classes, and has no instances: `Sched()` answers `Sched has no instances —
   send its names to the class, as in Sched.scheduler()`.
 - **`Sched.scheduler` and `Sched.Event`** mirror `sched.scheduler` and
-  `sched.Event`, under their names and with their parameters, as ADR 263 lists.
+  `sched.Event`, under their names and with their parameters, as ADR 180 lists.
   An action, a clock and a wait are blocks.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import sched` is told where sched is**: `import is forbidden — sched is
   already in scope as Sched, as in Sched.scheduler()`. Every other import's
   sentence lists `Sched`.
-- **New ADR 263.**
+- **New ADR 180.**
 - **Docs**: `README.md` (a *Sched* section), `MIGRATION.md` (the import row,
   a `sched` section and a `Sched` reference), `AGENTS.md` (the injected names).
 
@@ -38,7 +38,7 @@ refused (ADR 9). The project owner asked for more modules.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0263-sched-is-an-injected-class-mirroring-the-sched-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0180-sched-is-an-injected-class-mirroring-the-sched-module.md`.
 
 ## Out of scope
 

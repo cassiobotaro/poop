@@ -3,7 +3,7 @@
 A builtin a validator refuses (`id`, `type`, `max`) is a name like any other
 once the program binds it: `id: int = 0` in a dataclass, `def __init__(self,
 id)`, `max = xs.max()`. Python reads such a name from the program's own
-binding, and only an unbound one reaches the builtin (ADR 359).
+binding, and only an unbound one reaches the builtin (ADR 276).
 
 `ScopeTracker` answers, at each `ast.Name` it visits, whether a scope the
 read can see binds that name: its own, or an enclosing function's or the

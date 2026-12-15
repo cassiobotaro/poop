@@ -1,7 +1,7 @@
 """`Linecache`, the injected class that mirrors Python's `linecache` module.
 
 Built as `Keyword` is
-(`doc/adr/0283-linecache-is-an-injected-class-mirroring-the-linecache-module.md`):
+(`doc/adr/0200-linecache-is-an-injected-class-mirroring-the-linecache-module.md`):
 `getline`, `clearcache` and `checkcache` are messages of the class. A file is
 a `str` or a `Path`, and the disk is reached with no sandbox (ADR 111).
 `lazycache` and `getline`'s `module_globals` are left out: both read a

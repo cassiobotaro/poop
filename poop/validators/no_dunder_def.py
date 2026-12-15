@@ -39,7 +39,7 @@ _REFUSED: dict[str, str] = {
 
 # The dunders Python awaits when it calls them: `obj()` answers whatever
 # `__call__` answers, `AsyncWith` awaits `__aenter__` and `__aexit__`, and
-# `async for` awaits `__anext__` (ADR 350). Every other slot is called without
+# `async for` awaits `__anext__` (ADR 267). Every other slot is called without
 # an await, so an async one would hand Python a coroutine where it expects a
 # `str`, a `bool` or `None`. `__aiter__` is the exception that yields: an
 # async one with `yield` in it answers an async generator when called, which

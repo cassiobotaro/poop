@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 286
-(`doc/adr/0286-webbrowser-is-an-injected-class-mirroring-the-webbrowser-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 203
+(`doc/adr/0203-webbrowser-is-an-injected-class-mirroring-the-webbrowser-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Webbrowser` is built like `Netrc`
 

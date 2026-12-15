@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 232
-(`doc/adr/0232-quopri-is-an-injected-class-mirroring-the-quopri-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 161
+(`doc/adr/0161-quopri-is-an-injected-class-mirroring-the-quopri-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Quopri` is built like `Math`
 

@@ -1,7 +1,7 @@
 """`Warnings`, the injected class that mirrors Python's `warnings` module.
 
 Built as `Contextlib` is
-(`doc/adr/0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md`):
+(`doc/adr/0191-warnings-is-an-injected-class-mirroring-the-warnings-module.md`):
 `warn`, `filterwarnings`, `simplefilter` and `resetwarnings` are messages of
 the class, under `warnings`'s names and with its parameters, and
 `catch_warnings` is a manager `With` enters. `deprecated` answers a block
@@ -239,7 +239,7 @@ class catch_warnings(Object, name="catch_warnings"):  # noqa: N801 — warnings'
 class Warnings(Object, name="Warnings"):
     """Python's `warnings`, as a class: `Warnings.warn("careful")`.
 
-    The names of Python 3.15's `warnings.__all__` ADR 274 keeps.
+    The names of Python 3.15's `warnings.__all__` ADR 191 keeps.
     `tests/test_types/test_warnings.py` holds the class to it, less the names
     that ADR leaves out, so a name a later Python adds fails the suite
     instead of going unmirrored.

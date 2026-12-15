@@ -1,5 +1,5 @@
 """`Async`'s tasks, futures, primitives and queues
-(`doc/adr/0140-async-exposes-tasks-primitives-and-queues.md`)."""
+(`doc/adr/0128-async-exposes-tasks-primitives-and-queues.md`)."""
 
 import asyncio
 import contextlib

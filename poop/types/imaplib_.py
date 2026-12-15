@@ -1,12 +1,12 @@
 """`Imaplib`, the injected class that mirrors Python's `imaplib` module.
 
 Built as `Poplib` is
-(`doc/adr/0253-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md`):
-an `IMAP4` session connects as Python's does (ADR 172), and every IMAP
+(`doc/adr/0173-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md`):
+an `IMAP4` session connects as Python's does (ADR 139), and every IMAP
 command is a message under its name, answering Python's `(typ, data)` tuple
 of a `str` and a `list` of `bytes`. `IMAP4_stream` speaks to a command the
-shell runs (ADR 308). `IMAP4_SSL` and `starttls` take an `Ssl` context; given
-none, they use `imaplib`'s own default, which checks no certificate (ADR 304).
+shell runs (ADR 225). `IMAP4_SSL` and `starttls` take an `Ssl` context; given
+none, they use `imaplib`'s own default, which checks no certificate (ADR 221).
 """
 
 import datetime

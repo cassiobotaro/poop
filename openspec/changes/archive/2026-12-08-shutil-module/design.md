@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 217
-(`doc/adr/0217-shutil-is-an-injected-class-mirroring-the-shutil-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 154
+(`doc/adr/0154-shutil-is-an-injected-class-mirroring-the-shutil-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Shutil` is built like `Math`
 

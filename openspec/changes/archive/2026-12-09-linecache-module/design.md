@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 283
-(`doc/adr/0283-linecache-is-an-injected-class-mirroring-the-linecache-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 200
+(`doc/adr/0200-linecache-is-an-injected-class-mirroring-the-linecache-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Linecache` is built like `Keyword`
 

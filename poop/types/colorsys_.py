@@ -1,7 +1,7 @@
 """`Colorsys`, the injected class that mirrors Python's `colorsys` module.
 
 Built as `Math` is
-(`doc/adr/0120-colorsys-is-an-injected-class-mirroring-the-colorsys-module.md`):
+(`doc/adr/0116-colorsys-is-an-injected-class-mirroring-the-colorsys-module.md`):
 its conversions are messages of the class, under `colorsys`'s names and with
 `colorsys`'s parameters. Each takes three real numbers and answers a POOP
 `tuple` of the three `colorsys` answers.

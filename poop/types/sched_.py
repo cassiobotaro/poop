@@ -1,7 +1,7 @@
 """`Sched`, the injected class that mirrors Python's `sched` module.
 
 Built as `Graphlib` is
-(`doc/adr/0263-sched-is-an-injected-class-mirroring-the-sched-module.md`):
+(`doc/adr/0180-sched-is-an-injected-class-mirroring-the-sched-module.md`):
 the module's `scheduler` and its `Event` are attributes of the class. A
 `scheduler` wraps the native one, so the queue, its order and `run`'s loop are
 CPython's. An event's action is the program's block, called with the POOP
@@ -83,7 +83,7 @@ class Event(Tuple, name="Event"):
     """A scheduled call: what `enter` and `enterabs` answer, and `cancel` takes.
 
     `sched.Event` is a named tuple of six fields, so it is a `tuple` here too,
-    and every field is an attribute (ADR 115).
+    and every field is an attribute (ADR 114).
     """
 
     __slots__ = ("_native",)

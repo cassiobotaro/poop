@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 171
-(`doc/adr/0171-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md`).
+The decision, its alternatives and its consequences are ADR 138
+(`doc/adr/0138-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md`).
 This file keeps what is specific to the change.
 
 ## 1. Two classes
@@ -14,7 +14,7 @@ refuse to be instantiated. `poop/transformers/urllib_.py` holds
 
 ## 2. Results
 
-Each result class is built from `namedtuple` (ADR 114) with the fields of
+Each result class is built from `namedtuple` (ADR 113) with the fields of
 CPython's, and a mixin that rebuilds the native result to answer `geturl`,
 `username`, `password`, `hostname` and `port`. `geturl`, `encode` and `decode`
 are made per class so a wrong call names the result's class. A native result

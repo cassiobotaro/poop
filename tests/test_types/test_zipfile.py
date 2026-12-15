@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     import pathlib
 
 # `PyZipFile` compiles Python modules, and `Path` is a second path type over
-# an archive (ADR 218).
+# an archive (ADR 155).
 _LEFT_OUT = {"PyZipFile", "Path"}
 
 

@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 267
-(`doc/adr/0267-stat-is-an-injected-class-mirroring-the-stat-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 184
+(`doc/adr/0184-stat-is-an-injected-class-mirroring-the-stat-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Stat` is built like `Math`
 

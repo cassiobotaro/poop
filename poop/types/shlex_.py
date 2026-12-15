@@ -1,7 +1,7 @@
 """`Shlex`, the injected class that mirrors Python's `shlex` module.
 
 Built as `Textwrap` is
-(`doc/adr/0151-shlex-is-an-injected-class-mirroring-the-shlex-module.md`): its
+(`doc/adr/0133-shlex-is-an-injected-class-mirroring-the-shlex-module.md`): its
 functions are messages of the class, under `shlex`'s names and with `shlex`'s
 parameters. Python's `str` has no `split` that reads quotes, so none of them
 is a message of the text. The `shlex` lexer class is left out.

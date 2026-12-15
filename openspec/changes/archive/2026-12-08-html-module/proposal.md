@@ -7,7 +7,7 @@ it puts between tags: replacing `<` by hand misses `&` and the quotes, and
 `import html` is refused (ADR 9).
 
 The project owner asked for Python's `html` module under the rules set for
-`Math` (ADR 94) and amended by ADR 115: the module is an injected class, what
+`Math` (ADR 94) and amended by ADR 114: the module is an injected class, what
 is an attribute in Python is an attribute in POOP, and a message lives on a
 POOP type only when Python has a method of that type behind it. Python's `str`
 has no `escape`, so both functions live on `Html` alone.
@@ -25,7 +25,7 @@ has no `escape`, so both functions live on `Html` alone.
 - **`import html` is told where html is**: `import is forbidden — html is
   already in scope as Html, as in Html.escape("<b>")`. Every other import's
   sentence lists `Html`.
-- **New ADR 150** (numbers up to 147 are taken or reserved by the concurrent
+- **New ADR 132** (numbers up to 147 are taken or reserved by the concurrent
   module changes).
 - **Docs**: `README.md` (an *Html* section), `MIGRATION.md` (the import row,
   an `html` section and an `Html` reference), `AGENTS.md` (the injected
@@ -48,7 +48,7 @@ has no `escape`, so both functions live on `Html` alone.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0150-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0132-*.md`.
 
 ## Out of scope
 

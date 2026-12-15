@@ -8,7 +8,7 @@ from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
 from poop.types.unittest_ import TestCase, Unittest
 
-# The names `unittest.__all__` holds that ADRs 279 and 291 leave out.
+# The names `unittest.__all__` holds that ADRs 196 and 208 leave out.
 _LEFT_OUT = {
     "IsolatedAsyncioTestCase",
     "TestSuite",
@@ -228,7 +228,7 @@ def test_set_up_and_tear_down_run_around_each_test(
 def test_class_and_module_fixtures_run_once_around_the_tests(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # ADR 322: Python's runner calls each once, in this order.
+    # ADR 239: Python's runner calls each once, in this order.
     source = (
         'setUpModule = lambda: "module up".print()\n'
         'tearDownModule = lambda: "module down".print()\n\n'

@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 128
-(`doc/adr/0128-operator-is-an-injected-class-mirroring-the-operator-module.md`).
+The decision, its alternatives and its consequences are ADR 123
+(`doc/adr/0123-operator-is-an-injected-class-mirroring-the-operator-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Operator` is built like `Itertools`

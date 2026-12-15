@@ -14,12 +14,12 @@ goes; `open` stays banned, and a file on disk is opened by `Path` (ADR 111).
   classes, and has no instances: `Io()` answers `Io has no instances —
   send its functions to the class, as in Io.StringIO()`.
 - **What the module offers is reached through `Io`**, under `io`'s names
-  and with its parameters, as ADR 230 lists.
+  and with its parameters, as ADR 159 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import io` is told where io is**: `import is forbidden — io is
   already in scope as Io, as in Io.StringIO()`. Every other import's sentence
   lists `Io`.
-- **New ADR 230.**
+- **New ADR 159.**
 - **Docs**: `README.md` (a *Io* section), `MIGRATION.md` (the import row,
   a `io` section and a `Io` reference), `AGENTS.md` (the injected names).
 
@@ -40,7 +40,7 @@ goes; `open` stays banned, and a file on disk is opened by `Path` (ADR 111).
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0230-io-is-an-injected-class-mirroring-part-of-the-io-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0159-io-is-an-injected-class-mirroring-part-of-the-io-module.md`.
 
 ## Out of scope
 

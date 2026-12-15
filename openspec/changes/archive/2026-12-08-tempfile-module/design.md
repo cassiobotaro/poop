@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 216
-(`doc/adr/0216-tempfile-is-an-injected-class-mirroring-the-tempfile-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 153
+(`doc/adr/0153-tempfile-is-an-injected-class-mirroring-the-tempfile-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Tempfile` is built like `Math`
 

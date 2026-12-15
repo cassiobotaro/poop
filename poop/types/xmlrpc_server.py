@@ -1,7 +1,7 @@
 """`Xmlrpc.server`: Python's `xmlrpc.server`, as a class held by `Xmlrpc`.
 
 Reached as an attribute of `Xmlrpc`
-(`doc/adr/0256-xmlrpc-is-an-injected-class-holding-client-and-server.md`). A
+(`doc/adr/0176-xmlrpc-is-an-injected-class-holding-client-and-server.md`). A
 server calls a program's blocks and methods: each call's parameters reach
 them as POOP values, and what they answer is marshalled as its native twin.
 An instance registered whole answers the methods its class defines; a name
@@ -307,7 +307,7 @@ class ServerModule(Object, name="Xmlrpc.server"):
     """Python's `xmlrpc.server`, as a class: `Xmlrpc.server.SimpleXMLRPCServer(addr)`.
 
     The CGI handlers, the multi-path server and the documentation machinery
-    are left out (ADR 256).
+    are left out (ADR 176).
     """
 
     __slots__ = ()

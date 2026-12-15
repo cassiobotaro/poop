@@ -6,7 +6,7 @@ Date: 2026-07-27
 
 Accepted
 
-Amended by [316. A wrapper lets the program's own error through](0316-a-wrapper-lets-the-program-s-own-error-through.md)
+Amended by [233. A wrapper lets the program's own error through](0233-a-wrapper-lets-the-program-s-own-error-through.md)
 
 ## Context
 

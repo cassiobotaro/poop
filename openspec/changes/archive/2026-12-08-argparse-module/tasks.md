@@ -10,7 +10,7 @@ Group 2 is one commit, `feat(cli): the words after the program are its arguments
 - [x] 1.1 Add `poop/types/argparse_.py` (design 2 to 4) and the namespace in `poop/transformers/argparse_.py`, wired into `_registry.py`. Verify: `specs/argparse-type/spec.md`'s scenarios.
 - [x] 1.2 Name `Argparse` in `no_import`'s sentence and answer `import argparse` with its own sentence. Verify: `specs/no-import-validator/spec.md`'s scenarios.
 - [x] 1.3 Add `tests/test_types/test_argparse.py`, and update the structural tests. Verify: they pass.
-- [x] 1.4 Write ADR 182 and the docs. Verify: every snippet added prints what the doc shows.
+- [x] 1.4 Write ADR 143 and the docs. Verify: every snippet added prints what the doc shows.
 - [x] 1.5 Run the gate and commit.
 
 ## 2. The program's arguments

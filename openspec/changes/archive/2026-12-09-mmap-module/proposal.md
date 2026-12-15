@@ -19,7 +19,7 @@ asked for the standard library modules that fit POOP and were still left out,
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import mmap` is told where mmap is.** Every other import's sentence
   lists `Mmap`.
-- **New ADR 287.**
+- **New ADR 204.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md` (the injected names and
   the ways to the disk).
 
@@ -38,7 +38,7 @@ asked for the standard library modules that fit POOP and were still left out,
   `poop/transformers/_registry.py`, `poop/validators/no_import.py`.
 - Tests: `tests/test_types/test_mmap.py`, `test_no_import.py`,
   `test_namespace.py`, `test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 287.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 204.
 
 ## Out of scope
 

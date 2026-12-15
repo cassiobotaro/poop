@@ -3,7 +3,7 @@
 A `ZoneInfo` is a `tzinfo` as `TimeZone` is, so `DateTime.now(ZoneInfo(
 "America/Sao_Paulo"))` follows the zone's daylight saving rules where a
 `TimeZone` holds one fixed offset
-(`doc/adr/0147-zoneinfo-is-the-zoneinfo-type-and-carries-the-zoneinfo-module.md`).
+(`doc/adr/0131-zoneinfo-is-the-zoneinfo-type-and-carries-the-zoneinfo-module.md`).
 The name is the type and holds what Python keeps beside it in the module, as
 `Decimal` does: `ZoneInfo.available_timezones()`, `ZoneInfo.reset_tzpath()`,
 `ZoneInfo.TZPATH`, `ZoneInfo.ZoneInfoNotFoundError` and

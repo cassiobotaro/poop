@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 170
-(`doc/adr/0170-http-status-and-http-method-are-injected-under-their-own-names.md`).
+The decision, its alternatives and its consequences are ADR 137
+(`doc/adr/0137-http-status-and-http-method-are-injected-under-their-own-names.md`).
 This file keeps what is specific to the change.
 
 ## 1. The members are CPython's

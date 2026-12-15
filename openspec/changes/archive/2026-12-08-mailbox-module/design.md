@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 266
-(`doc/adr/0266-mailbox-is-an-injected-class-mirroring-the-mailbox-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 183
+(`doc/adr/0183-mailbox-is-an-injected-class-mirroring-the-mailbox-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Mailbox` is built like `Math`
 

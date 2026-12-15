@@ -1,4 +1,4 @@
-"""`specialized`: a generic class read with its type arguments (ADR 366).
+"""`specialized`: a generic class read with its type arguments (ADR 283).
 
 `Box[int](3)` and `class IntStack(Stack[int])` are Python's notation for a
 generic class and its type arguments. A program's values are read with `at`,

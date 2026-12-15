@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 270
-(`doc/adr/0270-keyword-is-an-injected-class-mirroring-the-keyword-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 187
+(`doc/adr/0187-keyword-is-an-injected-class-mirroring-the-keyword-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Keyword` is built like `String`
 

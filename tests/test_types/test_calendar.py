@@ -10,7 +10,7 @@ from poop.types.calendar_ import Calendar
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-# Locale-bound subclasses and the `datetime.date` answers ADR 121 leaves out.
+# Locale-bound subclasses and the `datetime.date` answers ADR 117 leaves out.
 _LEFT_OUT = frozenset({"LocaleTextCalendar", "LocaleHTMLCalendar"})
 _DATE_METHODS = frozenset({"itermonthdates", "monthdatescalendar", "yeardatescalendar"})
 

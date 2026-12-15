@@ -1,4 +1,4 @@
-"""`Async.TaskGroup` and `Async.to_thread` (ADR 353)."""
+"""`Async.TaskGroup` and `Async.to_thread` (ADR 270)."""
 
 import pytest
 

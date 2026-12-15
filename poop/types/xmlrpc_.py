@@ -1,7 +1,7 @@
 """`Xmlrpc`, the injected class holding Python's `xmlrpc.client` and `xmlrpc.server`.
 
 Its modules are attributes, as `Http`'s are
-(`doc/adr/0256-xmlrpc-is-an-injected-class-holding-client-and-server.md`).
+(`doc/adr/0176-xmlrpc-is-an-injected-class-holding-client-and-server.md`).
 """
 
 from typing import Never, final

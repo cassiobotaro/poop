@@ -26,7 +26,7 @@ colour conversion, so the functions live on `Colorsys` alone.
 - **`import colorsys` is told where colorsys is**: `import is forbidden —
   colorsys is already in scope as Colorsys, as in Colorsys.rgb_to_hsv(1.0,
   0.5, 0.0)`. Every other import's sentence lists `Colorsys`.
-- **New ADR 120.**
+- **New ADR 116.**
 - **Docs**: `README.md` (a *Colorsys* section), `MIGRATION.md` (the import
   row, a `colorsys` section and a `Colorsys` reference), `AGENTS.md` (the
   injected names).
@@ -48,7 +48,7 @@ colour conversion, so the functions live on `Colorsys` alone.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0120-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0116-*.md`.
 
 ## Out of scope
 

@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 281
-(`doc/adr/0281-stringprep-is-an-injected-class-mirroring-the-stringprep-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 198
+(`doc/adr/0198-stringprep-is-an-injected-class-mirroring-the-stringprep-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Stringprep` is built like `Keyword`
 

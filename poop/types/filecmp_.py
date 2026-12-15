@@ -1,7 +1,7 @@
 """`Filecmp`, the injected class that mirrors Python's `filecmp` module.
 
 Built as `Shutil` is
-(`doc/adr/0231-filecmp-is-an-injected-class-mirroring-the-filecmp-module.md`):
+(`doc/adr/0160-filecmp-is-an-injected-class-mirroring-the-filecmp-module.md`):
 `cmp`, `cmpfiles` and `clear_cache` are messages of the class, `dircmp` is a
 POOP type reached through it whose fields are attributes, and
 `DEFAULT_IGNORES` is a `list`. A file or a directory is a `str` or a `Path`,

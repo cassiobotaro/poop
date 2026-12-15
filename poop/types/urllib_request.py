@@ -1,7 +1,7 @@
 """`Urllib.request`, `Urllib.error` and `Urllib.robotparser`: `urllib` over the network.
 
 Reached as attributes of `Urllib`
-(`doc/adr/0172-urllib-request-reaches-the-network-as-python-does.md`), as the
+(`doc/adr/0139-urllib-request-reaches-the-network-as-python-does.md`), as the
 modules are attributes of the package in Python. They reach the network as
 Python's do, with nothing in between: the project owner chose network access
 without a restriction, as `Path` reaches the disk (ADR 111).
@@ -544,7 +544,7 @@ class RequestModule(Object, name="Urllib.request"):
     """Python's `urllib.request`, as a class: `Urllib.request.urlopen(url)`.
 
     `tests/test_types/test_urllib_request.py` holds it to `__all__`, less the
-    opener and handler machinery ADR 172 leaves out.
+    opener and handler machinery ADR 139 leaves out.
     """
 
     __slots__ = ()

@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 131
-(`doc/adr/0131-fnmatch-is-an-injected-class-mirroring-the-fnmatch-module.md`).
+The decision, its alternatives and its consequences are ADR 126
+(`doc/adr/0126-fnmatch-is-an-injected-class-mirroring-the-fnmatch-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Fnmatch` is built like `Math`

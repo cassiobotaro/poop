@@ -4,7 +4,7 @@
 
 A POOP program cannot build or read an e-mail message: `import email` is
 refused (ADR 9). The project owner asked for Python's `email` package (not
-sending, which is `smtplib`), under the rules of ADR 94 and ADR 115. `email`
+sending, which is `smtplib`), under the rules of ADR 94 and ADR 114. `email`
 is a package whose work is spread over submodules a program reaches by their
 dotted names.
 
@@ -24,7 +24,7 @@ dotted names.
 - **Header injection is refused** as Python refuses it.
 - **`import email…` is told where it is.** Every other import's sentence
   lists `Email`.
-- **New ADR 191.** Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`.
+- **New ADR 145.** Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
 
@@ -43,7 +43,7 @@ dotted names.
 - Tests: `tests/test_types/test_email.py`, `test_no_import.py`,
   `test_namespace.py`, `test_no_python_wording.py`,
   `test_iterator_protocol.py`, `test_python_attributes.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0191-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0145-*.md`.
 
 ## Out of scope
 

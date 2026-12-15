@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`Typing`, the injected class that mirrors Python's `typing` module: the names an annotation reads, and the functions a program calls at run time (ADR 357).
+`Typing`, the injected class that mirrors Python's `typing` module: the names an annotation reads, and the functions a program calls at run time (ADR 274).
 
 ## Requirements
 
@@ -59,7 +59,7 @@ naming the message, and the readers of annotations SHALL not be understood.
 `Typing.TypeAliasType` SHALL be `typing`'s own, a class that extends
 `Typing.Generic` or `Typing.Protocol` SHALL be a POOP class,
 `Typing.NamedTuple` SHALL build a POOP `namedtuple`, and `Typing.TypedDict`
-SHALL build a class whose call answers a POOP `dict` (ADR 358).
+SHALL build a class whose call answers a POOP `dict` (ADR 275).
 
 #### Scenario: A generic class
 - **WHEN** a program defines `class Stack(Typing.Generic[T])` and then `class IntStack(Stack[int])`

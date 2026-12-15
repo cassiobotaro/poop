@@ -1,12 +1,12 @@
 """`Os`, the injected class that mirrors Python's `os`.
 
 Built as `Platform` is
-(`doc/adr/0278-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md`):
+(`doc/adr/0195-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md`):
 `getcwd`, `listdir`, `mkdir`, `remove` and `rename` are messages of the class,
 `environ` is the process's environment read and written with `Dict`'s
-spelling, and `path` is `os.path`, a class of its own. ADR 306 adds the calls
+spelling, and `path` is `os.path`, a class of its own. ADR 223 adds the calls
 that start, replace, signal and wait for a process, and the file descriptors
-they hand around. ADR 331 sends every other name of `os` through one bridge,
+they hand around. ADR 248 sends every other name of `os` through one bridge,
 `_os_bridge`. The disk is reached with no sandbox (ADR 111).
 """
 
@@ -523,11 +523,11 @@ class Os(Object, name="Os"):
     """Python's `os`, as a class: `Os.getcwd()`.
 
     The working directory, a directory's entries, `mkdir`, `remove` and
-    `rename`, the environment as `environ` and `os.path` as `path` (ADR 278);
+    `rename`, the environment as `environ` and `os.path` as `path` (ADR 195);
     and the process: `system`, `popen`, `fork`, the `exec*` and `spawn*`
     families, `kill`, `wait`, the wait-status helpers and the file
-    descriptors they pass around (ADR 306); and every other public name of
-    `os`, through one bridge (ADR 331). `tests/test_types/test_os.py` holds
+    descriptors they pass around (ADR 223); and every other public name of
+    `os`, through one bridge (ADR 248). `tests/test_types/test_os.py` holds
     the class to that list.
     """
 
@@ -893,7 +893,7 @@ class Os(Object, name="Os"):
         )
         return File._of(native, binary="b" in raw_mode)
 
-    # --- the rest of Python's `os`, through one bridge (ADR 331) ---
+    # --- the rest of Python's `os`, through one bridge (ADR 248) ---
 
     locals().update(_the_rest(locals()))
 

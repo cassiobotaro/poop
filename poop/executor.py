@@ -50,7 +50,7 @@ if TYPE_CHECKING:
 # `exit` and `quit` are the builtins Python's `site` adds, as POOP objects
 # that raise `SystemExit`; builtins rather than injected names, so a program
 # rebinds them as a Python program can
-# (`doc/adr/0302-exit-and-quit-end-the-program-as-python-s-do.md`).
+# (`doc/adr/0219-exit-and-quit-end-the-program-as-python-s-do.md`).
 _ALLOWED_BUILTINS: dict[str, object] = {
     "__build_class__": builtins.__build_class__,
     "__import__": builtins.__import__,
@@ -285,7 +285,7 @@ def execute(
     except KeyboardInterrupt as exc:
         # Ctrl-C, reported as Python reports it, with the traceback, and
         # ending the program with an interrupt's status
-        # (`doc/adr/0319-keyboardinterrupt-is-mirrored-and-reported.md`).
+        # (`doc/adr/0236-keyboardinterrupt-is-mirrored-and-reported.md`).
         raise _failure(describe_uncaught(exc), exc, filename, ns, Interrupted) from exc
     # `CancelledError` derives from `BaseException`, as `KeyboardInterrupt`
     # does, and is reported as any failure is.

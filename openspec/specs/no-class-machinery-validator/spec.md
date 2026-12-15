@@ -3,7 +3,7 @@
 ## Purpose
 The validator that keeps class-definition machinery — `super`, the method
 decorators `staticmethod`, `classmethod` and `property`, `__init__` — to the
-positions the allowance was argued for (ADRs 18 and 342).
+positions the allowance was argued for (ADRs 18 and 259).
 
 ## Requirements
 

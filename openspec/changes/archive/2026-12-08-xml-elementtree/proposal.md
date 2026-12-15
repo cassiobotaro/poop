@@ -4,7 +4,7 @@
 
 A POOP program cannot read or write XML: `import xml` is refused (ADR 9), and
 no POOP type answers a document. The project owner asked for Python's `xml`
-package under the rules set for `Math` (ADR 94) and ADR 115: constants and
+package under the rules set for `Math` (ADR 94) and ADR 114: constants and
 Python's attributes are attributes, and a message lives on a POOP type only
 when Python's type has the method. `xml` is a package whose work is in
 `xml.etree.ElementTree`, which Python programs import as `ET`.
@@ -30,7 +30,7 @@ when Python's type has the method. `xml` is a package whose work is in
   xml.etree.ElementTree is already in scope as ElementTree, as in
   ElementTree.fromstring("<a/>")`. Every other import's sentence lists
   `ElementTree`.
-- **New ADR 190.**
+- **New ADR 144.**
 - **Docs**: `README.md` (an *ElementTree* section), `MIGRATION.md` (the
   import row, a module section and an `ElementTree` reference), `AGENTS.md`.
 
@@ -51,7 +51,7 @@ when Python's type has the method. `xml` is a package whose work is in
 - Tests: `tests/test_types/test_elementtree.py`, `test_no_import.py`,
   `test_namespace.py`, `test_no_python_wording.py`,
   `test_iterator_protocol.py`, `test_python_attributes.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0190-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0144-*.md`.
 
 ## Out of scope
 

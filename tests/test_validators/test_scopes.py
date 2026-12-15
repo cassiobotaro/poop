@@ -1,4 +1,4 @@
-"""`ScopeTracker` resolves a name as Python does (ADR 359)."""
+"""`ScopeTracker` resolves a name as Python does (ADR 276)."""
 
 import ast
 

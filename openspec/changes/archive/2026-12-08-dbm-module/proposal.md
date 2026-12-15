@@ -5,7 +5,7 @@
 A POOP program that keeps a small key-value store on disk has `Sqlite3`,
 but not `dbm`, the module that stores bytes under keys with no SQL, and
 `import dbm` is refused (ADR 9). The project owner asked for `dbm` under the
-rules set for `Math` (ADR 94) and `Sqlite3` (ADR 160): a database is a POOP
+rules set for `Math` (ADR 94) and `Sqlite3` (ADR 136): a database is a POOP
 type read and written with `Dict`'s spelling, and the disk is reached with no
 sandbox (ADR 111).
 
@@ -15,12 +15,12 @@ sandbox (ADR 111).
   classes, and has no instances: `Dbm()` answers `Dbm has no instances —
   send its functions to the class, as in Dbm.open("cache", "c")`.
 - **What the module offers is reached through `Dbm`**, under `dbm`'s names
-  and with its parameters, as ADR 235 lists.
+  and with its parameters, as ADR 164 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import dbm` is told where dbm is**: `import is forbidden — dbm is
   already in scope as Dbm, as in Dbm.open("cache", "c")`. Every other import's sentence
   lists `Dbm`.
-- **New ADR 235.**
+- **New ADR 164.**
 - **Docs**: `README.md` (a *Dbm* section), `MIGRATION.md` (the import row,
   a `dbm` section and a `Dbm` reference), `AGENTS.md` (the injected names).
 
@@ -41,7 +41,7 @@ sandbox (ADR 111).
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0235-dbm-is-an-injected-class-mirroring-the-dbm-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0164-dbm-is-an-injected-class-mirroring-the-dbm-module.md`.
 
 ## Out of scope
 

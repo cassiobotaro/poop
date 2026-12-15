@@ -1,7 +1,7 @@
 """`encode`/`decode` take every encoding and handler CPython has.
 
 The argument's kind is checked before CPython reads it; its value is CPython's
-to judge, and a failure is CPython's own exception and sentence (ADR 297).
+to judge, and a failure is CPython's own exception and sentence (ADR 214).
 """
 
 import codecs

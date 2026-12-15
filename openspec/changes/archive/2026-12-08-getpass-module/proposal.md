@@ -5,7 +5,7 @@
 A POOP program that asks for a password reads it with `"Password: ".input()`,
 which echoes it, and `import getpass` is refused (ADR 9). The project owner
 asked for the next batch of modules, `getpass` among them, under the rules set
-for `Math` (ADR 94) and `Quopri` (ADR 232).
+for `Math` (ADR 94) and `Quopri` (ADR 161).
 
 ## What Changes
 
@@ -13,12 +13,12 @@ for `Math` (ADR 94) and `Quopri` (ADR 232).
   classes, and has no instances: `Getpass()` answers `Getpass has no instances —
   send its functions to the class, as in Getpass.getuser()`.
 - **What the module offers is reached through `Getpass`**, under `getpass`'s
-  names and with its parameters, as ADR 272 lists.
+  names and with its parameters, as ADR 189 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import getpass` is told where getpass is**: `import is forbidden — getpass
   is already in scope as Getpass, as in Getpass.getuser()`. Every other
   import's sentence lists `Getpass`.
-- **New ADR 272.**
+- **New ADR 189.**
 - **Docs**: `README.md` (a *Getpass* section), `MIGRATION.md` (the import row,
   a `getpass` section and a `Getpass` reference), `AGENTS.md` (the injected names).
 
@@ -39,7 +39,7 @@ for `Math` (ADR 94) and `Quopri` (ADR 232).
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0272-getpass-is-an-injected-class-mirroring-the-getpass-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0189-getpass-is-an-injected-class-mirroring-the-getpass-module.md`.
 
 ## Out of scope
 

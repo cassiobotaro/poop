@@ -6,7 +6,7 @@ Date: 2026-07-15
 
 Accepted
 
-Amended by [360. A value a program's class holds is read before the class side](0360-a-value-a-program-s-class-holds-is-read-before-the-class-side.md)
+Amended by [277. A value a program's class holds is read before the class side](0277-a-value-a-program-s-class-holds-is-read-before-the-class-side.md)
 
 ## Context
 

@@ -1,6 +1,6 @@
-"""The rest of Python's `os`, sent through one bridge (ADR 331).
+"""The rest of Python's `os`, sent through one bridge (ADR 248).
 
-ADRs 278 and 306 wrote `Os`'s first calls by hand, each refusing a wrong kind
+ADRs 195 and 223 wrote `Os`'s first calls by hand, each refusing a wrong kind
 in its own words. The other three hundred names are Python's own functions,
 constants and result classes, and they behave as Python's: a POOP argument is
 handed to the native as the value it wraps, the native's answer comes back

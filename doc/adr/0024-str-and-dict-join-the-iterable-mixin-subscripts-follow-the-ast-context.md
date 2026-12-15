@@ -6,9 +6,9 @@ Date: 2026-04-22
 
 Accepted
 
-Amended by [344. del removes a name or an attribute, as in Python](0344-del-removes-a-name-or-an-attribute-as-in-python.md)
+Amended by [261. del removes a name or an attribute, as in Python](0261-del-removes-a-name-or-an-attribute-as-in-python.md)
 
-Amended by [356. An annotation takes Python's own notation](0356-an-annotation-takes-python-s-own-notation.md)
+Amended by [273. An annotation takes Python's own notation](0273-an-annotation-takes-python-s-own-notation.md)
 
 ## Context
 

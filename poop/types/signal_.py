@@ -1,12 +1,12 @@
 """`Signal`, the injected class that mirrors Python's `signal` module.
 
 Built as `Threading` is
-(`doc/adr/0311-signal-runs-a-block-when-a-signal-arrives.md`): the module's
+(`doc/adr/0228-signal-runs-a-block-when-a-signal-arrives.md`): the module's
 functions are messages of the class, its enums are POOP enums with the
 members CPython's have, and its constants are those members. A handler is a
 POOP block, called with the signal's number as an `Int` and `none` where
 Python passes the frame the signal interrupted, an object of the
-interpreter's that POOP does not hand out (ADR 273).
+interpreter's that POOP does not hand out (ADR 190).
 """
 
 import signal

@@ -1,7 +1,7 @@
 """`Ipaddress`, the injected class that mirrors Python's `ipaddress` module.
 
 Built as `Uuid` is
-(`doc/adr/0261-ipaddress-is-an-injected-class-mirroring-the-ipaddress-module.md`):
+(`doc/adr/0178-ipaddress-is-an-injected-class-mirroring-the-ipaddress-module.md`):
 its functions and classes are messages and attributes of the class, under
 `ipaddress`'s names and with `ipaddress`'s parameters. What they answer are
 POOP's six address, network and interface types, each wrapping Python's own,

@@ -1,11 +1,11 @@
 """`Zipfile`, the injected class that mirrors Python's `zipfile` module.
 
 Built as `Sqlite3` is
-(`doc/adr/0218-zipfile-is-an-injected-class-mirroring-the-zipfile-module.md`):
+(`doc/adr/0155-zipfile-is-an-injected-class-mirroring-the-zipfile-module.md`):
 its constants and exceptions are attributes, `is_zipfile` is a message of the
 class, and `ZipFile` and `ZipInfo` are POOP types reached through it, which
 answer the methods Python's have, Python's attributes being attributes
-(ADR 115). An archive is a `str`, a `Path` or an open `File`, and a member
+(ADR 114). An archive is a `str`, a `Path` or an open `File`, and a member
 opened is a `File`. The disk is reached with no sandbox (ADR 111).
 """
 
@@ -151,7 +151,7 @@ def _data(value: object, selector: str) -> str | bytes | bytearray | memoryview:
 class ZipInfo(Object, name="ZipInfo"):
     """What an archive knows of one member: `Zipfile.ZipInfo("a.txt")`.
 
-    Its fields are attributes, read and assigned as Python's are (ADR 115);
+    Its fields are attributes, read and assigned as Python's are (ADR 114);
     `is_dir` is a message, and `from_file` is sent to the class.
     """
 
@@ -408,7 +408,7 @@ class Zipfile(Object, name="Zipfile"):
     """Python's `zipfile`, as a class: `Zipfile.ZipFile("a.zip")`.
 
     Every name in Python 3.15's `zipfile.__all__` but `PyZipFile` and `Path`
-    (ADR 218). `tests/test_types/test_zipfile.py` holds the class to the rest,
+    (ADR 155). `tests/test_types/test_zipfile.py` holds the class to the rest,
     so a name a later Python adds fails the suite instead of going unmirrored.
     """
 

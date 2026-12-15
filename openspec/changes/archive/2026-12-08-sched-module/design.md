@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 263
-(`doc/adr/0263-sched-is-an-injected-class-mirroring-the-sched-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 180
+(`doc/adr/0180-sched-is-an-injected-class-mirroring-the-sched-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Sched` is built like `Graphlib`
 

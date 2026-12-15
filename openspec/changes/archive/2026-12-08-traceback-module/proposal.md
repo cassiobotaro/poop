@@ -14,14 +14,14 @@ caught error without handing out frames, reusing ADR 93's renderer.
   classes, and has no instances: `Traceback()` answers `Traceback has no
   instances — send its functions to the class, as in Traceback.format_exc()`.
 - **`format_exception`, `format_exc` and `print_exc`** format a caught error
-  as the uncaught report prints it, with `limit` and `chain`, as ADR 273 lists.
+  as the uncaught report prints it, with `limit` and `chain`, as ADR 190 lists.
 - **The source a program ran is kept in its namespace**, under a reserved
   name, so a formatted frame quotes its line, in a file and in the REPL.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import traceback` is told where traceback is**: `import is forbidden —
   traceback is already in scope as Traceback, as in Traceback.format_exc()`.
   Every other import's sentence lists `Traceback`.
-- **New ADR 273.**
+- **New ADR 190.**
 - **Docs**: `README.md` (a *Traceback* section), `MIGRATION.md` (the import
   row, a `traceback` section and a `Traceback` reference), `AGENTS.md` (the
   injected names).
@@ -46,7 +46,7 @@ caught error without handing out frames, reusing ADR 93's renderer.
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
 - Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`,
-  `doc/adr/0273-traceback-is-an-injected-class-formatting-a-caught-error.md`.
+  `doc/adr/0190-traceback-is-an-injected-class-formatting-a-caught-error.md`.
 
 ## Out of scope
 

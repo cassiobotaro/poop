@@ -1,11 +1,11 @@
 """`Http.cookies`: Python's `http.cookies`, as a class held by `Http`.
 
 Reached as an attribute of `Http`
-(`doc/adr/0173-http-is-an-injected-class-holding-client-and-cookies.md`).
+(`doc/adr/0140-http-is-an-injected-class-holding-client-and-cookies.md`).
 A cookie jar maps names to `Morsel`s, as Python's does: `at` and `at_put` are
 its `[]`, and every other message is Python's method under its name. A
 `Morsel` maps its attributes, `path`, `expires` and the rest, the same way,
-with `key`, `value` and `coded_value` as attributes (ADR 115).
+with `key`, `value` and `coded_value` as attributes (ADR 114).
 
 `js_output` is left out: Python 3.15 deprecates it for removal in 3.19.
 """

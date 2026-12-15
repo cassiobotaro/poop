@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     import pathlib
     from collections.abc import Iterator
 
-# `install` binds `_` into Python's builtins (ADR 237).
+# `install` binds `_` into Python's builtins (ADR 166).
 _LEFT_OUT = {"install"}
 
 _HEADER = (

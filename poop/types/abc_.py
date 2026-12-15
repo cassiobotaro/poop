@@ -1,4 +1,4 @@
-"""`Abc`: Python's `abc` module, as a class with no instances (ADR 352).
+"""`Abc`: Python's `abc` module, as a class with no instances (ADR 269).
 
 `Abc.ABC` is a base a program's class extends, and `Abc.abstractmethod`
 marks a method it leaves to its subclasses. A class with a method still so

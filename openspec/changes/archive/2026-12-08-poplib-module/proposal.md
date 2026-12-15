@@ -4,7 +4,7 @@
 
 A POOP program that reads a mailbox over POP3 has no client, and `import poplib`
 is refused (ADR 9). The project owner asked for more modules, with the
-network reached as in Python (ADRs 172 and 173).
+network reached as in Python (ADRs 139 and 140).
 
 ## What Changes
 
@@ -12,12 +12,12 @@ network reached as in Python (ADRs 172 and 173).
   classes, and has no instances: `Poplib()` answers `Poplib has no instances —
   send its functions to the class, as in Poplib.POP3("mail.example.com")`.
 - **What the module offers is reached through `Poplib`**, under `poplib`'s names
-  and with its parameters, as ADR 251 lists.
+  and with its parameters, as ADR 171 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import poplib` is told where poplib is**: `import is forbidden — poplib is
   already in scope as Poplib, as in Poplib.POP3("mail.example.com")`. Every other import's sentence
   lists `Poplib`.
-- **New ADR 251.**
+- **New ADR 171.**
 - **Docs**: `README.md` (a *Poplib* section), `MIGRATION.md` (the import row,
   a `poplib` section and a `Poplib` reference), `AGENTS.md` (the injected names).
 
@@ -38,8 +38,8 @@ network reached as in Python (ADRs 172 and 173).
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0251-poplib-is-an-injected-class-mirroring-the-poplib-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0171-poplib-is-an-injected-class-mirroring-the-poplib-module.md`.
 
 ## Out of scope
 
-- **An `ssl` context.** `POP3_SSL` and `stls` take none only, as `HTTPSConnection` does (ADR 173).
+- **An `ssl` context.** `POP3_SSL` and `stls` take none only, as `HTTPSConnection` does (ADR 140).

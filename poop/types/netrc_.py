@@ -1,7 +1,7 @@
 """`Netrc`, the injected class that mirrors Python's `netrc` module.
 
 Built as `Filecmp` is
-(`doc/adr/0265-netrc-is-an-injected-class-mirroring-the-netrc-module.md`):
+(`doc/adr/0182-netrc-is-an-injected-class-mirroring-the-netrc-module.md`):
 `netrc` is a POOP type reached through the class, whose `hosts` and `macros`
 are attributes, and `NetrcParseError` is the mirror `except_` catches. A file
 is a `str` or a `Path`, and the disk is reached with no sandbox (ADR 111).

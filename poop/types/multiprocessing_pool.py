@@ -1,8 +1,8 @@
-"""`Multiprocessing.Pool`: worker processes that run a block over many arguments (ADR 332).
+"""`Multiprocessing.Pool`: worker processes that run a block over many arguments (ADR 249).
 
 Python's `Pool` starts its workers once and sends each task's function to
 them pickled. A block is a function of the running program and does not
-pickle (ADR 312), so POOP's `Pool` forks its workers for each call instead:
+pickle (ADR 229), so POOP's `Pool` forks its workers for each call instead:
 a forked worker is a copy of the program, the block included. A call's
 arguments are dealt out in chunks, as Python's are, and each answer comes
 back written as `Pickle.dumps` writes it. What a program sees is Python's

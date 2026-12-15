@@ -1,7 +1,7 @@
 """`Lzma`, the injected class that mirrors Python's `lzma` module.
 
 Built as `Bz2` is
-(`doc/adr/0215-lzma-is-an-injected-class-mirroring-the-lzma-module.md`): its
+(`doc/adr/0152-lzma-is-an-injected-class-mirroring-the-lzma-module.md`): its
 constants are attributes, its functions are messages of the class, under
 `lzma`'s names and with `lzma`'s parameters, `open` answers a `File`, and the
 streaming `LZMACompressor` and `LZMADecompressor` are POOP types reached as

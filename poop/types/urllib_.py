@@ -1,7 +1,7 @@
 """`Urllib`, the injected class that mirrors Python's `urllib` package.
 
 Built as `Math` is
-(`doc/adr/0171-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md`):
+(`doc/adr/0138-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md`):
 `urllib` is a package whose modules a Python program reads as attributes,
 `urllib.parse.quote(s)`, so each mirrored module is a class held as an
 attribute of `Urllib`, and its functions are messages of that class, under
@@ -9,9 +9,9 @@ their names and with their parameters. Python's `str` has none of them, so
 none is a message of the text.
 
 `urllib.parse`'s results are named tuples in Python. Here they are POOP named
-tuples, whose fields are attributes (ADR 114), with `username`, `password`,
+tuples, whose fields are attributes (ADR 113), with `username`, `password`,
 `hostname` and `port` as attributes too, since Python's are properties
-(ADR 115), and `geturl`, `encode` and `decode` as messages.
+(ADR 114), and `geturl`, `encode` and `decode` as messages.
 """
 
 import urllib.parse
@@ -484,7 +484,7 @@ class Urllib(Object, name="Urllib"):
     """Python's `urllib` package, as a class: its modules are attributes.
 
     `Urllib.parse` is `urllib.parse`; `request`, `error` and `robotparser`
-    reach the network (ADR 172).
+    reach the network (ADR 139).
     """
 
     __slots__ = ()

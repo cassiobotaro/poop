@@ -1,7 +1,7 @@
 """`Operator`, the injected class that mirrors Python's `operator` module.
 
 Built as `Itertools` is
-(`doc/adr/0128-operator-is-an-injected-class-mirroring-the-operator-module.md`):
+(`doc/adr/0123-operator-is-an-injected-class-mirroring-the-operator-module.md`):
 every name in `operator.__all__` is reachable on the class under that name
 and with its parameters. `attrgetter`, `itemgetter` and `methodcaller` are
 classes in CPython, and are attributes holding POOP classes here; the rest
@@ -410,7 +410,7 @@ class Operator(Object, metaclass=_OperatorMeta, name="Operator"):
             # The one `TypeError` CPython lets out of `length_hint` is its
             # refusal of a hint that is not an `int`, which names the slot:
             # `H.__length_hint__() must return an int, not str`. A `TypeError`
-            # the hint itself raises answers the default (ADR 364).
+            # the hint itself raises answers the default (ADR 281).
             reraise_programs_own(exc)
             got = str(exc).rpartition(", not ")[2]
             raise mirrors.TypeError(

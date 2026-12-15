@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 125
-(`doc/adr/0125-zlib-is-an-injected-class-mirroring-the-zlib-module.md`).
+The decision, its alternatives and its consequences are ADR 120
+(`doc/adr/0120-zlib-is-an-injected-class-mirroring-the-zlib-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Zlib` is built like `Math`

@@ -52,7 +52,7 @@ class _GenericRewriter(ast.NodeTransformer):
 
 
 class GenericTransformer(BaseTransformer):
-    """Reads a class's type arguments through `specialized` (ADR 366).
+    """Reads a class's type arguments through `specialized` (ADR 283).
 
     Rewrites, last in the pipeline, so every earlier rewrite of the subscript
     has run:

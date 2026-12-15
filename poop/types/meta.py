@@ -75,7 +75,7 @@ class class_side[C, **P, R]:  # noqa: N801 — read as a word at `@class_side`
     class side exists to remove. `PoopMeta.__getattribute__` asks the class
     side first (`class_side_answer`), unless a class the program wrote holds a
     plain value under the name, which is then the class's own attribute, as in
-    Python (ADR 360). Rebinding is refused by `PoopMeta.__setattr__` and
+    Python (ADR 277). Rebinding is refused by `PoopMeta.__setattr__` and
     `__delattr__`, with the same exception for a program's own value.
 
     Instances are unaffected: instance lookup never consults the metaclass, so
@@ -134,7 +134,7 @@ class class_side[C, **P, R]:  # noqa: N801 — read as a word at `@class_side`
     if TYPE_CHECKING:
         # Seen by the type checker alone: a data descriptor, so `Foo.print` is
         # typed as the class side over `Object.print`, which is what
-        # `PoopMeta.__getattribute__` answers at run time (ADR 360).
+        # `PoopMeta.__getattribute__` answers at run time (ADR 277).
         def __set__(self, cls: type, value: object) -> None: ...
         def __delete__(self, cls: type) -> None: ...
 
@@ -246,7 +246,7 @@ def class_side_answer(cls: type, name: str) -> object:
 
     `_NOT_CLASS_SIDE` when it is not one, or when a class the program wrote
     holds a plain value under it, which Python answers as the class's own
-    attribute: a dataclass's `name: str = "anon"` (ADR 360).
+    attribute: a dataclass's `name: str = "anon"` (ADR 277).
     """
     found = class_side_named(type(cls), name)
     if found is None or _programs_own_value(cls, name):
@@ -462,7 +462,7 @@ def _not_negative(role: str) -> Callable[[object, int], int]:
 _VALUE_CHECKS: dict[str, Callable[[object, int], int]] = {
     "__index__": _exact_int,
     "__len__": _not_negative("length"),
-    # `operator.length_hint` reads the slot (ADR 364).
+    # `operator.length_hint` reads the slot (ADR 281).
     "__length_hint__": _not_negative("length hint"),
 }
 
@@ -504,7 +504,7 @@ def _answering_a_generator(entry: object) -> object:
 
     Wrapped where the class is built, as an async method is
     (`_answering_a_coroutine`), so every way of reaching the method answers
-    the POOP value (ADR 347).
+    the POOP value (ADR 264).
     """
     if isinstance(entry, (staticmethod, classmethod)):
         inner = cast("Callable[..., Any]", _answering_a_generator(entry.__func__))
@@ -513,7 +513,7 @@ def _answering_a_generator(entry: object) -> object:
         getter = cast("Callable[..., Any]", _answering_a_generator(entry.fget))
         return entry if getter is entry.fget else entry.getter(getter)
     if isasyncgenfunction(entry):
-        # An async method that yields answers an `AsyncGenerator` (ADR 350).
+        # An async method that yields answers an `AsyncGenerator` (ADR 267).
         return async_generating(cast("Callable[..., Any]", entry))
     if not isgeneratorfunction(entry):
         return entry
@@ -559,7 +559,7 @@ def _adapted(slot: str, method: Callable[..., object]) -> Callable[..., object]:
         if slot == "__length_hint__":
             # Raised here, CPython would take the `TypeError` for the method's
             # own and answer the default; `Operator.length_hint` words the
-            # refusal CPython raises for the answer instead (ADR 364).
+            # refusal CPython raises for the answer instead (ADR 281).
             return value
 
         # Named by the role, never by the slot: a message spelling `__str__`
@@ -676,7 +676,7 @@ def _positive_message(self: Any) -> object:  # noqa: ANN401 — any program clas
 
 # The message a program's class that declares the slot, and no message for
 # it, is given. `iter` is how POOP asks for the builtin, as `len` is; `-x` and
-# `+x` are rewritten into the other two sends (ADR 346), so a class that spells
+# `+x` are rewritten into the other two sends (ADR 263), so a class that spells
 # the slot the Python way still answers the operator.
 _SLOT_MESSAGES: dict[str, tuple[str, Callable[[Any], object]]] = {
     "__iter__": ("iter", _iterator_message),
@@ -964,7 +964,7 @@ class PoopMeta(type):
         """`del C.name`, the undotted twin of `del_attr`, refused on its terms.
 
         A class-side message by its own sentence first, then a class POOP
-        defines, as `__setattr__` orders them (ADR 344). An absent name is
+        defines, as `__setattr__` orders them (ADR 261). An absent name is
         worded as `Object.__delattr__` words it, since CPython's `type object
         'A' has no attribute 'nope'` names the class by a phrase no program
         writes. `_`-prefixed names are the runtime's, as in `__setattr__`.
@@ -1012,7 +1012,7 @@ class PoopMeta(type):
         A class-side name keeps its own wording, since "answered by every
         class" says something truer about `#print` than "is a POOP builtin"
         does. A class the program wrote may still hold a plain value under it,
-        as a dataclass field's default (ADR 360).
+        as a dataclass field's default (ADR 277).
 
         `_`-prefixed names are left alone, which `is_message` already calls the
         boundary of the message surface, and which is also what makes this
@@ -1024,7 +1024,7 @@ class PoopMeta(type):
         """
         # A class-side message first, with its truer sentence. A class the
         # program wrote may hold a plain value under the name, as a dataclass
-        # does with a field's default (ADR 360).
+        # does with a field's default (ADR 277).
         if not name.startswith("_"):
             if class_side_named(type(cls), name) is not None and (
                 cls.__module__ == "builtins" or _is_message(value)

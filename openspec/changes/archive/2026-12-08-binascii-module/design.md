@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 212
-(`doc/adr/0212-binascii-is-an-injected-class-mirroring-the-binascii-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 149
+(`doc/adr/0149-binascii-is-an-injected-class-mirroring-the-binascii-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Binascii` is built like `Math`
 

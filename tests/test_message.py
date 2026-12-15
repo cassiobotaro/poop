@@ -312,7 +312,7 @@ def test_a_call_on_a_value_says_it_is_no_block() -> None:
 
 
 def test_a_python_object_refuses_a_message_in_poop_s_words() -> None:
-    # ADR 367: CPython's `'int' object has no attribute 'nope'`, read off the
+    # ADR 284: CPython's `'int' object has no attribute 'nope'`, read off the
     # exception's own `obj` and `name`.
     with pytest.raises(AttributeError) as exc_info:
         _ = getattr(1, "nope")  # noqa: B009 — the miss CPython words

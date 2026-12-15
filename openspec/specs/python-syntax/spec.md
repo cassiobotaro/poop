@@ -10,7 +10,7 @@ introspection and the interpreter's internals.
 
 ### Requirement: A walrus binds a name and answers its value
 A program SHALL be able to write `(name := value)`, which binds `name` in the
-scope it is written in and answers `value`, as in Python (ADR 343). A walrus
+scope it is written in and answers `value`, as in Python (ADR 260). A walrus
 SHALL NOT rebind a POOP builtin or namespace name, as an assignment cannot.
 
 #### Scenario: At the top of a program
@@ -27,7 +27,7 @@ SHALL NOT rebind a POOP builtin or namespace name, as an assignment cannot.
 
 ### Requirement: del removes a name or an attribute
 A program SHALL be able to write `del name` and `del obj.attribute`, with
-several targets removed from left to right, as in Python (ADR 344). A failed
+several targets removed from left to right, as in Python (ADR 261). A failed
 removal SHALL be refused in POOP's words, and `del` of a name POOP binds SHALL
 be refused at validation, as rebinding it is. `del obj[key]` SHALL be refused
 with `pop` as its substitute.
@@ -55,7 +55,7 @@ with `pop` as its substitute.
 ### Requirement: printf-style % fills a template
 `str`, `bytes` and `bytearray` SHALL answer `template % values` as Python's do,
 a `tuple` filling the fields in order and a mapping filling `%(name)s`
-(ADR 345). A refusal SHALL call the template a template.
+(ADR 262). A refusal SHALL call the template a template.
 
 #### Scenario: A tuple
 - **WHEN** a program runs `("%s is %d" % ("a", 3)).print()`
@@ -72,7 +72,7 @@ a `tuple` filling the fields in order and a mapping filling `%(name)s`
 ### Requirement: A format field reads attributes and items
 `str.format` and `format_map` SHALL read `{0.name}` and `{0[key]}` as Python's
 do, and SHALL refuse a field that reaches an attribute whose name starts with
-`_` (ADR 345).
+`_` (ADR 262).
 
 #### Scenario: An attribute and an item
 - **WHEN** a program runs `"{0.real} {1[0]}".format(5, [7]).print()`
@@ -84,7 +84,7 @@ do, and SHALL refuse a field that reaches an attribute whose name starts with
 
 ### Requirement: An f-string is a template sent format
 An f-string SHALL run as a template sent `format`, with its conversions, specs
-and nested specs, and a t-string SHALL stay refused (ADR 346).
+and nested specs, and a t-string SHALL stay refused (ADR 263).
 
 #### Scenario: A conversion and a nested spec
 - **WHEN** a program runs `name = "ann"`, `w = 7` and `f"{name!r:>{w}}|".print()`
@@ -101,7 +101,7 @@ and nested specs, and a t-string SHALL stay refused (ADR 346).
 ### Requirement: Unary minus and plus are messages
 `-x` SHALL be sent as `x.negated()` and `+x` as `x.positive()`, a negative
 number literal staying a literal, and a program's class that defines `__neg__`
-or `__pos__` SHALL answer the matching message (ADR 346).
+or `__pos__` SHALL answer the matching message (ADR 263).
 
 #### Scenario: A name
 - **WHEN** a program runs `x = 5`, `(-x).print()` and `(+x).print()`
@@ -120,7 +120,7 @@ A method, static method, class method, property getter or block with `yield`
 in it SHALL answer a `generator`, an iterator that also answers `send`,
 `throw` and `close`; a `yield` that `next` resumed SHALL answer `None`, a
 `return` value SHALL be the `value` of the ending `StopIteration`, and a
-class that defines `__iter__` SHALL answer `iter` (ADR 347).
+class that defines `__iter__` SHALL answer `iter` (ADR 264).
 
 #### Scenario: An iteration slot that yields
 - **WHEN** a program's class defines `__iter__` with `yield from range(self.n)` and runs `list(Seq(3)).print()`
@@ -142,7 +142,7 @@ class that defines `__iter__` SHALL answer `iter` (ADR 347).
 An `async def` method with `yield` in it SHALL answer an `async_generator`
 whose `anext`, `asend`, `athrow` and `aclose` answer coroutines, and whose
 `do(block)` and `Async.for_each(iterable, block)` answer a coroutine that
-runs `block` on each value, awaiting a coroutine it answers (ADR 350). An
+runs `block` on each value, awaiting a coroutine it answers (ADR 267). An
 exhausted one SHALL raise `StopAsyncIteration` at `anext` unless a default
 is given. `yield from` in an `async def` SHALL be refused, as Python refuses
 it.

@@ -16,7 +16,7 @@ for `Math` (ADR 94).
 - **`import errno` is told where errno is**: `import is forbidden — errno is
   already in scope as Errno, as in Errno.ENOENT`. Every other import's
   sentence lists `Errno`.
-- **New ADR 268.**
+- **New ADR 185.**
 - **Docs**: `README.md` (an *Errno* section), `MIGRATION.md` (the import row,
   an `errno` section and an `Errno` reference), `AGENTS.md` (the injected names).
 
@@ -37,7 +37,7 @@ for `Math` (ADR 94).
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0268-errno-is-an-injected-class-mirroring-the-errno-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0185-errno-is-an-injected-class-mirroring-the-errno-module.md`.
 
 ## Out of scope
 

@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 230
-(`doc/adr/0230-io-is-an-injected-class-mirroring-part-of-the-io-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 159
+(`doc/adr/0159-io-is-an-injected-class-mirroring-part-of-the-io-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Io` is built like `Math`
 

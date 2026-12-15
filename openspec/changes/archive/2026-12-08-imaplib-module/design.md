@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 253
-(`doc/adr/0253-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 173
+(`doc/adr/0173-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Imaplib` is built like `Http.client`
 

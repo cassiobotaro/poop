@@ -1,10 +1,10 @@
-"""`Socket`, the injected class that mirrors Python's `socket` module (ADR 338).
+"""`Socket`, the injected class that mirrors Python's `socket` module (ADR 255).
 
-Built as `Os`'s rest is (ADR 331): the module's functions are Python's own,
+Built as `Os`'s rest is (ADR 248): the module's functions are Python's own,
 sent through one bridge, so a POOP argument is handed to the native as the
 value it wraps and the native's answer comes back as the POOP value for it.
 A native socket comes back as a `socket`, the class `Socketserver` hands a
-handler (ADR 255), which a program now also builds: `Socket.socket()`.
+handler (ADR 175), which a program now also builds: `Socket.socket()`.
 
 The enums are POOP enums with the members CPython's have, and the constants
 are those members; `error` and `timeout` are `OSError` and `TimeoutError`, as

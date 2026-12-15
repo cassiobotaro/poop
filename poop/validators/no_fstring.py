@@ -2,7 +2,7 @@ import ast
 
 from poop.validators._node import NodeValidator
 
-# An f-string is rewritten into a template sent `format` (ADR 346). A t-string
+# An f-string is rewritten into a template sent `format` (ADR 263). A t-string
 # answers a `Template`, whose interpolations hold the raw values, so it stays
 # refused.
 

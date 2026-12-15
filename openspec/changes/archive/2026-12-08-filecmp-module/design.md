@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 231
-(`doc/adr/0231-filecmp-is-an-injected-class-mirroring-the-filecmp-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 160
+(`doc/adr/0160-filecmp-is-an-injected-class-mirroring-the-filecmp-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Filecmp` is built like `Math`
 

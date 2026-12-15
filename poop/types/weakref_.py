@@ -1,4 +1,4 @@
-"""`Weakref`, the injected class that mirrors Python's `weakref` module (ADR 341).
+"""`Weakref`, the injected class that mirrors Python's `weakref` module (ADR 258).
 
 A reference, a weak mapping, a weak set and a finalizer each wrap Python's
 own, so what the garbage collector does to a program's objects is what it does

@@ -345,7 +345,7 @@ def test_a_field_named_as_a_class_side_message_keeps_its_default(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     # `name`, `superclass` and `print` are messages every class answers; a
-    # field's default under one of them is the class's own value (ADR 360).
+    # field's default under one of them is the class's own value (ADR 277).
     source = (
         "@dataclass\n"
         "class Person:\n"

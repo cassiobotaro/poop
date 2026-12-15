@@ -18,7 +18,7 @@ def _refusal(source: str) -> str:
     return str(exc_info.value)
 
 
-# What `Time` leaves out of the `time` module (ADR 180): `strptime` is
+# What `Time` leaves out of the `time` module (ADR 141): `strptime` is
 # `datetime.time`'s, which `Time` already answers; setting a clock and
 # `tzset` change the process, not the program; `pthread_getcpuclockid` names
 # a thread POOP cannot reach.

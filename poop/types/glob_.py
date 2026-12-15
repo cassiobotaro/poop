@@ -1,7 +1,7 @@
 """`Glob`, the injected class that mirrors Python's `glob` module.
 
 Built as `Math` is
-(`doc/adr/0132-glob-is-an-injected-class-mirroring-the-glob-module.md`):
+(`doc/adr/0127-glob-is-an-injected-class-mirroring-the-glob-module.md`):
 its functions are messages of the class, under `glob`'s names and with
 `glob`'s parameters. `glob` and `iglob` read the disk as `Path` does (ADR
 111): nothing confines them.

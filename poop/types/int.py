@@ -63,7 +63,7 @@ class Int(_NumericCompareMixin, Object, name="int"):
         return Int(-self._value)
 
     def positive(self) -> Int:
-        # `+x`, sent as a message (ADR 346).
+        # `+x`, sent as a message (ADR 263).
         return Int(+self._value)
 
     def bit_invert(self) -> Int:
@@ -259,7 +259,7 @@ class Int(_NumericCompareMixin, Object, name="int"):
 
     def divmod(self, other: object) -> Tuple:
         # The reflected half is part of the operation, as for `pow`
-        # (`doc/adr/0363-an-int-s-divmod-answers-the-operand-s-kind.md`).
+        # (`doc/adr/0280-an-int-s-divmod-answers-the-operand-s-kind.md`).
         result = self.__divmod__(other)
         if result is NotImplemented:
             reflected = getattr(other, "__rdivmod__", None)

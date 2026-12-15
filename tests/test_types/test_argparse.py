@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     import pathlib
 
 # Every name of `argparse.__all__` that `Argparse` does not answer, each for a
-# reason ADR 182 gives.
+# reason ADR 143 gives.
 _LEFT_OUT = {
     # A program's own `Action` subclass is left for a later change.
     "Action",

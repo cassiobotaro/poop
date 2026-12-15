@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 278
-(`doc/adr/0278-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md`).
+The decision, its alternatives and its consequences are ADR 195
+(`doc/adr/0195-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Os` is built like `Platform`
@@ -34,7 +34,7 @@ POOP values.
 
 ## 5. Holding the classes to the modules
 
-The test asserts `Os`'s messages are the seven names ADR 278 keeps, and
+The test asserts `Os`'s messages are the seven names ADR 195 keeps, and
 `Os.path`'s are `posixpath.__all__` minus the five it leaves out. The wording
 sweep leaves the three classes unsampled: its `"zz"` would be written into the
 process's environment.

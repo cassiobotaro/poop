@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     import pathlib
 
 # Registering an archive format hands `shutil` a function of the program's
-# own to keep for the process (ADR 217).
+# own to keep for the process (ADR 154).
 _LEFT_OUT = {
     "register_archive_format",
     "unregister_archive_format",

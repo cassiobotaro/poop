@@ -226,7 +226,7 @@ class _MemberMixin(_Mixin):
 
 
 # `name` and `value` are read-only attributes, as `enum` declares them
-# (ADR 115: a Python attribute is an attribute).
+# (ADR 114: a Python attribute is an attribute).
 class Enum(_MemberMixin, Object, enum.Enum, metaclass=EnumType, name="Enum"):  # ty: ignore[incompatible-property-override]
     """Python's `Enum`: `class Color(Enum): RED = auto()`."""
 
@@ -331,7 +331,7 @@ class IntFlag(Int, Flag, boundary=enum.KEEP, name="IntFlag"):
 
     `Bits.A & 3` answers a `Bits` and `Bits.A.bit_invert()` the members `A`
     leaves out, as Python's `&` and `~` do, rather than `Int`'s plain numbers
-    (`doc/adr/0362-an-int-flag-combines-with-an-int-as-python-s-does.md`).
+    (`doc/adr/0279-an-int-flag-combines-with-an-int-as-python-s-does.md`).
     """
 
     __slots__ = ()

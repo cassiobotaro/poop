@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 261
-(`doc/adr/0261-ipaddress-is-an-injected-class-mirroring-the-ipaddress-module.md`).
+The decision, its alternatives and its consequences are ADR 178
+(`doc/adr/0178-ipaddress-is-an-injected-class-mirroring-the-ipaddress-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Ipaddress` is built like `Uuid`

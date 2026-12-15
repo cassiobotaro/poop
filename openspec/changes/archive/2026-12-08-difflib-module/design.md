@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 123
-(`doc/adr/0123-difflib-is-an-injected-class-mirroring-the-difflib-module.md`).
+The decision, its alternatives and its consequences are ADR 119
+(`doc/adr/0119-difflib-is-an-injected-class-mirroring-the-difflib-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Difflib` is built like `Textwrap`

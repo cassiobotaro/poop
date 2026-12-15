@@ -13,7 +13,7 @@ class _UnaryRewriter(ast.NodeTransformer):
     """`-x` → `x.negated()` and `+x` → `x.positive()`, as message sends.
 
     A negative number literal, `-5`, stays a literal: the literal
-    transformers fold it into one value (ADR 346).
+    transformers fold it into one value (ADR 263).
     """
 
     def visit_UnaryOp(self, node: ast.UnaryOp) -> ast.AST:

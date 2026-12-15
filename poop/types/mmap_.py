@@ -1,7 +1,7 @@
 """`Mmap`, the injected class that mirrors Python's `mmap` module.
 
 Built as `Cmd` is
-(`doc/adr/0287-mmap-maps-a-file-opened-as-bytes.md`): the class holds
+(`doc/adr/0204-mmap-maps-a-file-opened-as-bytes.md`): the class holds
 `mmap.mmap`, the four `ACCESS_*` modes, `PAGESIZE` and
 `ALLOCATIONGRANULARITY`, and `error`, which is `OSError` as in Python. A map
 is built from a `File` opened as bytes, where Python takes the file's
@@ -222,7 +222,7 @@ class Mmap(Object, name="Mmap"):
     """Python's `mmap`, as a class: `Mmap.mmap(f, 0)`.
 
     `mmap.mmap`, the access modes and the sizes; the Unix flags, protections
-    and advice are left out (ADR 287).
+    and advice are left out (ADR 204).
     """
 
     __slots__ = ()

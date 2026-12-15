@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 200
-(`doc/adr/0200-http-server-serves-requests-through-a-program-s-handler-class.md`).
+The decision, its alternatives and its consequences are ADR 146
+(`doc/adr/0146-http-server-serves-requests-through-a-program-s-handler-class.md`).
 This file keeps what is specific to the change.
 
 ## 1. The native handler

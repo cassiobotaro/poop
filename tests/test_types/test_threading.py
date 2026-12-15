@@ -8,7 +8,7 @@ from poop.types._selectors import is_message
 from poop.types.threading_ import ThreadingModule
 
 # What `Threading` leaves out of `threading.__all__`: the hooks that hand a
-# program the interpreter's frames (ADR 310).
+# program the interpreter's frames (ADR 227).
 _LEFT_OUT = {
     "getprofile",
     "gettrace",

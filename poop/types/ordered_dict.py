@@ -4,7 +4,7 @@ A `Dict` whose payload is a native `collections.OrderedDict`, so the order
 messages (`move_to_end`, `popitem(last=...)`) and the order-sensitive equality
 between two of them are CPython's own: `_MappingMixin.__eq__` compares the
 payloads, and an `OrderedDict` payload compares by order only against another
-(`doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md`).
+(`doc/adr/0113-collections-is-injected-as-the-names-a-program-imports-from-it.md`).
 """
 
 import collections

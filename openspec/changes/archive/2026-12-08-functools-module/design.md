@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 129
-(`doc/adr/0129-functools-is-an-injected-class-mirroring-the-functools-module.md`).
+The decision, its alternatives and its consequences are ADR 124
+(`doc/adr/0124-functools-is-an-injected-class-mirroring-the-functools-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Functools` is built like `Itertools`

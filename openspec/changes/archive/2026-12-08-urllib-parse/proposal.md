@@ -16,14 +16,14 @@ first.
   `Urllib.parse`**: the fifteen functions as messages, under their names and
   parameters, and the six result classes as attributes.
 - **Results are POOP named tuples** whose fields, `username`, `password`,
-  `hostname` and `port` are attributes (ADRs 114 and 115), with `geturl`,
+  `hostname` and `port` are attributes (ADRs 113 and 114), with `geturl`,
   `encode`, `decode` and `replace` as messages.
 - **A wrong kind is refused in POOP's words**; `urllib.parse`'s own
   refusals keep its sentences as the mirrors.
 - **`import urllib` is told where urllib is**: `import is forbidden — urllib
   is already in scope as Urllib, as in Urllib.parse.quote("a b")`. Every other
   import's sentence lists `Urllib`.
-- **New ADR 171.**
+- **New ADR 138.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -42,7 +42,7 @@ first.
 - Tests: `tests/test_types/test_urllib.py`, `test_no_import.py`,
   `test_namespace.py`, `test_no_python_wording.py`,
   `test_python_attributes.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0171-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0138-*.md`.
 
 ## Out of scope
 

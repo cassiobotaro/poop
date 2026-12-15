@@ -19,7 +19,7 @@ class Generator(_IteratorBase["Object"], name="generator"):
     Holds CPython's generator, so `next`, `has_next` and every collection
     message walk it as they walk any iterator, and adds the generator's own
     messages, `send`, `throw` and `close`
-    (`doc/adr/0347-a-generator-is-an-iterator-answering-send-throw-and-close.md`).
+    (`doc/adr/0264-a-generator-is-an-iterator-answering-send-throw-and-close.md`).
     """
 
     __slots__ = ("_returned",)

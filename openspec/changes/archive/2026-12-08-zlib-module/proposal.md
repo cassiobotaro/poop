@@ -26,7 +26,7 @@ functions live on `Zlib` alone.
 - **`Zlib.error` is the mirror of `zlib.error`**, under `Exception`.
 - **`import zlib` is told where zlib is.** Every other import's sentence lists
   `Zlib`.
-- **New ADR 125.**
+- **New ADR 120.**
 - **Docs**: `README.md` (a *Zlib* section), `MIGRATION.md` (the import row, a
   `zlib` section and a `Zlib` reference), `AGENTS.md` (the injected names).
 
@@ -48,7 +48,7 @@ functions live on `Zlib` alone.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0125-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0120-*.md`.
 
 ## Out of scope
 

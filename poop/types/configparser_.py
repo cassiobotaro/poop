@@ -1,7 +1,7 @@
 """`Configparser`, the injected class that mirrors Python's `configparser` module.
 
 Built as `Zipfile` is
-(`doc/adr/0220-configparser-is-an-injected-class-mirroring-the-configparser-module.md`):
+(`doc/adr/0157-configparser-is-an-injected-class-mirroring-the-configparser-module.md`):
 its constants and exceptions are attributes, and `ConfigParser`,
 `RawConfigParser`, `SectionProxy` and the three interpolations are POOP types
 reached through it, which answer the methods Python's have. A parser is read

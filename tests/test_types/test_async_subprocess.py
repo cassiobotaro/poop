@@ -1,4 +1,4 @@
-"""`Async.create_subprocess_exec` and `Async.create_subprocess_shell` (ADR 355)."""
+"""`Async.create_subprocess_exec` and `Async.create_subprocess_shell` (ADR 272)."""
 
 import sys
 

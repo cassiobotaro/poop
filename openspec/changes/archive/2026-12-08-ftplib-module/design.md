@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 254
-(`doc/adr/0254-ftplib-is-an-injected-class-mirroring-the-ftplib-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 174
+(`doc/adr/0174-ftplib-is-an-injected-class-mirroring-the-ftplib-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Ftplib` is built like `Http.client`
 

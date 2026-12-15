@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 140
-(`doc/adr/0140-async-exposes-tasks-primitives-and-queues.md`). This file keeps
+The decision, its alternatives and its consequences are ADR 128
+(`doc/adr/0128-async-exposes-tasks-primitives-and-queues.md`). This file keeps
 what is specific to the change.
 
 ## 1. Three modules beside `async_.py`

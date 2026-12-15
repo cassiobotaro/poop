@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 213
-(`doc/adr/0213-mimetypes-is-an-injected-class-mirroring-the-mimetypes-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 150
+(`doc/adr/0150-mimetypes-is-an-injected-class-mirroring-the-mimetypes-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Mimetypes` is built like `Math`
 

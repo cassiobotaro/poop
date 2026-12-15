@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 114
-(`doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md`).
+The decision, its alternatives and its consequences are ADR 113
+(`doc/adr/0113-collections-is-injected-as-the-names-a-program-imports-from-it.md`).
 This file keeps what is specific to the change.
 
 ## 1. A native payload wherever one carries the behavior

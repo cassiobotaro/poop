@@ -4,7 +4,7 @@
 
 A POOP program cannot call or serve a remote procedure over XML-RPC:
 `import xmlrpc` is refused (ADR 9). The project owner asked for more modules,
-with the network reached as in Python (ADR 172).
+with the network reached as in Python (ADR 139).
 
 ## What Changes
 
@@ -12,12 +12,12 @@ with the network reached as in Python (ADR 172).
   classes, and has no instances: `Xmlrpc()` answers `Xmlrpc has no instances —
   send its modules' classes messages, as in Xmlrpc.client.ServerProxy("http://localhost:8000")`.
 - **What the module offers is reached through `Xmlrpc`**, under `xmlrpc`'s names
-  and with its parameters, as ADR 256 lists.
+  and with its parameters, as ADR 176 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import xmlrpc` is told where xmlrpc is**: `import is forbidden — xmlrpc is
   already in scope as Xmlrpc, as in Xmlrpc.client.ServerProxy("http://localhost:8000")`. Every other import's sentence
   lists `Xmlrpc`.
-- **New ADR 256.**
+- **New ADR 176.**
 - **Docs**: `README.md` (a *Xmlrpc* section), `MIGRATION.md` (the import row,
   a `xmlrpc` section and a `Xmlrpc` reference), `AGENTS.md` (the injected names).
 
@@ -38,7 +38,7 @@ with the network reached as in Python (ADR 172).
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0256-xmlrpc-is-an-injected-class-holding-client-and-server.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0176-xmlrpc-is-an-injected-class-holding-client-and-server.md`.
 
 ## Out of scope
 

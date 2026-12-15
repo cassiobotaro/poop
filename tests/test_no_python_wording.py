@@ -458,7 +458,7 @@ _FORBIDDEN = {
     "a POOP internal": re.compile(r"_AliasMeta|PoopMeta|PoopExcMeta|typing\.Union"),
     # PEP 479's report on a `StopIteration` inside a generator's own frame:
     # a map's or a filter's, which a program did not write as one. A
-    # program's own generator is named `generator` (ADR 347).
+    # program's own generator is named `generator` (ADR 264).
     "a generator's internals": re.compile(r"generator raised"),
     # CPython's format-spec reports. Nothing in them is a call, a dunder or an
     # operator, so the six patterns above ran over ~17 leaking sites every time

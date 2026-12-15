@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 280
-(`doc/adr/0280-cmd-builds-a-line-oriented-shell-from-a-program-s-class.md`).
+The decision, its alternatives and its consequences are ADR 197
+(`doc/adr/0197-cmd-builds-a-line-oriented-shell-from-a-program-s-class.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Cmd` is built like `Socketserver`

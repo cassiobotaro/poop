@@ -1,7 +1,7 @@
 """`Mimetypes`, the injected class that mirrors Python's `mimetypes` module.
 
 Built as `Math` is
-(`doc/adr/0213-mimetypes-is-an-injected-class-mirroring-the-mimetypes-module.md`):
+(`doc/adr/0150-mimetypes-is-an-injected-class-mirroring-the-mimetypes-module.md`):
 its functions are messages of the class, under `mimetypes`'s names and with
 `mimetypes`'s parameters, and work on the one table the module keeps. A file
 name is a `str` or a `Path`; `init` and `read_mime_types` read the files they
@@ -67,7 +67,7 @@ class Mimetypes(Object, name="Mimetypes"):
     """Python's `mimetypes`, as a class: `Mimetypes.guess_type("a.html")`.
 
     Every function of Python 3.15's `mimetypes.__all__`. The `MimeTypes`
-    class and the module's tables and flags are left out (ADR 213);
+    class and the module's tables and flags are left out (ADR 150);
     `tests/test_types/test_mimetypes.py` holds the class to the rest, so a
     function a later Python adds fails the suite instead of going unmirrored.
     """

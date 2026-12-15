@@ -6,7 +6,7 @@ Date: 2026-04-23
 
 Accepted
 
-Amended by [346. An f-string is a template sent `format`, and unary minus and plus are messages](0346-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)
+Amended by [263. An f-string is a template sent `format`, and unary minus and plus are messages](0263-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)
 
 ## Context
 

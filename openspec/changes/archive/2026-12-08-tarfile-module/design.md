@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 219
-(`doc/adr/0219-tarfile-is-an-injected-class-mirroring-the-tarfile-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 156
+(`doc/adr/0156-tarfile-is-an-injected-class-mirroring-the-tarfile-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Tarfile` is built like `Math`
 

@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 252
-(`doc/adr/0252-smtplib-is-an-injected-class-mirroring-the-smtplib-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 172
+(`doc/adr/0172-smtplib-is-an-injected-class-mirroring-the-smtplib-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Smtplib` is built like `Http.client`
 

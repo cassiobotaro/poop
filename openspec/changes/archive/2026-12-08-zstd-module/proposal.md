@@ -6,7 +6,7 @@ A POOP program that reads or writes Zstandard data, the format Python 3.14
 added to the standard library as `compression.zstd`, has no spelling for it,
 and `import compression.zstd` is refused (ADR 9). The project owner asked for
 it in the batch that follows the network modules, under the rules set for
-`Math` (ADR 94), `Bz2` (ADR 214) and `Lzma` (ADR 215): the module is an
+`Math` (ADR 94), `Bz2` (ADR 151) and `Lzma` (ADR 152): the module is an
 injected class, its `open` answers the `File` that `Path.open` answers, and the
 disk is reached with no sandbox (ADR 111).
 
@@ -16,13 +16,13 @@ disk is reached with no sandbox (ADR 111).
   classes, and has no instances: `Zstd()` answers `Zstd has no instances —
   send its functions to the class, as in Zstd.compress(b"data")`.
 - **What the module offers is reached through `Zstd`**, under
-  `compression.zstd`'s names and with its parameters, as ADR 262 lists.
+  `compression.zstd`'s names and with its parameters, as ADR 179 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import compression.zstd` is told where it is**: `import is forbidden —
   compression.zstd is already in scope as Zstd, as in Zstd.compress(b"data")`,
   for `from compression import zstd` too. The rest of `compression` keeps the
   general sentence, which lists `Zstd`.
-- **New ADR 262.**
+- **New ADR 179.**
 - **Docs**: `README.md` (a *Zstd* section), `MIGRATION.md` (the import row,
   a `compression.zstd` section and a `Zstd` reference), `AGENTS.md` (the
   injected names).
@@ -45,7 +45,7 @@ disk is reached with no sandbox (ADR 111).
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
 - Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`,
-  `doc/adr/0262-zstd-is-an-injected-class-mirroring-the-compression-zstd-module.md`.
+  `doc/adr/0179-zstd-is-an-injected-class-mirroring-the-compression-zstd-module.md`.
 
 ## Out of scope
 

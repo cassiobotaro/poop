@@ -62,7 +62,7 @@ coroutines.
 answers an `AsyncGeneratorContextManager` that `AsyncWith` enters: the body is
 handed what the async method yields, and the rest of the method runs when the
 body ends. `Contextlib.aclosing(thing)` SHALL hand the body `thing` and await
-`thing.aclose()` when the body ends (ADR 351).
+`thing.aclose()` when the body ends (ADR 268).
 
 #### Scenario: An async method made a manager
 - **WHEN** an async method runs `AsyncWith(lambda: Conn("db").opened()).do(lambda name: self.use(name)).await_()`, where `opened` is decorated with `@Contextlib.asynccontextmanager`, prints `open db`, yields `"DB"` and prints `close db`, and `use` prints its argument

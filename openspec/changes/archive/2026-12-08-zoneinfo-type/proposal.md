@@ -16,13 +16,13 @@ asked for `zoneinfo`.
   `DateTime.now(z)`, `astimezone(z)`, `replace(tzinfo=z)`, and `dt.tzinfo`
   answers it.
 - **`key` is a read-only attribute**; `utcoffset`, `dst`, `tzname`,
-  `fromutc` and `clear_cache` are messages (ADR 115).
+  `fromutc` and `clear_cache` are messages (ADR 114).
 - **The module is class-side**, as `Decimal` holds `decimal`:
   `ZoneInfo.available_timezones()`, `ZoneInfo.reset_tzpath(to)`,
   `ZoneInfo.TZPATH`, `ZoneInfo.ZoneInfoNotFoundError` (a `KeyError`).
 - **Left out**: `InvalidTZPathWarning`; POOP has no warnings.
 - **`import zoneinfo` names `ZoneInfo`.**
-- **New ADR 147**, amending ADR 101.
+- **New ADR 131**, amending ADR 101.
 
 ## Capabilities
 
@@ -43,4 +43,4 @@ asked for `zoneinfo`.
   `poop/validators/no_import.py`.
 - Tests: `tests/test_types/test_zoneinfo.py` (new), and the namespace,
   no-import, wording-sweep and attribute tests.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0147-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0131-*.md`.

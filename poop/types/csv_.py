@@ -1,7 +1,7 @@
 """`Csv`, the injected class that mirrors Python's `csv` module.
 
 Built as `Math` and `Textwrap` are
-(`doc/adr/0116-csv-is-an-injected-class-mirroring-the-csv-module.md`): its
+(`doc/adr/0115-csv-is-an-injected-class-mirroring-the-csv-module.md`): its
 constants are attributes, as `csv.QUOTE_ALL` is, its functions are messages
 of the class, under `csv`'s names and with `csv`'s parameters, and its
 classes are attributes. Python's `str` and `list` have no `csv` method, so
