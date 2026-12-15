@@ -1236,10 +1236,10 @@ def test_an_array_pickles_as_python_s_and_comes_back_a_copy(
         "b.print()\nb.class_().name().print()\nb.is_identical(a).print()\n"
         "both = Pickle.loads(Pickle.dumps([a, a], protocol=2))\n"
         "both.at(0).is_identical(both.at(1)).print()\n"
-        'Pickle.loads(Pickle.dumps(Array("u", "hi"), protocol=0)).print()\n',
+        'Pickle.loads(Pickle.dumps(Array("w", "hi"), protocol=0)).print()\n',
         capsys,
     )
-    assert printed == "array('d', [1.5, 2.5])\narray\nFalse\nTrue\narray('u', 'hi')\n"
+    assert printed == "array('d', [1.5, 2.5])\narray\nFalse\nTrue\narray('w', 'hi')\n"
 
 
 @pytest.mark.parametrize("protocol", [0, 2, 5])
