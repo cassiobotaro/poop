@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 # Subclasses over a mapping POOP does not hand out, or `open` again
-# (ADR 240).
+# (ADR 169).
 _LEFT_OUT = {"BsdDbShelf", "DbfilenameShelf"}
 
 _POINT = """

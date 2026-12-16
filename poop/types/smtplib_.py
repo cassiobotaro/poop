@@ -1,12 +1,12 @@
 """`Smtplib`, the injected class that mirrors Python's `smtplib` module.
 
 Built as `Poplib` is
-(`doc/adr/0252-smtplib-is-an-injected-class-mirroring-the-smtplib-module.md`):
-an `SMTP` session reaches the network as Python's does (ADR 172), and its
+(`doc/adr/0172-smtplib-is-an-injected-class-mirroring-the-smtplib-module.md`):
+an `SMTP` session reaches the network as Python's does (ADR 139), and its
 commands are messages under their names. A reply is a `(code, bytes)` tuple,
-as in Python. `send_message` takes the `Message` `Email` builds (ADR 191).
+as in Python. `send_message` takes the `Message` `Email` builds (ADR 145).
 `SMTP_SSL` and `starttls` take an `Ssl` context; given none, they use
-`smtplib`'s own default, which checks no certificate (ADR 304).
+`smtplib`'s own default, which checks no certificate (ADR 221).
 """
 
 import smtplib

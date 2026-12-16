@@ -17,8 +17,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 # The mixin Python composes the threading servers from, which are mirrored
-# already composed (ADR 255). The forking servers and `ForkingMixIn` are
-# mirrored (ADR 307).
+# already composed (ADR 175). The forking servers and `ForkingMixIn` are
+# mirrored (ADR 224).
 _LEFT_OUT = {"ThreadingMixIn"}
 
 _ECHO = """
@@ -415,7 +415,7 @@ def test_the_forking_unix_servers_bind_their_paths(
     assert printed == f"{path}2\n"
 
 
-# --- a server's hooks, which the native server sends to the program's (ADR 323) ---
+# --- a server's hooks, which the native server sends to the program's (ADR 240) ---
 
 
 def test_a_server_s_overridden_hooks_are_the_ones_called(

@@ -15,12 +15,12 @@ project owner asked for `shutil` under the rules set for `Math` (ADR 94) and
   classes, and has no instances: `Shutil()` answers `Shutil has no instances —
   send its functions to the class, as in Shutil.copy("a.txt", "b.txt")`.
 - **What the module offers is reached through `Shutil`**, under `shutil`'s names
-  and with its parameters, as ADR 217 lists.
+  and with its parameters, as ADR 154 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import shutil` is told where shutil is**: `import is forbidden — shutil is
   already in scope as Shutil, as in Shutil.copy("a.txt", "b.txt")`. Every other import's sentence
   lists `Shutil`.
-- **New ADR 217.**
+- **New ADR 154.**
 - **Docs**: `README.md` (a *Shutil* section), `MIGRATION.md` (the import row,
   a `shutil` section and a `Shutil` reference), `AGENTS.md` (the injected names).
 
@@ -41,7 +41,7 @@ project owner asked for `shutil` under the rules set for `Math` (ADR 94) and
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0217-shutil-is-an-injected-class-mirroring-the-shutil-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0154-shutil-is-an-injected-class-mirroring-the-shutil-module.md`.
 
 ## Out of scope
 

@@ -1,5 +1,5 @@
 """`template % values`, printf-style formatting, shared by `str`, `bytes` and
-`bytearray` (`doc/adr/0345-printf-style-formatting-and-format-fields-run-as-in-python.md`)."""
+`bytearray` (`doc/adr/0262-printf-style-formatting-and-format-fields-run-as-in-python.md`)."""
 
 from poop.types._raised import reraise_programs_own
 lazy from poop.types import mirrors

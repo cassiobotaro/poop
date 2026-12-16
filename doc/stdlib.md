@@ -104,7 +104,7 @@ $ poop kitchen.py
 
 A lock is entered with `AsyncWith`, as Python enters it with `async with`: `AsyncWith(lambda: self.lock).do(lambda _: self.add(n))`.
 
-`Async.TaskGroup()` is entered with `AsyncWith` and hands the body the group: `create_task` starts a task in it, and leaving waits for every task. A task that fails cancels the others, and the failures are raised together as an `ExceptionGroup`, which `Try(...).except_star(ValueError, h)` takes apart. `Async.to_thread(block)` runs a block on a thread and answers a coroutine of what it answered ([ADR 353](adr/0353-async-holds-taskgroup-and-to-thread.md)):
+`Async.TaskGroup()` is entered with `AsyncWith` and hands the body the group: `create_task` starts a task in it, and leaving waits for every task. A task that fails cancels the others, and the failures are raised together as an `ExceptionGroup`, which `Try(...).except_star(ValueError, h)` takes apart. `Async.to_thread(block)` runs a block on a thread and answers a coroutine of what it answered ([ADR 270](adr/0270-async-holds-taskgroup-and-to-thread.md)):
 
 ```python
 class Crawl(Object):
@@ -132,7 +132,7 @@ page 3
 slow work, off the loop
 ```
 
-`Async.open_connection(host, port)` answers a reader and a writer, and `Async.start_server(block, host, port)` a `Server` that hands each client its own pair to the block. The reader answers `read`, `readline`, `readexactly` and `readuntil` as coroutines, and walks its lines with `do`; the writer buffers what it is handed until `drain` is awaited ([ADR 354](adr/0354-async-holds-asyncio-s-streams-and-servers.md)):
+`Async.open_connection(host, port)` answers a reader and a writer, and `Async.start_server(block, host, port)` a `Server` that hands each client its own pair to the block. The reader answers `read`, `readline`, `readexactly` and `readuntil` as coroutines, and walks its lines with `do`; the writer buffers what it is handed until `drain` is awaited ([ADR 271](adr/0271-async-holds-asyncio-s-streams-and-servers.md)):
 
 ```python
 class Echo(Object):
@@ -159,7 +159,7 @@ $ poop echo.py
 b'HELLO\n'
 ```
 
-`Async.create_subprocess_exec(program, *args)` and `Async.create_subprocess_shell(cmd)` run another program and answer a `Process`, whose pipes are those streams when they are `Async.subprocess.PIPE`; `communicate(input)` answers what the child wrote ([ADR 355](adr/0355-async-holds-asyncio-s-subprocesses.md)):
+`Async.create_subprocess_exec(program, *args)` and `Async.create_subprocess_shell(cmd)` run another program and answer a `Process`, whose pipes are those streams when they are `Async.subprocess.PIPE`; `communicate(input)` answers what the child wrote ([ADR 272](adr/0272-async-holds-asyncio-s-subprocesses.md)):
 
 ```python
 class Child(Object):
@@ -739,7 +739,7 @@ Header values may not contain linefeed or carriage return characters
 
 A header value with a line break is refused, as Python refuses it, so text from elsewhere cannot add a header of its own.
 
-A policy's `header_factory` and `message_factory`, and a program's content manager, an object answering `get_content(msg, ...)` and `set_content(msg, obj, ...)`, are called with POOP messages and values ([ADR 326](adr/0326-email-calls-back-with-poop-values.md)).
+A policy's `header_factory` and `message_factory`, and a program's content manager, an object answering `get_content(msg, ...)` and `set_content(msg, obj, ...)`, are called with POOP messages and values ([ADR 243](adr/0243-email-calls-back-with-poop-values.md)).
 
 ## Secrets
 
@@ -1879,7 +1879,7 @@ released db
 False
 ```
 
-`contextmanager` turns a method or block that yields once into a manager, as Python's does ([ADR 348](adr/0348-contextlib-contextmanager-turns-a-generator-into-a-manager.md)):
+`contextmanager` turns a method or block that yields once into a manager, as Python's does ([ADR 265](adr/0265-contextlib-contextmanager-turns-a-generator-into-a-manager.md)):
 
 ```python
 class Tag:
@@ -1903,7 +1903,7 @@ B
 </b>
 ```
 
-`asynccontextmanager` turns an async method that yields once into a manager that `AsyncWith` enters, and `aclosing(thing)` awaits `thing.aclose()` when the body ends ([ADR 351](adr/0351-contextlib-asynccontextmanager-and-aclosing-are-entered-with-asyncwith.md)):
+`asynccontextmanager` turns an async method that yields once into a manager that `AsyncWith` enters, and `aclosing(thing)` awaits `thing.aclose()` when the body ends ([ADR 268](adr/0268-contextlib-asynccontextmanager-and-aclosing-are-entered-with-asyncwith.md)):
 
 ```python
 class Conn:
@@ -2174,7 +2174,7 @@ b'a<2>'
 
 ## Pickle
 
-Python's `pickle` module is `Pickle`, in scope with no import. `dumps` writes POOP's values, the program's own classes and their instances. `loads` finds every global the data names as Python's `pickle` finds it, so data from elsewhere runs what it calls, as it does in Python. Data that names a global other than the natives POOP's values are written as is read in a Python process of its own, which shares the program's output and directory, so what it calls never reaches the interpreter that runs the program. What it rebuilds comes back as POOP values, and the program's classes are handed nothing else: a value no POOP type twins, such as a Python function, is refused when it reaches the program. A program class is written by its name, as Python writes a class of the script that runs, and found again in the program that loads it, POOP's or Python's ([ADR 327](adr/0327-pickle-names-a-program-class-as-python-does.md)):
+Python's `pickle` module is `Pickle`, in scope with no import. `dumps` writes POOP's values, the program's own classes and their instances. `loads` finds every global the data names as Python's `pickle` finds it, so data from elsewhere runs what it calls, as it does in Python. Data that names a global other than the natives POOP's values are written as is read in a Python process of its own, which shares the program's output and directory, so what it calls never reaches the interpreter that runs the program. What it rebuilds comes back as POOP values, and the program's classes are handed nothing else: a value no POOP type twins, such as a Python function, is refused when it reaches the program. A program class is written by its name, as Python writes a class of the script that runs, and found again in the program that loads it, POOP's or Python's ([ADR 244](adr/0244-pickle-names-a-program-class-as-python-does.md)):
 
 ```python
 class Point(object):
@@ -2199,7 +2199,7 @@ $ poop points.py
 cannot load a builtin_function_or_method — only POOP's values and the program's own classes are loaded
 ```
 
-A program restricts what a pickle may load as a Python program does, with a subclass of `Pickle.Unpickler` that overrides `find_class`. The override is asked about every global the data names before any of them runs, and lets one through by answering what `super().find_class(module, name)` answers ([ADR 324](adr/0324-pickle-asks-a-program-s-find-class.md)):
+A program restricts what a pickle may load as a Python program does, with a subclass of `Pickle.Unpickler` that overrides `find_class`. The override is asked about every global the data names before any of them runs, and lets one through by answering what `super().find_class(module, name)` answers ([ADR 241](adr/0241-pickle-asks-a-program-s-find-class.md)):
 
 ```python
 class Safe(Pickle.Unpickler):
@@ -2220,7 +2220,7 @@ forbidden: os.system
 
 `persistent_id` and `persistent_load` reach a program's overrides too. `reducer_override` and `dispatch_table` have no POOP form.
 
-A member of the program's enum and a named tuple are written by their class's name too, and come back as the running program's member and class ([ADR 325](adr/0325-pickle-writes-enum-members-and-named-tuples.md)).
+A member of the program's enum and a named tuple are written by their class's name too, and come back as the running program's member and class ([ADR 242](adr/0242-pickle-writes-enum-members-and-named-tuples.md)).
 
 ## Shelve
 
@@ -2325,7 +2325,7 @@ $ poop inbox.py
 b'hello world'
 ```
 
-`IMAP4_SSL` and `starttls` speak TLS with the `Ssl` context passed as `ssl_context`; given none, they use `imaplib`'s own default, which checks no certificate. `IMAP4_stream(command)` speaks IMAP to a command the shell runs, over its standard input and output, as Python's does ([ADR 308](adr/0308-imaplib-speaks-to-a-command-through-imap4-stream.md)).
+`IMAP4_SSL` and `starttls` speak TLS with the `Ssl` context passed as `ssl_context`; given none, they use `imaplib`'s own default, which checks no certificate. `IMAP4_stream(command)` speaks IMAP to a command the shell runs, over its standard input and output, as Python's does ([ADR 225](adr/0225-imaplib-speaks-to-a-command-through-imap4-stream.md)).
 
 ## Ftplib
 
@@ -2373,9 +2373,9 @@ $ echo hello | nc -q1 127.0.0.1 9000
 HELLO
 ```
 
-A `BaseRequestHandler` reads its connection as `self.request`, a `socket` that answers `recv`, `sendall` and their siblings; a datagram handler's `request` is the data and the socket. The Unix servers take a path. The forking servers, and a program's server that puts `Socketserver.ForkingMixIn` before a server class, handle each request in a child process, as Python's do ([ADR 307](adr/0307-socketserver-forks-a-child-per-request.md)). `ThreadingMixIn` has no POOP form: the threading servers are mirrored already composed.
+A `BaseRequestHandler` reads its connection as `self.request`, a `socket` that answers `recv`, `sendall` and their siblings; a datagram handler's `request` is the data and the socket. The Unix servers take a path. The forking servers, and a program's server that puts `Socketserver.ForkingMixIn` before a server class, handle each request in a child process, as Python's do ([ADR 224](adr/0224-socketserver-forks-a-child-per-request.md)). `ThreadingMixIn` has no POOP form: the threading servers are mirrored already composed.
 
-A program's server class overrides the hooks Python's server calls on itself, `verify_request`, `process_request`, `handle_error`, `handle_timeout`, `service_actions` and the rest, and `super()` reaches Python's ([ADR 323](adr/0323-a-server-s-hooks-reach-the-program-s-overrides.md)). A hook reads a request and a client address as a handler does:
+A program's server class overrides the hooks Python's server calls on itself, `verify_request`, `process_request`, `handle_error`, `handle_timeout`, `service_actions` and the rest, and `super()` reaches Python's ([ADR 240](adr/0240-a-server-s-hooks-reach-the-program-s-overrides.md)). A hook reads a request and a client address as a handler does:
 
 ```python
 class Local(Socketserver.TCPServer):
@@ -2399,7 +2399,7 @@ server.server_close()
 
 ## Socket
 
-Python's `socket` module is `Socket`, in scope with no import. A program opens a connection, serves one or sends a datagram as a Python program does; every function and constant of Python's module is a message or a constant of `Socket`, and a socket answers every message Python's does ([ADR 338](adr/0338-socket-mirrors-python-s-socket-module.md)):
+Python's `socket` module is `Socket`, in scope with no import. A program opens a connection, serves one or sends a datagram as a Python program does; every function and constant of Python's module is a message or a constant of `Socket`, and a socket answers every message Python's does ([ADR 255](adr/0255-socket-mirrors-python-s-socket-module.md)):
 
 ```python
 srv = Socket.create_server(("127.0.0.1", 0))
@@ -2424,7 +2424,7 @@ b'pong'
 
 ## Select
 
-Python's `select` module is `Select`, in scope with no import. `Select.select` waits until one of a program's sockets, files or descriptors is ready, and answers the program's own objects, as Python's does; `Select.poll()` and `Select.epoll()` register descriptors and poll them ([ADR 339](adr/0339-select-mirrors-python-s-select-module.md)):
+Python's `select` module is `Select`, in scope with no import. `Select.select` waits until one of a program's sockets, files or descriptors is ready, and answers the program's own objects, as Python's does; `Select.poll()` and `Select.epoll()` register descriptors and poll them ([ADR 256](adr/0256-select-mirrors-python-s-select-module.md)):
 
 ```python
 pair = Socket.socketpair()
@@ -2783,7 +2783,7 @@ Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39
 ubuntu
 ```
 
-`Platform.architecture()` and `Platform.libc_ver()` read a binary, the interpreter's unless a path is given, and answer `('64bit', 'ELF')` and `('glibc', '2.39')` on such a system ([ADR 309](adr/0309-platform-reads-a-binary-s-architecture-and-libc.md)).
+`Platform.architecture()` and `Platform.libc_ver()` read a binary, the interpreter's unless a path is given, and answer `('64bit', 'ELF')` and `('glibc', '2.39')` on such a system ([ADR 226](adr/0226-platform-reads-a-binary-s-architecture-and-libc.md)).
 
 ## Traceback
 
@@ -2881,7 +2881,7 @@ caught RuntimeWarning
 kept
 ```
 
-The line a warning names is the program's: `stacklevel` counts the program's own calls, so `2` names the caller. To a filter's `module`, the program is `__main__`. `Warnings.deprecated("use New.total")` answers a block that a program sends the block or method to mark, as Python calls the decorator, or written as `@Warnings.deprecated("use New.total")` over the method: `total = Warnings.deprecated("use New.total")(lambda self: 3)` warns at each caller's line ([ADR 291](adr/0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)).
+The line a warning names is the program's: `stacklevel` counts the program's own calls, so `2` names the caller. To a filter's `module`, the program is `__main__`. `Warnings.deprecated("use New.total")` answers a block that a program sends the block or method to mark, as Python calls the decorator, or written as `@Warnings.deprecated("use New.total")` over the method: `total = Warnings.deprecated("use New.total")(lambda self: 3)` warns at each caller's line ([ADR 208](adr/0208-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)).
 
 ## Timeit
 
@@ -2941,7 +2941,7 @@ hello
 0
 ```
 
-`run` answers a `CompletedProcess`, whose `stdout` and `stderr` are `bytes`, or `str`s when `text` is true, and none unless they were captured. `check_output` answers the output and raises `CalledProcessError` on a status other than 0; `call` and `check_call` answer the exit status. A lone `str` is a program's name, as in Python, unless `shell=True` hands it to `/bin/sh`; `getoutput` and `getstatusoutput` always do. `Subprocess.Popen` holds a running program: its `stdin`, `stdout` and `stderr` are `File`s when they are `Subprocess.PIPE`, and it answers `poll`, `wait`, `communicate`, `send_signal`, `terminate` and `kill`. The program runs with the user's rights and no sandbox ([ADR 277](adr/0277-subprocess-runs-other-programs-from-a-list-of-words.md), [ADR 305](adr/0305-subprocess-runs-a-command-line-a-shell-and-popen.md)).
+`run` answers a `CompletedProcess`, whose `stdout` and `stderr` are `bytes`, or `str`s when `text` is true, and none unless they were captured. `check_output` answers the output and raises `CalledProcessError` on a status other than 0; `call` and `check_call` answer the exit status. A lone `str` is a program's name, as in Python, unless `shell=True` hands it to `/bin/sh`; `getoutput` and `getstatusoutput` always do. `Subprocess.Popen` holds a running program: its `stdin`, `stdout` and `stderr` are `File`s when they are `Subprocess.PIPE`, and it answers `poll`, `wait`, `communicate`, `send_signal`, `terminate` and `kill`. The program runs with the user's rights and no sandbox ([ADR 194](adr/0194-subprocess-runs-other-programs-from-a-list-of-words.md), [ADR 222](adr/0222-subprocess-runs-a-command-line-a-shell-and-popen.md)).
 
 ## Os
 
@@ -2972,9 +2972,9 @@ hello
 hello
 ```
 
-`Os.environ` is read and written with `Dict`'s spelling, its keys and values `str`s, and a write reaches the programs `Subprocess` runs afterwards. `Os.path` holds `os.path`'s functions and constants ([ADR 278](adr/0278-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md)).
+`Os.environ` is read and written with `Dict`'s spelling, its keys and values `str`s, and a write reaches the programs `Subprocess` runs afterwards. `Os.path` holds `os.path`'s functions and constants ([ADR 195](adr/0195-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md)).
 
-A path may be a `bytes`, as in Python, and then `Os` answers `bytes` names ([ADR 336](adr/0336-os-and-shutil-take-a-bytes-path.md)):
+A path may be a `bytes`, as in Python, and then `Os` answers `bytes` names ([ADR 253](adr/0253-os-and-shutil-take-a-bytes-path.md)):
 
 ```python
 Os.mkdir(b"notes")
@@ -3012,9 +3012,9 @@ from the child
 b'through a pipe'
 ```
 
-`system`, `popen`, `fork`, `abort`, the `exec*` and `spawn*` families, `kill`, `killpg`, `wait`, `waitpid`, the `W*` helpers, `getpid`, `getppid`, and the descriptors' `open`, `close`, `read`, `write`, `pipe` and `fdopen` answer as `os`'s do. `os._exit` has no POOP form, since a leading underscore is never sent: a forked child that must not run the rest of the program replaces itself with an `exec*` call ([ADR 306](adr/0306-os-starts-replaces-signals-and-waits-for-processes.md)).
+`system`, `popen`, `fork`, `abort`, the `exec*` and `spawn*` families, `kill`, `killpg`, `wait`, `waitpid`, the `W*` helpers, `getpid`, `getppid`, and the descriptors' `open`, `close`, `read`, `write`, `pipe` and `fdopen` answer as `os`'s do. `os._exit` has no POOP form, since a leading underscore is never sent: a forked child that must not run the rest of the program replaces itself with an `exec*` call ([ADR 223](adr/0223-os-starts-replaces-signals-and-waits-for-processes.md)).
 
-The rest of `os` answers as Python's does ([ADR 331](adr/0331-os-mirrors-the-rest-of-python-s-os-through-one-bridge.md)). `Os.stat` answers a tuple whose fields read by name, `Os.scandir` an iterator of entries, and `Os.walk` a tuple for each directory, whose list of subdirectories the program prunes:
+The rest of `os` answers as Python's does ([ADR 248](adr/0248-os-mirrors-the-rest-of-python-s-os-through-one-bridge.md)). `Os.stat` answers a tuple whose fields read by name, `Os.scandir` an iterator of entries, and `Os.walk` a tuple for each directory, whose list of subdirectories the program prunes:
 
 ```python
 Os.makedirs("site/docs/drafts", exist_ok=True)
@@ -3108,7 +3108,7 @@ $ echo $?
 1
 ```
 
-The report, the asserts' sentences and the exit status are CPython's, and the traceback shows the program's frames alone. `setUp` and `tearDown` run around each test, on a fresh instance. A `@classmethod` `setUpClass` and `tearDownClass` run once around a class's tests, and blocks bound to `setUpModule` and `tearDownModule`, `setUpModule = lambda: ...`, once around the whole run; a failure in one is reported as `ERROR: setUpClass (__main__.TestStack)`, as Python's is. `skip`, `skipIf`, `skipUnless` and `expectedFailure` are sent the test, as Python's decorators are called, `test_later = Unittest.skip("why")(lambda self: ...)`, and `assertRaises` takes a block and answers the error it caught. `Unittest.main(verbosity=2)` names each test as it runs, and `Unittest.main(exit=False)` answers the run instead of ending the program ([ADR 279](adr/0279-unittest-runs-a-program-s-test-cases.md)).
+The report, the asserts' sentences and the exit status are CPython's, and the traceback shows the program's frames alone. `setUp` and `tearDown` run around each test, on a fresh instance. A `@classmethod` `setUpClass` and `tearDownClass` run once around a class's tests, and blocks bound to `setUpModule` and `tearDownModule`, `setUpModule = lambda: ...`, once around the whole run; a failure in one is reported as `ERROR: setUpClass (__main__.TestStack)`, as Python's is. `skip`, `skipIf`, `skipUnless` and `expectedFailure` are sent the test, as Python's decorators are called, `test_later = Unittest.skip("why")(lambda self: ...)`, and `assertRaises` takes a block and answers the error it caught. `Unittest.main(verbosity=2)` names each test as it runs, and `Unittest.main(exit=False)` answers the run instead of ending the program ([ADR 196](adr/0196-unittest-runs-a-program-s-test-cases.md)).
 
 ## Cmd
 
@@ -3333,7 +3333,7 @@ A thread's block is handed the POOP values in `args` and `kwargs`, and a subclas
 
 ## Concurrent
 
-Python's `concurrent.futures` module is `Concurrent.futures`, in scope with no import. A `ThreadPoolExecutor` runs a program's blocks on a pool of threads and a `ProcessPoolExecutor` runs each call in a child process; `submit` answers a `Future`, and `map`, `wait` and `as_completed` are Python's ([ADR 340](adr/0340-concurrent-futures-runs-blocks-on-threads-and-forked-children.md)):
+Python's `concurrent.futures` module is `Concurrent.futures`, in scope with no import. A `ThreadPoolExecutor` runs a program's blocks on a pool of threads and a `ProcessPoolExecutor` runs each call in a child process; `submit` answers a `Future`, and `map`, `wait` and `as_completed` are Python's ([ADR 257](adr/0257-concurrent-futures-runs-blocks-on-threads-and-forked-children.md)):
 
 ```python
 cf = Concurrent.futures
@@ -3358,7 +3358,7 @@ A block does not pickle, so a `ProcessPoolExecutor` forks a child for each call,
 
 ## Weakref
 
-Python's `weakref` module is `Weakref`, in scope with no import. A reference, a proxy, the two weak dictionaries, `WeakSet`, `WeakMethod` and `finalize` are Python's own, so an object goes when the last strong reference to it goes, as in Python ([ADR 341](adr/0341-weakref-mirrors-python-s-weakref-module.md)):
+Python's `weakref` module is `Weakref`, in scope with no import. A reference, a proxy, the two weak dictionaries, `WeakSet`, `WeakMethod` and `finalize` are Python's own, so an object goes when the last strong reference to it goes, as in Python ([ADR 258](adr/0258-weakref-mirrors-python-s-weakref-module.md)):
 
 ```python
 class Image:
@@ -3390,7 +3390,7 @@ An instance of a program's class can be referenced weakly; an `int`, a `str`, a 
 
 ## Abc
 
-Python's `abc` module is `Abc`, in scope with no import. A class that extends `Abc.ABC` cannot be created while a method marked with `@Abc.abstractmethod` has no implementation, by it or by a class it extends ([ADR 352](adr/0352-abc-mirrors-python-s-abc-module.md)):
+Python's `abc` module is `Abc`, in scope with no import. A class that extends `Abc.ABC` cannot be created while a method marked with `@Abc.abstractmethod` has no implementation, by it or by a class it extends ([ADR 269](adr/0269-abc-mirrors-python-s-abc-module.md)):
 
 ```python
 class Shape(Abc.ABC):
@@ -3424,7 +3424,7 @@ TypeError: Shape is abstract and cannot be created — it has no implementation 
 
 ## Typing
 
-Python's `typing` module is `Typing`, in scope with no import. An annotation is written as in Python ([ADR 356](adr/0356-an-annotation-takes-python-s-own-notation.md)), with `Typing.` before each of `typing`'s names, and those names are `typing`'s own objects, so `dataclass` reads a `ClassVar` as a class variable ([ADR 357](adr/0357-typing-mirrors-python-s-typing-module.md)):
+Python's `typing` module is `Typing`, in scope with no import. An annotation is written as in Python ([ADR 273](adr/0273-an-annotation-takes-python-s-own-notation.md)), with `Typing.` before each of `typing`'s names, and those names are `typing`'s own objects, so `dataclass` reads a `ClassVar` as a class variable ([ADR 274](adr/0274-typing-mirrors-python-s-typing-module.md)):
 
 ```python
 @dataclass
@@ -3449,7 +3449,7 @@ seven
 AssertionError: Expected code to be unreachable, but got: 3
 ```
 
-`Typing.reveal_type(obj)` writes `Runtime type is 'int'` to standard error and answers `obj`, `Typing.TYPE_CHECKING` is false, and `TypeVar`, `ParamSpec`, `TypeVarTuple` and `NewType` take a string for the name. `overload`, `final`, `override`, `no_type_check`, `disjoint_base` and `dataclass_transform` hand back what they mark. What `TypeVar` answers, and every annotation name, is `typing`'s own object: `str(T)` reads `~T`, and it does not answer POOP's messages. `Generic`, `Protocol`, `runtime_checkable` and `TypeAliasType` are `typing`'s own, and a class that extends `Typing.Generic[T]` or `Typing.Protocol` is a POOP class. `Typing.NamedTuple` builds a POOP `namedtuple` and `Typing.TypedDict` a class whose call answers a POOP `dict`, from a class body or a call. `class Box[T]` and `type X = int` are written as in Python ([ADR 358](adr/0358-generic-classes-and-type-aliases-are-written-as-in-python.md)). `get_type_hints`, `get_origin`, `get_args` and the other readers of annotations are left out. A subscript outside an annotation, a base list or a type alias stays refused.
+`Typing.reveal_type(obj)` writes `Runtime type is 'int'` to standard error and answers `obj`, `Typing.TYPE_CHECKING` is false, and `TypeVar`, `ParamSpec`, `TypeVarTuple` and `NewType` take a string for the name. `overload`, `final`, `override`, `no_type_check`, `disjoint_base` and `dataclass_transform` hand back what they mark. What `TypeVar` answers, and every annotation name, is `typing`'s own object: `str(T)` reads `~T`, and it does not answer POOP's messages. `Generic`, `Protocol`, `runtime_checkable` and `TypeAliasType` are `typing`'s own, and a class that extends `Typing.Generic[T]` or `Typing.Protocol` is a POOP class. `Typing.NamedTuple` builds a POOP `namedtuple` and `Typing.TypedDict` a class whose call answers a POOP `dict`, from a class body or a call. `class Box[T]` and `type X = int` are written as in Python ([ADR 275](adr/0275-generic-classes-and-type-aliases-are-written-as-in-python.md)). `get_type_hints`, `get_origin`, `get_args` and the other readers of annotations are left out. A subscript outside an annotation, a base list or a type alias stays refused.
 
 ## Signal
 
@@ -3509,7 +3509,7 @@ PicklingError: a 'spawn' process is sent its target pickled, and a block does no
 
 A block runs in a "fork" process, a copy of the program. Python sends a "spawn" or "forkserver" child its target pickled, and a block does not pickle, so the last line fails. A program that chooses no start method gets "fork" wherever the system has it, though Python 3.14 made "forkserver" the default on Linux and "spawn" is the default on macOS. A value on a queue or a pipe crosses as `Pickle` writes it. `Lock`, `RLock`, `Semaphore`, `BoundedSemaphore`, `Condition`, `Event` and `Barrier` are Python's and shared by the processes.
 
-A `Pool` runs a block over many arguments in worker processes, as Python's does. It forks its workers for each call, so the block can be made after the pool, and an error a worker raises is raised again in the program with its class ([ADR 332](adr/0332-a-pool-forks-its-workers-for-each-call.md)):
+A `Pool` runs a block over many arguments in worker processes, as Python's does. It forks its workers for each call, so the block can be made after the pool, and an error a worker raises is raised again in the program with its class ([ADR 249](adr/0249-a-pool-forks-its-workers-for-each-call.md)):
 
 ```python
 With(lambda: Multiprocessing.Pool(4)).do(
@@ -3538,7 +3538,7 @@ division by zero
 
 `imap` and `imap_unordered` answer iterators, and `map_async`, `starmap_async` and `apply_async` answer a result whose `get` waits for the answer. A worker's own state does not last from one call to the next, since each call's workers are new.
 
-A `Manager` forks a server that holds values the processes share, and answers proxies that send it each message, as Python's does. The server holds POOP values, so a proxy's arguments and answers cross as `Pickle` writes them. A message that takes a block runs on a copy of the value, and one that would change the value that way is refused ([ADR 333](adr/0333-a-manager-holds-poop-values-in-a-forked-server.md)):
+A `Manager` forks a server that holds values the processes share, and answers proxies that send it each message, as Python's does. The server holds POOP values, so a proxy's arguments and answers cross as `Pickle` writes them. A message that takes a block runs on a copy of the value, and one that would change the value that way is refused ([ADR 250](adr/0250-a-manager-holds-poop-values-in-a-forked-server.md)):
 
 ```python
 manager = Multiprocessing.Manager()
@@ -3581,7 +3581,7 @@ $ poop manager.py
 
 `Namespace` reads and writes its fields as attributes, `Value` answers `get`, `set` and `value`, and the locks' proxies are entered by `With`. `Condition.wait_for` runs its block in the program, as Python's does.
 
-`Value` and `Array` hold C values in memory the processes share, with a lock that `get_lock` answers, as Python's do. A typecode names the C type, `"i"` for an `int` and `"d"` for a `float`, and an item is read and written as a POOP value ([ADR 334](adr/0334-shared-ctypes-hold-c-values-the-processes-share.md)):
+`Value` and `Array` hold C values in memory the processes share, with a lock that `get_lock` answers, as Python's do. A typecode names the C type, `"i"` for an `int` and `"d"` for a `float`, and an item is read and written as a POOP value ([ADR 251](adr/0251-shared-ctypes-hold-c-values-the-processes-share.md)):
 
 ```python
 hits = Multiprocessing.Value("i", 0)
@@ -3639,4 +3639,4 @@ $ echo $?
 2
 ```
 
-`Sys.stdout = Io.StringIO()` puts a stream in place, as Python's assignment does, and `Sys.version_info`, `Sys.platform` and `Sys.maxsize` read as Python's. The names that hand a program the interpreter's own machinery, as `modules`, `path`, `settrace` and `getrefcount`, are left out ([ADR 337](adr/0337-sys-mirrors-what-a-program-reads-of-its-run.md)).
+`Sys.stdout = Io.StringIO()` puts a stream in place, as Python's assignment does, and `Sys.version_info`, `Sys.platform` and `Sys.maxsize` read as Python's. The names that hand a program the interpreter's own machinery, as `modules`, `path`, `settrace` and `getrefcount`, are left out ([ADR 254](adr/0254-sys-mirrors-what-a-program-reads-of-its-run.md)).

@@ -6,9 +6,9 @@ Date: 2026-07-17
 
 Accepted
 
-Amended by [115. A Python attribute is an attribute](0115-a-python-attribute-is-an-attribute.md)
+Amended by [114. A Python attribute is an attribute](0114-a-python-attribute-is-an-attribute.md)
 
-Amended by [363. An int's divmod answers the operand's kind](0363-an-int-s-divmod-answers-the-operand-s-kind.md)
+Amended by [280. An int's divmod answers the operand's kind](0280-an-int-s-divmod-answers-the-operand-s-kind.md)
 
 ## Context
 

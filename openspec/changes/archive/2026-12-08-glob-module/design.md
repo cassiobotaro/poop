@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 132
-(`doc/adr/0132-glob-is-an-injected-class-mirroring-the-glob-module.md`).
+The decision, its alternatives and its consequences are ADR 127
+(`doc/adr/0127-glob-is-an-injected-class-mirroring-the-glob-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Glob` is built like `Math`

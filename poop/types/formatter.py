@@ -149,7 +149,7 @@ class Formatter(Object, name="Formatter"):
 
     def get_field(self, field_name: Str, args: Object, kwargs: Object) -> Tuple:
         # As Python's: the first name through `get_value`, then each `.name`
-        # and `[key]` in turn, except a name that starts with `_` (ADR 345).
+        # and `[key]` in turn, except a name that starts with `_` (ADR 262).
         field = _text(field_name, "get_field")
         reject_private_field(field)
         first, rest = formatter_field_name_split(field)

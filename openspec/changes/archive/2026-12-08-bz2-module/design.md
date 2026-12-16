@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 214
-(`doc/adr/0214-bz2-is-an-injected-class-mirroring-the-bz2-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 151
+(`doc/adr/0151-bz2-is-an-injected-class-mirroring-the-bz2-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Bz2` is built like `Math`
 

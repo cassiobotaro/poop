@@ -1,12 +1,12 @@
 """`Subprocess`, the injected class that mirrors Python's `subprocess`.
 
-Built as `Platform` is (`doc/adr/0277-subprocess-runs-other-programs-from-a-list-of-words.md`,
-amended by `doc/adr/0305-subprocess-runs-a-command-line-a-shell-and-popen.md`):
+Built as `Platform` is (`doc/adr/0194-subprocess-runs-other-programs-from-a-list-of-words.md`,
+amended by `doc/adr/0222-subprocess-runs-a-command-line-a-shell-and-popen.md`):
 every name of `subprocess.__all__` is a message or an attribute of the class.
 A program is named by a list of words or by a `str`, and `shell=True` hands
 the line to `/bin/sh`, as in Python. `Popen` is a POOP object over the native
 process, whose pipes are `File`s. Programs run with no sandbox, as the disk
-and the network are reached (ADRs 111 and 172).
+and the network are reached (ADRs 111 and 139).
 """
 
 import inspect

@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 # Python's Babyl reads back a message it wrote only after reopening, and its
-# labels as bytes, so neither has a POOP form (ADR 266).
+# labels as bytes, so neither has a POOP form (ADR 183).
 _LEFT_OUT = {"Babyl", "BabylMessage"}
 
 _TEXT = "From: ana@example.com\\nSubject: hi\\n\\nhello\\n"

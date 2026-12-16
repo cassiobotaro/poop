@@ -1,7 +1,7 @@
 """`Unicodedata`, the injected class that mirrors Python's `unicodedata` module.
 
 Built as `Math` and `Textwrap` are
-(`doc/adr/0122-unicodedata-is-an-injected-class-mirroring-the-unicodedata-module.md`):
+(`doc/adr/0118-unicodedata-is-an-injected-class-mirroring-the-unicodedata-module.md`):
 its functions are messages of the class, under `unicodedata`'s names and with
 `unicodedata`'s parameters, and `unidata_version`, `ucd_3_2_0` and `UCD` are
 attributes. Python's `str` has no `normalize` or `category`, so none of them

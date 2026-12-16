@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 181
-(`doc/adr/0181-logging-is-an-injected-class-mirroring-the-logging-module.md`).
+The decision, its alternatives and its consequences are ADR 142
+(`doc/adr/0142-logging-is-an-injected-class-mirroring-the-logging-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. Wrappers over `logging`'s own objects

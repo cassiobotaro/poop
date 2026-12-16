@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 285
-(`doc/adr/0285-atexit-runs-a-program-s-handlers-when-the-interpreter-exits.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 202
+(`doc/adr/0202-atexit-runs-a-program-s-handlers-when-the-interpreter-exits.md`). This file keeps what is specific to the change.
 
 ## 1. `Atexit` is built like `Keyword`
 

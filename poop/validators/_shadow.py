@@ -27,7 +27,7 @@ class _Visitor(ErrorCollector):
         if isinstance(node.ctx, ast.Store):
             self._check(node.id, node)
         # `del Object` unbinds the name as surely as `Object = 5` rebinds it,
-        # and the next `Object` reads a mangled global that is gone (ADR 344).
+        # and the next `Object` reads a mangled global that is gone (ADR 261).
         elif isinstance(node.ctx, ast.Del) and node.id in self._protected:
             self.report(self._deleted.format(name=node.id), node)
 

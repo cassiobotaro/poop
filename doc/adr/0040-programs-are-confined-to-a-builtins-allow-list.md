@@ -8,7 +8,7 @@ Accepted
 
 Amended by [78. A program's builtins hold __import__ for CPython's own imports](0078-a-program-s-builtins-hold-import-for-cpython-s-own-imports.md)
 
-Amended by [302. Exit and quit end the program as Python's do](0302-exit-and-quit-end-the-program-as-python-s-do.md)
+Amended by [219. Exit and quit end the program as Python's do](0219-exit-and-quit-end-the-program-as-python-s-do.md)
 
 ## Context
 

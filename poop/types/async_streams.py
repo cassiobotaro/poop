@@ -1,4 +1,4 @@
-"""`asyncio`'s streams: a connection read and written with awaits (ADR 354).
+"""`asyncio`'s streams: a connection read and written with awaits (ADR 271).
 
 `Async.open_connection` answers a `StreamReader` and a `StreamWriter`, and
 `Async.start_server` a `Server` that hands each client its own pair to a

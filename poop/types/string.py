@@ -76,7 +76,7 @@ def _reject_field_access(template: str) -> None:
     print `<class 'int'>`, reopening what `no_dunder_attribute` closes, and
     `{0._cache}` what `no_private_attribute` closes. Any other field reads as
     in Python, `{0.name}` and `{0[key]}` both
-    (`doc/adr/0345-printf-style-formatting-and-format-fields-run-as-in-python.md`).
+    (`doc/adr/0262-printf-style-formatting-and-format-fields-run-as-in-python.md`).
 
     Only the field *name* is inspected — a format spec may legitimately carry a
     dot (`{:.2f}`), and `Formatter.parse` already splits the two. The recursion
@@ -334,7 +334,7 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
 
     # CPython's str.format template substitution. Overrides the
     # inherited Object.format(spec); an f-string is rewritten into a send
-    # of this message (ADR 346). The rare
+    # of this message (ADR 263). The rare
     # "apply a spec to a string" case stays expressible as
     # "{:^10}".format(s).
     def format(self, *args: Object, **kwargs: Object) -> Str:
@@ -692,7 +692,7 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
     __rmul__ = __mul__
 
     def __mod__(self, values: object) -> Str:
-        # `template % values`, printf-style, as in Python (ADR 345): a `tuple`
+        # `template % values`, printf-style, as in Python (ADR 262): a `tuple`
         # fills the fields in order and a mapping fills `%(name)s`. CPython's
         # refusals (`not enough arguments for format string`) name no
         # construct POOP forbids, so they pass as their mirrors.

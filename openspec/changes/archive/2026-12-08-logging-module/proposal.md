@@ -5,7 +5,7 @@
 A POOP program can print but cannot log: `import logging` is refused (ADR 9),
 so it has no levels, no named loggers and no handler that writes to a file or
 to standard error. The project owner asked for Python's `logging` under the
-rules set for `Math` (ADR 94) and ADR 115: constants and Python's attributes
+rules set for `Math` (ADR 94) and ADR 114: constants and Python's attributes
 are attributes, a message lives on a type only where Python has a method
 there, and the rest is on the module object. `Logger`, `Handler` and
 `Formatter` are POOP types, and `FileHandler` reaches the disk as `Path` does.
@@ -28,7 +28,7 @@ there, and the rest is on the module object. `Logger`, `Handler` and
 - **Python's attributes are attributes**, assignable where a program assigns
   them in Python (`propagate`, `terminator`, `datefmt`, a record's fields).
 - **`import logging` is told where logging is.**
-- **New ADR 181.**
+- **New ADR 142.**
 - **Docs**: `README.md` (a *Logging* section), `MIGRATION.md` (the import
   row, a `logging` section and a `Logging` reference), `AGENTS.md`.
 
@@ -49,7 +49,7 @@ there, and the rest is on the module object. `Logger`, `Handler` and
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`, `tests/test_python_attributes.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0181-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0142-*.md`.
 
 ## Out of scope
 

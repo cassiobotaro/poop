@@ -13,12 +13,12 @@ binds `_` into Python's builtins, which a POOP program cannot reach.
   classes, and has no instances: `Gettext()` answers `Gettext has no instances —
   send its functions to the class, as in Gettext.translation("app", "locale")`.
 - **What the module offers is reached through `Gettext`**, under `gettext`'s names
-  and with its parameters, as ADR 237 lists.
+  and with its parameters, as ADR 166 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import gettext` is told where gettext is**: `import is forbidden — gettext is
   already in scope as Gettext, as in Gettext.translation("app", "locale")`. Every other import's sentence
   lists `Gettext`.
-- **New ADR 237.**
+- **New ADR 166.**
 - **Docs**: `README.md` (a *Gettext* section), `MIGRATION.md` (the import row,
   a `gettext` section and a `Gettext` reference), `AGENTS.md` (the injected names).
 
@@ -39,7 +39,7 @@ binds `_` into Python's builtins, which a POOP program cannot reach.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0237-gettext-is-an-injected-class-mirroring-part-of-the-gettext-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0166-gettext-is-an-injected-class-mirroring-part-of-the-gettext-module.md`.
 
 ## Out of scope
 

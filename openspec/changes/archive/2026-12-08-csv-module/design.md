@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 116
-(`doc/adr/0116-csv-is-an-injected-class-mirroring-the-csv-module.md`).
+The decision, its alternatives and its consequences are ADR 115
+(`doc/adr/0115-csv-is-an-injected-class-mirroring-the-csv-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Csv` is built like `Textwrap`

@@ -6,9 +6,9 @@ Date: 2026-12-07
 
 Accepted
 
-Amended by [296. Json checks a cycle only when check_circular asks](0296-json-checks-a-cycle-only-when-check-circular-asks.md)
+Amended by [213. Json checks a cycle only when check_circular asks](0213-json-checks-a-cycle-only-when-check-circular-asks.md)
 
-Amended by [329. Json writes files and takes a program's coder](0329-json-writes-files-and-takes-a-program-s-coder.md)
+Amended by [246. Json writes files and takes a program's coder](0246-json-writes-files-and-takes-a-program-s-coder.md)
 
 ## Context
 

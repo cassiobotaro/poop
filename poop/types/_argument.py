@@ -460,7 +460,7 @@ def a_real_or_exact(
     `math` and `statistics` take any number with a `__float__`, and the
     functions that keep the kind (`statistics.mean`, `math.prod`, `math.floor`)
     answer a `Decimal` or a `Fraction` for one, as Python's do
-    (`doc/adr/0330-math-and-statistics-take-decimals-and-fractions.md`).
+    (`doc/adr/0247-math-and-statistics-take-decimals-and-fractions.md`).
     """
     raw = getattr(value, "_value", None)
     if isinstance(raw, decimal.Decimal | fractions.Fraction) and not isinstance(

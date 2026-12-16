@@ -186,7 +186,7 @@ class Interrupted(ExecutionError):
 
     Reported as any uncaught failure is, with its traceback, and the CLI exits
     `INTERRUPTED`, the status a shell reads for a program an interrupt ended
-    (`doc/adr/0319-keyboardinterrupt-is-mirrored-and-reported.md`).
+    (`doc/adr/0236-keyboardinterrupt-is-mirrored-and-reported.md`).
     """
 
     exit_code = ExitCode.INTERRUPTED

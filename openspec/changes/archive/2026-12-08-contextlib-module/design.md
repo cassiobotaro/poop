@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 221
-(`doc/adr/0221-contextlib-is-an-injected-class-mirroring-part-of-the-contextlib-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 158
+(`doc/adr/0158-contextlib-is-an-injected-class-mirroring-part-of-the-contextlib-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Contextlib` is built like `Math`
 

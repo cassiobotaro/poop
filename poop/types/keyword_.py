@@ -1,7 +1,7 @@
 """`Keyword`, the injected class that mirrors Python's `keyword` module.
 
 Built as `String` is
-(`doc/adr/0270-keyword-is-an-injected-class-mirroring-the-keyword-module.md`):
+(`doc/adr/0187-keyword-is-an-injected-class-mirroring-the-keyword-module.md`):
 `kwlist` and `softkwlist` are attributes, each a `list` of `str`s, and
 `iskeyword` and `issoftkeyword` are messages of the class that answer a
 `bool`. The lists are the Python 3.15 grammar's, which POOP reads.

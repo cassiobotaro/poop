@@ -225,7 +225,7 @@ def test_a_wrong_count_names_the_message() -> None:
     )
 
 
-# Decimal and Fraction (ADR 330)
+# Decimal and Fraction (ADR 247)
 
 
 @pytest.mark.parametrize(

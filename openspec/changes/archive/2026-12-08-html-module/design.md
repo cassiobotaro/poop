@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 150
-(`doc/adr/0150-html-is-an-injected-class-mirroring-the-html-module.md`).
+The decision, its alternatives and its consequences are ADR 132
+(`doc/adr/0132-html-is-an-injected-class-mirroring-the-html-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Html` is built like `Textwrap`

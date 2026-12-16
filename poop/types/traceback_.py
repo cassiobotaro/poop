@@ -1,7 +1,7 @@
 """`Traceback`, the injected class that mirrors part of Python's `traceback` module.
 
 Built as `Getpass` is
-(`doc/adr/0273-traceback-is-an-injected-class-formatting-a-caught-error.md`):
+(`doc/adr/0190-traceback-is-an-injected-class-formatting-a-caught-error.md`):
 `format_exception`, `format_exc` and `print_exc` are messages of the class,
 under `traceback`'s names and with its parameters. A caught error is formatted
 as the uncaught report prints it (ADR 93): the program's own frames, each
@@ -159,7 +159,7 @@ class Traceback(Object, name="Traceback"):
     """Python's `traceback`, as a class: `Traceback.format_exception(e)`.
 
     Three of `traceback.__all__`'s names, the ones that format an exception
-    without handing out a frame: ADR 273 says why the rest are left out.
+    without handing out a frame: ADR 190 says why the rest are left out.
     `tests/test_types/test_traceback.py` holds the class to that list.
     """
 

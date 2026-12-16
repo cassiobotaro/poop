@@ -467,7 +467,7 @@ class _two_sided(staticmethod):  # noqa: N801 — read as a word, like `message`
     """A name `time` and `datetime.time` both define, one per side.
 
     Read off `Time`, it is the `time` module's function, a class-side message
-    (ADR 180); read off a time of day, it is `datetime.time`'s method. A
+    (ADR 141); read off a time of day, it is `datetime.time`'s method. A
     `staticmethod`, so `message` binds the class side as it binds every other
     one, and `PoopMeta` does not refuse it as an instance message.
     """
@@ -581,7 +581,7 @@ class Time(_Clock, Object, name="Time"):
     def _strftime(self, format: Str) -> Str:  # noqa: A002 — Python's parameter name
         return Str(_answer(self._value.strftime, _text(format, "strftime", "format")))
 
-    # The `time` module, carried on the class side (ADR 180).
+    # The `time` module, carried on the class side (ADR 141).
     strftime = _two_sided(_module_strftime, _strftime)
     tzname = _two_sided_value(_Clock.__dict__["tzname"].__func__, _module_tzname)
     locals().update({name: staticmethod(fn) for name, fn in _TIME_FUNCTIONS.items()})

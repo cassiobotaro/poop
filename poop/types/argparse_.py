@@ -1,7 +1,7 @@
 """`Argparse`, the injected class that mirrors Python's `argparse` module.
 
 Built as `Statistics` is
-(`doc/adr/0182-argparse-is-an-injected-class-mirroring-the-argparse-module.md`):
+(`doc/adr/0143-argparse-is-an-injected-class-mirroring-the-argparse-module.md`):
 its classes, `ArgumentParser` and `Namespace`, its exceptions and its
 constants are attributes of the class. A parser reads the arguments the
 program was started with, which `poop app.py a b` hands it.

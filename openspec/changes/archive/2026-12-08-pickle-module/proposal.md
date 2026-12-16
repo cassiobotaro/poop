@@ -14,12 +14,12 @@ since Python's `pickle` runs whatever code the data names.
   classes, and has no instances: `Pickle()` answers `Pickle has no instances —
   send its functions to the class, as in Pickle.dumps(xs)`.
 - **What the module offers is reached through `Pickle`**, under `pickle`'s names
-  and with its parameters, as ADR 239 lists.
+  and with its parameters, as ADR 168 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import pickle` is told where pickle is**: `import is forbidden — pickle is
   already in scope as Pickle, as in Pickle.dumps(xs)`. Every other import's sentence
   lists `Pickle`.
-- **New ADR 239.**
+- **New ADR 168.**
 - **Docs**: `README.md` (a *Pickle* section), `MIGRATION.md` (the import row,
   a `pickle` section and a `Pickle` reference), `AGENTS.md` (the injected names).
 
@@ -40,7 +40,7 @@ since Python's `pickle` runs whatever code the data names.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0239-pickle-is-an-injected-class-mirroring-part-of-the-pickle-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0168-pickle-is-an-injected-class-mirroring-part-of-the-pickle-module.md`.
 
 ## Out of scope
 

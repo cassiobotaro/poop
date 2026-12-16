@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 172
-(`doc/adr/0172-urllib-request-reaches-the-network-as-python-does.md`).
+The decision, its alternatives and its consequences are ADR 139
+(`doc/adr/0139-urllib-request-reaches-the-network-as-python-does.md`).
 This file keeps what is specific to the change.
 
 ## 1. Three module classes

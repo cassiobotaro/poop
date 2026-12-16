@@ -58,7 +58,7 @@ class message:  # noqa: N801 — read as a word, like `class_side`
 
     @property
     def __isabstractmethod__(self) -> bool:
-        """Whether `Abc.abstractmethod` marked the entry (ADR 352)."""
+        """Whether `Abc.abstractmethod` marked the entry (ADR 269)."""
         return bool(getattr(self._entry, "__isabstractmethod__", False))
 
     def __get__(self, instance: object, owner: type | None = None) -> Any:  # noqa: ANN401 — a bound method of any shape

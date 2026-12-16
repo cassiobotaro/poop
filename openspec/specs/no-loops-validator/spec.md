@@ -8,7 +8,7 @@ the wording of its `async for` row.
 
 ### Requirement: async for names its message substitutes
 The validator SHALL refuse `async for` with a sentence that names `do` on an
-async generator and `Async.for_each`, its substitutes (ADR 350).
+async generator and `Async.for_each`, its substitutes (ADR 267).
 
 #### Scenario: An async for loop
 - **WHEN** an async method contains `async for x in xs: pass`

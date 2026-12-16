@@ -38,7 +38,7 @@ POOP, not a message.
   own sentence, as `Csv.Error` where `csv` raises `csv.Error`.
 - **`import csv` is told where csv is**. Every other import's sentence lists
   `Csv`.
-- **New ADR 116** (101 to 115 are taken by the concurrent module changes).
+- **New ADR 115** (101 to 115 are taken by the concurrent module changes).
 - **Docs**: `README.md` (a *Csv* section), `MIGRATION.md` (the import row, a
   `csv` section and a `Csv` reference), `AGENTS.md` (twenty names).
 
@@ -61,7 +61,7 @@ POOP, not a message.
 - Tests: `tests/test_types/test_csv.py`, `test_no_import.py`,
   `test_namespace.py`, `test_no_python_wording.py`,
   `test_iterator_protocol.py`, `test_cloak.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0116-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0115-*.md`.
 
 ## Out of scope
 

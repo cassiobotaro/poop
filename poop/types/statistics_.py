@@ -82,7 +82,7 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
 
 
 def a_real(value: object, selector: str) -> Any:  # noqa: ANN401 — a native real
-    # A `Decimal` or a `Fraction` too: `statistics` keeps their kind (ADR 330).
+    # A `Decimal` or a `Fraction` too: `statistics` keeps their kind (ADR 247).
     return a_real_or_exact(value, selector)
 
 

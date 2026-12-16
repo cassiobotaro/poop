@@ -1,7 +1,7 @@
 # Design
 
-The decision is ADR 191
-(`doc/adr/0191-email-is-an-injected-class-mirroring-the-email-package.md`).
+The decision is ADR 145
+(`doc/adr/0145-email-is-an-injected-class-mirroring-the-email-package.md`).
 
 ## 1. Submodules as classes
 

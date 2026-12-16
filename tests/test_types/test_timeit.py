@@ -31,7 +31,7 @@ def test_timeit_mirrors_every_name_of_the_timeit_module() -> None:
 
 def test_a_timer_answers_every_method_of_python_s_but_print_exc() -> None:
     # `print_exc` prints a Python traceback of the timing loop; an error in
-    # the block reaches the program as itself instead (ADR 275).
+    # the block reaches the program as itself instead (ADR 192).
     native = {n for n in vars(timeit.Timer) if not n.startswith("_")}
     assert {n for n in vars(Timer) if is_message(n)} == native - {"print_exc"}
 

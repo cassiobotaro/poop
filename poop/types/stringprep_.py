@@ -1,7 +1,7 @@
 """`Stringprep`, the injected class that mirrors Python's `stringprep` module.
 
 Built as `Keyword` is
-(`doc/adr/0281-stringprep-is-an-injected-class-mirroring-the-stringprep-module.md`):
+(`doc/adr/0198-stringprep-is-an-injected-class-mirroring-the-stringprep-module.md`):
 the module's eighteen table lookups are messages of the class, under
 `stringprep`'s names. Each takes a `str` of one character; an `in_table_*`
 answers a `bool` and a `map_table_*` a `str`. The sets the lookups read are

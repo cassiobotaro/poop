@@ -2,7 +2,7 @@
 
 A dataclass is declared the way a Python program declares one, with the
 decorator over the class
-(`doc/adr/0130-dataclass-is-the-one-decorator-a-class-takes.md`):
+(`doc/adr/0125-dataclass-is-the-one-decorator-a-class-takes.md`):
 
     @dataclass(order=True)
     class Point(Object):
@@ -286,7 +286,7 @@ def _poop(value: object) -> object:
 class Field(Object, name="Field"):
     """One field of a dataclass, as `Dataclasses.fields` answers it.
 
-    Its entries are attributes, as `dataclasses.Field`'s are (ADR 115).
+    Its entries are attributes, as `dataclasses.Field`'s are (ADR 114).
     """
 
     __slots__ = ("_field",)

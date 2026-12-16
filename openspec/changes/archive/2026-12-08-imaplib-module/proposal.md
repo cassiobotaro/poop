@@ -4,7 +4,7 @@
 
 A POOP program that reads a mailbox over IMAP has no client, and `import
 imaplib` is refused (ADR 9). The project owner asked for more modules, with
-the network reached as in Python (ADRs 172 and 173).
+the network reached as in Python (ADRs 139 and 140).
 
 ## What Changes
 
@@ -12,12 +12,12 @@ the network reached as in Python (ADRs 172 and 173).
   classes, and has no instances: `Imaplib()` answers `Imaplib has no instances —
   send its functions to the class, as in Imaplib.IMAP4("mail.example.com")`.
 - **What the module offers is reached through `Imaplib`**, under `imaplib`'s names
-  and with its parameters, as ADR 253 lists.
+  and with its parameters, as ADR 173 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import imaplib` is told where imaplib is**: `import is forbidden — imaplib is
   already in scope as Imaplib, as in Imaplib.IMAP4("mail.example.com")`. Every other import's sentence
   lists `Imaplib`.
-- **New ADR 253.**
+- **New ADR 173.**
 - **Docs**: `README.md` (a *Imaplib* section), `MIGRATION.md` (the import row,
   a `imaplib` section and a `Imaplib` reference), `AGENTS.md` (the injected names).
 
@@ -38,10 +38,10 @@ the network reached as in Python (ADRs 172 and 173).
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0253-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0173-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md`.
 
 ## Out of scope
 
 - **`IMAP4_stream`.** It runs a command, which POOP does not.
 - **`idle`.** Its manager is iterated during the wait; left for a later decision.
-- **An `ssl` context.** `IMAP4_SSL` and `starttls` take none only, as `HTTPSConnection` does (ADR 173).
+- **An `ssl` context.** `IMAP4_SSL` and `starttls` take none only, as `HTTPSConnection` does (ADR 140).

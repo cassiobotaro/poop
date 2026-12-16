@@ -1,6 +1,6 @@
 # Design
 
-The decision is ADR 115 (`doc/adr/0115-a-python-attribute-is-an-attribute.md`).
+The decision is ADR 114 (`doc/adr/0114-a-python-attribute-is-an-attribute.md`).
 This file keeps only what is specific to the change.
 
 1. **A getter becomes a `@property`.** The machinery already handles one: a

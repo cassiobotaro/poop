@@ -1,7 +1,7 @@
 """`Timeit`, the injected class that mirrors Python's `timeit` module.
 
 Built as `Sched` is
-(`doc/adr/0275-timeit-is-an-injected-class-mirroring-the-timeit-module.md`):
+(`doc/adr/0192-timeit-is-an-injected-class-mirroring-the-timeit-module.md`):
 the module's functions and its `Timer` are attributes of the class. A `Timer`
 wraps the native one, so the loop, the disabled garbage collector and the
 arithmetic are CPython's. What it times is a block, never code in a string:

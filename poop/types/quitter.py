@@ -1,7 +1,7 @@
 """`exit` and `quit`, the builtins Python's `site` adds, as POOP objects.
 
 Called, each raises `SystemExit` with the code it is handed, as Python's do
-(`doc/adr/0302-exit-and-quit-end-the-program-as-python-s-do.md`). Uncaught,
+(`doc/adr/0219-exit-and-quit-end-the-program-as-python-s-do.md`). Uncaught,
 that ends the program with the code as its status; `except_(SystemExit, …)`
 catches it. Printed, each says how it is used, as Python's do.
 """

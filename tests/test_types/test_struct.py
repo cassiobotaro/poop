@@ -28,7 +28,7 @@ def test_the_class_side_mirrors_every_name_of_the_struct_module() -> None:
 
 
 def test_an_instance_mirrors_every_member_of_struct_struct() -> None:
-    # `format` is `object`'s `format()` builtin on every receiver (ADR 115).
+    # `format` is `object`'s `format()` builtin on every receiver (ADR 114).
     native = {name for name in dir(struct.Struct) if is_message(name)} - {"format"}
     mirrored = {name for name in vars(Struct) if is_message(name)} - {"error"}
     assert mirrored == native

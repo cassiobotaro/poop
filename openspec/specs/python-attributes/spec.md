@@ -3,7 +3,7 @@
 ## Purpose
 What a program reads as an attribute rather than sends as a message: a data
 attribute or property of the Python object a POOP type mirrors
-(`doc/adr/0115-a-python-attribute-is-an-attribute.md`).
+(`doc/adr/0114-a-python-attribute-is-an-attribute.md`).
 
 ## Requirements
 

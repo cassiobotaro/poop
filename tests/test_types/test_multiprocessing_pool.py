@@ -1,4 +1,4 @@
-"""`Multiprocessing.Pool`: forked workers that run a block over many arguments (ADR 332)."""
+"""`Multiprocessing.Pool`: forked workers that run a block over many arguments (ADR 249)."""
 
 import multiprocessing
 import os

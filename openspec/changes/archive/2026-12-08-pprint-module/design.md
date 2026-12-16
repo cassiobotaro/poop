@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 153
-(`doc/adr/0153-pprint-is-an-injected-class-mirroring-the-pprint-module.md`).
+The decision, its alternatives and its consequences are ADR 135
+(`doc/adr/0135-pprint-is-an-injected-class-mirroring-the-pprint-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Pprint` is built like `Textwrap`

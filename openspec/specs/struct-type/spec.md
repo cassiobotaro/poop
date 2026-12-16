@@ -34,7 +34,7 @@ refusals.
 A `Struct` SHALL answer every public member of Python 3.15's `struct.Struct`:
 `pack`, `unpack`, `pack_into`, `unpack_from` and `iter_unpack` as messages
 with Python's parameters, and `size` as a read-only attribute. `format`
-SHALL stay `object`'s `format()` builtin, as ADR 115 keeps it.
+SHALL stay `object`'s `format()` builtin, as ADR 114 keeps it.
 
 #### Scenario: Packing
 - **WHEN** a program runs `Struct(">IH").pack(1, 2).print()`

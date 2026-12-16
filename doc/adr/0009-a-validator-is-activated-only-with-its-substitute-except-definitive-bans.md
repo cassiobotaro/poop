@@ -8,9 +8,9 @@ Accepted
 
 Amended by [75. Async def is a method and await is the message await_](0075-async-def-is-a-method-and-await-is-the-message-await.md)
 
-Amended by [302. Exit and quit end the program as Python's do](0302-exit-and-quit-end-the-program-as-python-s-do.md)
+Amended by [219. Exit and quit end the program as Python's do](0219-exit-and-quit-end-the-program-as-python-s-do.md)
 
-Amended by [349. Exception groups are mirrored and Try catches parts of one](0349-exception-groups-are-mirrored-and-try-catches-parts-of-one.md)
+Amended by [266. Exception groups are mirrored and Try catches parts of one](0266-exception-groups-are-mirrored-and-try-catches-parts-of-one.md)
 
 ## Context
 

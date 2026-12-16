@@ -16,12 +16,12 @@ method of that type behind it. Python's `str` and `Path` have no
   classes, and has no instances: `Mimetypes()` answers `Mimetypes has no instances —
   send its functions to the class, as in Mimetypes.guess_type("page.html")`.
 - **What the module offers is reached through `Mimetypes`**, under `mimetypes`'s names
-  and with its parameters, as ADR 213 lists.
+  and with its parameters, as ADR 150 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import mimetypes` is told where mimetypes is**: `import is forbidden — mimetypes is
   already in scope as Mimetypes, as in Mimetypes.guess_type("page.html")`. Every other import's sentence
   lists `Mimetypes`.
-- **New ADR 213.**
+- **New ADR 150.**
 - **Docs**: `README.md` (a *Mimetypes* section), `MIGRATION.md` (the import row,
   a `mimetypes` section and a `Mimetypes` reference), `AGENTS.md` (the injected names).
 
@@ -42,7 +42,7 @@ method of that type behind it. Python's `str` and `Path` have no
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0213-mimetypes-is-an-injected-class-mirroring-the-mimetypes-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0150-mimetypes-is-an-injected-class-mirroring-the-mimetypes-module.md`.
 
 ## Out of scope
 

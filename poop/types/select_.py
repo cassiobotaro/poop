@@ -1,10 +1,10 @@
-"""`Select`, the injected class that mirrors Python's `select` module (ADR 339).
+"""`Select`, the injected class that mirrors Python's `select` module (ADR 256).
 
 `select` answers the very objects a program passed in, as Python's does: a
 `socket`, a `File` or a descriptor goes to the native as the object Python
 reads a descriptor off, and what is ready comes back as the program's own.
 `poll` and `epoll` are POOP classes over Python's, their messages sent
-through the bridge `Socket` uses (ADR 338); the constants hold Python's
+through the bridge `Socket` uses (ADR 255); the constants hold Python's
 values, and `error` is `OSError`, as in Python.
 """
 

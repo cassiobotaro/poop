@@ -1,12 +1,12 @@
 """`Email`, the injected class that mirrors Python's `email` package.
 
-`doc/adr/0191-email-is-an-injected-class-mirroring-the-email-package.md`:
+`doc/adr/0145-email-is-an-injected-class-mirroring-the-email-package.md`:
 `email`'s own functions are messages of `Email`, and its submodules are
 attributes, as in Python: `Email.message.EmailMessage`, `Email.parser`,
 `Email.policy.default`, `Email.utils.formataddr`, `Email.errors`. A message
 is a POOP type that answers the methods of Python's `Message`,
 `MIMEPart` and `EmailMessage`; a policy answers its settings as attributes
-(ADR 115). Nothing here sends a message: `smtplib` is not mirrored.
+(ADR 114). Nothing here sends a message: `smtplib` is not mirrored.
 """
 
 import email
@@ -183,7 +183,7 @@ class _Adapted:
 
 class _CalledBack(_Adapted):
     """A program's `header_factory` or `message_factory`, as `email` calls it:
-    handed POOP values, its answer handed back as Python's (ADR 326)."""
+    handed POOP values, its answer handed back as Python's (ADR 243)."""
 
     __slots__ = ()
 
@@ -197,7 +197,7 @@ class _CalledBack(_Adapted):
 class _ContentManager(_Adapted):
     """A program's content manager, as `email` calls one: each message handed
     as a POOP message, each value as POOP's, and `get_content`'s answer handed
-    back as Python's (ADR 326)."""
+    back as Python's (ADR 243)."""
 
     __slots__ = ()
 
@@ -329,7 +329,7 @@ class Message(_IterableMixin[Object], Object, name="Message"):
         Every header under `name` goes, as `del` removes them all, and the
         answer is what `get(name, failobj)` read first. A name the message
         does not hold answers `failobj` and removes nothing, as `del` is
-        silent about it (`doc/adr/0365-an-email-message-answers-pop.md`).
+        silent about it (`doc/adr/0282-an-email-message-answers-pop.md`).
         """
         header = _a_str(name, "pop", "name")
         found = self.get(name, failobj)

@@ -1,11 +1,11 @@
 """`ElementTree`, the injected class that mirrors `xml.etree.ElementTree`.
 
 Built as `Re` is
-(`doc/adr/0190-elementtree-is-an-injected-class-mirroring-xml-etree-elementtree.md`):
+(`doc/adr/0144-elementtree-is-an-injected-class-mirroring-xml-etree-elementtree.md`):
 the module's functions are messages of the class, under their names and with
 their parameters, and what they answer is POOP's. An `Element` answers the
 methods of Python's `Element`, and its `tag`, `text`, `tail` and `attrib` are
-attributes, assigned as in Python (ADR 115). A file is read and written as
+attributes, assigned as in Python (ADR 114). A file is read and written as
 `Path` reaches the disk (ADR 111), by name, by path or through an open `File`.
 
 Parsing goes through CPython's `expat`, which refuses an entity that expands

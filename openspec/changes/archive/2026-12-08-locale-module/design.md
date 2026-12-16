@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 236
-(`doc/adr/0236-locale-is-an-injected-class-mirroring-the-locale-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 165
+(`doc/adr/0165-locale-is-an-injected-class-mirroring-the-locale-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Locale` is built like `Math`
 

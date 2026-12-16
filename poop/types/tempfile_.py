@@ -1,7 +1,7 @@
 """`Tempfile`, the injected class that mirrors Python's `tempfile` module.
 
 Built as `Gzip` is
-(`doc/adr/0216-tempfile-is-an-injected-class-mirroring-the-tempfile-module.md`):
+(`doc/adr/0153-tempfile-is-an-injected-class-mirroring-the-tempfile-module.md`):
 its functions are messages of the class, under `tempfile`'s names and with
 `tempfile`'s parameters. A temporary file is the `File` that `Path.open`
 answers, and a temporary directory a `TemporaryDirectory` that `With` cleans
@@ -141,7 +141,7 @@ class Tempfile(Object, name="Tempfile"):
     """Python's `tempfile`, as a class: `Tempfile.TemporaryFile()`.
 
     Every name in Python 3.15's `tempfile.__all__` but `tempdir`, the
-    module's setting that `gettempdir` reads (ADR 216). `tests/test_types/
+    module's setting that `gettempdir` reads (ADR 153). `tests/test_types/
     test_tempfile.py` holds the class to the rest, so a name a later Python
     adds fails the suite instead of going unmirrored.
     """
@@ -236,7 +236,7 @@ class Tempfile(Object, name="Tempfile"):
 
         The descriptor is an `int`, the file open for reading and writing
         until it is closed, as in Python
-        (`doc/adr/0301-tempfile-mkstemp-answers-a-descriptor-and-a-path.md`).
+        (`doc/adr/0218-tempfile-mkstemp-answers-a-descriptor-and-a-path.md`).
         """
         descriptor, path = on_disk(
             tempfile.mkstemp,

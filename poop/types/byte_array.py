@@ -95,7 +95,7 @@ class ByteArray(
         return ByteArray(self._value + other._value)
 
     def __mod__(self, values: object) -> ByteArray:
-        # `template % values`, as `Str.__mod__` (ADR 345).
+        # `template % values`, as `Str.__mod__` (ADR 262).
         return ByteArray(printf(self._value, values))
 
     def append(self, byte: Int) -> NoneClass:

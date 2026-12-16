@@ -6,7 +6,7 @@ Date: 2026-04-22
 
 Accepted
 
-Amended by [342. A decorator is any expression, as in Python](0342-a-decorator-is-any-expression-as-in-python.md)
+Amended by [259. A decorator is any expression, as in Python](0259-a-decorator-is-any-expression-as-in-python.md)
 
 ## Context
 

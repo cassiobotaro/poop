@@ -1,7 +1,7 @@
 """`Xmlrpc.client`: Python's `xmlrpc.client`, as a class held by `Xmlrpc`.
 
 Reached as an attribute of `Xmlrpc`
-(`doc/adr/0256-xmlrpc-is-an-injected-class-holding-client-and-server.md`), as
+(`doc/adr/0176-xmlrpc-is-an-injected-class-holding-client-and-server.md`), as
 `Http.client` is reached through `Http`. A `ServerProxy` answers a message it
 does not understand by calling the remote method of that name: Smalltalk's
 `doesNotUnderstand:` proxy, which is what Python's `__getattr__` builds too.
@@ -345,7 +345,7 @@ class ClientModule(Object, name="Xmlrpc.client"):
     """Python's `xmlrpc.client`, as a class: `Xmlrpc.client.ServerProxy(uri)`.
 
     `tests/test_types/test_xmlrpc.py` holds it to the module's public names
-    less the parser and transport machinery ADR 256 leaves out.
+    less the parser and transport machinery ADR 176 leaves out.
     """
 
     __slots__ = ()

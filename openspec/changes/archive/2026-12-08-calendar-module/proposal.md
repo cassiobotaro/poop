@@ -10,7 +10,7 @@ The project owner asked for Python's `calendar` module under the rules set for
 `Math` (ADR 94): the module is an injected class, its constants are
 attributes, and a message lives on a POOP type only when Python has a builtin
 or a method of that type behind it. The owner's later rule applies too: what
-is an attribute in Python is an attribute in POOP (ADR 115, in its own
+is an attribute in Python is an attribute in POOP (ADR 114, in its own
 change), so `firstweekday` and `HTMLCalendar`'s CSS classes are attributes.
 
 ## What Changes
@@ -38,7 +38,7 @@ change), so `firstweekday` and `HTMLCalendar`'s CSS classes are attributes.
 - **`import calendar` is told where calendar is**: `import is forbidden —
   calendar is already in scope as Calendar, as in Calendar.isleap(2028)`.
   Every other import's sentence lists `Calendar`.
-- **New ADR 121.**
+- **New ADR 117.**
 - **Docs**: `README.md` (a *Calendar* section), `MIGRATION.md` (the import
   row, a `calendar` section and a `Calendar` reference), `AGENTS.md` (the
   injected names).
@@ -62,7 +62,7 @@ change), so `firstweekday` and `HTMLCalendar`'s CSS classes are attributes.
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`, `tests/test_iterator_protocol.py`,
   `tests/test_cloak.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0121-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0117-*.md`.
 
 ## Out of scope
 

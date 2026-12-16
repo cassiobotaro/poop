@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 235
-(`doc/adr/0235-dbm-is-an-injected-class-mirroring-the-dbm-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 164
+(`doc/adr/0164-dbm-is-an-injected-class-mirroring-the-dbm-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Dbm` is built like `Math`
 

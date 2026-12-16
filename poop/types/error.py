@@ -70,7 +70,7 @@ def _answer(exception: BaseException, name: str) -> object:
         if name in vars(klass) or f"_caught_{name}" in vars(klass)
     )
     # What a caught one answers where it differs from a built one: a group's
-    # members, each a caught `Error` (ADR 349).
+    # members, each a caught `Error` (ADR 266).
     caught = vars(klass).get(f"_caught_{name}")
     if caught is not None:
         return caught(exception)

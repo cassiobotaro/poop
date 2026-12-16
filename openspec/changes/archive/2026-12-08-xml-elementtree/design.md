@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 190
-(`doc/adr/0190-elementtree-is-an-injected-class-mirroring-xml-etree-elementtree.md`).
+The decision, its alternatives and its consequences are ADR 144
+(`doc/adr/0144-elementtree-is-an-injected-class-mirroring-xml-etree-elementtree.md`).
 This file keeps what is specific to the change.
 
 ## 1. A wrapper around CPython's element

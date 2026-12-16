@@ -4,7 +4,7 @@
 
 A POOP program that reads a `.gz` log or writes a compressed export has no way
 to do it, and `import gzip` is refused (ADR 9). `Path` (ADR 111) gave POOP
-files, and `Zlib` (ADR 125) gave it raw deflate streams; `gzip` joins the two.
+files, and `Zlib` (ADR 120) gave it raw deflate streams; `gzip` joins the two.
 
 The project owner asked for Python's `gzip` module under the rules set for
 `Math` (ADR 94): the module is an injected class, and a message lives on a
@@ -21,7 +21,7 @@ POOP type only when Python has a builtin or a method of that type behind it.
 - **`GzipFile` has no POOP form**; `open` answers its instances.
 - **`import gzip` is told where gzip is.** Every other import's sentence lists
   `Gzip`.
-- **New ADR 126.**
+- **New ADR 121.**
 - **Docs**: `README.md` (a *Gzip* section), `MIGRATION.md` (the import row, a
   `gzip` section and a `Gzip` reference), `AGENTS.md` (the injected names).
 
@@ -42,9 +42,9 @@ POOP type only when Python has a builtin or a method of that type behind it.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0126-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0121-*.md`.
 
 ## Out of scope
 
-- **`GzipFile`.** `open` covers it; see ADR 126.
+- **`GzipFile`.** `open` covers it; see ADR 121.
 - **Messages on `bytes` or `File`.** Python's have no gzip method.

@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
 # Every name of `logging.__all__` that `Logging` does not answer, each for a
-# reason ADR 181 gives.
+# reason ADR 142 gives.
 _LEFT_OUT = {
     # Deprecated since Python 3.3.
     "warn",

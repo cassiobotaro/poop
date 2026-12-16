@@ -17,7 +17,7 @@ for the standard library modules that fit POOP and were still left out,
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import linecache` is told where linecache is.** Every other import's
   sentence lists `Linecache`.
-- **New ADR 283.**
+- **New ADR 200.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md` (the injected names and
   the ways to the disk).
 
@@ -36,7 +36,7 @@ for the standard library modules that fit POOP and were still left out,
   `poop/transformers/_registry.py`, `poop/validators/no_import.py`.
 - Tests: `tests/test_types/test_linecache.py`, `test_no_import.py`,
   `test_namespace.py`, `test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 283.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 200.
 
 ## Out of scope
 

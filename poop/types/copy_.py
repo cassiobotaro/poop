@@ -1,7 +1,7 @@
 """`Copy`, the injected class that mirrors Python's `copy` module.
 
 Built as `Math` is
-(`doc/adr/0210-copy-is-an-injected-class-mirroring-the-copy-module.md`): its
+(`doc/adr/0147-copy-is-an-injected-class-mirroring-the-copy-module.md`): its
 functions are messages of the class, under `copy`'s names and with `copy`'s
 parameters, and `copy.Error` is its attribute.
 """

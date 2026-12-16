@@ -162,7 +162,7 @@ class MemoryView(_ValueEqMixin, _IterableMixin[Int], Object, name="memoryview"):
 
     @property
     def readonly(self) -> Boolean:
-        # An attribute, as in CPython (ADR 115). `true` over `bytes`, `false`
+        # An attribute, as in CPython (ADR 114). `true` over `bytes`, `false`
         # over a `bytearray` — the question `hash` answers in prose when it
         # refuses a view whose bytes can still change.
         return to_boolean(self._value.readonly)

@@ -6,7 +6,7 @@ built as `Math` and `Random` are: its functions are messages of the class,
 under `json`'s names and with `json`'s parameters. `JSONEncoder` and
 `JSONDecoder` are classes a program builds or subclasses, and `cls=` hands
 `dumps`, `loads`, `dump` and `load` one of its own
-(`doc/adr/0329-json-writes-files-and-takes-a-program-s-coder.md`).
+(`doc/adr/0246-json-writes-files-and-takes-a-program-s-coder.md`).
 """
 
 import json
@@ -241,7 +241,7 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
         # the exception's own class tells a block's refusal, already the
         # program's, from one of `json`'s.
         # A `UnicodeDecodeError` from bytes that are no text is CPython's own,
-        # and its mirror matches it as it is (ADR 297).
+        # and its mirror matches it as it is (ADR 214).
         if isinstance(type(exc), PoopExcMeta) or isinstance(exc, UnicodeError):
             raise
         raise poop_class_of(exc)(str(exc)) from None

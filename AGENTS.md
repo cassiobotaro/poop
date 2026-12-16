@@ -42,10 +42,10 @@ order. Subjects follow `type(scope): ...`, e.g. `feat(types): ...`,
   servers), other programs (`Subprocess`, `Os`), threads,
   processes and signals. Every TLS client takes an `Ssl` context and, given
   none, uses its Python module's default. `open` stays banned, and `Async`
-  holds no event loop (ADR 140).
+  holds no event loop (ADR 128).
 - The words after a program's file reach it only through `Argparse`'s
   `parse_args`, and a usage error or `--help` ends the program with
-  `argparse`'s status (ADR 182).
+  `argparse`'s status (ADR 143).
 - Builtins outside `_ALLOWED_BUILTINS` (`poop/executor.py`) answering
   `NameError` is intended.
 - How to add a validator, transformer or type, including why validators
@@ -74,7 +74,7 @@ order. Subjects follow `type(scope): ...`, e.g. `feat(types): ...`,
 - Update `README.md` and `MIGRATION.md` in the same commit as the code, and
   write an ADR in `doc/adr/` for any decision it makes. A mirrored stdlib
   module's program and output go in `doc/stdlib.md`; the README only names it
-  in the *Batteries included* table, which links the section (ADR 292). An accepted ADR is
+  in the *Batteries included* table, which links the section (ADR 209). An accepted ADR is
   never edited. A changed decision is a new ADR that supersedes it.
 - Run every snippet you add to a doc. `tests/test_doc_counts.py` reads the
   validator count out of `README.md` and the example count and list out of

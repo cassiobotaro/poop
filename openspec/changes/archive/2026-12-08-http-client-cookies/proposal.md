@@ -2,8 +2,8 @@
 
 ## Why
 
-The project owner asked for the modules not yet requested. ADR 170 brought
-`http` in as its two enums only, and ADR 172 opened the network to
+The project owner asked for the modules not yet requested. ADR 137 brought
+`http` in as its two enums only, and ADR 139 opened the network to
 `Urllib.request`. `http.client` and `http.cookies` are the rest of `http` a
 program sends requests and reads cookies with.
 
@@ -20,7 +20,7 @@ program sends requests and reads cookies with.
   where it raised `ValueError`.
 - **`import http`** names `Http` in its refusal; the list of injected names
   gains `Http`.
-- **New ADR 173.**
+- **New ADR 140.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -41,7 +41,7 @@ program sends requests and reads cookies with.
 - Tests: `tests/test_types/test_http_client.py`,
   `tests/test_types/test_http_cookies.py`, `test_no_python_wording.py`,
   `test_python_attributes.py`, `test_namespace.py`, `test_no_import.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0173-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0140-*.md`.
 
 ## Out of scope
 

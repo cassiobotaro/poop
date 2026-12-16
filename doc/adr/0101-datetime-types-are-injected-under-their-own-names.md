@@ -6,9 +6,9 @@ Date: 2026-12-07
 
 Accepted
 
-Amended by [147. ZoneInfo is the zoneinfo type and carries the zoneinfo module](0147-zoneinfo-is-the-zoneinfo-type-and-carries-the-zoneinfo-module.md)
+Amended by [131. ZoneInfo is the zoneinfo type and carries the zoneinfo module](0131-zoneinfo-is-the-zoneinfo-type-and-carries-the-zoneinfo-module.md)
 
-Amended by [180. Time carries the time module](0180-time-carries-the-time-module.md)
+Amended by [141. Time carries the time module](0141-time-carries-the-time-module.md)
 
 ## Context
 

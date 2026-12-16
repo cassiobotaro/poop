@@ -1,6 +1,6 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 147. This file
+The decision, its alternatives and its consequences are ADR 131. This file
 keeps what is specific to the change.
 
 ## 1. A shared zone base

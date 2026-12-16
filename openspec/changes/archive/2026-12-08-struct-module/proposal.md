@@ -7,7 +7,7 @@ a network packet or a fixed-size row: `int.from_bytes` reads one number at a
 time, and `import struct` is refused (ADR 9).
 
 The project owner asked for Python's `struct` module under the rules set for
-`Math` (ADR 94) and for attributes (ADR 115): constants and Python's
+`Math` (ADR 94) and for attributes (ADR 114): constants and Python's
 attributes are attributes, and a message lives on a POOP type only when
 Python has a method of that type behind it. `Struct` objects are a POOP type
 with Python's methods, and bytes in and out are POOP's `bytes`.
@@ -18,7 +18,7 @@ with Python's methods, and bytes in and out are POOP's `bytes`.
   `struct.Struct`: `Struct(">IH")` compiles a format, and an instance answers
   `pack`, `unpack`, `pack_into`, `unpack_from` and `iter_unpack`, with
   `size` as a read-only attribute. `format` stays `object`'s `format()`
-  builtin, as ADR 115 keeps it on `memoryview`.
+  builtin, as ADR 114 keeps it on `memoryview`.
 - **Its class side is the `struct` module**: `Struct.calcsize`,
   `Struct.pack`, `Struct.unpack`, `Struct.pack_into`, `Struct.unpack_from`
   and `Struct.iter_unpack` take the format first, as `struct`'s functions do,
@@ -33,7 +33,7 @@ with Python's methods, and bytes in and out are POOP's `bytes`.
 - **`import struct` is told where struct is**: `import is forbidden — struct
   is already in scope as Struct, as in Struct.pack(">I", 1)`. Every other
   import's sentence lists `Struct`.
-- **New ADR 145** (numbers up to 0143 and 0147 are taken or reserved by
+- **New ADR 129** (numbers up to 0143 and 0147 are taken or reserved by
   concurrent changes; 0146 is reserved for `array`).
 - **Docs**: `README.md` (a *Struct* section), `MIGRATION.md` (the import row,
   a `struct` section and a `Struct` reference), `AGENTS.md` (the injected
@@ -57,7 +57,7 @@ with Python's methods, and bytes in and out are POOP's `bytes`.
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`, `tests/test_iterator_protocol.py`,
   `tests/test_python_attributes.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0145-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0129-*.md`.
 
 ## Out of scope
 

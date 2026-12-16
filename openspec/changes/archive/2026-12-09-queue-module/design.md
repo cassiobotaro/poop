@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 284
-(`doc/adr/0284-queue-is-an-injected-class-whose-queues-never-wait.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 201
+(`doc/adr/0201-queue-is-an-injected-class-whose-queues-never-wait.md`). This file keeps what is specific to the change.
 
 ## 1. `Queue` is built like `Cmd`
 

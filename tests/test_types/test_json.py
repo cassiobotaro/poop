@@ -334,7 +334,7 @@ data = {"name": "poop", "tags": ["a", "b"], "n": 3, "ok": True, "none": None}
     assert _printed(source, capsys) == "True\n"
 
 
-# dump, load, JSONEncoder, JSONDecoder and cls (ADR 329)
+# dump, load, JSONEncoder, JSONDecoder and cls (ADR 246)
 
 
 def test_dump_writes_each_piece_to_the_file(capsys: pytest.CaptureFixture[str]) -> None:

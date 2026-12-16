@@ -197,7 +197,7 @@ def test_messages_answer_what_python_answers(
 
 
 def test_rdivmod_answers_an_int_and_a_fraction() -> None:
-    # `Int.divmod` hands a Fraction to its `__rdivmod__` (ADR 363).
+    # `Int.divmod` hands a Fraction to its `__rdivmod__` (ADR 280).
     answer = Fraction(Int(2), Int(3)).__rdivmod__(Int(1))
     assert isinstance(answer, Tuple)
     q, r = answer

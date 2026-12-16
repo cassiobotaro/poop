@@ -1,7 +1,7 @@
 """Where `#print` writes: standard output, or the file a program names.
 
 `"hi".print(file=Sys.stderr)` writes where Python's `print("hi",
-file=sys.stderr)` does (ADR 337). The file is a `File` opened as text, as
+file=sys.stderr)` does (ADR 254). The file is a `File` opened as text, as
 `Path("a.txt").open("w")`, `Io.StringIO()` or one of `Sys`'s streams;
 absent, `#print` writes to the program's standard output.
 """

@@ -8,7 +8,7 @@ values or the arguments of a script it writes for a shell has only
 refused (ADR 9).
 
 The project owner asked for Python's `shlex` module under the rules set for
-`Math` (ADR 94) and amended by ADR 115: the module is an injected class, what
+`Math` (ADR 94) and amended by ADR 114: the module is an injected class, what
 is an attribute in Python is an attribute in POOP, and a message lives on a
 POOP type only when Python has a method of that type behind it. Python's `str`
 has no quote-aware `split` and no `quote`, so the functions live on `Shlex`
@@ -26,7 +26,7 @@ alone.
 - **`import shlex` is told where shlex is**: `import is forbidden — shlex is
   already in scope as Shlex, as in Shlex.split("cp 'my file' dest")`. Every
   other import's sentence lists `Shlex`.
-- **New ADR 151.**
+- **New ADR 133.**
 - **Docs**: `README.md` (a *Shlex* section), `MIGRATION.md` (the import row,
   a `shlex` section and a `Shlex` reference), `AGENTS.md` (the injected
   names).
@@ -48,7 +48,7 @@ alone.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0151-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0133-*.md`.
 
 ## Out of scope
 

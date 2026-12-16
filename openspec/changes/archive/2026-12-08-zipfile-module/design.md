@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 218
-(`doc/adr/0218-zipfile-is-an-injected-class-mirroring-the-zipfile-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 155
+(`doc/adr/0155-zipfile-is-an-injected-class-mirroring-the-zipfile-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Zipfile` is built like `Math`
 

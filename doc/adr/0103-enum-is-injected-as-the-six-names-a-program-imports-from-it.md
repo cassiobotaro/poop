@@ -6,9 +6,9 @@ Date: 2026-12-07
 
 Accepted
 
-Amended by [115. A Python attribute is an attribute](0115-a-python-attribute-is-an-attribute.md)
+Amended by [114. A Python attribute is an attribute](0114-a-python-attribute-is-an-attribute.md)
 
-Amended by [362. An IntFlag combines with an int as Python's does](0362-an-int-flag-combines-with-an-int-as-python-s-does.md)
+Amended by [279. An IntFlag combines with an int as Python's does](0279-an-int-flag-combines-with-an-int-as-python-s-does.md)
 
 ## Context
 

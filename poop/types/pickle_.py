@@ -1,23 +1,23 @@
 """`Pickle`, the injected class that mirrors Python's `pickle` module.
 
 Built as `Json` is
-(`doc/adr/0239-pickle-is-an-injected-class-mirroring-part-of-the-pickle-module.md`):
+(`doc/adr/0168-pickle-is-an-injected-class-mirroring-part-of-the-pickle-module.md`):
 `dumps` writes the POOP values and the program's own classes and their
 instances, as the Python twin of the value would be written. `loads` finds
 every global the data names as Python's `pickle` finds it, so data that calls
 `os.system` runs it, as it does in Python
-(`doc/adr/0300-pickle-loads-any-global-python-s-pickle-loads.md`). Data that
+(`doc/adr/0217-pickle-loads-any-global-python-s-pickle-loads.md`). Data that
 names only the natives POOP's values are written as is read here; data that
 names any other global is read in a Python process of its own, so what it
 calls runs outside the interpreter that runs the program
-(`doc/adr/0315-pickle-runs-a-foreign-global-in-a-process-of-its-own.md`).
+(`doc/adr/0232-pickle-runs-a-foreign-global-in-a-process-of-its-own.md`).
 What was read comes back as POOP values; a value with no POOP twin is refused
 at that boundary, as `dumps` refuses one on the way out. A program class is
 written by its name and found again in the running program, and its instances
 are built there from POOP values. A program's subclass of `Unpickler` that
 overrides `find_class` is asked about every global the data names before any
 of them is read, and `persistent_id` and `persistent_load` reach a program's
-overrides (`doc/adr/0324-pickle-asks-a-program-s-find-class.md`).
+overrides (`doc/adr/0241-pickle-asks-a-program-s-find-class.md`).
 `PickleBuffer`, `reducer_override` and `dispatch_table` are left out.
 """
 
@@ -86,7 +86,7 @@ _PROGRAM = "__poop__"
 _MAIN = "__main__"
 
 # A program class was written as this and its name, a reference, before it
-# was written as Python writes it (ADR 327); data written so is still read.
+# was written as Python writes it (ADR 244); data written so is still read.
 _CLASS = "class:"
 
 # What protocol 2 writes as `NEWOBJ`, and older ones by its name.
@@ -106,7 +106,7 @@ def _program_class(cls: type) -> bool:
 def _by_name(cls: object) -> bool:
     """Whether `cls` is written by its name and found again among the
     program's: a class the program defines, its enums included, or a class
-    `namedtuple` built for it (ADR 325)."""
+    `namedtuple` built for it (ADR 242)."""
     return isinstance(cls, type) and (
         _program_class(cls) or issubclass(cls, _NamedTuple)
     )
@@ -410,7 +410,7 @@ class _Pickler(pickle._Pickler):
     A class the program defines, its enums and named tuples included, is
     written as the global `__main__.Point`, as Python writes a class of the
     script that runs, without looking it up in the interpreter's own
-    `__main__`, which is not the program's (ADR 327).
+    `__main__`, which is not the program's (ADR 244).
 
     With `consult`, the program's subclass of `Pickler` that overrides
     `persistent_id`, each native written for a POOP value is first handed to
@@ -1094,7 +1094,7 @@ class Global(Object, name="global"):
     What the mirror's own `find_class` answers for a module other than the
     program's, for a program's override to answer in turn; the global is
     read as Python's `pickle` reads it, in a process of its own when it is
-    not one of POOP's values (ADR 324).
+    not one of POOP's values (ADR 241).
     """
 
     __slots__ = ("module", "name")

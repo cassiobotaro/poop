@@ -5,7 +5,7 @@
 A POOP program that reads or writes a `.xz` file, the format most source
 archives ship in, has no spelling for it, and `import lzma` is refused
 (ADR 9). The project owner asked for `lzma` under the rules set for `Math`
-(ADR 94), `Gzip` (ADR 126) and `Bz2` (ADR 214): the module is an injected
+(ADR 94), `Gzip` (ADR 121) and `Bz2` (ADR 151): the module is an injected
 class, its `open` answers the `File` that `Path.open` answers, and the disk is
 reached with no sandbox (ADR 111).
 
@@ -15,12 +15,12 @@ reached with no sandbox (ADR 111).
   classes, and has no instances: `Lzma()` answers `Lzma has no instances —
   send its functions to the class, as in Lzma.compress(b"data")`.
 - **What the module offers is reached through `Lzma`**, under `lzma`'s names
-  and with its parameters, as ADR 215 lists.
+  and with its parameters, as ADR 152 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import lzma` is told where lzma is**: `import is forbidden — lzma is
   already in scope as Lzma, as in Lzma.compress(b"data")`. Every other import's sentence
   lists `Lzma`.
-- **New ADR 215.**
+- **New ADR 152.**
 - **Docs**: `README.md` (a *Lzma* section), `MIGRATION.md` (the import row,
   a `lzma` section and a `Lzma` reference), `AGENTS.md` (the injected names).
 
@@ -41,7 +41,7 @@ reached with no sandbox (ADR 111).
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0215-lzma-is-an-injected-class-mirroring-the-lzma-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0152-lzma-is-an-injected-class-mirroring-the-lzma-module.md`.
 
 ## Out of scope
 

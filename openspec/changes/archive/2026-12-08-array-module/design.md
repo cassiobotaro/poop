@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 146
-(`doc/adr/0146-array-is-the-array-type-and-carries-the-array-module.md`).
+The decision, its alternatives and its consequences are ADR 130
+(`doc/adr/0130-array-is-the-array-type-and-carries-the-array-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. The type

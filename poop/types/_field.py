@@ -1,6 +1,6 @@
 """Assignable fields of a mirrored record, such as a `ZipInfo` or a `TarInfo`.
 
-ADR 115: a Python attribute is an attribute, assignable where Python assigns
+ADR 114: a Python attribute is an attribute, assignable where Python assigns
 it. An archive's member record is built and then filled in, `info.size = 5`
 before `addfile`, so its fields are read and assigned on the native it wraps,
 each checked for its kind as the constructor checks its arguments.

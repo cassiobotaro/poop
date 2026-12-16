@@ -4,7 +4,7 @@ Reached as `Textwrap.TextWrapper`
 (`doc/adr/0104-textwrap-is-an-injected-class-mirroring-the-textwrap-module.md`).
 It wraps a native wrapper and answers `wrap` and `fill` as messages. Its
 settings are attributes, as `textwrap.TextWrapper`'s are
-(`doc/adr/0115-a-python-attribute-is-an-attribute.md`).
+(`doc/adr/0114-a-python-attribute-is-an-attribute.md`).
 """
 
 import textwrap

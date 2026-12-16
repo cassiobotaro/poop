@@ -12,12 +12,12 @@ since code in a string would be `exec`.
   classes, and has no instances.
 - **`Timeit.Timer`, `Timeit.timeit`, `Timeit.repeat` and
   `Timeit.default_timer`** mirror `timeit`'s four names, with Python's
-  parameters and defaults, as ADR 275 lists. The statement, the setup and the
+  parameters and defaults, as ADR 192 lists. The statement, the setup and the
   clock are blocks.
 - **A string statement and a non-none `globals` are refused** in POOP's words.
 - **`import timeit` is told where timeit is**. Every other import's sentence
   lists `Timeit`.
-- **New ADR 275.**
+- **New ADR 192.**
 - **Docs**: `README.md` (a *Timeit* section), `MIGRATION.md` (the import row,
   a `timeit` section and a `Timeit` reference), `AGENTS.md` (the injected names).
 
@@ -39,7 +39,7 @@ since code in a string would be `exec`.
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
 - Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`,
-  `doc/adr/0275-timeit-is-an-injected-class-mirroring-the-timeit-module.md`.
+  `doc/adr/0192-timeit-is-an-injected-class-mirroring-the-timeit-module.md`.
 
 ## Out of scope
 

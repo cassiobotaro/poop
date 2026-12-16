@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 274
-(`doc/adr/0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 191
+(`doc/adr/0191-warnings-is-an-injected-class-mirroring-the-warnings-module.md`). This file keeps what is specific to the change.
 
 ## 1. The `Warning` tree is twelve more builtin mirrors
 

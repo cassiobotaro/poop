@@ -6,9 +6,9 @@ Date: 2026-12-07
 
 Accepted
 
-Amended by [290. What was left out for want of files, warnings or the machine is mirrored](0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)
+Amended by [207. What was left out for want of files, warnings or the machine is mirrored](0207-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)
 
-Amended by [335. A flag takes an int, as Python's do](0335-a-flag-takes-an-int-as-python-s-do.md)
+Amended by [252. A flag takes an int, as Python's do](0252-a-flag-takes-an-int-as-python-s-do.md)
 
 ## Context
 

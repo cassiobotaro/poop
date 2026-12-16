@@ -31,7 +31,7 @@ in POOP, and asked for every type to follow it.
 - `tests/test_python_attributes.py` compares every mirrored type with a
   native instance of what it mirrors, replacing
   `test_no_public_member_is_a_property`.
-- **New ADR 115**, amending ADRs 39, 94, 96, 98, 99, 102, 103 and 104
+- **New ADR 114**, amending ADRs 39, 94, 96, 98, 99, 102, 103 and 104
   (107 to 114 are taken by concurrent module changes).
 - **Docs**: `README.md` and `MIGRATION.md` spell the attributes without
   parentheses.

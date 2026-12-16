@@ -1,11 +1,11 @@
 """`Contextlib`, the injected class that mirrors part of Python's `contextlib`.
 
 Built as `Zipfile` is
-(`doc/adr/0221-contextlib-is-an-injected-class-mirroring-part-of-the-contextlib-module.md`):
+(`doc/adr/0158-contextlib-is-an-injected-class-mirroring-part-of-the-contextlib-module.md`):
 each manager `contextlib` defines is a POOP type reached through the class
 and built by calling it, which `With` enters and exits. `contextmanager` turns
-a method or block that yields into one (ADR 348), and `asynccontextmanager`
-an async method that yields into one `AsyncWith` enters (ADR 351).
+a method or block that yields into one (ADR 265), and `asynccontextmanager`
+an async method that yields into one `AsyncWith` enters (ADR 268).
 `ContextDecorator` is left out.
 """
 
@@ -298,7 +298,7 @@ class AsyncExitStack(Object, name="AsyncExitStack"):
 
     It answers what `ExitStack` answers, and `enter_async_context`,
     `push_async_exit`, `push_async_callback` and `aclose`, which answer a
-    coroutine for `await_` (ADR 250).
+    coroutine for `await_` (ADR 170).
     """
 
     __slots__ = ("_native",)
@@ -453,7 +453,7 @@ class AsyncGeneratorContextManager(Object, name="AsyncGeneratorContextManager"):
     """What a function `asynccontextmanager` made answers, entered by `AsyncWith`.
 
     CPython names the class `_AsyncGeneratorContextManager`; POOP drops the
-    underscore, as `GeneratorContextManager` does (ADR 351).
+    underscore, as `GeneratorContextManager` does (ADR 268).
     """
 
     __slots__ = ("_native",)
@@ -549,7 +549,7 @@ class Contextlib(Object, name="Contextlib"):
 
     The managers in Python 3.15's `contextlib.__all__`, which `With` enters.
     `tests/test_types/test_contextlib.py` holds the class to it, less the
-    names ADR 221 leaves out, so a name a later Python adds fails the suite
+    names ADR 158 leaves out, so a name a later Python adds fails the suite
     instead of going unmirrored.
     """
 

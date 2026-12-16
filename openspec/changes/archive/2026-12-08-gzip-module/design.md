@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 126
-(`doc/adr/0126-gzip-is-an-injected-class-mirroring-the-gzip-module.md`).
+The decision, its alternatives and its consequences are ADR 121
+(`doc/adr/0121-gzip-is-an-injected-class-mirroring-the-gzip-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Gzip` is built like `Zlib`

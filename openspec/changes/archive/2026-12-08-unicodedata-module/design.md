@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 122
-(`doc/adr/0122-unicodedata-is-an-injected-class-mirroring-the-unicodedata-module.md`).
+The decision, its alternatives and its consequences are ADR 118
+(`doc/adr/0118-unicodedata-is-an-injected-class-mirroring-the-unicodedata-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. `Unicodedata` is built like `Math`

@@ -1,7 +1,7 @@
 """`Errno`, the injected class that mirrors Python's `errno` module.
 
 Built as `Math` is
-(`doc/adr/0268-errno-is-an-injected-class-mirroring-the-errno-module.md`):
+(`doc/adr/0185-errno-is-an-injected-class-mirroring-the-errno-module.md`):
 every error code is an `Int` attribute of the class, as `errno.ENOENT` is, and
 `errorcode` a `Dict` from each code to its name. The codes are the host's, so
 the set is the one `errno` holds where the program runs.

@@ -1,7 +1,7 @@
 """`Stat`, the injected class that mirrors Python's `stat` module.
 
 Built as `Math` is
-(`doc/adr/0267-stat-is-an-injected-class-mirroring-the-stat-module.md`):
+(`doc/adr/0184-stat-is-an-injected-class-mirroring-the-stat-module.md`):
 the module's constants are `Int` attributes of the class, and its functions
 are messages of the class, under `stat`'s names. Each function takes a mode,
 the `st_mode` of a `Path`'s `stat()`, and answers a POOP value.

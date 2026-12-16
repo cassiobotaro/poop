@@ -1,9 +1,9 @@
 """`Http.client`: Python's `http.client`, as a class held by `Http`.
 
 Reached as an attribute of `Http`
-(`doc/adr/0173-http-is-an-injected-class-holding-client-and-cookies.md`),
+(`doc/adr/0140-http-is-an-injected-class-holding-client-and-cookies.md`),
 as the module is an attribute of the package in Python. A connection reaches
-the network as Python's does, with nothing in between (ADR 172).
+the network as Python's does, with nothing in between (ADR 139).
 
 `getresponse` answers the `HTTPResponse` `Urllib.request.urlopen` answers, and
 a failure is raised as the mirror of `http.client`'s class, or of the builtin

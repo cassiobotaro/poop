@@ -19,7 +19,7 @@ for `Math` (ADR 94).
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import queue` is told where queue is.** Every other import's sentence
   lists `Queue`.
-- **New ADR 284.**
+- **New ADR 201.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -37,7 +37,7 @@ for `Math` (ADR 94).
   `poop/transformers/_registry.py`, `poop/validators/no_import.py`.
 - Tests: `tests/test_types/test_queue.py`, `test_no_import.py`,
   `test_namespace.py`, `test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 284.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 201.
 
 ## Out of scope
 

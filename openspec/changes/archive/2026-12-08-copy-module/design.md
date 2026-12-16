@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 210
-(`doc/adr/0210-copy-is-an-injected-class-mirroring-the-copy-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 147
+(`doc/adr/0147-copy-is-an-injected-class-mirroring-the-copy-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Copy` is built like `Math`
 

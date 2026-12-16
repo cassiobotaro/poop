@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 130
-(`doc/adr/0130-dataclass-is-the-one-decorator-a-class-takes.md`). This file
+The decision, its alternatives and its consequences are ADR 125
+(`doc/adr/0125-dataclass-is-the-one-decorator-a-class-takes.md`). This file
 keeps what is specific to the change.
 
 ## 1. The decorator runs CPython's and adapts what it wrote

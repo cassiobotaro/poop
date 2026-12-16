@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 264
-(`doc/adr/0264-wave-is-an-injected-class-mirroring-the-wave-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 181
+(`doc/adr/0181-wave-is-an-injected-class-mirroring-the-wave-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Wave` is built like `Math`
 

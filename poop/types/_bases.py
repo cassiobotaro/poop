@@ -1,4 +1,4 @@
-"""`poop_bases`: the bases a program's class is built from (ADR 358).
+"""`poop_bases`: the bases a program's class is built from (ADR 275).
 
 A class with no base extends `Object`, which `ClassTransformer` writes in. A
 class whose bases are only `typing`'s, `Typing.Generic[T]` or

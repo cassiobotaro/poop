@@ -1,7 +1,7 @@
 """`Quopri`, the injected class that mirrors Python's `quopri` module.
 
 Built as `Base64` is
-(`doc/adr/0232-quopri-is-an-injected-class-mirroring-the-quopri-module.md`),
+(`doc/adr/0161-quopri-is-an-injected-class-mirroring-the-quopri-module.md`),
 and on its guards: the four functions are messages of the class, under
 `quopri`'s names and with `quopri`'s parameters. `encodestring` and
 `decodestring` take and answer `bytes`; `encode` and `decode` read a `File`

@@ -1,11 +1,11 @@
 """`Webbrowser`, the injected class that mirrors Python's `webbrowser` module.
 
 Built as `Netrc` is
-(`doc/adr/0286-webbrowser-is-an-injected-class-mirroring-the-webbrowser-module.md`):
+(`doc/adr/0203-webbrowser-is-an-injected-class-mirroring-the-webbrowser-module.md`):
 `open`, `open_new`, `open_new_tab`, `get` and `register` are messages of the
 class, `Error` the mirror `except_` catches, and `get` answers a `BaseBrowser`
 that wraps Python's controller. A URL is handed to the user's browser with no
-sandbox, as `Subprocess` runs a program (ADR 277). `register` takes a
+sandbox, as `Subprocess` runs a program (ADR 194). `register` takes a
 controller `get` answered, never a class: a program has no controller class
 of its own to give.
 """

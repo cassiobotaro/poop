@@ -1,7 +1,7 @@
 """`Threading`, the injected class that mirrors Python's `threading` module.
 
 Built as `Queue` is
-(`doc/adr/0310-threading-runs-a-program-s-blocks-on-threads.md`): the class
+(`doc/adr/0227-threading-runs-a-program-s-blocks-on-threads.md`): the class
 holds the module's classes, functions and constants under Python's names. A
 `Thread` runs a block, or a subclass's own `run`, on a native thread, and every
 value the block is handed is a POOP value. The locks, the condition and the

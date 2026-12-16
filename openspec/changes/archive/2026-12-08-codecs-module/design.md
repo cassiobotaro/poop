@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 238
-(`doc/adr/0238-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 167
+(`doc/adr/0167-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Codecs` is built like `Math`
 

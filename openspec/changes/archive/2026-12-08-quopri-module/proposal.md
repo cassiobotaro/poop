@@ -13,12 +13,12 @@ under the rules set for `Math` (ADR 94) and `Base64` (ADR 110).
   classes, and has no instances: `Quopri()` answers `Quopri has no instances —
   send its functions to the class, as in Quopri.encodestring(b"a=b")`.
 - **What the module offers is reached through `Quopri`**, under `quopri`'s names
-  and with its parameters, as ADR 232 lists.
+  and with its parameters, as ADR 161 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import quopri` is told where quopri is**: `import is forbidden — quopri is
   already in scope as Quopri, as in Quopri.encodestring(b"a=b")`. Every other import's sentence
   lists `Quopri`.
-- **New ADR 232.**
+- **New ADR 161.**
 - **Docs**: `README.md` (a *Quopri* section), `MIGRATION.md` (the import row,
   a `quopri` section and a `Quopri` reference), `AGENTS.md` (the injected names).
 
@@ -39,7 +39,7 @@ under the rules set for `Math` (ADR 94) and `Base64` (ADR 110).
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0232-quopri-is-an-injected-class-mirroring-the-quopri-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0161-quopri-is-an-injected-class-mirroring-the-quopri-module.md`.
 
 ## Out of scope
 

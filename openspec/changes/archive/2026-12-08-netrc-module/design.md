@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 265
-(`doc/adr/0265-netrc-is-an-injected-class-mirroring-the-netrc-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 182
+(`doc/adr/0182-netrc-is-an-injected-class-mirroring-the-netrc-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Netrc` is built like `Filecmp`
 

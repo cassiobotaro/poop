@@ -16,7 +16,7 @@ with verification.
 
 - **`Ssl` is injected into every program**, with no instances, holding
   `create_default_context`, `SSLContext`, its enums and constants, and `ssl`'s
-  exceptions, as ADR 276 lists.
+  exceptions, as ADR 193 lists.
 - **A client context always verifies**: its `verify_mode` stays
   `CERT_REQUIRED` and its `check_hostname` true. A server context may ask for
   a client certificate.
@@ -27,7 +27,7 @@ with verification.
 - **`ssl`'s failures are raised as their mirrors** wherever they happen.
 - **`import ssl` is told where ssl is**, and every other import's sentence
   lists `Ssl`.
-- **New ADR 276**, amending ADRs 173 and 200.
+- **New ADR 193**, amending ADRs 140 and 146.
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -51,7 +51,7 @@ with verification.
 - Tests: `tests/test_types/test_ssl.py`, `tests/_servers.py`, `tests/_tls/`,
   and the context refusals in the client tests, `test_no_import.py`,
   `test_namespace.py`, `test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 276.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 193.
 
 ## Out of scope
 

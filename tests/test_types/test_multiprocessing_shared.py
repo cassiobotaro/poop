@@ -1,4 +1,4 @@
-"""`Multiprocessing.Value`, `Array`, `RawValue` and `RawArray`: shared C values (ADR 334)."""
+"""`Multiprocessing.Value`, `Array`, `RawValue` and `RawArray`: shared C values (ADR 251)."""
 
 import multiprocessing
 from typing import TYPE_CHECKING

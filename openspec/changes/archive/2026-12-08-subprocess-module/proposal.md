@@ -3,7 +3,7 @@
 ## Why
 
 A POOP program cannot run another program: `import subprocess` is refused
-(ADR 9), and ADR 140 kept `asyncio`'s subprocesses out of `Async`. The project
+(ADR 9), and ADR 128 kept `asyncio`'s subprocesses out of `Async`. The project
 owner chose to let POOP run other programs through `run` and `check_output`
 alone, from a list of words and never through a shell.
 
@@ -12,14 +12,14 @@ alone, from a list of words and never through a shell.
 - **`Subprocess` is injected into every program**, beside the other injected
   classes, and has no instances.
 - **`run` and `check_output`** are reached through `Subprocess`, under
-  `subprocess`'s names, with the parameters ADR 277 keeps.
+  `subprocess`'s names, with the parameters ADR 194 keeps.
 - **`CompletedProcess`, `SubprocessError`, `CalledProcessError` and
   `TimeoutExpired`** are attributes of `Subprocess`.
 - **A command line is refused**: `args` is a list of words, a `str` is refused
   and points to `Shlex.split`, and `shell=True` is refused.
 - **`import subprocess` is told where subprocess is**. Every other import's
   sentence lists `Subprocess`.
-- **New ADR 277**, which records that POOP now runs other programs, with no
+- **New ADR 194**, which records that POOP now runs other programs, with no
   sandbox.
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
@@ -41,7 +41,7 @@ alone, from a list of words and never through a shell.
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
 - Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`,
-  `doc/adr/0277-subprocess-runs-other-programs-from-a-list-of-words.md`.
+  `doc/adr/0194-subprocess-runs-other-programs-from-a-list-of-words.md`.
 
 ## Out of scope
 

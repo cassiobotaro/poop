@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     import pathlib
     from collections.abc import Iterator
 
-# The class and the module's tables and flags are left out (ADR 213).
+# The class and the module's tables and flags are left out (ADR 150).
 _LEFT_OUT = {
     "MimeTypes",
     "knownfiles",

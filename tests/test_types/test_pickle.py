@@ -16,7 +16,7 @@ from poop.types import pickle_
 from poop.types._selectors import is_message
 from poop.types.pickle_ import Pickle, UnpicklingError
 
-# Out-of-band buffers, which no POOP value hands out (ADR 239).
+# Out-of-band buffers, which no POOP value hands out (ADR 168).
 _LEFT_OUT = {"PickleBuffer"}
 
 _OPCODES = [name for name in pickle.__all__ if isinstance(getattr(pickle, name), bytes)]
@@ -636,7 +636,7 @@ def test_loads_without_fix_imports_finds_no_python_2_name(
     )
 
 
-# ADR 315: a global no POOP value is written as is read in a process of its
+# ADR 232: a global no POOP value is written as is read in a process of its
 # own, so what the data calls reaches nothing of the running interpreter.
 
 
@@ -961,7 +961,7 @@ def test_a_process_that_cannot_start_fails_as_python_fails(
         pickle_.loaded(b"cos\ngetcwd\n)R.")
 
 
-# --- the hooks a program's subclass overrides (ADR 324) ---
+# --- the hooks a program's subclass overrides (ADR 241) ---
 
 _ONLY = """
 class Only(Pickle.Unpickler):
@@ -1168,7 +1168,7 @@ def test_a_global_has_no_maker() -> None:
     )
 
 
-# --- an enum's members and a named tuple, written by their class (ADR 325) ---
+# --- an enum's members and a named tuple, written by their class (ADR 242) ---
 
 _KINDS = """
 class Color(Enum):

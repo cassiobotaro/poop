@@ -1,4 +1,4 @@
-"""`GenericTransformer` reads a class's type arguments through `specialized` (ADR 366)."""
+"""`GenericTransformer` reads a class's type arguments through `specialized` (ADR 283)."""
 
 from functools import partial
 

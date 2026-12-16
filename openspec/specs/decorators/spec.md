@@ -2,7 +2,7 @@
 
 ## Purpose
 
-What a decorator is in a POOP program: any expression, on a method or a class, as in Python (ADR 342).
+What a decorator is in a POOP program: any expression, on a method or a class, as in Python (ADR 259).
 
 ## Requirements
 

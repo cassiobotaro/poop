@@ -1,7 +1,7 @@
 """`Logging`, the injected class that mirrors Python's `logging` module.
 
 Built as `Statistics` is
-(`doc/adr/0181-logging-is-an-injected-class-mirroring-the-logging-module.md`):
+(`doc/adr/0142-logging-is-an-injected-class-mirroring-the-logging-module.md`):
 the module's functions are messages of the class, its level constants are
 attributes, and its classes (`Logger`, `Handler`, `StreamHandler`,
 `FileHandler`, `NullHandler`, `Formatter`, `Filter` and `LogRecord`) are

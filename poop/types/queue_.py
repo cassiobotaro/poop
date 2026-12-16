@@ -1,12 +1,12 @@
 """`Queue`, the injected class that mirrors Python's `queue` module.
 
 Built as `Cmd` is
-(`doc/adr/0284-queue-is-an-injected-class-whose-queues-never-wait.md`): the
+(`doc/adr/0201-queue-is-an-injected-class-whose-queues-never-wait.md`): the
 class holds `queue.__all__`, the four queues and the three exceptions, as
 attributes. A queue wraps Python's own and holds POOP values untouched.
 
 A queue waits as Python's does
-(`doc/adr/0313-a-queue-waits-as-python-s-does.md`): another thread
+(`doc/adr/0230-a-queue-waits-as-python-s-does.md`): another thread
 (`Threading`) puts to it or takes from it while a program waits, so `get`
 on an empty queue and `put` on a full one wait for `timeout` seconds, or
 until another thread acts when `block` is true and `timeout` none, and
@@ -55,7 +55,7 @@ def _wait(selector: str, block: object, timeout: object) -> tuple[bool, float | 
     """`block` and `timeout` as Python's queue reads them, or POOP's refusal.
 
     Python refuses a `timeout` that is not a number, or is negative, only
-    when `block` is true; POOP refuses it either way, as ADR 284 did.
+    when `block` is true; POOP refuses it either way, as ADR 201 did.
     """
     flag = _flag(block, selector, "block", True)
     if _is_absent(timeout):

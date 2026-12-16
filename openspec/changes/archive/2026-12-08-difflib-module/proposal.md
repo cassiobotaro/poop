@@ -11,7 +11,7 @@ The project owner asked for Python's `difflib` module under the rules set for
 attributes, and a message lives on a POOP type only when Python has a builtin
 or a method of that type behind it. Python's `str` and `list` have no `diff`,
 so the functions live on `Difflib` alone. What is an attribute in Python is an
-attribute in POOP (ADR 115), so a `SequenceMatcher`'s data, a `Differ`'s
+attribute in POOP (ADR 114), so a `SequenceMatcher`'s data, a `Differ`'s
 filters and a `Match`'s fields are attributes.
 
 ## What Changes
@@ -35,7 +35,7 @@ filters and a `Match`'s fields are attributes.
   `difflib`'s own `ValueError`.
 - **`import difflib` is told where difflib is.** Every other import's sentence
   lists `Difflib`.
-- **New ADR 123.**
+- **New ADR 119.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -56,7 +56,7 @@ filters and a `Match`'s fields are attributes.
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`, `tests/test_iterator_protocol.py`,
   `tests/test_cloak.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0123-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0119-*.md`.
 
 ## Out of scope
 

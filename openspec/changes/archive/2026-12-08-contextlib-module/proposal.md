@@ -15,13 +15,13 @@ owner asked for the part of `contextlib` that fits POOP's model: the managers
   classes, and has no instances: `Contextlib()` answers `Contextlib has no instances —
   send its functions to the class, as in Contextlib.suppress(KeyError)`.
 - **What the module offers is reached through `Contextlib`**, under `contextlib`'s names
-  and with its parameters, as ADR 221 lists; `contextmanager`, `asynccontextmanager`,
+  and with its parameters, as ADR 158 lists; `contextmanager`, `asynccontextmanager`,
   `ContextDecorator`, `aclosing`, `AsyncExitStack` and the two abstract bases are left out.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import contextlib` is told where contextlib is**: `import is forbidden — contextlib is
   already in scope as Contextlib, as in Contextlib.suppress(KeyError)`. Every other import's sentence
   lists `Contextlib`.
-- **New ADR 221.**
+- **New ADR 158.**
 - **Docs**: `README.md` (a *Contextlib* section), `MIGRATION.md` (the import row,
   a `contextlib` section and a `Contextlib` reference), `AGENTS.md` (the injected names).
 
@@ -42,7 +42,7 @@ owner asked for the part of `contextlib` that fits POOP's model: the managers
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0221-contextlib-is-an-injected-class-mirroring-part-of-the-contextlib-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0158-contextlib-is-an-injected-class-mirroring-part-of-the-contextlib-module.md`.
 
 ## Out of scope
 

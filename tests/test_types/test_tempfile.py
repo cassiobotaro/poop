@@ -28,7 +28,7 @@ def _caught(kind: str, send: str, capsys: pytest.CaptureFixture[str]) -> str:
     )
 
 
-# The module's setting, which `gettempdir` reads (ADR 216).
+# The module's setting, which `gettempdir` reads (ADR 153).
 _LEFT_OUT = {"tempdir"}
 
 

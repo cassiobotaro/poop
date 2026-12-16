@@ -22,7 +22,7 @@ project owner asked for the next batch of modules, `hmac` among them.
 - **`import hmac` is told where hmac is**: `import is forbidden — hmac is
   already in scope as Hmac, as in Hmac.new(b"key", b"msg", "sha256")`. Every
   other import's sentence lists `Hmac`.
-- **New ADR 260.**
+- **New ADR 177.**
 - **Docs**: `README.md` (a *Hmac* section), `MIGRATION.md` (the import row,
   a `hmac` section and a `Hmac` reference), `AGENTS.md` (the injected names).
 
@@ -44,7 +44,7 @@ project owner asked for the next batch of modules, `hmac` among them.
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
 - Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`,
-  `doc/adr/0260-hmac-is-an-injected-class-mirroring-the-hmac-module.md`.
+  `doc/adr/0177-hmac-is-an-injected-class-mirroring-the-hmac-module.md`.
 
 ## Out of scope
 

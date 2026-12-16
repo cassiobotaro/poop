@@ -1,7 +1,7 @@
 """`Html`, the injected class that mirrors Python's `html` module.
 
 Built as `Textwrap` is
-(`doc/adr/0150-html-is-an-injected-class-mirroring-the-html-module.md`): its
+(`doc/adr/0132-html-is-an-injected-class-mirroring-the-html-module.md`): its
 two functions are messages of the class, under `html`'s names and with
 `html`'s parameters. Python's `str` has no `escape`, so neither is a message
 of the text.

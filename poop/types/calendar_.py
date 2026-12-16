@@ -1,7 +1,7 @@
 """`Calendar`, the injected class that mirrors Python's `calendar` module.
 
 Built as `Math` and `Textwrap` are
-(`doc/adr/0121-calendar-is-an-injected-class-mirroring-the-calendar-module.md`):
+(`doc/adr/0117-calendar-is-an-injected-class-mirroring-the-calendar-module.md`):
 its functions are messages of the class, under `calendar`'s names and with
 `calendar`'s parameters, and its constants, enums, exceptions and classes are
 attributes. `calendar.Calendar`, the base class, is `Calendar.Calendar`, as

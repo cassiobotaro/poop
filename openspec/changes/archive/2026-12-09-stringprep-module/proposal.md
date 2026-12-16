@@ -19,7 +19,7 @@ POOP and were still left out, `stringprep` among them, under the rules set for
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import stringprep` is told where stringprep is.** Every other import's
   sentence lists `Stringprep`.
-- **New ADR 281.**
+- **New ADR 198.**
 - **Docs**: `README.md` (a *Stringprep* section), `MIGRATION.md` (the import
   row, a `stringprep` section and a `Stringprep` reference), `AGENTS.md` (the
   injected names).
@@ -41,7 +41,7 @@ POOP and were still left out, `stringprep` among them, under the rules set for
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 281.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, ADR 198.
 
 ## Out of scope
 

@@ -1,8 +1,8 @@
-"""`asyncio`'s subprocesses: another program, run and read with awaits (ADR 355).
+"""`asyncio`'s subprocesses: another program, run and read with awaits (ADR 272).
 
 `Async.create_subprocess_exec` and `Async.create_subprocess_shell` answer a
 coroutine of a `Process`, whose pipes are the `StreamReader` and
-`StreamWriter` of ADR 354. The keywords `Popen` takes are converted as
+`StreamWriter` of ADR 271. The keywords `Popen` takes are converted as
 `Subprocess`'s are.
 """
 

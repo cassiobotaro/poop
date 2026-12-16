@@ -1,11 +1,11 @@
 """`Poplib`, the injected class that mirrors Python's `poplib` module.
 
 Built as `Http.client` is
-(`doc/adr/0251-poplib-is-an-injected-class-mirroring-the-poplib-module.md`):
-a `POP3` connects as Python's does, with nothing in between (ADR 172), and
+(`doc/adr/0171-poplib-is-an-injected-class-mirroring-the-poplib-module.md`):
+a `POP3` connects as Python's does, with nothing in between (ADR 139), and
 its commands are messages under their names. A server's answers are `bytes`,
 as in Python. `POP3_SSL` and `stls` take an `Ssl` context; given none, they
-use `poplib`'s own default, which checks no certificate (ADR 304).
+use `poplib`'s own default, which checks no certificate (ADR 221).
 """
 
 import poplib

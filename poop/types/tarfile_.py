@@ -1,11 +1,11 @@
 """`Tarfile`, the injected class that mirrors Python's `tarfile` module.
 
 Built as `Zipfile` is
-(`doc/adr/0219-tarfile-is-an-injected-class-mirroring-the-tarfile-module.md`):
+(`doc/adr/0156-tarfile-is-an-injected-class-mirroring-the-tarfile-module.md`):
 its constants and exceptions are attributes, its functions are messages of the
 class, and `TarFile` and `TarInfo` are POOP types reached through it, which
 answer the methods Python's have, Python's attributes being attributes
-(ADR 115). An archive is a `str`, a `Path` or an open `File`, and a member
+(ADR 114). An archive is a `str`, a `Path` or an open `File`, and a member
 read is a `File`. The disk is reached with no sandbox (ADR 111).
 """
 
@@ -193,7 +193,7 @@ _REPLACEABLE = frozenset(
 class TarInfo(Object, name="TarInfo"):
     """What an archive knows of one member: `Tarfile.TarInfo("a.txt")`.
 
-    Its fields are attributes, read and assigned as Python's are (ADR 115):
+    Its fields are attributes, read and assigned as Python's are (ADR 114):
     `info.size = 5` before `addfile`. `replace` answers a copy with some of
     them changed, as Python's does.
     """

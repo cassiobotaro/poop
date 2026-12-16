@@ -25,7 +25,7 @@ class _DelRewriter(ast.NodeTransformer):
     attribute targets, since Python removes its targets from left to right.
 
     A name the compiler would mangle, `self.__count` in `class C`, is mangled
-    here, since a `str` constant reaches no mangling (ADR 344).
+    here, since a `str` constant reaches no mangling (ADR 261).
     """
 
     def __init__(self) -> None:

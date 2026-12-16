@@ -584,7 +584,7 @@ def test_an_exit_with_text_prints_it_and_fails() -> None:
 )
 def test_ctrl_c_is_reported_with_its_traceback(program: str) -> None:
     # Python prints the traceback and the bare `KeyboardInterrupt`; the status
-    # is the one a shell reads for a program Ctrl-C ended (ADR 319).
+    # is the one a shell reads for a program Ctrl-C ended (ADR 236).
     result = _run_main("-c", f'"before".print()\n{program}\n"not reached".print()')
     assert result.returncode == ExitCode.INTERRUPTED == 130
     assert result.stdout == "before\n"

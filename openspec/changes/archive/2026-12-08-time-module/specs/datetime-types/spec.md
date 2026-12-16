@@ -4,7 +4,7 @@
 Each type SHALL answer every public method of its Python twin under the same
 name and parameters, as a POOP value, except `utcnow` and
 `utcfromtimestamp`. Python's class methods SHALL be class-side messages.
-`timetuple` and `utctimetuple` SHALL answer a `Time.struct_time` (ADR 180).
+`timetuple` and `utctimetuple` SHALL answer a `Time.struct_time` (ADR 141).
 
 #### Scenario: A weekday
 - **WHEN** a program runs `Date(2026, 12, 7).weekday().print()`

@@ -14,12 +14,12 @@ other message takes (ADR 46).
   classes, and has no instances: `Codecs()` answers `Codecs has no instances —
   send its functions to the class, as in Codecs.encode("olá", "utf-8")`.
 - **What the module offers is reached through `Codecs`**, under `codecs`'s names
-  and with its parameters, as ADR 238 lists.
+  and with its parameters, as ADR 167 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import codecs` is told where codecs is**: `import is forbidden — codecs is
   already in scope as Codecs, as in Codecs.encode("olá", "utf-8")`. Every other import's sentence
   lists `Codecs`.
-- **New ADR 238.**
+- **New ADR 167.**
 - **Docs**: `README.md` (a *Codecs* section), `MIGRATION.md` (the import row,
   a `codecs` section and a `Codecs` reference), `AGENTS.md` (the injected names).
 
@@ -40,7 +40,7 @@ other message takes (ADR 46).
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0238-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0167-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md`.
 
 ## Out of scope
 

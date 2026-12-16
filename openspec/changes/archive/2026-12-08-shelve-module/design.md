@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 240
-(`doc/adr/0240-shelve-is-an-injected-class-mirroring-part-of-the-shelve-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 169
+(`doc/adr/0169-shelve-is-an-injected-class-mirroring-part-of-the-shelve-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Shelve` is built like `Math`
 

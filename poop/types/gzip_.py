@@ -1,7 +1,7 @@
 """`Gzip`, the injected class that mirrors Python's `gzip` module.
 
 Built as `Zlib` is
-(`doc/adr/0126-gzip-is-an-injected-class-mirroring-the-gzip-module.md`): its
+(`doc/adr/0121-gzip-is-an-injected-class-mirroring-the-gzip-module.md`): its
 functions are messages of the class, under `gzip`'s names and with `gzip`'s
 parameters. `open` answers the `File` that `Path.open` answers
 (`doc/adr/0111-path-is-pathlib-s-path-and-reaches-the-disk-as-python-does.md`),

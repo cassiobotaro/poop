@@ -1,10 +1,10 @@
 """`Sqlite3`, the injected class that mirrors Python's `sqlite3` module.
 
 Built as `Re` is
-(`doc/adr/0160-sqlite3-is-an-injected-class-mirroring-the-sqlite3-module.md`):
+(`doc/adr/0136-sqlite3-is-an-injected-class-mirroring-the-sqlite3-module.md`):
 its constants are attributes, its functions are messages of the class, and
 what they answer is POOP's. `Connection`, `Cursor`, `Row` and `Blob` answer
-the methods Python's have, and Python's attributes are attributes (ADR 115).
+the methods Python's have, and Python's attributes are attributes (ADR 114).
 A database on the disk is opened as `Path` reaches the disk (ADR 111): nothing
 confines it.
 
@@ -825,7 +825,7 @@ class Connection(Object, name="Connection"):
 
     # `enable_load_extension` and `load_extension` are left out: an extension
     # is native code SQLite loads into the interpreter, outside everything
-    # POOP holds a program to (ADR 160).
+    # POOP holds a program to (ADR 136).
 
     # --- the database as a whole ---
 

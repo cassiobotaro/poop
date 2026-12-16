@@ -4,7 +4,7 @@ Reached as `Statistics.NormalDist`
 (`doc/adr/0096-statistics-is-an-injected-class-mirroring-the-statistics-module.md`).
 It wraps the native distribution and answers its methods as messages. Its
 five read-only properties, `mean`, `median`, `mode`, `stdev` and `variance`,
-are read-only attributes, as in Python (`doc/adr/0115-a-python-attribute-is-an-attribute.md`).
+are read-only attributes, as in Python (`doc/adr/0114-a-python-attribute-is-an-attribute.md`).
 """
 
 import operator

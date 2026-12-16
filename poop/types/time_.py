@@ -1,6 +1,6 @@
 """Python's `time` module, carried by `Time` (`datetime.time`).
 
-`doc/adr/0180-time-carries-the-time-module.md`: `Time` is both
+`doc/adr/0141-time-carries-the-time-module.md`: `Time` is both
 `datetime.time` and the holder of the `time` module, as `Decimal` is both the
 type and the holder of `decimal` (ADR 97). The functions here become
 class-side messages of `Time` (`Time.sleep(1)`, `Time.time()`), and the

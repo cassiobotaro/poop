@@ -1,7 +1,7 @@
 """`Cmath`, the injected class that mirrors Python's `cmath` module.
 
 Built as `Math` is
-(`doc/adr/0211-cmath-is-an-injected-class-mirroring-the-cmath-module.md`): its
+(`doc/adr/0148-cmath-is-an-injected-class-mirroring-the-cmath-module.md`): its
 constants are attributes, as `cmath.pi` is, and its functions are messages of
 the class, under `cmath`'s names and with `cmath`'s parameters. Each takes any
 number, a `complex` among them, and answers what `cmath` answers as a POOP

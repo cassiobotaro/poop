@@ -1,4 +1,4 @@
-"""`AsyncGenerator`, `Async.for_each` and `StopAsyncIteration` (ADR 350)."""
+"""`AsyncGenerator`, `Async.for_each` and `StopAsyncIteration` (ADR 267)."""
 
 import pytest
 

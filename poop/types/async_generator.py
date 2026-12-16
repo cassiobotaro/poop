@@ -1,4 +1,4 @@
-"""`AsyncGenerator`, what an async method with `yield` in it answers (ADR 350)."""
+"""`AsyncGenerator`, what an async method with `yield` in it answers (ADR 267)."""
 
 from functools import wraps
 from inspect import isawaitable

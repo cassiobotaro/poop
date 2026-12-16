@@ -1,7 +1,7 @@
 """`Multiprocessing`, the injected class that mirrors Python's `multiprocessing` module.
 
 Built as `Threading` is
-(`doc/adr/0312-multiprocessing-runs-a-block-in-a-forked-process.md`). A
+(`doc/adr/0229-multiprocessing-runs-a-block-in-a-forked-process.md`). A
 `Process` runs a block in a child process. Python hands a child the target
 in one of two ways: a "fork" child is a copy of the program, block included,
 and a "spawn" or "forkserver" child is a fresh interpreter sent the target
@@ -9,7 +9,7 @@ pickled. A block is a function of the running program and does not pickle,
 so a block runs in a "fork" process; the other two are refused when the
 process starts, as Python refuses an object it cannot pickle, in POOP's
 words. A program that chooses no method runs in "fork" where the system has
-it (`doc/adr/0317-a-process-forks-unless-the-program-chooses-another-method.md`). Values cross between processes through `Queue` and `Pipe`, written
+it (`doc/adr/0234-a-process-forks-unless-the-program-chooses-another-method.md`). Values cross between processes through `Queue` and `Pipe`, written
 and read as `Pickle` writes and reads them.
 """
 
@@ -108,7 +108,7 @@ def _fork_unless_chosen() -> None:
     without first choosing "fork". POOP fixes "fork" at the same moments
     instead, so a program that never names a method runs its blocks in
     children, as a Python program runs its functions
-    (`doc/adr/0317-a-process-forks-unless-the-program-chooses-another-method.md`).
+    (`doc/adr/0234-a-process-forks-unless-the-program-chooses-another-method.md`).
     A method the program set is kept, as is the platform's default where
     the system has no "fork".
     """
@@ -963,7 +963,7 @@ class MultiprocessingModule(Object, name="Multiprocessing"):
 
     The processes, queues, pipes, locks, contexts and exceptions of Python
     3.15's `multiprocessing.__all__`. `tests/test_types/test_multiprocessing.py`
-    holds the class to it, less what ADR 312 leaves out.
+    holds the class to it, less what ADR 229 leaves out.
     """
 
     __slots__ = ()

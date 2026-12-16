@@ -23,7 +23,7 @@ refused (ADR 9). The project owner asked for Python's `collections` module.
 - **`import collections` names the six names.** Every other import's sentence
   lists them.
 - **`dict | ChainMap` answers a `ChainMap`**, as in Python.
-- **New ADR 114.**
+- **New ADR 113.**
 - **Docs**: `README.md` (a *Collections* section), `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -45,7 +45,7 @@ refused (ADR 9). The project owner asked for Python's `collections` module.
   `test_no_import.py`, `test_namespace.py`, `test_no_python_wording.py`,
   `test_iterator_protocol.py`, `test_cloak.py`, `test_recursion.py` (whose
   program named a class `Counter`).
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0114-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0113-*.md`.
 
 ## Out of scope
 

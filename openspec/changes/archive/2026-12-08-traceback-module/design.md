@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 273
-(`doc/adr/0273-traceback-is-an-injected-class-formatting-a-caught-error.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 190
+(`doc/adr/0190-traceback-is-an-injected-class-formatting-a-caught-error.md`). This file keeps what is specific to the change.
 
 ## 1. `Traceback` is built like `Getpass`
 

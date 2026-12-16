@@ -23,7 +23,7 @@ class _ClassRewriter(ast.NodeTransformer):
             node.bases = [name_at("_poop_object", node)]
         elif not all(_names_object(base) for base in node.bases):
             # `class Box(Typing.Generic[T])` names only Python's classes;
-            # `_poop_bases` adds `Object` where no base brings it (ADR 358).
+            # `_poop_bases` adds `Object` where no base brings it (ADR 275).
             call = ast.Call(
                 func=name_at("_poop_bases", node), args=node.bases, keywords=[]
             )

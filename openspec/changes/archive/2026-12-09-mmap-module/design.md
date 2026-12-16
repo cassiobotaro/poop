@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 287
-(`doc/adr/0287-mmap-maps-a-file-opened-as-bytes.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 204
+(`doc/adr/0204-mmap-maps-a-file-opened-as-bytes.md`). This file keeps what is specific to the change.
 
 ## 1. `Mmap` is built like `Cmd`
 

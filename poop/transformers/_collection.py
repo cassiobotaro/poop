@@ -133,7 +133,7 @@ def make_bytes_from[T: (Bytes, ByteArray)](
 
     The text form delegates to `Str.encode`, so the encoding and the error
     handler pass the kind checks `_codec.py` makes on any text
-    (`doc/adr/0297-text-is-coded-in-every-encoding-python-has.md`).
+    (`doc/adr/0214-text-is-coded-in-every-encoding-python-has.md`).
     The encoding is required, as CPython requires it: without one there is no
     answer, only a guess about what the text means as bytes. `bytearray` takes
     the same text form as `bytes`.

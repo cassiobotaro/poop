@@ -8,7 +8,7 @@ the class of an argument writes it by hand, and `import functools` is refused
 (ADR 9).
 
 The project owner asked for Python's `functools` under the rules set for
-`Math` (ADR 94), with Python's attributes as attributes (ADR 115). The
+`Math` (ADR 94), with Python's attributes as attributes (ADR 114). The
 decorators are reached by a call, which keeps ADR 18's rule that `@` takes
 only `property`, `classmethod` and `staticmethod`.
 
@@ -28,7 +28,7 @@ only `property`, `classmethod` and `staticmethod`.
   `WRAPPER_UPDATES`.
 - **`import functools` is told where functools is.** Every other import's
   sentence lists `Functools`.
-- **New ADR 129.**
+- **New ADR 124.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -49,7 +49,7 @@ only `property`, `classmethod` and `staticmethod`.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0129-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0124-*.md`.
 
 ## Out of scope
 

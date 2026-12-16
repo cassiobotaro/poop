@@ -2,7 +2,7 @@
 
 Each wraps CPython's `asyncio.Future` or `asyncio.Task` and answers the
 methods a program acts on, under Python's names
-(`doc/adr/0140-async-exposes-tasks-primitives-and-queues.md`). The methods
+(`doc/adr/0128-async-exposes-tasks-primitives-and-queues.md`). The methods
 that hand out the event loop, the coroutine's frame or a context
 (`get_loop`, `get_coro`, `get_stack`, `print_stack`, `get_context`) are left
 out, as `Coroutine` leaves out `cr_frame`.
@@ -275,7 +275,7 @@ def new_task(
     """A native task running `coro`, after POOP's checks on what it was handed.
 
     `spawn` builds it, the running loop's `create_task` unless a `TaskGroup`
-    hands its own (ADR 353).
+    hands its own (ADR 270).
     """
     if coro is MISSING:
         raise mirrors.TypeError(f"#{selector} expects a coroutine, got nothing")

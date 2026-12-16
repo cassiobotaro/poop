@@ -232,7 +232,7 @@ mirrors of `asyncio`'s classes under CPython's parents.
 `create_task` starts a task in it; leaving SHALL wait for every task, and a
 failure SHALL cancel the others and be raised with the rest as an
 `ExceptionGroup`. `Async.to_thread(block, *args, **kwargs)` SHALL answer a
-coroutine that runs the block on a thread (ADR 353).
+coroutine that runs the block on a thread (ADR 270).
 
 #### Scenario: Waiting for the group's tasks
 - **WHEN** an async method enters `AsyncWith(lambda: Async.TaskGroup())` and starts two tasks with `tg.create_task`
@@ -256,7 +256,7 @@ coroutine of a `StreamReader` and a `StreamWriter`; `Async.start_server` and
 `Async.start_unix_server` SHALL answer a coroutine of a `Server` that hands
 each client's reader and writer to a block. A short read SHALL raise
 `Async.IncompleteReadError`, an `EOFError`, and an `OSError` SHALL be raised as
-its mirror (ADR 354).
+its mirror (ADR 271).
 
 #### Scenario: A client and a server talk
 - **WHEN** a server started with `Async.start_server(self.echo, "127.0.0.1", 0)` writes back each line upper-cased, and a client from `Async.open_connection` writes `b"hello\n"`
@@ -279,7 +279,7 @@ its mirror (ADR 354).
 a coroutine of a `Process`, whose `stdin` is a `StreamWriter` and whose
 `stdout` and `stderr` are `StreamReader`s when they are
 `Async.subprocess.PIPE`. `communicate(input)` SHALL answer a tuple of what the
-child wrote, and `wait()` its exit status (ADR 355).
+child wrote, and `wait()` its exit status (ADR 272).
 
 #### Scenario: Talking to a child
 - **WHEN** an async method starts `Async.create_subprocess_exec("cat", stdin=Async.subprocess.PIPE, stdout=Async.subprocess.PIPE)` and prints `p.communicate(b"meow").await_()`

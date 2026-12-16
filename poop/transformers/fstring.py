@@ -13,7 +13,7 @@ class _FstringRewriter(ast.NodeTransformer):
 
     An f-string hides its message sends inside a literal; the rewrite sends
     them to `Str.format`, POOP's template, which formats each value as the
-    f-string would (ADR 346).
+    f-string would (ADR 263).
     The values are handed over in the order they are written, a nested spec's
     after its own field's, which is the order `str.format` numbers a bare `{}`
     in. A debugging `{x=}` is already a literal and a `!r` field in the tree

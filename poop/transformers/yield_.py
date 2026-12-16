@@ -32,7 +32,7 @@ class _YieldRewriter(ast.NodeTransformer):
 
     A method that yields is made to answer a `Generator` where its class is
     built (`poop/types/meta.py`); a block has no class, so it is wrapped
-    where it is written (ADR 347).
+    where it is written (ADR 264).
     """
 
     def _received(self, node: ast.Yield | ast.YieldFrom) -> ast.AST:

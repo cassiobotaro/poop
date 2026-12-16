@@ -6,9 +6,9 @@ Date: 2026-04-22
 
 Accepted
 
-Amended by [345. Printf-style formatting and format fields run as in Python](0345-printf-style-formatting-and-format-fields-run-as-in-python.md)
+Amended by [262. Printf-style formatting and format fields run as in Python](0262-printf-style-formatting-and-format-fields-run-as-in-python.md)
 
-Amended by [346. An f-string is a template sent `format`, and unary minus and plus are messages](0346-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)
+Amended by [263. An f-string is a template sent `format`, and unary minus and plus are messages](0263-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)
 
 ## Context
 

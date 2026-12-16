@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 237
-(`doc/adr/0237-gettext-is-an-injected-class-mirroring-part-of-the-gettext-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 166
+(`doc/adr/0166-gettext-is-an-injected-class-mirroring-part-of-the-gettext-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Gettext` is built like `Math`
 

@@ -10,21 +10,21 @@ Amended by [79. TimeoutError is mirrored under an OSError kept only as its paren
 
 Amended by [81. CancelledError is mirrored as a second root](0081-cancellederror-is-mirrored-as-a-second-root.md)
 
-Amended by [274. Warnings is an injected class mirroring the warnings module](0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md)
+Amended by [191. Warnings is an injected class mirroring the warnings module](0191-warnings-is-an-injected-class-mirroring-the-warnings-module.md)
 
-Amended by [297. Text is coded in every encoding Python has](0297-text-is-coded-in-every-encoding-python-has.md)
+Amended by [214. Text is coded in every encoding Python has](0214-text-is-coded-in-every-encoding-python-has.md)
 
-Amended by [302. Exit and quit end the program as Python's do](0302-exit-and-quit-end-the-program-as-python-s-do.md)
+Amended by [219. Exit and quit end the program as Python's do](0219-exit-and-quit-end-the-program-as-python-s-do.md)
 
-Amended by [319. KeyboardInterrupt is mirrored and reported](0319-keyboardinterrupt-is-mirrored-and-reported.md)
+Amended by [236. KeyboardInterrupt is mirrored and reported](0236-keyboardinterrupt-is-mirrored-and-reported.md)
 
-Amended by [320. The OSError family is mirrored whole](0320-the-oserror-family-is-mirrored-whole.md)
+Amended by [237. The OSError family is mirrored whole](0237-the-oserror-family-is-mirrored-whole.md)
 
-Amended by [321. Import, memory and buffer errors are mirrored](0321-import-memory-and-buffer-errors-are-mirrored.md)
+Amended by [238. Import, memory and buffer errors are mirrored](0238-import-memory-and-buffer-errors-are-mirrored.md)
 
-Amended by [341. Weakref mirrors Python's weakref module](0341-weakref-mirrors-python-s-weakref-module.md)
+Amended by [258. Weakref mirrors Python's weakref module](0258-weakref-mirrors-python-s-weakref-module.md)
 
-Amended by [349. Exception groups are mirrored and Try catches parts of one](0349-exception-groups-are-mirrored-and-try-catches-parts-of-one.md)
+Amended by [266. Exception groups are mirrored and Try catches parts of one](0266-exception-groups-are-mirrored-and-try-catches-parts-of-one.md)
 
 ## Context
 

@@ -5,7 +5,7 @@
 A POOP program cannot read its command line: `import argparse` and
 `import sys` are refused (ADR 9), and `poop app.py a b` refuses the extra
 words. The project owner asked for Python's `argparse` under the rules of
-ADR 94 and ADR 115, with `ArgumentParser` and `Namespace` as POOP types and a
+ADR 94 and ADR 114, with `ArgumentParser` and `Namespace` as POOP types and a
 namespace's values as attributes, the program's own arguments reaching it
 through the CLI, and nothing ending the interpreter abruptly unless it maps to
 POOP's error handling.
@@ -24,7 +24,7 @@ POOP's error handling.
   Python; with `exit_on_error=False` a parse error is raised as
   `Argparse.ArgumentError`, which `Try` catches.
 - **`import argparse` is told where argparse is.**
-- **New ADR 182.**
+- **New ADR 143.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -47,7 +47,7 @@ POOP's error handling.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`, `tests/test_python_attributes.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0182-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0143-*.md`.
 
 ## Out of scope
 

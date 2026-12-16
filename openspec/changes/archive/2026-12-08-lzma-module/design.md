@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 215
-(`doc/adr/0215-lzma-is-an-injected-class-mirroring-the-lzma-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 152
+(`doc/adr/0152-lzma-is-an-injected-class-mirroring-the-lzma-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Lzma` is built like `Math`
 

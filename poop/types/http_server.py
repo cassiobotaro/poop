@@ -1,7 +1,7 @@
 """`Http.server`: Python's `http.server`, as a class held by `Http`.
 
 Reached as an attribute of `Http`
-(`doc/adr/0200-http-server-serves-requests-through-a-program-s-handler-class.md`).
+(`doc/adr/0146-http-server-serves-requests-through-a-program-s-handler-class.md`).
 A program subclasses `BaseHTTPRequestHandler`, as in Python, and answers
 `do_GET` and its siblings; the server builds one native handler per request
 and hands it to a fresh instance of the program's class, which reads the
@@ -491,7 +491,7 @@ class ServerModule(Object, name="Http.server"):
     """Python's `http.server`, as a class: `Http.server.HTTPServer(address, Handler)`.
 
     `HTTPSServer` and `ThreadingHTTPSServer` take a certificate file, as
-    Python's do (ADR 276).
+    Python's do (ADR 193).
     """
 
     __slots__ = ()

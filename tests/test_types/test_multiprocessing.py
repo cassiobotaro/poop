@@ -22,7 +22,7 @@ from poop.types.queue_ import Empty, Full
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-# What `Multiprocessing` leaves out of `multiprocessing.__all__` (ADR 312):
+# What `Multiprocessing` leaves out of `multiprocessing.__all__` (ADR 229):
 # the logger is `logging`'s, and the rest configure the pickling or the
 # interpreter a "spawn" child starts with, which never runs a block.
 _LEFT_OUT = {
@@ -225,7 +225,7 @@ def test_a_program_that_chooses_no_method_runs_its_block_in_a_fork(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     # Python's default, "forkserver" on Linux and "spawn" on macOS, sends the
-    # target pickled, which a block is not: "fork" is POOP's default (ADR 317).
+    # target pickled, which a block is not: "fork" is POOP's default (ADR 234).
     multiprocessing.set_start_method(None, force=True)
     source = """
 p = Multiprocessing.Process(target=lambda: q.put([1, "two"]))

@@ -81,7 +81,7 @@ def test_email_answers_the_packages_functions() -> None:
 
 def test_each_submodule_holds_pythons_names() -> None:
     assert set(email.message.__all__) <= set(vars(MessageModule))
-    # The incremental `FeedParser`s are left out (ADR 191).
+    # The incremental `FeedParser`s are left out (ADR 145).
     assert set(email.parser.__all__) - {"FeedParser", "BytesFeedParser"} <= set(
         vars(ParserModule)
     )
@@ -580,7 +580,7 @@ def test_a_part_past_the_end_is_refused(capsys: pytest.CaptureFixture[str]) -> N
     assert out == "Expected list, got <class 'str'>\n"
 
 
-# --- what `email` calls back on, handed POOP values (ADR 326) ---
+# --- what `email` calls back on, handed POOP values (ADR 243) ---
 
 _UPPER = """
 class Upper:
@@ -673,7 +673,7 @@ def test_deleting_a_header_from_python_removes_every_copy() -> None:
 
 
 def test_pop_removes_every_header_of_a_name(capsys: pytest.CaptureFixture[str]) -> None:
-    # `del msg[name]`, which `no_subscript` refuses and names `pop` for (ADR 365).
+    # `del msg[name]`, which `no_subscript` refuses and names `pop` for (ADR 282).
     source = (
         "m = Email.message.EmailMessage()\n"
         "m.add_header('X-Tag', 'a')\n"

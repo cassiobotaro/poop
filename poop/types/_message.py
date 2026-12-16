@@ -327,9 +327,9 @@ def _not_understood_by_a_native(exc: AttributeError) -> str | None:
     """POOP's refusal for a message sent to one of Python's own objects.
 
     `typing`'s objects, a `TypeVar` or an alias, answer no POOP message
-    (ADR 357), and CPython words the miss as `'typing.TypeVar' object has
+    (ADR 274), and CPython words the miss as `'typing.TypeVar' object has
     no attribute 'print'`, or as the bare name for a special form
-    (`doc/adr/0367-a-python-object-refuses-a-message-in-poop-s-words.md`).
+    (`doc/adr/0284-a-python-object-refuses-a-message-in-poop-s-words.md`).
     """
     # Read past the mirror's own lookup, which refuses `obj` and `name` to a
     # program as Python's attributes.

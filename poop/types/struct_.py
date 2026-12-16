@@ -1,7 +1,7 @@
 """`Struct`, the type of Python's `struct.Struct`, carrying the `struct` module.
 
 Built as `Decimal` is
-(`doc/adr/0145-struct-is-the-struct-type-and-carries-the-struct-module.md`):
+(`doc/adr/0129-struct-is-the-struct-type-and-carries-the-struct-module.md`):
 one injected name is the type and the module. `Struct(">I")` builds a compiled
 format, whose `pack`, `unpack`, `pack_into`, `unpack_from` and `iter_unpack`
 take the values and buffers; the class answers the module's functions under the
@@ -203,7 +203,7 @@ class Struct(Object, metaclass=_StructModule, name="Struct"):
     `Struct(">I").pack(1)` and `Struct.pack(">I", 1)` both answer
     `b'\\x00\\x00\\x00\\x01'`. `size` is a read-only attribute, as in
     Python; `format` stays `object`'s message, the `format()` builtin, as ADR
-    115 keeps it on every receiver, and the format reads in `Struct('>I')`. `tests/test_types/test_struct.py` holds the class to
+    114 keeps it on every receiver, and the format reads in `Struct('>I')`. `tests/test_types/test_struct.py` holds the class to
     `struct.__all__` and to `struct.Struct`'s own members, so a name a later
     Python adds fails the suite instead of going unmirrored.
     """

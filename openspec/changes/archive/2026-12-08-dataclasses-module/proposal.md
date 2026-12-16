@@ -25,7 +25,7 @@ what Python spells, and chose `@dataclass` as Python writes it, bare or called.
   `replace(**changes)`.
 - **`import dataclasses` is told where dataclasses is.** Every other import's
   sentence lists the five names.
-- **New ADR 130.**
+- **New ADR 125.**
 - **Docs**: `README.md` (a *Dataclasses* section), `MIGRATION.md` (the import
   row, the decorator row, a `dataclasses` section and a reference),
   `AGENTS.md` (the injected names).

@@ -6,17 +6,17 @@ constructs hand a program no raw primitive. Python 3.15 has 72 builtin
 exceptions. What a program can reach is the table below
 (`doc/adr/0034-only-the-exceptions-poop-can-reach-are-mirrored.md`), and the
 `Warning` tree whole, since a program reaches each class of it by warning with
-it (`doc/adr/0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md`).
+it (`doc/adr/0191-warnings-is-an-injected-class-mirroring-the-warnings-module.md`).
 
 `SystemExit` and `KeyboardInterrupt` are mirrored as roots outside
 `Exception`, as in CPython's tree: `exit()` raises the one, Ctrl-C the other
-(`doc/adr/0302-exit-and-quit-end-the-program-as-python-s-do.md`,
-`doc/adr/0319-keyboardinterrupt-is-mirrored-and-reported.md`).
+(`doc/adr/0219-exit-and-quit-end-the-program-as-python-s-do.md`,
+`doc/adr/0236-keyboardinterrupt-is-mirrored-and-reported.md`).
 
 The `Unicode*` family is mirrored under `ValueError`, as in CPython's tree:
 `encode` and `decode` raise them with CPython's sentences, and a handler reads
 `encoding`, `object`, `start`, `end` and `reason` off a caught one
-(`doc/adr/0297-text-is-coded-in-every-encoding-python-has.md`).
+(`doc/adr/0214-text-is-coded-in-every-encoding-python-has.md`).
 
 No translation layer is needed, which is what makes this cheap: `Try._execute()`
 catches `except BaseException` and then matches with `isinstance()` — POOP's own
@@ -193,7 +193,7 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     (StopIteration, "Exception"),
     # What an exhausted async generator raises at `anext`, and what a
     # program's own `__anext__` raises to end an `async for`
-    # (`doc/adr/0350-an-async-method-that-yields-answers-an-async-generator.md`).
+    # (`doc/adr/0267-an-async-method-that-yields-answers-an-async-generator.md`).
     (StopAsyncIteration, "Exception"),
     # `Str.input` is the one message that reads from outside the program, and
     # end-of-input is the one failure it has. The mirror is what lets a
@@ -206,21 +206,21 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     # a buffer something still views raises `BufferError`, as an `Io.BytesIO`
     # does under `getbuffer`. Unmirrored, each reached a handler as
     # `Exception`, a kind no program wrote
-    # (`doc/adr/0321-import-memory-and-buffer-errors-are-mirrored.md`).
+    # (`doc/adr/0238-import-memory-and-buffer-errors-are-mirrored.md`).
     (ImportError, "Exception"),
     (ModuleNotFoundError, "ImportError"),
     (ImportCycleError, "ImportError"),
     (MemoryError, "Exception"),
     (BufferError, "Exception"),
     # A `Weakref.proxy` whose object is gone raises it on every message
-    # (`doc/adr/0341-weakref-mirrors-python-s-weakref-module.md`).
+    # (`doc/adr/0258-weakref-mirrors-python-s-weakref-module.md`).
     (ReferenceError, "Exception"),
     # The `OSError` subtree, whole: a program reaches the disk through `Path`
     # and `Os`, other processes through `Os` and `Subprocess`, and the network
     # through `Urllib` and its neighbours, so each class CPython raises there
     # is one a program meets and names. A caught one answers `errno`,
     # `strerror`, `filename` and `filename2`, as Python's does
-    # (`doc/adr/0320-the-oserror-family-is-mirrored-whole.md`).
+    # (`doc/adr/0237-the-oserror-family-is-mirrored-whole.md`).
     (OSError, "Exception"),
     (TimeoutError, "OSError"),
     (FileNotFoundError, "OSError"),
@@ -247,21 +247,21 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     # `quit()` raise it, and so does `Argparse` on a usage error or `--help`.
     # `except_(SystemExit, …)` catches it and `e.code` reads the status;
     # uncaught, it ends the program with that status
-    # (`doc/adr/0302-exit-and-quit-end-the-program-as-python-s-do.md`).
+    # (`doc/adr/0219-exit-and-quit-end-the-program-as-python-s-do.md`).
     (SystemExit, None),
     # The fourth root, under `BaseException` as in CPython: Ctrl-C raises it,
     # through `Signal.default_int_handler`. `except_(KeyboardInterrupt, …)`
     # catches it, so a program tidies up before it stops; uncaught, it is
     # reported with its traceback and ends the program with the status a
     # shell reads for an interrupt
-    # (`doc/adr/0319-keyboardinterrupt-is-mirrored-and-reported.md`).
+    # (`doc/adr/0236-keyboardinterrupt-is-mirrored-and-reported.md`).
     (KeyboardInterrupt, None),
     # The `Warning` tree, whole: `Warnings.warn` takes any of them as its
     # category and a filter names them, and a filter set to "error" raises
     # one, so each is a class a program writes and a handler catches. Built
     # whole rather than by reach, unlike the rest of this table, since a
     # program picks the category it warns with
-    # (`doc/adr/0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md`).
+    # (`doc/adr/0191-warnings-is-an-injected-class-mirroring-the-warnings-module.md`).
     (Warning, "Exception"),
     (UserWarning, "Warning"),
     (DeprecationWarning, "Warning"),
@@ -278,7 +278,7 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     # `ExceptionGroup` derives from both `BaseExceptionGroup` and `Exception`:
     # a program builds a group, raises it, and catches parts of it with
     # `Try.except_star`, Python's `except*`
-    # (`doc/adr/0349-exception-groups-are-mirrored-and-try-catches-parts-of-one.md`).
+    # (`doc/adr/0266-exception-groups-are-mirrored-and-try-catches-parts-of-one.md`).
     (BaseExceptionGroup, None),
     (ExceptionGroup, "BaseExceptionGroup"),
 )
@@ -742,7 +742,7 @@ def _coded_constructor(native: type[UnicodeError]) -> object:
     CPython parses the arguments as `str`s, a `bytes` and `int`s, so
     `UnicodeEncodeError("ascii", "é", 0, 1, "bad")` is handed the natives the
     POOP values hold, and an argument of the wrong kind is refused in POOP's
-    words, naming its role (`doc/adr/0299-a-program-adds-and-reads-error-handlers.md`).
+    words, naming its role (`doc/adr/0216-a-program-adds-and-reads-error-handlers.md`).
     A wrong count is left to CPython, which names no call.
     """
     roles = _CODED_ARGUMENTS[native]
@@ -986,7 +986,7 @@ _NAMESPACES: dict[str, dict[str, object]] = {
     },
     "SystemExit": {"code": _coded_attribute(SystemExit, "code")},
     # What a generator's `return` answers, carried by the `StopIteration` that
-    # ends it (ADR 347).
+    # ends it (ADR 264).
     "StopIteration": {"value": _coded_attribute(StopIteration, "value", writable=True)},
     "OSError": {
         "__new__": _os_error_constructor(),
@@ -999,7 +999,7 @@ _NAMESPACES: dict[str, dict[str, object]] = {
         name: _coded_attribute(ImportError, name, writable=True)
         for name in ("msg", "name", "path", "name_from")
     },
-    # A group's members and Python's three messages on them (ADR 349).
+    # A group's members and Python's three messages on them (ADR 266).
     "BaseExceptionGroup": {
         "__new__": _group_new,
         "__init__": _group_init,

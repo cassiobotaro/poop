@@ -1,7 +1,7 @@
 """`Tomllib`, the injected class that mirrors Python's `tomllib` module.
 
 Built as `Json` is
-(`doc/adr/0127-tomllib-is-an-injected-class-mirroring-the-tomllib-module.md`):
+(`doc/adr/0122-tomllib-is-an-injected-class-mirroring-the-tomllib-module.md`):
 its functions are messages of the class, under `tomllib`'s names and with
 `tomllib`'s parameters. `load` reads the binary `File` that `Path.open`
 answers, and every TOML value answers as the POOP value of its Python type,

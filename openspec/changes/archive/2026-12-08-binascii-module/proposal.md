@@ -16,12 +16,12 @@ when Python has a method of that type behind it. `bytes.hex` and
   classes, and has no instances: `Binascii()` answers `Binascii has no instances —
   send its functions to the class, as in Binascii.hexlify(b"hi")`.
 - **What the module offers is reached through `Binascii`**, under `binascii`'s names
-  and with its parameters, as ADR 212 lists.
+  and with its parameters, as ADR 149 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import binascii` is told where binascii is**: `import is forbidden — binascii is
   already in scope as Binascii, as in Binascii.hexlify(b"hi")`. Every other import's sentence
   lists `Binascii`.
-- **New ADR 212.**
+- **New ADR 149.**
 - **Docs**: `README.md` (a *Binascii* section), `MIGRATION.md` (the import row,
   a `binascii` section and a `Binascii` reference), `AGENTS.md` (the injected names).
 
@@ -42,8 +42,8 @@ when Python has a method of that type behind it. `bytes.hex` and
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0212-binascii-is-an-injected-class-mirroring-the-binascii-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0149-binascii-is-an-injected-class-mirroring-the-binascii-module.md`.
 
 ## Out of scope
 
-- Nothing beyond what ADR 212 leaves out.
+- Nothing beyond what ADR 149 leaves out.

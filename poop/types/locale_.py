@@ -1,7 +1,7 @@
 """`Locale`, the injected class that mirrors Python's `locale` module.
 
 Built as `Math` is
-(`doc/adr/0236-locale-is-an-injected-class-mirroring-the-locale-module.md`):
+(`doc/adr/0165-locale-is-an-injected-class-mirroring-the-locale-module.md`):
 the categories and `CHAR_MAX` are attributes, `Error` is the class of its
 failures, and every function is a message of the class, under `locale`'s
 names and with `locale`'s parameters. `setlocale` changes the process's

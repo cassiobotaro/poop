@@ -14,12 +14,12 @@ owner asked for `stat` under the rules set for `Math` (ADR 94).
   send its functions to the class, as in Stat.filemode(Path("a.txt").stat().st_mode)`.
 - **Every public name of `stat` is reached through `Stat`**: its constants are
   `Int` attributes of the class, and `S_IMODE`, `S_IFMT`, the ten `S_IS*` tests
-  and `filemode` are messages, as ADR 267 lists.
+  and `filemode` are messages, as ADR 184 lists.
 - **A wrong mode is refused in POOP's words**, naming the message.
 - **`import stat` is told where stat is**: `import is forbidden — stat is
   already in scope as Stat, as in Stat.filemode(Path("a.txt").stat().st_mode)`.
   Every other import's sentence lists `Stat`.
-- **New ADR 267.**
+- **New ADR 184.**
 - **Docs**: `README.md` (a *Stat* section), `MIGRATION.md` (the import row,
   a `stat` section and a `Stat` reference), `AGENTS.md` (the injected names).
 
@@ -40,7 +40,7 @@ owner asked for `stat` under the rules set for `Math` (ADR 94).
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0267-stat-is-an-injected-class-mirroring-the-stat-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0184-stat-is-an-injected-class-mirroring-the-stat-module.md`.
 
 ## Out of scope
 

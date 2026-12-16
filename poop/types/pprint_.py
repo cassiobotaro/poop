@@ -1,7 +1,7 @@
 """`Pprint`, the injected class that mirrors Python's `pprint` module.
 
 Built as `Textwrap` is
-(`doc/adr/0153-pprint-is-an-injected-class-mirroring-the-pprint-module.md`):
+(`doc/adr/0135-pprint-is-an-injected-class-mirroring-the-pprint-module.md`):
 its functions are messages of the class, under `pprint`'s names and with
 `pprint`'s parameters, and its class, `PrettyPrinter`, is an attribute.
 

@@ -22,7 +22,7 @@ def _refusal(source: str) -> str:
 
 # What each type leaves out of its Python twin: `utcnow` and
 # `utcfromtimestamp` are deprecated since 3.12. `timetuple` and
-# `utctimetuple` answer `Time.struct_time` (ADR 180).
+# `utctimetuple` answer `Time.struct_time` (ADR 141).
 _UNMIRRORED = {
     "date": set(),
     "time": set(),

@@ -1,7 +1,7 @@
 """`Gettext`, the injected class that mirrors part of Python's `gettext` module.
 
 Built as `Locale` is
-(`doc/adr/0237-gettext-is-an-injected-class-mirroring-part-of-the-gettext-module.md`):
+(`doc/adr/0166-gettext-is-an-injected-class-mirroring-part-of-the-gettext-module.md`):
 the functions over the global domain are messages of the class, and
 `NullTranslations` and `GNUTranslations` are POOP types reached through it,
 which answer the methods Python's have. A catalog is read from a `.mo` file
@@ -203,7 +203,7 @@ def _file(value: object, selector: str) -> object:
 class Gettext(Object, name="Gettext"):
     """Python's `gettext`, as a class: `Gettext.translation("app", "locale")`.
 
-    Every name in Python 3.15's `_gettext.__all__` but `install` (ADR 237).
+    Every name in Python 3.15's `_gettext.__all__` but `install` (ADR 166).
     `tests/test_types/test_gettext.py` holds the class to the rest, so a name
     a later Python adds fails the suite instead of going unmirrored.
     """

@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 251
-(`doc/adr/0251-poplib-is-an-injected-class-mirroring-the-poplib-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 171
+(`doc/adr/0171-poplib-is-an-injected-class-mirroring-the-poplib-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Poplib` is built like `Http.client`
 

@@ -2,7 +2,7 @@
 
 A program subclasses `Cmd.Cmd`, as in Python, and answers `do_*` methods; it
 builds its own instance and sends it `cmdloop`
-(`doc/adr/0280-cmd-builds-a-line-oriented-shell-from-a-program-s-class.md`).
+(`doc/adr/0197-cmd-builds-a-line-oriented-shell-from-a-program-s-class.md`).
 
 The loop is Python's own. Each `Cmd` holds a native subclass of `cmd.Cmd`
 that reads the settings (`prompt`, `intro`, `ruler`, ...) off the program's

@@ -30,7 +30,7 @@ constants are attributes, and a type answers only Python's methods.
   the class, as in Async.run(obj.main())`.
 - **`import asyncio`** is told where it is: `import is forbidden — asyncio is
   already in scope as Async, as in Async.run(obj.main())`.
-- **New ADR 140**, superseding ADR 77.
+- **New ADR 128**, superseding ADR 77.
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities

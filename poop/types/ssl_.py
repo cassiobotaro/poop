@@ -1,11 +1,11 @@
 """`Ssl`, the injected class that mirrors part of Python's `ssl` module.
 
 Built as `Hmac` is
-(`doc/adr/0276-ssl-is-an-injected-class-mirroring-the-verifying-part-of-ssl.md`):
+(`doc/adr/0193-ssl-is-an-injected-class-mirroring-the-verifying-part-of-ssl.md`):
 a program builds an `SSLContext` and hands it to the clients and servers that
 take one, as `context` or `ssl_context`. A context never wraps a socket
 itself, since POOP has no raw sockets. A context is configured as Python's is
-(`doc/adr/0303-an-ssl-context-is-configured-as-python-s-is.md`): a program may
+(`doc/adr/0220-an-ssl-context-is-configured-as-python-s-is.md`): a program may
 turn verification off, allow an old TLS version or pick any ciphers.
 """
 
@@ -58,7 +58,7 @@ SSLWantReadError = module_mirror(ssl.SSLWantReadError, SSLError)
 SSLWantWriteError = module_mirror(ssl.SSLWantWriteError, SSLError)
 SSLSyscallError = module_mirror(ssl.SSLSyscallError, SSLError)
 SSLEOFError = module_mirror(ssl.SSLEOFError, SSLError)
-# Python's is also a `ValueError`; a POOP mirror has one parent (ADR 173).
+# Python's is also a `ValueError`; a POOP mirror has one parent (ADR 140).
 SSLCertVerificationError = module_mirror(
     ssl.SSLCertVerificationError,
     SSLError,
@@ -376,7 +376,7 @@ def a_context(
     Given none, each client falls back on what its Python module uses: a
     context that checks nothing for `poplib`, `smtplib`, `imaplib` and
     `ftplib`, a verifying one for `http.client`, `urllib` and `xmlrpc`
-    (`doc/adr/0304-a-tls-client-given-no-context-uses-its-module-s-default.md`).
+    (`doc/adr/0221-a-tls-client-given-no-context-uses-its-module-s-default.md`).
     """
     if _is_absent(value):
         return None

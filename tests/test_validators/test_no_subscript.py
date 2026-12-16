@@ -1,4 +1,4 @@
-"""`no_subscript` leaves annotations, bases and type aliases alone (ADRs 356, 358)."""
+"""`no_subscript` leaves annotations, bases and type aliases alone (ADRs 273, 275)."""
 
 import ast
 

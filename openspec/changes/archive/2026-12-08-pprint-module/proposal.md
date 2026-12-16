@@ -7,7 +7,7 @@ A POOP program that shows a nested `dict` or a long `list` has
 `import pprint` is refused (ADR 9).
 
 The project owner asked for Python's `pprint` module under the rules set for
-`Math` (ADR 94) and amended by ADR 115: the module is an injected class, what
+`Math` (ADR 94) and amended by ADR 114: the module is an injected class, what
 is an attribute in Python is an attribute in POOP, and a message lives on a
 POOP type only when Python has a method of that type behind it.
 `PrettyPrinter` is a POOP type, and a value is printed as POOP's printer
@@ -30,7 +30,7 @@ shows it, not as the wrapper Python sees.
 - **`stream` must be absent**: POOP prints to the console only.
 - **`import pprint` is told where pprint is**. Every other import's sentence
   lists `Pprint`.
-- **New ADR 153.**
+- **New ADR 135.**
 - **Docs**: `README.md` (a *Pprint* section), `MIGRATION.md` (the import row,
   a `pprint` section and a `Pprint` reference), `AGENTS.md` (the injected
   names).
@@ -52,7 +52,7 @@ shows it, not as the wrapper Python sees.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0153-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0135-*.md`.
 
 ## Out of scope
 

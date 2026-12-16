@@ -1,7 +1,7 @@
 """`Atexit`, the injected class that mirrors Python's `atexit` module.
 
 Built as `Keyword` is
-(`doc/adr/0285-atexit-runs-a-program-s-handlers-when-the-interpreter-exits.md`):
+(`doc/adr/0202-atexit-runs-a-program-s-handlers-when-the-interpreter-exits.md`):
 `register` and `unregister` are messages of the class. The handlers are POOP's
 own list, run last registered first by one hook POOP gives Python's `atexit`,
 so they run when the interpreter exits, as in Python, and a handler that
@@ -36,7 +36,7 @@ def run_exit_handlers() -> None:
     run, as Python's `atexit` does. That holds for `exit()` and Ctrl-C too:
     Python reports a `SystemExit` or a `KeyboardInterrupt` a handler raises,
     runs the rest, and leaves the program's status as it was
-    (`doc/adr/0318-an-atexit-handler-s-exit-does-not-stop-the-others.md`).
+    (`doc/adr/0235-an-atexit-handler-s-exit-does-not-stop-the-others.md`).
     """
     while _handlers:
         func, args, kwargs = _handlers.pop()

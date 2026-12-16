@@ -7,7 +7,7 @@ from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
 from poop.types.functools_ import Functools
 
-# Every name, since a decorator is any expression (ADR 342).
+# Every name, since a decorator is any expression (ADR 259).
 _UNMIRRORED: set[str] = set()
 
 

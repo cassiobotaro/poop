@@ -8,5 +8,5 @@ Group 1 is one commit, `feat(types): Contextlib.AsyncExitStack, entered with Asy
 
 - [x] 1.1 Add `AsyncExitStack` to `poop/types/contextlib_.py` (design 1 and 2). Verify: every scenario of `specs/contextlib-type/spec.md` holds when run with `uv run poop`.
 - [x] 1.2 Update `tests/test_types/test_contextlib.py` and `tests/test_no_python_wording.py`. Verify: they pass.
-- [x] 1.3 Write ADR 250. Extend the *Contextlib* section of `README.md` and the `Contextlib` reference of `MIGRATION.md`. Verify: every snippet added prints what the doc shows.
+- [x] 1.3 Write ADR 170. Extend the *Contextlib* section of `README.md` and the `Contextlib` reference of `MIGRATION.md`. Verify: every snippet added prints what the doc shows.
 - [x] 1.4 Run the gate and commit group 1.

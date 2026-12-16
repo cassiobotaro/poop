@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 269
-(`doc/adr/0269-platform-is-an-injected-class-mirroring-the-platform-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 186
+(`doc/adr/0186-platform-is-an-injected-class-mirroring-the-platform-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Platform` is built like `Colorsys`
 
@@ -22,7 +22,7 @@ raised as its mirror, and `to_poop` copies the cached dict.
 ## 3. Holding the class to the module
 
 `platform` has no `__all__`. The test takes the module's public names, minus
-the modules it imports and minus the names ADR 269 leaves out, and asserts
+the modules it imports and minus the names ADR 186 leaves out, and asserts
 they are exactly `Platform`'s messages.
 
 ## 4. `import platform`

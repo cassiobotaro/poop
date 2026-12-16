@@ -1,7 +1,7 @@
 """`Graphlib`, the injected class that mirrors Python's `graphlib` module.
 
 Built as `Statistics` is
-(`doc/adr/0152-graphlib-is-an-injected-class-mirroring-the-graphlib-module.md`):
+(`doc/adr/0134-graphlib-is-an-injected-class-mirroring-the-graphlib-module.md`):
 the module's two names, `TopologicalSorter` and `CycleError`, are attributes
 of the class. `TopologicalSorter` is a POOP type that wraps the native sorter
 and answers its methods as messages. A node is the POOP object the program

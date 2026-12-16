@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 275
-(`doc/adr/0275-timeit-is-an-injected-class-mirroring-the-timeit-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 192
+(`doc/adr/0192-timeit-is-an-injected-class-mirroring-the-timeit-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Timeit` is built like `Sched`
 

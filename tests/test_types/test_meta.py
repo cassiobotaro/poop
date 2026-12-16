@@ -336,7 +336,7 @@ def test_class_side_accessed_on_metaclass_returns_the_descriptor() -> None:
 
 def test_class_side_message_cannot_be_reassigned_with_a_message() -> None:
     # A block or method put over a class-side name would shadow the message;
-    # a plain value is the class's own attribute, as in Python (ADR 360).
+    # a plain value is the class's own attribute, as in Python (ADR 277).
     class _Thing(Object):
         __slots__ = ()
 
@@ -365,7 +365,7 @@ def test_a_builtin_class_side_name_cannot_take_a_value() -> None:
 
 def test_a_program_class_holds_a_plain_value_under_a_class_side_name() -> None:
     # `name = "anon"` in a class body, or a dataclass field's default, is the
-    # class's own attribute in Python, and the class side gives way (ADR 360).
+    # class's own attribute in Python, and the class side gives way (ADR 277).
     class _Thing(Object):
         __slots__ = ()
 
@@ -1052,7 +1052,7 @@ def test_a_class_the_program_defined_still_takes_both_spellings() -> None:
 def test_a_class_side_message_keeps_its_own_wording(source: str) -> None:
     # "answered by every class" says something truer about `#print` than "is a
     # POOP builtin" does — including on a class the program defined, where
-    # only a plain value is its own attribute (ADR 360).
+    # only a plain value is its own attribute (ADR 277).
     prelude = "class C(Object):\n    pass\n" if source.startswith("C.") else ""
     with pytest.raises(PoopError, match="answered by every class"):
         Interpreter().run_source(prelude + source + "\n")
@@ -1133,7 +1133,7 @@ def _adapter_built(slot: object) -> bool:
 
 # No wrapper writes `__format__`: each is formatted through its payload, by
 # `Object.format`. None writes `__length_hint__` either, which only a
-# program's class declares (ADR 364). Named here
+# program's class declares (ADR 281). Named here
 # so the sweep below is known to be empty for them, and fails if that stops
 # being true for any other slot.
 _NO_WRAPPER_DECLARES = {"__format__", "__length_hint__"}

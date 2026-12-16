@@ -13,7 +13,7 @@ the next batch of modules, `ipaddress` among them.
   instances — send its functions to the class, as in
   Ipaddress.ip_address("192.0.2.1")`.
 - **What the module offers is reached through `Ipaddress`**, under
-  `ipaddress`'s names and with its parameters, as ADR 261 lists. A network is
+  `ipaddress`'s names and with its parameters, as ADR 178 lists. A network is
   a collection of its addresses.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`int(...)` converts an address**, as it converts a `UUID`.
@@ -21,7 +21,7 @@ the next batch of modules, `ipaddress` among them.
   ipaddress is already in scope as Ipaddress, as in
   Ipaddress.ip_address("192.0.2.1")`. Every other import's sentence lists
   `Ipaddress`.
-- **New ADR 261.**
+- **New ADR 178.**
 - **Docs**: `README.md` (an *Ipaddress* section), `MIGRATION.md` (the import
   row, an `ipaddress` section and an `Ipaddress` reference), `AGENTS.md` (the
   injected names).
@@ -45,7 +45,7 @@ the next batch of modules, `ipaddress` among them.
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`, `tests/test_iterator_protocol.py`.
 - Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`,
-  `doc/adr/0261-ipaddress-is-an-injected-class-mirroring-the-ipaddress-module.md`.
+  `doc/adr/0178-ipaddress-is-an-injected-class-mirroring-the-ipaddress-module.md`.
 
 ## Out of scope
 

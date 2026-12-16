@@ -16,12 +16,12 @@ network and come first.
 - **They are POOP enums**: `HTTPStatus` an `IntEnum`, `HTTPMethod` a
   `StrEnum`, with every member, value and alias of CPython's, read off it at
   start-up.
-- **Python's attributes are attributes** (ADR 115): `phrase`, `description`
+- **Python's attributes are attributes** (ADR 114): `phrase`, `description`
   and the five `is_*` checks of a status, and `description` of a method.
 - **`import http` is told where http is**: `import is forbidden — http is
   already in scope as HTTPStatus and HTTPMethod, as in HTTPStatus.NOT_FOUND`.
   Every other import's sentence lists both names.
-- **New ADR 170.**
+- **New ADR 137.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -40,7 +40,7 @@ network and come first.
 - Tests: `tests/test_types/test_http.py`, `test_no_import.py`,
   `test_namespace.py`, `test_no_python_wording.py`,
   `test_python_attributes.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0170-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0137-*.md`.
 
 ## Out of scope
 

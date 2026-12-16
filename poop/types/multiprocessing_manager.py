@@ -7,7 +7,7 @@ manager machinery — the forked server, a thread for each connection, a
 connection for each thread of each process — and puts a POOP value on each
 end: the server holds a POOP `List`, `Dict`, `Queue` or lock, and each proxy
 sends it a message with the arguments written by POOP's `Pickle`, as a
-`Queue` writes them (`doc/adr/0333-a-manager-holds-poop-values-in-a-forked-server.md`).
+`Queue` writes them (`doc/adr/0250-a-manager-holds-poop-values-in-a-forked-server.md`).
 
 A block does not pickle, so a message that takes one cannot run on the
 server. A proxy runs such a message on a copy of the value instead, as

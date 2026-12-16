@@ -2,7 +2,7 @@
 
 ## Why
 
-ADR 171 mirrored `urllib.parse` and left `urllib`'s network modules out. The
+ADR 138 mirrored `urllib.parse` and left `urllib`'s network modules out. The
 project owner chose network access without a restriction, as in Python and as
 `Path` reaches the disk (ADR 111). A POOP program can then fetch a URL, send a
 request, read a response's status and headers, catch an HTTP error, and read a
@@ -26,7 +26,7 @@ request, read a response's status and headers, catch an HTTP error, and read a
 - **`module_mirror` takes a namespace**, and a handler's `Error` forwards the
   names it adds, so `e.code` and `e.read()` work on a caught `HTTPError`.
 - **`Urllib.robotparser.RobotFileParser`** with every method of Python's.
-- **New ADR 172.**
+- **New ADR 139.**
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -45,7 +45,7 @@ None at the spec level: `no-import-validator` already names `Urllib`.
 - Tests: `tests/test_types/test_urllib_request.py`, `tests/_support.py`,
   `test_no_python_wording.py`, `test_python_attributes.py`,
   `test_iterator_protocol.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0172-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0139-*.md`.
 
 ## Out of scope
 

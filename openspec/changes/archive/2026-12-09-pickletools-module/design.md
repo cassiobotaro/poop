@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 282
-(`doc/adr/0282-pickletools-is-an-injected-class-mirroring-the-pickletools-module.md`). This file keeps what is specific to the change.
+The decision, its alternatives and its consequences are ADR 199
+(`doc/adr/0199-pickletools-is-an-injected-class-mirroring-the-pickletools-module.md`). This file keeps what is specific to the change.
 
 ## 1. `Pickletools` is built like `Keyword`
 

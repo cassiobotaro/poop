@@ -14,7 +14,7 @@ to `name()`, and SHALL refuse to be instantiated.
 
 ### Requirement: A context is built and configured as ssl does it
 `Ssl.create_default_context` and `Ssl.SSLContext` SHALL answer an
-`SSLContext` that answers the methods and attributes ADR 276 lists, as POOP
+`SSLContext` that answers the methods and attributes ADR 193 lists, as POOP
 values.
 
 #### Scenario: A default context

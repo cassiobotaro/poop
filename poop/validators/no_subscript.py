@@ -28,7 +28,7 @@ class _NoSubscriptVisitor(ErrorCollector):
 
     def visit_arg(self, node: ast.arg) -> None:  # noqa: ARG002 — the walk stops here
         # An annotation is Python's own notation, `list[int]` included, and
-        # is not run unless something asks for it (ADR 356).
+        # is not run unless something asks for it (ADR 273).
         return
 
     def visit_FunctionDef(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
@@ -39,17 +39,17 @@ class _NoSubscriptVisitor(ErrorCollector):
     visit_AsyncFunctionDef = visit_FunctionDef
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
-        # A base is generic notation too, `Generic[T]` and `Box[int]` (ADR 358).
+        # A base is generic notation too, `Generic[T]` and `Box[int]` (ADR 275).
         for child in ast.iter_child_nodes(node):
             if child not in node.bases:
                 self.visit(child)
 
     def visit_TypeAlias(self, node: ast.TypeAlias) -> None:  # noqa: ARG002 — the walk stops here
-        # `type X = list[int]`: the value is not run unless something asks (ADR 358).
+        # `type X = list[int]`: the value is not run unless something asks (ADR 275).
         return
 
     def visit_type_param(self, node: ast.type_param) -> None:  # noqa: ARG002 — the walk stops here
-        # A type parameter's bound and default are not run unless asked (ADR 358).
+        # A type parameter's bound and default are not run unless asked (ADR 275).
         return
 
     visit_TypeVar = visit_ParamSpec = visit_TypeVarTuple = visit_type_param
@@ -61,7 +61,7 @@ class _NoSubscriptVisitor(ErrorCollector):
 
     def visit_Call(self, node: ast.Call) -> None:
         # `Box[int](3)` names a generic class with its type arguments, as a
-        # base does; a value read this way is refused when it runs (ADR 366).
+        # base does; a value read this way is refused when it runs (ADR 283).
         func = node.func
         if (
             isinstance(func, ast.Subscript)
@@ -90,7 +90,7 @@ class _NoSubscriptVisitor(ErrorCollector):
                 else "subscript obj[key] = value is forbidden — "
                 "use obj.at_put(key, value) instead"
             )
-        # `del obj[key]` removes the entry, which is what `pop` does (ADR 344).
+        # `del obj[key]` removes the entry, which is what `pop` does (ADR 261).
         if isinstance(node.ctx, ast.Del):
             return (
                 "del obj[start:stop] is forbidden — "

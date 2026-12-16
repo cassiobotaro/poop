@@ -26,7 +26,7 @@ A one-line summary of the most common substitutions. The sections below walk thr
 | `asyncio.create_task(c)` | `Async.create_task(obj.c())` |
 | `async with lock:` | `AsyncWith(lambda: lock).do(lambda _: obj.c())` |
 | `abs(-5)` | `(-5).abs()` |
-| `range(3).start`, `m.pos`, `Color.RED.name` | the same: a Python attribute is an attribute ([ADR 115](doc/adr/0115-a-python-attribute-is-an-attribute.md)) |
+| `range(3).start`, `m.pos`, `Color.RED.name` | the same: a Python attribute is an attribute ([ADR 114](doc/adr/0114-a-python-attribute-is-an-attribute.md)) |
 
 > A number literal takes a message in parentheses: `(1).print()`. Python's grammar reads `1.` as the start of a float, so `1.print()` is a syntax error; a string, a list or a name needs none.
 
@@ -147,7 +147,7 @@ A block whose parameters ask for the parts of a tuple receives them: `d.items().
 
 ### Generators (`yield`)
 
-A method or a block with `yield` in it answers a `generator`, as in Python ([ADR 347](doc/adr/0347-a-generator-is-an-iterator-answering-send-throw-and-close.md)). It is an iterator: it answers `next`, `has_next` and the collection protocol, and Python's `send`, `throw` and `close`.
+A method or a block with `yield` in it answers a `generator`, as in Python ([ADR 264](doc/adr/0264-a-generator-is-an-iterator-answering-send-throw-and-close.md)). It is an iterator: it answers `next`, `has_next` and the collection protocol, and Python's `send`, `throw` and `close`.
 
 ```python
 # Python
@@ -178,7 +178,7 @@ Countdown(3).iter().do(lambda n: n.print())
 
 > A class that defines `__iter__` answers `iter`. A `yield` that `next` resumed answers `None`, and a generator's `return` value is the `value` of the `StopIteration` that ends it. A generator that `has_next` has looked ahead in refuses `send` and `throw` until `next` takes that value.
 
-> A `yield` belongs in the method, not in a block sent to `do`, `while_true`, `if_true` or another loop or branch: that block would be a generator of its own that the message never walks. `xs.do(lambda x: (yield x))` is refused; write `yield from xs` or `yield from xs.select(lambda x: …)` ([ADR 361](doc/adr/0361-a-yield-in-a-block-a-loop-or-branch-runs-is-refused.md)).
+> A `yield` belongs in the method, not in a block sent to `do`, `while_true`, `if_true` or another loop or branch: that block would be a generator of its own that the message never walks. `xs.do(lambda x: (yield x))` is refused; write `yield from xs` or `yield from xs.select(lambda x: …)` ([ADR 278](doc/adr/0278-a-yield-in-a-block-a-loop-or-branch-runs-is-refused.md)).
 
 ### Async generators (`async def` with `yield`, `async for`)
 
@@ -206,7 +206,7 @@ class Ticker:
         self.ticks(3).do(lambda tick: tick.print()).await_()
 ```
 
-> An `async def` method that yields answers an `async_generator`. `anext()`, `asend(value)`, `athrow(error)` and `aclose()` are Python's, each answering a coroutine to await; `anext("done")` answers `"done"` past the end, where `anext()` raises `StopAsyncIteration`. `do(block)` is `async for`, and so is `Async.for_each(stream, block)`, which walks anything with `__aiter__`, a program's own class included; a coroutine the block answers is awaited before the next value. `yield from` in an `async def` is refused, as Python refuses it. A `yield` in a block sent to a loop is refused (ADR 361): yield from the method itself. See [ADR 350](doc/adr/0350-an-async-method-that-yields-answers-an-async-generator.md).
+> An `async def` method that yields answers an `async_generator`. `anext()`, `asend(value)`, `athrow(error)` and `aclose()` are Python's, each answering a coroutine to await; `anext("done")` answers `"done"` past the end, where `anext()` raises `StopAsyncIteration`. `do(block)` is `async for`, and so is `Async.for_each(stream, block)`, which walks anything with `__aiter__`, a program's own class included; a coroutine the block answers is awaited before the next value. `yield from` in an `async def` is refused, as Python refuses it. A `yield` in a block sent to a loop is refused (ADR 278): yield from the method itself. See [ADR 267](doc/adr/0267-an-async-method-that-yields-answers-an-async-generator.md).
 
 ## Free functions on objects
 
@@ -234,7 +234,7 @@ biggest = xs.max()
 
 > Same pattern for `getattr`/`setattr`/`hasattr`/`dir`/`format`/`hash`/`callable`/`ascii` → `x.get_attr(name)`, `x.set_attr(name, val)`, `x.has_attr(name)`, `x.dir()`, `x.format(spec)`, `x.hash()`, `x.callable()`, `x.ascii()`. `id(x)` has no method form: it answered CPython's address, which POOP has no business handing out — use `a.is_identical(b)`, the identity *question* it existed to enable. For `type(x)` use `x.class_name()` — or better, polymorphism instead of type dispatch.
 
-> The names themselves stay yours: a field `id: int = 0`, a parameter `type` or a variable `max` is the program's own, as in Python, and only reading the builtin is refused ([ADR 359](doc/adr/0359-a-name-the-program-binds-is-its-own-even-a-builtin-s.md)).
+> The names themselves stay yours: a field `id: int = 0`, a parameter `type` or a variable `max` is the program's own, as in Python, and only reading the builtin is refused ([ADR 276](doc/adr/0276-a-name-the-program-binds-is-its-own-even-a-builtin-s.md)).
 
 ### First match, with a fallback
 
@@ -268,9 +268,9 @@ q, r = a.divmod(b)
 y = x.round(2)
 ```
 
-> Binary operators (`+`, `-`, `*`, `/`, `**`, `==`, `<`, …) stay native ([ADR 27](doc/adr/0027-binary-operators-stay-unary-ones-go-chained-comparison-is-allowed-on-ergonomics.md)). `-x` and `+x` run as written and are sent as `x.negated()` and `x.positive()`, so a class answers them by defining those messages, or `__neg__` and `__pos__` ([ADR 346](doc/adr/0346-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)). `~x` is still written `x.bit_invert()`.
+> Binary operators (`+`, `-`, `*`, `/`, `**`, `==`, `<`, …) stay native ([ADR 27](doc/adr/0027-binary-operators-stay-unary-ones-go-chained-comparison-is-allowed-on-ergonomics.md)). `-x` and `+x` run as written and are sent as `x.negated()` and `x.positive()`, so a class answers them by defining those messages, or `__neg__` and `__pos__` ([ADR 263](doc/adr/0263-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)). `~x` is still written `x.bit_invert()`.
 
-> `a.divmod(b)` answers what `divmod(a, b)` answers: `(7).divmod(Decimal("2.5"))` is `(Decimal('2'), Decimal('2.0'))`, and a `Fraction` operand keeps its kind too ([ADR 363](doc/adr/0363-an-int-s-divmod-answers-the-operand-s-kind.md)).
+> `a.divmod(b)` answers what `divmod(a, b)` answers: `(7).divmod(Decimal("2.5"))` is `(Decimal('2'), Decimal('2.0'))`, and a `Fraction` operand keeps its kind too ([ADR 280](doc/adr/0280-an-int-s-divmod-answers-the-operand-s-kind.md)).
 
 ## Subscripting and slicing
 
@@ -328,7 +328,7 @@ y = x.if_not_none_if_none(lambda x: f(x), lambda: d)
 
 ## Templates (f-strings, `%` and `str.format`)
 
-Printf-style `%` and `str.format` fill a template as in Python, `{0.name}` and `{0[key]}` included ([ADR 345](doc/adr/0345-printf-style-formatting-and-format-fields-run-as-in-python.md)). An f-string runs as written: it is sent to `str.format` as a template, so `f"{name} owes {total:.2f}"` runs as `"{} owes {:.2f}".format(name, total)` ([ADR 346](doc/adr/0346-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)). A t-string is still refused.
+Printf-style `%` and `str.format` fill a template as in Python, `{0.name}` and `{0[key]}` included ([ADR 262](doc/adr/0262-printf-style-formatting-and-format-fields-run-as-in-python.md)). An f-string runs as written: it is sent to `str.format` as a template, so `f"{name} owes {total:.2f}"` runs as `"{} owes {:.2f}".format(name, total)` ([ADR 263](doc/adr/0263-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)). A t-string is still refused.
 
 ```python
 # Python
@@ -348,7 +348,7 @@ f"{name} owes {total:.2f}"
 
 ## `del`
 
-`del` removes a name or an attribute, as in Python ([ADR 344](doc/adr/0344-del-removes-a-name-or-an-attribute-as-in-python.md)). An entry of a collection is removed with `pop`, since a subscript has no POOP form:
+`del` removes a name or an attribute, as in Python ([ADR 261](doc/adr/0261-del-removes-a-name-or-an-attribute-as-in-python.md)). An entry of a collection is removed with `pop`, since a subscript has no POOP form:
 
 ```python
 # Python
@@ -402,7 +402,7 @@ Try(
 ).run()
 ```
 
-> `except_star` splits the group as `except*` does: each handler is handed its part as an `ExceptionGroup`, a lone exception that matches arrives in a group of one, and what no clause took is raised again as a group. A Try cannot mix `except_` and `except_star`, and when several handlers fire it answers the last one's value. A group answers `exceptions`, `split(kind)`, `subgroup(kind)` and `derive(exceptions)`, where `kind` is a class, a tuple of classes or a block handed each member. An uncaught group is reported with its members indented under it. See [ADR 349](doc/adr/0349-exception-groups-are-mirrored-and-try-catches-parts-of-one.md).
+> `except_star` splits the group as `except*` does: each handler is handed its part as an `ExceptionGroup`, a lone exception that matches arrives in a group of one, and what no clause took is raised again as a group. A Try cannot mix `except_` and `except_star`, and when several handlers fire it answers the last one's value. A group answers `exceptions`, `split(kind)`, `subgroup(kind)` and `derive(exceptions)`, where `kind` is a class, a tuple of classes or a block handed each member. An uncaught group is reported with its members indented under it. See [ADR 266](doc/adr/0266-exception-groups-are-mirrored-and-try-catches-parts-of-one.md).
 
 An exception no `Try` catches stops the program with a traceback laid out as CPython's: the program's own frames, outermost first, each underlining the send that failed, then POOP's sentence. A block's frame is named `<block>`, and the interpreter's own frames are left out. A chained exception comes first, as in CPython. See [ADR 93](doc/adr/0093-a-run-time-failure-is-reported-as-cpython-s-traceback.md).
 
@@ -450,7 +450,7 @@ With(lambda: lock).do(lambda _: critical_section())
 
 ## Decorators
 
-A decorator is written as in Python, over a method or a class ([ADR 342](doc/adr/0342-a-decorator-is-any-expression-as-in-python.md)).
+A decorator is written as in Python, over a method or a class ([ADR 259](doc/adr/0259-a-decorator-is-any-expression-as-in-python.md)).
 
 ```python
 # Python
@@ -929,7 +929,7 @@ Time.gmtime(0).tm_year.print()
 DateTime(2026, 12, 8).timetuple().tm_yday.print()
 ```
 
-> `Time` is `datetime.time` and also holds the `time` module ([ADR 180](doc/adr/0180-time-carries-the-time-module.md)): every function is class-side (`Time.time()`, `Time.monotonic()`, `Time.localtime()`, `Time.mktime(t)`, `Time.get_clock_info("time")`) and every constant a class attribute (`Time.timezone`, `Time.daylight`, `Time.CLOCK_MONOTONIC`). `Time.struct_time` is the type, a `tuple` whose fields `tm_year` … `tm_gmtoff` are attributes. On the class, `strftime` and `tzname` are the module's; on a value, `Time(9, 30).strftime("%H:%M")` and `Time(9, 30).tzname()` are `datetime.time`'s. `Time.strptime` stays `datetime.time`'s. `Time.sleep` blocks; in an async method use `Async.sleep(s).await_()`. `clock_settime`, `clock_settime_ns`, `tzset` and `pthread_getcpuclockid` are left out. `import time` is refused with `import is forbidden — time is already in scope as Time, as in Time.sleep(1)`.
+> `Time` is `datetime.time` and also holds the `time` module ([ADR 141](doc/adr/0141-time-carries-the-time-module.md)): every function is class-side (`Time.time()`, `Time.monotonic()`, `Time.localtime()`, `Time.mktime(t)`, `Time.get_clock_info("time")`) and every constant a class attribute (`Time.timezone`, `Time.daylight`, `Time.CLOCK_MONOTONIC`). `Time.struct_time` is the type, a `tuple` whose fields `tm_year` … `tm_gmtoff` are attributes. On the class, `strftime` and `tzname` are the module's; on a value, `Time(9, 30).strftime("%H:%M")` and `Time(9, 30).tzname()` are `datetime.time`'s. `Time.strptime` stays `datetime.time`'s. `Time.sleep` blocks; in an async method use `Async.sleep(s).await_()`. `clock_settime`, `clock_settime_ns`, `tzset` and `pthread_getcpuclockid` are left out. `import time` is refused with `import is forbidden — time is already in scope as Time, as in Time.sleep(1)`.
 
 ## The `secrets` module
 
@@ -1094,7 +1094,7 @@ back = Email.message_from_bytes(msg.as_bytes(), policy=Email.policy.default)
 (back.at("Subject"), Email.utils.parseaddr(back.at("To"))).print()
 ```
 
-> `Email` is in scope in every program, with no import. `email.message`, `email.parser`, `email.policy`, `email.utils` and `email.errors` are its attributes. `msg[name]` is `msg.at(name)`, `msg[name] = value` is `msg.at_put(name, value)`, and `del msg[name]` is `msg.pop(name)`, which answers the first value it removes ([ADR 365](doc/adr/0365-an-email-message-answers-pop.md)). `import email`, and every import from it, is refused with `import is forbidden — email is already in scope as Email, as in Email.message_from_string(text)`.
+> `Email` is in scope in every program, with no import. `email.message`, `email.parser`, `email.policy`, `email.utils` and `email.errors` are its attributes. `msg[name]` is `msg.at(name)`, `msg[name] = value` is `msg.at_put(name, value)`, and `del msg[name]` is `msg.pop(name)`, which answers the first value it removes ([ADR 282](doc/adr/0282-an-email-message-answers-pop.md)). `import email`, and every import from it, is refused with `import is forbidden — email is already in scope as Email, as in Email.message_from_string(text)`.
 
 ## The `zlib` module
 
@@ -1193,7 +1193,7 @@ Dataclasses.astuple(p).repr().print()
 
 > `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses` are in scope in every program, with no import. `@dataclass` is the one decorator a class takes, bare or called with its options. A field is an attribute, `p.x`. `import dataclasses` is refused with `import is forbidden — dataclasses is already in scope as dataclass, field, KW_ONLY, InitVar and Dataclasses, as in @dataclass over class Point(Object)`.
 
-> A field may carry any name, `name`, `superclass` and `print` included: a class attribute under a name every class answers is the class's own value, as in Python ([ADR 360](doc/adr/0360-a-value-a-program-s-class-holds-is-read-before-the-class-side.md)).
+> A field may carry any name, `name`, `superclass` and `print` included: a class attribute under a name every class answers is the class's own value, as in Python ([ADR 277](doc/adr/0277-a-value-a-program-s-class-holds-is-read-before-the-class-side.md)).
 
 ## Ending the program: `exit()` and `quit()`
 
@@ -1208,7 +1208,7 @@ if balance < 0:
 (balance < 0).if_true(lambda: exit(2))
 ```
 
-> `exit` and `quit` are Python's: called, each raises `SystemExit` with the code it is handed, and an uncaught `SystemExit` ends the program with that status, `0` for none and `1` after printing anything that is not an `int`. `SystemExit` sits outside `Exception`, as in Python, so `except_(Exception, h)` does not stop an exit and `except_(SystemExit, lambda e: e.code.print())` does. Printed, `exit` says `Use exit() or Ctrl-D (i.e. EOF) to exit`. At the REPL, `exit()` leaves the session. See [ADR 302](doc/adr/0302-exit-and-quit-end-the-program-as-python-s-do.md).
+> `exit` and `quit` are Python's: called, each raises `SystemExit` with the code it is handed, and an uncaught `SystemExit` ends the program with that status, `0` for none and `1` after printing anything that is not an `int`. `SystemExit` sits outside `Exception`, as in Python, so `except_(Exception, h)` does not stop an exit and `except_(SystemExit, lambda e: e.code.print())` does. Printed, `exit` says `Use exit() or Ctrl-D (i.e. EOF) to exit`. At the REPL, `exit()` leaves the session. See [ADR 219](doc/adr/0219-exit-and-quit-end-the-program-as-python-s-do.md).
 
 ```python
 # Python
@@ -1223,11 +1223,11 @@ except KeyboardInterrupt:
 Try(lambda: work()).except_(KeyboardInterrupt, lambda e: "stopped".print()).run()
 ```
 
-> Ctrl-C raises `KeyboardInterrupt`, outside `Exception` as in Python, so `except_(Exception, h)` does not stop it and `except_(KeyboardInterrupt, h)` does. Uncaught, it is reported with its traceback, ending in `KeyboardInterrupt`, and `poop` exits 130, the status a shell reads for a program Ctrl-C stopped. See [ADR 319](doc/adr/0319-keyboardinterrupt-is-mirrored-and-reported.md).
+> Ctrl-C raises `KeyboardInterrupt`, outside `Exception` as in Python, so `except_(Exception, h)` does not stop it and `except_(KeyboardInterrupt, h)` does. Uncaught, it is reported with its traceback, ending in `KeyboardInterrupt`, and `poop` exits 130, the status a shell reads for a program Ctrl-C stopped. See [ADR 236](doc/adr/0236-keyboardinterrupt-is-mirrored-and-reported.md).
 
-> `ReferenceError` is mirrored under `Exception`, as in Python: a `Weakref.proxy` whose object is gone raises it. See [ADR 341](doc/adr/0341-weakref-mirrors-python-s-weakref-module.md).
+> `ReferenceError` is mirrored under `Exception`, as in Python: a `Weakref.proxy` whose object is gone raises it. See [ADR 258](doc/adr/0258-weakref-mirrors-python-s-weakref-module.md).
 
-> `ImportError`, with `ModuleNotFoundError` and `ImportCycleError` under it, `MemoryError` and `BufferError` are mirrored under `Exception`, as in Python. `Pickle.loads` raises `ModuleNotFoundError` for data naming a module that is gone, an allocation too large raises `MemoryError`, and writing past the end of an `Io.BytesIO` that `getbuffer` still views raises `BufferError`; `except_` names each, and a caught `ImportError` answers `msg`, `name`, `path` and `name_from`. See [ADR 321](doc/adr/0321-import-memory-and-buffer-errors-are-mirrored.md).
+> `ImportError`, with `ModuleNotFoundError` and `ImportCycleError` under it, `MemoryError` and `BufferError` are mirrored under `Exception`, as in Python. `Pickle.loads` raises `ModuleNotFoundError` for data naming a module that is gone, an allocation too large raises `MemoryError`, and writing past the end of an `Io.BytesIO` that `getbuffer` still views raises `BufferError`; `except_` names each, and a caught `ImportError` answers `msg`, `name`, `path` and `name_from`. See [ADR 238](doc/adr/0238-import-memory-and-buffer-errors-are-mirrored.md).
 
 ## The `argparse` module
 
@@ -2491,7 +2491,7 @@ server.register_function(lambda a, b: a + b, "add")
 server.serve_forever()
 ```
 
-> `Xmlrpc` is in scope in every program, with no import, and holds `client` and `server` as attributes, as `Http` holds its modules. A `ServerProxy` answers every message it does not understand with the remote method of that name, except a name that starts with `_`, which Python's server would refuse too (ADR 293). `register_function` needs a name for a lambda; `register_instance` exposes only the public methods a program's class defines. A `MultiCall` answers a `list`. `transport` must be none, and `context` is an `Ssl` context or none. `import xmlrpc` is refused with `import is forbidden — xmlrpc is already in scope as Xmlrpc, as in Xmlrpc.client.ServerProxy("http://localhost:8000")`.
+> `Xmlrpc` is in scope in every program, with no import, and holds `client` and `server` as attributes, as `Http` holds its modules. A `ServerProxy` answers every message it does not understand with the remote method of that name, except a name that starts with `_`, which Python's server would refuse too (ADR 210). `register_function` needs a name for a lambda; `register_instance` exposes only the public methods a program's class defines. A `MultiCall` answers a `list`. `transport` must be none, and `context` is an `Ssl` context or none. `import xmlrpc` is refused with `import is forbidden — xmlrpc is already in scope as Xmlrpc, as in Xmlrpc.client.ServerProxy("http://localhost:8000")`.
 
 ## The `stat` module
 
@@ -3091,7 +3091,7 @@ m.close()
 f.close()
 ```
 
-> `Mmap` is in scope in every program, with no import, and holds `Mmap.mmap`. A map is built from the file itself, opened as bytes, or from `-1`; a descriptor is not taken yet ([ADR 328](doc/adr/0328-the-thread-and-descriptor-reasons-no-longer-hold.md)). `m[i]`, `m[i] = b` and `m[a:b]` are `m.at(i)`, `m.at_put(i, b)` and `m.slice(a, b)`. `import mmap` is refused with `import is forbidden — mmap is already in scope as Mmap, as in Mmap.mmap(Path("data.bin").open("r+b"), 0)`.
+> `Mmap` is in scope in every program, with no import, and holds `Mmap.mmap`. A map is built from the file itself, opened as bytes, or from `-1`; a descriptor is not taken yet ([ADR 245](doc/adr/0245-the-thread-and-descriptor-reasons-no-longer-hold.md)). `m[i]`, `m[i] = b` and `m[a:b]` are `m.at(i)`, `m.at_put(i, b)` and `m.slice(a, b)`. `import mmap` is refused with `import is forbidden — mmap is already in scope as Mmap, as in Mmap.mmap(Path("data.bin").open("r+b"), 0)`.
 
 ## The `threading` module
 
@@ -3190,7 +3190,7 @@ workers.do(lambda p: p.start())
 workers.do(lambda p: p.join())
 ```
 
-> `Multiprocessing` is in scope in every program, with no import. A process runs a block, or a subclass's `run`, in a "fork" child: Python sends a "spawn" or "forkserver" child its target pickled, and a block does not pickle, so starting one raises `Pickle.PicklingError`. A program that chooses no method runs in "fork" where the system has it, so `Multiprocessing.Process(target=lambda: "hi".print()).start()` runs as written ([ADR 317](doc/adr/0317-a-process-forks-unless-the-program-chooses-another-method.md)). Values cross through `Queue` and `Pipe` as `Pickle` writes them, a `Pool` forks its workers for each call, and a `Manager`'s forked server holds POOP values its proxies share, and `Value` and `Array` hold C values in shared memory. `import multiprocessing` is refused with `import is forbidden — multiprocessing is already in scope as Multiprocessing, as in Multiprocessing.get_context("fork").Process(target=lambda: "hi".print()).start()`.
+> `Multiprocessing` is in scope in every program, with no import. A process runs a block, or a subclass's `run`, in a "fork" child: Python sends a "spawn" or "forkserver" child its target pickled, and a block does not pickle, so starting one raises `Pickle.PicklingError`. A program that chooses no method runs in "fork" where the system has it, so `Multiprocessing.Process(target=lambda: "hi".print()).start()` runs as written ([ADR 234](doc/adr/0234-a-process-forks-unless-the-program-chooses-another-method.md)). Values cross through `Queue` and `Pipe` as `Pickle` writes them, a `Pool` forks its workers for each call, and a `Manager`'s forked server holds POOP values its proxies share, and `Value` and `Array` hold C values in shared memory. `import multiprocessing` is refused with `import is forbidden — multiprocessing is already in scope as Multiprocessing, as in Multiprocessing.get_context("fork").Process(target=lambda: "hi".print()).start()`.
 
 ## The `sys` module
 
@@ -3213,7 +3213,7 @@ Sys.stdin.do(lambda line: line.upper().print(end=""))
 Sys.exit(Sys.argv.len() - 1)
 ```
 
-> `Sys` is in scope in every program, with no import. `argv` and the three streams are read when they are sent, so a program sees the arguments it was run with and the stream `Contextlib.redirect_stdout` put in place; a stream is a `File` opened as text, and `Sys.stdout = Io.StringIO()` puts one in place, as Python's assignment does. Every `#print` takes `file`, as Python's `print` does ([ADR 337](doc/adr/0337-sys-mirrors-what-a-program-reads-of-its-run.md)).
+> `Sys` is in scope in every program, with no import. `argv` and the three streams are read when they are sent, so a program sees the arguments it was run with and the stream `Contextlib.redirect_stdout` put in place; a stream is a `File` opened as text, and `Sys.stdout = Io.StringIO()` puts one in place, as Python's assignment does. Every `#print` takes `file`, as Python's `print` does ([ADR 254](doc/adr/0254-sys-mirrors-what-a-program-reads-of-its-run.md)).
 
 ## Coming from Smalltalk
 
@@ -3247,7 +3247,7 @@ Some Python has no POOP translation at all, and looking for one is the wrong mov
 |---|---|
 | `open(...)` | A file is opened by a path: `Path("data.txt").open()`. `io`'s `open` and `FileIO` are not mirrored; `Io.StringIO` and `Io.BytesIO` keep a file in memory. |
 | `import anything` | POOP is the language, not the library — it mirrors one hundred and fifteen stdlib modules, `math` as `Math`, `random` as `Random`, `statistics` as `Statistics`, `json` as `Json`, `re` as `Re`, `decimal` as `Decimal`, `textwrap` as `Textwrap`, `string` as `String`, `fractions` as `Fraction`, `heapq` as `Heapq`, `itertools` as `Itertools`, `bisect` as `Bisect`, `csv` as `Csv`, `glob` as `Glob`, `fnmatch` as `Fnmatch`, `enum` as `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`, `datetime` as its five types `Date`, `Time`, `DateTime`, `TimeDelta` and `TimeZone`, `time` as `Time`, `pathlib` as `Path`, `secrets` as `Secrets`, `array` as `Array`, `struct` as `Struct`, `collections` as `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`, `zlib` as `Zlib`, `argparse` as `Argparse`, `logging` as `Logging`, `base64` as `Base64`, `hashlib` as `Hashlib`, `uuid` as `Uuid`, `operator` as `Operator`, `functools` as `Functools`, `sqlite3` as `Sqlite3`, `dataclasses` as `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`, `zoneinfo` as `ZoneInfo`. Part of `asyncio`, its runner, tasks, primitives, queues, streams, servers and subprocesses, is `Async`, and `gzip` as `Gzip`, and `tomllib` as `Tomllib`, and `xml.etree.ElementTree` as `ElementTree`, `email` as `Email`, `html` as `Html`, `shlex` as `Shlex`, `graphlib` as `Graphlib`, and `pprint` as `Pprint`, `http` as `HTTPStatus` and `HTTPMethod`, `colorsys` as `Colorsys`, `calendar` as `Calendar`, `unicodedata` as `Unicodedata`, `difflib` as `Difflib`, `urllib` as `Urllib`, with `parse`, `request`, `error` and `robotparser` as its attributes, and `http` also as `Http`, with `client`, `cookies` and `server` as its attributes, `cmath` as `Cmath`, `copy` as `Copy`, `binascii` as `Binascii`, `mimetypes` as `Mimetypes`, `bz2` as `Bz2`, `lzma` as `Lzma`, `tempfile` as `Tempfile`, `shutil` as `Shutil`, `zipfile` as `Zipfile`, `tarfile` as `Tarfile`, `configparser` as `Configparser`, `contextlib` as `Contextlib`, `io` as `Io`, `filecmp` as `Filecmp`, `quopri` as `Quopri`, `reprlib` as `Reprlib`, `plistlib` as `Plistlib`, `dbm` as `Dbm`, `locale` as `Locale`, `gettext` as `Gettext`, `codecs` as `Codecs`, `pickle` as `Pickle`, `shelve` as `Shelve`, `poplib` as `Poplib`, `smtplib` as `Smtplib`, `imaplib` as `Imaplib`, `ftplib` as `Ftplib`, `socketserver` as `Socketserver`, `xmlrpc` as `Xmlrpc`, `stat` as `Stat`, `getpass` as `Getpass`, `contextvars` as `Contextvars`, `hmac` as `Hmac`, `netrc` as `Netrc`, `compression.zstd` as `Zstd`, `errno` as `Errno`, `keyword` as `Keyword`, `ipaddress` as `Ipaddress`, `sched` as `Sched`, `mailbox` as `Mailbox`, `wave` as `Wave`, `platform` as `Platform`, `traceback` as `Traceback`, `ssl` as `Ssl`, `warnings` as `Warnings`, `timeit` as `Timeit`, `subprocess` as `Subprocess`, `os` as `Os`, `unittest` as `Unittest`, `cmd` as `Cmd`, `stringprep` as `Stringprep`, `pickletools` as `Pickletools`, `linecache` as `Linecache`, `queue` as `Queue`, `atexit` as `Atexit`, `webbrowser` as `Webbrowser`, `mmap` as `Mmap`, `threading` as `Threading`, `signal` as `Signal`, `multiprocessing` as `Multiprocessing`, `sys` as `Sys`, `socket` as `Socket`, `select` as `Select`, `concurrent.futures` as `Concurrent.futures`, `weakref` as `Weakref`, `abc` as `Abc`, `typing` as `Typing`. The only injected names are `Try`, `With`, `Async`, `AsyncWith`, `Math`, `Random`, `Statistics`, `Json`, `Re`, `Decimal`, `Textwrap`, `String`, `Fraction`, `Heapq`, `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag`, `auto`, `Itertools`, `Bisect`, `Glob`, `Fnmatch`, `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`, `Secrets`, `Path`, `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple`, `ChainMap`, `Zlib`, `Csv`, `dataclass`, `field`, `KW_ONLY`, `InitVar`, `Dataclasses`, `Base64`, `Hashlib`, `Uuid`, `ZoneInfo`, `Gzip`, `Tomllib`, `Operator`, `Functools`, `ElementTree`, `Email`, `Logging`, `Sqlite3`, `Html`, `Shlex`, `Graphlib`, `Pprint`, `HTTPStatus`, `HTTPMethod`, `Colorsys`, `Calendar`, `Unicodedata`, `Difflib`, `Urllib`, `Argparse`, `Struct`, `Array`, `Http`, `Cmath`, `Copy`, `Binascii`, `Mimetypes`, `Bz2`, `Lzma`, `Tempfile`, `Shutil`, `Zipfile`, `Tarfile`, `Configparser`, `Contextlib`, `Io`, `Filecmp`, `Quopri`, `Reprlib`, `Plistlib`, `Dbm`, `Locale`, `Gettext`, `Codecs`, `Pickle`, `Shelve`, `Poplib`, `Smtplib`, `Imaplib`, `Ftplib`, `Socketserver`, `Xmlrpc`, `Stat`, `Getpass`, `Contextvars`, `Hmac`, `Netrc`, `Zstd`, `Errno`, `Keyword`, `Ipaddress`, `Sched`, `Mailbox`, `Wave`, `Platform`, `Traceback`, `Ssl`, `Warnings`, `Timeit`, `Subprocess`, `Os`, `Unittest`, `Cmd`, `Stringprep`, `Pickletools`, `Linecache`, `Queue`, `Atexit`, `Webbrowser`, `Mmap`, `Threading`, `Signal`, `Multiprocessing`, `Sys`, `Socket`, `Select`, `Concurrent`, `Weakref`, `Abc` and `Typing`. |
-| `import numbers`, `inspect`, `ast`, `wsgiref`, `turtle` | Left out on purpose ([ADR 288](doc/adr/0288-numbers-threading-inspect-wsgiref-and-turtle-stay-out.md)). `numbers` is abstract classes for `isinstance`, which POOP has no use for, even with `Abc`: a number answers the messages it understands. Threads, signals and processes, which ADR 288 left out too, are `Threading`, `Signal` and `Multiprocessing` ([ADRs 310](doc/adr/0310-threading-runs-a-program-s-blocks-on-threads.md), [311](doc/adr/0311-signal-runs-a-block-when-a-signal-arrives.md) and [312](doc/adr/0312-multiprocessing-runs-a-block-in-a-forked-process.md)), weak references are `Weakref` ([ADR 341](doc/adr/0341-weakref-mirrors-python-s-weakref-module.md)), abstract classes are `Abc` ([ADR 352](doc/adr/0352-abc-mirrors-python-s-abc-module.md)), and the names an annotation reads are `Typing` ([ADR 357](doc/adr/0357-typing-mirrors-python-s-typing-module.md)). `inspect` and its neighbours read the interpreter's own objects, which POOP hides. `wsgiref` serves what `Http.server` already serves. `turtle` needs a screen. |
+| `import numbers`, `inspect`, `ast`, `wsgiref`, `turtle` | Left out on purpose ([ADR 205](doc/adr/0205-numbers-threading-inspect-wsgiref-and-turtle-stay-out.md)). `numbers` is abstract classes for `isinstance`, which POOP has no use for, even with `Abc`: a number answers the messages it understands. Threads, signals and processes, which ADR 205 left out too, are `Threading`, `Signal` and `Multiprocessing` ([ADRs 227](doc/adr/0227-threading-runs-a-program-s-blocks-on-threads.md), [311](doc/adr/0228-signal-runs-a-block-when-a-signal-arrives.md) and [312](doc/adr/0229-multiprocessing-runs-a-block-in-a-forked-process.md)), weak references are `Weakref` ([ADR 258](doc/adr/0258-weakref-mirrors-python-s-weakref-module.md)), abstract classes are `Abc` ([ADR 269](doc/adr/0269-abc-mirrors-python-s-abc-module.md)), and the names an annotation reads are `Typing` ([ADR 274](doc/adr/0274-typing-mirrors-python-s-typing-module.md)). `inspect` and its neighbours read the interpreter's own objects, which POOP hides. `wsgiref` serves what `Http.server` already serves. `turtle` needs a screen. |
 | `exec` / `eval` / `compile`, `globals` / `locals` / `vars`, `breakpoint` | Interpreter escape hatches. |
 | `class X(metaclass=M)`, `class X(foo=1)` | A class is built from its bases alone. A parent that must configure its subclasses answers a class-side message instead. |
 | `def __getattr__(self, name)`, `__getattribute__`, `__init_subclass__`, `__set_name__` | Python's lookup, creation and descriptor protocols. `def does_not_understand(self, name)` is the one hook: it receives the selector as a `Str` and its answer is the message's. |
@@ -3299,7 +3299,7 @@ This table lists every construct a validator refuses and what to write instead. 
 | `ast.FunctionDef` in an `ast.ClassDef` body (named `__set_name__`, `__get__`, `__set__`, `__delete__`) | a POOP object is reached by messages, not by descriptors | `no_dunder_def` |
 | `ast.FunctionDef` in an `ast.ClassDef` body (named `__await__`) | only a coroutine is awaited; an async method answers one | `no_dunder_def` |
 | `ast.AsyncFunctionDef` in an `ast.ClassDef` body (a dunder other than `__call__`, `__aenter__`, `__aexit__`) | define it with `def`: Python calls it without awaiting it | `no_dunder_def` |
-| `type X = int`, `class X[T]`, `def m[T](self)`, `type X[T] = …` | none: allowed as written ([ADR 358](doc/adr/0358-generic-classes-and-type-aliases-are-written-as-in-python.md)) | — |
+| `type X = int`, `class X[T]`, `def m[T](self)`, `type X[T] = …` | none: allowed as written ([ADR 275](doc/adr/0275-generic-classes-and-type-aliases-are-written-as-in-python.md)) | — |
 | `ast.Match` | polymorphism + `if_true(block)`/`if_false(block)` | `no_match` |
 | `ast.TemplateStr` | an f-string: `f"Hello, {name}"` | `no_fstring` |
 | `len(x)` | `x.len()` | `no_len` |
@@ -3392,7 +3392,7 @@ This table lists every construct a validator refuses and what to write instead. 
 | `ast.Subscript` (a slice under `ast.Store`) | `obj.at_put(index, value)`, one element at a time | `no_subscript` |
 | `ast.Subscript` (no `ast.Slice` involved, `ast.Del`) | `obj.pop(key)` | `no_subscript` |
 | `ast.Subscript` (a slice under `ast.Del`) | `obj.pop(index)`, one element at a time | `no_subscript` |
-| `ast.Subscript` in an annotation (`xs: list[int]`, `-> dict[str, int]`, `count: dict[str, int] = {}`) | none: allowed as written ([ADR 356](doc/adr/0356-an-annotation-takes-python-s-own-notation.md)) | — |
+| `ast.Subscript` in an annotation (`xs: list[int]`, `-> dict[str, int]`, `count: dict[str, int] = {}`) | none: allowed as written ([ADR 273](doc/adr/0273-an-annotation-takes-python-s-own-notation.md)) | — |
 | `ast.ListComp` / `ast.SetComp` / `ast.DictComp` / `ast.GeneratorExp` | `col.map(block)`, `col.filter(block)` | `no_comprehension` |
 
 ## Type reference
@@ -3439,7 +3439,7 @@ A class may define these protocol slots and answers each with POOP values. A wro
 | `__bool__` | a `bool` | `obj.not_()`, `bool(obj)` |
 | `__hash__` | an `int` | `obj.hash()`, a set element, a dict key |
 | `__len__` | an `int` that is not negative | `obj.len()` |
-| `__length_hint__` | an `int` that is not negative | `Operator.length_hint(obj)` ([ADR 364](doc/adr/0364-length-hint-joins-the-adapted-protocol-slots.md)) |
+| `__length_hint__` | an `int` that is not negative | `Operator.length_hint(obj)` ([ADR 281](doc/adr/0281-length-hint-joins-the-adapted-protocol-slots.md)) |
 | `__format__` | a `str`; it receives the spec as a `str` | `obj.format(spec)`, a template field |
 | `__index__` | an `int` or a `bool` | a message that reads an integer: `xs.at(obj)`, `range(obj)`, `"ab" * obj` |
 | `__iter__` | an iterator, such as `xs.iter()` | `list(obj)`, and a message that takes a collection |
@@ -3645,12 +3645,12 @@ The body must answer a coroutine; `With` is for a body that does not await. `__a
 | *(Python's `asyncio.wait`)* | `Async.wait(fs, *, timeout=None, return_when=Async.ALL_COMPLETED)` | a coroutine answering a `tuple` of two `set`s, the done and the pending tasks or futures; refuses a coroutine |
 | *(Python's `asyncio.shield`)* | `Async.shield(aw)` | a `Future` that a cancellation of the awaiting task does not pass on to `aw` |
 | *(Python's `asyncio.as_completed`)* | `Async.as_completed(fs, *, timeout=None)` | a one-shot `<as_completed>` iterator of coroutines, each answering the next value to finish |
-| *(Python's `asyncio.to_thread`)* | `Async.to_thread(block, *args, **kwargs)` ([ADR 353](doc/adr/0353-async-holds-taskgroup-and-to-thread.md)) | a coroutine that runs the block on a thread and answers what it answered |
-| *(Python's `asyncio.open_connection`)* | `Async.open_connection(host, port, *, limit=None, ssl=None)` ([ADR 354](doc/adr/0354-async-holds-asyncio-s-streams-and-servers.md)) | a coroutine answering a `tuple` of a `StreamReader` and a `StreamWriter`; `ssl` takes an `Ssl` context |
+| *(Python's `asyncio.to_thread`)* | `Async.to_thread(block, *args, **kwargs)` ([ADR 270](doc/adr/0270-async-holds-taskgroup-and-to-thread.md)) | a coroutine that runs the block on a thread and answers what it answered |
+| *(Python's `asyncio.open_connection`)* | `Async.open_connection(host, port, *, limit=None, ssl=None)` ([ADR 271](doc/adr/0271-async-holds-asyncio-s-streams-and-servers.md)) | a coroutine answering a `tuple` of a `StreamReader` and a `StreamWriter`; `ssl` takes an `Ssl` context |
 | *(Python's `asyncio.open_unix_connection`)* | `Async.open_unix_connection(path, *, limit=None)` | the same, over a socket file; `path` is a `str` or a `Path` |
 | *(Python's `asyncio.start_server`)* | `Async.start_server(block, host, port, *, limit=None, ssl=None)` | a coroutine answering a `Server`; the block gets each client's reader and writer, and a coroutine it answers runs as a task |
 | *(Python's `asyncio.start_unix_server`)* | `Async.start_unix_server(block, path, *, limit=None)` | the same, listening on a socket file |
-| *(Python's `asyncio.create_subprocess_exec`)* | `Async.create_subprocess_exec(program, *args, stdin=None, stdout=None, stderr=None, limit=None, **kwds)` ([ADR 355](doc/adr/0355-async-holds-asyncio-s-subprocesses.md)) | a coroutine answering a `Process`; `kwds` are `Popen`'s, as `Subprocess` takes them, and the pipes carry bytes, so `text`, `encoding`, `errors` and `universal_newlines` are refused |
+| *(Python's `asyncio.create_subprocess_exec`)* | `Async.create_subprocess_exec(program, *args, stdin=None, stdout=None, stderr=None, limit=None, **kwds)` ([ADR 272](doc/adr/0272-async-holds-asyncio-s-subprocesses.md)) | a coroutine answering a `Process`; `kwds` are `Popen`'s, as `Subprocess` takes them, and the pipes carry bytes, so `text`, `encoding`, `errors` and `universal_newlines` are refused |
 | *(Python's `asyncio.create_subprocess_shell`)* | `Async.create_subprocess_shell(cmd, stdin=None, stdout=None, stderr=None, limit=None, **kwds)` | the same, running `cmd` in the shell |
 
 Attributes of `Async`, as in `asyncio`: the classes below; the constants `FIRST_COMPLETED`, `FIRST_EXCEPTION` and `ALL_COMPLETED`; and the exceptions `CancelledError`, `TimeoutError`, `InvalidStateError`, `QueueEmpty`, `QueueFull`, `QueueShutDown` `BrokenBarrierError` (under `RuntimeError`), `IncompleteReadError` (under `EOFError`, with `partial` and `expected`) and `LimitOverrunError` (with `consumed`), and `subprocess`, which holds `PIPE`, `STDOUT`, `DEVNULL` and `Process`; the exceptions are caught as `except_(Async.QueueEmpty, h)`.
@@ -3664,18 +3664,18 @@ Attributes of `Async`, as in `asyncio`: the classes below; the constants `FIRST_
 | `Condition` | `Async.Condition(lock=None)` | a `Lock`'s, and `wait()` and `wait_for(lambda: …)` (coroutines), `notify(n=1)`, `notify_all()` |
 | `Semaphore`, `BoundedSemaphore` | `Async.Semaphore(value=1)` | a `Lock`'s; a `BoundedSemaphore` refuses a release past its value with `ValueError` |
 | `Barrier` | `Async.Barrier(parties)` | `wait()`, `reset()`, `abort()` (coroutines); attributes `parties`, `n_waiting`, `broken`; entered with `AsyncWith`, which hands the body the arrival index |
-| `TaskGroup` | `Async.TaskGroup()`, entered with `AsyncWith`, which hands the body the group ([ADR 353](doc/adr/0353-async-holds-taskgroup-and-to-thread.md)) | `create_task(c, *, name=None, eager_start=None)`, answering the `Task`; leaving waits for every task, and the failures are raised together as an `ExceptionGroup`, caught with `Try(...).except_star(ValueError, h)` |
+| `TaskGroup` | `Async.TaskGroup()`, entered with `AsyncWith`, which hands the body the group ([ADR 270](doc/adr/0270-async-holds-taskgroup-and-to-thread.md)) | `create_task(c, *, name=None, eager_start=None)`, answering the `Task`; leaving waits for every task, and the failures are raised together as an `ExceptionGroup`, caught with `Try(...).except_star(ValueError, h)` |
 | `Queue`, `LifoQueue`, `PriorityQueue` | `Async.Queue(maxsize=0)` | `put(x)`, `get()`, `join()` (coroutines), `put_nowait(x)`, `get_nowait()`, `task_done()`, `qsize()`, `empty()`, `full()`, `shutdown(immediate=False)`; attribute `maxsize` |
-| `StreamReader` | `Async.open_connection(…)`, or handed to a server's block ([ADR 354](doc/adr/0354-async-holds-asyncio-s-streams-and-servers.md)) | `read(n=-1)`, `readline()`, `readexactly(n)`, `readuntil(separator=b"\n")` (coroutines answering a `bytes`), `at_eof()`; `do(lambda line: …)` and `Async.for_each(reader, …)` walk its lines, as `async for` does |
+| `StreamReader` | `Async.open_connection(…)`, or handed to a server's block ([ADR 271](doc/adr/0271-async-holds-asyncio-s-streams-and-servers.md)) | `read(n=-1)`, `readline()`, `readexactly(n)`, `readuntil(separator=b"\n")` (coroutines answering a `bytes`), `at_eof()`; `do(lambda line: …)` and `Async.for_each(reader, …)` walk its lines, as `async for` does |
 | `StreamWriter` | `Async.open_connection(…)`, or handed to a server's block | `write(data)`, `writelines(lines)`, `drain()`, `write_eof()`, `can_write_eof()`, `close()`, `is_closing()`, `wait_closed()`, `get_extra_info(name, default=None)`, which answers addresses and the peer's certificate and refuses the transport's own objects |
 | `Server` | `Async.start_server(…)`; entered with `AsyncWith`, which closes it on leaving | `close()`, `close_clients()`, `abort_clients()`, `is_serving()`, `start_serving()`, `serve_forever()`, `wait_closed()`; attribute `sockets`, a `tuple` of each socket's address |
-| `Process` | `Async.create_subprocess_exec(…)` ([ADR 355](doc/adr/0355-async-holds-asyncio-s-subprocesses.md)) | `wait()`, `communicate(input=None)` (coroutines; `communicate` answers a `tuple` of what the child wrote to `stdout` and `stderr`), `send_signal(sig)`, `terminate()`, `kill()`; attributes `pid`, `returncode`, `stdin` (a `StreamWriter`), `stdout` and `stderr` (`StreamReader`s), each `None` unless it is `Async.subprocess.PIPE` |
+| `Process` | `Async.create_subprocess_exec(…)` ([ADR 272](doc/adr/0272-async-holds-asyncio-s-subprocesses.md)) | `wait()`, `communicate(input=None)` (coroutines; `communicate` answers a `tuple` of what the child wrote to `stdout` and `stderr`), `send_signal(sig)`, `terminate()`, `kill()`; attributes `pid`, `returncode`, `stdin` (a `StreamWriter`), `stdout` and `stderr` (`StreamReader`s), each `None` unless it is `Async.subprocess.PIPE` |
 
-`Async` has no instances. Sending an async method answers a `coroutine`, which prints as `<coroutine>` and is awaited once with `.await_()`. A block cannot await, so a loop of awaits, such as a consumer reading a queue, is an async method that sends itself again. `timeout_at`, the event loop and its transports and protocols are not exposed ([ADR 140](doc/adr/0140-async-exposes-tasks-primitives-and-queues.md)); `StreamReader`, `StreamWriter` and `Server` have no constructor, as Python's are made by the functions above, and an `OSError` from the network is raised as its mirror ([ADR 354](doc/adr/0354-async-holds-asyncio-s-streams-and-servers.md)). `Process` has no constructor either, and a program that cannot be found raises `FileNotFoundError` ([ADR 355](doc/adr/0355-async-holds-asyncio-s-subprocesses.md)).
+`Async` has no instances. Sending an async method answers a `coroutine`, which prints as `<coroutine>` and is awaited once with `.await_()`. A block cannot await, so a loop of awaits, such as a consumer reading a queue, is an async method that sends itself again. `timeout_at`, the event loop and its transports and protocols are not exposed ([ADR 128](doc/adr/0128-async-exposes-tasks-primitives-and-queues.md)); `StreamReader`, `StreamWriter` and `Server` have no constructor, as Python's are made by the functions above, and an `OSError` from the network is raised as its mirror ([ADR 271](doc/adr/0271-async-holds-asyncio-s-streams-and-servers.md)). `Process` has no constructor either, and a program that cannot be found raises `FileNotFoundError` ([ADR 272](doc/adr/0272-async-holds-asyncio-s-subprocesses.md)).
 
 ### `Math`
 
-Python's `math` module, as a class with no instances ([ADR 94](doc/adr/0094-math-is-an-injected-class-mirroring-the-math-module.md), [ADR 330](doc/adr/0330-math-and-statistics-take-decimals-and-fractions.md)).
+Python's `math` module, as a class with no instances ([ADR 94](doc/adr/0094-math-is-an-injected-class-mirroring-the-math-module.md), [ADR 247](doc/adr/0247-math-and-statistics-take-decimals-and-fractions.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -3723,7 +3723,7 @@ Python's `statistics` module, as a class with no instances ([ADR 96](doc/adr/009
 
 | Python | POOP | Answers |
 |---|---|---|
-| `statistics.mean(xs)`, `median(xs)`, `stdev(xs)`, `variance(xs, xbar)`, … | `Statistics.mean(xs)`, `Statistics.median(xs)`, … | every function of `statistics`, with its parameters, over any collection of real numbers, a `Decimal` and a `Fraction` included; an `int`, a `float`, a `Decimal` or a `Fraction`, as `statistics` answers: `Statistics.mean([Decimal("1.5"), Decimal("2.5")])` is the `Decimal` `2` ([ADR 330](doc/adr/0330-math-and-statistics-take-decimals-and-fractions.md)) |
+| `statistics.mean(xs)`, `median(xs)`, `stdev(xs)`, `variance(xs, xbar)`, … | `Statistics.mean(xs)`, `Statistics.median(xs)`, … | every function of `statistics`, with its parameters, over any collection of real numbers, a `Decimal` and a `Fraction` included; an `int`, a `float`, a `Decimal` or a `Fraction`, as `statistics` answers: `Statistics.mean([Decimal("1.5"), Decimal("2.5")])` is the `Decimal` `2` ([ADR 247](doc/adr/0247-math-and-statistics-take-decimals-and-fractions.md)) |
 | `statistics.mode(xs)`, `multimode(xs)`, `median_low(xs)`, `median_high(xs)` | the same, on `Statistics` | any elements, as in Python: `Statistics.mode(["red", "blue", "red"])` is `red` |
 | `statistics.quantiles(xs, n=10, method="inclusive")` | `Statistics.quantiles(xs, n=10, method="inclusive")` | a `list` of `float`s; `n` and `method` are keyword-only, as in Python |
 | `fit = statistics.linear_regression(x, y)`, `fit.slope` | `fit = Statistics.linear_regression(x, y)`, `fit.slope` | a `LinearRegression`, a `tuple` that takes apart as `slope, intercept = fit` |
@@ -3735,7 +3735,7 @@ A wrong kind of argument is refused in POOP's words: `Statistics.mean([1, "2"])`
 
 ### `Json`
 
-Python's `json` module, as a class with no instances ([ADR 100](doc/adr/0100-json-is-an-injected-class-mirroring-the-json-module.md), [ADR 329](doc/adr/0329-json-writes-files-and-takes-a-program-s-coder.md)).
+Python's `json` module, as a class with no instances ([ADR 100](doc/adr/0100-json-is-an-injected-class-mirroring-the-json-module.md), [ADR 246](doc/adr/0246-json-writes-files-and-takes-a-program-s-coder.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -3746,7 +3746,7 @@ Python's `json` module, as a class with no instances ([ADR 100](doc/adr/0100-jso
 | `default=f`, `object_hook=f`, … | `default=lambda o: …`, `object_hook=lambda d: …`, … | a block that receives and answers POOP values |
 | `except json.JSONDecodeError` | `except_(Json.JSONDecodeError, …)` | a `ValueError`: `except_(ValueError, …)` catches it too |
 
-A wrong kind of argument is refused in POOP's words: `Json.dumps([1], indent=1.5)` answers `#dumps's indent must be none, an int or a str, got a float`. A value with no JSON form raises `json`'s own sentence, naming the POOP type: `Json.dumps({1, 2})` is `TypeError: Object of type set is not JSON serializable`. A malformed text raises `Json.JSONDecodeError` with `json`'s sentence; it is a `ValueError`, so `except_(ValueError, …)` catches it too, as in Python. A list that holds itself is refused with `Circular reference detected`; with `check_circular=False` it is walked until a `RecursionError`, as in Python ([ADR 296](doc/adr/0296-json-checks-a-cycle-only-when-check-circular-asks.md)).
+A wrong kind of argument is refused in POOP's words: `Json.dumps([1], indent=1.5)` answers `#dumps's indent must be none, an int or a str, got a float`. A value with no JSON form raises `json`'s own sentence, naming the POOP type: `Json.dumps({1, 2})` is `TypeError: Object of type set is not JSON serializable`. A malformed text raises `Json.JSONDecodeError` with `json`'s sentence; it is a `ValueError`, so `except_(ValueError, …)` catches it too, as in Python. A list that holds itself is refused with `Circular reference detected`; with `check_circular=False` it is walked until a `RecursionError`, as in Python ([ADR 213](doc/adr/0213-json-checks-a-cycle-only-when-check-circular-asks.md)).
 
 With `cls=`, `Json` builds the class with the options as POOP values and sends it `encode` or `decode`, as Python does, so `class MoneyEncoder(Json.JSONEncoder)` that answers `default` encodes the program's own values. `encode` joins what `iterencode` answers and `decode` asks `raw_decode`, so an override of either is used. `iterencode` answers an iterator printed as `<iterencode>`, where Python answers a generator.
 
@@ -3856,7 +3856,7 @@ Python's `enum` module, as the six names a program imports from it ([ADR 103](do
 | `Color.__members__` | `Color.members()` | the names, aliases included, as a `list` of `str`s |
 | `Prio.HIGH + 1`, `Mode.READ.upper()` | the same | an `IntEnum` or `IntFlag` member is an `int`, a `StrEnum` member a `str` |
 | `Perm.R \| Perm.W`, `&`, `^` | the same | a `Flag`, printed as `Perm.R\|W` |
-| `Bits.A & 3`, `Bits(-1)`, `~Bits.A` | `Bits.A & 3`, `Bits(-1)`, `Bits.A.bit_invert()` | an `IntFlag` member: `&`, `\|` and `^` with an `int` answer one, and a negative number is the bits it names, `3` for two members ([ADR 362](doc/adr/0362-an-int-flag-combines-with-an-int-as-python-s-does.md)) |
+| `Bits.A & 3`, `Bits(-1)`, `~Bits.A` | `Bits.A & 3`, `Bits(-1)`, `Bits.A.bit_invert()` | an `IntFlag` member: `&`, `\|` and `^` with an `int` answer one, and a negative number is the bits it names, `3` for two members ([ADR 279](doc/adr/0279-an-int-flag-combines-with-an-int-as-python-s-does.md)) |
 | `Perm.R in flags`, `len(flags)`, `for p in flags:`, `~flags` | `flags.contains(Perm.R)`, `flags.len()`, `flags.do(lambda p: …)`, `flags.bit_invert()` | the canonical members `flags` combines |
 | `Enum("Color", "RED GREEN")` | the same | an enum built from a `str`, a `list` of names or of `(name, value)` pairs, or a `dict` |
 | `@unique`, `@verify(…)`, `member(…)`, `nonmember(…)`, `class F(Flag, boundary=STRICT)` | none | the four names are not mirrored yet, and `no_class_keyword` refuses the class keyword |
@@ -3911,7 +3911,7 @@ A wrong kind of argument is refused in POOP's words: `Bisect.bisect({1}, 1)` ans
 
 ### `Fnmatch`
 
-Python's `fnmatch` module, as a class with no instances ([ADR 131](doc/adr/0131-fnmatch-is-an-injected-class-mirroring-the-fnmatch-module.md)). Nothing is added to `str`, since Python's has no `fnmatch` method.
+Python's `fnmatch` module, as a class with no instances ([ADR 126](doc/adr/0126-fnmatch-is-an-injected-class-mirroring-the-fnmatch-module.md)). Nothing is added to `str`, since Python's has no `fnmatch` method.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -3938,13 +3938,13 @@ Python's `datetime` types, each injected under its own name ([ADR 101](doc/adr/0
 | `d + td`, `d - d`, `td * 2`, `td / td`, `td // 7`, `td % td`, `d < d` | the same | as in Python; `-td` is `td.negated()`, `abs(td)` is `td.abs()`, `divmod(td, td)` is `td.divmod(td)` |
 | `repr(date(2026, 12, 7))` | `Date(2026, 12, 7).repr()` | `Date(2026, 12, 7)`, the POOP expression that builds it |
 
-`timetuple` and `utctimetuple` answer a `Time.struct_time` ([ADR 180](doc/adr/0180-time-carries-the-time-module.md)). `utcnow` and `utcfromtimestamp`, deprecated since Python 3.12, have no POOP form: write `DateTime.now(TimeZone.utc)` and `DateTime.fromtimestamp(ts, TimeZone.utc)`. `tzinfo` is not mirrored, so a zone is a `TimeZone`, a fixed offset, or a `ZoneInfo` (below).
+`timetuple` and `utctimetuple` answer a `Time.struct_time` ([ADR 141](doc/adr/0141-time-carries-the-time-module.md)). `utcnow` and `utcfromtimestamp`, deprecated since Python 3.12, have no POOP form: write `DateTime.now(TimeZone.utc)` and `DateTime.fromtimestamp(ts, TimeZone.utc)`. `tzinfo` is not mirrored, so a zone is a `TimeZone`, a fixed offset, or a `ZoneInfo` (below).
 
 A wrong kind of argument is refused in POOP's words: `Date("2026", 1, 1)` answers `Date's year must be an int, got a str`. A wrong value raises `datetime`'s own exception and sentence: `Date(2026, 13, 1)` is `ValueError: month must be in 1..12, not 13`. An operation Python has not is POOP's binary refusal: `Date(2026, 1, 1) + 1` is `TypeError: Date does not understand #+ with an int`.
 
 ### `ZoneInfo`
 
-Python's `zoneinfo.ZoneInfo`, a zone from the tz database with its daylight saving rules, injected under its own name; the module's functions and constant are class-side ([ADR 147](doc/adr/0147-zoneinfo-is-the-zoneinfo-type-and-carries-the-zoneinfo-module.md)). It is a `tzinfo` wherever a `TimeZone` is one: `DateTime(…, tzinfo=z)`, `DateTime.now(z)`, `dt.astimezone(z)`, `dt.replace(tzinfo=z)`.
+Python's `zoneinfo.ZoneInfo`, a zone from the tz database with its daylight saving rules, injected under its own name; the module's functions and constant are class-side ([ADR 131](doc/adr/0131-zoneinfo-is-the-zoneinfo-type-and-carries-the-zoneinfo-module.md)). It is a `tzinfo` wherever a `TimeZone` is one: `DateTime(…, tzinfo=z)`, `DateTime.now(z)`, `dt.astimezone(z)`, `dt.replace(tzinfo=z)`.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -3957,7 +3957,7 @@ Python's `zoneinfo.ZoneInfo`, a zone from the tz database with its daylight savi
 | `zoneinfo.reset_tzpath(to=None)` | `ZoneInfo.reset_tzpath(to=None)` | `None`; `to` is a `list` or `tuple` of `str` or `Path`, and `ZoneInfo.TZPATH` follows |
 | `zoneinfo.TZPATH` | `ZoneInfo.TZPATH` | a `tuple` of `str`, an attribute |
 | `zoneinfo.ZoneInfoNotFoundError` | `ZoneInfo.ZoneInfoNotFoundError` | a `KeyError`, as in Python |
-| `zoneinfo.InvalidTZPathWarning` | `ZoneInfo.InvalidTZPathWarning` | a `RuntimeWarning`, which `Warnings` filters and records ([ADR 290](doc/adr/0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
+| `zoneinfo.InvalidTZPathWarning` | `ZoneInfo.InvalidTZPathWarning` | a `RuntimeWarning`, which `Warnings` filters and records ([ADR 207](doc/adr/0207-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
 | `repr(ZoneInfo("UTC"))` | `ZoneInfo("UTC").repr()` | `ZoneInfo(key='UTC')` |
 
 A key the tz database lacks raises `ZoneInfoNotFoundError: No time zone found with key Nope/Zone`, which `except_(KeyError, …)` catches. A wrong kind is refused in POOP's words: `ZoneInfo(5)` answers `ZoneInfo's key must be a str, got an int`.
@@ -3996,11 +3996,11 @@ Python's `pathlib.Path`, with the rest of `pathlib` on its class side ([ADR 111]
 | `p.mkdir(parents=True)`, `p.touch()`, `p.unlink()`, `p.rmdir()`, `p.rename(t)`, `p.copy(t)`, `p.move(t)` | the same | what Python's answer, as POOP values |
 | `PurePath`, `PurePosixPath`, `PureWindowsPath` | `Path.PurePath`, `Path.PurePosixPath`, `Path.PureWindowsPath` | a path that never touches the disk |
 
-A failure on the disk raises the mirror of Python's class, `FileNotFoundError`, `FileExistsError`, `PermissionError`, `IsADirectoryError` or `NotADirectoryError`, all under `OSError`. The rest of Python's `OSError` family is mirrored too, for what `Os`, `Subprocess` and the network raise: `BlockingIOError`, `ChildProcessError`, `ConnectionError` with `BrokenPipeError`, `ConnectionAbortedError`, `ConnectionRefusedError` and `ConnectionResetError` under it, `InterruptedError` and `ProcessLookupError`. A caught one answers `errno`, `strerror`, `filename` and `filename2`, as Python's does, so `Try(lambda: Os.kill(pid, 0)).except_(ProcessLookupError, lambda e: (e.errno == Errno.ESRCH).print()).run()` reads the number, and `OSError(2, "gone", "f.txt")` builds a `FileNotFoundError` that prints `[Errno 2] gone: 'f.txt'` ([ADR 320](doc/adr/0320-the-oserror-family-is-mirrored-whole.md)). A wrong kind of argument is refused in POOP's words: `Path(5)` answers `#Path expects a str or a path, got an int`.
+A failure on the disk raises the mirror of Python's class, `FileNotFoundError`, `FileExistsError`, `PermissionError`, `IsADirectoryError` or `NotADirectoryError`, all under `OSError`. The rest of Python's `OSError` family is mirrored too, for what `Os`, `Subprocess` and the network raise: `BlockingIOError`, `ChildProcessError`, `ConnectionError` with `BrokenPipeError`, `ConnectionAbortedError`, `ConnectionRefusedError` and `ConnectionResetError` under it, `InterruptedError` and `ProcessLookupError`. A caught one answers `errno`, `strerror`, `filename` and `filename2`, as Python's does, so `Try(lambda: Os.kill(pid, 0)).except_(ProcessLookupError, lambda e: (e.errno == Errno.ESRCH).print()).run()` reads the number, and `OSError(2, "gone", "f.txt")` builds a `FileNotFoundError` that prints `[Errno 2] gone: 'f.txt'` ([ADR 237](doc/adr/0237-the-oserror-family-is-mirrored-whole.md)). A wrong kind of argument is refused in POOP's words: `Path(5)` answers `#Path expects a str or a path, got an int`.
 
 ### `Glob`
 
-Python's `glob` module, as a class with no instances ([ADR 132](doc/adr/0132-glob-is-an-injected-class-mirroring-the-glob-module.md)). It reads the disk as `Path` does (ADR 111).
+Python's `glob` module, as a class with no instances ([ADR 127](doc/adr/0127-glob-is-an-injected-class-mirroring-the-glob-module.md)). It reads the disk as `Path` does (ADR 111).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4014,7 +4014,7 @@ The pattern is a `str` or a `bytes`, as in Python, and never a `Path`, which Pyt
 
 ### `ElementTree`
 
-Python's `xml.etree.ElementTree`, as a class with no instances ([ADR 190](doc/adr/0190-elementtree-is-an-injected-class-mirroring-xml-etree-elementtree.md)). It reads and writes the disk as `Path` does (ADR 111).
+Python's `xml.etree.ElementTree`, as a class with no instances ([ADR 144](doc/adr/0144-elementtree-is-an-injected-class-mirroring-xml-etree-elementtree.md)). It reads and writes the disk as `Path` does (ADR 111).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4034,7 +4034,7 @@ Python's `xml.etree.ElementTree`, as a class with no instances ([ADR 190](doc/ad
 
 ### `Counter`, `deque`, `defaultdict`, `OrderedDict`, `namedtuple` and `ChainMap`
 
-Python's `collections` module, as the six names a program imports from it ([ADR 114](doc/adr/0114-collections-is-injected-as-the-names-a-program-imports-from-it.md)). `UserDict`, `UserList` and `UserString` are left out: a program subclasses `dict`, `list` and `str` directly.
+Python's `collections` module, as the six names a program imports from it ([ADR 113](doc/adr/0113-collections-is-injected-as-the-names-a-program-imports-from-it.md)). `UserDict`, `UserList` and `UserString` are left out: a program subclasses `dict`, `list` and `str` directly.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4064,7 +4064,7 @@ Python's `collections` module, as the six names a program imports from it ([ADR 
 
 ### `Email`
 
-Python's `email` package, as a class with no instances ([ADR 191](doc/adr/0191-email-is-an-injected-class-mirroring-the-email-package.md)). Its submodules are attributes; files go through `Path` and `File`.
+Python's `email` package, as a class with no instances ([ADR 145](doc/adr/0145-email-is-an-injected-class-mirroring-the-email-package.md)). Its submodules are attributes; files go through `Path` and `File`.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4081,11 +4081,11 @@ Python's `email` package, as a class with no instances ([ADR 191](doc/adr/0191-e
 
 A header object is answered as its text: `msg.at("To").addresses` has no POOP form; `Email.utils.getaddresses([msg.at("To")])` answers the pairs. `Charset`, `Header`, the generators, the `FeedParser`s and `email.mime` are not mirrored.
 
-A policy's `header_factory` and `message_factory`, and a `content_manager` given to `clone` or to `get_content` and `set_content`, are called with POOP values, as a Python program's are with Python's ([ADR 326](doc/adr/0326-email-calls-back-with-poop-values.md)).
+A policy's `header_factory` and `message_factory`, and a `content_manager` given to `clone` or to `get_content` and `set_content`, are called with POOP values, as a Python program's are with Python's ([ADR 243](doc/adr/0243-email-calls-back-with-poop-values.md)).
 
 ### `Zlib`
 
-Python's `zlib` module, as a class with no instances ([ADR 125](doc/adr/0125-zlib-is-an-injected-class-mirroring-the-zlib-module.md)). Nothing is added to `bytes`, since Python's has no compression method.
+Python's `zlib` module, as a class with no instances ([ADR 120](doc/adr/0120-zlib-is-an-injected-class-mirroring-the-zlib-module.md)). Nothing is added to `bytes`, since Python's has no compression method.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4103,7 +4103,7 @@ A wrong kind of argument is refused in POOP's words: `Zlib.compress("text")` ans
 
 ### `Csv`
 
-Python's `csv` module, as a class with no instances ([ADR 116](doc/adr/0116-csv-is-an-injected-class-mirroring-the-csv-module.md)).
+Python's `csv` module, as a class with no instances ([ADR 115](doc/adr/0115-csv-is-an-injected-class-mirroring-the-csv-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4122,7 +4122,7 @@ A wrong kind of argument is refused in POOP's words: `Csv.reader(5)` answers `#r
 
 ### `dataclass`, `field`, `KW_ONLY`, `InitVar` and `Dataclasses`
 
-Python's `dataclasses` module ([ADR 130](doc/adr/0130-dataclass-is-the-one-decorator-a-class-takes.md)). The names a class body uses are injected; the module's functions are messages of `Dataclasses`, a class with no instances.
+Python's `dataclasses` module ([ADR 125](doc/adr/0125-dataclass-is-the-one-decorator-a-class-takes.md)). The names a class body uses are injected; the module's functions are messages of `Dataclasses`, a class with no instances.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4138,7 +4138,7 @@ A generated comparison answers a POOP `bool`, and a dataclass prints as its `rep
 
 ### `Argparse`
 
-Python's `argparse` module, as a class with no instances ([ADR 182](doc/adr/0182-argparse-is-an-injected-class-mirroring-the-argparse-module.md)).
+Python's `argparse` module, as a class with no instances ([ADR 143](doc/adr/0143-argparse-is-an-injected-class-mirroring-the-argparse-module.md)).
 
 | Python | POOP | Notes |
 |---|---|---|
@@ -4161,7 +4161,7 @@ A usage error or `--help` ends the program as it ends a Python one: `argparse` p
 
 ### `Logging`
 
-Python's `logging` module, as a class with no instances ([ADR 181](doc/adr/0181-logging-is-an-injected-class-mirroring-the-logging-module.md)).
+Python's `logging` module, as a class with no instances ([ADR 142](doc/adr/0142-logging-is-an-injected-class-mirroring-the-logging-module.md)).
 
 | Python | POOP | Notes |
 |---|---|---|
@@ -4176,7 +4176,7 @@ Python's `logging` module, as a class with no instances ([ADR 181](doc/adr/0181-
 | `logger.propagate`, `logger.disabled` | the same | assignable, as in Python |
 | `logging.Handler`, `StreamHandler(stream)`, `FileHandler(filename, mode, encoding, delay, errors)`, `NullHandler` | `Logging.Handler`, … | `stream` is a `File` or absent for standard error; a subclass defines `emit` |
 | `handler.setLevel`, `setFormatter`, `format`, `emit`, `handle`, `filter`, `flush`, `close`, `get_name`, `set_name` | the same | `name` and `terminator` are assignable attributes, `level` and `formatter` read-only |
-| `logging.Formatter(fmt, datefmt, style, validate, *, defaults)` | `Logging.Formatter(…)` | `format`, `formatTime`, `formatMessage`, `formatStack`, `usesTime`; `datefmt`, `default_time_format` and `default_msec_format` are assignable; a `{`-style field that reads an attribute or an item (`{msg.__class__}`) is refused, as in `Str.format` (ADR 295) |
+| `logging.Formatter(fmt, datefmt, style, validate, *, defaults)` | `Logging.Formatter(…)` | `format`, `formatTime`, `formatMessage`, `formatStack`, `usesTime`; `datefmt`, `default_time_format` and `default_msec_format` are assignable; a `{`-style field that reads an attribute or an item (`{msg.__class__}`) is refused, as in `Str.format` (ADR 212) |
 | `logging.Filter(name)` | `Logging.Filter(name)` | `filter(record)` answers a `bool`; `name` and `nlen` are attributes |
 | `logging.LogRecord(…)` | `Logging.LogRecord(…)` | `getMessage()`; every field is an attribute, and an `extra` key reads as one |
 | `LoggerAdapter`, `BufferingFormatter` | none | left for a later change |
@@ -4194,7 +4194,7 @@ Python's `base64` module, as a class with no instances ([ADR 110](doc/adr/0110-b
 | `base64.b64decode(s, altchars=None, validate=…, *, padded=True, ignorechars=…, canonical=False)` | the same, on `Base64` | a `bytes`; `s` may also be an ASCII `str` |
 | `standard_b64*`, `urlsafe_b64*`, `b32*`, `b32hex*`, `b16*`, `b85*`, `a85*`, `z85*`, `encodebytes`, `decodebytes` | the same, on `Base64` | a `bytes`; every parameter as in Python |
 | `base64.MAXLINESIZE`, `base64.MAXBINSIZE` | `Base64.MAXLINESIZE`, `Base64.MAXBINSIZE` | an `int` attribute |
-| `base64.encode(input, output)`, `base64.decode(input, output)` | the same, on `Base64` | `None`; each reads a `File` opened as bytes and writes another ([ADR 290](doc/adr/0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
+| `base64.encode(input, output)`, `base64.decode(input, output)` | the same, on `Base64` | `None`; each reads a `File` opened as bytes and writes another ([ADR 207](doc/adr/0207-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
 | `except binascii.Error` | `except_(ValueError, …)` | a malformed encoding; `base64` exports no name for it |
 
 A wrong kind of argument is refused in POOP's words: `Base64.b64encode("hi")` answers `#b64encode's s must be a bytes-like object, got a str`, and a flag such as `padded` must be a `bool` or an `int`. A wrong value raises `base64`'s sentence: `Base64.b64decode("abc")` is `Error: Incorrect padding`.
@@ -4212,7 +4212,7 @@ Python's `hashlib` module, as a class with no instances ([ADR 109](doc/adr/0109-
 | `h.update(data)`, `h.digest()`, `h.hexdigest()`, `h.copy()` | the same | `None`; a `bytes`; a `str`; a new hash object |
 | `h.name`, `h.digest_size`, `h.block_size` | the same | a read-only attribute, as in Python |
 | `hashlib.pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None)`, `hashlib.scrypt(password, *, salt, n, r, p, maxmem=0, dklen=64)` | the same, on `Hashlib` | a `bytes` |
-| `hashlib.file_digest(f, "sha256")`, `hashlib.file_digest(f, hashlib.sha256)` | `Hashlib.file_digest(f, "sha256")`, `Hashlib.file_digest(f, Hashlib.sha256)` | the hash object; `f` a `File` opened as bytes, the digest a name or one of `Hashlib`'s constructors ([ADR 290](doc/adr/0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
+| `hashlib.file_digest(f, "sha256")`, `hashlib.file_digest(f, hashlib.sha256)` | `Hashlib.file_digest(f, "sha256")`, `Hashlib.file_digest(f, Hashlib.sha256)` | the hash object; `f` a `File` opened as bytes, the digest a name or one of `Hashlib`'s constructors ([ADR 207](doc/adr/0207-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
 | `hashlib.algorithms_guaranteed`, `hashlib.algorithms_available` | `Hashlib.algorithms_guaranteed`, `Hashlib.algorithms_available` | a `frozenset` of `str`, where Python has a `set` |
 
 A wrong kind of argument is refused in POOP's words: `Hashlib.sha256("poop")` answers `#sha256's data must be a bytes-like object, got a str`. A wrong value raises `hashlib`'s sentence: `Hashlib.new("nope")` is `ValueError: unsupported hash algorithm nope`.
@@ -4221,7 +4221,7 @@ The constructors' `string` keyword, a deprecated alias of `data`, has no POOP fo
 
 ### `Hmac`
 
-Python's `hmac` module, as a class with no instances ([ADR 260](doc/adr/0260-hmac-is-an-injected-class-mirroring-the-hmac-module.md)). What it answers is an `HMAC`, a POOP type named and behaving as Python's.
+Python's `hmac` module, as a class with no instances ([ADR 177](doc/adr/0177-hmac-is-an-injected-class-mirroring-the-hmac-module.md)). What it answers is an `HMAC`, a POOP type named and behaving as Python's.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4244,7 +4244,7 @@ Python's `uuid` module, as a class with no instances ([ADR 108](doc/adr/0108-uui
 | Python | POOP | Answers |
 |---|---|---|
 | `uuid.uuid4()`, `uuid.uuid7()`, `uuid.uuid8(a, b, c)` | the same, on `Uuid` | a `UUID` |
-| `uuid.uuid1(node=None, clock_seq=None)`, `uuid.uuid6(node=None, clock_seq=None)`, `uuid.getnode()` | the same, on `Uuid` | a `UUID`; an `int`, the host's hardware address ([ADR 290](doc/adr/0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
+| `uuid.uuid1(node=None, clock_seq=None)`, `uuid.uuid6(node=None, clock_seq=None)`, `uuid.getnode()` | the same, on `Uuid` | a `UUID`; an `int`, the host's hardware address ([ADR 207](doc/adr/0207-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
 | `uuid.SafeUUID`, `u.is_safe` | `Uuid.SafeUUID`, `u.is_safe` | an enum of `safe`, `unsafe` and `unknown`; one of its members |
 | `uuid.uuid3(namespace, name)`, `uuid.uuid5(namespace, name)` | the same, on `Uuid` | a `UUID`; `name` is a `str` or a `bytes` |
 | `uuid.NAMESPACE_DNS`, `NAMESPACE_URL`, `NAMESPACE_OID`, `NAMESPACE_X500`, `NIL`, `MAX` | the same, on `Uuid` | a `UUID` attribute |
@@ -4257,7 +4257,7 @@ A wrong kind of argument is refused in POOP's words: `Uuid.uuid5("ns", "x")` ans
 
 ### `Gzip`
 
-Python's `gzip` module, as a class with no instances ([ADR 126](doc/adr/0126-gzip-is-an-injected-class-mirroring-the-gzip-module.md)). Nothing is added to `bytes` or `File`, since Python's have no gzip method.
+Python's `gzip` module, as a class with no instances ([ADR 121](doc/adr/0121-gzip-is-an-injected-class-mirroring-the-gzip-module.md)). Nothing is added to `bytes` or `File`, since Python's have no gzip method.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4271,7 +4271,7 @@ Python's `gzip` module, as a class with no instances ([ADR 126](doc/adr/0126-gzi
 
 ### `Tomllib`
 
-Python's `tomllib` module, as a class with no instances ([ADR 127](doc/adr/0127-tomllib-is-an-injected-class-mirroring-the-tomllib-module.md)). Nothing is added to `str` or `File`, since Python's have no TOML method.
+Python's `tomllib` module, as a class with no instances ([ADR 122](doc/adr/0122-tomllib-is-an-injected-class-mirroring-the-tomllib-module.md)). Nothing is added to `str` or `File`, since Python's have no TOML method.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4284,7 +4284,7 @@ A TOML table answers as a `dict`, an array as a `list`, a string as a `str`, an 
 
 ### `Operator`
 
-Python's `operator` module, as a class with no instances ([ADR 128](doc/adr/0128-operator-is-an-injected-class-mirroring-the-operator-module.md)). Nothing is added to the types, since Python's have no method that takes both operands.
+Python's `operator` module, as a class with no instances ([ADR 123](doc/adr/0123-operator-is-an-injected-class-mirroring-the-operator-module.md)). Nothing is added to the types, since Python's have no method that takes both operands.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4299,7 +4299,7 @@ A wrong kind of argument is refused in POOP's words: `Operator.concat(1, 2)` ans
 
 ### `Functools`
 
-Python's `functools` module, as a class with no instances ([ADR 129](doc/adr/0129-functools-is-an-injected-class-mirroring-the-functools-module.md)). The collections keep `xs.reduce(start, block)`.
+Python's `functools` module, as a class with no instances ([ADR 124](doc/adr/0124-functools-is-an-injected-class-mirroring-the-functools-module.md)). The collections keep `xs.reduce(start, block)`.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4318,7 +4318,7 @@ A wrong kind of argument is refused in POOP's words: `Functools.cache(1)` answer
 
 ### `Sqlite3`
 
-Python's `sqlite3` module, as a class with no instances ([ADR 160](doc/adr/0160-sqlite3-is-an-injected-class-mirroring-the-sqlite3-module.md)). A database file is opened as `Path` reaches the disk (ADR 111). Python's attributes are attributes, read-only where Python's are (ADR 115).
+Python's `sqlite3` module, as a class with no instances ([ADR 136](doc/adr/0136-sqlite3-is-an-injected-class-mirroring-the-sqlite3-module.md)). A database file is opened as `Path` reaches the disk (ADR 111). Python's attributes are attributes, read-only where Python's are (ADR 114).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4346,20 +4346,20 @@ A wrong kind of argument is refused in POOP's words: `Sqlite3.connect(5)` answer
 
 ### `Html`
 
-Python's `html` module, as a class with no instances ([ADR 150](doc/adr/0150-html-is-an-injected-class-mirroring-the-html-module.md)).
+Python's `html` module, as a class with no instances ([ADR 132](doc/adr/0132-html-is-an-injected-class-mirroring-the-html-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
 | `html.escape(s)`, `html.escape(s, quote=False)` | `Html.escape(s)`, `Html.escape(s, quote=False)` | a `str` with `&`, `<` and `>` replaced, and `"` and `'` too unless `quote` is `False` |
 | `html.unescape(s)` | `Html.unescape(s)` | a `str` with every named and numeric character reference replaced |
 
-A wrong kind of argument is refused in POOP's words: `Html.escape(5)` answers `#escape expects a str, got an int`, and `Html.escape("<", quote="yes")` answers `#escape's quote must be a bool, got a str`; an `int` is taken as Python takes one ([ADR 335](doc/adr/0335-a-flag-takes-an-int-as-python-s-do.md)).
+A wrong kind of argument is refused in POOP's words: `Html.escape(5)` answers `#escape expects a str, got an int`, and `Html.escape("<", quote="yes")` answers `#escape's quote must be a bool, got a str`; an `int` is taken as Python takes one ([ADR 252](doc/adr/0252-a-flag-takes-an-int-as-python-s-do.md)).
 
 `html.parser.HTMLParser` and the tables of `html.entities` have no POOP form.
 
 ### `Shlex`
 
-Python's `shlex` module, as a class with no instances ([ADR 151](doc/adr/0151-shlex-is-an-injected-class-mirroring-the-shlex-module.md)). Nothing in it runs a command.
+Python's `shlex` module, as a class with no instances ([ADR 133](doc/adr/0133-shlex-is-an-injected-class-mirroring-the-shlex-module.md)). Nothing in it runs a command.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4373,7 +4373,7 @@ A wrong kind of argument is refused in POOP's words: `Shlex.split(None)` answers
 
 ### `Graphlib`
 
-Python's `graphlib` module, as a class with no instances ([ADR 152](doc/adr/0152-graphlib-is-an-injected-class-mirroring-the-graphlib-module.md)).
+Python's `graphlib` module, as a class with no instances ([ADR 134](doc/adr/0134-graphlib-is-an-injected-class-mirroring-the-graphlib-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4388,7 +4388,7 @@ A node is the POOP object the program gave, so `get_ready` answers the objects `
 
 ### `Pprint`
 
-Python's `pprint` module, as a class with no instances ([ADR 153](doc/adr/0153-pprint-is-an-injected-class-mirroring-the-pprint-module.md)). A value is laid out with each element shown as `x.repr()` shows it, and a container that holds itself as `[...]` or `{...}`.
+Python's `pprint` module, as a class with no instances ([ADR 135](doc/adr/0135-pprint-is-an-injected-class-mirroring-the-pprint-module.md)). A value is laid out with each element shown as `x.repr()` shows it, and a container that holds itself as `[...]` or `{...}`.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4404,7 +4404,7 @@ A wrong kind of setting is refused in POOP's words: `Pprint.pformat(1, width="x"
 
 ### `HTTPStatus` and `HTTPMethod`
 
-Python's `http` package, as the two enums a program imports from it ([ADR 170](doc/adr/0170-http-status-and-http-method-are-injected-under-their-own-names.md)). Their members are CPython's own, aliases included, and they answer every message of `IntEnum` and `StrEnum`.
+Python's `http` package, as the two enums a program imports from it ([ADR 137](doc/adr/0137-http-status-and-http-method-are-injected-under-their-own-names.md)). Their members are CPython's own, aliases included, and they answer every message of `IntEnum` and `StrEnum`.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4417,7 +4417,7 @@ Python's `http` package, as the two enums a program imports from it ([ADR 170](d
 
 ### `Colorsys`
 
-Python's `colorsys` module, as a class with no instances ([ADR 120](doc/adr/0120-colorsys-is-an-injected-class-mirroring-the-colorsys-module.md)). Nothing is added to `float` or `tuple`, since Python's have no colour conversion.
+Python's `colorsys` module, as a class with no instances ([ADR 116](doc/adr/0116-colorsys-is-an-injected-class-mirroring-the-colorsys-module.md)). Nothing is added to `float` or `tuple`, since Python's have no colour conversion.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4428,7 +4428,7 @@ Python's `colorsys` module, as a class with no instances ([ADR 120](doc/adr/0120
 Each coordinate is an `int`, a `float` or a `bool`, and each answer keeps the kind `colorsys` answers: `Colorsys.rgb_to_hsv(1, 0, 0)` is `(0.0, 1.0, 1)`, as in Python. `ONE_THIRD`, `ONE_SIXTH` and `TWO_THIRD`, outside `colorsys.__all__`, are not mirrored. A coordinate of another kind is refused in POOP's words: `Colorsys.rgb_to_hsv("1", 0, 0)` answers `#rgb_to_hsv expects a real number, got a str`.
 ### `Calendar`
 
-Python's `calendar` module, as a class with no instances ([ADR 121](doc/adr/0121-calendar-is-an-injected-class-mirroring-the-calendar-module.md)). Nothing is added to `int`, since Python's has no calendar method.
+Python's `calendar` module, as a class with no instances ([ADR 117](doc/adr/0117-calendar-is-an-injected-class-mirroring-the-calendar-module.md)). Nothing is added to `int`, since Python's has no calendar method.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4453,7 +4453,7 @@ Python's `calendar` module, as a class with no instances ([ADR 121](doc/adr/0121
 `LocaleTextCalendar`, `LocaleHTMLCalendar` and the three methods that answer `datetime.date`s, `itermonthdates`, `monthdatescalendar` and `yeardatescalendar`, are not mirrored. A wrong kind of argument is refused in POOP's words: `Calendar.isleap("2028")` answers `#isleap's year must be an int, got a str`. A wrong value raises `calendar`'s own exception and sentence: `Calendar.monthrange(2026, 13)` is `IllegalMonthError: bad month number 13; must be 1-12`.
 ### `Unicodedata`
 
-Python's `unicodedata` module, as a class with no instances ([ADR 122](doc/adr/0122-unicodedata-is-an-injected-class-mirroring-the-unicodedata-module.md)). Nothing is added to `str`, since Python's has no Unicode database method.
+Python's `unicodedata` module, as a class with no instances ([ADR 118](doc/adr/0118-unicodedata-is-an-injected-class-mirroring-the-unicodedata-module.md)). Nothing is added to `str`, since Python's has no Unicode database method.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4469,7 +4469,7 @@ Python's `unicodedata` module, as a class with no instances ([ADR 122](doc/adr/0
 A character is a `str` of one character. A wrong kind of argument is refused in POOP's words: `Unicodedata.category("ab")` answers `#category expects a str of one character, got a str of length 2`. A wrong value raises `unicodedata`'s own exception and sentence: `Unicodedata.name("\x00")` is `ValueError: no such name`, and `Unicodedata.lookup("NOPE")` is `KeyError: undefined character name 'NOPE'`.
 ### `Difflib`
 
-Python's `difflib` module, as a class with no instances ([ADR 123](doc/adr/0123-difflib-is-an-injected-class-mirroring-the-difflib-module.md)). Nothing is added to `str` or `list`, since Python's have no diff method.
+Python's `difflib` module, as a class with no instances ([ADR 119](doc/adr/0119-difflib-is-an-injected-class-mirroring-the-difflib-module.md)). Nothing is added to `str` or `list`, since Python's have no diff method.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4493,7 +4493,7 @@ A wrong kind of argument is refused in POOP's words: `Difflib.ndiff("a", ["b"])`
 
 ### `Urllib`
 
-Python's `urllib` package, as a class with no instances whose modules are attributes ([ADR 171](doc/adr/0171-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md)). This section is `Urllib.parse`; `request`, `error` and `robotparser` reach the network and follow. Nothing is added to `str`, since Python's has none of these methods.
+Python's `urllib` package, as a class with no instances whose modules are attributes ([ADR 138](doc/adr/0138-urllib-is-an-injected-class-and-urllib-parse-its-attribute.md)). This section is `Urllib.parse`; `request`, `error` and `robotparser` reach the network and follow. Nothing is added to `str`, since Python's has none of these methods.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4510,13 +4510,13 @@ A wrong kind of argument is refused in POOP's words: `Urllib.parse.urlparse(1)` 
 
 ### `Struct`
 
-Python's `struct.Struct`, with the rest of `struct` on its class side ([ADR 145](doc/adr/0145-struct-is-the-struct-type-and-carries-the-struct-module.md)).
+Python's `struct.Struct`, with the rest of `struct` on its class side ([ADR 129](doc/adr/0129-struct-is-the-struct-type-and-carries-the-struct-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
 | `struct.Struct(fmt)` | `Struct(fmt)` | a `Struct`; `fmt` is a `str` or a `bytes` |
 | `s.size` | the same, a read-only attribute | an `int` |
-| `s.format` | none: `s.format` is `object`'s `format()` builtin (ADR 115); `s.print()` shows `Struct('>I')` | |
+| `s.format` | none: `s.format` is `object`'s `format()` builtin (ADR 114); `s.print()` shows `Struct('>I')` | |
 | `s.pack(v1, v2)`, `struct.pack(fmt, v1, v2)` | `s.pack(v1, v2)`, `Struct.pack(fmt, v1, v2)` | a `bytes` |
 | `s.unpack(buf)`, `struct.unpack(fmt, buf)` | `s.unpack(buf)`, `Struct.unpack(fmt, buf)` | a `tuple` of `int`, `float`, `bool` and `bytes` |
 | `s.unpack_from(buf, offset)`, `struct.unpack_from(fmt, buf, offset)` | the same, through `s` or `Struct` | a `tuple` |
@@ -4529,7 +4529,7 @@ A buffer is any of `bytes`, `bytearray` and `memoryview`. A wrong kind of argume
 
 ### `Array`
 
-Python's `array.array`, with the rest of `array` on its class side ([ADR 146](doc/adr/0146-array-is-the-array-type-and-carries-the-array-module.md)).
+Python's `array.array`, with the rest of `array` on its class side ([ADR 130](doc/adr/0130-array-is-the-array-type-and-carries-the-array-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4551,7 +4551,7 @@ An element is an `int`, a `float`, a `complex` or a one-character `str`, by the 
 
 ### `Urllib.request`, `Urllib.error` and `Urllib.robotparser`
 
-`urllib`'s modules that reach the network, as attributes of `Urllib` ([ADR 172](doc/adr/0172-urllib-request-reaches-the-network-as-python-does.md)). Nothing confines them.
+`urllib`'s modules that reach the network, as attributes of `Urllib` ([ADR 139](doc/adr/0139-urllib-request-reaches-the-network-as-python-does.md)). Nothing confines them.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4573,7 +4573,7 @@ A wrong kind of argument is refused in POOP's words: `Urllib.request.urlopen("ht
 
 ### `Http.client` and `Http.cookies`
 
-Python's `http` package, as a class with no instances whose modules and enums are attributes ([ADR 173](doc/adr/0173-http-is-an-injected-class-holding-client-and-cookies.md)). `Http.HTTPStatus` and `Http.HTTPMethod` are `HTTPStatus` and `HTTPMethod`.
+Python's `http` package, as a class with no instances whose modules and enums are attributes ([ADR 140](doc/adr/0140-http-is-an-injected-class-holding-client-and-cookies.md)). `Http.HTTPStatus` and `Http.HTTPMethod` are `HTTPStatus` and `HTTPMethod`.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4597,13 +4597,13 @@ A wrong kind of argument is refused in POOP's words: `Http.client.HTTPConnection
 
 ### `Http.server`
 
-Python's `http.server`, as an attribute of `Http` ([ADR 200](doc/adr/0200-http-server-serves-requests-through-a-program-s-handler-class.md)). A server reaches the network as Python's does, with no sandbox.
+Python's `http.server`, as an attribute of `Http` ([ADR 146](doc/adr/0146-http-server-serves-requests-through-a-program-s-handler-class.md)). A server reaches the network as Python's does, with no sandbox.
 
 | Python | POOP | Answers |
 |---|---|---|
 | `class H(BaseHTTPRequestHandler): def do_GET(self): ...` | `class H(Http.server.BaseHTTPRequestHandler): ...` | a handler; a method the class lacks answers `501`, as in Python |
 | `HTTPServer(address, H)`, `ThreadingHTTPServer(address, H)` | `Http.server.HTTPServer(address, H)`, ... | a server, listening; `address` is a `(str, int)` tuple; a context manager for `With` |
-| `serve_forever(poll_interval)`, `handle_request()`, `shutdown()`, `server_close()`, `fileno()` | the same; `shutdown` waits until a `serve_forever` running on a `Threading.Thread` stops, as in Python (ADR 314) | none, or the socket's number |
+| `serve_forever(poll_interval)`, `handle_request()`, `shutdown()`, `server_close()`, `fileno()` | the same; `shutdown` waits until a `serve_forever` running on a `Threading.Thread` stops, as in Python (ADR 231) | none, or the socket's number |
 | `server.server_address`, `server_name`, `server_port`, `timeout` | the same | attributes; `timeout` may be assigned |
 | `self.command`, `path`, `request_version`, `requestline`, `headers`, `client_address`, `close_connection` | the same | attributes; `headers` is an `HTTPMessage`, `close_connection` may be assigned |
 | `self.rfile.read(n)`, `self.wfile.write(b)` | the same | `rfile` and `wfile` are binary `File`s |
@@ -4617,7 +4617,7 @@ A wrong kind of argument is refused in POOP's words: `Http.server.HTTPServer(("1
 
 ### `Cmath`
 
-Python's `cmath` module, as a class with no instances ([ADR 211](doc/adr/0211-cmath-is-an-injected-class-mirroring-the-cmath-module.md)). Nothing is added to `complex`, since Python's has no `sqrt` or `phase` of its own.
+Python's `cmath` module, as a class with no instances ([ADR 148](doc/adr/0148-cmath-is-an-injected-class-mirroring-the-cmath-module.md)). Nothing is added to `complex`, since Python's has no `sqrt` or `phase` of its own.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4633,7 +4633,7 @@ A number is an `int`, a `float`, a `bool` or a `complex`; `rect`'s two and `iscl
 
 ### `Copy`
 
-Python's `copy` module, as a class with no instances ([ADR 210](doc/adr/0210-copy-is-an-injected-class-mirroring-the-copy-module.md)).
+Python's `copy` module, as a class with no instances ([ADR 147](doc/adr/0147-copy-is-an-injected-class-mirroring-the-copy-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4646,7 +4646,7 @@ Python's `copy` module, as a class with no instances ([ADR 210](doc/adr/0210-cop
 
 ### `Binascii`
 
-Python's `binascii` module, as a class with no instances ([ADR 212](doc/adr/0212-binascii-is-an-injected-class-mirroring-the-binascii-module.md)).
+Python's `binascii` module, as a class with no instances ([ADR 149](doc/adr/0149-binascii-is-an-injected-class-mirroring-the-binascii-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4662,7 +4662,7 @@ Data is a `bytes`, a `bytearray` or a `memoryview`; a decoder also takes an ASCI
 
 ### `Mimetypes`
 
-Python's `mimetypes` module, as a class with no instances ([ADR 213](doc/adr/0213-mimetypes-is-an-injected-class-mirroring-the-mimetypes-module.md)). Its functions read and change the one table the module keeps.
+Python's `mimetypes` module, as a class with no instances ([ADR 150](doc/adr/0150-mimetypes-is-an-injected-class-mirroring-the-mimetypes-module.md)). Its functions read and change the one table the module keeps.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4678,7 +4678,7 @@ A name or a file is a `str` or a `Path`, and `strict` a `bool`. Another kind is 
 
 ### `Bz2`
 
-Python's `bz2` module, as a class with no instances ([ADR 214](doc/adr/0214-bz2-is-an-injected-class-mirroring-the-bz2-module.md)).
+Python's `bz2` module, as a class with no instances ([ADR 151](doc/adr/0151-bz2-is-an-injected-class-mirroring-the-bz2-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4692,7 +4692,7 @@ Python's `bz2` module, as a class with no instances ([ADR 214](doc/adr/0214-bz2-
 
 ### `Lzma`
 
-Python's `lzma` module, as a class with no instances ([ADR 215](doc/adr/0215-lzma-is-an-injected-class-mirroring-the-lzma-module.md)).
+Python's `lzma` module, as a class with no instances ([ADR 152](doc/adr/0152-lzma-is-an-injected-class-mirroring-the-lzma-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4709,7 +4709,7 @@ A filter chain is a `list` of `dict`s with `str` keys and `int` values, as in Py
 
 ### `Tempfile`
 
-Python's `tempfile` module, as a class with no instances ([ADR 216](doc/adr/0216-tempfile-is-an-injected-class-mirroring-the-tempfile-module.md), [ADR 301](doc/adr/0301-tempfile-mkstemp-answers-a-descriptor-and-a-path.md)).
+Python's `tempfile` module, as a class with no instances ([ADR 153](doc/adr/0153-tempfile-is-an-injected-class-mirroring-the-tempfile-module.md), [ADR 218](doc/adr/0218-tempfile-mkstemp-answers-a-descriptor-and-a-path.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4727,7 +4727,7 @@ Python's `tempfile` module, as a class with no instances ([ADR 216](doc/adr/0216
 
 ### `Shutil`
 
-Python's `shutil` module, as a class with no instances ([ADR 217](doc/adr/0217-shutil-is-an-injected-class-mirroring-the-shutil-module.md)).
+Python's `shutil` module, as a class with no instances ([ADR 154](doc/adr/0154-shutil-is-an-injected-class-mirroring-the-shutil-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4751,7 +4751,7 @@ A path is a `str` or a `Path`, and a copy, a move, `rmtree`, `chown`, `which` an
 
 ### `Zipfile`
 
-Python's `zipfile` module, as a class with no instances ([ADR 218](doc/adr/0218-zipfile-is-an-injected-class-mirroring-the-zipfile-module.md)).
+Python's `zipfile` module, as a class with no instances ([ADR 155](doc/adr/0155-zipfile-is-an-injected-class-mirroring-the-zipfile-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4771,7 +4771,7 @@ An archive is a `str`, a `Path` or a `File` already open; a member is named by a
 
 ### `Tarfile`
 
-Python's `tarfile` module, as a class with no instances ([ADR 219](doc/adr/0219-tarfile-is-an-injected-class-mirroring-the-tarfile-module.md)).
+Python's `tarfile` module, as a class with no instances ([ADR 156](doc/adr/0156-tarfile-is-an-injected-class-mirroring-the-tarfile-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4792,7 +4792,7 @@ An archive is a `str` or a `Path`, or a `File` already open passed as `fileobj`.
 
 ### `Configparser`
 
-Python's `configparser` module, as a class with no instances ([ADR 220](doc/adr/0220-configparser-is-an-injected-class-mirroring-the-configparser-module.md)).
+Python's `configparser` module, as a class with no instances ([ADR 157](doc/adr/0157-configparser-is-an-injected-class-mirroring-the-configparser-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4814,7 +4814,7 @@ Files are read and written with no sandbox, as `Path` reaches them. A wrong kind
 
 ### `Contextlib`
 
-Python's `contextlib` module, as a class with no instances ([ADR 221](doc/adr/0221-contextlib-is-an-injected-class-mirroring-part-of-the-contextlib-module.md)). Each manager is entered with `With`.
+Python's `contextlib` module, as a class with no instances ([ADR 158](doc/adr/0158-contextlib-is-an-injected-class-mirroring-part-of-the-contextlib-module.md)). Each manager is entered with `With`.
 
 | Python | POOP | The body is handed |
 |---|---|---|
@@ -4823,19 +4823,19 @@ Python's `contextlib` module, as a class with no instances ([ADR 221](doc/adr/02
 | `with nullcontext(enter_result) as v:` | `With(lambda: Contextlib.nullcontext(5)).do(lambda v: ...)` | `enter_result`, or `None` |
 | `with chdir(path):` | `With(lambda: Contextlib.chdir("sub")).do(...)` | `None`; `path` is a `str` or a `Path` |
 | `with redirect_stdout(f):`, `with redirect_stderr(f):` | `With(lambda: Contextlib.redirect_stdout(f)).do(...)` | `f`, a `File` opened as text |
-| `@contextmanager` over a function that yields once; `with f(x) as v:` | `@Contextlib.contextmanager` over a method or block that yields once; `With(lambda: obj.f(x)).do(lambda v: ...)` ([ADR 348](doc/adr/0348-contextlib-contextmanager-turns-a-generator-into-a-manager.md)) | what it yields; the rest of its body runs when the body ends |
-| `@asynccontextmanager` over an async function that yields once; `async with f(x) as v:` | `@Contextlib.asynccontextmanager` over an async method that yields once; `AsyncWith(lambda: obj.f(x)).do(lambda v: self.body(v))` ([ADR 351](doc/adr/0351-contextlib-asynccontextmanager-and-aclosing-are-entered-with-asyncwith.md)) | what it yields; the rest of its body runs when the body ends |
+| `@contextmanager` over a function that yields once; `with f(x) as v:` | `@Contextlib.contextmanager` over a method or block that yields once; `With(lambda: obj.f(x)).do(lambda v: ...)` ([ADR 265](doc/adr/0265-contextlib-contextmanager-turns-a-generator-into-a-manager.md)) | what it yields; the rest of its body runs when the body ends |
+| `@asynccontextmanager` over an async function that yields once; `async with f(x) as v:` | `@Contextlib.asynccontextmanager` over an async method that yields once; `AsyncWith(lambda: obj.f(x)).do(lambda v: self.body(v))` ([ADR 268](doc/adr/0268-contextlib-asynccontextmanager-and-aclosing-are-entered-with-asyncwith.md)) | what it yields; the rest of its body runs when the body ends |
 | `async with aclosing(agen) as g:` | `AsyncWith(lambda: Contextlib.aclosing(agen)).do(lambda g: self.body(g))` | `agen`, whose `aclose()` is awaited when the body ends |
 | `with ExitStack() as stack:` | `With(lambda: Contextlib.ExitStack()).do(lambda stack: ...)` | the stack |
 | `stack.enter_context(cm)`, `stack.push(exit)`, `stack.callback(fn, *args, **kwds)`, `stack.pop_all()`, `stack.close()` | the same; `push` takes a manager or a block over `kind, error, trace`, which answers whether the failure is dropped | what `cm`'s entry answers; `exit`; `fn`; a new `ExitStack`; `None` |
-| `async with AsyncExitStack() as stack:` | `AsyncWith(lambda: Contextlib.AsyncExitStack()).do(lambda stack: self.body(stack))` ([ADR 250](doc/adr/0250-contextlib-async-exit-stack-is-entered-with-asyncwith.md)) | the stack, which also answers `ExitStack`'s messages |
+| `async with AsyncExitStack() as stack:` | `AsyncWith(lambda: Contextlib.AsyncExitStack()).do(lambda stack: self.body(stack))` ([ADR 170](doc/adr/0170-contextlib-async-exit-stack-is-entered-with-asyncwith.md)) | the stack, which also answers `ExitStack`'s messages |
 | `await stack.enter_async_context(cm)`, `stack.push_async_exit(exit)`, `stack.push_async_callback(fn, *args, **kwds)`, `await stack.aclose()` | `stack.enter_async_context(cm).await_()`, `stack.push_async_exit(exit)`, `stack.push_async_callback(self.fn, ...)`, `stack.aclose().await_()`; a pushed block answers a coroutine | what `cm`'s entry answers; `exit`; `fn`; `None` |
 
 A pushed block is handed what `Try` hands a handler: the failure's class, the error, and `None` for the trace, or three `None`s when the body succeeded. A wrong kind is refused in POOP's words: `Contextlib.suppress(5)` answers `#suppress expects exception classes, got an int`. `ContextDecorator` is not mirrored, and `AbstractContextManager` and `AbstractAsyncContextManager` have no POOP form either. `Contextlib.aclosing(5)` is refused as `#aclosing expects something that understands #aclose, such as an async generator, got an int`. A block an `AsyncExitStack` unwinds must answer a coroutine, or it is refused as `#push_async_callback's block answered an int, which cannot be awaited — hand it an async method`.
 
 ### `Io`
 
-Python's `io` module, as a class with no instances ([ADR 230](doc/adr/0230-io-is-an-injected-class-mirroring-part-of-the-io-module.md)).
+Python's `io` module, as a class with no instances ([ADR 159](doc/adr/0159-io-is-an-injected-class-mirroring-part-of-the-io-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4852,7 +4852,7 @@ A stream in memory answers every message a `File` does, and goes wherever a `Fil
 
 ### `Filecmp`
 
-Python's `filecmp` module, as a class with no instances ([ADR 231](doc/adr/0231-filecmp-is-an-injected-class-mirroring-the-filecmp-module.md)).
+Python's `filecmp` module, as a class with no instances ([ADR 160](doc/adr/0160-filecmp-is-an-injected-class-mirroring-the-filecmp-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4867,7 +4867,7 @@ The disk is reached with no sandbox, as `Path` reaches it, and a missing file is
 
 ### `Quopri`
 
-Python's `quopri` module, as a class with no instances ([ADR 232](doc/adr/0232-quopri-is-an-injected-class-mirroring-the-quopri-module.md)).
+Python's `quopri` module, as a class with no instances ([ADR 161](doc/adr/0161-quopri-is-an-injected-class-mirroring-the-quopri-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4878,7 +4878,7 @@ A wrong kind is refused in POOP's words: `Quopri.encodestring("a")` answers `#en
 
 ### `Reprlib`
 
-Python's `reprlib` module, as a class with no instances ([ADR 233](doc/adr/0233-reprlib-is-an-injected-class-mirroring-part-of-the-reprlib-module.md)).
+Python's `reprlib` module, as a class with no instances ([ADR 162](doc/adr/0162-reprlib-is-an-injected-class-mirroring-part-of-the-reprlib-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4887,11 +4887,11 @@ Python's `reprlib` module, as a class with no instances ([ADR 233](doc/adr/0233-
 | `r.repr(x)`, `r.repr1(x, level)` | the same | a `str` |
 | `r.maxlist`, `r.maxlist = 3`, and every other limit, `r.fillvalue`, `r.indent` | the same | an `int`; a `str`; `None`, an `int` or a `str` |
 
-A `list` or a `Dict` that holds itself is shortened as Python's is, `[1, [1, [...]]]`. `Reprlib.repr` answers about its argument, where every other class answers `repr()` with its own name, as `Operator.not_` does. A wrong kind is refused in POOP's words: `Reprlib.Repr(maxlist="a")` answers `#Repr's maxlist must be an int, got a str`. `Reprlib.recursive_repr(fillvalue="...")` answers a block: sent a method, it answers a block that answers `fillvalue` when the method is called again on the same object while it runs ([ADR 291](doc/adr/0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)). A class keeps it under a name of its own and sends that name from `repr`. The `repr_TYPE` methods a Python subclass of `Repr` adds have no POOP form.
+A `list` or a `Dict` that holds itself is shortened as Python's is, `[1, [1, [...]]]`. `Reprlib.repr` answers about its argument, where every other class answers `repr()` with its own name, as `Operator.not_` does. A wrong kind is refused in POOP's words: `Reprlib.Repr(maxlist="a")` answers `#Repr's maxlist must be an int, got a str`. `Reprlib.recursive_repr(fillvalue="...")` answers a block: sent a method, it answers a block that answers `fillvalue` when the method is called again on the same object while it runs ([ADR 208](doc/adr/0208-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)). A class keeps it under a name of its own and sends that name from `repr`. The `repr_TYPE` methods a Python subclass of `Repr` adds have no POOP form.
 
 ### `Plistlib`
 
-Python's `plistlib` module, as a class with no instances ([ADR 234](doc/adr/0234-plistlib-is-an-injected-class-mirroring-the-plistlib-module.md)).
+Python's `plistlib` module, as a class with no instances ([ADR 163](doc/adr/0163-plistlib-is-an-injected-class-mirroring-the-plistlib-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4907,7 +4907,7 @@ A `tuple` is written as an array and read back as a `list`, as in Python. `plist
 
 ### `Dbm`
 
-Python's `dbm` module, as a class with no instances ([ADR 235](doc/adr/0235-dbm-is-an-injected-class-mirroring-the-dbm-module.md)).
+Python's `dbm` module, as a class with no instances ([ADR 164](doc/adr/0164-dbm-is-an-injected-class-mirroring-the-dbm-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4924,7 +4924,7 @@ A key or a value is a `str` or a `bytes`, a `str` stored as its UTF-8 bytes, and
 
 ### `Locale`
 
-Python's `locale` module, as a class with no instances ([ADR 236](doc/adr/0236-locale-is-an-injected-class-mirroring-the-locale-module.md)).
+Python's `locale` module, as a class with no instances ([ADR 165](doc/adr/0165-locale-is-an-injected-class-mirroring-the-locale-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4942,7 +4942,7 @@ Python's `locale` module, as a class with no instances ([ADR 236](doc/adr/0236-l
 
 ### `Gettext`
 
-Python's `gettext` module, as a class with no instances ([ADR 237](doc/adr/0237-gettext-is-an-injected-class-mirroring-part-of-the-gettext-module.md)).
+Python's `gettext` module, as a class with no instances ([ADR 166](doc/adr/0166-gettext-is-an-injected-class-mirroring-part-of-the-gettext-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4958,7 +4958,7 @@ A catalog is read from disk with no sandbox, as `Path` reads it. A missing catal
 
 ### `Codecs`
 
-Python's `codecs` module, as a class with no instances, over every codec Python has and every codec a program registers ([ADR 238](doc/adr/0238-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md), [ADR 297](doc/adr/0297-text-is-coded-in-every-encoding-python-has.md), [ADR 298](doc/adr/0298-a-program-registers-its-own-codec.md), [ADR 299](doc/adr/0299-a-program-adds-and-reads-error-handlers.md)).
+Python's `codecs` module, as a class with no instances, over every codec Python has and every codec a program registers ([ADR 167](doc/adr/0167-codecs-is-an-injected-class-mirroring-part-of-the-codecs-module.md), [ADR 214](doc/adr/0214-text-is-coded-in-every-encoding-python-has.md), [ADR 215](doc/adr/0215-a-program-registers-its-own-codec.md), [ADR 216](doc/adr/0216-a-program-adds-and-reads-error-handlers.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4980,7 +4980,7 @@ A program's codec is two blocks: each is handed the text or bytes, and the error
 
 ### `Pickle`
 
-Python's `pickle` module, as a class with no instances ([ADR 239](doc/adr/0239-pickle-is-an-injected-class-mirroring-part-of-the-pickle-module.md), [ADR 300](doc/adr/0300-pickle-loads-any-global-python-s-pickle-loads.md)).
+Python's `pickle` module, as a class with no instances ([ADR 168](doc/adr/0168-pickle-is-an-injected-class-mirroring-part-of-the-pickle-module.md), [ADR 217](doc/adr/0217-pickle-loads-any-global-python-s-pickle-loads.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4991,11 +4991,11 @@ Python's `pickle` module, as a class with no instances ([ADR 239](doc/adr/0239-p
 | `pickle.PickleError`, `PicklingError`, `UnpicklingError` | `Pickle.PickleError`, and so on | the exceptions |
 | `pickle.HIGHEST_PROTOCOL`, `DEFAULT_PROTOCOL`, and the opcodes, `pickle.STOP` and the rest | `Pickle.HIGHEST_PROTOCOL`, and so on | an `int`; a `bytes` |
 
-A value is written as Python writes its native twin, so `Pickle.dumps([1, "a"])` is the bytes `pickle.dumps([1, "a"])` answers, and a pickle of Python's builtins loads as POOP values. An instance of a program class is written as Python writes an instance, its class named as the global `__main__.Point` and its attributes as a `dict`, so the Python program that defines the same class reads it ([ADR 327](doc/adr/0327-pickle-names-a-program-class-as-python-does.md)). Loading finds every global the data names as Python's `pickle` finds it, and runs what the data calls, `os.system` included, in a Python process of its own when the data names a global other than the natives POOP's values are written as, so what it calls never reaches the interpreter that runs the program ([ADR 315](doc/adr/0315-pickle-runs-a-foreign-global-in-a-process-of-its-own.md)); a name `__main__` holds is found among the running program's top-level classes, as Python finds it in the script that runs, and its instances are made there from POOP values once the data is read. A failure is Python's: a module no one has is `ModuleNotFoundError`, a name the module lacks `AttributeError`. What was read comes back as POOP values, and a value no POOP type twins, such as a Python function or a class the program did not write, is refused, as in `cannot load a builtin_function_or_method — only POOP's values and the program's own classes are loaded`. A member of the program's enum and an instance of a class `namedtuple` built for it are written as Python writes them, by their class's name, and come back as the running program's ([ADR 325](doc/adr/0325-pickle-writes-enum-members-and-named-tuples.md)). A value no POOP type twins, such as a block, a `Counter` or a `deque`, is refused by `dumps` with `Pickle.PicklingError`. The encoding `loads` takes is any Python has. A program's subclass of `Unpickler` that overrides `find_class` is asked about every global the data names before any of them is read, and answers what `super().find_class(module, name)` answers, a `global` or one of its classes; `persistent_id` and `persistent_load` reach a program's overrides too ([ADR 324](doc/adr/0324-pickle-asks-a-program-s-find-class.md)). `PickleBuffer`, `buffer_callback`, `buffers`, `reducer_override` and `dispatch_table` have no POOP form; a subclass of `Pickler` that defines either of the last two is refused.
+A value is written as Python writes its native twin, so `Pickle.dumps([1, "a"])` is the bytes `pickle.dumps([1, "a"])` answers, and a pickle of Python's builtins loads as POOP values. An instance of a program class is written as Python writes an instance, its class named as the global `__main__.Point` and its attributes as a `dict`, so the Python program that defines the same class reads it ([ADR 244](doc/adr/0244-pickle-names-a-program-class-as-python-does.md)). Loading finds every global the data names as Python's `pickle` finds it, and runs what the data calls, `os.system` included, in a Python process of its own when the data names a global other than the natives POOP's values are written as, so what it calls never reaches the interpreter that runs the program ([ADR 232](doc/adr/0232-pickle-runs-a-foreign-global-in-a-process-of-its-own.md)); a name `__main__` holds is found among the running program's top-level classes, as Python finds it in the script that runs, and its instances are made there from POOP values once the data is read. A failure is Python's: a module no one has is `ModuleNotFoundError`, a name the module lacks `AttributeError`. What was read comes back as POOP values, and a value no POOP type twins, such as a Python function or a class the program did not write, is refused, as in `cannot load a builtin_function_or_method — only POOP's values and the program's own classes are loaded`. A member of the program's enum and an instance of a class `namedtuple` built for it are written as Python writes them, by their class's name, and come back as the running program's ([ADR 242](doc/adr/0242-pickle-writes-enum-members-and-named-tuples.md)). A value no POOP type twins, such as a block, a `Counter` or a `deque`, is refused by `dumps` with `Pickle.PicklingError`. The encoding `loads` takes is any Python has. A program's subclass of `Unpickler` that overrides `find_class` is asked about every global the data names before any of them is read, and answers what `super().find_class(module, name)` answers, a `global` or one of its classes; `persistent_id` and `persistent_load` reach a program's overrides too ([ADR 241](doc/adr/0241-pickle-asks-a-program-s-find-class.md)). `PickleBuffer`, `buffer_callback`, `buffers`, `reducer_override` and `dispatch_table` have no POOP form; a subclass of `Pickler` that defines either of the last two is refused.
 
 ### `Shelve`
 
-Python's `shelve` module, as a class with no instances, written and read by `Pickle` ([ADR 240](doc/adr/0240-shelve-is-an-injected-class-mirroring-part-of-the-shelve-module.md)).
+Python's `shelve` module, as a class with no instances, written and read by `Pickle` ([ADR 169](doc/adr/0169-shelve-is-an-injected-class-mirroring-part-of-the-shelve-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5010,7 +5010,7 @@ A key is a `str`, and a value anything `Pickle.dumps` writes: POOP's values and 
 
 ### `Poplib`
 
-Python's `poplib` module, as a class with no instances ([ADR 251](doc/adr/0251-poplib-is-an-injected-class-mirroring-the-poplib-module.md)).
+Python's `poplib` module, as a class with no instances ([ADR 171](doc/adr/0171-poplib-is-an-injected-class-mirroring-the-poplib-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5029,7 +5029,7 @@ A reply that starts with `-ERR` is raised as `Poplib.error_proto`, its message t
 
 ### `Smtplib`
 
-Python's `smtplib` module, as a class with no instances ([ADR 252](doc/adr/0252-smtplib-is-an-injected-class-mirroring-the-smtplib-module.md)).
+Python's `smtplib` module, as a class with no instances ([ADR 172](doc/adr/0172-smtplib-is-an-injected-class-mirroring-the-smtplib-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5048,7 +5048,7 @@ Python's `smtplib` module, as a class with no instances ([ADR 252](doc/adr/0252-
 
 ### `Imaplib`
 
-Python's `imaplib` module, as a class with no instances ([ADR 253](doc/adr/0253-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md), [ADR 308](doc/adr/0308-imaplib-speaks-to-a-command-through-imap4-stream.md), [ADR 368](doc/adr/0368-a-time-for-imap-given-as-a-str-must-already-be-quoted.md)).
+Python's `imaplib` module, as a class with no instances ([ADR 173](doc/adr/0173-imaplib-is-an-injected-class-mirroring-the-imaplib-module.md), [ADR 225](doc/adr/0225-imaplib-speaks-to-a-command-through-imap4-stream.md), [ADR 285](doc/adr/0285-a-time-for-imap-given-as-a-str-must-already-be-quoted.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5068,7 +5068,7 @@ A `NO` or `BAD` reply is raised as `Imaplib.IMAP4.error`, and a lost connection 
 
 ### `Ftplib`
 
-Python's `ftplib` module, as a class with no instances ([ADR 254](doc/adr/0254-ftplib-is-an-injected-class-mirroring-the-ftplib-module.md)).
+Python's `ftplib` module, as a class with no instances ([ADR 174](doc/adr/0174-ftplib-is-an-injected-class-mirroring-the-ftplib-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5087,7 +5087,7 @@ A `4xx` reply is `error_temp`, a `5xx` one `error_perm`, as in Python. A wrong k
 
 ### `Socketserver`
 
-Python's `socketserver` module, as a class with no instances ([ADR 255](doc/adr/0255-socketserver-serves-through-a-program-s-handler-class.md), [ADR 307](doc/adr/0307-socketserver-forks-a-child-per-request.md)).
+Python's `socketserver` module, as a class with no instances ([ADR 175](doc/adr/0175-socketserver-serves-through-a-program-s-handler-class.md), [ADR 224](doc/adr/0224-socketserver-forks-a-child-per-request.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5095,19 +5095,19 @@ Python's `socketserver` module, as a class with no instances ([ADR 255](doc/adr/
 | `UnixStreamServer(path, ...)`, `UnixDatagramServer`, `ThreadingUnixStreamServer`, `ThreadingUnixDatagramServer`, `ForkingUnixStreamServer`, `ForkingUnixDatagramServer` | the same; `path` a `str`, a `bytes` or a `Path` | a server, bound to the path |
 | `class S(ForkingMixIn, TCPServer): ...` | `class S(Socketserver.ForkingMixIn, Socketserver.TCPServer)` | a server that handles each request in a child process |
 | `class S(TCPServer): allow_reuse_address = True` | the same; also `allow_reuse_port`, `request_queue_size`, `timeout`, `max_packet_size`, `daemon_threads`, `block_on_close`, `max_children` | a server class |
-| `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `server_bind()`, `server_activate()`, `fileno()` | the same; `With` closes it; `shutdown` waits until a `serve_forever` running on a `Threading.Thread` stops, as in Python (ADR 314) | `None`; an `int` |
+| `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `server_bind()`, `server_activate()`, `fileno()` | the same; `With` closes it; `shutdown` waits until a `serve_forever` running on a `Threading.Thread` stops, as in Python (ADR 231) | `None`; an `int` |
 | `server.server_address`, `server.timeout` | the same | attributes |
-| `class S(TCPServer): def verify_request(self, request, client_address): ...`, and `process_request`, `finish_request`, `handle_error`, `shutdown_request`, `close_request`, `handle_timeout`, `service_actions`, `server_bind`, `server_activate` | the same; `super()` reaches Python's ([ADR 323](doc/adr/0323-a-server-s-hooks-reach-the-program-s-overrides.md)) | called by the server, as in Python |
+| `class S(TCPServer): def verify_request(self, request, client_address): ...`, and `process_request`, `finish_request`, `handle_error`, `shutdown_request`, `close_request`, `handle_timeout`, `service_actions`, `server_bind`, `server_activate` | the same; `super()` reaches Python's ([ADR 240](doc/adr/0240-a-server-s-hooks-reach-the-program-s-overrides.md)) | called by the server, as in Python |
 | `class H(BaseRequestHandler): def handle(self): ...`, and `setup`, `finish` | the same, with `StreamRequestHandler` and `DatagramRequestHandler` | a handler class |
 | `self.request`, `self.client_address`, `self.server` | the same | a `socket`, or a `(bytes, socket)` tuple for a datagram; the address; the server |
 | `self.rfile`, `self.wfile`, `self.connection`, `self.packet`, `self.socket` | the same | binary `File`s; a `socket`; a `bytes` |
-| `sock.recv(n)`, `sock.sendall(b)` and every other message of Python's socket | the same, as `Socket`'s sockets answer them (ADR 338) | Python's answer |
+| `sock.recv(n)`, `sock.sendall(b)` and every other message of Python's socket | the same, as `Socket`'s sockets answer them (ADR 255) | Python's answer |
 
 A handler class is built by the server alone: `Socketserver.StreamRequestHandler()` is refused, and so is `BaseServer`. An error inside `handle` is printed by the server to standard error, as in Python. `ThreadingMixIn` has no POOP form.
 
 ### `Socket`
 
-Python's `socket` module, as a class with no instances ([ADR 338](doc/adr/0338-socket-mirrors-python-s-socket-module.md)).
+Python's `socket` module, as a class with no instances ([ADR 255](doc/adr/0255-socket-mirrors-python-s-socket-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5124,7 +5124,7 @@ Python's `socket` module, as a class with no instances ([ADR 338](doc/adr/0338-s
 
 ### `Select`
 
-Python's `select` module, as a class with no instances ([ADR 339](doc/adr/0339-select-mirrors-python-s-select-module.md)).
+Python's `select` module, as a class with no instances ([ADR 256](doc/adr/0256-select-mirrors-python-s-select-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5137,7 +5137,7 @@ Python's `select` module, as a class with no instances ([ADR 339](doc/adr/0339-s
 
 ### `Xmlrpc`
 
-Python's `xmlrpc` package, as a class with no instances holding `client` and `server` ([ADR 256](doc/adr/0256-xmlrpc-is-an-injected-class-holding-client-and-server.md)).
+Python's `xmlrpc` package, as a class with no instances holding `client` and `server` ([ADR 176](doc/adr/0176-xmlrpc-is-an-injected-class-holding-client-and-server.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5150,7 +5150,7 @@ Python's `xmlrpc` package, as a class with no instances holding `client` and `se
 | `dumps(params, methodname=None, methodresponse=None, encoding=None, allow_none=False)`, `loads(data)` | the same; `params` a `tuple` | a `str`; a `(params, methodname)` tuple |
 | `xmlrpc.server.SimpleXMLRPCServer(addr, requestHandler=None, logRequests=True, allow_none=False, encoding=None, bind_and_activate=True, use_builtin_types=False)`, `DocXMLRPCServer` | `Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))`, and so on | a server, listening |
 | `server.register_function(f, name)`, `register_instance(obj, allow_dotted_names=False)`, `register_introspection_functions()`, `register_multicall_functions()` | the same; `name` required for a lambda | the block; `None` |
-| `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `fileno()` | the same; `With` closes it; `shutdown` waits until a `serve_forever` running on a `Threading.Thread` stops, as in Python (ADR 314) | `None`; an `int` |
+| `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `fileno()` | the same; `With` closes it; `shutdown` waits until a `serve_forever` running on a `Threading.Thread` stops, as in Python (ADR 231) | `None`; an `int` |
 | `server.server_address`, `server.timeout` | the same | attributes |
 | `set_server_title(t)`, `set_server_name(n)`, `set_server_documentation(d)` | the same, on a `DocXMLRPCServer` | `None` |
 | `class H(SimpleXMLRPCRequestHandler): rpc_paths = ("/api",)` | the same, with `DocXMLRPCRequestHandler` too | a handler class |
@@ -5159,7 +5159,7 @@ A registered object answers only the public methods its class defines, never a n
 
 ### `Stat`
 
-Python's `stat` module, as a class with no instances ([ADR 267](doc/adr/0267-stat-is-an-injected-class-mirroring-the-stat-module.md)).
+Python's `stat` module, as a class with no instances ([ADR 184](doc/adr/0184-stat-is-an-injected-class-mirroring-the-stat-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5172,7 +5172,7 @@ A wrong kind is refused in POOP's words: `Stat.filemode("x")` answers `#filemode
 
 ### `Getpass`
 
-Python's `getpass` module, as a class with no instances ([ADR 272](doc/adr/0272-getpass-is-an-injected-class-mirroring-the-getpass-module.md)).
+Python's `getpass` module, as a class with no instances ([ADR 189](doc/adr/0189-getpass-is-an-injected-class-mirroring-the-getpass-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5184,7 +5184,7 @@ The end of input raises `EOFError`, as `"prompt".input()` does, and `getuser` wi
 
 ### `Contextvars`
 
-Python's `contextvars` module, as a class with no instances ([ADR 271](doc/adr/0271-contextvars-is-an-injected-class-mirroring-the-contextvars-module.md)).
+Python's `contextvars` module, as a class with no instances ([ADR 188](doc/adr/0188-contextvars-is-an-injected-class-mirroring-the-contextvars-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5202,7 +5202,7 @@ A context lists only the variables the program built: the ones `decimal` and `as
 
 ### `Netrc`
 
-Python's `netrc` module, as a class with no instances ([ADR 265](doc/adr/0265-netrc-is-an-injected-class-mirroring-the-netrc-module.md)).
+Python's `netrc` module, as a class with no instances ([ADR 182](doc/adr/0182-netrc-is-an-injected-class-mirroring-the-netrc-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5216,7 +5216,7 @@ The disk is reached with no sandbox, as `Path` reaches it, and `~/.netrc` is che
 
 ### `Zstd`
 
-Python's `compression.zstd` module, as a class with no instances ([ADR 262](doc/adr/0262-zstd-is-an-injected-class-mirroring-the-compression-zstd-module.md)).
+Python's `compression.zstd` module, as a class with no instances ([ADR 179](doc/adr/0179-zstd-is-an-injected-class-mirroring-the-compression-zstd-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5236,7 +5236,7 @@ Python's `compression.zstd` module, as a class with no instances ([ADR 262](doc/
 
 ### `Errno`
 
-Python's `errno` module, as a class with no instances ([ADR 268](doc/adr/0268-errno-is-an-injected-class-mirroring-the-errno-module.md)).
+Python's `errno` module, as a class with no instances ([ADR 185](doc/adr/0185-errno-is-an-injected-class-mirroring-the-errno-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5247,7 +5247,7 @@ The codes are read from the system the program runs on, so a code that system la
 
 ### `Keyword`
 
-Python's `keyword` module, as a class with no instances ([ADR 270](doc/adr/0270-keyword-is-an-injected-class-mirroring-the-keyword-module.md)).
+Python's `keyword` module, as a class with no instances ([ADR 187](doc/adr/0187-keyword-is-an-injected-class-mirroring-the-keyword-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5258,7 +5258,7 @@ The lists are those of Python 3.15, the grammar POOP reads. A word that is not a
 
 ### `Ipaddress`
 
-Python's `ipaddress` module, as a class with no instances ([ADR 261](doc/adr/0261-ipaddress-is-an-injected-class-mirroring-the-ipaddress-module.md)).
+Python's `ipaddress` module, as a class with no instances ([ADR 178](doc/adr/0178-ipaddress-is-an-injected-class-mirroring-the-ipaddress-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5279,7 +5279,7 @@ A wrong kind is refused in POOP's words: `net.includes("10.0.0.1")` answers `#in
 
 ### `Sched`
 
-Python's `sched` module, as a class with no instances ([ADR 263](doc/adr/0263-sched-is-an-injected-class-mirroring-the-sched-module.md)).
+Python's `sched` module, as a class with no instances ([ADR 180](doc/adr/0180-sched-is-an-injected-class-mirroring-the-sched-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5295,7 +5295,7 @@ A time, a delay or a priority that is not a number is refused in POOP's words, a
 
 ### `Mailbox`
 
-Python's `mailbox` module, as a class with no instances holding its types ([ADR 266](doc/adr/0266-mailbox-is-an-injected-class-mirroring-the-mailbox-module.md)).
+Python's `mailbox` module, as a class with no instances holding its types ([ADR 183](doc/adr/0183-mailbox-is-an-injected-class-mirroring-the-mailbox-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5318,7 +5318,7 @@ A key is an `int`, but a `Maildir`'s is a `str`; a missing one is a `KeyError`, 
 
 ### `Wave`
 
-Python's `wave` module, as a class with no instances ([ADR 264](doc/adr/0264-wave-is-an-injected-class-mirroring-the-wave-module.md)).
+Python's `wave` module, as a class with no instances ([ADR 181](doc/adr/0181-wave-is-an-injected-class-mirroring-the-wave-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5337,7 +5337,7 @@ Python's `wave` module, as a class with no instances ([ADR 264](doc/adr/0264-wav
 
 ### `Platform`
 
-Python's `platform` module, as a class with no instances ([ADR 269](doc/adr/0269-platform-is-an-injected-class-mirroring-the-platform-module.md), [ADR 309](doc/adr/0309-platform-reads-a-binary-s-architecture-and-libc.md)).
+Python's `platform` module, as a class with no instances ([ADR 186](doc/adr/0186-platform-is-an-injected-class-mirroring-the-platform-module.md), [ADR 226](doc/adr/0226-platform-reads-a-binary-s-architecture-and-libc.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5355,7 +5355,7 @@ The queries of one other system (`win32_ver`, `win32_edition`, `win32_is_iot`, `
 
 ### `Traceback`
 
-Python's `traceback` module, in part, as a class with no instances ([ADR 273](doc/adr/0273-traceback-is-an-injected-class-formatting-a-caught-error.md)).
+Python's `traceback` module, in part, as a class with no instances ([ADR 190](doc/adr/0190-traceback-is-an-injected-class-formatting-a-caught-error.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5367,7 +5367,7 @@ The frames are the program's own, laid out as the uncaught report lays them out:
 
 ### `Ssl`
 
-Python's `ssl` module, cut down to its contexts, as a class with no instances ([ADR 276](doc/adr/0276-ssl-is-an-injected-class-mirroring-the-verifying-part-of-ssl.md)). A context is configured as Python's is ([ADR 303](doc/adr/0303-an-ssl-context-is-configured-as-python-s-is.md)).
+Python's `ssl` module, cut down to its contexts, as a class with no instances ([ADR 193](doc/adr/0193-ssl-is-an-injected-class-mirroring-the-verifying-part-of-ssl.md)). A context is configured as Python's is ([ADR 220](doc/adr/0220-an-ssl-context-is-configured-as-python-s-is.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5388,7 +5388,7 @@ A file is a `str` or a `Path`, `cadata` a `str` of PEM or a `bytes` of DER, and 
 
 ### `Warnings`
 
-Python's `warnings` module, as a class with no instances ([ADR 274](doc/adr/0274-warnings-is-an-injected-class-mirroring-the-warnings-module.md)).
+Python's `warnings` module, as a class with no instances ([ADR 191](doc/adr/0191-warnings-is-an-injected-class-mirroring-the-warnings-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5399,11 +5399,11 @@ Python's `warnings` module, as a class with no instances ([ADR 274](doc/adr/0274
 | `warnings.catch_warnings(*, record=False, action=None, category=Warning, lineno=0, append=False)` | the same, entered with `With` | to the body, `None`, or with `record=True` a `list` of the warnings raised inside |
 | `WarningMessage.message`, `category`, `filename`, `lineno`, `line` | the same attributes | the warning, its class, a `str`, an `int`, a `str` or `None` |
 
-`Warning`, `UserWarning`, `DeprecationWarning`, `PendingDeprecationWarning`, `SyntaxWarning`, `RuntimeWarning`, `FutureWarning`, `ImportWarning`, `UnicodeWarning`, `BytesWarning`, `ResourceWarning` and `EncodingWarning` are builtin names, as `ValueError` is. `showwarning` and `formatwarning`, hooks a program replaces by assigning to the module, `warn_explicit`, which takes a module's registry by hand, and `catch_warnings`'s `module` are not mirrored. `Warnings.deprecated(message, category=DeprecationWarning, stacklevel=1)` answers a block: sent a block or a method, it answers one that warns at the caller's line and then runs it, as `fn = Warnings.deprecated("use g")(lambda: ...)` ([ADR 291](doc/adr/0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)). A wrong kind is refused in POOP's words: `Warnings.warn("x", ValueError)` answers `#warn's category must be a Warning class, got the class ValueError`.
+`Warning`, `UserWarning`, `DeprecationWarning`, `PendingDeprecationWarning`, `SyntaxWarning`, `RuntimeWarning`, `FutureWarning`, `ImportWarning`, `UnicodeWarning`, `BytesWarning`, `ResourceWarning` and `EncodingWarning` are builtin names, as `ValueError` is. `showwarning` and `formatwarning`, hooks a program replaces by assigning to the module, `warn_explicit`, which takes a module's registry by hand, and `catch_warnings`'s `module` are not mirrored. `Warnings.deprecated(message, category=DeprecationWarning, stacklevel=1)` answers a block: sent a block or a method, it answers one that warns at the caller's line and then runs it, as `fn = Warnings.deprecated("use g")(lambda: ...)` ([ADR 208](doc/adr/0208-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)). A wrong kind is refused in POOP's words: `Warnings.warn("x", ValueError)` answers `#warn's category must be a Warning class, got the class ValueError`.
 
 ### `Timeit`
 
-Python's `timeit` module, as a class with no instances ([ADR 275](doc/adr/0275-timeit-is-an-injected-class-mirroring-the-timeit-module.md)).
+Python's `timeit` module, as a class with no instances ([ADR 192](doc/adr/0192-timeit-is-an-injected-class-mirroring-the-timeit-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5418,7 +5418,7 @@ A string as `stmt` or `setup` is refused, since running it would be `exec`, and 
 
 ### `Subprocess`
 
-Python's `subprocess` module, as a class with no instances ([ADR 277](doc/adr/0277-subprocess-runs-other-programs-from-a-list-of-words.md), [ADR 305](doc/adr/0305-subprocess-runs-a-command-line-a-shell-and-popen.md)).
+Python's `subprocess` module, as a class with no instances ([ADR 194](doc/adr/0194-subprocess-runs-other-programs-from-a-list-of-words.md), [ADR 222](doc/adr/0222-subprocess-runs-a-command-line-a-shell-and-popen.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5435,7 +5435,7 @@ Python's `subprocess` module, as a class with no instances ([ADR 277](doc/adr/02
 
 ### `Os`
 
-Python's `os` module, as a class with no instances ([ADR 278](doc/adr/0278-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md), [ADR 306](doc/adr/0306-os-starts-replaces-signals-and-waits-for-processes.md), [ADR 331](doc/adr/0331-os-mirrors-the-rest-of-python-s-os-through-one-bridge.md)).
+Python's `os` module, as a class with no instances ([ADR 195](doc/adr/0195-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md), [ADR 223](doc/adr/0223-os-starts-replaces-signals-and-waits-for-processes.md), [ADR 248](doc/adr/0248-os-mirrors-the-rest-of-python-s-os-through-one-bridge.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5463,11 +5463,11 @@ Python's `os` module, as a class with no instances ([ADR 278](doc/adr/0278-os-is
 | `os.walk(top, topdown=True, onerror=None, followlinks=False)`, `os.fwalk(...)` | `Os.walk(...)`, `Os.fwalk(...)` | an iterator of `(dirpath, dirnames, filenames)` tuples; what the program removes from `dirnames` is not walked |
 | `os.environb`, `os.error`, `os.sep`, `os.linesep`, `os.devnull`, `os.SEEK_SET` and every other constant of `os.__all__` | `Os.environb`, `Os.error`, `Os.sep`, and so on | Python's values; `environb` is the environment with `bytes` keys and values; `error` is `OSError` |
 
-A path is a `str`, a `bytes` or a `Path`, and a `bytes` path answers `bytes`, as `Os.listdir(b".")` answers `[b'a.txt']` ([ADR 336](doc/adr/0336-os-and-shutil-take-a-bytes-path.md)). A failure is `OSError`'s mirror, as in `No such file or directory: 'notes.txt'`, and a missing variable is `KeyError`, as in `Os.environ has no key 'HOME'`. The environment's keys and values are `str`s: `Os.environ.at_put("X", 1)` answers `#at_put's value must be a str, got an int`. A program, its arguments and its environment are `str`s or `Path`s: `Os.execv("/bin/true", "true")` answers `#execv's args must be a list of strs, got a str`. POOP flushes what the program printed before `Os.fork`, `Os.system`, `Os.popen` or an `exec*` or `spawn*` call, so it is printed once and before the child's output. A function from the last rows takes what Python's takes and refuses another kind in POOP's words, naming the message and the kinds it was sent: `Os.chmod(".", "x")` answers `#chmod cannot take a str and a str`. A block it is handed, such as `walk`'s `onerror`, receives POOP's values. `os._exit` and `os._clearenv` are `_private` names, which no program sends; a forked child that must not run the rest of the program replaces itself with an `exec*` call. `os.path`'s `sameopenfile`, `samestat` and the deprecated `commonprefix`, `realpath`'s `ALLOW_MISSING` and `ALL_BUT_LAST`, and `dir_fd` on the functions of the first rows are not mirrored.
+A path is a `str`, a `bytes` or a `Path`, and a `bytes` path answers `bytes`, as `Os.listdir(b".")` answers `[b'a.txt']` ([ADR 253](doc/adr/0253-os-and-shutil-take-a-bytes-path.md)). A failure is `OSError`'s mirror, as in `No such file or directory: 'notes.txt'`, and a missing variable is `KeyError`, as in `Os.environ has no key 'HOME'`. The environment's keys and values are `str`s: `Os.environ.at_put("X", 1)` answers `#at_put's value must be a str, got an int`. A program, its arguments and its environment are `str`s or `Path`s: `Os.execv("/bin/true", "true")` answers `#execv's args must be a list of strs, got a str`. POOP flushes what the program printed before `Os.fork`, `Os.system`, `Os.popen` or an `exec*` or `spawn*` call, so it is printed once and before the child's output. A function from the last rows takes what Python's takes and refuses another kind in POOP's words, naming the message and the kinds it was sent: `Os.chmod(".", "x")` answers `#chmod cannot take a str and a str`. A block it is handed, such as `walk`'s `onerror`, receives POOP's values. `os._exit` and `os._clearenv` are `_private` names, which no program sends; a forked child that must not run the rest of the program replaces itself with an `exec*` call. `os.path`'s `sameopenfile`, `samestat` and the deprecated `commonprefix`, `realpath`'s `ALLOW_MISSING` and `ALL_BUT_LAST`, and `dir_fd` on the functions of the first rows are not mirrored.
 
 ### `Unittest`
 
-Python's `unittest` module, as a class with no instances, in part ([ADR 279](doc/adr/0279-unittest-runs-a-program-s-test-cases.md)).
+Python's `unittest` module, as a class with no instances, in part ([ADR 196](doc/adr/0196-unittest-runs-a-program-s-test-cases.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5481,11 +5481,11 @@ Python's `unittest` module, as a class with no instances, in part ([ADR 279](doc
 | `unittest.main(exit=True, verbosity=1, failfast=None)` | `Unittest.main(...)`, keywords only | ends the program with 0, 1 when a test failed, or 5 when none ran; with `exit=False`, a `TestProgram` whose `result` answers `testsRun`, `failures`, `errors`, `skipped` and `wasSuccessful()` |
 | `unittest.SkipTest` | `Unittest.SkipTest` | an exception |
 
-The asserts are `assertEqual`, `assertNotEqual`, `assertTrue`, `assertFalse`, `assertIs`, `assertIsNot`, `assertIsNone`, `assertIsNotNone`, `assertIn`, `assertNotIn`, `assertIsInstance`, `assertNotIsInstance`, `assertAlmostEqual`, `assertNotAlmostEqual`, `assertGreater`, `assertGreaterEqual`, `assertLess`, `assertLessEqual`, `assertCountEqual`, `assertSequenceEqual`, `assertListEqual`, `assertTupleEqual`, `assertSetEqual`, `assertDictEqual`, `assertMultiLineEqual`, `assertRegex`, `assertNotRegex`, `assertStartsWith`, `assertNotStartsWith`, `assertEndsWith` and `assertNotEndsWith`. `main` writes CPython's report to standard error, and names a test by its class alone: `test_sum (TestSum.test_sum)`. A wrong kind is refused in POOP's words: `self.assertEqual(1, 1, 5)` answers `#assertEqual's msg must be a str, got an int`. `Unittest.skip(reason)`, `skipIf(condition, reason)` and `skipUnless(condition, reason)` answer a block that marks the test or the `TestCase` class it is sent, and `Unittest.expectedFailure(test)` answers the test marked; the report reads `skipped 'reason'`, `expected failure` or `unexpected success`, as Python's does ([ADR 291](doc/adr/0291-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)). A `@classmethod` `setUpClass` and `tearDownClass` run once around a class's tests, and blocks bound to `setUpModule` and `tearDownModule` at the top of the program, `setUpModule = lambda: db.connect()`, once around the run, as Python's do ([ADR 322](doc/adr/0322-unittest-runs-class-and-module-fixtures.md)). `TestSuite`, `TestLoader`, `TextTestRunner`, `IsolatedAsyncioTestCase`, `addCleanup`, `subTest`, `assertWarns`, `assertLogs`, and `main`'s `argv` and other parameters are not mirrored.
+The asserts are `assertEqual`, `assertNotEqual`, `assertTrue`, `assertFalse`, `assertIs`, `assertIsNot`, `assertIsNone`, `assertIsNotNone`, `assertIn`, `assertNotIn`, `assertIsInstance`, `assertNotIsInstance`, `assertAlmostEqual`, `assertNotAlmostEqual`, `assertGreater`, `assertGreaterEqual`, `assertLess`, `assertLessEqual`, `assertCountEqual`, `assertSequenceEqual`, `assertListEqual`, `assertTupleEqual`, `assertSetEqual`, `assertDictEqual`, `assertMultiLineEqual`, `assertRegex`, `assertNotRegex`, `assertStartsWith`, `assertNotStartsWith`, `assertEndsWith` and `assertNotEndsWith`. `main` writes CPython's report to standard error, and names a test by its class alone: `test_sum (TestSum.test_sum)`. A wrong kind is refused in POOP's words: `self.assertEqual(1, 1, 5)` answers `#assertEqual's msg must be a str, got an int`. `Unittest.skip(reason)`, `skipIf(condition, reason)` and `skipUnless(condition, reason)` answer a block that marks the test or the `TestCase` class it is sent, and `Unittest.expectedFailure(test)` answers the test marked; the report reads `skipped 'reason'`, `expected failure` or `unexpected success`, as Python's does ([ADR 208](doc/adr/0208-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)). A `@classmethod` `setUpClass` and `tearDownClass` run once around a class's tests, and blocks bound to `setUpModule` and `tearDownModule` at the top of the program, `setUpModule = lambda: db.connect()`, once around the run, as Python's do ([ADR 239](doc/adr/0239-unittest-runs-class-and-module-fixtures.md)). `TestSuite`, `TestLoader`, `TextTestRunner`, `IsolatedAsyncioTestCase`, `addCleanup`, `subTest`, `assertWarns`, `assertLogs`, and `main`'s `argv` and other parameters are not mirrored.
 
 ### `Cmd`
 
-Python's `cmd` module, as a class with no instances that holds `Cmd.Cmd` ([ADR 280](doc/adr/0280-cmd-builds-a-line-oriented-shell-from-a-program-s-class.md)).
+Python's `cmd` module, as a class with no instances that holds `Cmd.Cmd` ([ADR 197](doc/adr/0197-cmd-builds-a-line-oriented-shell-from-a-program-s-class.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5501,7 +5501,7 @@ Python's `cmd` module, as a class with no instances that holds `Cmd.Cmd` ([ADR 2
 
 ### `Stringprep`
 
-Python's `stringprep` module, as a class with no instances ([ADR 281](doc/adr/0281-stringprep-is-an-injected-class-mirroring-the-stringprep-module.md)).
+Python's `stringprep` module, as a class with no instances ([ADR 198](doc/adr/0198-stringprep-is-an-injected-class-mirroring-the-stringprep-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5512,7 +5512,7 @@ The sets the lookups read, `b1_set`, `b3_exceptions`, `c22_specials` and `c6_set
 
 ### `Pickletools`
 
-Python's `pickletools` module, as a class with no instances ([ADR 282](doc/adr/0282-pickletools-is-an-injected-class-mirroring-the-pickletools-module.md)).
+Python's `pickletools` module, as a class with no instances ([ADR 199](doc/adr/0199-pickletools-is-an-injected-class-mirroring-the-pickletools-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5524,7 +5524,7 @@ A pickle is a `bytes`, never a file. `dis` has no `memo`, which only carries Pyt
 
 ### `Linecache`
 
-Python's `linecache` module, as a class with no instances ([ADR 283](doc/adr/0283-linecache-is-an-injected-class-mirroring-the-linecache-module.md)).
+Python's `linecache` module, as a class with no instances ([ADR 200](doc/adr/0200-linecache-is-an-injected-class-mirroring-the-linecache-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5536,7 +5536,7 @@ Python's `linecache` module, as a class with no instances ([ADR 283](doc/adr/028
 
 ### `Queue`
 
-Python's `queue` module, as a class with no instances that holds its queues and exceptions ([ADR 284](doc/adr/0284-queue-is-an-injected-class-whose-queues-never-wait.md), [ADR 313](doc/adr/0313-a-queue-waits-as-python-s-does.md)).
+Python's `queue` module, as a class with no instances that holds its queues and exceptions ([ADR 201](doc/adr/0201-queue-is-an-injected-class-whose-queues-never-wait.md), [ADR 230](doc/adr/0230-a-queue-waits-as-python-s-does.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5553,18 +5553,18 @@ Python's `queue` module, as a class with no instances that holds its queues and 
 
 ### `Atexit`
 
-Python's `atexit` module, as a class with no instances ([ADR 285](doc/adr/0285-atexit-runs-a-program-s-handlers-when-the-interpreter-exits.md)).
+Python's `atexit` module, as a class with no instances ([ADR 202](doc/adr/0202-atexit-runs-a-program-s-handlers-when-the-interpreter-exits.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
 | `atexit.register(func, *args, **kwargs)` | `Atexit.register(block, *args, **kwargs)` | the block |
 | `atexit.unregister(func)` | `Atexit.unregister(block)` | none |
 
-The blocks run when the interpreter exits, after the report of an error that ended the program, last registered first. One that fails is reported on standard error as `Exception ignored in an Atexit handler: ValueError: boom`, and the others still run. That holds for one that calls `exit()` too: it is reported as `SystemExit: 3`, the others run, and the program's status is left as it was, as in Python ([ADR 318](doc/adr/0318-an-atexit-handler-s-exit-does-not-stop-the-others.md)). A handler that is not a block is refused: `Atexit.register(5)` answers `#register expects a block, got an int — write .register(lambda: …)`.
+The blocks run when the interpreter exits, after the report of an error that ended the program, last registered first. One that fails is reported on standard error as `Exception ignored in an Atexit handler: ValueError: boom`, and the others still run. That holds for one that calls `exit()` too: it is reported as `SystemExit: 3`, the others run, and the program's status is left as it was, as in Python ([ADR 235](doc/adr/0235-an-atexit-handler-s-exit-does-not-stop-the-others.md)). A handler that is not a block is refused: `Atexit.register(5)` answers `#register expects a block, got an int — write .register(lambda: …)`.
 
 ### `Webbrowser`
 
-Python's `webbrowser` module, as a class with no instances ([ADR 286](doc/adr/0286-webbrowser-is-an-injected-class-mirroring-the-webbrowser-module.md)).
+Python's `webbrowser` module, as a class with no instances ([ADR 203](doc/adr/0203-webbrowser-is-an-injected-class-mirroring-the-webbrowser-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5574,11 +5574,11 @@ Python's `webbrowser` module, as a class with no instances ([ADR 286](doc/adr/02
 | `webbrowser.Error` | `Webbrowser.Error` | the exception `except_` catches |
 | `controller.name`, `controller.open(...)`, `open_new`, `open_new_tab` | the same on a `BaseBrowser` | a `str`; a `bool` |
 
-`register` takes no class: a program has no browser class of its own to give, so `klass` must be none. The URL goes to the browser with no sandbox, as `Subprocess` runs a program (ADR 277). A wrong kind is refused in POOP's words: `Webbrowser.open(5)` answers `#open's url must be a str, got an int`.
+`register` takes no class: a program has no browser class of its own to give, so `klass` must be none. The URL goes to the browser with no sandbox, as `Subprocess` runs a program (ADR 194). A wrong kind is refused in POOP's words: `Webbrowser.open(5)` answers `#open's url must be a str, got an int`.
 
 ### `Mmap`
 
-Python's `mmap` module, as a class with no instances that holds `Mmap.mmap` ([ADR 287](doc/adr/0287-mmap-maps-a-file-opened-as-bytes.md)).
+Python's `mmap` module, as a class with no instances that holds `Mmap.mmap` ([ADR 204](doc/adr/0204-mmap-maps-a-file-opened-as-bytes.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5597,7 +5597,7 @@ The Unix constructor's `flags` and `prot`, and the `MAP_*`, `PROT_*`, `MADV_*` a
 
 ### `Threading`
 
-Python's `threading` module, as a class with no instances that holds its classes, functions and constants ([ADR 310](doc/adr/0310-threading-runs-a-program-s-blocks-on-threads.md)).
+Python's `threading` module, as a class with no instances that holds its classes, functions and constants ([ADR 227](doc/adr/0227-threading-runs-a-program-s-blocks-on-threads.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5627,7 +5627,7 @@ Python's `threading` module, as a class with no instances that holds its classes
 
 ### `Concurrent`
 
-Python's `concurrent` package, as a class with no instances holding `futures`, itself a class with no instances ([ADR 340](doc/adr/0340-concurrent-futures-runs-blocks-on-threads-and-forked-children.md)).
+Python's `concurrent` package, as a class with no instances holding `futures`, itself a class with no instances ([ADR 257](doc/adr/0257-concurrent-futures-runs-blocks-on-threads-and-forked-children.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5644,7 +5644,7 @@ Python's `concurrent` package, as a class with no instances holding `futures`, i
 
 ### `Weakref`
 
-Python's `weakref` module, as a class with no instances ([ADR 341](doc/adr/0341-weakref-mirrors-python-s-weakref-module.md)).
+Python's `weakref` module, as a class with no instances ([ADR 258](doc/adr/0258-weakref-mirrors-python-s-weakref-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5661,7 +5661,7 @@ A reference's `__callback__` is a dunder attribute, which a program does not rea
 
 ### `Abc`
 
-Python's `abc` module, as a class with no instances ([ADR 352](doc/adr/0352-abc-mirrors-python-s-abc-module.md)).
+Python's `abc` module, as a class with no instances ([ADR 269](doc/adr/0269-abc-mirrors-python-s-abc-module.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5673,7 +5673,7 @@ Python's `abc` module, as a class with no instances ([ADR 352](doc/adr/0352-abc-
 
 ### `Typing`
 
-Python's `typing` module, as a class with no instances ([ADR 357](doc/adr/0357-typing-mirrors-python-s-typing-module.md)). An annotation is written as in Python ([ADR 356](doc/adr/0356-an-annotation-takes-python-s-own-notation.md)), with `Typing.` before each of `typing`'s names.
+Python's `typing` module, as a class with no instances ([ADR 274](doc/adr/0274-typing-mirrors-python-s-typing-module.md)). An annotation is written as in Python ([ADR 273](doc/adr/0273-an-annotation-takes-python-s-own-notation.md)), with `Typing.` before each of `typing`'s names.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5686,17 +5686,17 @@ Python's `typing` module, as a class with no instances ([ADR 357](doc/adr/0357-t
 | `@overload`, `@final`, `@override` | `@Typing.overload`, `@Typing.final`, `@Typing.override` | what they mark |
 | `if TYPE_CHECKING:` | `Typing.TYPE_CHECKING.if_true(block)` | never runs: `TYPE_CHECKING` is false |
 | `class Stack(Generic[T])`, `class IntStack(Stack[int])` | `class Stack(Typing.Generic[T])`, `class IntStack(Stack[int])` | a POOP class |
-| `Box[int](3)` | the same | a `Box`, as Python's explicit type arguments make one; a value read this way, `xs[0]()`, is refused when it runs ([ADR 366](doc/adr/0366-a-generic-class-is-called-with-its-type-arguments.md)) |
+| `Box[int](3)` | the same | a `Box`, as Python's explicit type arguments make one; a value read this way, `xs[0]()`, is refused when it runs ([ADR 283](doc/adr/0283-a-generic-class-is-called-with-its-type-arguments.md)) |
 | `class Box[T]:`, `def first[T](self, xs: list[T]) -> T`, `type Pairs = list[tuple[int, int]]` | as written | a POOP class, a method, `typing`'s `TypeAliasType` |
 | `@runtime_checkable class Shape(Protocol)` | `@Typing.runtime_checkable` over `class Shape(Typing.Protocol)` | a POOP class; `isinstance(x, Shape)` answers as Python's |
 | `class Point(NamedTuple)` | `class Point(Typing.NamedTuple)`, or `Typing.NamedTuple("Point", [("x", int)])` | a POOP `namedtuple` |
 | `class Movie(TypedDict)` | `class Movie(Typing.TypedDict)`, or `Typing.TypedDict("Movie", {"title": str})` | a class whose call answers a POOP `dict` |
 
-What `TypeVar` answers, and every annotation name, is `typing`'s own object: `str(T)` reads `~T`, and it does not answer POOP's messages: `T.print()` is refused with `typing.TypeVar does not understand #print — it is typing's own object and answers no POOP message` ([ADR 367](doc/adr/0367-a-python-object-refuses-a-message-in-poop-s-words.md)). `get_type_hints`, `get_origin`, `get_args` and the other readers of annotations are left out. A `TypedDict` class takes no `total=`, since a class statement takes no keyword: mark a key `Typing.NotRequired` instead. A subscript outside an annotation, a base list, a type alias or a called class stays refused ([ADR 358](doc/adr/0358-generic-classes-and-type-aliases-are-written-as-in-python.md)), so `Typing.cast(list[int], value)` has no POOP form. `Typing()` is refused.
+What `TypeVar` answers, and every annotation name, is `typing`'s own object: `str(T)` reads `~T`, and it does not answer POOP's messages: `T.print()` is refused with `typing.TypeVar does not understand #print — it is typing's own object and answers no POOP message` ([ADR 284](doc/adr/0284-a-python-object-refuses-a-message-in-poop-s-words.md)). `get_type_hints`, `get_origin`, `get_args` and the other readers of annotations are left out. A `TypedDict` class takes no `total=`, since a class statement takes no keyword: mark a key `Typing.NotRequired` instead. A subscript outside an annotation, a base list, a type alias or a called class stays refused ([ADR 275](doc/adr/0275-generic-classes-and-type-aliases-are-written-as-in-python.md)), so `Typing.cast(list[int], value)` has no POOP form. `Typing()` is refused.
 
 ### `Signal`
 
-Python's `signal` module, as a class with no instances that holds its functions, enums and constants ([ADR 311](doc/adr/0311-signal-runs-a-block-when-a-signal-arrives.md)).
+Python's `signal` module, as a class with no instances that holds its functions, enums and constants ([ADR 228](doc/adr/0228-signal-runs-a-block-when-a-signal-arrives.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5711,11 +5711,11 @@ Python's `signal` module, as a class with no instances that holds its functions,
 | `signal.sigwait(sigset)`, `sigwaitinfo(sigset)`, `sigtimedwait(sigset, timeout)` | the same | a `Signals` member, a `struct_siginfo`, a `struct_siginfo` or none |
 | `signal.struct_siginfo`, `ItimerError`, `NSIG`, `ITIMER_REAL` | `Signal.struct_siginfo` and so on | a `tuple` with named fields, the exception `except_` catches, `int`s |
 
-`set_wakeup_fd` and `pidfd_send_signal` are not mirrored yet ([ADR 328](doc/adr/0328-the-thread-and-descriptor-reasons-no-longer-hold.md)). A handler runs on the main thread, and an error it raises surfaces where the signal arrived. Python's refusals are raised as their mirrors: `Signal.signal(Signal.SIGKILL, Signal.SIG_IGN)` answers `OSError: Invalid argument`, and `Signal.signal(Signal.SIGUSR1, 5)` answers `#signal's handler must be Signal.SIG_IGN, Signal.SIG_DFL or a block taking the signal number and the frame, got an int`.
+`set_wakeup_fd` and `pidfd_send_signal` are not mirrored yet ([ADR 245](doc/adr/0245-the-thread-and-descriptor-reasons-no-longer-hold.md)). A handler runs on the main thread, and an error it raises surfaces where the signal arrived. Python's refusals are raised as their mirrors: `Signal.signal(Signal.SIGKILL, Signal.SIG_IGN)` answers `OSError: Invalid argument`, and `Signal.signal(Signal.SIGUSR1, 5)` answers `#signal's handler must be Signal.SIG_IGN, Signal.SIG_DFL or a block taking the signal number and the frame, got an int`.
 
 ### `Multiprocessing`
 
-Python's `multiprocessing` module, as a class with no instances that holds its processes, pools, managers, shared values, queues, pipes, locks, contexts and exceptions ([ADR 312](doc/adr/0312-multiprocessing-runs-a-block-in-a-forked-process.md), [ADR 332](doc/adr/0332-a-pool-forks-its-workers-for-each-call.md), [ADR 333](doc/adr/0333-a-manager-holds-poop-values-in-a-forked-server.md), [ADR 334](doc/adr/0334-shared-ctypes-hold-c-values-the-processes-share.md)).
+Python's `multiprocessing` module, as a class with no instances that holds its processes, pools, managers, shared values, queues, pipes, locks, contexts and exceptions ([ADR 229](doc/adr/0229-multiprocessing-runs-a-block-in-a-forked-process.md), [ADR 249](doc/adr/0249-a-pool-forks-its-workers-for-each-call.md), [ADR 250](doc/adr/0250-a-manager-holds-poop-values-in-a-forked-server.md), [ADR 251](doc/adr/0251-shared-ctypes-hold-c-values-the-processes-share.md)).
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -5739,11 +5739,11 @@ Python's `multiprocessing` module, as a class with no instances that holds its p
 | `pool.close()`, `pool.terminate()`, `pool.join()` | the same | none |
 | `multiprocessing.ProcessError`, `BufferTooShort`, `TimeoutError`, `AuthenticationError` | `Multiprocessing.ProcessError` and so on | the exception `except_` catches |
 
-A pool forks its workers for each call, so a block made after the pool was built runs in them, and a worker's error is raised again in the program with its class: `Multiprocessing.Pool(2).map(lambda n: 1 // n, [0])` raises `ZeroDivisionError`. A manager's server holds POOP values, and a proxy sends it each message with its arguments written by `Pickle`; a message that takes a block runs on a copy, and one that would change the value that way raises `Pickle.PicklingError` ([ADR 333](doc/adr/0333-a-manager-holds-poop-values-in-a-forked-server.md)). A proxy stored inside a managed value, `BaseManager`, `register` and the manager's `Pool` are not mirrored. `Value`, `Array`, `RawValue` and `RawArray` take a typecode, since POOP has no `ctypes` types ([ADR 334](doc/adr/0334-shared-ctypes-hold-c-values-the-processes-share.md)). The logger functions and the pickling and interpreter settings are not mirrored. A child's error is printed on its standard error as `Process <name>:` and the uncaught report's traceback, and the child ends with status 1. `Multiprocessing.get_context("spawn").Process(target=lambda: 1).start()` answers `PicklingError: a 'spawn' process is sent its target pickled, and a block does not pickle — a block runs in a 'fork' process, from Multiprocessing.get_context('fork')`.
+A pool forks its workers for each call, so a block made after the pool was built runs in them, and a worker's error is raised again in the program with its class: `Multiprocessing.Pool(2).map(lambda n: 1 // n, [0])` raises `ZeroDivisionError`. A manager's server holds POOP values, and a proxy sends it each message with its arguments written by `Pickle`; a message that takes a block runs on a copy, and one that would change the value that way raises `Pickle.PicklingError` ([ADR 250](doc/adr/0250-a-manager-holds-poop-values-in-a-forked-server.md)). A proxy stored inside a managed value, `BaseManager`, `register` and the manager's `Pool` are not mirrored. `Value`, `Array`, `RawValue` and `RawArray` take a typecode, since POOP has no `ctypes` types ([ADR 251](doc/adr/0251-shared-ctypes-hold-c-values-the-processes-share.md)). The logger functions and the pickling and interpreter settings are not mirrored. A child's error is printed on its standard error as `Process <name>:` and the uncaught report's traceback, and the child ends with status 1. `Multiprocessing.get_context("spawn").Process(target=lambda: 1).start()` answers `PicklingError: a 'spawn' process is sent its target pickled, and a block does not pickle — a block runs in a 'fork' process, from Multiprocessing.get_context('fork')`.
 
 ### `Sys`
 
-Python's `sys` module, as a class with no instances ([ADR 337](doc/adr/0337-sys-mirrors-what-a-program-reads-of-its-run.md)).
+Python's `sys` module, as a class with no instances ([ADR 254](doc/adr/0254-sys-mirrors-what-a-program-reads-of-its-run.md)).
 
 | Python | POOP | Answers |
 |---|---|---|

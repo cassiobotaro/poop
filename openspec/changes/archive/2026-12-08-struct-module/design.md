@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 145
-(`doc/adr/0145-struct-is-the-struct-type-and-carries-the-struct-module.md`).
+The decision, its alternatives and its consequences are ADR 129
+(`doc/adr/0129-struct-is-the-struct-type-and-carries-the-struct-module.md`).
 This file keeps what is specific to the change.
 
 ## 1. One name, two sides
@@ -39,4 +39,4 @@ CPython's `OverflowError` (a float too large for `e` or `f`) as its mirror.
 `size` is a `@property` with no setter, and `Struct` joins
 `tests/test_python_attributes.py`'s `_MIRRORS` beside a native
 `struct.Struct`. `format` is not defined: `Object.format` answers it, as ADR
-115 decides for every message `object` answers.
+114 decides for every message `object` answers.

@@ -1,7 +1,7 @@
 # Design
 
-The decision is ADR 250
-(`doc/adr/0250-contextlib-async-exit-stack-is-entered-with-asyncwith.md`).
+The decision is ADR 170
+(`doc/adr/0170-contextlib-async-exit-stack-is-entered-with-asyncwith.md`).
 
 ## 1. The stack wraps Python's
 

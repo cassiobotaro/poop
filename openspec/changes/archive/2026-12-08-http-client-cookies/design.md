@@ -1,7 +1,7 @@
 # Design
 
-The decision, its alternatives and its consequences are ADR 173
-(`doc/adr/0173-http-is-an-injected-class-holding-client-and-cookies.md`).
+The decision, its alternatives and its consequences are ADR 140
+(`doc/adr/0140-http-is-an-injected-class-holding-client-and-cookies.md`).
 This file keeps what is specific to the change.
 
 ## 1. Where each piece lives

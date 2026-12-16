@@ -6,7 +6,7 @@ Date: 2026-12-07
 
 Accepted
 
-Amended by [290. What was left out for want of files, warnings or the machine is mirrored](0290-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)
+Amended by [207. What was left out for want of files, warnings or the machine is mirrored](0207-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)
 
 ## Context
 

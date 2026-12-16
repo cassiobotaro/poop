@@ -7,7 +7,7 @@ import one another writes a depth-first search by hand, and `import graphlib`
 is refused (ADR 9).
 
 The project owner asked for Python's `graphlib` module under the rules set
-for `Math` (ADR 94) and amended by ADR 115: the module is an injected class,
+for `Math` (ADR 94) and amended by ADR 114: the module is an injected class,
 what is an attribute in Python is an attribute in POOP, and a message lives on
 a POOP type only when Python has a method of that type behind it.
 `TopologicalSorter` is a POOP type.
@@ -27,7 +27,7 @@ a POOP type only when Python has a method of that type behind it.
   `#prepare must be sent first`.
 - **`import graphlib` is told where graphlib is**. Every other import's
   sentence lists `Graphlib`.
-- **New ADR 152.**
+- **New ADR 134.**
 - **Docs**: `README.md` (a *Graphlib* section), `MIGRATION.md` (the import
   row, a `graphlib` section and a `Graphlib` reference), `AGENTS.md` (the
   injected names).
@@ -50,7 +50,7 @@ a POOP type only when Python has a method of that type behind it.
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0152-*.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0134-*.md`.
 
 ## Out of scope
 

@@ -14,7 +14,7 @@
 ## 2. Injection and docs
 
 - [x] 2.1 Inject the six names and answer `import collections` (design 4). Verify: `specs/collections-type/spec.md` and `specs/no-import-validator/spec.md` hold.
-- [x] 2.2 Write ADR 114. Add the *Collections* section to `README.md`, a `collections` section and type reference to `MIGRATION.md`, and the names to `AGENTS.md`. Verify: every snippet added prints what the doc shows.
+- [x] 2.2 Write ADR 113. Add the *Collections* section to `README.md`, a `collections` section and type reference to `MIGRATION.md`, and the names to `AGENTS.md`. Verify: every snippet added prints what the doc shows.
 - [x] 2.3 Run the gate.
 
 ## 3. Integration

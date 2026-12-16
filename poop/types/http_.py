@@ -1,13 +1,13 @@
 """`HTTPStatus` and `HTTPMethod`, the two enums of Python's `http` package.
 
 Injected under their own names, as `from http import HTTPStatus` makes them
-(`doc/adr/0170-http-status-and-http-method-are-injected-under-their-own-names.md`),
+(`doc/adr/0137-http-status-and-http-method-are-injected-under-their-own-names.md`),
 the way ADR 103 injects the names a program imports from `enum`.
 
 Each is a POOP enum (`IntEnum` and `StrEnum`) whose members are read off
 CPython's own: every name, alias and value, and the `phrase` and
 `description` each carries, so a status a later Python adds is a member here
-without a change. Python reads those as attributes, and so does POOP (ADR 115).
+without a change. Python reads those as attributes, and so does POOP (ADR 114).
 """
 
 import http
@@ -111,10 +111,10 @@ class Http(Object, name="Http"):
     """Python's `http` package, as a class: its modules and enums are attributes.
 
     Injected beside `HTTPStatus` and `HTTPMethod`, which stay in scope under
-    their own names (ADR 170), as `http.HTTPStatus` and `from http import
+    their own names (ADR 137), as `http.HTTPStatus` and `from http import
     HTTPStatus` both read in Python
-    (`doc/adr/0173-http-is-an-injected-class-holding-client-and-cookies.md`);
-    `server` serves requests through a program's handler class (ADR 200).
+    (`doc/adr/0140-http-is-an-injected-class-holding-client-and-cookies.md`);
+    `server` serves requests through a program's handler class (ADR 146).
     """
 
     __slots__ = ()

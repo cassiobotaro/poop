@@ -16,12 +16,12 @@ when Python has a method of that type behind it. Python's `complex` has no
   classes, and has no instances: `Cmath()` answers `Cmath has no instances —
   send its functions to the class, as in Cmath.sqrt(-1)`.
 - **What the module offers is reached through `Cmath`**, under `cmath`'s names
-  and with its parameters, as ADR 211 lists.
+  and with its parameters, as ADR 148 lists.
 - **A wrong kind is refused in POOP's words**, naming the message.
 - **`import cmath` is told where cmath is**: `import is forbidden — cmath is
   already in scope as Cmath, as in Cmath.sqrt(-1)`. Every other import's sentence
   lists `Cmath`.
-- **New ADR 211.**
+- **New ADR 148.**
 - **Docs**: `README.md` (a *Cmath* section), `MIGRATION.md` (the import row,
   a `cmath` section and a `Cmath` reference), `AGENTS.md` (the injected names).
 
@@ -42,7 +42,7 @@ when Python has a method of that type behind it. Python's `complex` has no
   `tests/test_validators/test_no_import.py`,
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
-- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0211-cmath-is-an-injected-class-mirroring-the-cmath-module.md`.
+- Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`, `doc/adr/0148-cmath-is-an-injected-class-mirroring-the-cmath-module.md`.
 
 ## Out of scope
 

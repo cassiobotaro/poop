@@ -54,5 +54,5 @@ class Bytes(
         return Bytes(self._value + other._value)
 
     def __mod__(self, values: object) -> Bytes:
-        # `template % values`, as `Str.__mod__` (ADR 345).
+        # `template % values`, as `Str.__mod__` (ADR 262).
         return Bytes(printf(self._value, values))

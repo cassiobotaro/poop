@@ -15,7 +15,7 @@
 ### Requirement: The package's names are reachable from Email
 `Email` SHALL answer `email`'s `message_from_*` functions as messages and
 SHALL hold `message`, `parser`, `policy`, `utils` and `errors` as
-attributes, each holding Python's names but those left out by ADR 191.
+attributes, each holding Python's names but those left out by ADR 145.
 
 #### Scenario: Parsing a message
 - **WHEN** a program runs `Email.message_from_string("Subject: Oi\n\nx").at("Subject").print()`

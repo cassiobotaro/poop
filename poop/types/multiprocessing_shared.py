@@ -3,7 +3,7 @@
 Python builds each in memory a fork shares with its children, so a child's
 write is read by its parent. POOP builds the same native objects and reads
 and writes their items as POOP values
-(`doc/adr/0334-shared-ctypes-hold-c-values-the-processes-share.md`). A
+(`doc/adr/0251-shared-ctypes-hold-c-values-the-processes-share.md`). A
 typecode is a `str`, since POOP has no `ctypes` types to name one with.
 """
 

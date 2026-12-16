@@ -1,14 +1,14 @@
 """`Functools`, the injected class that mirrors Python's `functools` module.
 
 Built as `Itertools` is
-(`doc/adr/0129-functools-is-an-injected-class-mirroring-the-functools-module.md`):
+(`doc/adr/0124-functools-is-an-injected-class-mirroring-the-functools-module.md`):
 a name of `functools` is reachable on the class under that name and with its
 parameters. `partial` is a class in CPython and an attribute holding a POOP
 class here; `Placeholder` is an attribute holding its singleton; the rest are
 messages.
 
 The decorators are written with `@` or called on a block, as in Python
-(ADR 342): `@Functools.cache` over a method binds its receiver, and
+(ADR 259): `@Functools.cache` over a method binds its receiver, and
 `Functools.cache(block)` answers the cached block.
 """
 
@@ -400,7 +400,7 @@ class Functools(Object, name="Functools"):
     """Python's `functools`, as a class: `Functools.reduce(Operator.add, xs)`.
 
     Every name of Python 3.15's `functools`, and each decorator is used as
-    Python's is, with `@` (ADR 342).
+    Python's is, with `@` (ADR 259).
     `tests/test_types/test_functools.py` holds the class to that list.
     """
 

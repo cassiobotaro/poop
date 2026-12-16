@@ -1,9 +1,9 @@
-"""`Concurrent.futures`, the class that mirrors Python's `concurrent.futures` (ADR 340).
+"""`Concurrent.futures`, the class that mirrors Python's `concurrent.futures` (ADR 257).
 
 A `ThreadPoolExecutor` runs a program's blocks on Python's own pool of
-threads, as `Threading` runs a block on a thread (ADR 310). A block cannot be
+threads, as `Threading` runs a block on a thread (ADR 227). A block cannot be
 pickled, so a `ProcessPoolExecutor` runs each call in a process forked for
-it, as `Multiprocessing.Pool` does (ADR 332): the child is a copy of the
+it, as `Multiprocessing.Pool` does (ADR 249): the child is a copy of the
 program, the block included, and sends back the answer, or the error, that
 POOP's pickle writes. At most `max_workers` children run at once.
 

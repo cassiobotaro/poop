@@ -20,7 +20,7 @@ other programs.
 - **`import os` is told where os is**. Every other import's sentence lists
   `Os`, and the tests and the `:explain import` example that used `import os`
   for the general sentence use `import sys`.
-- **New ADR 278**.
+- **New ADR 195**.
 - **Docs**: `README.md`, `MIGRATION.md`, `AGENTS.md`.
 
 ## Capabilities
@@ -42,7 +42,7 @@ other programs.
   `tests/test_transformers/test_namespace.py`,
   `tests/test_no_python_wording.py`.
 - Docs: `README.md`, `MIGRATION.md`, `AGENTS.md`,
-  `doc/adr/0278-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md`.
+  `doc/adr/0195-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md`.
 
 ## Out of scope
 

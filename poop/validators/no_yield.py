@@ -38,14 +38,14 @@ def _runner(call: ast.Call) -> str | None:
 class _NoYieldVisitor(ErrorCollector):
     """A `yield` that cannot reach the method the program wrote it in.
 
-    A method or block that yields answers a `Generator` (ADR 347), an async
-    method an `AsyncGenerator` (ADR 350). Two yields still cannot work:
+    A method or block that yields answers a `Generator` (ADR 264), an async
+    method an `AsyncGenerator` (ADR 267). Two yields still cannot work:
 
     - A `yield from` whose nearest function is an `async def`. Python refuses
       it, and CPython's own sentence would reach the program as a syntax error
       with no remedy.
     - A `yield` whose nearest function is a block sent to a loop, a branch or
-      a `Try` (ADR 361). The block becomes a generator of its own that the
+      a `Try` (ADR 278). The block becomes a generator of its own that the
       message never walks, so the method yields nothing, and a `while_true`
       whose body yields never runs it and never ends.
     """
