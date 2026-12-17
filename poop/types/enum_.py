@@ -152,9 +152,18 @@ class EnumType(PoopMeta, enum.EnumType):
             raise mirrors.KeyError(str(name)) from None
 
     @class_side
-    def contains(cls, value: object) -> Boolean:
-        """`x in Color`: a member, or a value one of the members holds."""
+    def includes(cls, value: object) -> Boolean:
+        """`x in Color`: a member, or a value one of the members holds.
+
+        `includes`, as every collection answers and `no_in` names; `contains`
+        answers the same (`doc/adr/0288-an-enum-and-a-flag-answer-includes.md`).
+        """
         return to_boolean(enum.EnumType.__contains__(cls, _native_key(cls, value)))
+
+    @class_side
+    def contains(cls, value: object) -> Boolean:
+        """`x in Color`, under the name it had before `includes`."""
+        return cls.includes(value)
 
     @class_side
     def members(cls) -> List:
@@ -288,11 +297,18 @@ class Flag(_MemberMixin, Object, enum.Flag, metaclass=EnumType, name="Flag"):  #
         natives = [to_python(value) for value in last_values]
         return enum.Flag._generate_next_value_(name, start, count, natives)
 
+    def includes(self, other: object) -> Boolean:
+        """`other in self`: whether every bit of `other` is set here (ADR 288)."""
+        return self._holds(other, "includes")
+
     def contains(self, other: object) -> Boolean:
-        """`other in self`: whether every bit of `other` is set here."""
+        """`other in self`, under the name it had before `includes`."""
+        return self._holds(other, "contains")
+
+    def _holds(self, other: object, selector: str) -> Boolean:
         if not isinstance(other, type(self)):
             raise mirrors.TypeError(
-                f"#contains expects a {type(self).__name__}, got {_kind(other)}"
+                f"#{selector} expects a {type(self).__name__}, got {_kind(other)}"
             )
         return to_boolean(enum.Flag.__contains__(self, other))
 

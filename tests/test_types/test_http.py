@@ -45,6 +45,7 @@ def test_http_method_holds_every_member_of_python_s() -> None:
         ("HTTPStatus.OK.class_name()", "HTTPStatus"),
         ("HTTPStatus.len()", "62"),
         ("HTTPStatus.contains(HTTPStatus.OK)", "True"),
+        ("HTTPStatus.includes(HTTPStatus.OK)", "True"),
         ("HTTPMethod.GET", "GET"),
         ("HTTPMethod.GET.description", "Retrieve the target."),
         ('HTTPMethod("POST").name', "POST"),

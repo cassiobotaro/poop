@@ -774,10 +774,10 @@ Color(2).print()
 Color.at("GREEN").print()
 Color.len().print()
 Color.do(lambda color: color.print())
-(Perm.R | Perm.W).contains(Perm.R).print()
+(Perm.R | Perm.W).includes(Perm.R).print()
 ```
 
-> `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto` are in scope in every program, with no import, and an enum is declared as in Python. A member's `name` and `value` are attributes, as in Python. The builtins and operators Python asks an enum with are messages of the class: `Color.len()`, `Color.do(…)`, `Color.at("GREEN")`, `Color.contains(x)`. `import enum` is refused with `import is forbidden — enum is already in scope as Enum, IntEnum, StrEnum, Flag, IntFlag and auto, as in class Color(Enum)`.
+> `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto` are in scope in every program, with no import, and an enum is declared as in Python. A member's `name` and `value` are attributes, as in Python. The builtins and operators Python asks an enum with are messages of the class: `Color.len()`, `Color.do(…)`, `Color.at("GREEN")`, `Color.includes(x)`. `import enum` is refused with `import is forbidden — enum is already in scope as Enum, IntEnum, StrEnum, Flag, IntFlag and auto, as in class Color(Enum)`.
 
 ## The `heapq` module
 
@@ -3866,12 +3866,12 @@ Python's `enum` module, as the six names a program imports from it ([ADR 103](do
 | `Color(1)` | the same | the member holding `1`; a value no member holds raises `ValueError: 5 is not a valid Color` |
 | `Color["RED"]` | `Color.at("RED")` | the member, aliases included; a missing name raises `KeyError` |
 | `len(Color)`, `list(Color)`, `for c in Color:` | `Color.len()`, `Color.list()`, `Color.do(lambda c: …)`, `Color.iter()` | the canonical members, in definition order |
-| `x in Color` | `Color.contains(x)` | a member, or a value a member holds |
+| `x in Color` | `Color.includes(x)` | a member, or a value a member holds; `contains` answers the same ([ADR 288](doc/adr/0288-an-enum-and-a-flag-answer-includes.md)) |
 | `Color.__members__` | `Color.members()` | the names, aliases included, as a `list` of `str`s |
 | `Prio.HIGH + 1`, `Mode.READ.upper()` | the same | an `IntEnum` or `IntFlag` member is an `int`, a `StrEnum` member a `str` |
 | `Perm.R \| Perm.W`, `&`, `^` | the same | a `Flag`, printed as `Perm.R\|W` |
 | `Bits.A & 3`, `Bits(-1)`, `~Bits.A` | `Bits.A & 3`, `Bits(-1)`, `Bits.A.bit_invert()` | an `IntFlag` member: `&`, `\|` and `^` with an `int` answer one, and a negative number is the bits it names, `3` for two members ([ADR 279](doc/adr/0279-an-int-flag-combines-with-an-int-as-python-s-does.md)) |
-| `Perm.R in flags`, `len(flags)`, `for p in flags:`, `~flags` | `flags.contains(Perm.R)`, `flags.len()`, `flags.do(lambda p: …)`, `flags.bit_invert()` | the canonical members `flags` combines |
+| `Perm.R in flags`, `len(flags)`, `for p in flags:`, `~flags` | `flags.includes(Perm.R)`, `flags.len()`, `flags.do(lambda p: …)`, `flags.bit_invert()` | the canonical members `flags` combines |
 | `Enum("Color", "RED GREEN")` | the same | an enum built from a `str`, a `list` of names or of `(name, value)` pairs, or a `dict` |
 | `@unique`, `@verify(…)`, `member(…)`, `nonmember(…)`, `class F(Flag, boundary=STRICT)` | none | the four names are not mirrored yet, and `no_class_keyword` refuses the class keyword |
 
@@ -4427,7 +4427,7 @@ Python's `http` package, as the two enums a program imports from it ([ADR 137](d
 | `s.is_informational`, `s.is_success`, `s.is_redirection`, `s.is_client_error`, `s.is_server_error` | the same | attributes: a `bool` for the status's class |
 | `HTTPMethod.GET`, `HTTPMethod("POST")` | the same | a member, a `str` |
 | `m.description` | the same | an attribute: the `str` CPython carries for the method |
-| `len(HTTPStatus)`, `s in HTTPStatus` | `HTTPStatus.len()`, `HTTPStatus.contains(s)` | as on every enum |
+| `len(HTTPStatus)`, `s in HTTPStatus` | `HTTPStatus.len()`, `HTTPStatus.includes(s)` | as on every enum |
 
 ### `Colorsys`
 

@@ -532,7 +532,7 @@ Color.RED.print()
 Color(2).name.print()
 Color.do(lambda c: c.value.print())
 (Perm.R | Perm.W).print()
-(Perm.R | Perm.W).contains(Perm.X).print()
+(Perm.R | Perm.W).includes(Perm.X).print()
 ```
 
 ```console

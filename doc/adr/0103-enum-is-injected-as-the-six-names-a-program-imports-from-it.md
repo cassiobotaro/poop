@@ -10,6 +10,8 @@ Amended by [114. A Python attribute is an attribute](0114-a-python-attribute-is-
 
 Amended by [279. An IntFlag combines with an int as Python's does](0279-an-int-flag-combines-with-an-int-as-python-s-does.md)
 
+Amended by [288. An enum and a flag answer includes](0288-an-enum-and-a-flag-answer-includes.md)
+
 ## Context
 
 A POOP program could not name a fixed set of values. `import enum` is refused (ADR 9), and a class of constants (`RED = 1`) has no lookup by value, no iteration, no aliases and no `auto()`. The project owner asked for Python's `enum` module.
