@@ -14,6 +14,22 @@ class _Visitor(ScopeTracker, ErrorCollector):
         self._forbidden = forbidden
         self._message = message
 
+    # An annotation names a type and is not run unless something asks for it,
+    # so `cls: type` and `kind: type[Shape]` read no builtin (ADR 289).
+    reads_annotations = False
+
+    def visit_arg(self, node: ast.arg) -> None:  # noqa: ARG002 — the walk stops here
+        return
+
+    def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
+        self.visit(node.target)
+        if node.value is not None:
+            self.visit(node.value)
+
+    def visit_TypeAlias(self, node: ast.TypeAlias) -> None:
+        # `type K = type[int]`: the value is notation, as an annotation is.
+        self.visit(node.name)
+
     def visit_Name(self, node: ast.Name) -> None:
         # A name the program binds is its own, as in Python: only a read that
         # would reach the builtin is refused (ADR 276).

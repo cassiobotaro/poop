@@ -362,3 +362,20 @@ def test_a_built_stop_iteration_answers_its_value(
 ) -> None:
     source = "StopIteration(5).value.print()\nStopIteration().value.is_none().print()\n"
     assert _printed(source, capsys) == "5\nTrue\n"
+
+
+def test_a_builtin_s_name_in_an_annotation_runs(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # `type` names a type here and reads no builtin, as in Python (ADR 289).
+    source = (
+        "class Shape:\n"
+        "    pass\n"
+        "class Factory:\n"
+        "    kind: type = Shape\n"
+        "    def build(self, kind: type[Shape]) -> Shape:\n"
+        "        return kind()\n"
+        "Factory().build(Shape).class_name().print()\n"
+        "Factory.kind.name().print()\n"
+    )
+    assert _printed(source, capsys) == "Shape\nShape\n"

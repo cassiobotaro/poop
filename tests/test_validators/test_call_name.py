@@ -65,7 +65,23 @@ BOUND = {
     "removed": "{name} = 5\ndel {name}",
 }
 
+# The value beside an annotation is still read.
+REFUSED["value of an annotated field"] = "class Foo:\n    x: int = {name}(1)"
+REFUSED["default beside an annotation"] = (
+    "class Foo:\n    def m(self, x: int = {name}(1)):\n        return x"
+)
+
 ALLOWED = {
+    # An annotation names a type and is not run (ADR 289).
+    "parameter annotation": "class Foo:\n    def m(self, x: {name}):\n        return x",
+    "generic parameter annotation": (
+        "class Foo:\n    def m(self, x: {name}[int]):\n        return x"
+    ),
+    "return annotation": "class Foo:\n    def m(self) -> {name}:\n        return 1",
+    "field annotation": "class Foo:\n    x: {name} = 1",
+    "variable annotation": "x: {name} = 1",
+    "type alias": "type K = {name}[int]",
+    "type parameter bound": "class Box[T: {name}]:\n    pass",
     "method on self": "class Foo:\n    def m(self):\n        self.{name}()",
     "method on an object": "obj.{name}()",
     "keyword argument": "obj.call({name}=1)",

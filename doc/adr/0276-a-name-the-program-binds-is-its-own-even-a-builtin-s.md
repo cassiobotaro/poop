@@ -6,6 +6,8 @@ Date: 2026-12-14
 
 Accepted
 
+Amended by [289. A builtin's name in an annotation is not a read of the builtin](0289-a-builtin-s-name-in-an-annotation-is-not-a-read-of-the-builtin.md)
+
 ## Context
 
 The builtins POOP answers with a message, `len`, `id`, `type`, `max`, `sum`, `input`, `format`, `hash`, `next` and the rest, were refused wherever their name stood: as a call, as a value, and as an assignment target, a parameter or a class body's field. A dataclass with `id: int = 0`, a method `def __init__(self, id, type)` and a local `max = xs.max()` were refused with `id() is forbidden`, a sentence about a call the program never wrote.

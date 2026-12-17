@@ -12,6 +12,7 @@ resolves them.
 """
 
 import ast
+from typing import ClassVar
 
 
 def _parameters(arguments: ast.arguments) -> set[str]:
@@ -86,6 +87,11 @@ class ScopeTracker(ast.NodeVisitor):
     the module, with a class body's names visible only inside that body.
     """
 
+    # Whether a function's return annotation is visited. A subclass that
+    # leaves annotations alone also skips `visit_arg` and `visit_AnnAssign`'s
+    # annotation itself.
+    reads_annotations: ClassVar[bool] = True
+
     def __init__(self) -> None:
         super().__init__()
         self._scopes: list[tuple[ast.AST, set[str]]] = []
@@ -125,7 +131,9 @@ class ScopeTracker(ast.NodeVisitor):
         # Decorators and defaults are read in the enclosing scope.
         self._read_here([*node.decorator_list, *node.args.defaults])
         self._read_here(list(node.args.kw_defaults))
-        returns: list[ast.AST] = [] if node.returns is None else [node.returns]
+        returns: list[ast.AST] = (
+            [] if node.returns is None or not self.reads_annotations else [node.returns]
+        )
         self._within(node, [node.args, *node.body, *returns])
 
     visit_FunctionDef = visit_AsyncFunctionDef = _function
