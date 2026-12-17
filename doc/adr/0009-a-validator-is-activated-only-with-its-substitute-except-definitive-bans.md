@@ -12,6 +12,8 @@ Amended by [219. Exit and quit end the program as Python's do](0219-exit-and-qui
 
 Amended by [266. Exception groups are mirrored and Try catches parts of one](0266-exception-groups-are-mirrored-and-try-catches-parts-of-one.md)
 
+Amended by [286. The mirrored standard library is closed and behaves as Python's](0286-the-mirrored-standard-library-is-closed-and-behaves-as-python-s.md)
+
 ## Context
 
 A validator refuses a Python construct (ADR 6). Blocking without offering an alternative only breaks code without teaching anything.

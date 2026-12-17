@@ -31,10 +31,13 @@ order. Subjects follow `type(scope): ...`, e.g. `feat(types): ...`,
   subset (e.g. `dir` as a method but `help` as a function).
 - New features must be transparent to the end user: lambda transformers,
   `__call__` or syntactic sugar, never an internal name like `Block()`.
-- POOP is the language, not the library. The stdlib modules it already
-  mirrors are the module names in `DEFAULT_NAMESPACE` (see below), each with
-  its own ADR in `doc/adr/` and its section in `doc/stdlib.md`. Do not add a
-  mirror, or a module or builtin back, without discussion.
+- POOP behaves as Python does, with stronger object-oriented elements, and
+  guards only introspection and the interpreter's internals. The list of
+  mirrored stdlib modules is closed (ADR 286): it is the module names in
+  `DEFAULT_NAMESPACE` (see below), each with its own ADR in `doc/adr/` and its
+  section in `doc/stdlib.md`. Do not add a mirror, or a module or builtin
+  back, unless the project owner asks for it. Inside the list, a mirror
+  answers as Python's module does; any other divergence is a bug.
 - Mirrors reach the outside world as Python's modules do, with no sandbox:
   the disk (`Path`, `Os`, `Shutil`, `Tempfile`, the archive and database
   modules, …), the network (`Urllib`, `Socket`, the HTTP, mail, FTP and
