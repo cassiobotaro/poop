@@ -297,6 +297,7 @@ from poop.types.plistlib_ import UID, Plistlib
 from poop.types.plistlib_ import Plistlib as _Plistlib
 from poop.types.poplib_ import POP3, POP3_SSL, Poplib
 from poop.types.pprint_ import Pprint, PrettyPrinter
+from poop.types.program_iterator import ProgramIterator
 from poop.types.queue_ import LifoQueue as ThreadLifoQueue
 from poop.types.queue_ import PriorityQueue as ThreadPriorityQueue
 from poop.types.queue_ import Queue as ThreadQueue
@@ -1228,6 +1229,7 @@ def _receivers() -> dict[str, object]:
             "dict_reversekeyiterator": mapping.reversed(),
             "dict_reversevalueiterator": mapping.values().reversed(),
             "dict_reverseitemiterator": mapping.items().reversed(),
+            "iterator": ProgramIterator(iter([Int(1)])),
             "enumerate": xs.enumerate(),
             "zip": xs.zip(xs),
             "map": xs.map(lambda x: x),

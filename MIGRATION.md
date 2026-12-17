@@ -3444,6 +3444,20 @@ A class may define these protocol slots and answers each with POOP values. A wro
 | `__index__` | an `int` or a `bool` | a message that reads an integer: `xs.at(obj)`, `range(obj)`, `"ab" * obj` |
 | `__iter__` | an iterator, such as `xs.iter()` | `list(obj)`, and a message that takes a collection |
 
+A class that defines a slot behind a builtin or an operator POOP refuses answers the message the refusal names, unless it defines that message itself ([ADR 287](doc/adr/0287-a-program-s-protocol-methods-answer-the-messages-python-s-builtins-stand-for.md)):
+
+| Slot | Python | POOP |
+|---|---|---|
+| `__len__`, `__iter__` | `len(obj)`, `iter(obj)` | `obj.len()`, `obj.iter()` |
+| `__next__` | `next(obj)`, `next(obj, default)` | `obj.next()`, `obj.next(default)` |
+| `__contains__` | `x in obj` | `obj.includes(x)` |
+| `__getitem__`, `__setitem__` | `obj[k]`, `obj[k] = v` | `obj.at(k)`, `obj.at_put(k, v)` |
+| `__neg__`, `__pos__`, `__invert__` | `-obj`, `+obj`, `~obj` | `-obj`, `+obj`, `obj.bit_invert()` |
+| `__abs__`, `__round__`, `__reversed__` | `abs(obj)`, `round(obj, n)`, `reversed(obj)` | `obj.abs()`, `obj.round(n)`, `obj.reversed()` |
+| `__divmod__`, `__pow__` | `divmod(obj, d)`, `pow(obj, e, m)` | `obj.divmod(d)`, `obj.pow(e, m)` |
+
+An object that is its own iterator answers `iter` with an `iterator` that walks it, so `C().iter().map(…)` works where Python writes `for x in C()`.
+
 ### `None`
 
 | Method | `Object` | `NoneClass` |

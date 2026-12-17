@@ -53,6 +53,7 @@ from poop.types.multiprocessing_pool import IMapIterator
 from poop.types.none import none
 from poop.types.os_ import PipeFile
 from poop.types.path_ import PathIterator
+from poop.types.program_iterator import ProgramIterator
 from poop.types.range import Range
 from poop.types.re_ import Re
 from poop.types.set import Set
@@ -211,6 +212,8 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Os.walk", walked("walk", Str(str(pathlib.Path(__file__).parent)))),
     ("Path.iterdir", PathIterator(iter(()))),
     ("Glob.iglob", GlobIterator(iter(()))),
+    # What `iter` answers for an iterator a program wrote (ADR 287).
+    ("a program's iterator", ProgramIterator(iter([Int(1)]))),
     ("Ipaddress hosts", AddressIterator(iter(()))),
     ("Message.walk", MessageIterator(iter(()))),
     ("Mailbox.mbox.iterkeys", MailboxIterator(iter(()))),

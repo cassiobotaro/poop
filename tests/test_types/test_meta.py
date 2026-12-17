@@ -809,6 +809,146 @@ def test_an_object_can_be_its_own_iterator(capsys: pytest.CaptureFixture[str]) -
     assert _printed(source, capsys) == "0"
 
 
+# --- A slot behind a refused builtin answers the message the refusal names ---
+#
+# `next(x)`, `x in c`, `c[k]`, `abs(x)`, `~x` and their kin are refused, and the
+# refusal names a message. A program's class that wrote the slot answered
+# none of them (`doc/adr/0287-a-program-s-protocol-methods-answer-the-messages-python-s-builtins-stand-for.md`).
+
+_COUNTER = (
+    "class C(Object):\n"
+    "    def __init__(self):\n"
+    "        self.i = 0\n"
+    "    def __iter__(self):\n"
+    "        return self\n"
+    "    def __next__(self):\n"
+    "        self.i = self.i + 1\n"
+    "        (self.i > 3).if_true(lambda: StopIteration.raise_())\n"
+    "        return self.i\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("method", "send", "printed"),
+    [
+        (("__contains__", "self, x", "return x == 1"), "A().includes(1)", "True"),
+        (("__contains__", "self, x", "return x == 1"), "A().includes(2)", "False"),
+        (("__getitem__", "self, k", "return k * 2"), "A().at(4)", "8"),
+        (("__abs__", "self", "return 5"), "A().abs()", "5"),
+        (("__round__", "self, n=None", "return n"), "A().round()", "None"),
+        (("__round__", "self, n=None", "return n"), "A().round(None)", "None"),
+        (("__round__", "self, n=None", "return n"), "A().round(2)", "2"),
+        (
+            ("__reversed__", "self", "return [2, 1].iter()"),
+            "A().reversed().next()",
+            "2",
+        ),
+        (("__divmod__", "self, o", "return (o, 0)"), "A().divmod(3)", "3 0"),
+        (("__pow__", "self, e, m=None", "return (e, m)"), "A().pow(2)", "2 None"),
+        (("__pow__", "self, e, m=None", "return (e, m)"), "A().pow(2, 5)", "2 5"),
+        (("__pow__", "self, e, m=None", "return (e, m)"), "A().pow(2, None)", "2 None"),
+        (("__invert__", "self", 'return "inv"'), "A().bit_invert()", "inv"),
+    ],
+)
+def test_a_slot_answers_the_message_its_builtin_is_refused_for(
+    method: tuple[str, str, str],
+    send: str,
+    printed: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    slot, parameters, body = method
+    source = _a_class(slot, body, parameters) + f"{send}.print()\n"
+    assert _printed(source, capsys) == printed
+
+
+def test_a_setitem_slot_answers_at_put_with_the_receiver(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class G(Object):\n"
+        "    def __init__(self):\n"
+        "        self.d = {}\n"
+        "    def __setitem__(self, k, v):\n"
+        "        self.d.at_put(k, v)\n"
+        "    def __getitem__(self, k):\n"
+        "        return self.d.at(k)\n"
+        'G().at_put("a", 1).at("a").print()\n'
+    )
+    assert _printed(source, capsys) == "1"
+
+
+def test_an_iterator_the_program_wrote_answers_next(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _COUNTER + "c = C()\nc.next().print()\nc.next().print()\n"
+    assert _printed(source, capsys) == "1\n2"
+
+
+def test_next_answers_the_default_once_the_iterator_is_spent(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        _a_class("__next__", "return StopIteration.raise_()") + "A().next(0).print()\n"
+    )
+    assert _printed(source, capsys) == "0"
+
+
+def test_next_on_a_spent_iterator_raises_its_stop_iteration() -> None:
+    source = _a_class("__next__", "return StopIteration.raise_()") + "A().next()\n"
+    with pytest.raises(ExecutionError, match="StopIteration"):
+        _run(source)
+
+
+def test_iter_on_its_own_iterator_walks_with_the_collection_messages(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Python's `for` walked it; POOP walks with `do` and `map`, which the
+    # program's class does not answer.
+    source = _COUNTER + "C().iter().map(lambda x: x * 10).sorted().print()\n"
+    assert _printed(source, capsys) == "10 20 30"
+
+
+def test_iter_wraps_an_iterator_with_no_iter_of_its_own(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class N(Object):\n"
+        "    def __init__(self):\n"
+        "        self.i = 0\n"
+        "    def __next__(self):\n"
+        "        self.i = self.i + 1\n"
+        "        (self.i > 2).if_true(lambda: StopIteration.raise_())\n"
+        "        return self.i\n"
+        "class H(Object):\n"
+        "    def __iter__(self):\n"
+        "        return N()\n"
+        "H().iter().sum().print()\n"
+        "H().iter().print()\n"
+    )
+    assert _printed(source, capsys) == "3\n<iterator>"
+
+
+def test_iter_keeps_a_library_iterator_as_it_is(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _a_class("__iter__", "return [1, 2].iter()") + "A().iter().print()\n"
+    assert _printed(source, capsys) == "<list_iterator>"
+
+
+def test_a_class_s_own_message_wins_over_the_slot_s(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class A(Object):\n"
+        "    def __contains__(self, x):\n"
+        "        return True\n"
+        "    def includes(self, x):\n"
+        '        return "mine"\n'
+        "A().includes(1).print()\n"
+    )
+    assert _printed(source, capsys) == "mine"
+
+
 def test_a_negative_length_is_refused_by_role() -> None:
     source = _a_class("__len__", "return -1") + "A().len()\n"
     refusal = r"^ValueError: A's length must not be negative, got -1 \("

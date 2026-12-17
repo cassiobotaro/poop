@@ -40,6 +40,7 @@ lazy from poop.types.int import Int
 lazy from poop.types.list import List
 lazy from poop.types.none import none
 lazy from poop.types.object import _PAIR, _PAIR_SWAPPED, MessageNotUnderstood
+lazy from poop.types.program_iterator import ProgramIterator
 lazy from poop.types.string import Str, _template_refusal
 
 if TYPE_CHECKING:
@@ -660,8 +661,80 @@ def _length_message(self: Sized) -> Int:
 
 
 def _iterator_message(self: Iterable[object]) -> object:
-    """`iter` for a class that declared `__iter__` and no message to ask with."""
-    return builtins.iter(self)
+    """`iter` for a class that declared `__iter__` and no message to ask with.
+
+    An iterator the program wrote, its own object included, answers none of
+    `do`, `map` or `filter`, which are how POOP walks in place of `for`, so it
+    is handed back inside a `ProgramIterator` that does (ADR 287).
+    """
+    walk = builtins.iter(self)
+    if _own_entry(type(walk), "do") is None:
+        return ProgramIterator(walk)
+    return walk
+
+
+def _next_message(self: Any, default: object = MISSING) -> object:  # noqa: ANN401 — any program class
+    """`next` for a class that declared `__next__` and no message for it."""
+    if default is MISSING:
+        return builtins.next(self)
+    return builtins.next(self, default)
+
+
+def _includes_message(self: Any, item: object) -> Boolean:  # noqa: ANN401 — any program class
+    """`includes` for a class that declared `__contains__`, as `in` asks."""
+    return to_boolean(operator.contains(self, item))
+
+
+def _at_message(self: Any, key: object) -> object:  # noqa: ANN401 — any program class
+    """`at` for a class that declared `__getitem__`, as `obj[key]` reads."""
+    return operator.getitem(self, key)
+
+
+def _at_put_message(self: Any, key: object, value: object) -> object:  # noqa: ANN401 — any program class
+    """`at_put` for a class that declared `__setitem__`, as `obj[key] = v` writes.
+
+    Answers the receiver, as `List.at_put` and `Dict.at_put` do.
+    """
+    operator.setitem(self, key, value)
+    return self
+
+
+def _abs_message(self: Any) -> object:  # noqa: ANN401 — any program class
+    """`abs` for a class that declared `__abs__`."""
+    return builtins.abs(self)
+
+
+def _round_message(self: Any, ndigits: object = MISSING) -> object:  # noqa: ANN401 — any program class
+    """`round` for a class that declared `__round__`.
+
+    Absent or `None`, `ndigits` is not passed, as `round(x)` and
+    `round(x, None)` both call `__round__()` with no argument.
+    """
+    if ndigits is MISSING or _is_absent(ndigits):
+        return builtins.round(self)
+    return builtins.round(self, cast("int", ndigits))
+
+
+def _reversed_message(self: Any) -> object:  # noqa: ANN401 — any program class
+    """`reversed` for a class that declared `__reversed__`."""
+    return builtins.reversed(self)
+
+
+def _divmod_message(self: Any, other: object) -> object:  # noqa: ANN401 — any program class
+    """`divmod` for a class that declared `__divmod__`."""
+    return builtins.divmod(self, other)
+
+
+def _pow_message(self: Any, other: object, modulo: object = MISSING) -> object:  # noqa: ANN401 — any program class
+    """`pow` for a class that declared `__pow__`, with Python's optional modulo."""
+    if modulo is MISSING or _is_absent(modulo):
+        return builtins.pow(self, other)
+    return builtins.pow(self, other, modulo)
+
+
+def _bit_invert_message(self: Any) -> object:  # noqa: ANN401 — any program class
+    """`bit_invert` for a class that declared `__invert__`, as `~x` asks."""
+    return operator.invert(self)
 
 
 def _negated_message(self: Any) -> object:  # noqa: ANN401 — any program class
@@ -676,12 +749,26 @@ def _positive_message(self: Any) -> object:  # noqa: ANN401 — any program clas
 
 # The message a program's class that declares the slot, and no message for
 # it, is given. `iter` is how POOP asks for the builtin, as `len` is; `-x` and
-# `+x` are rewritten into the other two sends (ADR 263), so a class that spells
-# the slot the Python way still answers the operator.
-_SLOT_MESSAGES: dict[str, tuple[str, Callable[[Any], object]]] = {
+# `+x` are rewritten into `negated` and `positive` (ADR 263), so a class that
+# spells the slot the Python way still answers the operator.
+_SLOT_MESSAGES: dict[str, tuple[str, Callable[..., object]]] = {
     "__iter__": ("iter", _iterator_message),
     "__neg__": ("negated", _negated_message),
     "__pos__": ("positive", _positive_message),
+    # The rest stand for a builtin or an operator POOP refuses, each under
+    # the message the refusal names and the library's own types answer, so
+    # a slot written the Python way is not left with no way to reach it
+    # (ADR 287).
+    "__next__": ("next", _next_message),
+    "__contains__": ("includes", _includes_message),
+    "__getitem__": ("at", _at_message),
+    "__setitem__": ("at_put", _at_put_message),
+    "__abs__": ("abs", _abs_message),
+    "__round__": ("round", _round_message),
+    "__reversed__": ("reversed", _reversed_message),
+    "__divmod__": ("divmod", _divmod_message),
+    "__pow__": ("pow", _pow_message),
+    "__invert__": ("bit_invert", _bit_invert_message),
 }
 
 
@@ -724,7 +811,9 @@ class PoopMeta(type):
         for the builtin, and a slot that raises nothing and answers nothing
         is the quiet member of the same family. `__iter__` gets `iter`, and
         `__neg__` and `__pos__` get `negated` and `positive`, the same way, since `-x` and `+x` are sent as
-        those messages.
+        those messages. Every other slot behind a builtin or an operator POOP
+        refuses gets the message the refusal names, `__next__` `next` and
+        `__contains__` `includes` among them (`_SLOT_MESSAGES`, ADR 287).
 
         Only a *program's* class is adapted. The library's own wrappers are
         written in Python and already answer natives; adapting them would
