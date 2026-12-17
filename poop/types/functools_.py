@@ -12,8 +12,9 @@ The decorators are written with `@` or called on a block, as in Python
 `Functools.cache(block)` answers the cached block.
 """
 
+import annotationlib
 import functools
-from types import MethodType
+from types import FunctionType, MethodType
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
@@ -280,6 +281,30 @@ def _a_maxsize(value: object) -> int | None:
     )
 
 
+def _registered_class(cls: FunctionType) -> type:
+    """The class `register` files an implementation handed in place of a class under.
+
+    `@f.register` with no argument hands the implementation over in place of
+    a class, and Python reads the class off the first annotated parameter, as
+    `register(func)` does (`doc/adr/0293-register-reads-the-class-off-an-annotation.md`).
+    """
+    hints = annotationlib.get_annotations(cls, format=annotationlib.Format.FORWARDREF)
+    annotated = [value for name, value in hints.items() if name != "return"]
+    if not annotated:
+        raise mirrors.TypeError(
+            "#register expects a class, or a method whose first parameter is "
+            f"annotated with one, as in def show_int(self, x: int) — {cls.__name__} "
+            "has no annotation"
+        )
+    first = annotated[0]
+    if not isinstance(first, type):
+        raise mirrors.TypeError(
+            "#register expects a class, or a method whose first parameter is "
+            f"annotated with one — {cls.__name__}'s annotation is not one class"
+        )
+    return first
+
+
 @final
 class SingleDispatch(Object, name="singledispatch"):
     """A block that runs the implementation registered for its first argument's class.
@@ -314,6 +339,8 @@ class SingleDispatch(Object, name="singledispatch"):
         return self if obj is None else Block(MethodType(self, obj))
 
     def register(self, cls: object, func: object = MISSING) -> object:
+        if func is MISSING and isinstance(cls, FunctionType):
+            return self.register(_registered_class(cls), cls)
         klass = a_class(unalias(cls), "register")
         if not isinstance(klass, type):
             raise mirrors.TypeError(
@@ -358,6 +385,8 @@ class SingleDispatchMethod(Object, name="singledispatchmethod"):
         )
 
     def register(self, cls: object, method: object = MISSING) -> object:
+        if method is MISSING and isinstance(cls, FunctionType):
+            return self.register(_registered_class(cls), cls)
         klass = a_class(unalias(cls), "register")
         if not isinstance(klass, type):
             raise mirrors.TypeError(

@@ -1,4 +1,5 @@
 import functools
+lazy from collections.abc import Callable
 
 import pytest
 
@@ -333,6 +334,80 @@ Try(lambda: Functools.singledispatchmethod(lambda self, a: 1).register(5)).excep
     assert _printed(source, capsys) == (
         "int 1\nstr a\nthing\n<block>\n#register expects a class, got an int\n"
     )
+
+
+def test_register_reads_the_class_off_the_first_annotated_parameter(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Python's `register(func)` form: the implementation comes in place of the
+    # class, and the class is its first annotated parameter's (ADR 293).
+    source = """
+class Show:
+    @Functools.singledispatchmethod
+    def show(self, arg):
+        return "thing"
+    @show.register
+    def show_int(self, arg: int):
+        return "int"
+    @show.register
+    def show_str(self, arg: str) -> str:
+        return "str"
+    @Functools.singledispatch
+    def kind(x):
+        return "thing"
+    @kind.register
+    def _(x: list):
+        return "list"
+s = Show()
+s.show(1).print()
+s.show("a").print()
+s.show(1.5).print()
+Show.kind([1]).print()
+Show.kind(2).print()
+"""
+    assert _printed(source, capsys) == "int\nstr\nthing\nlist\nthing\n"
+
+
+@pytest.mark.parametrize("method", [True, False])
+def test_register_refuses_an_implementation_with_no_annotation(method: bool) -> None:
+    from poop.types import mirrors  # noqa: PLC0415 — the class the refusal raises
+    from poop.types.functools_ import SingleDispatchMethod  # noqa: PLC0415 — the class itself
+
+    def bare(self, arg):
+        return self, arg
+
+    dispatcher = (
+        SingleDispatchMethod(lambda self, x: x)
+        if method
+        else Functools.singledispatch(lambda x: x)
+    )
+    with pytest.raises(
+        mirrors.TypeError,
+        match=(
+            r"#register expects a class, or a method whose first parameter is "
+            r"annotated with one, as in def show_int\(self, x: int\) — bare has no "
+            r"annotation"
+        ),
+    ):
+        dispatcher.register(bare)
+
+
+def _union(arg: int | str) -> object:
+    return arg
+
+
+def _later(arg: Nowhere) -> object:  # noqa: F821  # ty: ignore[unresolved-reference] — a name nothing defines
+    return arg
+
+
+@pytest.mark.parametrize("implementation", [_union, _later])
+def test_register_refuses_an_annotation_that_is_not_one_class(
+    implementation: Callable[[object], object],
+) -> None:
+    from poop.types import mirrors  # noqa: PLC0415 — the class the refusal raises
+
+    with pytest.raises(mirrors.TypeError, match="annotation is not one class"):
+        Functools.singledispatch(lambda x: x).register(implementation)
 
 
 def test_a_partial_method_fixes_arguments(capsys: pytest.CaptureFixture[str]) -> None:

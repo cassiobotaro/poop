@@ -1464,7 +1464,7 @@ fib(80).print()
 describe(1).print()
 ```
 
-> `Functools` is in scope in every program, with no import. `reduce`, `cmp_to_key`, `cache`, `lru_cache` and `singledispatch` are messages of the class, and `partial` and `Placeholder` are attributes, as in Python. Each decorator is written with `@`, as `@Functools.cache` over a method, or called on a block. `cached_property`, `partialmethod`, `singledispatchmethod` and `total_ordering` work in a class body, and `wraps` and `update_wrapper` on a block. `import functools` is refused with `import is forbidden — functools is already in scope as Functools, as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])`.
+> `Functools` is in scope in every program, with no import. `reduce`, `cmp_to_key`, `cache`, `lru_cache` and `singledispatch` are messages of the class, and `partial` and `Placeholder` are attributes, as in Python. Each decorator is written with `@`, as `@Functools.cache` over a method, or called on a block. `cached_property`, `partialmethod`, `singledispatchmethod` and `total_ordering` work in a class body, and `wraps` and `update_wrapper` on a block. `register` takes the class and the block, or, as `@show.register` over `def show_int(self, x: int)`, reads the class off the first annotated parameter, as Python's does. `import functools` is refused with `import is forbidden — functools is already in scope as Functools, as in Functools.reduce(lambda a, b: a + b, [1, 2, 3])`.
 
 ## The `sqlite3` module
 

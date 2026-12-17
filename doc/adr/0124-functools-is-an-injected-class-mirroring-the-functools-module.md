@@ -10,6 +10,8 @@ Amended by [206. A refusal spells none, a file opened as text or bytes, and a li
 
 Amended by [259. A decorator is any expression, as in Python](0259-a-decorator-is-any-expression-as-in-python.md)
 
+Amended by [293. Register reads the class off an annotation](0293-register-reads-the-class-off-an-annotation.md)
+
 ## Context
 
 A POOP program cannot reach `functools`. `import functools` is refused (ADR 9). ADRs 94 to 123 mirror other modules and leave every other module to its own decision.
