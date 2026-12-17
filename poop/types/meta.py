@@ -39,7 +39,7 @@ lazy from poop.types.generator import Generator
 lazy from poop.types.int import Int
 lazy from poop.types.list import List
 lazy from poop.types.none import none
-lazy from poop.types.object import _PAIR, _PAIR_SWAPPED, MessageNotUnderstood
+lazy from poop.types.object import _PAIR, _PAIR_SWAPPED, MessageNotUnderstood, Object
 lazy from poop.types.program_iterator import ProgramIterator
 lazy from poop.types.string import Str, _template_refusal
 
@@ -772,6 +772,58 @@ _SLOT_MESSAGES: dict[str, tuple[str, Callable[..., object]]] = {
 }
 
 
+def _adapt_programs_namespace(namespace: dict[str, object], name: str) -> None:
+    """Adapt, in place, the body of a class a program wrote (`PoopMeta.__new__`)."""
+    # Only a replaced entry is written back: an enum's class body is
+    # `enum`'s own namespace, which refuses a second assignment to a
+    # member name (`poop/types/enum_.py`).
+    for key, entry in list(namespace.items()):
+        wrapped = _answering_a_generator(_answering_a_coroutine(entry))
+        if wrapped is not entry:
+            namespace[key] = wrapped
+    for slot in _PROTOCOL_SLOTS:
+        method = namespace.get(slot)
+        if callable(method):
+            namespace[slot] = _adapted(slot, method)
+    walk = namespace.get("__iter__")
+    if callable(walk):
+        namespace["__iter__"] = _answering_an_iterator(walk)
+    for slot, (selector, answer) in _SLOT_MESSAGES.items():
+        if callable(namespace.get(slot)) and selector not in namespace:
+            namespace[selector] = answer
+    # CPython names a class in its sentences by module and qualified
+    # name, and leaves the module out for `builtins` and `__main__`:
+    # under the marker an unhashable object reads `cannot use
+    # '__poop__.A' as a set element`, and a class defined in a method
+    # `'A.m.<locals>.B'`. Renamed here, where the marker has just been
+    # read and nothing reads it again
+    # (`doc/adr/0083-a-program-s-class-carries-main-once-built.md`).
+    namespace["__module__"] = "__main__"
+    namespace["__qualname__"] = name
+
+
+def _repr_as_str(self: object) -> str:
+    """`str` of an object whose class wrote `__repr__` and no `__str__`.
+
+    Read at the call, as Python's `object.__str__` does, so a subclass that
+    writes its own `__repr__` prints that one.
+    """
+    return repr(self)
+
+
+def _prints_as_object(cls: type) -> bool:
+    """Whether `str` of an instance would reach `Object`'s `<A>`.
+
+    False when a class in the MRO, a program's or the library's, writes a
+    `__str__` of its own, as `Exception` does: Python reads that one too.
+    """
+    for klass in cls.__mro__:
+        entry = vars(klass).get("__str__")
+        if entry is not None:
+            return entry is _repr_as_str or entry is vars(Object)["__str__"]
+    return False  # pragma: no cover — `Object`, in every POOP class's MRO, writes one
+
+
 class PoopMeta(type):
     """Metaclass giving every POOP class the class-side protocol.
 
@@ -830,40 +882,22 @@ class PoopMeta(type):
         `class ListIterator(..., name="list_iterator")` would otherwise
         collide with this signature's own `name`.
         """
-        if namespace.get("__module__") == "__poop__":
-            # Only a replaced entry is written back: an enum's class body is
-            # `enum`'s own namespace, which refuses a second assignment to a
-            # member name (`poop/types/enum_.py`).
-            for key, entry in list(namespace.items()):
-                wrapped = _answering_a_generator(_answering_a_coroutine(entry))
-                if wrapped is not entry:
-                    namespace[key] = wrapped
-            for slot in _PROTOCOL_SLOTS:
-                method = namespace.get(slot)
-                if callable(method):
-                    namespace[slot] = _adapted(slot, method)
-            walk = namespace.get("__iter__")
-            if callable(walk):
-                namespace["__iter__"] = _answering_an_iterator(walk)
-            for slot, (selector, answer) in _SLOT_MESSAGES.items():
-                if callable(namespace.get(slot)) and selector not in namespace:
-                    namespace[selector] = answer
-            # CPython names a class in its sentences by module and qualified
-            # name, and leaves the module out for `builtins` and `__main__`:
-            # under the marker an unhashable object reads `cannot use
-            # '__poop__.A' as a set element`, and a class defined in a method
-            # `'A.m.<locals>.B'`. Renamed here, where the marker has just been
-            # read and nothing reads it again
-            # (`doc/adr/0083-a-program-s-class-carries-main-once-built.md`).
-            namespace["__module__"] = "__main__"
-            namespace["__qualname__"] = name
+        program = namespace.get("__module__") == "__poop__"
+        if program:
+            _adapt_programs_namespace(namespace, name)
         if callable(namespace.get("__len__")) and "len" not in namespace:
             namespace["len"] = _length_message
         # Every public method becomes a `message` descriptor, so a method read
         # off an instance answers a `_MethodBlock` without an
         # `Object.__getattribute__` running on every attribute read.
         namespace.update(messages_in(namespace))
-        return super().__new__(mcls, name, bases, namespace, **kwargs)
+        cls = super().__new__(mcls, name, bases, namespace, **kwargs)
+        if program and "__repr__" in namespace and _prints_as_object(cls):
+            # Python's `object.__str__` answers the `repr`; `Object.__str__`
+            # answers `<A>`, so a class that wrote only `__repr__` printed the
+            # name where Python prints what it wrote (ADR 290).
+            type.__setattr__(cls, "__str__", _repr_as_str)
+        return cls
 
     @class_side
     def name(cls) -> Str:

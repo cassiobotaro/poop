@@ -653,6 +653,54 @@ def test_a_user_class_can_define_its_hash(capsys: pytest.CaptureFixture[str]) ->
     assert _printed(source, capsys) == "2"
 
 
+def test_a_class_with_only_a_repr_prints_it(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Python's `object.__str__` answers the `repr`; POOP's printed `<R>`
+    # (`doc/adr/0290-a-class-that-writes-only-repr-prints-it.md`).
+    source = (
+        "class R(Object):\n"
+        "    def __repr__(self):\n"
+        '        return "R!"\n'
+        "class S(R):\n"
+        "    def __repr__(self):\n"
+        '        return "S!"\n'
+        "R().print()\n"
+        "[R(), S()].print()\n"
+        "str(S()).print()\n"
+    )
+    assert _printed(source, capsys) == "R!\nR! S!\nS!"
+
+
+def test_a_str_up_the_hierarchy_still_wins_over_a_repr(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class T(Object):\n"
+        "    def __str__(self):\n"
+        '        return "T"\n'
+        "class U(T):\n"
+        "    def __repr__(self):\n"
+        '        return "U!"\n'
+        "U().print()\n"
+        "U().repr().print()\n"
+    )
+    assert _printed(source, capsys) == "T\nU!"
+
+
+def test_an_exception_with_only_a_repr_prints_its_message(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # `BaseException` writes its own `__str__`, which Python reads first.
+    source = (
+        "class E(Exception):\n"
+        "    def __repr__(self):\n"
+        '        return "E!"\n'
+        'str(E("boom")).print()\n'
+    )
+    assert _printed(source, capsys) == "boom"
+
+
 def test_a_declared_length_answers_the_len_message(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

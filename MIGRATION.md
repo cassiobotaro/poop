@@ -3436,7 +3436,7 @@ A class may define these protocol slots and answers each with POOP values. A wro
 | Slot | Answers | Asked by |
 |---|---|---|
 | `__str__` | a `str` | `obj.print()`, `str(obj)` |
-| `__repr__` | a `str` | `obj.repr()`, and a collection that shows the object |
+| `__repr__` | a `str` | `obj.repr()`, and a collection that shows the object; `obj.print()` too when no class above writes `__str__`, as in Python ([ADR 290](doc/adr/0290-a-class-that-writes-only-repr-prints-it.md)) |
 | `__bool__` | a `bool` | `obj.not_()`, `bool(obj)` |
 | `__hash__` | an `int` | `obj.hash()`, a set element, a dict key |
 | `__len__` | an `int` that is not negative | `obj.len()` |

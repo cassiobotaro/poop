@@ -12,6 +12,8 @@ Amended by [281. Length hint joins the adapted protocol slots](0281-length-hint-
 
 Amended by [287. A program's protocol methods answer the messages Python's builtins stand for](0287-a-program-s-protocol-methods-answer-the-messages-python-s-builtins-stand-for.md)
 
+Amended by [290. A class that writes only `__repr__` prints it](0290-a-class-that-writes-only-repr-prints-it.md)
+
 ## Context
 
 `class P(Object)` may define dunders: `__init__`, `__eq__`, `__lt__`, `__enter__` and `__add__` all work, and contributors are told to wire dunders to public Python-named methods. A POOP method can only return POOP values, though, and CPython reads five of those slots itself and demands a native answer. Every one of the five was therefore unsatisfiable from inside the language, with a sentence that contradicted itself, because `_cloak` renamed the wrapper to the builtin it stands for:
