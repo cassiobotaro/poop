@@ -178,7 +178,7 @@ Countdown(3).iter().do(lambda n: n.print())
 
 > A class that defines `__iter__` answers `iter`. A `yield` that `next` resumed answers `None`, and a generator's `return` value is the `value` of the `StopIteration` that ends it. A generator that `has_next` has looked ahead in refuses `send` and `throw` until `next` takes that value.
 
-> A `yield` belongs in the method, not in a block sent to `do`, `while_true`, `if_true` or another loop or branch: that block would be a generator of its own that the message never walks. `xs.do(lambda x: (yield x))` is refused; write `yield from xs` or `yield from xs.select(lambda x: …)` ([ADR 278](doc/adr/0278-a-yield-in-a-block-a-loop-or-branch-runs-is-refused.md)).
+> A `yield` belongs in the method, not in a block sent to `do`, `while_true`, `if_true` or another loop or branch: that block would be a generator of its own that the message never walks. `xs.do(lambda x: (yield x))` is refused; write `yield from xs` or `yield from xs.filter(lambda x: …)` ([ADR 278](doc/adr/0278-a-yield-in-a-block-a-loop-or-branch-runs-is-refused.md), [ADR 291](doc/adr/0291-the-yield-refusal-names-filter.md)).
 
 ### Async generators (`async def` with `yield`, `async for`)
 
@@ -3288,7 +3288,7 @@ This table lists every construct a validator refuses and what to write instead. 
 | `ast.Nonlocal` | `nonlocal` manipulates outer scope — use instance variables | `no_global` |
 | `ast.Yield` (nearest function is an `async def`) | yield from a method defined with `def`, which answers a generator | `no_yield` |
 | `ast.YieldFrom` (nearest function is an `async def`) | yield from a method defined with `def`, which answers a generator | `no_yield` |
-| `ast.Yield` / `ast.YieldFrom` (nearest function is a block sent to a loop, a branch or `Try`) | yield from the method itself, as in `yield from xs.select(block)` | `no_yield` |
+| `ast.Yield` / `ast.YieldFrom` (nearest function is a block sent to a loop, a branch or `Try`) | yield from the method itself, as in `yield from xs.filter(block)` | `no_yield` |
 | `ast.Name` `staticmethod` / `classmethod` / `property` (not a `decorator_list` entry) | use it as a decorator | `no_class_machinery` |
 | `ast.Name` `super` (not the callee of an `ast.Call`) | `super().method(...)` | `no_class_machinery` |
 | `super()` (the nearest enclosing function is a `lambda`) | send it from the method and hand the block its answer | `no_class_machinery` |

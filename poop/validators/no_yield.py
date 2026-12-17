@@ -87,7 +87,7 @@ class _NoYieldVisitor(ErrorCollector):
             self.report(
                 f"yield in a block sent to {runner} makes the block a generator "
                 f"{runner} never walks, so the method yields nothing — yield from "
-                "the method itself, as in yield from xs.select(lambda x: …)",
+                "the method itself, as in yield from xs.filter(lambda x: …)",
                 node,
             )
         elif is_async and isinstance(node, ast.YieldFrom):

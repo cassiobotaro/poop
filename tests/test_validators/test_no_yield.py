@@ -118,5 +118,5 @@ def test_a_yield_in_a_block_a_message_runs_is_refused(source: str, runner: str) 
     assert exc_info.value.message == (
         f"yield in a block sent to {runner} makes the block a generator "
         f"{runner} never walks, so the method yields nothing — yield from "
-        "the method itself, as in yield from xs.select(lambda x: …)"
+        "the method itself, as in yield from xs.filter(lambda x: …)"
     )

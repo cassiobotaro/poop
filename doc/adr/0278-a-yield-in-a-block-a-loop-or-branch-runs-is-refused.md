@@ -8,6 +8,8 @@ Accepted
 
 Amends [264. A generator is an iterator answering send, throw and close](0264-a-generator-is-an-iterator-answering-send-throw-and-close.md)
 
+Amended by [291. The yield refusal names filter](0291-the-yield-refusal-names-filter.md)
+
 Amends [267. An async method that yields answers an async generator](0267-an-async-method-that-yields-answers-an-async-generator.md)
 
 ## Context
