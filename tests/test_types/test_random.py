@@ -19,12 +19,9 @@ def _refusal(source: str) -> str:
     return str(exc_info.value)
 
 
-# `random`'s names that `Random` leaves out: its two generator classes (a class
-# with no instances cannot stand for one), its command-line entry point, and
+# `random`'s names that `Random` leaves out: its command-line entry point, and
 # the constants its distributions use internally, which it does not document.
 _UNMIRRORED = {
-    "Random",
-    "SystemRandom",
     "main",
     "BPF",
     "LOG4",
@@ -264,3 +261,77 @@ def test_a_refusal_is_caught_as_its_mirror(capsys: pytest.CaptureFixture[str]) -
         ".except_(IndexError, lambda e: e.message().print()).run()"
     )
     assert _printed(source, capsys) == "Cannot choose from an empty sequence\n"
+
+
+# `Random.Random` and `Random.SystemRandom`, generators a program holds (ADR 295).
+
+
+def test_a_generator_draws_what_python_s_draws_from_the_same_seed(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    native = random.Random(7)  # noqa: S311 — the generator POOP's is held to
+    expected = (native.random(), native.randint(1, 100), native.choice("abc"))
+    source = """
+r = Random.Random(7)
+r.random().print()
+r.randint(1, 100).print()
+r.choice("abc").print()
+"""
+    assert _printed(source, capsys) == "".join(f"{value}\n" for value in expected)
+
+
+def test_a_generator_keeps_its_own_state(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+a = Random.Random(1)
+b = Random.Random(1)
+Random.seed(99)
+Random.random()
+(a.random() == b.random()).print()
+a.seed(5)
+state = a.getstate()
+first = a.random()
+a.setstate(state)
+(a.random() == first).print()
+a.class_name().print()
+Random.Random.print()
+"""
+    assert _printed(source, capsys) == "True\nTrue\nRandom\nRandom\n"
+
+
+def test_a_system_generator_draws_and_has_no_state(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+s = Random.SystemRandom()
+s.randint(4, 4).print()
+s.seed(3).print()
+s.class_name().print()
+Try(lambda: s.getstate()).except_(NotImplementedError, lambda e: e.message().print()).run()
+Try(lambda: s.setstate((1, 2))).except_(NotImplementedError, lambda e: e.message().print()).run()
+Random.SystemRandom.is_subclass(Random.Random).print()
+"""
+    assert _printed(source, capsys) == (
+        "4\nNone\nSystemRandom\n"
+        "System entropy source does not have state.\n"
+        "System entropy source does not have state.\n"
+        "True\n"
+    )
+
+
+def test_a_generator_refuses_a_seed_of_the_wrong_kind() -> None:
+    assert "TypeError: #seed expects" in _refusal("Random.Random([1])")
+
+
+def test_a_program_subclasses_a_generator(capsys: pytest.CaptureFixture[str]) -> None:
+    native = random.Random(3)  # noqa: S311 — the generator POOP's is held to
+    source = """
+class Dice(Random.Random):
+    def roll(self):
+        return self.randint(1, 6)
+class Coin(Random.SystemRandom):
+    def heads(self):
+        return self.randint(1, 1)
+Dice(3).roll().print()
+Coin().heads().print()
+"""
+    assert _printed(source, capsys) == f"{native.randint(1, 6)}\n1\n"

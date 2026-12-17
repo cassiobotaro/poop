@@ -21,7 +21,7 @@ def _refusal(source: str) -> str:
 
 def test_secrets_mirrors_every_function_of_the_secrets_module() -> None:
     # A later Python's new function fails here rather than going unmirrored.
-    # `SystemRandom` is `random`'s class, which `Random` leaves out too.
+    # `SystemRandom` is `random`'s class, written `Random.SystemRandom()` (ADR 295).
     mirrored = {name for name in vars(Secrets) if is_message(name)}
     expected = set(secrets.__all__) - {"SystemRandom"} | {"DEFAULT_ENTROPY"}
     assert mirrored == expected

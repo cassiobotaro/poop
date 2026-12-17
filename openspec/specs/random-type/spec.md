@@ -18,11 +18,26 @@ and what each refuses.
 
 #### Scenario: Instantiating it
 - **WHEN** a program runs `Random(42)`
-- **THEN** a `TypeError` is raised reading `Random has no instances — send its functions to the class, as in Random.randint(1, 6)`
+- **THEN** a `TypeError` is raised reading `Random has no instances — send its functions to the class, as in Random.randint(1, 6), or make a generator with Random.Random(42)`
 
 #### Scenario: Shadowing it
 - **WHEN** a program contains `Random = 1`
 - **THEN** validation fails as it does for `Try = 1`
+
+### Requirement: Random.Random and Random.SystemRandom are generators a program holds
+`Random.Random(seed)` SHALL answer a generator with its own state that answers
+every function of `random` as a message, drawing what Python's `random.Random`
+draws from the same seed. `Random.SystemRandom()` SHALL answer a generator over
+the operating system's source, whose `getstate` and `setstate` raise
+`NotImplementedError`, as Python's do.
+
+#### Scenario: Two generators from one seed
+- **WHEN** a program prints `Random.Random(1).random() == Random.Random(1).random()`
+- **THEN** it prints `True`
+
+#### Scenario: A system generator has no state
+- **WHEN** a program runs `Try(lambda: Random.SystemRandom().getstate()).except_(NotImplementedError, lambda e: e.message().print()).run()`
+- **THEN** it prints `System entropy source does not have state.`
 
 ### Requirement: Every random function is a message of Random
 `Random` SHALL answer every documented function of Python 3.15's `random`

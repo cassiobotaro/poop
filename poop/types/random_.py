@@ -10,6 +10,7 @@ a POOP value.
 
 import random
 from collections.abc import Sequence
+from random import Random as NativeRandom
 from typing import TYPE_CHECKING, Never, cast, final, overload
 
 from poop.types import mirrors
@@ -166,38 +167,38 @@ def _seed(value: object) -> int | float | str | bytes | bytearray | None:
     )
 
 
-@final
-class Random(Object, name="Random"):
-    """Python's `random`, as a class: `Random.randint(1, 6)`.
+class RandomGenerator(Object, name="Random"):
+    """Python's `random.Random`, a generator of its own: `Random.Random(42)`.
 
-    Every documented function of Python 3.15's `random`. Its undocumented
-    constants and its command-line `main` are left out, and so are its
-    classes: `Random` has no instances, so it cannot stand for one.
-    `tests/test_types/test_random.py` holds the class to `dir(random)`, so a
-    function a later Python adds fails the suite instead of going unmirrored.
+    It answers every function of `random` as a message, drawn from its own
+    state, as Python's instance does. `Random`'s class-side messages are this
+    class's, sent to the one generator private to POOP
+    (`doc/adr/0295-random-random-and-systemrandom-are-generators-a-program-holds.md`).
     """
 
-    __slots__ = ()
+    __slots__ = ("_native",)
 
-    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
-        raise mirrors.TypeError(
-            "Random has no instances — send its functions to the class, "
-            "as in Random.randint(1, 6)"
-        )
+    _native: NativeRandom
+
+    def __init__(self, x: object = None) -> None:
+        self._native = random.Random(_seed(x))  # noqa: S311 — `random`'s own generator
+
+    @classmethod
+    def _of(cls, native: NativeRandom) -> RandomGenerator:
+        made = object.__new__(cls)
+        made._native = native
+        return made
 
     # Bookkeeping functions.
 
-    @staticmethod
-    def seed(a: object = None, version: Int | int = 2) -> NoneClass:
-        _answer(_GENERATOR.seed, _seed(a), an_int(version, "seed", "version"))
+    def seed(self, a: object = None, version: Int | int = 2) -> NoneClass:
+        _answer(self._native.seed, _seed(a), an_int(version, "seed", "version"))
         return none
 
-    @staticmethod
-    def getstate() -> Tuple:
-        return to_poop(_GENERATOR.getstate())
+    def getstate(self) -> Tuple:
+        return to_poop(self._native.getstate())
 
-    @staticmethod
-    def setstate(state: Tuple) -> NoneClass:
+    def setstate(self, state: Tuple) -> NoneClass:
         if not isinstance(state, Tuple):
             raise mirrors.TypeError(
                 f"#setstate expects a tuple, got {article(type(state).__name__)}"
@@ -206,7 +207,7 @@ class Random(Object, name="Random"):
         # name its internals (`state vector is the wrong size`); the one thing
         # a program can do about any of them is hand back what it was given.
         try:
-            _GENERATOR.setstate(cast("tuple[object, ...]", to_python(state)))
+            self._native.setstate(cast("tuple[object, ...]", to_python(state)))
         except (TypeError, ValueError, OverflowError) as exc:
             reraise_programs_own(exc)
             raise mirrors.ValueError(
@@ -214,25 +215,24 @@ class Random(Object, name="Random"):
             ) from None
         return none
 
-    @staticmethod
-    def getrandbits(k: Int, /) -> Int:
-        return Int(_GENERATOR.getrandbits(_non_negative(k, "getrandbits", "k")))
+    def getrandbits(self, k: Int, /) -> Int:
+        return Int(self._native.getrandbits(_non_negative(k, "getrandbits", "k")))
 
     # Functions for bytes.
 
-    @staticmethod
-    def randbytes(n: Int) -> Bytes:
-        return Bytes(_GENERATOR.randbytes(_non_negative(n, "randbytes", "n")))
+    def randbytes(self, n: Int) -> Bytes:
+        return Bytes(self._native.randbytes(_non_negative(n, "randbytes", "n")))
 
     # Functions for integers.
 
-    @staticmethod
-    def randrange(start: Int, stop: Int | Absent = None, step: Int | int = 1) -> Int:
+    def randrange(
+        self, start: Int, stop: Int | Absent = None, step: Int | int = 1
+    ) -> Int:
         first = an_int(start, "randrange", "start")
         stride = an_int(step, "randrange", "step")
         if _is_absent(stop):
             _span("randrange", 0, first, stride, f"stop {first}")
-            return Int(_answer(_GENERATOR.randrange, 0, first, stride))
+            return Int(_answer(self._native.randrange, 0, first, stride))
         last = an_int(stop, "randrange", "stop")
         _span(
             "randrange",
@@ -241,23 +241,21 @@ class Random(Object, name="Random"):
             stride,
             f"start {first}, stop {last}, step {stride}",
         )
-        return Int(_answer(_GENERATOR.randrange, first, last, stride))
+        return Int(_answer(self._native.randrange, first, last, stride))
 
-    @staticmethod
-    def randint(a: Int, b: Int) -> Int:
+    def randint(self, a: Int, b: Int) -> Int:
         low = an_int(a, "randint", "a")
         high = an_int(b, "randint", "b")
         _span("randint", low, high + 1, 1, f"{low} to {high}")
-        return Int(_GENERATOR.randint(low, high))
+        return Int(self._native.randint(low, high))
 
     # Functions for sequences.
 
-    @staticmethod
-    def choice(seq: Object) -> object:
-        return _answer(_GENERATOR.choice, _population(seq, "choice"))
+    def choice(self, seq: Object) -> object:
+        return _answer(self._native.choice, _population(seq, "choice"))
 
-    @staticmethod
     def choices(
+        self,
         population: Object,
         weights: Object | Absent = None,
         *,
@@ -265,7 +263,7 @@ class Random(Object, name="Random"):
         k: Int | int = 1,
     ) -> List:
         drawn = _answer(
-            _GENERATOR.choices,
+            self._native.choices,
             _population(population, "choices"),
             None if _is_absent(weights) else _reals(weights, "choices"),
             cum_weights=(
@@ -275,24 +273,24 @@ class Random(Object, name="Random"):
         )
         return List(*drawn)
 
-    @staticmethod
-    def sample(population: Object, k: Int, *, counts: Object | Absent = None) -> List:
+    def sample(
+        self, population: Object, k: Int, *, counts: Object | Absent = None
+    ) -> List:
         drawn = _answer(
-            _GENERATOR.sample,
+            self._native.sample,
             _population(population, "sample"),
             an_int(k, "sample", "k"),
             counts=None if _is_absent(counts) else _counts(counts, "sample"),
         )
         return List(*drawn)
 
-    @staticmethod
-    def shuffle(x: List | ByteArray) -> NoneClass:
+    def shuffle(self, x: List | ByteArray) -> NoneClass:
         # In place, as `random.shuffle` is, and answering `none` as `sort`
         # and `reverse` do.
         if isinstance(x, List):
-            _GENERATOR.shuffle(x._items)
+            self._native.shuffle(x._items)
         elif isinstance(x, ByteArray):
-            _GENERATOR.shuffle(x._value)
+            self._native.shuffle(x._value)
         else:
             kind = article(type(x).__name__)
             raise mirrors.TypeError(
@@ -302,11 +300,10 @@ class Random(Object, name="Random"):
 
     # Discrete distributions.
 
-    @staticmethod
-    def binomialvariate(n: Int | int = 1, p: Real | float = 0.5) -> Int:
+    def binomialvariate(self, n: Int | int = 1, p: Real | float = 0.5) -> Int:
         return Int(
             _answer(
-                _GENERATOR.binomialvariate,
+                self._native.binomialvariate,
                 an_int(n, "binomialvariate", "n"),
                 _real(p, "binomialvariate"),
             )
@@ -314,61 +311,106 @@ class Random(Object, name="Random"):
 
     # Real-valued distributions.
 
-    @staticmethod
-    def random() -> Float:
-        return Float(_GENERATOR.random())
+    def random(self) -> Float:
+        return Float(self._native.random())
 
-    @staticmethod
-    def uniform(a: Real, b: Real) -> Float:
+    def uniform(self, a: Real, b: Real) -> Float:
         return Float(
-            _answer(_GENERATOR.uniform, _real(a, "uniform"), _real(b, "uniform"))
+            _answer(self._native.uniform, _real(a, "uniform"), _real(b, "uniform"))
         )
 
-    @staticmethod
     def triangular(
-        low: Real | float = 0.0, high: Real | float = 1.0, mode: Real | Absent = None
+        self,
+        low: Real | float = 0.0,
+        high: Real | float = 1.0,
+        mode: Real | Absent = None,
     ) -> Float:
         return Float(
             _answer(
-                _GENERATOR.triangular,
+                self._native.triangular,
                 _real(low, "triangular"),
                 _real(high, "triangular"),
                 None if _is_absent(mode) else _real(mode, "triangular"),
             )
         )
 
-    @staticmethod
-    def betavariate(alpha: Real, beta: Real) -> Float:
-        return _two_reals(_GENERATOR.betavariate, alpha, beta, "betavariate")
+    def betavariate(self, alpha: Real, beta: Real) -> Float:
+        return _two_reals(self._native.betavariate, alpha, beta, "betavariate")
 
-    @staticmethod
-    def expovariate(lambd: Real | float = 1.0) -> Float:
-        return Float(_answer(_GENERATOR.expovariate, _real(lambd, "expovariate")))
+    def expovariate(self, lambd: Real | float = 1.0) -> Float:
+        return Float(_answer(self._native.expovariate, _real(lambd, "expovariate")))
 
-    @staticmethod
-    def gammavariate(alpha: Real, beta: Real) -> Float:
-        return _two_reals(_GENERATOR.gammavariate, alpha, beta, "gammavariate")
+    def gammavariate(self, alpha: Real, beta: Real) -> Float:
+        return _two_reals(self._native.gammavariate, alpha, beta, "gammavariate")
 
-    @staticmethod
-    def gauss(mu: Real | float = 0.0, sigma: Real | float = 1.0) -> Float:
-        return _two_reals(_GENERATOR.gauss, mu, sigma, "gauss")
+    def gauss(self, mu: Real | float = 0.0, sigma: Real | float = 1.0) -> Float:
+        return _two_reals(self._native.gauss, mu, sigma, "gauss")
 
-    @staticmethod
-    def lognormvariate(mu: Real, sigma: Real) -> Float:
-        return _two_reals(_GENERATOR.lognormvariate, mu, sigma, "lognormvariate")
+    def lognormvariate(self, mu: Real, sigma: Real) -> Float:
+        return _two_reals(self._native.lognormvariate, mu, sigma, "lognormvariate")
 
-    @staticmethod
-    def normalvariate(mu: Real | float = 0.0, sigma: Real | float = 1.0) -> Float:
-        return _two_reals(_GENERATOR.normalvariate, mu, sigma, "normalvariate")
+    def normalvariate(self, mu: Real | float = 0.0, sigma: Real | float = 1.0) -> Float:
+        return _two_reals(self._native.normalvariate, mu, sigma, "normalvariate")
 
-    @staticmethod
-    def vonmisesvariate(mu: Real, kappa: Real) -> Float:
-        return _two_reals(_GENERATOR.vonmisesvariate, mu, kappa, "vonmisesvariate")
+    def vonmisesvariate(self, mu: Real, kappa: Real) -> Float:
+        return _two_reals(self._native.vonmisesvariate, mu, kappa, "vonmisesvariate")
 
-    @staticmethod
-    def paretovariate(alpha: Real) -> Float:
-        return Float(_answer(_GENERATOR.paretovariate, _real(alpha, "paretovariate")))
+    def paretovariate(self, alpha: Real) -> Float:
+        return Float(_answer(self._native.paretovariate, _real(alpha, "paretovariate")))
 
-    @staticmethod
-    def weibullvariate(alpha: Real, beta: Real) -> Float:
-        return _two_reals(_GENERATOR.weibullvariate, alpha, beta, "weibullvariate")
+    def weibullvariate(self, alpha: Real, beta: Real) -> Float:
+        return _two_reals(self._native.weibullvariate, alpha, beta, "weibullvariate")
+
+
+@final
+class SystemRandomGenerator(RandomGenerator, name="SystemRandom"):
+    """Python's `random.SystemRandom`: draws from the system's entropy source.
+
+    It has no state, so `seed` does nothing and `getstate` and `setstate` are
+    refused, as Python's are.
+    """
+
+    __slots__ = ()
+
+    def __init__(self, x: object = None) -> None:
+        _seed(x)
+        self._native = random.SystemRandom()
+
+    def getstate(self) -> Tuple:
+        raise mirrors.NotImplementedError("System entropy source does not have state.")
+
+    def setstate(self, state: Tuple) -> NoneClass:
+        del state
+        raise mirrors.NotImplementedError("System entropy source does not have state.")
+
+
+# The generator `Random`'s class-side messages draw from.
+_MODULE = RandomGenerator._of(_GENERATOR)
+
+
+@final
+class Random(Object, name="Random"):
+    """Python's `random`, as a class: `Random.randint(1, 6)`.
+
+    Every documented function of Python 3.15's `random`, sent to the class and
+    drawn from one generator private to POOP, and its two generator classes,
+    `Random.Random` and `Random.SystemRandom`, as attributes. Its undocumented
+    constants and its command-line `main` are left out.
+    `tests/test_types/test_random.py` holds the class to `dir(random)`, so a
+    function a later Python adds fails the suite instead of going unmirrored.
+    """
+
+    __slots__ = ()
+
+    Random = RandomGenerator
+    SystemRandom = SystemRandomGenerator
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
+        raise mirrors.TypeError(
+            "Random has no instances — send its functions to the class, "
+            "as in Random.randint(1, 6), or make a generator with Random.Random(42)"
+        )
+
+
+for _name in [name for name in vars(RandomGenerator) if name[:1] != "_"]:
+    type.__setattr__(Random, _name, staticmethod(getattr(_MODULE, _name)))

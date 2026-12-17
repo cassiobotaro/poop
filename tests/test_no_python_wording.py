@@ -304,7 +304,7 @@ from poop.types.queue_ import Queue as ThreadQueue
 from poop.types.queue_ import QueueModule, SimpleQueue
 from poop.types.quitter import quit as quit_
 from poop.types.quopri_ import Quopri
-from poop.types.random_ import Random
+from poop.types.random_ import Random, RandomGenerator, SystemRandomGenerator
 from poop.types.range import Range
 from poop.types.re_ import Re
 from poop.types.reprlib_ import Repr, Reprlib
@@ -1590,6 +1590,9 @@ def _receivers() -> dict[str, object]:
             # What `Zipfile` answers, over an archive in memory.
             "ZipFile": _sample_zip(),
             "ZipInfo": ZipInfo(Str("a.txt")),
+            # What `Random.Random` and `Random.SystemRandom` answer.
+            "Random.Random": RandomGenerator(Int(7)),
+            "Random.SystemRandom": SystemRandomGenerator(),
             # What `Tarfile` answers, over an archive in memory.
             "TarFile": _sample_tar(),
             "TarInfo": TarInfo(Str("a.txt")),

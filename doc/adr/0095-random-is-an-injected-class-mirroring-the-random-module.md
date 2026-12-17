@@ -6,6 +6,8 @@ Date: 2026-12-07
 
 Accepted
 
+Amended by [295. Random.Random and SystemRandom are generators a program holds](0295-random-random-and-systemrandom-are-generators-a-program-holds.md)
+
 ## Context
 
 A POOP program cannot draw a random number. `import random` is refused (ADR 9), and no POOP type answers a random value. ADR 94 made `math` the one mirrored module and left any other module to its own decision.
