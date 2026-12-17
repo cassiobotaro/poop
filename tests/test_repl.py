@@ -742,7 +742,7 @@ def test_meta_explain_unknown_does_not_claim_the_construct_is_allowed(
 @pytest.mark.parametrize(
     ("topic", "expected"),
     [
-        ("import", "not the library"),
+        ("import", "is not a module POOP mirrors"),
         ("invert", "bit_invert"),
         ("tstring", "t-strings are forbidden"),
         ("class_keyword", "built from its bases alone"),

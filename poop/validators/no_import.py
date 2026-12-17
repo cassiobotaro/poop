@@ -5,19 +5,40 @@ from poop.validators.base import CollectingValidator, ErrorCollector
 if TYPE_CHECKING:
     import ast
 
-_MESSAGE = (
-    "import is forbidden — POOP is the language, not the library; "
-    "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
-    "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-    "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, Counter, deque, defaultdict, "
-    "OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-    "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc, Stat, Getpass, Contextvars, Hmac, Netrc, Zstd, Errno, Keyword, Ipaddress, Sched, Mailbox, Wave, Platform, Traceback, Ssl, Warnings, Timeit, Subprocess, Os, Unittest, Cmd, Stringprep, Pickletools, Linecache, Queue, Atexit, Webbrowser, Mmap, Threading, Signal, Multiprocessing, Sys, Socket, Select, Concurrent, Weakref, Abc, Typing) "
-    "are already in scope"
+# The names a program is handed in place of an import, in the sentence for a
+# module POOP does not mirror. `test_the_names_in_the_sentence_are_the_ones_a_program_is_handed`
+# keeps it in step with `DEFAULT_NAMESPACE`.
+_INJECTED = (
+    "Try, With, Async, AsyncWith, Math, Random, Statistics, Json, Re, Decimal, "
+    "Textwrap, String, Fraction, Enum, IntEnum, StrEnum, Flag, IntFlag, auto, "
+    "Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, "
+    "Path, Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, "
+    "Glob, Zlib, Csv, dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, "
+    "Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, "
+    "Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, "
+    "Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, "
+    "Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, "
+    "Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, "
+    "Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, "
+    "Ftplib, Socketserver, Xmlrpc, Stat, Getpass, Contextvars, Hmac, Netrc, Zstd, "
+    "Errno, Keyword, Ipaddress, Sched, Mailbox, Wave, Platform, Traceback, Ssl, "
+    "Warnings, Timeit, Subprocess, Os, Unittest, Cmd, Stringprep, Pickletools, "
+    "Linecache, Queue, Atexit, Webbrowser, Mmap, Threading, Signal, "
+    "Multiprocessing, Sys, Socket, Select, Concurrent, Weakref, Abc, Typing"
 )
 
-# The modules POOP mirrors (ADRs 77 and 128 for asyncio, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 111, 112, 114, 131, 132, 125, 116, 130, 108, 109, 110, 147, 126, 127, 128, 129, 190, 191, 181, 160, 150, 151, 152, 153, 170, 120, 121, 122, 123, 171, 182, 145, 146, 180, 211, 210, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 251, 252, 253, 254, 255, 256, 267, 272, 271, 260, 265, 262, 268, 270, 261, 263, 266, 264, 269, 273, 276, 274, 275, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 310, 311, 312, 337, 338, 339, 340, 341, 352 and 357), each with the sentence that tells
-# the reader who reaches for one its spelling rather than that it does not
-# exist.
+
+def _unmirrored(module: str) -> str:
+    """The refusal for a module outside the closed list of ADR 286."""
+    return (
+        f"import is forbidden — {module} is not a module POOP mirrors; "
+        f"the names it injects ({_INJECTED}) are already in scope"
+    )
+
+
+# The modules POOP mirrors, a closed list (ADR 286), each with its own ADR in
+# `doc/adr/` and the sentence that tells the reader who reaches for one its
+# spelling rather than that it does not exist.
 _MIRRORED: dict[str, str] = {
     "math": "import is forbidden — math is already in scope as Math, "
     "as in Math.sqrt(2)",
@@ -270,7 +291,10 @@ def _mirror(module: str | None) -> str | None:
 class _Visitor(ErrorCollector):
     def visit_Import(self, node: ast.Import) -> None:
         named = (_mirror(alias.name) for alias in node.names)
-        self.report(next((m for m in named if m), _MESSAGE), node)
+        self.report(
+            next((m for m in named if m), None) or _unmirrored(node.names[0].name),
+            node,
+        )
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
         # `from compression import zstd` names the mirrored module in the
@@ -281,7 +305,10 @@ class _Visitor(ErrorCollector):
             else iter(())
         )
         self.report(
-            _mirror(node.module) or next((m for m in named if m), _MESSAGE), node
+            _mirror(node.module)
+            or next((m for m in named if m), None)
+            or _unmirrored("." * node.level + (node.module or "")),
+            node,
         )
 
 

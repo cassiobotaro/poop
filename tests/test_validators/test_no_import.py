@@ -6,7 +6,7 @@ import pytest
 from poop.errors import ValidationError
 from poop.interpreter import Interpreter
 from poop.transformers import DEFAULT_NAMESPACE
-from poop.validators.no_import import NoImportValidator
+from poop.validators.no_import import _INJECTED, NoImportValidator
 
 
 def test_import_raises_validation_error() -> None:
@@ -33,15 +33,18 @@ def _refusal(source: str) -> str:
 
 
 @pytest.mark.parametrize("source", ["import ast", "from ast import parse"])
-def test_the_sentence_names_every_injected_name(source: str) -> None:
+def test_the_sentence_names_the_module_and_every_injected_name(source: str) -> None:
+    # Not "POOP is the language, not the library": POOP mirrors much of the
+    # library, in a closed list (ADR 286, ADR 292).
     assert _refusal(source) == (
-        "import is forbidden — POOP is the language, not the library; "
-        "the only names it injects (Try, With, Async, AsyncWith, Math, Random, "
-        "Statistics, Json, Re, Decimal, Textwrap, String, Fraction, Enum, IntEnum, "
-        "StrEnum, Flag, IntFlag, auto, Heapq, Itertools, Bisect, Date, Time, DateTime, TimeDelta, TimeZone, Secrets, Path, "
-        "Counter, deque, defaultdict, OrderedDict, namedtuple, ChainMap, Fnmatch, Glob, Zlib, Csv, "
-        "dataclass, field, KW_ONLY, InitVar, Dataclasses, Operator, Base64, Hashlib, Uuid, ZoneInfo, Gzip, Tomllib, Functools, ElementTree, Email, Logging, Sqlite3, Html, Shlex, Graphlib, Pprint, HTTPStatus, HTTPMethod, Colorsys, Calendar, Unicodedata, Difflib, Urllib, Argparse, Struct, Array, Http, Cmath, Copy, Binascii, Mimetypes, Bz2, Lzma, Tempfile, Shutil, Zipfile, Tarfile, Configparser, Contextlib, Io, Filecmp, Quopri, Reprlib, Plistlib, Dbm, Locale, Gettext, Codecs, Pickle, Shelve, Poplib, Smtplib, Imaplib, Ftplib, Socketserver, Xmlrpc, Stat, Getpass, Contextvars, Hmac, Netrc, Zstd, Errno, Keyword, Ipaddress, Sched, Mailbox, Wave, Platform, Traceback, Ssl, Warnings, Timeit, Subprocess, Os, Unittest, Cmd, Stringprep, Pickletools, Linecache, Queue, Atexit, Webbrowser, Mmap, Threading, Signal, Multiprocessing, Sys, Socket, Select, Concurrent, Weakref, Abc, Typing) "
-        "are already in scope"
+        "import is forbidden — ast is not a module POOP mirrors; "
+        f"the names it injects ({_INJECTED}) are already in scope"
+    )
+
+
+def test_a_relative_import_from_a_package_is_named_with_its_dots() -> None:
+    assert _refusal("from ..pkg import helpers").startswith(
+        "import is forbidden — ..pkg is not a module POOP mirrors;"
     )
 
 
@@ -1061,9 +1064,8 @@ def test_importing_compression_zstd_names_zstd(source: str) -> None:
     ["import compression", "import compression.gzip", "from compression import gzip"],
 )
 def test_the_rest_of_compression_is_not_mirrored(source: str) -> None:
-    assert _refusal(source).startswith(
-        "import is forbidden — POOP is the language, not the library"
-    )
+    assert _refusal(source).startswith("import is forbidden — compression")
+    assert "is not a module POOP mirrors" in _refusal(source)
 
 
 @pytest.mark.parametrize(
@@ -1419,8 +1421,9 @@ def test_importing_abc_names_abc(source: str) -> None:
 def test_a_relative_import_gets_the_general_sentence(source: str) -> None:
     # A relative import names no module, so no mirrored one is suggested, even
     # when the alias spells one.
-    assert _refusal(source) == _refusal("import ast")
-    with pytest.raises(ValidationError, match="import is forbidden — POOP is the"):
+    dots = source.split()[1]
+    assert _refusal(source) == _refusal("import ast").replace(" ast ", f" {dots} ")
+    with pytest.raises(ValidationError, match="is not a module POOP mirrors"):
         Interpreter().run_source(source)
 
 

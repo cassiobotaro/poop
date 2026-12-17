@@ -8,6 +8,8 @@ Accepted
 
 Amends [9. A validator is activated only with its substitute, except definitive bans](0009-a-validator-is-activated-only-with-its-substitute-except-definitive-bans.md)
 
+Amended by [292. The import refusal names the module and no longer calls POOP the language, not the library](0292-the-import-refusal-names-the-module-and-no-longer-calls-poop-the-language-not-the-library.md)
+
 ## Context
 
 ADR 9 refuses `import` on the ground that POOP is the language, not the library, with nothing from the standard library to import. Since then POOP has come to mirror about 118 of Python's standard library modules, each injected under its own name with an ADR of its own. `AGENTS.md` still says that POOP is the language, not the library, and that no mirror is added without discussion.
