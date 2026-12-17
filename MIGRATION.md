@@ -1229,6 +1229,8 @@ Try(lambda: work()).except_(KeyboardInterrupt, lambda e: "stopped".print()).run(
 
 > `ImportError`, with `ModuleNotFoundError` and `ImportCycleError` under it, `MemoryError` and `BufferError` are mirrored under `Exception`, as in Python. `Pickle.loads` raises `ModuleNotFoundError` for data naming a module that is gone, an allocation too large raises `MemoryError`, and writing past the end of an `Io.BytesIO` that `getbuffer` still views raises `BufferError`; `except_` names each, and a caught `ImportError` answers `msg`, `name`, `path` and `name_from`. See [ADR 238](doc/adr/0238-import-memory-and-buffer-errors-are-mirrored.md).
 
+> `BaseException` is mirrored as the root of every exception, as in Python, so `except_(BaseException, h)` catches what `except_(Exception, h)` lets through, `exit()` and Ctrl-C included. `UnboundLocalError`, which reading a method's local before its assignment raises, is mirrored under `NameError`, and `IOError` and `EnvironmentError` name `OSError`, as they do in Python. `GeneratorExit`, `SystemError` and `FloatingPointError` are not mirrored. See [ADR 294](doc/adr/0294-baseexception-and-unboundlocalerror-are-mirrored-and-ioerror-names-oserror.md).
+
 ## The `argparse` module
 
 ```python

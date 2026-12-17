@@ -16,6 +16,7 @@ module. `MIRRORS` stays for the two readers that are table-shaped —
 
 from poop.types.exceptions import MIRRORS
 
+BaseException = MIRRORS["BaseException"]
 Exception = MIRRORS["Exception"]
 ArithmeticError = MIRRORS["ArithmeticError"]
 LookupError = MIRRORS["LookupError"]
@@ -25,6 +26,7 @@ IndexError = MIRRORS["IndexError"]
 KeyError = MIRRORS["KeyError"]
 AttributeError = MIRRORS["AttributeError"]
 NameError = MIRRORS["NameError"]
+UnboundLocalError = MIRRORS["UnboundLocalError"]
 TypeError = MIRRORS["TypeError"]
 ValueError = MIRRORS["ValueError"]
 UnicodeError = MIRRORS["UnicodeError"]

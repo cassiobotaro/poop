@@ -113,6 +113,25 @@ for either catches a timeout.
 - **WHEN** a program prints `TimeoutError.is_subclass(Exception)`
 - **THEN** it prints `True`
 
+### Requirement: BaseException is the root every mirror sits under
+`BaseException` SHALL be a name a program can write, the root of every mirror
+as in CPython's tree, so `except_(BaseException, …)` catches what
+`except_(Exception, …)` lets through. `UnboundLocalError` SHALL be mirrored
+under `NameError`, and `IOError` and `EnvironmentError` SHALL name the
+`OSError` mirror.
+
+#### Scenario: An exit is caught
+- **WHEN** a program runs `Try(lambda: exit(3)).except_(BaseException, lambda e: e.class_name().print()).run()`
+- **THEN** it prints `SystemExit`
+
+#### Scenario: A local read before its assignment
+- **WHEN** a method reads a local before assigning it, under `except_(NameError, lambda e: e.class_name().print())`
+- **THEN** it prints `UnboundLocalError`
+
+#### Scenario: IOError is OSError
+- **WHEN** a program prints `IOError == OSError`
+- **THEN** it prints `True`
+
 ### Requirement: CancelledError is mirrored outside Exception
 `CancelledError` SHALL be a name a program can write, outside `Exception` as
 in CPython's tree, and SHALL name the cause of an expired timeout.

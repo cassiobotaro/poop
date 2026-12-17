@@ -8,6 +8,8 @@ Accepted
 
 Amends [34. Only the exceptions POOP can reach are mirrored](0034-only-the-exceptions-poop-can-reach-are-mirrored.md)
 
+Amended by [294. BaseException and UnboundLocalError are mirrored, and IOError names OSError](0294-baseexception-and-unboundlocalerror-are-mirrored-and-ioerror-names-oserror.md)
+
 ## Context
 
 `Async.timeout` cancels a body that outlasts its delay, and `asyncio` turns that cancellation into `TimeoutError` with `raise TimeoutError from exc`. The `CancelledError` never reaches a handler as the failure itself, but it is the timeout's cause. The uncaught report lists the cause, and a handler reads it with `e.cause()`.

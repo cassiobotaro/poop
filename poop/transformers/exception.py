@@ -2,7 +2,7 @@ import ast
 from typing import ClassVar
 
 from poop.transformers.base import BaseTransformer, name_at
-from poop.types.exceptions import MIRRORS
+from poop.types.exceptions import MIRROR_ALIASES, MIRRORS
 
 _BINDINGS: dict[str, object] = {
     f"_poop_{name}": mirror for name, mirror in MIRRORS.items()
@@ -18,11 +18,14 @@ class _ExceptionRewriter(ast.NodeTransformer):
     # leaves every read in the body resolving to the mirror, so `def
     # hold(self, ValueError): return ValueError` would answer the class and
     # never see its argument.
-    names: ClassVar[frozenset[str]] = frozenset(MIRRORS)
+    # `IOError` and `EnvironmentError` are reserved and rewritten too, to the
+    # `OSError` mirror they name in Python.
+    names: ClassVar[frozenset[str]] = frozenset(MIRRORS) | frozenset(MIRROR_ALIASES)
 
     def visit_Name(self, node: ast.Name) -> ast.AST:
         if node.id in self.names:
-            return name_at(f"_poop_{node.id}", node, node.ctx)
+            mirror = MIRROR_ALIASES.get(node.id, node.id)
+            return name_at(f"_poop_{mirror}", node, node.ctx)
         return node
 
 

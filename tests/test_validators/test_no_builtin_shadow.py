@@ -4,7 +4,7 @@ import pytest
 
 from poop.errors import ValidationError
 from poop.transformers import RESERVED_NAMES
-from poop.types.exceptions import MIRRORS
+from poop.types.exceptions import MIRROR_ALIASES, MIRRORS
 from poop.validators.no_builtin_shadow import NoBuiltinShadowValidator
 
 
@@ -219,6 +219,7 @@ def test_the_reserved_names_are_every_spelling_a_rewriter_claims() -> None:
                 "zip",
                 "Ellipsis",
                 *MIRRORS,
+                *MIRROR_ALIASES,
             }
         )
         == RESERVED_NAMES

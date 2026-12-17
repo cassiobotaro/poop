@@ -8,7 +8,9 @@ exceptions. What a program can reach is the table below
 `Warning` tree whole, since a program reaches each class of it by warning with
 it (`doc/adr/0191-warnings-is-an-injected-class-mirroring-the-warnings-module.md`).
 
-`SystemExit` and `KeyboardInterrupt` are mirrored as roots outside
+`BaseException` is mirrored as the one root, as in CPython's tree
+(`doc/adr/0294-baseexception-and-unboundlocalerror-are-mirrored-and-ioerror-names-oserror.md`).
+`SystemExit` and `KeyboardInterrupt` are mirrored under it, outside
 `Exception`, as in CPython's tree: `exit()` raises the one, Ctrl-C the other
 (`doc/adr/0219-exit-and-quit-end-the-program-as-python-s-do.md`,
 `doc/adr/0236-keyboardinterrupt-is-mirrored-and-reported.md`).
@@ -81,7 +83,7 @@ class PoopExcMeta(PoopMeta):
 
     def __instancecheck__(cls, obj: object) -> bool:  # noqa: N805 — a metaclass method
         # `_native` is read from the class's own __dict__, never inherited: a
-        # user's `class MyError(Exception)` would otherwise inherit the root's
+        # user's `class MyError(Exception)` would otherwise inherit its parent's
         # `_native = Exception` and catch every exception in the program —
         # silent and total. Falling back to normal behaviour makes a user
         # subclass match itself. The obvious alternative, an __init_subclass__
@@ -100,6 +102,7 @@ class PoopExcMeta(PoopMeta):
 # is. `test_mirror_names_match_the_hierarchy` keeps this from becoming a second
 # list to keep in step with `_HIERARCHY` by hand.
 type MirrorName = Literal[
+    "BaseException",
     "Exception",
     "ArithmeticError",
     "LookupError",
@@ -109,6 +112,7 @@ type MirrorName = Literal[
     "KeyError",
     "AttributeError",
     "NameError",
+    "UnboundLocalError",
     "TypeError",
     "ValueError",
     "UnicodeError",
@@ -164,10 +168,23 @@ type MirrorName = Literal[
 ]
 MIRROR_NAMES: tuple[MirrorName, ...] = get_args(MirrorName.__value__)
 
+# Python's other names for `OSError`: `IOError is OSError` and `EnvironmentError
+# is OSError` in `builtins`, so a program that names either names the mirror
+# (`doc/adr/0294-baseexception-and-unboundlocalerror-are-mirrored-and-ioerror-names-oserror.md`).
+MIRROR_ALIASES: dict[str, MirrorName] = {
+    "IOError": "OSError",
+    "EnvironmentError": "OSError",
+}
+
 # (native class, the POOP parent's name) — mirrors Python's own tree, so
 # `except_(LookupError, ...)` catches a raw KeyError the way `except` does.
 _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
-    (Exception, None),
+    # The root, as in CPython's tree: `except_(BaseException, …)` catches what
+    # `except_(Exception, …)` lets through, `exit()` and Ctrl-C included, and
+    # a program's own `class Stop(BaseException)` sits beside `SystemExit`
+    # (`doc/adr/0294-baseexception-and-unboundlocalerror-are-mirrored-and-ioerror-names-oserror.md`).
+    (BaseException, None),
+    (Exception, "BaseException"),
     (ArithmeticError, "Exception"),
     (LookupError, "Exception"),
     (ZeroDivisionError, "ArithmeticError"),
@@ -176,6 +193,9 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     (KeyError, "LookupError"),
     (AttributeError, "Exception"),
     (NameError, "Exception"),
+    # What reading a method's local before its assignment raises: a program
+    # meets it, and was told `NameError`.
+    (UnboundLocalError, "NameError"),
     (TypeError, "Exception"),
     (ValueError, "Exception"),
     # `encode` and `decode` raise these on text an encoding cannot carry, and
@@ -237,25 +257,25 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     (ConnectionResetError, "ConnectionError"),
     (InterruptedError, "OSError"),
     (ProcessLookupError, "OSError"),
-    # The second root: CPython derives it from `BaseException`, not
+    # Under the root: CPython derives it from `BaseException`, not
     # `Exception`, so `except_(Exception, …)` does not catch a cancellation.
     # `Async.timeout` raises its `TimeoutError` from one, which is how it
     # reaches a program, as the cause of the timeout
     # (`doc/adr/0081-cancellederror-is-mirrored-as-a-second-root.md`).
-    (asyncio.CancelledError, None),
-    # The third root, under `BaseException` as in CPython: `exit()` and
+    (asyncio.CancelledError, "BaseException"),
+    # Under `BaseException`, outside `Exception`, as in CPython: `exit()` and
     # `quit()` raise it, and so does `Argparse` on a usage error or `--help`.
     # `except_(SystemExit, …)` catches it and `e.code` reads the status;
     # uncaught, it ends the program with that status
     # (`doc/adr/0219-exit-and-quit-end-the-program-as-python-s-do.md`).
-    (SystemExit, None),
-    # The fourth root, under `BaseException` as in CPython: Ctrl-C raises it,
+    (SystemExit, "BaseException"),
+    # Under `BaseException`, outside `Exception`, as in CPython: Ctrl-C raises it,
     # through `Signal.default_int_handler`. `except_(KeyboardInterrupt, …)`
     # catches it, so a program tidies up before it stops; uncaught, it is
     # reported with its traceback and ends the program with the status a
     # shell reads for an interrupt
     # (`doc/adr/0236-keyboardinterrupt-is-mirrored-and-reported.md`).
-    (KeyboardInterrupt, None),
+    (KeyboardInterrupt, "BaseException"),
     # The `Warning` tree, whole: `Warnings.warn` takes any of them as its
     # category and a filter names them, and a filter set to "error" raises
     # one, so each is a class a program writes and a handler catches. Built
@@ -274,12 +294,12 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     (BytesWarning, "Warning"),
     (ResourceWarning, "Warning"),
     (EncodingWarning, "Warning"),
-    # The fifth root and its child, as in CPython's tree, where
+    # Under `BaseException`, a group and its child, as in CPython's tree, where
     # `ExceptionGroup` derives from both `BaseExceptionGroup` and `Exception`:
     # a program builds a group, raises it, and catches parts of it with
     # `Try.except_star`, Python's `except*`
     # (`doc/adr/0266-exception-groups-are-mirrored-and-try-catches-parts-of-one.md`).
-    (BaseExceptionGroup, None),
+    (BaseExceptionGroup, "BaseException"),
     (ExceptionGroup, "BaseExceptionGroup"),
 )
 
@@ -1076,13 +1096,12 @@ def poop_class_of(exc: BaseException) -> PoopExcMeta:
     """The POOP class answering for `exc` — its mirror, or the nearest one.
 
     A user's own exception is already a POOP class and answers for itself. An
-    unmirrored native (`MemoryError`, say) answers with the closest mirrored
-    ancestor rather than leaking the raw class back out.
+    unmirrored native (`GeneratorExit`, say) answers with the closest mirrored
+    ancestor rather than leaking the raw class back out, and `BaseException`,
+    every native's ancestor, is mirrored, so there always is one.
     """
-    for base in type(exc).__mro__:
-        if isinstance(base, PoopExcMeta):
-            return base
-        mirror = NATIVE_TO_POOP.get(base)
-        if mirror is not None:
-            return mirror
-    return MIRRORS["Exception"]
+    found = (
+        base if isinstance(base, PoopExcMeta) else NATIVE_TO_POOP.get(base)
+        for base in type(exc).__mro__
+    )
+    return next(mirror for mirror in found if mirror is not None)

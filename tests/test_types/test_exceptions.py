@@ -154,11 +154,11 @@ def test_raise_still_works_after_the_name_is_rewritten() -> None:
     )
 
 
-def test_poop_class_of_falls_back_to_exception_for_unmirrored_base() -> None:
+def test_poop_class_of_falls_back_to_the_root_for_unmirrored_base() -> None:
     # A BaseException subtree with no mirror (GeneratorExit is not under
-    # Exception) answers with the root Exception mirror rather than leaking the
-    # raw native class back to user code.
-    assert poop_class_of(GeneratorExit()) is MIRRORS["Exception"]
+    # Exception) answers with the root BaseException mirror rather than leaking
+    # the raw native class back to user code (ADR 294).
+    assert poop_class_of(GeneratorExit()) is MIRRORS["BaseException"]
 
 
 def test_keyboard_interrupt_is_mirrored_outside_exception(
@@ -177,6 +177,69 @@ Try(lambda: Try(lambda: KeyboardInterrupt.raise_()).except_(Exception, lambda e:
         "KeyboardInterrupt\ncaught\nFalse\npassed Exception\n"
     )
     assert poop_class_of(KeyboardInterrupt()) is MIRRORS["KeyboardInterrupt"]
+
+
+def test_base_exception_is_the_root_every_mirror_sits_under(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # As in CPython's tree, `except_(BaseException, …)` catches what
+    # `except_(Exception, …)` lets through, and a program subclasses it (ADR 294).
+    source = """
+Try(lambda: exit(3)).except_(BaseException, lambda e: e.class_name().print()).run()
+Try(lambda: KeyboardInterrupt.raise_()).except_(BaseException, lambda e: e.class_name().print()).run()
+class Stop(BaseException):
+    pass
+Try(lambda: Try(lambda: Stop.raise_("s")).except_(Exception, lambda e: "wrong".print()).run()).except_(BaseException, lambda e: e.message().print()).run()
+Exception.is_subclass(BaseException).print()
+SystemExit.is_subclass(BaseException).print()
+CancelledError.is_subclass(BaseException).print()
+BaseExceptionGroup.is_subclass(BaseException).print()
+BaseException.print()
+"""
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == (
+        "SystemExit\nKeyboardInterrupt\ns\nTrue\nTrue\nTrue\nTrue\nBaseException\n"
+    )
+
+
+def test_unbound_local_error_is_mirrored_under_name_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Reading a method's local before its assignment raises it, and a
+    # handler used to be told `NameError` (ADR 294).
+    source = """
+class A:
+    def f(self):
+        x = n
+        n = 3
+        return x
+Try(lambda: A().f()).except_(UnboundLocalError, lambda e: e.class_name().print()).run()
+Try(lambda: A().f()).except_(NameError, lambda e: e.class_name().print()).run()
+UnboundLocalError.is_subclass(NameError).print()
+"""
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "UnboundLocalError\nUnboundLocalError\nTrue\n"
+
+
+def test_ioerror_and_environment_error_name_the_oserror_mirror(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # `IOError is OSError` and `EnvironmentError is OSError` in Python (ADR 294).
+    source = """
+Try(lambda: OSError.raise_("x")).except_(IOError, lambda e: e.class_name().print()).run()
+Try(lambda: Path("/no/such/file").read_text()).except_(EnvironmentError, lambda e: e.class_name().print()).run()
+(IOError == OSError).print()
+(EnvironmentError == OSError).print()
+"""
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "OSError\nFileNotFoundError\nTrue\nTrue\n"
+
+
+def test_an_alias_is_reserved_as_the_mirror_names_are() -> None:
+    from poop.errors import ValidationError  # noqa: PLC0415 — the refusal's class
+
+    with pytest.raises(ValidationError, match="'IOError' is a POOP builtin name"):
+        Interpreter().run_source("IOError = 5\n")
 
 
 # `raise_` as a real message
@@ -688,9 +751,12 @@ def test_a_cancellation_is_named_as_a_cause(capsys: pytest.CaptureFixture[str]) 
     assert capsys.readouterr().out == "CancelledError\n"
 
 
-@pytest.mark.parametrize("root", ["Exception", "CancelledError"])
-def test_each_root_names_its_own_instance_side(root: MirrorName) -> None:
-    # `cloak` renames a class's own functions in place, so two roots sharing
-    # them would both be named after the last one cloaked.
-    message = vars(MIRRORS[root])["message"]
-    assert getattr(message, "__func__", message).__qualname__ == f"{root}.message"
+@pytest.mark.parametrize("child", ["Exception", "CancelledError", "SystemExit"])
+def test_one_root_holds_the_instance_side(child: MirrorName) -> None:
+    # `BaseException` is the one root, as in CPython's tree, and the others
+    # sit under it, so its instance side is the one every mirror inherits
+    # (ADR 294).
+    message = vars(MIRRORS["BaseException"])["message"]
+    assert getattr(message, "__func__", message).__qualname__ == "BaseException.message"
+    assert "message" not in vars(MIRRORS[child])
+    assert any("message" in vars(base) for base in MIRRORS[child].__mro__[1:])
