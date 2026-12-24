@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Never, Protocol, Self, cast, overload
 
 from poop.types._attr_guard import _checked_name
 from poop.types._cloak import cloak_callable
+from poop.types._copying import COPY_SLOTS
 from poop.types._descriptor import instance_only, message, messages_in
 from poop.types._message import article
 from poop.types._print import print_target
@@ -875,6 +876,10 @@ def _adapt_programs_namespace(
         method = namespace.get(slot)
         if callable(method):
             namespace[slot] = _adapted(slot, method)
+    for slot, adapt in COPY_SLOTS.items():
+        method = namespace.get(slot)
+        if callable(method):
+            namespace[slot] = adapt(method)
     walk = namespace.get("__iter__")
     if callable(walk):
         namespace["__iter__"] = _answering_an_iterator(walk)

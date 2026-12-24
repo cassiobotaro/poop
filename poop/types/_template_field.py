@@ -1,0 +1,82 @@
+"""A value as Python's template engines format it.
+
+An engine formats a value, reads `{0.name}` and `{0[key]}` off it and prints
+it for `%s`. Most POOP values cross to Python's own first. One that a
+program's class changes cannot: its `__str__` or `__format__` would be passed
+over, and its `__getitem__` handed a native key. That one crosses as a `Field`
+(`doc/adr/0307-a-program-s-copy-and-template-hooks-are-handed-poop-values.md`).
+"""
+
+import builtins
+import operator
+from typing import Any, cast
+
+from poop.types._unequal import programs_own
+lazy from poop.types._bridge import to_poop, to_python
+lazy from poop.types._lookup import Lookup, is_lookup
+lazy from poop.types._raw import _faithful
+lazy from poop.types.object import Object
+lazy from poop.types.tuple import Tuple
+
+
+class Field:
+    """`value`, answering what a template engine asks of it."""
+
+    __slots__ = ("_native", "_value")
+
+    def __init__(self, value: object, native: object) -> None:
+        self._value = value
+        self._native = native
+
+    def __str__(self) -> str:
+        return str(self._value)
+
+    def __repr__(self) -> str:
+        return repr(self._value)
+
+    def __format__(self, spec: str) -> str:
+        if programs_own(type(self._value), "__format__") or self._native is self._value:
+            return builtins.format(self._value, spec)
+        # Python's own `__format__` prints the object for an empty spec, so a
+        # `__str__` written below it is read; a spec formats the value.
+        return builtins.format(self._native, spec) if spec else str(self._value)
+
+    def __getattr__(self, name: str) -> object:
+        return as_field(builtins.getattr(self._value, name))
+
+    def __getitem__(self, key: object) -> object:
+        if is_lookup(self._value):
+            return as_field(Lookup(self._value, as_field).read(to_poop(key)))
+        return as_field(cast("Any", self._value).at(to_poop(key)))
+
+    # `%d`, `%x` and `%f` read a number.
+
+    def __index__(self) -> int:
+        return operator.index(cast("Any", self._native))
+
+    def __float__(self) -> float:
+        return float(cast("Any", self._native))
+
+
+def as_field(value: object) -> object:
+    """`value` as a template engine reads it: Python's own, or a `Field`."""
+    native = to_python(value)
+    if not isinstance(value, Object):
+        return native
+    if native is value:
+        # A program's subclass of a scalar crosses as itself; what it wraps
+        # is what a spec formats.
+        return Field(value, _faithful(value))
+    if any(
+        programs_own(type(value), slot)
+        for slot in ("__str__", "__repr__", "__format__", "__getitem__")
+    ):
+        return Field(value, native)
+    return native
+
+
+def as_fields(values: object) -> object:
+    """What `%` fills its template with: a `tuple` of fields, or one."""
+    if isinstance(values, Tuple):
+        return tuple(as_field(value) for value in values._items)
+    return as_field(values)

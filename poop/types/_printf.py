@@ -3,8 +3,8 @@
 
 from poop.types._raised import reraise_programs_own
 lazy from poop.types import mirrors
-lazy from poop.types._bridge import to_python
 lazy from poop.types._lookup import Lookup, is_lookup
+lazy from poop.types._template_field import as_field, as_fields
 
 
 def printf[T: (str, bytes, bytearray)](template: T, values: object) -> T:
@@ -21,7 +21,7 @@ def printf[T: (str, bytes, bytearray)](template: T, values: object) -> T:
     opening = "%(" if isinstance(template, str) else b"%("
     named = opening in template and is_lookup(values)  # ty: ignore[unsupported-operator] — `opening` is the template's own kind
     try:
-        return template % (Lookup(values) if named else to_python(values))
+        return template % (Lookup(values, as_field) if named else as_fields(values))
     except KeyError as exc:
         reraise_programs_own(exc)
         raise mirrors.KeyError(

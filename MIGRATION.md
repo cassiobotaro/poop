@@ -4668,7 +4668,7 @@ Python's `copy` module, as a class with no instances ([ADR 147](doc/adr/0147-cop
 | `copy.replace(obj, **changes)` | `Copy.replace(obj, **changes)` | a copy of a dataclass instance, a named tuple, a `Date`, a `Time` or a `DateTime` with the fields named changed |
 | `copy.Error` | `Copy.Error` | the class of `copy`'s own failures |
 
-`deepcopy`'s `memo` is left out: it is the state of the `__deepcopy__` protocol, which a POOP class cannot define. What `copy` cannot rebuild, a `File`, a compiled `Pattern`, an iterator, is refused in POOP's words: `Copy.copy(f)` answers `#copy cannot copy a File`. `Copy.replace(5)` answers `#replace cannot copy an int`, and a field a dataclass does not have, `#replace has no field 'z' to change on a Point`.
+`Copy.deepcopy(x, memo)` takes the memo a `__deepcopy__` was handed, a `dict`, and passes it on. `__copy__`, `__deepcopy__`, `__getstate__`, `__setstate__`, `__reduce__` and `__reduce_ex__` are called as Python calls them and handed POOP values ([ADR 307](doc/adr/0307-a-program-s-copy-and-template-hooks-are-handed-poop-values.md)). What `copy` cannot rebuild, a `File`, a compiled `Pattern`, an iterator, is refused in POOP's words: `Copy.copy(f)` answers `#copy cannot copy a File`. `Copy.replace(5)` answers `#replace cannot copy an int`, and a field a dataclass does not have, `#replace has no field 'z' to change on a Point`.
 
 ### `Binascii`
 

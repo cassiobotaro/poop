@@ -8,12 +8,16 @@ parameters, and `copy.Error` is its attribute.
 
 import copy
 import re
+from functools import partial
 from typing import TYPE_CHECKING, Never, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
+from poop.types._copying import native_memo
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
+from poop.types._unwrap import _is_absent
+from poop.types.dict import Dict
 from poop.types.exceptions import module_mirror
 from poop.types.named_tuple import _NamedTuple
 from poop.types.object import Object
@@ -99,8 +103,19 @@ class Copy(Object, name="Copy"):
         return _answer(copy.copy, "copy", x)
 
     @staticmethod
-    def deepcopy(x: object, /) -> object:
-        return _answer(copy.deepcopy, "deepcopy", x)
+    def deepcopy(x: object, memo: object = None, /) -> object:
+        """`memo` is what a `__deepcopy__` was handed, passed on to its parts."""
+        if _is_absent(memo):
+            return _answer(copy.deepcopy, "deepcopy", x)
+        if not isinstance(memo, Dict):
+            raise mirrors.TypeError(
+                f"#deepcopy's memo must be a dict, got {article(type(memo).__name__)}"
+            )
+        native = native_memo(memo)
+        copied = _answer(partial(copy.deepcopy, memo=native), "deepcopy", x)
+        for key, value in native.items():
+            memo._data[to_poop(key)] = to_poop(value)
+        return copied
 
     @staticmethod
     def replace(obj: object, /, **changes: object) -> object:

@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [307. A program's copy and template hooks are handed POOP values](0307-a-program-s-copy-and-template-hooks-are-handed-poop-values.md)
+
 ## Context
 
 ADR 94 made `Math` an injected class mirroring Python's `math` module, and later ADRs did the same for other modules; every other module is its own decision. A POOP program that needs a copy of a nested list, of a board in a game or of an object of its own writes one by hand, and `import copy` is refused (ADR 9). `list.copy` and `dict.copy` exist, as in Python, and copy one level of a collection.

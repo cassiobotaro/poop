@@ -283,7 +283,7 @@ def _print_as_member(cls: EnumType) -> None:
     }
     for slot, method in slots.items():
         holder = next((k for k in cls.__mro__ if slot in vars(k)), None)
-        if holder is not None and holder.__module__ == "builtins":
+        if holder is not None and holder.__module__ != "__main__":
             written = next(
                 (
                     vars(k)[slot]

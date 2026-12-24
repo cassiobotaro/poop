@@ -498,6 +498,12 @@ def a_mapping(value: object, selector: str) -> dict[object, object]:
 type TranslationTable = Mapping[int, str | int | None] | Sequence[str | int | None]
 
 
+def _mapped(value: object) -> object:
+    """What a table answers for a character, a program's own `str` included."""
+    native = to_python(value)
+    return _faithful(value) if native is value else native
+
+
 def translation_table(value: object, selector: str) -> TranslationTable:
     """A `Str.translate` table crossed to Python, or POOP's refusal.
 
@@ -517,7 +523,7 @@ def translation_table(value: object, selector: str) -> TranslationTable:
         return cast("list[str | int | None]", [to_python(item) for item in value])
     # Asked for each character as it is met, as Python asks (ADR 301).
     if is_lookup(value):
-        return cast("Mapping[int, str | int | None]", Lookup(value))
+        return cast("Mapping[int, str | int | None]", Lookup(value, _mapped))
     raise mirrors.TypeError(
         f"#{selector} expects a mapping or a sequence, "
         f"got {article(type(value).__name__)}"

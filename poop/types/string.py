@@ -38,8 +38,9 @@ from poop.types.str_iterator import StrIterator
 from poop.types.tuple import Tuple
 
 # circular: _bridge imports string
-lazy from poop.types._bridge import to_poop, to_python
+lazy from poop.types._bridge import to_poop
 lazy from poop.types._lookup import a_lookup
+lazy from poop.types._template_field import as_field
 
 # circular: bytes imports string
 lazy from poop.types.bytes import Bytes
@@ -339,8 +340,8 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
     # "apply a spec to a string" case stays expressible as
     # "{:^10}".format(s).
     def format(self, *args: Object, **kwargs: Object) -> Str:
-        positional = [to_python(a) for a in args]
-        named = {k: to_python(v) for k, v in kwargs.items()}
+        positional = [as_field(a) for a in args]
+        named = {k: as_field(v) for k, v in kwargs.items()}
         return self._fill_template(
             lambda: self._value.format(*positional, **named), len(positional), named
         )

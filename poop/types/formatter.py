@@ -24,6 +24,7 @@ from poop.types._argument import a_collection, text_like
 from poop.types._bridge import to_poop, to_python
 from poop.types._lookup import a_lookup
 from poop.types._raised import reraise_programs_own
+from poop.types._template_field import as_field
 from poop.types._unwrap import _is_absent
 from poop.types.int import Int
 from poop.types.none import none
@@ -194,7 +195,7 @@ class Formatter(Object, name="Formatter"):
     def format_field(self, value: object, format_spec: Str) -> Str:
         try:
             return Str(
-                builtins.format(to_python(value), _text(format_spec, "format_field"))
+                builtins.format(as_field(value), _text(format_spec, "format_field"))
             )
         except (ValueError, TypeError) as exc:
             reraise_programs_own(exc)
@@ -206,7 +207,7 @@ class Formatter(Object, name="Formatter"):
         if _is_absent(conversion):
             return value
         code = _text(conversion, "convert_field")
-        native = to_python(value)
+        native = as_field(value)
         # CPython's `Unknown conversion specifier x` names a "specifier" for
         # what POOP's template calls a conversion.
         convert = _CONVERSIONS.get(code)

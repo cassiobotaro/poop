@@ -8,15 +8,19 @@ with `__getitem__` serves
 """
 
 import operator
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from poop.types import mirrors
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 lazy from poop.types._bridge import to_poop, to_python
 lazy from poop.types._mapping import _MappingMixin
+lazy from poop.types._template_field import as_field
 lazy from poop.types.mapping_proxy import MappingProxy
 lazy from poop.types.object import Object
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 class MissingKey(KeyError):
@@ -30,13 +34,15 @@ class Lookup:
     the template was handed.
     """
 
-    __slots__ = ("mapping",)
+    __slots__ = ("_cross", "mapping")
 
-    def __init__(self, mapping: object) -> None:
+    def __init__(self, mapping: object, cross: Callable[[object], object]) -> None:
         self.mapping = mapping
+        # How a value found is handed over: as Python's own, or as a field.
+        self._cross = cross
 
     def __getitem__(self, key: object) -> object:
-        return to_python(self.read(to_poop(key)))
+        return self._cross(self.read(to_poop(key)))
 
     def read(self, key: object) -> object:
         """The POOP value under `key`, a POOP key; `MissingKey` for none.
@@ -63,10 +69,10 @@ class Lookup:
         return []
 
     def __str__(self) -> str:
-        return str(to_python(self.mapping))
+        return str(as_field(self.mapping))
 
     def __repr__(self) -> str:
-        return repr(to_python(self.mapping))
+        return repr(as_field(self.mapping))
 
 
 def is_lookup(value: object) -> bool:
@@ -85,9 +91,9 @@ def is_lookup(value: object) -> bool:
 
 
 def a_lookup(value: object, selector: str) -> Lookup:
-    """`value` as a `Lookup`, or POOP's refusal."""
+    """`value` as the `Lookup` a template reads, or POOP's refusal."""
     if is_lookup(value):
-        return Lookup(value)
+        return Lookup(value, as_field)
     raise mirrors.TypeError(
         f"#{selector} expects a mapping, got {article(type(value).__name__)}"
     )
