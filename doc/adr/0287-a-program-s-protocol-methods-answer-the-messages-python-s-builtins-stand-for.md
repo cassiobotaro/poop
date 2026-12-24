@@ -10,6 +10,8 @@ Amends [52. Native-demanding protocol slots are adapted at class build](0052-nat
 
 Amends [263. An f-string is a template sent `format`, and unary minus and plus are messages](0263-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)
 
+Amended by [304. A class read by index is walked, and one with keys is a mapping](0304-a-class-read-by-index-is-walked-and-one-with-keys-is-a-mapping.md)
+
 ## Context
 
 POOP refuses `next(x)`, `x in c`, `c[k]`, `c[k] = v`, `abs(x)`, `round(x)`, `reversed(x)`, `divmod(x, d)`, `pow(x, e)` and `~x`, and each refusal names a message that takes its place. The library's own types answer those messages. A program's class that defined the slot behind one of them in Python's way, `__next__`, `__contains__`, `__getitem__`, `__setitem__`, `__abs__`, `__round__`, `__reversed__`, `__divmod__`, `__pow__` or `__invert__`, answered none of them: `C().next()` was refused with `C does not understand #next`, and the Python spelling was refused by its validator. The slot was written and had no way to be reached. Only `__len__`, `__iter__`, `__neg__` and `__pos__` were given their message where the class is built (ADR 52, ADR 263).

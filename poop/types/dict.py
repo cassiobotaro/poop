@@ -7,7 +7,7 @@ from poop.types._mapping import _MappingMixin
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
-from poop.types.mapping_proxy import _mapping_data
+from poop.types.mapping_proxy import _mapping_data, entries_of
 from poop.types.none import none
 from poop.types.string import Str
 from poop.types.tuple import Tuple
@@ -91,8 +91,8 @@ class Dict(_MappingMixin, name="dict"):
     def update(
         self, other: Object | NoneClass | None = None, **pairs: Object
     ) -> NoneClass:
-        # CPython's dict.update accepts a mapping (Dict / FrozenDict /
-        # read-only MappingProxy) or an iterable of key/value pairs, e.g.
+        # CPython's dict.update accepts a mapping, an object read by its
+        # `keys` (ADR 304), or an iterable of key/value pairs, e.g.
         # ``d.update([(k1, v1), (k2, v2)])`` — not just another dict.
         #
         # Both halves of `dict.update([E], **F)` are optional there, and here:
@@ -100,7 +100,7 @@ class Dict(_MappingMixin, name="dict"):
         # exactly as the *constructor* one line of POOP away does (`dict(b=2)`).
         # An absent mapping is `_is_absent`, the test every other optional
         # argument in the language uses.
-        other_data = _mapping_data(other)
+        other_data = entries_of(other)
         if other_data is not None:
             self._data.update(other_data)
         elif not _is_absent(other):

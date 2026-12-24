@@ -15,16 +15,19 @@ what `a + b` answers. Where POOP replaced the operator with a message
 """
 
 import operator
-from typing import TYPE_CHECKING, Any, Never, final
+from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, an_int
+from poop.types._at import indexing
 from poop.types._bridge import to_python
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
+from poop.types._unequal import programs_own
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
+from poop.types.deque import Deque
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.meta import PoopMeta, class_side
@@ -373,8 +376,15 @@ class Operator(Object, metaclass=_OperatorMeta, name="Operator"):
     @staticmethod
     def delitem(a: Object, b: Object, /) -> NoneClass:
         # `del a[b]` is refused with its subscript (`no_subscript`); `pop`
-        # removes the same entry.
-        _send(a, "pop", b)
+        # removes the same entry, except from a `deque`, whose `pop` takes no
+        # index, and from a program's class, which wrote the slot itself.
+        if isinstance(a, Deque):
+            with indexing(a, a._items, b, "delitem"):
+                del a._items[cast("int", b)]
+        elif programs_own(type(a), "__delitem__"):
+            _op.delitem(cast("Any", a), b)
+        else:
+            _send(a, "pop", b)
         return none
 
     @staticmethod

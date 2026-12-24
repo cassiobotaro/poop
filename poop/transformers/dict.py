@@ -6,12 +6,11 @@ from poop.transformers._arity import refuse_extra_arguments
 from poop.transformers.base import BaseTransformer, BuiltinRewriter, call_at
 from poop.types import mirrors
 from poop.types._alias import builtin_alias
-from poop.types._mapping import _MappingMixin
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types.dict import Dict
 from poop.types.list import List
-from poop.types.mapping_proxy import MappingProxy
+from poop.types.mapping_proxy import entries_of
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 
@@ -56,11 +55,10 @@ def _poop_kwargs_from(mapping: object) -> object:
     `Value after ** must be a mapping, not int`. Values stay POOP objects;
     a `**kw` parameter on the other side re-wraps them into a `Dict`.
     """
-    if isinstance(mapping, MappingProxy):
-        mapping = mapping._dict
-    if not isinstance(mapping, _MappingMixin):
+    entries = entries_of(mapping)
+    if entries is None:
         return mapping
-    return {_faithful(key): value for key, value in mapping._data.items()}
+    return {_faithful(key): value for key, value in entries.items()}
 
 
 def _poop_dict_merge(*parts: Dict) -> Dict:
@@ -70,7 +68,8 @@ def _poop_dict_merge(*parts: Dict) -> Dict:
     """
     d = Dict()
     for part in parts:
-        if not isinstance(part, _MappingMixin):
+        entries = entries_of(part)
+        if entries is None:
             # The mapping twin of `_collection.spread`, and the same sentence:
             # "literal", POOP's word for what Python's grammar calls a dict
             # display.
@@ -78,7 +77,7 @@ def _poop_dict_merge(*parts: Dict) -> Dict:
                 f"a dict literal can only spread a mapping, "
                 f"got {article(type(part).__qualname__)}"
             )
-        d._data.update(part._data)
+        d._data.update(entries)
     return d
 
 
@@ -91,8 +90,8 @@ def _entries(arg: object, kind: str, kwargs: dict[str, Object]) -> dict[Object, 
     data: dict[Object, Object]
     if arg is None:
         data = {}
-    elif isinstance(arg, _MappingMixin):
-        data = arg._data.copy()
+    elif (entries := entries_of(arg)) is not None:
+        data = dict(entries)
     elif isinstance(arg, Iterable):
         data = {}
         for item in cast("Iterable[Object]", arg):

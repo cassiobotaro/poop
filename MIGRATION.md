@@ -3458,6 +3458,10 @@ A class that defines a slot behind a builtin or an operator POOP refuses answers
 | `__next__` | `next(obj)`, `next(obj, default)` | `obj.next()`, `obj.next(default)` |
 | `__contains__` | `x in obj` | `obj.includes(x)` |
 | `__getitem__`, `__setitem__` | `obj[k]`, `obj[k] = v` | `obj.at(k)`, `obj.at_put(k, v)` |
+| `__delitem__` | `del obj[k]` | `obj.pop(k)`, answering the entry removed |
+| `__getitem__` alone | `list(obj)`, `x in obj`, `obj[a:b]` | `list(obj)`, `obj.includes(x)`, `obj.slice(a, b)`, walked by index as in Python ([ADR 304](doc/adr/0304-a-class-read-by-index-is-walked-and-one-with-keys-is-a-mapping.md)) |
+| `__getitem__` and `__len__` | `reversed(obj)` | `obj.reversed()` |
+| `keys` and `__getitem__` | `dict(obj)`, `{**obj}` | the same |
 | `__neg__`, `__pos__`, `__invert__` | `-obj`, `+obj`, `~obj` | `-obj`, `+obj`, `obj.bit_invert()` |
 | `__abs__`, `__round__`, `__reversed__` | `abs(obj)`, `round(obj, n)`, `reversed(obj)` | `obj.abs()`, `obj.round(n)`, `obj.reversed()` |
 | `__divmod__`, `__pow__` | `divmod(obj, d)`, `pow(obj, e, m)` | `obj.divmod(d)`, `obj.pow(e, m)` |

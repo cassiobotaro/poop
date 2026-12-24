@@ -42,10 +42,11 @@ lazy from poop.types.list import List
 lazy from poop.types.none import none
 lazy from poop.types.object import _PAIR, _PAIR_SWAPPED, MessageNotUnderstood, Object
 lazy from poop.types.program_iterator import ProgramIterator
+lazy from poop.types.slice import Slice
 lazy from poop.types.string import Str, _template_refusal
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Sized
+    from collections.abc import Callable, Iterable, Iterator, Sized
 
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
@@ -700,6 +701,56 @@ def _at_put_message(self: Any, key: object, value: object) -> object:  # noqa: A
     return self
 
 
+def _walk_by_index(self: object) -> Iterator[object]:
+    """`__iter__` for a class that declared `__getitem__` and no iterator.
+
+    Python's own walk of such an object: indexes from zero until one raises
+    `IndexError`, each a POOP `int`, since the program's method reads it.
+    """
+    index = 0
+    while True:
+        try:
+            item = operator.getitem(cast("Any", self), Int(index))
+        except IndexError, StopIteration:
+            return
+        yield item
+        index += 1
+
+
+def _slice_message(
+    self: Any,  # noqa: ANN401 — any program class
+    start_or_slice: object,
+    stop: object = None,
+    step: object = None,
+) -> object:
+    """`slice` for a class that declared `__getitem__`, as `obj[a:b]` reads."""
+    asked = (
+        start_or_slice
+        if isinstance(start_or_slice, Slice)
+        else Slice(cast("Int", start_or_slice), cast("Int", stop), cast("Int", step))
+    )
+    return operator.getitem(self, asked)
+
+
+def _backwards_message(self: Any) -> ProgramIterator:  # noqa: ANN401 — any program class
+    """`reversed` for a class that declared `__len__` and `__getitem__`."""
+    return ProgramIterator(
+        operator.getitem(self, Int(index))
+        for index in range(builtins.len(self) - 1, -1, -1)
+    )
+
+
+def _pop_message(self: Any, key: object) -> object:  # noqa: ANN401 — any program class
+    """`pop` for a class that declared `__delitem__`, as `del obj[key]` removes.
+
+    Answers the entry removed, as `List.pop` and `Dict.pop` do, where the
+    class can be read by key.
+    """
+    entry = none if _own_entry(type(self), "__getitem__") is None else self.at(key)
+    operator.delitem(self, key)
+    return entry
+
+
 def _abs_message(self: Any) -> object:  # noqa: ANN401 — any program class
     """`abs` for a class that declared `__abs__`."""
     return builtins.abs(self)
@@ -764,6 +815,7 @@ _SLOT_MESSAGES: dict[str, tuple[str, Callable[..., object]]] = {
     "__contains__": ("includes", _includes_message),
     "__getitem__": ("at", _at_message),
     "__setitem__": ("at_put", _at_put_message),
+    "__delitem__": ("pop", _pop_message),
     "__abs__": ("abs", _abs_message),
     "__round__": ("round", _round_message),
     "__reversed__": ("reversed", _reversed_message),
@@ -773,7 +825,44 @@ _SLOT_MESSAGES: dict[str, tuple[str, Callable[..., object]]] = {
 }
 
 
-def _adapt_programs_namespace(namespace: dict[str, object], name: str) -> None:
+def _adapt_sequence_protocol(
+    namespace: dict[str, object], bases: tuple[type, ...]
+) -> None:
+    """Give a class read by index what Python's builtins do with one.
+
+    `list(obj)`, `x in obj` and `reversed(obj)` fall back to `__getitem__`
+    where the class writes no slot for them (ADR 304). A message or a slot a
+    base already holds is left to answer.
+    """
+
+    def held(entry: str) -> bool:
+        return entry in namespace or any(
+            _own_entry(base, entry) is not None for base in bases
+        )
+
+    by_index = callable(namespace.get("__getitem__"))
+    if by_index and not held("__iter__"):
+        namespace["__iter__"] = _walk_by_index
+        if not held("iter"):
+            namespace["iter"] = _iterator_message
+    if by_index and not held("slice"):
+        namespace["slice"] = _slice_message
+    walked = by_index or callable(namespace.get("__iter__"))
+    if walked and not held("includes"):
+        namespace["includes"] = _includes_message
+    counted = callable(namespace.get("__len__"))
+    if (
+        (by_index or counted)
+        and held("__len__")
+        and held("__getitem__")
+        and not held("reversed")
+    ):
+        namespace["reversed"] = _backwards_message
+
+
+def _adapt_programs_namespace(
+    namespace: dict[str, object], name: str, bases: tuple[type, ...]
+) -> None:
     """Adapt, in place, the body of a class a program wrote (`PoopMeta.__new__`)."""
     # Only a replaced entry is written back: an enum's class body is
     # `enum`'s own namespace, which refuses a second assignment to a
@@ -792,6 +881,7 @@ def _adapt_programs_namespace(namespace: dict[str, object], name: str) -> None:
     for slot, (selector, answer) in _SLOT_MESSAGES.items():
         if callable(namespace.get(slot)) and selector not in namespace:
             namespace[selector] = answer
+    _adapt_sequence_protocol(namespace, bases)
     # CPython names a class in its sentences by module and qualified
     # name, and leaves the module out for `builtins` and `__main__`:
     # under the marker an unhashable object reads `cannot use
@@ -866,7 +956,9 @@ class PoopMeta(type):
         `__neg__` and `__pos__` get `negated` and `positive`, the same way, since `-x` and `+x` are sent as
         those messages. Every other slot behind a builtin or an operator POOP
         refuses gets the message the refusal names, `__next__` `next` and
-        `__contains__` `includes` among them (`_SLOT_MESSAGES`, ADR 287).
+        `__contains__` `includes` among them (`_SLOT_MESSAGES`, ADR 287), and
+        `__getitem__` alone makes an object walked by index
+        (`_adapt_sequence_protocol`, ADR 304).
 
         Only a *program's* class is adapted. The library's own wrappers are
         written in Python and already answer natives; adapting them would
@@ -885,7 +977,7 @@ class PoopMeta(type):
         """
         program = namespace.get("__module__") == "__poop__"
         if program:
-            _adapt_programs_namespace(namespace, name)
+            _adapt_programs_namespace(namespace, name, bases)
         if callable(namespace.get("__len__")) and "len" not in namespace:
             namespace["len"] = _length_message
         # Every public method becomes a `message` descriptor, so a method read

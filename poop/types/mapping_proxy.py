@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Any, final
 
 from poop.types._at import no_key
 from poop.types._iterable_mixin import _IterableMixin
@@ -10,6 +10,7 @@ from poop.types.none import none
 from poop.types.object import Object
 
 # circular: _mapping imports mapping_proxy
+lazy from poop.types._argument import a_collection
 lazy from poop.types._mapping import _MappingMixin
 
 # circular: dict imports mapping_proxy
@@ -42,6 +43,23 @@ def _mapping_data(other: object) -> dict[Object, Object] | None:
     if isinstance(other, _MappingMixin):
         return other._data
     return None
+
+
+def entries_of(value: object) -> dict[Object, Object] | None:
+    """The entries `dict(value)` and `d.update(value)` read, or `None`.
+
+    A mapping's own, or, as in Python, those of any object that answers its
+    `keys` and is read at each: a program's class, a `Sqlite3.Row`,
+    `Os.environ`.
+    """
+    data = _mapping_data(value)
+    if data is not None or not isinstance(value, Object):
+        return data
+    held = {name for cls in type(value).__mro__ for name in vars(cls)}
+    if not {"keys", "at"} <= held:
+        return None
+    keyed: Any = value
+    return {key: keyed.at(key) for key in a_collection(keyed.keys(), "keys")}
 
 
 @final
