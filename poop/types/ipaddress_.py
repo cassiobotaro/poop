@@ -21,8 +21,9 @@ from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent, as_flag
-from poop.types.boolean import Boolean, false, to_boolean
+from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.exceptions import PoopExcMeta, module_mirror, poop_class_of
 from poop.types.int import Int
@@ -179,7 +180,7 @@ class _IP(Object, name="object"):
 
     def __eq__(self, other: object) -> Boolean:
         if not isinstance(other, _IP):
-            return false
+            return unequal(other)
         return to_boolean(self._value == other._value)
 
     def __hash__(self) -> int:

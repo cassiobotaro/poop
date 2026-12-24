@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING
 
 from poop.types import mirrors
 from poop.types._argument import an_int
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.int import Int
@@ -80,9 +81,9 @@ class Slice(Object, name="slice"):
     def __eq__(self, other: object) -> Boolean:
         # Tuple equality, as CPython's own `slice` compares: `None` equals only
         # `None`, and identity short-circuits before `==` is asked.
-        return to_boolean(
-            isinstance(other, Slice) and self._fields() == other._fields()
-        )
+        if not isinstance(other, Slice):
+            return unequal(other)
+        return to_boolean(self._fields() == other._fields())
 
     def __hash__(self) -> int:
         return hash(self._fields())

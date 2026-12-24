@@ -19,6 +19,7 @@ from poop.types._bridge import to_poop
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raw import _faithful
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
@@ -300,7 +301,9 @@ class Pattern(Object, name="Pattern"):
         )
 
     def __eq__(self, other: object) -> Boolean:
-        return to_boolean(isinstance(other, Pattern) and self._native == other._native)
+        if not isinstance(other, Pattern):
+            return unequal(other)
+        return to_boolean(self._native == other._native)
 
     def __hash__(self) -> int:
         return hash(self._native)

@@ -24,6 +24,7 @@ from poop.types._message import article
 from poop.types._network import refuse_instances
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
 from poop.types.block import Block, _as_block
 from poop.types.boolean import to_boolean
@@ -131,7 +132,7 @@ class ReferenceType(Object, name="ReferenceType"):
 
     def __eq__(self, other: object) -> Boolean:
         if not isinstance(other, ReferenceType):
-            return to_boolean(False)
+            return unequal(other)
         return to_boolean(self._native == other._native)
 
     def __hash__(self) -> int:
@@ -380,7 +381,7 @@ class WeakSet(_IterableMixin[Object], Object, name="WeakSet"):
 
     def __eq__(self, other: object) -> Boolean:
         if not isinstance(other, WeakSet):
-            return to_boolean(False)
+            return unequal(other)
         return to_boolean(self._data == other._data)
 
     def __str__(self) -> str:

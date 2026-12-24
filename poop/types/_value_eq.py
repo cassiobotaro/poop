@@ -1,7 +1,8 @@
 from typing import TYPE_CHECKING, ClassVar
 
 from poop.types._mixin import _Mixin
-from poop.types.boolean import false, to_boolean
+from poop.types._unequal import unequal
+from poop.types.boolean import to_boolean
 
 if TYPE_CHECKING:
     from poop.types.boolean import Boolean
@@ -23,7 +24,10 @@ class _ValueEqMixin(_Mixin):  # noqa: PLW1641 — each concrete class hashes by 
         # other side. Answering `false` there — not `NotImplemented` — would be
         # final: `Name("a") == "a"` would be `False` both ways and a dict keyed
         # by one never found by the other, where CPython answers by value.
-        if isinstance(other, type(self)) or isinstance(self, type(other)):
+        # A bare `object()` is an instance of a base too, and holds no value.
+        if isinstance(other, type(self)) or (
+            isinstance(other, _ValueEqMixin) and isinstance(self, type(other))
+        ):
             return True
         group = self._eq_group
         return group is not None and group == getattr(other, "_eq_group", None)
@@ -32,4 +36,4 @@ class _ValueEqMixin(_Mixin):  # noqa: PLW1641 — each concrete class hashes by 
         if self._eq_comparable(other):
             attr = self._eq_attr
             return to_boolean(getattr(self, attr) == getattr(other, attr))
-        return false
+        return unequal(other)

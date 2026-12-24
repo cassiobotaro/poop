@@ -18,6 +18,7 @@ from poop.types import mirrors
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.decimal_signals import SIGNALS, mirror_of, native_answer
@@ -317,10 +318,9 @@ class Context(Object, name="Context"):
     to_sci_string = _op("to_sci_string", 1)
 
     def __eq__(self, other: object) -> Boolean:
-        return to_boolean(
-            self is other
-            or (isinstance(other, Context) and self._value is other._value)
-        )
+        if not isinstance(other, Context):
+            return unequal(other)
+        return to_boolean(self._value is other._value)
 
     def __hash__(self) -> int:
         return id(self._value)

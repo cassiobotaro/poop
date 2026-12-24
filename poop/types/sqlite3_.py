@@ -28,6 +28,7 @@ from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raw import _faithful
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
@@ -408,7 +409,9 @@ class Row(_IterableMixin[Object], Object, name="Row"):
         return len(self._native)
 
     def __eq__(self, other: object) -> Boolean:
-        return to_boolean(isinstance(other, Row) and self._native == other._native)
+        if not isinstance(other, Row):
+            return unequal(other)
+        return to_boolean(self._native == other._native)
 
     def __hash__(self) -> int:
         return hash(self._native)

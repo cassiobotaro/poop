@@ -17,8 +17,9 @@ from poop.types._bridge import to_python
 from poop.types._message import article
 from poop.types._numeric_compare import _num_value
 from poop.types._sentinel import MISSING, NOT_NUMERIC
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
-from poop.types.boolean import false, to_boolean
+from poop.types.boolean import to_boolean
 from poop.types.float import Float
 from poop.types.list import List
 from poop.types.object import Object
@@ -180,7 +181,7 @@ class NormalDist(Object, name="NormalDist"):
 
     def __eq__(self, other: object) -> Boolean:
         if not isinstance(other, NormalDist):
-            return false
+            return unequal(other)
         return to_boolean(self._dist == other._dist)
 
     def __hash__(self) -> int:

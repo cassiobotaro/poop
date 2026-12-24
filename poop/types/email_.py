@@ -25,6 +25,7 @@ from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
@@ -545,7 +546,9 @@ class Message(_IterableMixin[Object], Object, name="Message"):
         )
 
     def __eq__(self, other: object) -> Boolean:
-        return to_boolean(isinstance(other, Message) and other._native is self._native)
+        if not isinstance(other, Message):
+            return unequal(other)
+        return to_boolean(other._native is self._native)
 
     def __hash__(self) -> int:
         return id(self._native)
@@ -709,7 +712,9 @@ class Policy(Object, name="Policy"):
         return Policy._of(_answer(self._native.clone, **_natives(kwargs)))
 
     def __eq__(self, other: object) -> Boolean:
-        return to_boolean(isinstance(other, Policy) and other._native == self._native)
+        if not isinstance(other, Policy):
+            return unequal(other)
+        return to_boolean(other._native == self._native)
 
     def __hash__(self) -> int:
         return hash(id(self._native))

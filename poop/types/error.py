@@ -5,6 +5,7 @@ from poop.types._alias import unalias
 from poop.types._argument import a_class
 from poop.types._message import poop_message
 from poop.types._selectors import explain, is_message, not_understood
+from poop.types._unequal import unequal
 from poop.types.block import _as_block
 from poop.types.boolean import to_boolean
 from poop.types.exceptions import (
@@ -217,9 +218,9 @@ class Error(Object, name="object"):
         # equal to the one first caught, the identity its docstring promises.
         # The shape `_MethodBlock` uses for a bound
         # method: equal by what is wrapped, never by the wrapper.
-        return to_boolean(
-            isinstance(other, Error) and self._exception is other._exception
-        )
+        if not isinstance(other, Error):
+            return unequal(other)
+        return to_boolean(self._exception is other._exception)
 
     def __hash__(self) -> int:
         return hash(self._exception)

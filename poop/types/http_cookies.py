@@ -18,6 +18,7 @@ from poop.types._at import no_key
 from poop.types._bridge import to_poop, to_python
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.http_errors import CookieError
@@ -166,7 +167,9 @@ class Morsel(Object, name="Morsel"):
         return Str(self._native.OutputString(_attrs(attrs, "OutputString")))
 
     def __eq__(self, other: object) -> Boolean:
-        return to_boolean(isinstance(other, Morsel) and self._native == other._native)
+        if not isinstance(other, Morsel):
+            return unequal(other)
+        return to_boolean(self._native == other._native)
 
     # Unhashable, as Python's: a morsel changes after it is made.
     __hash__ = None

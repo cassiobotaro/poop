@@ -3446,6 +3446,7 @@ A class may define these protocol slots and answers each with POOP values. A wro
 | `__format__` | a `str`; it receives the spec as a `str` | `obj.format(spec)`, a template field |
 | `__index__` | an `int` or a `bool` | a message that reads an integer: `xs.at(obj)`, `range(obj)`, `"ab" * obj` |
 | `__iter__` | an iterator, such as `xs.iter()` | `list(obj)`, and a message that takes a collection |
+| `__eq__`, `__ne__` | any value | `obj == other`, and `other == obj` when `other`'s class does not know `obj`, so `xs.includes(obj)` too ([ADR 296](doc/adr/0296-an-equality-that-does-not-know-the-other-operand-asks-it.md)) |
 
 A class that defines a slot behind a builtin or an operator POOP refuses answers the message the refusal names, unless it defines that message itself ([ADR 287](doc/adr/0287-a-program-s-protocol-methods-answer-the-messages-python-s-builtins-stand-for.md)):
 

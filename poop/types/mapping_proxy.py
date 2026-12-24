@@ -2,7 +2,8 @@ from typing import TYPE_CHECKING, final
 
 from poop.types._at import at_key
 from poop.types._iterable_mixin import _IterableMixin
-from poop.types.boolean import false, to_boolean
+from poop.types._unequal import unequal
+from poop.types.boolean import to_boolean
 from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
@@ -102,7 +103,7 @@ class MappingProxy(_IterableMixin[Object], Object, name="mappingproxy"):
     def __eq__(self, other: object) -> Boolean:
         other_data = _mapping_data(other)
         if other_data is None:
-            return false
+            return unequal(other)
         return to_boolean(self._dict._data == other_data)
 
     def __or__(self, other: object) -> Dict:

@@ -6,7 +6,8 @@ from poop.types._argument import a_number
 from poop.types._message import answered
 from poop.types._numeric_compare import _num_value
 from poop.types._sentinel import NOT_NUMERIC
-from poop.types.boolean import Boolean, false, to_boolean
+from poop.types._unequal import unequal
+from poop.types.boolean import Boolean, to_boolean
 from poop.types.object import Object
 
 # circular: float imports complex
@@ -123,7 +124,7 @@ class Complex(Object, name="complex"):
     # where ``complex(1, 0) == 1`` and ``complex(1, 0) == True`` are True.
     def __eq__(self, other: object) -> Boolean:
         v = self._coerce(other)
-        return false if v is None else to_boolean(self._value == v)
+        return unequal(other) if v is None else to_boolean(self._value == v)
 
     def __hash__(self) -> int:
         return hash(self._value)

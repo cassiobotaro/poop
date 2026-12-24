@@ -4,7 +4,8 @@ from typing import TYPE_CHECKING, cast
 
 from poop.types._argument import a_collection
 from poop.types._iterable_mixin import _IterableMixin
-from poop.types.boolean import false, to_boolean
+from poop.types._unequal import unequal
+from poop.types.boolean import to_boolean
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
 from poop.types.mapping_proxy import MappingProxy
@@ -189,7 +190,7 @@ class _SetLikeView[T: Object](_DictView[T], name="object"):
         # raising, exactly as `dict.keys() == [...]` does in CPython.
         raw = _set_like_elements(other)
         if raw is None:
-            return false
+            return unequal(other)
         return to_boolean(self._own() == raw)
 
     def __le__(self, other: object) -> Boolean:

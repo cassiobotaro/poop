@@ -23,9 +23,10 @@ from typing import TYPE_CHECKING
 
 from poop.types._mixin import _Mixin
 from poop.types._sentinel import NOT_NUMERIC
+from poop.types._unequal import unequal
 
 # circular: boolean inherits this module's mixin, complex imports boolean
-lazy from poop.types.boolean import false, to_boolean
+lazy from poop.types.boolean import to_boolean
 lazy from poop.types.complex import Complex
 
 if TYPE_CHECKING:
@@ -89,5 +90,5 @@ class _NumericCompareMixin(_Mixin):  # noqa: PLW1641 — the numeric rungs hash 
             # common case and never needs the class this binds.
             if isinstance(other, Complex):
                 return to_boolean(self._order_value() == other._value)
-            return false
+            return unequal(other)
         return to_boolean(self._order_value() == v)

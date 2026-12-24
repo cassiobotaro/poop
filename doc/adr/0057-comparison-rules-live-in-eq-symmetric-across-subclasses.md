@@ -6,6 +6,8 @@ Date: 2026-10-04
 
 Accepted
 
+Amended by [296. An equality that does not know the other operand asks it](0296-an-equality-that-does-not-know-the-other-operand-asks-it.md)
+
 ## Context
 
 A POOP `==` answers a `Boolean`, so Python's derived `__ne__`, which answers a raw `bool`, cannot be used. The eleven wrappers had each restated their comparison rule in their own `__ne__` with the answer flipped, keeping two copies of each rule in step by hand.

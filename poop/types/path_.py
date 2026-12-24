@@ -23,6 +23,7 @@ from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
@@ -266,12 +267,9 @@ class PurePath(Object, name="PurePath"):
         return self._again(a_segment(other, "/") / self._native)
 
     def __eq__(self, other: object) -> Boolean:
-        return to_boolean(isinstance(other, PurePath) and self._native == other._native)
-
-    def __ne__(self, other: object) -> Boolean:
-        return to_boolean(
-            not (isinstance(other, PurePath) and self._native == other._native)
-        )
+        if not isinstance(other, PurePath):
+            return unequal(other)
+        return to_boolean(self._native == other._native)
 
     def _ordered(
         self, other: object, op: Callable[[Any, Any], bool]

@@ -1,6 +1,6 @@
 import builtins
 from dataclasses import FrozenInstanceError
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any, Self, cast
 
 from poop.types._attr_guard import _checked_name
 from poop.types._cloak import cloak
@@ -10,6 +10,7 @@ from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._selectors import explain, is_dunder, is_message
 from poop.types._sentinel import MISSING
+from poop.types._unequal import unequal, written_by_program
 from poop.types.meta import PoopMeta, _own_entry
 
 # circular: every module below imports `Object` (or `PoopMeta`, which this
@@ -352,13 +353,21 @@ class Object(metaclass=PoopMeta):
         return str(self)
 
     def __eq__(self, other: object) -> Boolean:
-        return to_boolean(self is other)
+        return true if self is other else unequal(other)
 
     def __ne__(self, other: object) -> Boolean:
         # The one `__ne__`: a POOP `==` answers a `Boolean`, so Python's
         # derived `__ne__` (a raw `bool`) cannot be used — but every rule for
         # equality lives in an `__eq__`, and restating each one here with the
-        # answer flipped would mean keeping two copies in step by hand.
+        # answer flipped would mean keeping two copies in step by hand. A
+        # `!=` the other operand's class wrote is asked first where this one
+        # wrote no `==` of its own, as Python asks it (ADR 296).
+        if (
+            self is not other
+            and written_by_program(other, "__ne__")
+            and not written_by_program(self, "__eq__")
+        ):
+            return cast("Boolean", NotImplemented)
         return to_boolean(not bool(self == other))
 
     def __hash__(self) -> int:

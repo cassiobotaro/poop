@@ -26,8 +26,9 @@ from poop.types._numeric_compare import _num_value
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING, NOT_NUMERIC
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
-from poop.types.boolean import Boolean, false, to_boolean
+from poop.types.boolean import Boolean, to_boolean
 from poop.types.exceptions import PoopExcMeta
 from poop.types.float import Float
 from poop.types.int import Int
@@ -205,7 +206,7 @@ class _Temporal(_Mixin):
 
     def __eq__(self, other: object) -> Boolean:
         if not isinstance(other, _Temporal):
-            return false
+            return unequal(other)
         return to_boolean(_answer(operator.eq, self._value, other._value))
 
     # Python orders a `date` against a `date` and a `datetime` against a

@@ -18,6 +18,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._network import a_flag, a_str, answer, field
 from poop.types._raw import _faithful
 from poop.types._selectors import explain
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
@@ -87,7 +88,9 @@ class Binary(Object, name="Binary"):
         return Bytes(self._native.data)
 
     def __eq__(self, other: object) -> Boolean:
-        return to_boolean(isinstance(other, Binary) and self._native == other._native)
+        if not isinstance(other, Binary):
+            return unequal(other)
+        return to_boolean(self._native == other._native)
 
     def __hash__(self) -> int:
         return hash(self._native.data)
@@ -131,7 +134,9 @@ class DateTime(Object, name="DateTime"):
         return StructTime._of(self._native.timetuple())
 
     def __eq__(self, other: object) -> Boolean:
-        return to_boolean(isinstance(other, DateTime) and self._native == other._native)
+        if not isinstance(other, DateTime):
+            return unequal(other)
+        return to_boolean(self._native == other._native)
 
     def __hash__(self) -> int:
         return hash(self._native.value)

@@ -22,6 +22,7 @@ from poop.types._print import print_target
 from poop.types._raised import reraise_programs_own
 from poop.types._selectors import explain, is_dunder, is_message, not_understood
 from poop.types._sentinel import MISSING
+from poop.types._unequal import unequal
 
 # circular: every module below is built through `PoopMeta`, so none can be
 # imported eagerly here; each resolves on first use, inside a method body.
@@ -938,7 +939,7 @@ class PoopMeta(type):
         themselves `int`. `is_identical` deliberately does not follow: it asks identity,
         and those really are two objects.
         """
-        return to_boolean(unalias(cls) is unalias(other))
+        return true if unalias(cls) is unalias(other) else unequal(other)
 
     def __ne__(cls, other: object) -> Boolean:
         # The rule lives in `__eq__` alone, as `Object.__ne__` keeps it: a

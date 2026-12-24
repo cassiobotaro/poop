@@ -26,6 +26,7 @@ from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
@@ -436,7 +437,9 @@ class Element(_IterableMixin["Element"], Object, name="Element"):
         )
 
     def __eq__(self, other: object) -> Boolean:
-        return to_boolean(isinstance(other, Element) and other._native is self._native)
+        if not isinstance(other, Element):
+            return unequal(other)
+        return to_boolean(other._native is self._native)
 
     def __hash__(self) -> int:
         return id(self._native)

@@ -27,6 +27,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
 from poop.types._mixin import _Mixin
 from poop.types._raw import _faithful
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.exceptions import NATIVE_TO_POOP, PoopExcMeta
@@ -471,14 +472,9 @@ class Namespace(Object, name="Namespace"):
         setattr(self._native, name, to_python(value))
 
     def __eq__(self, other: object) -> Boolean:
-        return to_boolean(
-            isinstance(other, Namespace) and self._native == other._native
-        )
-
-    def __ne__(self, other: object) -> Boolean:
-        return to_boolean(
-            not (isinstance(other, Namespace) and self._native == other._native)
-        )
+        if not isinstance(other, Namespace):
+            return unequal(other)
+        return to_boolean(self._native == other._native)
 
     def __hash__(self) -> int:
         raise mirrors.TypeError("unhashable type: 'Namespace'")

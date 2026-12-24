@@ -6,6 +6,8 @@ Date: 2026-06-26
 
 Accepted
 
+Amended by [296. An equality that does not know the other operand asks it](0296-an-equality-that-does-not-know-the-other-operand-asks-it.md)
+
 ## Context
 
 POOP wraps each numeric type in its own class: `Int`, `Float`, `Complex` and `Boolean`. In CPython the numeric types compare by value across the tower, and `bool` is part of it because it is an `int` subclass. Across non-numeric types CPython answers false: an `int` is never equal to a `str`.
