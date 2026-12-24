@@ -82,9 +82,9 @@ def test_email_answers_the_packages_functions() -> None:
 def test_each_submodule_holds_pythons_names() -> None:
     assert set(email.message.__all__) <= set(vars(MessageModule))
     # The incremental `FeedParser`s are left out (ADR 145).
-    assert set(email.parser.__all__) - {"FeedParser", "BytesFeedParser"} <= set(
-        vars(ParserModule)
-    )
+    left_out = {"FeedParser", "BytesFeedParser"}
+    assert set(email.parser.__all__) - left_out <= set(vars(ParserModule))
+    assert not left_out & set(vars(ParserModule))
     assert set(email.policy.__all__) <= set(vars(PolicyModule))
     assert _messages(UtilsModule) == set(email.utils.__all__) | {"localtime"}
 
@@ -99,11 +99,9 @@ def test_an_email_message_answers_pythons_methods() -> None:
         and callable(getattr(email.message.EmailMessage, name))
     }
     left_out = {"get_charset", "set_charset", "set_raw"}
-    assert {
-        name
-        for name in native - left_out
-        if not any(name in vars(c) for c in EmailMessage.__mro__)
-    } == (set())
+    answered = {name for c in EmailMessage.__mro__ for name in vars(c)}
+    assert native - left_out <= answered
+    assert not left_out & answered
 
 
 def test_email_is_named_and_has_no_instances(

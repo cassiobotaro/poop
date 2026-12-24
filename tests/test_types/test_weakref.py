@@ -33,6 +33,7 @@ def _refusal(source: str) -> str:
 def test_weakref_mirrors_every_name_of_python_s_module() -> None:
     public = set(weakref.__all__) - _LEFT_OUT
     assert {name for name in public if not hasattr(Weakref, name)} == set()
+    assert {name for name in _LEFT_OUT if hasattr(Weakref, name)} == set()
 
 
 def test_a_reference_answers_its_object_until_it_is_gone(

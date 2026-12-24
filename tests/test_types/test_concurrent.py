@@ -26,6 +26,7 @@ def test_futures_mirrors_every_name_of_python_s_module_but_the_interpreter_pool(
 
     public = set(concurrent.futures.__all__)
     assert {n for n in public - _LEFT_OUT if not hasattr(FuturesModule, n)} == set()
+    assert {n for n in _LEFT_OUT if hasattr(FuturesModule, n)} == set()
 
 
 def test_a_thread_pool_runs_blocks(capsys: pytest.CaptureFixture[str]) -> None:

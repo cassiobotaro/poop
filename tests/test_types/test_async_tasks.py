@@ -635,18 +635,10 @@ def test_exceptions_are_attributes(capsys: pytest.CaptureFixture[str]) -> None:
 
 _LEFT_OUT = frozenset(
     {
-        # Out of this change: an `ExceptionGroup`, threads, the network,
-        # subprocesses and the event loop itself.
-        "TaskGroup",
-        "to_thread",
+        # The event loop, which `Async` does not hold (ADR 128), and what builds
+        # on it or looks into its tasks and futures.
         "run_coroutine_threadsafe",
         "wrap_future",
-        "open_connection",
-        "open_unix_connection",
-        "start_server",
-        "start_unix_server",
-        "create_subprocess_exec",
-        "create_subprocess_shell",
         "timeout_at",
         "ensure_future",
         "isfuture",
@@ -669,13 +661,8 @@ _LEFT_OUT = frozenset(
         "Timeout",
         "Handle",
         "TimerHandle",
-        "Server",
         "AbstractServer",
-        "StreamReader",
-        "StreamWriter",
         "StreamReaderProtocol",
-        "IncompleteReadError",
-        "LimitOverrunError",
         "SendfileNotAvailableError",
         "FrameCallGraphEntry",
         "FutureCallGraph",
@@ -697,3 +684,4 @@ def test_async_answers_asyncio_s_names_but_those_left_out() -> None:
     expected = public - _LEFT_OUT
     missing = sorted(n for n in expected if not hasattr(Async, n))
     assert missing == []
+    assert [n for n in _LEFT_OUT if hasattr(Async, n)] == []

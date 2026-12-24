@@ -35,6 +35,8 @@ def test_every_time_name_is_answered_or_left_out() -> None:
     public = {name for name in dir(time) if not name.startswith("_")}
     missing = sorted(public - _LEFT_OUT - set(dir(Time)))
     assert missing == []
+    # `Time.strptime` is there, and is `datetime.time`'s.
+    assert _LEFT_OUT & set(dir(Time)) == {"strptime"}
 
 
 @pytest.mark.parametrize(

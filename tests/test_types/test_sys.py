@@ -73,6 +73,7 @@ def test_sys_mirrors_every_public_name_but_the_interpreter_s_machinery() -> None
 
     public = {n for n in dir(sys) if not n.startswith("_")}
     assert {n for n in public - _LEFT_OUT if not hasattr(Sys, n)} == set()
+    assert {n for n in _LEFT_OUT if hasattr(Sys, n)} == set()
     assert public >= _LEFT_OUT
 
 

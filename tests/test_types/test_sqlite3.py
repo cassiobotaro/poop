@@ -62,6 +62,7 @@ def test_sqlite3_mirrors_every_public_name_of_the_module() -> None:
     public = {name for name in dir(sqlite3) if not name.startswith("_")}
     mirrored = {name for name in dir(Sqlite3) if not name.startswith("_")}
     assert public - _LEFT_OUT <= mirrored
+    assert not _LEFT_OUT & mirrored
 
 
 def test_every_function_is_a_message() -> None:

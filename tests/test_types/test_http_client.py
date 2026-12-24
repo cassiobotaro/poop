@@ -98,12 +98,13 @@ def test_client_mirrors_every_name_of_http_client() -> None:
 
 def test_connection_answers_every_method_of_python_s() -> None:
     native = http.client.HTTPConnection
-    left_out = {"response_class", "auto_open", "debuglevel", "default_port"}
+    left_out = {"response_class"}
     methods = {
         n for n in dir(native) if is_message(n) and callable(getattr(native, n))
     } - left_out
     answered = {n for k in ClientModule.HTTPConnection.__mro__ for n in vars(k)}
     assert methods <= answered
+    assert not left_out & answered
 
 
 @pytest.mark.parametrize(

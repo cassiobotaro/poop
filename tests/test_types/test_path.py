@@ -38,6 +38,7 @@ def test_path_answers_every_public_name_of_python_s_path() -> None:
     # A later Python's new method fails here rather than going unmirrored.
     native = {n for n in dir(pathlib.Path) if not n.startswith("_")}
     assert native - _NOT_MIRRORED <= _messages(Path)
+    assert not _NOT_MIRRORED & _messages(Path)
 
 
 def test_pure_path_answers_every_pure_name_of_python_s() -> None:

@@ -34,6 +34,7 @@ def test_a_class_answers_every_method_of_python_s(
     methods = {n for n in vars(native) if is_message(n) and callable(vars(native)[n])}
     answered = {n for k in cls.__mro__ for n in vars(k)}
     assert methods - left_out <= answered
+    assert not left_out & answered
 
 
 @pytest.mark.parametrize(

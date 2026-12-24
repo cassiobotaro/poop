@@ -67,6 +67,7 @@ def test_the_handler_answers_every_method_a_program_sends_python_s() -> None:
         n for n in vars(native) if is_message(n) and callable(vars(native)[n])
     } - left_out
     assert methods <= set(vars(BaseHTTPRequestHandler))
+    assert not left_out & set(vars(BaseHTTPRequestHandler))
 
 
 def test_a_program_s_handler_answers_a_request(
