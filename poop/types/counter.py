@@ -10,7 +10,7 @@ count. The keys never cross; they are hashed and compared as they are.
 import collections
 import threading
 from reprlib import recursive_repr
-from typing import TYPE_CHECKING, Never, Self, cast
+from typing import TYPE_CHECKING, Never, Self, cast, override
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, an_int
@@ -107,9 +107,10 @@ class Counter(Dict, name="Counter"):
         self._counted("subtract", other, pairs, collections.Counter.subtract)
         return none
 
-    def at(self, key: Object) -> Object:
+    @override
+    def __missing__(self, key: Object) -> Object:
         # Python's `c[k]` answers 0 for a missing key and stores nothing.
-        return self._data.get(key, to_poop(0))
+        return to_poop(0)
 
     def total(self) -> Object:
         return to_poop(self._native().total())

@@ -1,7 +1,8 @@
 from typing import TYPE_CHECKING, final
 
-from poop.types._at import at_key
+from poop.types._at import no_key
 from poop.types._iterable_mixin import _IterableMixin
+from poop.types._raised import reraise_programs_own
 from poop.types._unequal import unequal
 from poop.types.boolean import to_boolean
 from poop.types.int import Int
@@ -56,7 +57,11 @@ class MappingProxy(_IterableMixin[Object], Object, name="mappingproxy"):
     def at(self, key: Object) -> Object:
         # Not `self._dict.at(key)`: the message must name the receiver the
         # user sent it to, not the Dict behind the proxy.
-        return at_key(self._dict._data, key, self)
+        try:
+            return self._dict[key]
+        except KeyError as exc:
+            reraise_programs_own(exc)
+            raise no_key(self, key) from None
 
     def get(
         self, key: Object, default: Object | NoneClass = none

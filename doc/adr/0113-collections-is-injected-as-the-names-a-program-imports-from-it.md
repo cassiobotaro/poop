@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [301. A missing key asks __missing__, and a template asks its mapping](0301-a-missing-key-asks-missing-and-a-template-asks-its-mapping.md)
+
 ## Context
 
 A POOP program has `list`, `dict`, `set` and `tuple`, and nothing for counting, for a queue with two ends, for a dict that fills itself, or for a tuple with named fields. `import collections` is refused (ADR 9). The project owner asked for Python's `collections` module.

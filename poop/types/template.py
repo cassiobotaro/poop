@@ -15,13 +15,15 @@ flags are `int`s. A subclass's body writes `pattern` as a `str` or a compiled
 `Pattern`, as Python's takes either.
 """
 
+import collections
 import re
 import string
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 from poop.types import mirrors
-from poop.types._argument import a_mapping, text_like
+from poop.types._argument import text_like
 from poop.types._bridge import to_python
+from poop.types._lookup import a_lookup
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
@@ -145,19 +147,20 @@ class Template(Object, name="Template"):
         An invalid placeholder keeps CPython's `Invalid placeholder in string:
         line 1, col 5`, which names nothing POOP forbids.
         """
-        values = (
-            {}
-            if mapping is MISSING or _is_absent(mapping)
-            else a_mapping(mapping, selector)
-        )
-        values |= {name: to_python(value) for name, value in kws.items()}
+        named: dict[str, object] = {name: to_python(v) for name, v in kws.items()}
+        offered: list[object] = list(named)
+        values: Any = named
+        if not (mapping is MISSING or _is_absent(mapping)):
+            lookup = a_lookup(mapping, selector)
+            offered += lookup.names()
+            values = collections.ChainMap(named, cast("dict[str, object]", lookup))
         try:
             return Str(fill(values))
         except KeyError as exc:
             reraise_programs_own(exc)
             raise mirrors.KeyError(
                 f"the template asks for {exc.args[0]!r}, which no argument named"
-                f"{_offered(values)}"
+                f"{_offered(offered)}"
             ) from None
         except ValueError as exc:
             reraise_programs_own(exc)

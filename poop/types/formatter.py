@@ -17,11 +17,12 @@ reads.
 import builtins
 import string
 from _string import formatter_field_name_split  # ty: ignore[import-not-found] — CPython's own, which `string.Formatter` uses
-from typing import TYPE_CHECKING, Any, override
+from typing import TYPE_CHECKING, Any, cast, override
 
 from poop.types import mirrors
-from poop.types._argument import a_collection, a_mapping, text_like
+from poop.types._argument import a_collection, text_like
 from poop.types._bridge import to_poop, to_python
+from poop.types._lookup import a_lookup
 from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.int import Int
@@ -91,7 +92,7 @@ class _Engine(string.Formatter):
         self, field_name: str, args: Sequence[object], kwargs: Mapping[str, object]
     ) -> tuple[object, object]:
         answered = self._owner.get_field(
-            Str(field_name), to_poop(tuple(args)), to_poop(dict(kwargs))
+            Str(field_name), to_poop(tuple(args)), cast("Object", kwargs)
         )
         value, key = a_collection(answered, "get_field")
         return value, to_python(key)
@@ -104,7 +105,7 @@ class _Engine(string.Formatter):
         kwargs: Mapping[str, object],
     ) -> None:
         self._owner.check_unused_args(
-            to_poop(set(used_args)), to_poop(tuple(args)), to_poop(dict(kwargs))
+            to_poop(set(used_args)), to_poop(tuple(args)), cast("Object", kwargs)
         )
 
     @override
@@ -129,11 +130,11 @@ class Formatter(Object, name="Formatter"):
     def vformat(self, format_string: Str, args: Object, kwargs: Object) -> Str:
         template = _text(format_string, "vformat")
         positional = tuple(a_collection(args, "vformat"))
-        named = {
-            _text(to_poop(k), "vformat"): to_poop(v)
-            for k, v in a_mapping(kwargs, "vformat").items()
-        }
+        a_lookup(kwargs, "vformat")
         try:
+            # The mapping itself, which the engine only hands back to the
+            # hooks: `get_value` asks it for each name (ADR 301).
+            named = cast("Mapping[str, object]", kwargs)
             return Str(_Engine(self).vformat(template, positional, named))
         except (ValueError, TypeError) as exc:
             reraise_programs_own(exc)
@@ -174,16 +175,15 @@ class Formatter(Object, name="Formatter"):
                 )
             return values[raw]
         name = _text(key, "get_value")
-        named = {
-            _text(to_poop(k), "get_value"): v
-            for k, v in a_mapping(kwargs, "get_value").items()
-        }
-        if name not in named:
+        named = a_lookup(kwargs, "get_value")
+        try:
+            return named.read(Str(name))
+        except KeyError as exc:
+            reraise_programs_own(exc)
             raise mirrors.KeyError(
                 f"the template asks for {name!r}, which no argument named"
-                f"{_offered(named)}"
-            )
-        return to_poop(named[name])
+                f"{_offered(named.names())}"
+            ) from None
 
     def check_unused_args(
         self, used_args: Set, args: Object, kwargs: Object

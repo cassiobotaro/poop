@@ -14,8 +14,9 @@ slot; `_wrapping` builds an instance over one a call hands over.
 from typing import TYPE_CHECKING, ClassVar, Self
 
 from poop.types._argument import a_collection
-from poop.types._at import at_key
+from poop.types._at import no_key
 from poop.types._iterable_mixin import _IterableMixin
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types._value_eq import _ValueEqMixin
 from poop.types.boolean import to_boolean
@@ -63,12 +64,29 @@ class _MappingMixin(_ValueEqMixin, _IterableMixin[Object], Object, name="dict"):
         return wrapped
 
     def at(self, key: Object) -> Object:
-        return at_key(self._data, key, self)
+        return self._read(key)
 
     def __getitem__(self, key: Object) -> Object:
         # Satisfies the mapping protocol (`{**d}` merge / `**d` unpacking
         # read `d[k]`). User subscript syntax stays forbidden by no_subscript.
-        return self._data[key]
+        return self._read(key)
+
+    def _read(self, key: Object) -> Object:
+        """The value under `key`, or what `__missing__` answers for it.
+
+        `at` and `__getitem__` both read here rather than through each other:
+        a program's `__getitem__` gives its class `at` (ADR 287), so an
+        override that sends `super().at(key)` would come back to itself.
+        """
+        try:
+            return self._data[key]
+        except KeyError as exc:
+            reraise_programs_own(exc)
+        return self.__missing__(key)
+
+    def __missing__(self, key: Object) -> Object:
+        """What a key the mapping lacks answers: a subclass's own, as in Python."""
+        raise no_key(self, key)
 
     def get(
         self, key: Object, default: Object | NoneClass = none

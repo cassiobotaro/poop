@@ -39,6 +39,7 @@ from poop.types.tuple import Tuple
 
 # circular: _bridge imports string
 lazy from poop.types._bridge import to_poop, to_python
+lazy from poop.types._lookup import a_lookup
 
 # circular: bytes imports string
 lazy from poop.types.bytes import Bytes
@@ -348,13 +349,16 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
         """`str.format_map`: the template filled from one mapping.
 
         The message-shaped spelling of `format(**d)`, and the one that takes a
-        mapping whose keys are not all names. The same engine as `format`,
+        mapping whose keys are not all names, asking it for each name as the
+        template meets it (ADR 301). The same engine as `format`,
         inside the same guard and rewordings; only the source of the named
         values differs. A positional field (`{0}`) keeps CPython's `Format
         string contains positional fields`, which names nothing POOP forbids.
         """
-        named = a_mapping(mapping, "format_map")
-        return self._fill_template(lambda: self._value.format_map(named), 0, named)
+        named = a_lookup(mapping, "format_map")
+        return self._fill_template(
+            lambda: self._value.format_map(named), 0, named.names()
+        )
 
     def _fill_template(
         self,

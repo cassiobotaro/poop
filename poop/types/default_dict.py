@@ -1,17 +1,18 @@
 """`defaultdict`, injected under its own name from Python's `collections`.
 
 A `Dict` whose payload is a native `collections.defaultdict` built over the
-factory the program hands in, a class or a block. `at` reads the payload by
-subscript, so a missing key reaches `defaultdict.__missing__`, which calls the
-factory and stores what it answers, as Python does; `get` and `includes` never
-call it, as Python's do not.
+factory the program hands in, a class or a block. A key `at` does not find
+goes to `__missing__`, a subclass's own or this one, which calls the factory
+and stores what it answers, as Python does; `get` and `includes` never call
+it, as Python's do not.
 """
 
 import collections
 from reprlib import recursive_repr
-from typing import TYPE_CHECKING, Self, cast
+from typing import TYPE_CHECKING, Self, cast, override
 
 from poop.types import mirrors
+from poop.types._at import at_key
 from poop.types._message import article
 from poop.types._unwrap import _is_absent
 from poop.types.dict import Dict
@@ -57,6 +58,19 @@ class DefaultDict(Dict, name="defaultdict"):
 
     def _native(self) -> collections.defaultdict[Object, Object]:
         return cast("collections.defaultdict[Object, Object]", self._data)
+
+    @override
+    def _read(self, key: Object) -> Object:
+        # Asked before the payload is read by subscript, which would call the
+        # factory past a subclass's `__missing__`.
+        if key in self._data:
+            return self._data[key]
+        return self.__missing__(key)
+
+    @override
+    def __missing__(self, key: Object) -> Object:
+        """The factory's answer, stored under `key`."""
+        return at_key(self._data, key, self)
 
     @classmethod
     def _wrapping(cls, data: dict[Object, Object]) -> Self:

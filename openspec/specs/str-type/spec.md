@@ -10,7 +10,8 @@ sent to an object.
 
 ### Requirement: A string fills its template from a mapping with format_map
 A `Str` SHALL answer `format_map(mapping)` with the template filled from a POOP
-mapping (`Dict`, `FrozenDict` or `MappingProxy`), as `str.format_map` does, and
+mapping, or from any object looked up by key, asked for each name as the
+template meets it, as `str.format_map` does, and
 SHALL apply the same field-access guard `format` applies.
 
 #### Scenario: Named fields come from the mapping

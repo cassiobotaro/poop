@@ -9,7 +9,7 @@ only, as Python's do.
 
 import collections
 from reprlib import recursive_repr
-from typing import TYPE_CHECKING, ClassVar, Self, cast
+from typing import TYPE_CHECKING, ClassVar, Self, cast, override
 
 from poop.types import mirrors
 from poop.types._at import no_key
@@ -55,6 +55,17 @@ class ChainMap(_MappingMixin, name="ChainMap"):
     @property
     def _data(self) -> collections.ChainMap[Object, Object]:  # ty: ignore[incompatible-property-override] — the mixin reads it as a mapping
         return collections.ChainMap(*(_a_mapping(m)._data for m in self._maps))
+
+    @override
+    def _read(self, key: Object) -> Object:
+        # Each mapping asked in turn by its own reading, as Python's does, so
+        # one with a `__missing__` or a factory answers for a key it lacks.
+        for mapping in self._maps:
+            try:
+                return _a_mapping(mapping)[key]
+            except KeyError:
+                continue
+        return self.__missing__(key)
 
     def _first(self) -> MutableMapping[Object, Object]:
         if not len(self._maps):

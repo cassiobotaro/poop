@@ -22,6 +22,7 @@ from poop.types._sentinel import MISSING
 
 # circular: _bridge, _mapping and mapping_proxy all import _argument
 lazy from poop.types._bridge import to_python
+lazy from poop.types._lookup import Lookup, is_lookup
 lazy from poop.types._mapping import _MappingMixin
 
 # circular: _unwrap -> boolean -> _argument
@@ -473,13 +474,10 @@ def a_real_or_exact(
 def a_mapping(value: object, selector: str) -> dict[object, object]:
     """The raw `dict` behind a POOP mapping, or POOP's refusal.
 
-    `format_map` and the one-argument `maketrans` take a mapping, and CPython
-    refuses anything else in two sentences that both name what POOP has no
-    word for: `'int' object is not subscriptable` is the protocol `no_subscript`
-    bans, and `if you give only one argument to maketrans it must be a dict` is
-    the message spelt as a call. A `Dict`, a `FrozenDict` or a `MappingProxy`
-    is a mapping; nothing else can be, since a POOP program cannot define
-    `__getitem__`.
+    The one-argument `maketrans` reads every pair of the mapping it takes, and
+    CPython refuses anything else as `if you give only one argument to
+    maketrans it must be a dict`, the message spelt as a call. A mapping read
+    one key at a time is a `Lookup` (`_lookup.py`).
 
     Answers the crossing as well as the guard: a `Dict` holds `Int` keys, and
     `Int(97) != 97` by the numeric tower's own rule, so CPython would look every
@@ -513,12 +511,13 @@ def translation_table(value: object, selector: str) -> TranslationTable:
     reach `str.translate` as wrappers, which it refuses as neither integer,
     `None` nor `str`.
     """
-    if isinstance(value, (_MappingMixin, MappingProxy)):
-        return cast("dict[int, str | int | None]", a_mapping(value, selector))
     if isinstance(value, Str):
         return value._value
     if isinstance(value, (List, Tuple)):
         return cast("list[str | int | None]", [to_python(item) for item in value])
+    # Asked for each character as it is met, as Python asks (ADR 301).
+    if is_lookup(value):
+        return cast("Mapping[int, str | int | None]", Lookup(value))
     raise mirrors.TypeError(
         f"#{selector} expects a mapping or a sequence, "
         f"got {article(type(value).__name__)}"

@@ -330,6 +330,8 @@ y = x.if_not_none_if_none(lambda x: f(x), lambda: d)
 
 Printf-style `%` and `str.format` fill a template as in Python, `{0.name}` and `{0[key]}` included ([ADR 262](doc/adr/0262-printf-style-formatting-and-format-fields-run-as-in-python.md)). An f-string runs as written: each field is sent to `str.format` as a template, so `f"{name} owes {total:.2f}"` runs as `"{} owes ".format(name) + "{:.2f}".format(total)`, and a field is formatted before the next one is evaluated ([ADR 263](doc/adr/0263-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md), [ADR 299](doc/adr/0299-an-f-string-formats-each-field-before-it-evaluates-the-next.md)). A t-string is still refused.
 
+`%`, `format_map`, `String.Template`, `String.Formatter` and `translate` ask the mapping for each key as they meet it, so a `defaultdict` fills it, a `dict` subclass's `__missing__` answers it, and an object with `__getitem__` or `Os.environ` serves ([ADR 301](doc/adr/0301-a-missing-key-asks-missing-and-a-template-asks-its-mapping.md)).
+
 ```python
 # Python
 f"{name} owes {total:.2f}"
@@ -4068,7 +4070,7 @@ Python's `collections` module, as the six names a program imports from it ([ADR 
 | `d[i]`, `d[i] = x`, `len(d)`, `x in d`, `reversed(d)` | `d.at(i)`, `d.at_put(i, x)`, `d.len()`, `d.includes(x)`, `d.reversed()` | as on `list`; `reversed` answers a `deque` |
 | `d.maxlen` | the same | an attribute: the bound, or `None` |
 | `d.insert`, `d.remove`, `d.index`, `d.count`, `d.reverse`, `d.clear`, `d.copy`, `d + e`, `d * n`, `<` | the same | as in Python; a deque compares only with a deque |
-| `defaultdict(list)`, `defaultdict(lambda: 0, {"a": 1})` | the same | a `dict` that fills a missing key read with `at` by calling the factory, a class or a block; `get` and `includes` never call it |
+| `defaultdict(list)`, `defaultdict(lambda: 0, {"a": 1})` | the same | a `dict` that fills a missing key read with `at` by calling the factory, a class or a block; `get` and `includes` never call it. A subclass of any mapping that defines `__missing__` answers `at` for a missing key with it, as in Python |
 | `d.default_factory` | the same | an attribute: the factory, or `None` |
 | `OrderedDict(pairs)` | the same | a `dict` printed as `OrderedDict({'a': 1})` |
 | `od.move_to_end(k, last=False)`, `od.popitem(last=False)` | the same | as in Python; a missing key is `KeyError: OrderedDict has no key 'k'` |

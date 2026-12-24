@@ -8,6 +8,8 @@ Accepted
 
 Amends [22. `Str.format` is the only template surface](0022-str-format-is-the-only-template-surface.md)
 
+Amended by [301. A missing key asks __missing__, and a template asks its mapping](0301-a-missing-key-asks-missing-and-a-template-asks-its-mapping.md)
+
 ## Context
 
 ADR 22 removed printf `%` from `str`, so `"%s" % (a,)` answered `str does not understand #% with a tuple`, and refused every format field that reached an attribute or an item, `{0.name}` and `{0[0]}` alike, because `{0.__class__}` printed `<class 'int'>`.
