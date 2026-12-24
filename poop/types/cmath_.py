@@ -9,10 +9,10 @@ value.
 """
 
 import cmath
-from typing import TYPE_CHECKING, Never, final
+from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
-from poop.types._argument import a_number
+from poop.types._argument import a_real_or_exact
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types.boolean import to_boolean
@@ -31,8 +31,10 @@ if TYPE_CHECKING:
     type Real = Int | Float | Boolean
 
 
-def _number(value: object, selector: str) -> int | float | complex:
-    return a_number(value, selector, real=False)
+def _number(value: object, selector: str) -> Any:  # noqa: ANN401 — a native number
+    # A `Decimal` or a `Fraction` too, as `cmath` takes any number with a
+    # `__float__` (ADR 314).
+    return a_real_or_exact(value, selector, real=False)
 
 
 def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
@@ -100,8 +102,8 @@ class Cmath(Object, name="Cmath"):
         return Complex(
             _answer(
                 cmath.rect,
-                a_number(r, "rect", real=True),
-                a_number(phi, "rect", real=True),
+                a_real_or_exact(r, "rect"),
+                a_real_or_exact(phi, "rect"),
             )
         )
 
@@ -201,7 +203,7 @@ class Cmath(Object, name="Cmath"):
         abs_tol: Real | MISSING = MISSING,
     ) -> Boolean:
         tolerances = {
-            name: a_number(value, "isclose", real=True)
+            name: a_real_or_exact(value, "isclose")
             for name, value in (("rel_tol", rel_tol), ("abs_tol", abs_tol))
             if value is not MISSING
         }

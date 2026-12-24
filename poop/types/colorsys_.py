@@ -11,8 +11,9 @@ import colorsys
 from typing import TYPE_CHECKING, Never, final
 
 from poop.types import mirrors
-from poop.types._argument import a_number
+from poop.types._argument import a_real_or_exact
 from poop.types._bridge import to_poop
+from poop.types._raised import reraise_programs_own
 from poop.types.object import Object
 
 if TYPE_CHECKING:
@@ -27,14 +28,21 @@ if TYPE_CHECKING:
 
 
 def _converted(
-    fn: Callable[[float, float, float], tuple[float, float, float]],
+    fn: Callable[..., tuple[float, float, float]],
     selector: str,
     *coordinates: object,
 ) -> Tuple:
     # `to_poop` keeps the kind of each coordinate `colorsys` answers: it hands
     # back an `int` it was given (`rgb_to_hsv(1, 0, 0)` answers `v` as `1`).
-    a, b, c = (a_number(value, selector, real=True) for value in coordinates)
-    return to_poop(fn(a, b, c))
+    a, b, c = (a_real_or_exact(value, selector) for value in coordinates)
+    try:
+        return to_poop(fn(a, b, c))
+    except TypeError as exc:
+        reraise_programs_own(exc)
+        # `colorsys` scales by `float`s, which Python's `Decimal` refuses.
+        raise mirrors.TypeError(
+            f"#{selector} cannot compute a Decimal with a float"
+        ) from None
 
 
 @final

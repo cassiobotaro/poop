@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [314. Cmath and Colorsys take a Decimal and a Fraction](0314-cmath-and-colorsys-take-a-decimal-and-a-fraction.md)
+
 ## Context
 
 ADR 94 made `Math` an injected class mirroring Python's `math` module, and later ADRs did the same for other modules; every other module is its own decision. `Math.sqrt(-1)` is refused with `math domain error`, as in Python, and a POOP program that needs the root of a negative number, or a complex number's phase and modulus, has no other spelling: `import cmath` is refused (ADR 9).

@@ -93,3 +93,23 @@ def test_a_wrong_kind_is_refused_in_poop_s_words(
         f"Try(lambda: {send}).except_(TypeError, lambda e: e.message().print()).run()"
     )
     assert _printed(source, capsys) == f"{sentence}\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "answer"),
+    [
+        ("Colorsys.rgb_to_hsv(F, F, F)", "(0.0, 0.0, Fraction(1, 2))"),
+        ("Colorsys.rgb_to_hsv(Decimal(1), 1, 1)", "(0.0, 0.0, Decimal('1'))"),
+    ],
+)
+def test_a_decimal_and_a_fraction_are_real_numbers(
+    send: str, answer: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(f"F = Fraction(1, 2)\n{send}.repr().print()")
+    assert capsys.readouterr().out == f"{answer}\n"
+
+
+def test_a_decimal_colorsys_scales_is_refused_as_pythons() -> None:
+    assert "#rgb_to_hsv cannot compute a Decimal with a float" in _refusal(
+        "Colorsys.rgb_to_hsv(Decimal(1), 0, 0)"
+    )

@@ -10,6 +10,8 @@ Amends [94. Math is an injected class mirroring the math module](0094-math-is-an
 
 Amends [96. Statistics is an injected class mirroring the statistics module](0096-statistics-is-an-injected-class-mirroring-the-statistics-module.md)
 
+Amended by [314. Cmath and Colorsys take a Decimal and a Fraction](0314-cmath-and-colorsys-take-a-decimal-and-a-fraction.md)
+
 ## Context
 
 `Math` and `Statistics` took an `int`, a `float` or a `bool` where Python's functions take a real number, and refused a `Decimal` or a `Fraction`: `Math.sqrt(Decimal("2"))` answered `#sqrt expects a real number, got a Decimal`. Python's `math` takes any number with a `__float__`, and `statistics` keeps a `Decimal`'s or a `Fraction`'s kind: `statistics.mean([Decimal("1.5"), Decimal("2.5")])` is `Decimal('2')`.

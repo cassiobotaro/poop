@@ -3863,7 +3863,7 @@ Python's `fractions.Fraction`, the whole of the `fractions` module ([ADR 98](doc
 | `f.numerator`, `f.denominator`, `f.real`, `f.imag` | the same | attributes, as on `int` |
 | `f.limit_denominator(n)`, `f.is_integer()`, `f.as_integer_ratio()` | the same | as in Python |
 | `-f`, `abs(f)`, `round(f, n)`, `divmod(f, g)`, `math.floor(f)` | `f.negated()`, `f.abs()`, `f.round(n)`, `f.divmod(g)`, `f.floor()` | as the builtins answer; `int(f)` and `float(f)` convert |
-| `f + 1`, `f + 0.5`, `f + 1j` | the same | a `Fraction` with an `int` or a `bool`, a `float` with a `float`, a `complex` with a `complex`; a `Decimal` operand is a `TypeError`, as in Python |
+| `f + 1`, `f + 0.5`, `f + 1j` | the same | a `Fraction` with an `int` or a `bool`, a `float` with a `float`, a `complex` with a `complex`; a `Decimal` operand is a `TypeError`, as in Python, and so it is for a `complex` ([ADR 313](doc/adr/0313-a-complex-computes-with-a-real-operand-as-it-is.md)) |
 | `f == 0.75`, `f < 1` | the same | compared exactly against any `int`, `bool`, `float`, `Decimal` or `Fraction` |
 
 ### `Enum`, `IntEnum`, `StrEnum`, `Flag`, `IntFlag` and `auto`
@@ -4453,7 +4453,8 @@ Python's `colorsys` module, as a class with no instances ([ADR 116](doc/adr/0116
 | `colorsys.rgb_to_hls(r, g, b)`, `hls_to_rgb(h, l, s)` | the same, on `Colorsys` | a `tuple` of three numbers |
 | `colorsys.rgb_to_yiq(r, g, b)`, `yiq_to_rgb(y, i, q)` | the same, on `Colorsys` | a `tuple` of three numbers |
 
-Each coordinate is an `int`, a `float` or a `bool`, and each answer keeps the kind `colorsys` answers: `Colorsys.rgb_to_hsv(1, 0, 0)` is `(0.0, 1.0, 1)`, as in Python. `ONE_THIRD`, `ONE_SIXTH` and `TWO_THIRD`, outside `colorsys.__all__`, are not mirrored. A coordinate of another kind is refused in POOP's words: `Colorsys.rgb_to_hsv("1", 0, 0)` answers `#rgb_to_hsv expects a real number, got a str`.
+Each coordinate is an `int`, a `float`, a `bool`, a `Decimal` or a `Fraction` ([ADR 314](doc/adr/0314-cmath-and-colorsys-take-a-decimal-and-a-fraction.md)), and each answer keeps the kind `colorsys` answers: `Colorsys.rgb_to_hsv(1, 0, 0)` is `(0.0, 1.0, 1)`, as in Python. `ONE_THIRD`, `ONE_SIXTH` and `TWO_THIRD`, outside `colorsys.__all__`, are not mirrored. A coordinate of another kind is refused in POOP's words: `Colorsys.rgb_to_hsv("1", 0, 0)` answers `#rgb_to_hsv expects a real number, got a str`. A `Decimal` that `colorsys` scales by a `float` is a `TypeError`, as in Python.
+
 ### `Calendar`
 
 Python's `calendar` module, as a class with no instances ([ADR 117](doc/adr/0117-calendar-is-an-injected-class-mirroring-the-calendar-module.md)). Nothing is added to `int`, since Python's has no calendar method.
@@ -4657,7 +4658,7 @@ Python's `cmath` module, as a class with no instances ([ADR 148](doc/adr/0148-cm
 | `cmath.rect(r, phi)` | `Cmath.rect(r, phi)` | a `complex` |
 | `cmath.isfinite(z)`, `isinf`, `isnan`, `isclose(a, b, *, rel_tol, abs_tol)` | the same, on `Cmath` | a `bool` |
 
-A number is an `int`, a `float`, a `bool` or a `complex`; `rect`'s two and `isclose`'s tolerances are real. Another kind is refused in POOP's words: `Cmath.sqrt("x")` answers `#sqrt expects a number, got a str`. A value outside a function's domain keeps `cmath`'s sentence: `Cmath.log(0)` is `ValueError: math domain error`.
+A number is an `int`, a `float`, a `bool`, a `complex`, a `Decimal` or a `Fraction` ([ADR 314](doc/adr/0314-cmath-and-colorsys-take-a-decimal-and-a-fraction.md)); `rect`'s two and `isclose`'s tolerances are real. Another kind is refused in POOP's words: `Cmath.sqrt("x")` answers `#sqrt expects a number, got a str`. A value outside a function's domain keeps `cmath`'s sentence: `Cmath.log(0)` is `ValueError: math domain error`.
 
 ### `Copy`
 

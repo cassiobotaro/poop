@@ -160,3 +160,19 @@ def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, message: str) -> Non
 def test_importing_cmath_names_cmath() -> None:
     with pytest.raises(ValidationError, match="cmath is already in scope as Cmath"):
         Interpreter().run_source("import cmath")
+
+
+@pytest.mark.parametrize(
+    ("send", "answer"),
+    [
+        ("Cmath.sqrt(Fraction(1, 4))", "(0.5+0j)"),
+        ('Cmath.sqrt(Decimal("0.25"))', "(0.5+0j)"),
+        ("Cmath.rect(Fraction(1, 2), Decimal(0))", "(0.5+0j)"),
+        ("Cmath.isclose(Fraction(1, 2), 0.5, abs_tol=Fraction(1, 2))", "True"),
+    ],
+)
+def test_a_decimal_and_a_fraction_are_numbers(
+    send: str, answer: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(f"{send}.print()")
+    assert capsys.readouterr().out == f"{answer}\n"

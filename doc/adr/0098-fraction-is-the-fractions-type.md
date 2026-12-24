@@ -8,6 +8,8 @@ Accepted
 
 Amended by [114. A Python attribute is an attribute](0114-a-python-attribute-is-an-attribute.md)
 
+Amended by [313. A complex computes with a real operand as it is](0313-a-complex-computes-with-a-real-operand-as-it-is.md)
+
 ## Context
 
 A POOP program has no exact rational arithmetic, and `import fractions` is refused (ADR 9). Python's `fractions` module has one public name, `Fraction`, a numeric type with a handful of methods and properties of its own.

@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [314. Cmath and Colorsys take a Decimal and a Fraction](0314-cmath-and-colorsys-take-a-decimal-and-a-fraction.md)
+
 ## Context
 
 ADR 94 made `Math` an injected class mirroring Python's `math` module, and later ADRs did the same for other modules; every other module is its own decision. A POOP program that turns a colour from RGB into HSV, HLS or YIQ writes the conversion by hand, and `import colorsys` is refused (ADR 9).

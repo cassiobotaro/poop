@@ -2,6 +2,7 @@ import ast
 
 import pytest
 
+from poop.interpreter import Interpreter
 from poop.parser import parse
 from poop.transformers.complex import (
     ComplexTransformer,
@@ -497,3 +498,32 @@ def test_from_number_refuses_a_non_number_in_poop_wording(
 ) -> None:
     with pytest.raises(TypeError, match=f"#from_number expects a number, got {got}"):
         Complex.from_number(value)  # ty: ignore[invalid-argument-type]
+
+
+@pytest.mark.parametrize(
+    ("expression", "answer"),
+    [
+        ('complex("inf") * 3', "(inf+0j)"),
+        ('3 * complex("inf")', "(inf+0j)"),
+        ('complex("inf") / 2', "(inf+0j)"),
+        ("complex(1, -0.0) + 0.0", "(1-0j)"),
+        ("0.0 - complex(1, -0.0)", "(-1+0j)"),
+        ("complex(1, -0.0) * 2.0", "(2-0j)"),
+        ("1j * True", "1j"),
+        ("1j + Fraction(1, 2)", "(0.5+1j)"),
+        ("Fraction(1, 2) * 1j", "0.5j"),
+        ("complex(1) == Decimal(1)", "True"),
+    ],
+)
+def test_a_real_operand_is_computed_with_as_pythons(
+    expression: str, answer: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # A real operand touches each part alone (ADR 313).
+    Interpreter().run_source(f"({expression}).print()")
+    assert capsys.readouterr().out == f"{answer}\n"
+
+
+@pytest.mark.parametrize("expression", ["1j + Decimal(1)", "Decimal(1) * 1j"])
+def test_a_decimal_is_no_operand_of_a_complex(expression: str) -> None:
+    with pytest.raises(Exception, match="does not understand #"):
+        Interpreter().run_source(expression)

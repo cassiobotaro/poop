@@ -1,5 +1,6 @@
+import decimal
 import operator
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from poop.types._alias import wrapped_instance
 from poop.types._argument import a_number
@@ -52,6 +53,20 @@ class Complex(Object, name="complex"):
     def abs(self) -> Float:
         return self.__abs__()
 
+    @staticmethod
+    def _addend(other: object) -> complex | None:
+        """The native `other` is computed with, or `None` where Python takes none.
+
+        As it is, not made a `complex`: Python adds and multiplies a real
+        operand to each part alone, so `complex("inf") * 3` has no `nan` for
+        an imaginary part (ADR 313). A `Decimal` it refuses.
+        """
+        if isinstance(other, Complex):
+            return other._value
+        value: Any = _num_value(other)
+        refused = value is NOT_NUMERIC or isinstance(value, decimal.Decimal)
+        return None if refused else value
+
     def _coerce(self, other: object) -> complex | None:
         if isinstance(other, Complex):
             return other._value
@@ -69,10 +84,10 @@ class Complex(Object, name="complex"):
     ) -> Complex | NotImplementedType:
         """`self op other`, or `other op self` when `reflected`.
 
-        For any operand `_coerce` takes; anything else answers
+        For any operand `_addend` takes; anything else answers
         `NotImplemented`.
         """
-        v = self._coerce(other)
+        v = self._addend(other)
         if v is None:
             return NotImplemented
         return Complex(op(v, self._value) if reflected else op(self._value, v))
