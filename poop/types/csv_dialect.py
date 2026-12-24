@@ -18,6 +18,7 @@ from poop.types._argument import a_text, an_int
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.exceptions import PoopExcMeta, module_mirror
@@ -105,12 +106,18 @@ def settings(selector: str, given: dict[str, object]) -> dict[str, object]:
     return natives
 
 
+def _declared(cls: type[Dialect]) -> dict[str, object]:
+    """The settings a program's dialect class writes in its body, as in Python:
+    `class Semi(Csv.excel): delimiter = ";"`."""
+    return {name: getattr(cls, name) for name in SETTINGS if programs_own(cls, name)}
+
+
 class Dialect(Object, name="Dialect"):
     """A dialect: `Csv.excel(delimiter=";")`, `Csv.get_dialect("unix")`.
 
     `Csv.Dialect` has no defaults, as Python's has none: every setting is
-    written. `excel`, `excel_tab` and `unix_dialect` carry Python's, and take
-    the ones a program overrides.
+    written, as a keyword or in a subclass's body. `excel`, `excel_tab` and
+    `unix_dialect` carry Python's, and take the ones a program overrides.
     """
 
     __slots__ = ("_native",)
@@ -119,7 +126,11 @@ class Dialect(Object, name="Dialect"):
     _base: ClassVar[type[csv.Dialect]] = csv.Dialect
 
     def __init__(self, **given: object) -> None:
-        natives = settings(type(self).__name__, given)
+        declared = _declared(type(self))
+        natives = settings(type(self).__name__, {**declared, **given})
+        for name in declared.keys() & given.keys():
+            # The class's own value would answer the read otherwise.
+            setattr(self, name, given[name])
         native_class = type(type(self).__name__, (self._base,), natives)
         self._native = _csv.Dialect(answer(native_class))
 

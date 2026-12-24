@@ -11,6 +11,7 @@ name, a `Path` or an open `File`, with no sandbox (ADR 111).
 
 import configparser
 import re
+from functools import partial
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
@@ -21,6 +22,7 @@ from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
+from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.dict import Dict
@@ -397,6 +399,17 @@ class SectionProxy(Object, name="SectionProxy"):
         return f"<Section: {self._native.name}>"
 
 
+def _boolean_states(value: object) -> dict[Any, Any]:
+    states = _mapping(value, "RawConfigParser", "BOOLEAN_STATES")
+    if states is None or not all(
+        isinstance(k, str) and isinstance(v, bool) for k, v in states.items()
+    ):
+        raise mirrors.TypeError(
+            "#RawConfigParser's BOOLEAN_STATES must be a dict of strs to bools"
+        )
+    return states
+
+
 class RawConfigParser(Object, name="RawConfigParser"):
     """A parser that reads values as they are written: no interpolation.
 
@@ -447,8 +460,32 @@ class RawConfigParser(Object, name="RawConfigParser"):
         else:
             options["interpolation"] = None
         self._native = answer(
-            type(self)._native_class, _mapping(defaults, name, "defaults"), **options
+            self._engine(), _mapping(defaults, name, "defaults"), **options
         )
+
+    def _engine(self) -> type[configparser.RawConfigParser]:
+        """`configparser`'s class, with the settings this one writes in its body.
+
+        A class rather than attributes of the parser: `configparser` reads the
+        `defaults` through `optionxform` as it is made.
+        """
+        kind = type(self)
+        written: dict[str, object] = {}
+        if programs_own(kind, "optionxform"):
+
+            def transform(native: configparser.RawConfigParser, optionstr: str) -> str:
+                # The `defaults` are folded while the parser is being made,
+                # and an override's `super()` asks for it already.
+                self._native = native
+                answered = self.optionxform(Str(optionstr))
+                return a_text(answered, "optionxform", "answer", "")
+
+            written["optionxform"] = transform
+        if programs_own(kind, "BOOLEAN_STATES"):
+            written["BOOLEAN_STATES"] = _boolean_states(self.BOOLEAN_STATES)
+        if not written:
+            return kind._native_class
+        return type(kind.__name__, (kind._native_class,), written)
 
     # The settings.
 
@@ -458,24 +495,21 @@ class RawConfigParser(Object, name="RawConfigParser"):
 
     @BOOLEAN_STATES.setter
     def BOOLEAN_STATES(self, value: object) -> None:
-        states = _mapping(value, "RawConfigParser", "BOOLEAN_STATES")
-        if states is None or not all(
-            isinstance(k, str) and isinstance(v, bool) for k, v in states.items()
-        ):
-            raise mirrors.TypeError(
-                "#RawConfigParser's BOOLEAN_STATES must be a dict of strs to bools"
-            )
+        states = _boolean_states(value)
         # An instance attribute shadows the class's table, as in Python.
         self._native.BOOLEAN_STATES = states  # ty: ignore[invalid-attribute-access]
 
     @property
     def optionxform(self) -> Callable[[object], Str]:
+        native = self._native
+        # The block the program assigned, else `configparser`'s own: past the
+        # method a subclass writes, which reaches this one through `super()`.
+        fold = vars(native).get(
+            "optionxform", partial(type(self)._native_class.optionxform, native)
+        )
+
         def transform(optionstr: object) -> Str:
-            return Str(
-                self._native.optionxform(
-                    a_text(optionstr, "optionxform", "optionstr", "")
-                )
-            )
+            return Str(fold(a_text(optionstr, "optionxform", "optionstr", "")))
 
         return transform
 

@@ -11,13 +11,14 @@ a POOP value.
 import random
 from collections.abc import Sequence
 from random import Random as NativeRandom
-from typing import TYPE_CHECKING, Never, cast, final, overload
+from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final, overload
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, a_number, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
+from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent, _searched
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
@@ -167,6 +168,61 @@ def _seed(value: object) -> int | float | str | bytes | bytearray | None:
     )
 
 
+# What `random`'s functions send to their own generator, so an override of one
+# changes the rest: `uniform` draws from `random`, `randint` from `getrandbits`.
+_HOOKS = (
+    "seed",
+    "random",
+    "getrandbits",
+    "normalvariate",
+    "gammavariate",
+)
+
+
+class _Hooked(NativeRandom):
+    """A native generator that sends what a program's class overrides to it."""
+
+    owner: RandomGenerator | None = None
+
+
+def _hook(name: str) -> Callable[..., object]:
+    def send(self: _Hooked, *args: object) -> object:
+        if self.owner is None:
+            # `random` seeds a generator as it makes it; the program's `seed`
+            # is sent by `__init__`, once there is an object to send it to.
+            return None
+        message = getattr(self.owner, name)
+        return to_python(message(*(to_poop(arg) for arg in args)))
+
+    return send
+
+
+def _engine_for(cls: type[RandomGenerator]) -> type[NativeRandom]:
+    """The native class behind `cls`: `random`'s, with the program's overrides.
+
+    `random` picks how it draws an integer from the more derived of
+    `getrandbits` and `random`, and reads its own classes to tell; the
+    program's are read here for it.
+    """
+    hooks: dict[str, object] = {
+        name: _hook(name) for name in _HOOKS if programs_own(cls, name)
+    }
+    if not hooks:
+        return cls._kind
+    drawn = next(
+        name
+        for klass in cls.__mro__
+        for name in ("getrandbits", "random")
+        if name in vars(klass)
+    )
+    hooks["_randbelow"] = (
+        NativeRandom._randbelow_with_getrandbits  # ty: ignore[missing-attribute]
+        if drawn == "getrandbits"
+        else NativeRandom._randbelow_without_getrandbits  # ty: ignore[missing-attribute]
+    )
+    return type(cls.__name__, (_Hooked, cls._kind), hooks)
+
+
 class RandomGenerator(Object, name="Random"):
     """Python's `random.Random`, a generator of its own: `Random.Random(42)`.
 
@@ -180,8 +236,32 @@ class RandomGenerator(Object, name="Random"):
 
     _native: NativeRandom
 
+    _kind: ClassVar[type[NativeRandom]] = random.Random
+    _engine: ClassVar[type[NativeRandom]] = random.Random
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:  # noqa: ANN401 — passed through to Object's
+        super().__init_subclass__(**kwargs)
+        cls._engine = _engine_for(cls)
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Self:
+        # Made here rather than in `__init__`, which a subclass may write
+        # without sending the inherited one, as in Python.
+        made = object.__new__(cls)
+        made._native = cls._engine()
+        if isinstance(made._native, _Hooked):
+            made._native.owner = made
+        return made
+
     def __init__(self, x: object = None) -> None:
-        self._native = random.Random(_seed(x))  # noqa: S311 — `random`'s own generator
+        self._native.seed(_seed(x))
+
+    def _own(self, name: str) -> Callable[..., Any]:
+        """`random`'s own `name`, past any override of the program's.
+
+        The override answers where `random` itself sends the message; this
+        class's method is what the override's `super()` reaches.
+        """
+        return getattr(self._kind, name).__get__(self._native)
 
     @classmethod
     def _of(cls, native: NativeRandom) -> RandomGenerator:
@@ -192,11 +272,11 @@ class RandomGenerator(Object, name="Random"):
     # Bookkeeping functions.
 
     def seed(self, a: object = None, version: Int | int = 2) -> NoneClass:
-        _answer(self._native.seed, _seed(a), an_int(version, "seed", "version"))
+        _answer(self._own("seed"), _seed(a), an_int(version, "seed", "version"))
         return none
 
     def getstate(self) -> Tuple:
-        return to_poop(self._native.getstate())
+        return to_poop(self._own("getstate")())
 
     def setstate(self, state: Tuple) -> NoneClass:
         if not isinstance(state, Tuple):
@@ -207,7 +287,7 @@ class RandomGenerator(Object, name="Random"):
         # name its internals (`state vector is the wrong size`); the one thing
         # a program can do about any of them is hand back what it was given.
         try:
-            self._native.setstate(cast("tuple[object, ...]", to_python(state)))
+            self._own("setstate")(cast("tuple[object, ...]", to_python(state)))
         except (TypeError, ValueError, OverflowError) as exc:
             reraise_programs_own(exc)
             raise mirrors.ValueError(
@@ -216,12 +296,12 @@ class RandomGenerator(Object, name="Random"):
         return none
 
     def getrandbits(self, k: Int, /) -> Int:
-        return Int(self._native.getrandbits(_non_negative(k, "getrandbits", "k")))
+        return Int(self._own("getrandbits")(_non_negative(k, "getrandbits", "k")))
 
     # Functions for bytes.
 
     def randbytes(self, n: Int) -> Bytes:
-        return Bytes(self._native.randbytes(_non_negative(n, "randbytes", "n")))
+        return Bytes(self._own("randbytes")(_non_negative(n, "randbytes", "n")))
 
     # Functions for integers.
 
@@ -232,7 +312,7 @@ class RandomGenerator(Object, name="Random"):
         stride = an_int(step, "randrange", "step")
         if _is_absent(stop):
             _span("randrange", 0, first, stride, f"stop {first}")
-            return Int(_answer(self._native.randrange, 0, first, stride))
+            return Int(_answer(self._own("randrange"), 0, first, stride))
         last = an_int(stop, "randrange", "stop")
         _span(
             "randrange",
@@ -241,18 +321,18 @@ class RandomGenerator(Object, name="Random"):
             stride,
             f"start {first}, stop {last}, step {stride}",
         )
-        return Int(_answer(self._native.randrange, first, last, stride))
+        return Int(_answer(self._own("randrange"), first, last, stride))
 
     def randint(self, a: Int, b: Int) -> Int:
         low = an_int(a, "randint", "a")
         high = an_int(b, "randint", "b")
         _span("randint", low, high + 1, 1, f"{low} to {high}")
-        return Int(self._native.randint(low, high))
+        return Int(self._own("randint")(low, high))
 
     # Functions for sequences.
 
     def choice(self, seq: Object) -> object:
-        return _answer(self._native.choice, _population(seq, "choice"))
+        return _answer(self._own("choice"), _population(seq, "choice"))
 
     def choices(
         self,
@@ -263,7 +343,7 @@ class RandomGenerator(Object, name="Random"):
         k: Int | int = 1,
     ) -> List:
         drawn = _answer(
-            self._native.choices,
+            self._own("choices"),
             _population(population, "choices"),
             None if _is_absent(weights) else _reals(weights, "choices"),
             cum_weights=(
@@ -277,7 +357,7 @@ class RandomGenerator(Object, name="Random"):
         self, population: Object, k: Int, *, counts: Object | Absent = None
     ) -> List:
         drawn = _answer(
-            self._native.sample,
+            self._own("sample"),
             _population(population, "sample"),
             an_int(k, "sample", "k"),
             counts=None if _is_absent(counts) else _counts(counts, "sample"),
@@ -288,9 +368,9 @@ class RandomGenerator(Object, name="Random"):
         # In place, as `random.shuffle` is, and answering `none` as `sort`
         # and `reverse` do.
         if isinstance(x, List):
-            self._native.shuffle(x._items)
+            self._own("shuffle")(x._items)
         elif isinstance(x, ByteArray):
-            self._native.shuffle(x._value)
+            self._own("shuffle")(x._value)
         else:
             kind = article(type(x).__name__)
             raise mirrors.TypeError(
@@ -303,7 +383,7 @@ class RandomGenerator(Object, name="Random"):
     def binomialvariate(self, n: Int | int = 1, p: Real | float = 0.5) -> Int:
         return Int(
             _answer(
-                self._native.binomialvariate,
+                self._own("binomialvariate"),
                 an_int(n, "binomialvariate", "n"),
                 _real(p, "binomialvariate"),
             )
@@ -312,11 +392,11 @@ class RandomGenerator(Object, name="Random"):
     # Real-valued distributions.
 
     def random(self) -> Float:
-        return Float(self._native.random())
+        return Float(self._own("random")())
 
     def uniform(self, a: Real, b: Real) -> Float:
         return Float(
-            _answer(self._native.uniform, _real(a, "uniform"), _real(b, "uniform"))
+            _answer(self._own("uniform"), _real(a, "uniform"), _real(b, "uniform"))
         )
 
     def triangular(
@@ -327,7 +407,7 @@ class RandomGenerator(Object, name="Random"):
     ) -> Float:
         return Float(
             _answer(
-                self._native.triangular,
+                self._own("triangular"),
                 _real(low, "triangular"),
                 _real(high, "triangular"),
                 None if _is_absent(mode) else _real(mode, "triangular"),
@@ -335,31 +415,31 @@ class RandomGenerator(Object, name="Random"):
         )
 
     def betavariate(self, alpha: Real, beta: Real) -> Float:
-        return _two_reals(self._native.betavariate, alpha, beta, "betavariate")
+        return _two_reals(self._own("betavariate"), alpha, beta, "betavariate")
 
     def expovariate(self, lambd: Real | float = 1.0) -> Float:
-        return Float(_answer(self._native.expovariate, _real(lambd, "expovariate")))
+        return Float(_answer(self._own("expovariate"), _real(lambd, "expovariate")))
 
     def gammavariate(self, alpha: Real, beta: Real) -> Float:
-        return _two_reals(self._native.gammavariate, alpha, beta, "gammavariate")
+        return _two_reals(self._own("gammavariate"), alpha, beta, "gammavariate")
 
     def gauss(self, mu: Real | float = 0.0, sigma: Real | float = 1.0) -> Float:
-        return _two_reals(self._native.gauss, mu, sigma, "gauss")
+        return _two_reals(self._own("gauss"), mu, sigma, "gauss")
 
     def lognormvariate(self, mu: Real, sigma: Real) -> Float:
-        return _two_reals(self._native.lognormvariate, mu, sigma, "lognormvariate")
+        return _two_reals(self._own("lognormvariate"), mu, sigma, "lognormvariate")
 
     def normalvariate(self, mu: Real | float = 0.0, sigma: Real | float = 1.0) -> Float:
-        return _two_reals(self._native.normalvariate, mu, sigma, "normalvariate")
+        return _two_reals(self._own("normalvariate"), mu, sigma, "normalvariate")
 
     def vonmisesvariate(self, mu: Real, kappa: Real) -> Float:
-        return _two_reals(self._native.vonmisesvariate, mu, kappa, "vonmisesvariate")
+        return _two_reals(self._own("vonmisesvariate"), mu, kappa, "vonmisesvariate")
 
     def paretovariate(self, alpha: Real) -> Float:
-        return Float(_answer(self._native.paretovariate, _real(alpha, "paretovariate")))
+        return Float(_answer(self._own("paretovariate"), _real(alpha, "paretovariate")))
 
     def weibullvariate(self, alpha: Real, beta: Real) -> Float:
-        return _two_reals(self._native.weibullvariate, alpha, beta, "weibullvariate")
+        return _two_reals(self._own("weibullvariate"), alpha, beta, "weibullvariate")
 
 
 @final
@@ -371,10 +451,8 @@ class SystemRandomGenerator(RandomGenerator, name="SystemRandom"):
     """
 
     __slots__ = ()
-
-    def __init__(self, x: object = None) -> None:
-        _seed(x)
-        self._native = random.SystemRandom()
+    _kind = random.SystemRandom
+    _engine = random.SystemRandom
 
     def getstate(self) -> Tuple:
         raise mirrors.NotImplementedError("System entropy source does not have state.")

@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [303. What a subclass overrides is what its module uses](0303-what-a-subclass-overrides-is-what-its-module-uses.md)
+
 ## Context
 
 A POOP program that reads its settings from an `.ini` file, or writes one, has no spelling for it, and `import configparser` is refused (ADR 9). `Tomllib` (ADR 115) reads TOML and writes nothing.

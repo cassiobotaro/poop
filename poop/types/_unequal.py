@@ -41,6 +41,12 @@ def written_by_program(value: object, slot: str) -> bool:
     return False  # pragma: no cover — `object`, last in every MRO, holds both slots
 
 
+def programs_own(cls: type, name: str) -> bool:
+    """Whether the first class in `cls`'s MRO to hold `name` is the program's."""
+    holder = next((k for k in cls.__mro__ if name in vars(k)), None)
+    return holder is not None and holder.__module__ == "__main__"
+
+
 def unequal(other: object) -> Boolean:
     """`false`, or `NotImplemented` where `other` wrote an `__eq__` to ask.
 

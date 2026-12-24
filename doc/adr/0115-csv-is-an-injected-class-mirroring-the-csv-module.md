@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [303. What a subclass overrides is what its module uses](0303-what-a-subclass-overrides-is-what-its-module-uses.md)
+
 ## Context
 
 ADRs 94, 95, 96, 99, 100 and 104 made `Math`, `Random`, `Statistics`, `Re`, `Json` and `Textwrap` injected classes mirroring Python's modules; every other module is its own decision. A POOP program that reads or writes comma-separated values splits and joins the text by hand, which gets quoting wrong, and `import csv` is refused (ADR 9).

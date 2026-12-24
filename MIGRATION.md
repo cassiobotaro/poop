@@ -2084,7 +2084,7 @@ port = config.getint("db", "port")
 config.at("db").at("url").print()
 ```
 
-> `Configparser` is in scope in every program, with no import. `ConfigParser`, `RawConfigParser`, `SectionProxy` and the three interpolations are its attributes and answer Python's methods; a parser and a section are read with `at` and written with `at_put`, as a `Dict` is. `optionxform` and `BOOLEAN_STATES` are assigned as Python's are, `optionxform` to a block. Its constants and exceptions are attributes. `converters` and `ConverterMapping` have no POOP form. `import configparser` is refused with `import is forbidden — configparser is already in scope as Configparser, as in Configparser.ConfigParser()`.
+> `Configparser` is in scope in every program, with no import. `ConfigParser`, `RawConfigParser`, `SectionProxy` and the three interpolations are its attributes and answer Python's methods; a parser and a section are read with `at` and written with `at_put`, as a `Dict` is. `optionxform` and `BOOLEAN_STATES` are assigned as Python's are, `optionxform` to a block, or written in a subclass's body. Its constants and exceptions are attributes. `converters` and `ConverterMapping` have no POOP form. `import configparser` is refused with `import is forbidden — configparser is already in scope as Configparser, as in Configparser.ConfigParser()`.
 
 ## The `contextlib` module
 
@@ -3735,7 +3735,7 @@ Python's `random` module, as a class with no instances ([ADR 95](doc/adr/0095-ra
 
 A wrong kind of argument is refused in POOP's words: `Random.randint(1.5, 6)` answers `#randint's a must be an int, got a float`, `Random.choice({1, 2})` answers `#choice expects a sequence, got a set`. A wrong value raises `random`'s own exception and sentence: `Random.choice([])` is `IndexError: Cannot choose from an empty sequence`. An empty range and a zero step are worded by POOP, since CPython's sentence spells a call: `Random.randint(5, 4)` is `ValueError: #randint's range is empty: 5 to 4`.
 
-`random.Random(seed)` is `Random.Random(seed)`, and `random.SystemRandom()` is `Random.SystemRandom()`: each is a generator a program holds, and answers every function above as a message, drawn from its own state. A `SystemRandom` draws from the operating system's source, so `seed` does nothing and `getstate` and `setstate` raise `NotImplementedError`, as Python's do ([ADR 295](doc/adr/0295-random-random-and-systemrandom-are-generators-a-program-holds.md)). A program subclasses either, as Python's.
+`random.Random(seed)` is `Random.Random(seed)`, and `random.SystemRandom()` is `Random.SystemRandom()`: each is a generator a program holds, and answers every function above as a message, drawn from its own state. A `SystemRandom` draws from the operating system's source, so `seed` does nothing and `getstate` and `setstate` raise `NotImplementedError`, as Python's do ([ADR 295](doc/adr/0295-random-random-and-systemrandom-are-generators-a-program-holds.md)). A program subclasses either, as Python's: one that overrides `random` or `getrandbits` draws every other value from it ([ADR 303](doc/adr/0303-what-a-subclass-overrides-is-what-its-module-uses.md)).
 
 ### `Statistics`
 
@@ -4132,7 +4132,7 @@ Python's `csv` module, as a class with no instances ([ADR 115](doc/adr/0115-csv-
 | `w = csv.writer(f)`, `w.writerow(row)`, `w.writerows(rows)` | `w = Csv.writer(f)`, `w.writerow(row)`, `w.writerows(rows)` | a `writer`; `f` is anything that answers `write`, which receives each line as a `str`; `writerow` answers what `write` answered |
 | `csv.DictReader(f, fieldnames=None, restkey=None, restval=None)` | `Csv.DictReader(f, fieldnames=None, restkey=None, restval=None)` | an iterator of `dict`s; `fieldnames`, `restkey`, `restval` are attributes, `line_num` read-only |
 | `csv.DictWriter(f, ["a", "b"], restval="", extrasaction="raise")` | `Csv.DictWriter(f, ["a", "b"], restval="", extrasaction="raise")` | `writeheader`, `writerow(dict)`, `writerows`; `fieldnames`, `restval`, `extrasaction` are attributes |
-| `class D(csv.excel): delimiter = ";"` | `Csv.excel(delimiter=";")` | a dialect; `excel`, `excel_tab` and `unix_dialect` carry Python's defaults, `Csv.Dialect(...)` takes every setting; the eight settings are read-only attributes, `d.delimiter` |
+| `class D(csv.excel): delimiter = ";"` | the same, or `Csv.excel(delimiter=";")` | a dialect; `excel`, `excel_tab` and `unix_dialect` carry Python's defaults, `Csv.Dialect(...)` takes every setting; the eight settings are read-only attributes, `d.delimiter` |
 | `csv.register_dialect("pipes", delimiter="\|")`, `get_dialect`, `unregister_dialect`, `list_dialects()` | `Csv.register_dialect("pipes", delimiter="\|")`, … | `None`, a `Dialect`, `None`, a `list` of `str`s |
 | `csv.field_size_limit()`, `csv.field_size_limit(10)` | `Csv.field_size_limit()`, `Csv.field_size_limit(10)` | the old limit, an `int` |
 | `csv.Sniffer().sniff(sample)`, `.has_header(sample)` | `Csv.Sniffer().sniff(sample)`, `.has_header(sample)` | a `Dialect`, a `bool`; `preferred` is an attribute |
