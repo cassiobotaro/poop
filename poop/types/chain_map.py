@@ -8,6 +8,7 @@ only, as Python's do.
 """
 
 import collections
+from collections.abc import Iterable
 from reprlib import recursive_repr
 from typing import TYPE_CHECKING, ClassVar, Self, cast, override
 
@@ -20,7 +21,7 @@ from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.dict import Dict
 from poop.types.list import List
-from poop.types.mapping_proxy import _mapping_data
+from poop.types.mapping_proxy import _mapping_data, entries_of
 from poop.types.none import none
 from poop.types.tuple import Tuple
 
@@ -167,10 +168,10 @@ class ChainMap(_MappingMixin, name="ChainMap"):
         return type(self)(Dict._wrapping(merged))
 
     def __ior__(self, other: object) -> Self:
-        other_data = _mapping_data(other)
-        if other_data is None:
+        # Python's updates the first mapping with whatever `update` takes.
+        if entries_of(other) is None and not isinstance(other, Iterable):
             return NotImplemented
-        self._first().update(other_data)
+        self.update(cast("Object", other))
         return self
 
     @recursive_repr(fillvalue="...")

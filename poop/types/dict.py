@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from reprlib import recursive_repr
 from typing import TYPE_CHECKING, Self, cast, overload
 
@@ -7,14 +8,12 @@ from poop.types._mapping import _MappingMixin
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
-from poop.types.mapping_proxy import _mapping_data, entries_of
+from poop.types.mapping_proxy import entries_of
 from poop.types.none import none
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
-
     from poop.types.none import NoneClass
     from poop.types.object import Object
 
@@ -48,16 +47,14 @@ class Dict(_MappingMixin, name="dict"):
         return Dict._wrapping(self._data | other._data)
 
     def __ior__(self, other: object) -> Self:
-        # CPython's ``d |= proxy`` updates in place — ``dict.__ior__`` is
-        # ``dict.update``, which takes any mapping. A MappingProxy is not a
-        # Dict, so returning NotImplemented would hand the operation to
-        # MappingProxy's reflected ``__ror__``, rebind the name to a fresh
-        # Dict, and silently leave any alias pointing at the unchanged
-        # original. Unwrap the proxy here, as ``__eq__`` does.
-        other_data = _mapping_data(other)
-        if other_data is None:
+        # CPython's ``dict.__ior__`` is ``dict.update``: any mapping, or a
+        # collection of pairs (ADR 305). Declined for the rest, so the refusal
+        # is the operator's; never for a mapping that is not a Dict, whose
+        # reflected ``__ror__`` would rebind the name to a fresh Dict and
+        # leave an alias at the unchanged original.
+        if entries_of(other) is None and not isinstance(other, Iterable):
             return NotImplemented
-        self._data.update(other_data)
+        self.update(cast("Object", other))
         return self
 
     @overload

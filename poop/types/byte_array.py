@@ -1,4 +1,5 @@
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, ClassVar, Self
+lazy from collections.abc import Iterable
 
 from poop.types._argument import a_collection, an_int
 from poop.types._at import (
@@ -12,6 +13,8 @@ from poop.types._iterable_mixin import _IterableMixin
 from poop.types._ordered import _OrderedMixin
 from poop.types._printf import printf
 from poop.types._raised import reraise_programs_own
+from poop.types._repeat import _repeat_count
+from poop.types._sentinel import NOT_A_COUNT
 from poop.types._unwrap import (
     _faithful,
     _is_absent,
@@ -26,8 +29,6 @@ from poop.types.object import Object
 lazy from poop.types.bytes import Bytes
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
-
     from poop.types._index import Index
     from poop.types.none import NoneClass
     from poop.types.string import Str
@@ -88,11 +89,29 @@ class ByteArray(
         return ByteArrayIterator(self)
 
     def __add__(self, other: object) -> ByteArray:
-        # Both byte-likes pass: CPython concatenates `bytearray + bytes` and
+        # Every byte-like passes: CPython concatenates `bytearray + bytes` and
         # answers bytearray. Anything else -> faithful TypeError, not #_value.
-        if not isinstance(other, (ByteArray, Bytes)):
+        raw = _faithful(other)
+        if not isinstance(raw, (bytes, bytearray, memoryview)):
             return NotImplemented
-        return ByteArray(self._value + other._value)
+        return ByteArray(self._value + raw)
+
+    # In place, as Python's are: an alias of the receiver sees the bytes, and
+    # the name keeps the object it named (ADR 305).
+
+    def __iadd__(self, other: object) -> Self:
+        raw = _faithful(other)
+        if not isinstance(raw, (bytes, bytearray, memoryview)):
+            return NotImplemented
+        self._value.extend(raw)
+        return self
+
+    def __imul__(self, other: object) -> Self:
+        count = _repeat_count(other)
+        if count is NOT_A_COUNT:
+            return NotImplemented
+        self._value *= count
+        return self
 
     def __mod__(self, values: object) -> ByteArray:
         # `template % values`, as `Str.__mod__` (ADR 262).

@@ -4,8 +4,8 @@ from poop.types._bytes_like import _BytesLikeMixin, _from_hex
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._ordered import _OrderedMixin
 from poop.types._printf import printf
+from poop.types._raw import _faithful
 from poop.types._value_eq import _ValueEqMixin
-from poop.types.byte_array import ByteArray
 from poop.types.bytes_iterator import BytesIterator
 from poop.types.int import Int
 from poop.types.object import Object
@@ -47,11 +47,12 @@ class Bytes(
         return hash(self._value)
 
     def __add__(self, other: object) -> Bytes:
-        # Both byte-likes pass: CPython concatenates `bytes + bytearray` and
+        # Every byte-like passes: CPython concatenates `bytes + bytearray` and
         # answers bytes. Anything else -> faithful TypeError, not #_value.
-        if not isinstance(other, (Bytes, ByteArray)):
+        raw = _faithful(other)
+        if not isinstance(raw, (bytes, bytearray, memoryview)):
             return NotImplemented
-        return Bytes(self._value + other._value)
+        return Bytes(self._value + raw)
 
     def __mod__(self, values: object) -> Bytes:
         # `template % values`, as `Str.__mod__` (ADR 262).

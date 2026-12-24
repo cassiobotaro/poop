@@ -8,6 +8,7 @@ Python.
 """
 
 import collections
+from collections.abc import Iterable
 from reprlib import recursive_repr
 from typing import TYPE_CHECKING, ClassVar, Self, final
 
@@ -29,8 +30,6 @@ from poop.types.none import none
 from poop.types.object import Object
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
-
     from poop.types._index import Index
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
@@ -183,9 +182,11 @@ class Deque(
         return self._rewrap([*self._items, *other._items])
 
     def __iadd__(self, other: object) -> Self:
-        if not isinstance(other, Deque):
+        # Any collection, as `extend` takes and as Python's `+=` does; `+`
+        # takes another `deque` alone (ADR 305).
+        if not isinstance(other, Iterable):
             return NotImplemented
-        self._items.extend(other._items)
+        self._items.extend(other._items if isinstance(other, Deque) else other)
         return self
 
     def __imul__(self, other: object) -> Self:
