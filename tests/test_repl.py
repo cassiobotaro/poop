@@ -243,6 +243,14 @@ def test_run_restores_displayhook_on_exception(
     assert sys.displayhook is original
 
 
+def test_run_survives_an_exception_outside_exception(
+    repl: Repl, feed_input: FeedInput
+) -> None:
+    feed_input('BaseException("x").raise_()', "1 + 1", EOFError())
+    repl.run()
+    assert repl._ns["_"] == Int(2)
+
+
 def test_run_stores_last_result_in_underscore(
     repl: Repl, feed_input: FeedInput
 ) -> None:

@@ -10,6 +10,8 @@ Amends [34. Only the exceptions POOP can reach are mirrored](0034-only-the-excep
 
 Amends [81. CancelledError is mirrored as a second root](0081-cancellederror-is-mirrored-as-a-second-root.md)
 
+Amended by [298. An uncaught exception outside Exception is reported as any failure is](0298-an-uncaught-exception-outside-exception-is-reported-as-any-failure-is.md)
+
 ## Context
 
 ADR 34 mirrors the exceptions a program can reach, and ADR 286 holds a mirror to answer as Python's module does. Four names Python programs write were refused with `'…' is a Python exception POOP does not mirror`:

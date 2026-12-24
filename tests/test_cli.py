@@ -592,6 +592,29 @@ def test_ctrl_c_is_reported_with_its_traceback(program: str) -> None:
     assert result.stderr.rstrip().endswith("KeyboardInterrupt")
 
 
+@pytest.mark.parametrize(
+    ("program", "last"),
+    [
+        ('class Stop(BaseException):\n    pass\n\nStop("now").raise_()', "Stop: now"),
+        ('BaseException("x").raise_()', "BaseException: x"),
+        (
+            'BaseExceptionGroup("g", [KeyboardInterrupt()]).raise_()',
+            "BaseExceptionGroup: g (1 sub-exception)",
+        ),
+    ],
+    ids=["a-program-s-own", "the-root", "a-group"],
+)
+def test_an_uncaught_exception_outside_exception_is_reported(
+    program: str, last: str
+) -> None:
+    # It went past the reporter, and Python printed the interpreter's own
+    # traceback (ADR 298).
+    result = _run_main("-c", program)
+    assert result.returncode == ExitCode.FAILED
+    assert last in result.stderr
+    assert "poop/executor.py" not in result.stderr
+
+
 def test_ctrl_c_runs_a_program_s_cleanup() -> None:
     program = (
         "Try(lambda: Signal.raise_signal(Signal.SIGINT))"

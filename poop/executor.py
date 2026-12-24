@@ -1,5 +1,4 @@
 import ast
-import asyncio
 import builtins
 import sys
 import traceback
@@ -287,7 +286,8 @@ def execute(
         # ending the program with an interrupt's status
         # (`doc/adr/0236-keyboardinterrupt-is-mirrored-and-reported.md`).
         raise _failure(describe_uncaught(exc), exc, filename, ns, Interrupted) from exc
-    # `CancelledError` derives from `BaseException`, as `KeyboardInterrupt`
-    # does, and is reported as any failure is.
-    except (Exception, asyncio.CancelledError) as exc:
+    # The root, not `Exception`: a program's own `class Stop(BaseException)`, a
+    # `BaseExceptionGroup` and a `CancelledError` sit beside it, and are
+    # reported as any failure is.
+    except BaseException as exc:
         raise _failure(describe_uncaught(exc), exc, filename, ns) from exc

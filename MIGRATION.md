@@ -1223,7 +1223,7 @@ except KeyboardInterrupt:
 Try(lambda: work()).except_(KeyboardInterrupt, lambda e: "stopped".print()).run()
 ```
 
-> Ctrl-C raises `KeyboardInterrupt`, outside `Exception` as in Python, so `except_(Exception, h)` does not stop it and `except_(KeyboardInterrupt, h)` does. Uncaught, it is reported with its traceback, ending in `KeyboardInterrupt`, and `poop` exits 130, the status a shell reads for a program Ctrl-C stopped. See [ADR 236](doc/adr/0236-keyboardinterrupt-is-mirrored-and-reported.md).
+> Ctrl-C raises `KeyboardInterrupt`, outside `Exception` as in Python, so `except_(Exception, h)` does not stop it and `except_(KeyboardInterrupt, h)` does. Uncaught, it is reported with its traceback, ending in `KeyboardInterrupt`, and `poop` exits 130, the status a shell reads for a program Ctrl-C stopped. See [ADR 236](doc/adr/0236-keyboardinterrupt-is-mirrored-and-reported.md). Any other exception outside `Exception`, such as a program's own `class Stop(BaseException)`, is reported as every failure is, and `poop` exits 4 ([ADR 298](doc/adr/0298-an-uncaught-exception-outside-exception-is-reported-as-any-failure-is.md)).
 
 > `ReferenceError` is mirrored under `Exception`, as in Python: a `Weakref.proxy` whose object is gone raises it. See [ADR 258](doc/adr/0258-weakref-mirrors-python-s-weakref-module.md).
 
