@@ -695,9 +695,6 @@ class _Ghost:
     def __init__(self, *_args: object, **_kwargs: object) -> None:
         self._called = True
 
-    def append(self, item: object) -> None:
-        self._items.append(item)
-
     def extend(self, items: list[object]) -> None:
         self._items.extend(items)
 

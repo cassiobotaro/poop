@@ -130,3 +130,12 @@ Color.RED.value.print()
 def test_a_value_no_member_holds(expression: str, sentence: str) -> None:
     with pytest.raises(Exception, match=f"ValueError: {sentence}"):
         Interpreter().run_source(f"{_CLASSES}\n{expression}")
+
+
+def test_a_hook_that_is_no_function_is_kept_as_written(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        "class A(Enum):\n    _missing_ = 5\n    x = 1\nA(1).value.print()"
+    )
+    assert capsys.readouterr().out == "1\n"

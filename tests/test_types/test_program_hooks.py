@@ -180,3 +180,52 @@ def test_a_template_formats_a_value_as_its_class_says(
     expression: str, answer: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert _shown(_FIELDS, expression, capsys) == answer
+
+
+@pytest.mark.parametrize(
+    "answered", ["5", "()", "(C,)", "(C, 5)", "(C, (), 1, 2, 3, 4, 5)"]
+)
+def test_a_reduction_of_another_shape_is_refused(answered: str) -> None:
+    source = f"class C(Object):\n    def __reduce__(self):\n        return {answered}\n"
+    with pytest.raises(Exception, match="must answer a tuple of two to six items"):
+        Interpreter().run_source(f"{source}Copy.copy(C())")
+
+
+def test_a_reduction_may_give_its_arguments_as_a_list(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        """
+class C(Object):
+    def __init__(self, x):
+        self.x = x
+    def __reduce__(self):
+        return (C, [7])
+Copy.copy(C(1)).x.print()
+"""
+    )
+    assert capsys.readouterr().out == "7\n"
+
+
+def test_a_template_reads_the_repr_and_the_items_a_program_changes(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        """
+class L(list):
+    def __str__(self):
+        return "L!"
+class P(Object):
+    def __repr__(self):
+        return "P?"
+"{0}|{0[1]}".format(L([7, 8])).print()
+"{0!r}".format(P()).print()
+"""
+    )
+    assert capsys.readouterr().out == "L!|8\nP?\n"
+
+
+def test_a_template_item_of_what_has_none_is_refused() -> None:
+    source = 'class P(Object):\n    def __repr__(self):\n        return "P?"\n'
+    with pytest.raises(Exception, match="P does not understand #at"):
+        Interpreter().run_source(source + '"{0[1]}".format(P())')

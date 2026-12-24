@@ -37,6 +37,16 @@ class Filled(Object):
     def __reduce__(self):
         return (Filled, (), None, [1, [2]].iter(), {"a": (1,)}.items().iter())
 
+class One(Object):
+    def __init__(self):
+        self.xs = []
+
+    def append(self, x):
+        self.xs.append(x)
+
+    def __reduce__(self):
+        return (One, (), None, [1].iter())
+
 class Stated(Object):
     def __init__(self, x):
         self.x = x
@@ -89,6 +99,7 @@ def _shown(expression: str, capsys: pytest.CaptureFixture[str]) -> str:
         ("Extended(1)", "me.me.class_name()", "'Extended'"),
         ("Filled()", "xs", "[1, [2]]"),
         ("Filled()", "d", "{'a': (1,)}"),
+        ("One()", "xs", "[1]"),
         ("Stated(1)", "x", "1"),
         ("Stated(1)", 'has_attr("cache")', "False"),
         ("Packed(3)", "x", "(3, [3])"),

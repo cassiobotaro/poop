@@ -25,6 +25,7 @@ A template also printed the value a program's class wraps, not what the class sa
 - `__deepcopy__`, `__getstate__`, `__setstate__`, `__reduce__` and `__reduce_ex__` are adapted where a program's class is built: what goes in is a POOP value, what comes out is what `copy` reads. The memo is a `dict` over `copy`'s own.
 - `Copy.deepcopy(x, memo)` takes a memo, as Python's does.
 - A template formats a program's object, or a value whose class writes `__str__`, `__repr__`, `__format__` or `__getitem__`, by asking it, and reads its fields by POOP's messages. An empty format spec prints the object, as Python's scalars do; a spec formats the value beneath.
+- What `__reduce__` answers to `copy` is a `tuple` of two to six items; another shape is refused in POOP's words, not in those of `copy`'s internals.
 
 ## Consequences
 

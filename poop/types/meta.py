@@ -939,7 +939,7 @@ def _keep_builtins_repr(cls: type) -> None:
     """
     if _own_entry(cls, "__repr__") is not vars(Object)["__repr__"]:
         return
-    for klass in cls.__mro__:
+    for klass in cls.__mro__:  # pragma: no branch — `Object` ends every MRO
         entry = vars(klass).get("__str__")
         if entry is not None and klass.__module__ == "builtins":
             if klass is not Object:

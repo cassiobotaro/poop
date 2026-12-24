@@ -7,10 +7,11 @@ is adapted where its class is built
 (`doc/adr/0307-a-program-s-copy-and-template-hooks-are-handed-poop-values.md`).
 """
 
-from collections.abc import MutableMapping
+from collections.abc import Iterable, MutableMapping
 from functools import wraps
 from typing import TYPE_CHECKING, Any, cast, override
 
+from poop.types import mirrors
 lazy from poop.types._bridge import to_poop, to_python
 lazy from poop.types._raw import _faithful
 lazy from poop.types.dict import Dict
@@ -124,6 +125,10 @@ def _poop_state(state: object) -> object:
     return none if state is None else state
 
 
+def _walks(value: object) -> bool:
+    return hasattr(type(value), "__iter__")
+
+
 def _native_reduction(answered: object) -> object:
     """What `__reduce__` answered, as the native `tuple` `copy` reads.
 
@@ -132,10 +137,16 @@ def _native_reduction(answered: object) -> object:
     """
     if isinstance(answered, Str):
         return answered._value
-    if not isinstance(answered, Tuple):
-        return answered
-    parts: list[object] = [None if part is none else part for part in answered._items]
-    if len(parts) > 1 and isinstance(arguments := parts[1], Tuple):
+    parts = list(cast("Iterable[object]", answered)) if _walks(answered) else []
+    if not 2 <= len(parts) <= 6 or not _walks(parts[1]):
+        raise mirrors.TypeError(
+            "to be copied, an object must answer a tuple of two to six items: "
+            "what makes it again, the tuple of arguments it is called with, and "
+            "what is set on it"
+        )
+    parts = [None if part is none else part for part in parts]
+    arguments = parts[1]
+    if isinstance(arguments, Tuple):
         parts[1] = arguments._items
     if len(parts) > 2:
         parts[2] = _native_state(parts[2])
