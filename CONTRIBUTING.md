@@ -286,6 +286,11 @@ GitHub Releases page.
 - Verify expected values against actual language semantics before assuming the
   implementation is wrong (e.g. ascii repr quoting, inclusive vs exclusive
   bounds, `__radd__` requirements for `builtins.sum`).
+- `tests/test_python_parity.py` runs both snippets of every `MIGRATION.md`
+  recipe, the Python one in Python, and compares the values they print, the exit
+  status and the files left. A new recipe is compared with no entry there unless
+  it needs names, files or a server it does not show. A bug found by comparing
+  the two languages is pinned as a pair in its `_PROGRAMS`.
 - `examples/` is excluded from `ty`, and ruff skips `F821`, `ANN`, `PLW0108` and
   `ARG005` there, because example files are POOP programs rather than Python
   modules: they rely on names injected at runtime (`True` → POOP boolean,

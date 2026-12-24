@@ -1,0 +1,978 @@
+"""What a program does in Python, its POOP translation does too.
+
+`MIGRATION.md` writes some hundred and thirty idioms both ways, a Python snippet
+and the POOP that replaces it. Here both run and must show the same values, end
+with the same status and leave the same files, so a difference from Python fails
+even where no one thought to write a test about it. `_PROGRAMS` adds whole
+programs of the same shape: a bug found by comparing the two languages belongs
+there. How the two sides run is `tests/_parity.py`'s.
+
+A recipe that runs as written needs nothing here, so a new one is compared from
+the day it is documented. One that leans on names, files or servers it does not
+show gets them in `_RECIPES`, and one that cannot run is in `_NOT_COMPARED`,
+with the reason.
+
+A difference is one of two things:
+
+- decided, and then `Differs` states it, the ADR that decided it and what each
+  side shows, so the test fails if either side changes;
+- a bug, and then `bug` names it, and the test is an expected failure until the
+  fix lands, when it fails for having passed.
+"""
+
+import bz2
+import http.client
+import io
+import json
+import lzma
+import plistlib
+import re
+import socket
+import time
+import wave
+from compression import zstd
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
+
+import pytest
+
+from tests._parity import (
+    Outcome,
+    PoopRunner,
+    Program,
+    as_text,
+    echoed,
+    run_python,
+)
+from tests._servers import TLS, LineServer, Session, free_port, server_context
+from tests._support import REPO_ROOT
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
+    from _pytest.mark.structures import ParameterSet
+
+
+@dataclass(frozen=True)
+class Differs:
+    """A value the two languages show differently, by a decision."""
+
+    adr: int
+    python: str
+    poop: str
+
+
+@dataclass(frozen=True)
+class Recipe:
+    """What a pair needs to run, and what it is held to.
+
+    `{port}` in a source or in `swap` is the port of `server`, or of the server
+    the program itself is.
+    """
+
+    # Lines before the snippet: both sides', then each side's own.
+    setup: str = ""
+    python_setup: str = ""
+    poop_setup: str = ""
+    # Print what each statement answered, for a fragment that prints nothing.
+    echo: bool = False
+    # Expressions printed at the end, spelled alike in both languages.
+    show: tuple[str, ...] = ()
+    # Lines after the snippet, Python's and POOP's.
+    then: tuple[str, str] = ("", "")
+    # Text replaced in whichever side has it.
+    swap: tuple[tuple[str, str], ...] = ()
+    argv: tuple[str, ...] = ()
+    stdin: str = ""
+    files: tuple[tuple[str, str | bytes], ...] = ()
+    # A server the program is a client of, or a client of the program's.
+    server: Callable[[], LineServer] | None = None
+    client: Callable[[int], bytes] | None = None
+    # The status it ends with. A failure no `Try` catches is 1 in Python and 4
+    # in POOP (ADR 72), so `fails` stands for the pair.
+    status: int = 0
+    fails: bool = False
+    # Which lines of standard error to compare: none, unless it says.
+    errors: slice = slice(0)
+    # What a run draws, times or numbers, never the same twice.
+    mask: tuple[str, ...] = ()
+    differs: tuple[Differs, ...] = ()
+    bug: str = ""
+
+
+@dataclass(frozen=True)
+class Pair:
+    """The two sides of one comparison."""
+
+    python: str
+    poop: str
+    recipe: Recipe = Recipe()
+
+
+# --- The servers a mail or web recipe talks to ------------------------------
+
+
+def _pop3(line: str, _session: Session) -> bytes:
+    return b"+OK 2 320\r\n" if line == "STAT" else b"+OK\r\n"
+
+
+def _smtp(line: str, session: Session) -> bytes:
+    match line.split(maxsplit=1)[0].upper():
+        case "EHLO":
+            return b"250-here\r\n250 AUTH PLAIN\r\n"
+        case "AUTH":
+            return b"235 ok\r\n"
+        case "DATA":
+            session.handler.wfile.write(b"354 go on\r\n")
+            session.read_until(".")
+        case "QUIT":
+            return b"221 bye\r\n"
+    return b"250 ok\r\n"
+
+
+def _imap(line: str, _session: Session) -> bytes:
+    tag, command = line.split()[:2]
+    untagged = {
+        "CAPABILITY": b"* CAPABILITY IMAP4rev1\r\n",
+        "SELECT": b"* 3 EXISTS\r\n",
+        "SEARCH": b"* SEARCH 1 2 3\r\n",
+    }
+    return untagged.get(command, b"") + f"{tag} OK done\r\n".encode()
+
+
+def _http(line: str, _session: Session) -> bytes:
+    # A request ends at its first blank line, and only then is it answered.
+    return b"" if line else b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi"
+
+
+def _connected(port: int) -> socket.socket:
+    """A connection to the program's server, once it listens."""
+    for _ in range(500):
+        try:
+            return socket.create_connection(("127.0.0.1", port), timeout=10)
+        except ConnectionRefusedError:
+            time.sleep(0.02)
+    pytest.fail(f"the program never listened on port {port}")
+
+
+def _asks_for_a_page(port: int) -> bytes:
+    connection = http.client.HTTPConnection("127.0.0.1", port)
+    connection.sock = _connected(port)
+    connection.request("GET", "/page")
+    response = connection.getresponse()
+    return f"{response.status} {response.getheader('Server')} ".encode() + (
+        response.read()
+    )
+
+
+def _says_hello(port: int) -> bytes:
+    with _connected(port) as connection:
+        connection.sendall(b"hello\n")
+        return connection.recv(100)
+
+
+def _tone() -> bytes:
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as tone:
+        tone.setnchannels(1)
+        tone.setsampwidth(2)
+        tone.setframerate(8000)
+        tone.writeframes(b"\1\2" * 50)
+    return buffer.getvalue()
+
+
+# --- MIGRATION.md's recipes, by heading -------------------------------------
+
+_MESSAGE = "handle = lambda e: {}"
+
+_RECIPES: dict[str, Recipe] = {
+    "`if` / `else`": Recipe(
+        setup=(
+            "class User:\n    def is_admin(self):\n        return False\n"
+            'user = User()\nhandle_admin = lambda: "admin"\n'
+            'handle_guest = lambda: "guest"'
+        ),
+        echo=True,
+    ),
+    "Single-branch `if`": Recipe(
+        setup="balance = -1", fails=True, errors=slice(-1, None)
+    ),
+    "`and` / `or` / `not`": Recipe(
+        setup="is_admin = True\nis_locked = True\nis_owner = False", echo=True
+    ),
+    "`for` loop": Recipe(
+        setup='items = [1, "b", None]',
+        python_setup="process = print",
+        poop_setup="process = lambda item: item.print()",
+    ),
+    "List / set / dict comprehension": Recipe(setup="xs = [3, -1, 2]", echo=True),
+    "`enumerate` / `zip`": Recipe(
+        setup='names = ["ana", "bia"]\nxs = [1, 2]\nys = "ab"',
+        swap=(
+            (
+                "in enumerate(names):\n    ...",
+                "in enumerate(names):\n    print(i, name)",
+            ),
+            ("in zip(xs, ys):\n    ...", "in zip(xs, ys):\n    print(a, b)"),
+            ("lambda i, name: ...", "lambda i, name: (i, name).print()"),
+            ("lambda a, b: ...", "lambda a, b: (a, b).print()"),
+        ),
+    ),
+    "Async generators (`async def` with `yield`, `async for`)": Recipe(
+        python_setup="import asyncio",
+        then=("asyncio.run(Ticker().main())", "Async.run(Ticker().main())"),
+    ),
+    "Free functions on objects": Recipe(
+        setup="class MyClass:\n    pass\nxs = [3, 1, 2]\nx = -5", echo=True
+    ),
+    "First match, with a fallback": Recipe(
+        setup="xs = [1, 5, 9]\np = lambda x: x > 3\nd = 0", echo=True
+    ),
+    "Operators that look procedural": Recipe(setup="x = 5\na, b = -17, 5", echo=True),
+    "Subscripting and slicing": Recipe(setup="xs = [0, 1, 2, 3, 4, 5]", echo=True),
+    "Membership": Recipe(setup='xs = [1, 2, 3]\ns = "food"\nd = {"key": 1}', echo=True),
+    "Identity (`is`, `is None`)": Recipe(
+        setup="x = 1\ny = x\nf = lambda n: n + 1\nd = 0", echo=True
+    ),
+    "Templates (f-strings, `%` and `str.format`)": Recipe(
+        setup=(
+            'class Client:\n    name = "ana"\n'
+            'client = Client()\nname = "bo"\ntotal = 3.14159\nbill = {"due": 5}'
+        ),
+        echo=True,
+    ),
+    "`del`": Recipe(
+        setup=(
+            "class Box:\n    pass\n"
+            'self = Box()\nself.cache = 1\ntotal = 2\nscores = {"ann": 1, "bo": 2}'
+        ),
+        show=("scores",),
+        then=('print(hasattr(self, "cache"))', 'self.has_attr("cache").print()'),
+    ),
+    "Raise / try / except": Recipe(
+        setup='risky = lambda: int("x")',
+        python_setup=_MESSAGE.format("print(e)"),
+        poop_setup=_MESSAGE.format("e.message().print()"),
+        # A sentence that names a Python call is reworded.
+        differs=(
+            Differs(
+                44,
+                "invalid literal for int() with base 10: 'x'",
+                "'x' is not a valid int",
+            ),
+            Differs(
+                44,
+                "\"invalid literal for int() with base 10: 'x'\"",
+                "\"'x' is not a valid int\"",
+            ),
+        ),
+    ),
+    "Exception groups (`except*`)": Recipe(
+        differs=(Differs(63, "(ValueError('a'),)", "(ValueError: a,)"),)
+    ),
+    "Context managers (`with`)": Recipe(
+        python_setup=(
+            "import threading\nlock = threading.Lock()\n"
+            "critical_section = lambda: print(lock.locked())"
+        ),
+        poop_setup=(
+            "lock = Threading.Lock()\ncritical_section = lambda: lock.locked().print()"
+        ),
+        then=("print(lock.locked())", "lock.locked().print()"),
+    ),
+    "Decorators": Recipe(
+        python_setup="import functools",
+        then=(
+            "t = Thermometer()\nt.celsius = 3\nprint(t.celsius, t.slow(1))",
+            "t = Thermometer()\nt.celsius = 3\n(t.celsius, t.slow(1)).print()",
+        ),
+    ),
+    "The `enum` module": Recipe(
+        differs=(
+            Differs(103, "<Color.RED: 1>", "Color.RED"),
+            Differs(103, "<Color.GREEN: 2>", "Color.GREEN"),
+        )
+    ),
+    "The `datetime` module": Recipe(
+        differs=(Differs(101, "datetime.date(2027, 1, 6)", "Date(2027, 1, 6)"),)
+    ),
+    "The `secrets` module": Recipe(
+        mask=(r"[\w-]{43}", "rock|paper|scissors", r'(?<=")\d+(?=")')
+    ),
+    "Ending the program: `exit()` and `quit()`": Recipe(setup="balance = -1", status=2),
+    "Ending the program: `exit()` and `quit()` (2)": Recipe(
+        python_setup="def work():\n    raise KeyboardInterrupt",
+        poop_setup="work = lambda: KeyboardInterrupt.raise_()",
+    ),
+    "The `argparse` module": Recipe(argv=("ana", "-n", "3")),
+    "The `logging` module": Recipe(errors=slice(None)),
+    "The `tomllib` module": Recipe(files=(("app.toml", "debug = true\n"),)),
+    "The `graphlib` module": Recipe(
+        # `err.args` is refused, and `err.message()` answers the whole sentence.
+        differs=(
+            Differs(63, "['a', 'b', 'a']", "nodes are in a cycle: ['a', 'b', 'a']"),
+            Differs(63, "['a', 'b', 'a']", "\"nodes are in a cycle: ['a', 'b', 'a']\""),
+        )
+    ),
+    "The `http` module": Recipe(differs=(Differs(103, "<HTTPMethod.GET>", "'GET'"),)),
+    "The `http.client` and `http.cookies` modules": Recipe(
+        server=lambda: LineServer(b"", _http),
+        swap=(('"example.com"', '"127.0.0.1", {port}'),),
+    ),
+    "The `http.server` module": Recipe(
+        client=_asks_for_a_page,
+        swap=(("8000", "{port}"), ("serve_forever", "handle_request")),
+    ),
+    "The `copy` module": Recipe(
+        setup=(
+            "@dataclass\nclass Point:\n    x: int\n    y: int = 0\n"
+            "point = Point(1)\nboard = [[1], [2]]"
+        ),
+        python_setup="from dataclasses import dataclass",
+        echo=True,
+    ),
+    "The `bz2` module": Recipe(files=(("notes.txt.bz2", bz2.compress(b"hi\n")),)),
+    "The `lzma` module": Recipe(files=(("notes.txt.xz", lzma.compress(b"hi\n")),)),
+    "The `tempfile` module": Recipe(
+        python_setup="from pathlib import Path",
+        swap=(
+            (
+                '(Path(name) / "a.txt").write_text("hi")',
+                'print((Path(name) / "a.txt").write_text("hi"))',
+            ),
+            (
+                '.joinpath("a.txt").write_text("hi")',
+                '.joinpath("a.txt").write_text("hi").print()',
+            ),
+            ('    f.write("draft")', '    print(f.write("draft"))'),
+            ('lambda f: f.write("draft")', 'lambda f: f.write("draft").print()'),
+        ),
+    ),
+    "The `shutil` module": Recipe(
+        files=(("a.txt", "one\n"), ("site/x.js", "x"), ("site/x.map", "m")),
+        swap=(('rmtree("backup")', 'move("backup", "kept")'),),
+    ),
+    "The `zipfile` module": Recipe(files=(("notes.txt", "one\n"),)),
+    "The `tarfile` module": Recipe(files=(("site/a.txt", "one\n"),)),
+    "The `configparser` module": Recipe(
+        files=(("app.ini", "[db]\nport = 5432\nurl = db://x\n"),), show=("port",)
+    ),
+    "The `contextlib` module": Recipe(
+        setup='settings = {}\nnames = ["a.txt", "b.txt"]',
+        files=(("a.txt", "one"), ("b.txt", "two")),
+        show=("settings",),
+    ),
+    "The `filecmp` module": Recipe(
+        files=(("a.txt", "1"), ("b.txt", "2"), ("old/x", ""), ("new/y", ""))
+    ),
+    "The `quopri` module": Recipe(setup='text = "café = 1"', show=("body",)),
+    "The `reprlib` module": Recipe(
+        setup="rows = [1, 2, 3, 4, 5, 6, 7, 8]",
+        python_setup=(
+            "import logging\nlogging.basicConfig(level=logging.INFO)\n"
+            'log = logging.getLogger("app")'
+        ),
+        poop_setup=(
+            'Logging.basicConfig(level=Logging.INFO)\nlog = Logging.getLogger("app")'
+        ),
+        errors=slice(None),
+    ),
+    "The `plistlib` module": Recipe(
+        files=(("Info.plist", plistlib.dumps({"CFBundleName": "Poop"})),)
+    ),
+    "The `dbm` module": Recipe(setup='html = "<p>"'),
+    "The `locale` module": Recipe(
+        setup='names = ["b", "a"]',
+        # `currency` needs a locale the machine may not have installed.
+        swap=(
+            (
+                "locale.currency(1234.5, grouping=True)",
+                'locale.format_string("%.1f", 1234.5)',
+            ),
+            (
+                "Locale.currency(1234.5, grouping=True)",
+                'Locale.format_string("%.1f", 1234.5)',
+            ),
+        ),
+        show=("names",),
+    ),
+    "The `gettext` module": Recipe(setup="n = 2"),
+    "The `codecs` module": Recipe(
+        setup='chunks = [b"\\xc3", b"\\xa9"]\ndata = b"\\xef\\xbb\\xbfhi"',
+        show=("data",),
+    ),
+    "The `pickle` module": Recipe(setup='scores = {"ana": [1, 2.5]}', show=("scores",)),
+    "The `poplib` module": Recipe(
+        server=lambda: LineServer(b"+OK ready\r\n", _pop3),
+        swap=(('"mail.example.com"', '"127.0.0.1", {port}'),),
+    ),
+    "The `smtplib` module": Recipe(
+        server=lambda: LineServer(b"220 ready\r\n", _smtp),
+        swap=(('"mail.example.com"', '"127.0.0.1", {port}'),),
+    ),
+    "The `imaplib` module": Recipe(
+        server=lambda: LineServer(b"* OK ready\r\n", _imap),
+        swap=(('"mail.example.com"', '"127.0.0.1", {port}'),),
+    ),
+    "The `socketserver` module": Recipe(
+        client=_says_hello,
+        swap=(("9000", "{port}"), ("serve_forever", "handle_request")),
+    ),
+    "The `stat` module": Recipe(files=(("notes/a.txt", ""),)),
+    "The `getpass` module": Recipe(stdin="hunter2\n", echo=True),
+    "The `netrc` module": Recipe(
+        files=((".netrc", "machine ftp.example.com login ana password secret\n"),),
+        echo=True,
+    ),
+    "The `compression.zstd` module": Recipe(
+        files=(("notes.txt.zst", zstd.compress(b"hi\n")),)
+    ),
+    "The `keyword` module": Recipe(setup='name = "class"', show=("name",)),
+    "The `sched` module": Recipe(
+        # The same turns, without the seconds between them.
+        swap=(("enter(1, 1", "enter(0.01, 1"), ("enter(2, 1", "enter(0.02, 1"))
+    ),
+    "The `mailbox` module": Recipe(mask=("(?<=MAILER-DAEMON ).*",)),
+    "The `wave` module": Recipe(files=(("tone.wav", _tone()),)),
+    "The `traceback` module": Recipe(errors=slice(-1, None)),
+    "The `ssl` module": Recipe(
+        server=lambda: LineServer(b"", _http, server_context()),
+        files=(("ca.pem", (TLS / "ca.pem").read_bytes()),),
+        swap=(("intranet.example", "localhost:{port}"),),
+    ),
+    "The `timeit` module": Recipe(show=("cost > 0", "best > 0", "start > 0")),
+    "The `os` module": Recipe(mask=(r"(?<=\()\d+(?=, 0\))",), show=("names",)),
+    "The `unittest` module": Recipe(errors=slice(None), mask=(r"in \d\.\d+s",)),
+    "The `cmd` module": Recipe(stdin="greet ana\nquit\n"),
+    "The `stringprep` module": Recipe(setup='c = " "', show=("c",)),
+    "The `pickletools` module": Recipe(
+        setup='data = b"\\x80\\x04K\\x01."',
+        swap=(("print(opcode.name, arg)", 'print(f"{opcode.name} {arg}")'),),
+    ),
+    "The `linecache` module": Recipe(
+        files=(("notes.txt", "one\ntwo\n"),), show=("line",)
+    ),
+    "The `queue` module": Recipe(setup='job = "x"', show=("job",)),
+    "The `mmap` module": Recipe(files=(("data.bin", "jello"),)),
+    "The `threading` module": Recipe(
+        then=("print(sorted(done))", "done.sorted().print()")
+    ),
+    "The `sys` module": Recipe(
+        argv=("a",), stdin="x\ny\n", status=1, errors=slice(None)
+    ),
+}
+
+_NOT_COMPARED: dict[str, str] = {
+    "The `ftplib` module": (
+        "the recipe names no port, and only root may serve FTP's own, 21; "
+        "test_ftplib.py runs it against a server"
+    ),
+    "The `xmlrpc` package": (
+        "the snippet is a client and its server, one after the other, and not one "
+        "program; test_xmlrpc.py runs both"
+    ),
+    "The `webbrowser` module": "it opens a browser",
+}
+
+
+def _recipes() -> dict[str, Pair]:
+    """`MIGRATION.md`'s pairs, by heading; a heading's second pair is `… (2)`."""
+    text = (REPO_ROOT / "MIGRATION.md").read_text(encoding="utf-8")
+    pairs: dict[str, Pair] = {}
+    heading = python = ""
+    for match in re.finditer(
+        r"^#+ ([^\n]+)$|^```python\n(.*?)^```$", text, re.MULTILINE | re.DOTALL
+    ):
+        title, snippet = match.groups()
+        if title and title not in {"Python", "POOP"}:
+            heading = title
+        elif snippet and snippet.startswith("# Python\n"):
+            python = snippet
+        elif snippet and snippet.startswith("# POOP\n") and python:
+            name = heading
+            count = 1
+            while name in pairs:
+                count += 1
+                name = f"{heading} ({count})"
+            pairs[name] = Pair(python, snippet, _RECIPES.get(name, Recipe()))
+            python = ""
+    return pairs
+
+
+# --- Programs of this file's own --------------------------------------------
+
+# The bugs of the review of 2026-12-17, each found by comparing the languages
+# while the suite passed. Two were a refusal's sentence, which has no Python
+# side: ADR 291's is here as the program its sentence suggests, and ADR 292's,
+# about an import, is `test_no_import.py`'s.
+_PROGRAMS: dict[str, Pair] = {
+    "a class's protocol methods (ADR 287)": Pair(
+        python="""
+class Countdown:
+    def __init__(self, n):
+        self.n = n
+    def __iter__(self):
+        return self
+    def __next__(self):
+        if self.n == 0:
+            raise StopIteration
+        self.n = self.n - 1
+        return self.n + 1
+
+class Grid:
+    def __init__(self):
+        self.cells = {}
+    def __contains__(self, k):
+        return k in self.cells
+    def __getitem__(self, k):
+        return self.cells[k]
+    def __setitem__(self, k, v):
+        self.cells[k] = v
+    def __reversed__(self):
+        return iter([2, 1])
+
+class Money:
+    def __init__(self, n):
+        self.n = n
+    def __abs__(self):
+        return "abs"
+    def __round__(self, n=None):
+        return ("round", n)
+    def __divmod__(self, other):
+        return (self.n, other)
+    def __pow__(self, e, m=None):
+        return (e, m)
+    def __invert__(self):
+        return "invert"
+
+c = Countdown(2)
+print(next(c), next(c), next(c, "spent"))
+try:
+    next(c)
+except StopIteration:
+    print("over")
+print([x * 10 for x in Countdown(3)])
+g = Grid()
+g["a"] = 1
+print("a" in g, "b" in g, g["a"], list(reversed(g)))
+m = Money(7)
+print(abs(m), round(m), round(m, 2), divmod(m, 3), pow(m, 2), pow(m, 2, 5), ~m)
+""",
+        poop="""
+class Countdown:
+    def __init__(self, n):
+        self.n = n
+    def __iter__(self):
+        return self
+    def __next__(self):
+        (self.n == 0).if_true(lambda: StopIteration.raise_())
+        self.n = self.n - 1
+        return self.n + 1
+
+class Grid:
+    def __init__(self):
+        self.cells = {}
+    def __contains__(self, k):
+        return self.cells.includes(k)
+    def __getitem__(self, k):
+        return self.cells.at(k)
+    def __setitem__(self, k, v):
+        self.cells.at_put(k, v)
+    def __reversed__(self):
+        return [2, 1].iter()
+
+class Money:
+    def __init__(self, n):
+        self.n = n
+    def __abs__(self):
+        return "abs"
+    def __round__(self, n=None):
+        return ("round", n)
+    def __divmod__(self, other):
+        return (self.n, other)
+    def __pow__(self, e, m=None):
+        return (e, m)
+    def __invert__(self):
+        return "invert"
+
+c = Countdown(2)
+(c.next(), c.next(), c.next("spent")).print()
+Try(lambda: c.next()).except_(StopIteration, lambda e: "over".print()).run()
+list(Countdown(3).iter().map(lambda x: x * 10)).print()
+g = Grid()
+g.at_put("a", 1)
+(g.includes("a"), g.includes("b"), g.at("a"), list(g.reversed())).print()
+m = Money(7)
+(m.abs(), m.round(), m.round(2), m.divmod(3), m.pow(2), m.pow(2, 5), m.bit_invert()).print()
+""",
+    ),
+    "membership of an enum and a flag (ADR 288)": Pair(
+        python="""
+from enum import Enum, Flag
+class Color(Enum):
+    RED = 1
+    GREEN = 2
+class Perm(Flag):
+    R = 4
+    W = 2
+    X = 1
+print(Color.RED in Color, 2 in Color, 7 in Color)
+print(Perm.R in (Perm.R | Perm.W), Perm.X in (Perm.R | Perm.W))
+""",
+        poop="""
+class Color(Enum):
+    RED = 1
+    GREEN = 2
+class Perm(Flag):
+    R = 4
+    W = 2
+    X = 1
+(Color.includes(Color.RED), Color.includes(2), Color.includes(7)).print()
+((Perm.R | Perm.W).includes(Perm.R), (Perm.R | Perm.W).includes(Perm.X)).print()
+""",
+    ),
+    "a builtin's name in an annotation (ADR 289)": Pair(
+        python="""
+class Shape:
+    pass
+class Factory:
+    kind: type = Shape
+    def build(self, kind: type[Shape]) -> Shape:
+        return kind()
+print(type(Factory().build(Shape)).__name__, Factory.kind.__name__)
+""",
+        poop="""
+class Shape:
+    pass
+class Factory:
+    kind: type = Shape
+    def build(self, kind: type[Shape]) -> Shape:
+        return kind()
+(Factory().build(Shape).class_name(), Factory.kind.name()).print()
+""",
+    ),
+    "a class that writes only __repr__ (ADR 290)": Pair(
+        python="""
+class R:
+    def __repr__(self):
+        return "R!"
+class S(R):
+    def __str__(self):
+        return "s"
+class E(Exception):
+    def __repr__(self):
+        return "E!"
+print(R(), S(), [R(), S()], str(R()), str(E("boom")), f"{R()}")
+""",
+        poop="""
+class R:
+    def __repr__(self):
+        return "R!"
+class S(R):
+    def __str__(self):
+        return "s"
+class E(Exception):
+    def __repr__(self):
+        return "E!"
+(R(), S(), [R(), S()], str(R()), str(E("boom")), f"{R()}").print()
+""",
+    ),
+    "the yield a refusal suggests (ADR 291)": Pair(
+        python="""
+class Even:
+    def of(self, xs):
+        for x in xs:
+            if x % 2 == 0:
+                yield x
+print(list(Even().of([1, 2, 3, 4])))
+""",
+        poop="""
+class Even:
+    def of(self, xs):
+        yield from xs.filter(lambda x: x % 2 == 0)
+list(Even().of([1, 2, 3, 4])).print()
+""",
+    ),
+    "register reads the class off an annotation (ADR 293)": Pair(
+        python="""
+from functools import singledispatchmethod
+class Show:
+    @singledispatchmethod
+    def show(self, x):
+        return "thing"
+    @show.register
+    def show_int(self, x: int):
+        return "int"
+    @show.register
+    def show_list(self, x: list) -> str:
+        return "list"
+s = Show()
+print(s.show(1), s.show([1]), s.show("a"), s.show(True))
+""",
+        poop="""
+class Show:
+    @Functools.singledispatchmethod
+    def show(self, x):
+        return "thing"
+    @show.register
+    def show_int(self, x: int):
+        return "int"
+    @show.register
+    def show_list(self, x: list) -> str:
+        return "list"
+s = Show()
+(s.show(1), s.show([1]), s.show("a"), s.show(True)).print()
+""",
+        # Python's `bool` is an `int`, and POOP's stands beside it.
+        recipe=Recipe(
+            differs=(Differs(47, "int", "thing"), Differs(47, "'int'", "'thing'"))
+        ),
+    ),
+    "BaseException, UnboundLocalError and IOError (ADR 294)": Pair(
+        python="""
+class Stop(BaseException):
+    pass
+class Early:
+    def read(self):
+        x = later
+        later = 1
+        return x
+try:
+    exit(3)
+except BaseException as e:
+    print(type(e).__name__)
+try:
+    try:
+        raise Stop("s")
+    except Exception:
+        print("wrong")
+except BaseException as e:
+    print(e)
+try:
+    Early().read()
+except NameError as e:
+    print(type(e).__name__)
+try:
+    open("missing")
+except IOError as e:
+    print(type(e).__name__)
+print(IOError == OSError, EnvironmentError == OSError)
+print(issubclass(SystemExit, BaseException), issubclass(UnboundLocalError, NameError))
+""",
+        poop="""
+class Stop(BaseException):
+    pass
+class Early:
+    def read(self):
+        x = later
+        later = 1
+        return x
+kind = lambda e: e.class_name().print()
+Try(lambda: exit(3)).except_(BaseException, kind).run()
+Try(
+    lambda: Try(lambda: Stop.raise_("s")).except_(
+        Exception, lambda e: "wrong".print()
+    ).run()
+).except_(BaseException, lambda e: e.message().print()).run()
+Try(lambda: Early().read()).except_(NameError, kind).run()
+Try(lambda: Path("missing").open()).except_(IOError, kind).run()
+(IOError == OSError, EnvironmentError == OSError).print()
+(SystemExit.is_subclass(BaseException), UnboundLocalError.is_subclass(NameError)).print()
+""",
+    ),
+    "generators of random numbers a program holds (ADR 295)": Pair(
+        python="""
+import random
+r = random.Random(7)
+print(r.random(), r.randint(1, 100), r.choice("abc"), r.gauss(0, 1))
+state = r.getstate()
+first = r.random()
+r.setstate(state)
+print(r.random() == first)
+class Dice(random.Random):
+    def roll(self):
+        return self.randint(1, 6)
+print(Dice(3).roll(), random.SystemRandom().randint(4, 4))
+""",
+        poop="""
+r = Random.Random(7)
+(r.random(), r.randint(1, 100), r.choice("abc"), r.gauss(0, 1)).print()
+state = r.getstate()
+first = r.random()
+r.setstate(state)
+(r.random() == first).print()
+class Dice(Random.Random):
+    def roll(self):
+        return self.randint(1, 6)
+(Dice(3).roll(), Random.SystemRandom().randint(4, 4)).print()
+""",
+    ),
+}
+
+
+# --- The comparison ---------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def poop() -> Iterator[PoopRunner]:
+    with PoopRunner() as runner:
+        yield runner
+
+
+def _sources(pair: Pair) -> tuple[str, str]:
+    """Each side's program, with what its recipe adds."""
+    recipe = pair.recipe
+    sources = [pair.python, pair.poop]
+    for old, new in recipe.swap:
+        assert any(old in source for source in sources), f"nothing to swap: {old}"
+        sources = [source.replace(old, new) for source in sources]
+    own = (recipe.python_setup, recipe.poop_setup)
+    whole = []
+    for is_poop, source in enumerate(sources):
+        body = echoed(source, poop=bool(is_poop)) if recipe.echo else source
+        shown = (
+            f"({each}).print()" if is_poop else f"print({each})" for each in recipe.show
+        )
+        whole.append(
+            "\n".join([own[is_poop], recipe.setup, body, *shown, recipe.then[is_poop]])
+        )
+    return whole[0], whole[1]
+
+
+def _outcome(
+    run: Callable[[Program], Outcome], source: str, recipe: Recipe
+) -> tuple[Outcome, bytes]:
+    """What `source` left, and what the client it serves was answered."""
+    program = Program(source, recipe.argv, recipe.stdin, recipe.files)
+    if recipe.client is not None:
+        port = free_port()
+        with ThreadPoolExecutor(1) as pool:
+            answered = pool.submit(recipe.client, port)
+            outcome = run(_on(program, port))
+            return outcome, answered.result()
+    with recipe.server() if recipe.server else nullcontext() as server:
+        return run(_on(program, server.port if server else 0)), b""
+
+
+def _on(program: Program, port: int) -> Program:
+    return replace(program, source=program.source.replace("{port}", str(port)))
+
+
+def _values(line: str) -> list[str]:
+    """A shown value's `str` and `repr`, or the line itself where a prompt or a
+    child process wrote it."""
+    try:
+        return json.loads(line)
+    except ValueError:
+        return [line]
+
+
+def _differences(python: list[str], poop: list[str]) -> set[tuple[str, str]]:
+    return {
+        pair
+        for ours, theirs in zip(python, poop, strict=True)
+        if ours != theirs
+        for pair in zip(_values(ours), _values(theirs), strict=True)
+        if pair[0] != pair[1]
+    }
+
+
+def _masked(outcome: Outcome, recipe: Recipe) -> Outcome:
+    """`outcome` with what differs on every run left out, and only the lines of
+    standard error the recipe compares."""
+
+    def masked(text: str) -> str:
+        for pattern in recipe.mask:
+            text = re.sub(pattern, "…", text)
+        return text
+
+    return Outcome(
+        shown=[masked(line) for line in outcome.shown],
+        errors=[masked(line) for line in outcome.errors[recipe.errors]],
+        status=outcome.status,
+        files={name: masked(text) for name, text in outcome.files.items()},
+    )
+
+
+def _compare(pair: Pair, poop: PoopRunner, place: Path) -> None:
+    recipe = pair.recipe
+    python_source, poop_source = _sources(pair)
+    python_run, python_answer = _outcome(
+        lambda program: run_python(program, place / "python"), python_source, recipe
+    )
+    poop_run, poop_answer = _outcome(
+        lambda program: poop.run(program, place / "poop"), poop_source, recipe
+    )
+    python, ours = _masked(python_run, recipe), _masked(poop_run, recipe)
+
+    # Python's side first: it says what is right, so it has to run as expected,
+    # and to show something, or the two would agree on nothing.
+    trail = "\n".join(python_run.errors)
+    assert python.status == (1 if recipe.fails else recipe.status), trail
+    given = {
+        name: as_text(content.encode() if isinstance(content, str) else content)
+        for name, content in recipe.files
+    }
+    left = (python.shown, python.errors, python.status, python_answer)
+    assert any(left) or python.files != given, (
+        "the Python side shows nothing to compare: give the recipe `echo`, "
+        "`show` or `then`"
+    )
+
+    trail = "\n".join(poop_run.errors)
+    assert ours.status == (4 if recipe.fails else recipe.status), trail
+    if recipe.differs:
+        decided = {(each.python, each.poop) for each in recipe.differs}
+        assert _differences(python.shown, ours.shown) == decided
+    else:
+        assert ours.shown == python.shown
+    assert ours.errors == python.errors
+    assert ours.files == python.files
+    assert poop_answer == python_answer
+
+
+def _cases(pairs: dict[str, Pair]) -> list[ParameterSet]:
+    return [
+        pytest.param(
+            pair,
+            id=name,
+            marks=pytest.mark.xfail(reason=pair.recipe.bug, strict=True)
+            if pair.recipe.bug
+            else (),
+        )
+        for name, pair in pairs.items()
+        if name not in _NOT_COMPARED
+    ]
+
+
+@pytest.mark.parametrize("pair", _cases(_recipes()))
+def test_a_migration_recipe_does_what_python_does(
+    pair: Pair, poop: PoopRunner, tmp_path: Path
+) -> None:
+    _compare(pair, poop, tmp_path)
+
+
+@pytest.mark.parametrize("pair", _cases(_PROGRAMS))
+def test_a_program_does_what_python_does(
+    pair: Pair, poop: PoopRunner, tmp_path: Path
+) -> None:
+    _compare(pair, poop, tmp_path)
+
+
+def test_every_entry_names_a_recipe_of_the_migration_guide() -> None:
+    """A heading renamed in `MIGRATION.md` would leave its entry unused."""
+    assert _RECIPES.keys() | _NOT_COMPARED.keys() <= _recipes().keys()
+    assert not _RECIPES.keys() & _NOT_COMPARED.keys()
+
+
+def test_every_decided_difference_cites_an_adr() -> None:
+    cited = {
+        each.adr
+        for pair in (*_recipes().values(), *_PROGRAMS.values())
+        for each in pair.recipe.differs
+    }
+    adrs = REPO_ROOT / "doc" / "adr"
+    assert [adr for adr in cited if not list(adrs.glob(f"{adr:04}-*.md"))] == []
