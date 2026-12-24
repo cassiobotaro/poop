@@ -1,7 +1,8 @@
 from typing import TYPE_CHECKING, cast
 
-from poop.transformers._arity import refuse_extra_arguments
+from poop.transformers._arity import by_slot
 from poop.transformers.base import BaseTransformer, BuiltinRewriter
+from poop.types import mirrors
 from poop.types._alias import builtin_alias
 from poop.types.enumerate import Enumerate
 
@@ -10,16 +11,21 @@ if TYPE_CHECKING:
 
 
 def _poop_enumerate(*args: object, **kwargs: object) -> Enumerate:
-    refuse_extra_arguments(
+    built_from = "a collection and an optional start"
+    hint = "write enumerate(collection, start)"
+    given = by_slot(
         "enumerate",
+        ("iterable", "start"),
         args,
         kwargs,
-        most=2,
-        built_from="a collection and an optional start",
-        hint="write enumerate(collection, start)",
-        empty=False,
+        built_from=built_from,
+        hint=hint,
     )
-    return Enumerate(args[0], cast("Int | None", args[1] if len(args) > 1 else None))
+    if 0 not in given:
+        raise mirrors.TypeError(
+            f"enumerate is built from {built_from}, got nothing — {hint}"
+        )
+    return Enumerate(given[0], cast("Int | None", given.get(1)))
 
 
 class _EnumerateRewriter(BuiltinRewriter):

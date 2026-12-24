@@ -172,3 +172,30 @@ def test_gather_takes_an_awaited_try(capsys: pytest.CaptureFixture[str]) -> None
         "ValueError, lambda e: 0)).await_().repr().print()"
     )
     assert _program(_in_main(body), capsys) == "[42, 0]\n"
+
+
+def test_gather_answers_its_failures_when_asked(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source("""
+class G(Object):
+    async def good(self):
+        return 1
+
+    async def bad(self):
+        ValueError("no").raise_()
+
+    async def main(self):
+        return Async.gather(self.good(), self.bad(), return_exceptions=True).await_()
+
+found = Async.run(G().main())
+found.at(0).print()
+found.at(1).message().print()
+found.at(1).is_instance(ValueError).print()
+""")
+    assert capsys.readouterr().out == "1\nno\nTrue\n"
+
+
+def test_gather_refuses_a_flag_of_another_kind() -> None:
+    with pytest.raises(Exception, match="#gather's return_exceptions must be a bool"):
+        Interpreter().run_source('Async.gather(return_exceptions="x")')

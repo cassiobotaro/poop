@@ -6,6 +6,8 @@ Date: 2026-11-27
 
 Superseded by [128. Async exposes tasks, primitives and queues](0128-async-exposes-tasks-primitives-and-queues.md)
 
+Amended by [310. gather answers its failures when asked](0310-gather-answers-its-failures-when-asked.md)
+
 ## Context
 
 An async method needs something that starts a coroutine, and that thing has to be a name a program can reach. `DEFAULT_NAMESPACE` holds two user-facing names, `Try` and `With`. Each is the PascalCase spelling of the keyword it replaces, and neither needs an import.

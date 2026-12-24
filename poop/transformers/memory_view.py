@@ -1,4 +1,4 @@
-from poop.transformers._arity import refuse_extra_arguments
+from poop.transformers._arity import by_slot
 from poop.transformers.base import BaseTransformer, BuiltinRewriter
 from poop.types import mirrors
 from poop.types._alias import builtin_alias
@@ -8,15 +8,15 @@ from poop.types.memory_view import MemoryView
 
 
 def _poop_memoryview_from(*args: object, **kwargs: object) -> MemoryView:
-    refuse_extra_arguments(
+    given = by_slot(
         "memoryview",
+        ("object",),
         args,
         kwargs,
-        most=1,
         built_from="exactly one bytes-like object",
         hint="write memoryview(b) over the buffer you mean",
     )
-    arg = args[0] if args else None
+    arg = given.get(0)
     if isinstance(arg, (Bytes, ByteArray)):
         return MemoryView(memoryview(arg._value))
     raise mirrors.TypeError(

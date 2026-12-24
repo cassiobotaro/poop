@@ -42,7 +42,8 @@ def refuse_extra_arguments(  # noqa: PLR0913 — one sentence, every part of it 
     `built_from` reads into both sentences (`dict is built from one mapping`),
     and `hint` points at the spelling that works. `empty=False` marks
     the constructors that cannot be called with nothing (`range()`); `keywords`
-    marks the one constructor that legitimately takes them — `dict(a=1)`.
+    marks those that legitimately take them — `dict(a=1)`, and through
+    `by_slot` the ones whose keywords Python names.
     """
     if kwargs and not keywords:
         raise mirrors.TypeError(
@@ -59,3 +60,42 @@ def refuse_extra_arguments(  # noqa: PLR0913 — one sentence, every part of it 
         raise mirrors.TypeError(
             f"{name} is built from {built_from}, got nothing — {hint}"
         )
+
+
+def by_slot(  # noqa: PLR0913 — one sentence, every part of it named
+    name: str,
+    slots: tuple[str | None, ...],
+    args: tuple[object, ...],
+    kwargs: Mapping[str, object],
+    *,
+    built_from: str,
+    hint: str,
+) -> dict[int, object]:
+    """The arguments by position, for a builtin whose keywords Python names.
+
+    `slots` are Python's own names for the positions, `None` for one it takes
+    by position alone: `int("101", base=2)`, `bytes("a", encoding="utf-8")`
+    (ADR 309). A position no argument filled is absent, so an argument given
+    as `None` is told from none given.
+    """
+    refuse_extra_arguments(
+        name,
+        args,
+        kwargs,
+        most=len(slots),
+        built_from=built_from,
+        hint=hint,
+        keywords=True,
+    )
+    given = dict(enumerate(args))
+    for keyword, value in kwargs.items():
+        if keyword not in slots:
+            raise mirrors.TypeError(
+                f"{name} takes no keyword argument {keyword!r} — "
+                f"it is built from {built_from}"
+            )
+        position = slots.index(keyword)
+        if position in given:
+            raise mirrors.TypeError(f"{name} was given {keyword!r} twice")
+        given[position] = value
+    return given

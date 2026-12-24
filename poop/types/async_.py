@@ -8,7 +8,7 @@ from poop.types._bridge import to_python
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import describe_operand
 from poop.types._sentinel import MISSING
-from poop.types._unwrap import _is_absent
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.async_future import (
     Future,
     Task,
@@ -48,6 +48,7 @@ from poop.types.async_sync import (
 )
 from poop.types.block import _require_block
 from poop.types.coroutine import Coroutine, discard
+from poop.types.error import Error
 from poop.types.exceptions import module_mirror
 from poop.types.float import Float
 from poop.types.int import Int
@@ -62,6 +63,8 @@ from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Iterable, Iterator
+
+    from poop.types.boolean import Boolean
 
 
 def _awaitable(value: object, selector: str, expected: str) -> Awaitable[Object]:
@@ -141,8 +144,27 @@ async def _sleep(delay: float, result: object) -> object:
     return await asyncio.sleep(delay, result)
 
 
-async def _gather(awaitables: tuple[Awaitable[Object], ...]) -> List:
-    return List(*await asyncio.gather(*awaitables))
+def _flag(value: object, selector: str, role: str) -> bool:
+    flag = as_flag(value)
+    if flag is None:
+        raise mirrors.TypeError(
+            f"#{selector}'s {role} must be a bool, got {describe_operand(value)}"
+        )
+    return flag
+
+
+async def _gather(
+    awaitables: tuple[Awaitable[Object], ...], *, return_exceptions: bool
+) -> List:
+    if not return_exceptions:
+        return List(*await asyncio.gather(*awaitables))
+    # A failure is one of the answers, as POOP's: what a handler is handed.
+    return List(
+        *(
+            Error(answer) if isinstance(answer, BaseException) else answer
+            for answer in await asyncio.gather(*awaitables, return_exceptions=True)
+        )
+    )
 
 
 @final
@@ -212,16 +234,19 @@ class Async(Object, name="Async"):
         return Coroutine._of(_sleep(cast("float", to_python(delay)), result))
 
     @staticmethod
-    def gather(*coroutines: Awaitable[Object]) -> Coroutine:
+    def gather(
+        *coroutines: Awaitable[Object], return_exceptions: Boolean | bool = False
+    ) -> Coroutine:
         try:
             awaitables = tuple(
                 _awaitable(c, "gather", "coroutines") for c in coroutines
             )
+            flag = _flag(return_exceptions, "gather", "return_exceptions")
         except mirrors.TypeError:
             for coroutine in coroutines:
                 discard(coroutine)
             raise
-        return Coroutine._of(_gather(awaitables))
+        return Coroutine._of(_gather(awaitables, return_exceptions=flag))
 
     @staticmethod
     def timeout(delay: Int | Float | NoneClass) -> Timeout:

@@ -1,6 +1,6 @@
 import ast
 
-from poop.transformers._arity import refuse_extra_arguments
+from poop.transformers._arity import by_slot
 from poop.transformers.base import BaseTransformer, BuiltinRewriter, call_at
 from poop.types import mirrors
 from poop.types._alias import builtin_alias
@@ -12,18 +12,16 @@ from poop.types.string import Str
 
 
 def _poop_complex_from(*args: object, **kwargs: object) -> Complex:
-    refuse_extra_arguments(
+    given = by_slot(
         "complex",
+        ("real", "imag"),
         args,
         kwargs,
-        most=2,
         built_from="at most a real and an imaginary part",
         hint="write complex(real, imag)",
     )
-    real = args[0] if args else None
-    imag = args[1] if len(args) > 1 else None
-    if real is None:
-        return Complex(complex(0, 0))
+    # A part not given is zero: `complex(imag=2)` is `2j`.
+    real, imag = given.get(0, Int(0)), given.get(1)
     if imag is None:
         match real:
             case Complex():

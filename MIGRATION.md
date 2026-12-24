@@ -112,6 +112,8 @@ result = [x * 2 for x in xs if x > 0]
 result = list(xs.filter(lambda x: x > 0).map(lambda x: x * 2))
 ```
 
+> A constructor takes the keywords Python's does: `int("101", base=2)`, `bytes("a", encoding="utf-8")`, `complex(imag=2)`, `enumerate(xs, start=1)` ([ADR 309](doc/adr/0309-a-constructor-takes-the-keywords-python-names.md)).
+
 > `map` and `filter` return lazy iterators. Materialize with `list(...)`, `tuple(...)`, `set(...)`, `bytes(...)`.
 
 ### `range` loop
@@ -3659,7 +3661,7 @@ The body must answer a coroutine; `With` is for a body that does not await. `__a
 |---|---|---|
 | *(Python's `asyncio.run`)* | `Async.run(coroutine)` | runs the coroutine on a new event loop; answers its value |
 | `(Delay forSeconds: n) wait` | `Async.sleep(delay, result=none)` | a coroutine that suspends for `delay` seconds and answers `result` |
-| *(Python's `asyncio.gather`)* | `Async.gather(*coroutines)` | a coroutine that runs them concurrently and answers a `List` of their values, in order |
+| *(Python's `asyncio.gather`)* | `Async.gather(*coroutines, return_exceptions=False)` | a coroutine that runs them concurrently and answers a `List` of their values, in order; with `return_exceptions=True` a coroutine that fails answers its error in the list, as in Python ([ADR 310](doc/adr/0310-gather-answers-its-failures-when-asked.md)) |
 | `[block] valueWithin: d onTimeout: [...]` | `Async.timeout(delay)` | a `Timeout`, entered with `AsyncWith`; fails a body that outlasts `delay` seconds with `TimeoutError`, raised from a `CancelledError`; the body receives the `Timeout`, which answers `expired()` |
 
 | *(Python's `asyncio.create_task`)* | `Async.create_task(coroutine, *, name=None, eager_start=None)` | a `Task` running the coroutine on the running event loop |

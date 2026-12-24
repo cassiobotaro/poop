@@ -1,16 +1,13 @@
 import ast
 from typing import cast
 
-from poop.transformers._arity import refuse_extra_arguments
+from poop.transformers._arity import by_slot
 from poop.transformers.base import BaseTransformer, BuiltinRewriter
 from poop.types import mirrors
 from poop.types._alias import builtin_alias
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.string import Str
-
-# CPython's own parameter names: `str(object=b"", encoding=..., errors=...)`.
-_SLOTS = ("object", "encoding", "errors")
 
 
 def _poop_str_from(*args: object, **kwargs: object) -> Str:
@@ -21,30 +18,17 @@ def _poop_str_from(*args: object, **kwargs: object) -> Str:
     to the class, whose refusal would name `str.__init__()`, a dunder the
     program never wrote, for a valid Python call.
     """
-    refuse_extra_arguments(
+    # Fewer arguments than slots is the ordinary case.
+    given = by_slot(
         "str",
+        ("object", "encoding", "errors"),
         args,
         kwargs,
-        most=3,
         built_from="one value, or bytes with an encoding",
         hint="write str(b, encoding) to decode",
-        # CPython names all three slots, so `str(b, encoding="utf-8")` is a
-        # spelling a reader can write; the names are checked below.
-        keywords=True,
     )
-    # Fewer arguments than slots is the ordinary case; the guard above caps it.
-    given: dict[str, object] = dict(zip(_SLOTS, args, strict=False))
-    for name, value in kwargs.items():
-        if name not in _SLOTS:
-            raise mirrors.TypeError(
-                f"str takes no keyword argument {name!r} — "
-                "it is built from one value, or bytes with an encoding"
-            )
-        if name in given:
-            raise mirrors.TypeError(f"str was given {name!r} twice")
-        given[name] = value
-    source = given.get("object")
-    codec = [given[name] for name in ("encoding", "errors") if name in given]
+    source = given.get(0)
+    codec = [given[slot] for slot in (1, 2) if slot in given]
     if codec:
         # The decoding form goes through `Bytes.decode` — the same codec table,
         # so an unknown encoding answers POOP's sentence rather than CPython's

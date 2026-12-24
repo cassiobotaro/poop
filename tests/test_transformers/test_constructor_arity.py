@@ -73,15 +73,10 @@ def test_an_over_supplied_constructor_is_refused(source: str, expected: str) -> 
         "tuple",
         "set",
         "frozenset",
-        "memoryview",
-        "bytearray",
-        "bytes",
         # The keyword half leaked on all eight too.
         "float",
         "bool",
-        "int",
         "range",
-        "enumerate",
         "object",
         "slice",
     ],
@@ -172,3 +167,45 @@ def test_no_refusal_names_a_dunder_or_a_call(source: str) -> None:
     message = _failure(source)
     assert "__init__" not in message
     assert "()" not in message
+
+
+@pytest.mark.parametrize(
+    ("source", "answer"),
+    [
+        ('int("101", base=2)', "5"),
+        ('bytes("é", encoding="utf-8", errors="strict")', "b'\\xc3\\xa9'"),
+        ('bytes(source="a", encoding="ascii")', "b'a'"),
+        ("bytes(source=[1])", "b'\\x01'"),
+        ('bytearray("a", encoding="ascii")', "bytearray(b'a')"),
+        ("complex(real=1, imag=2)", "(1+2j)"),
+        ("complex(1, imag=2)", "(1+2j)"),
+        ("complex(imag=2)", "2j"),
+        ('list(enumerate("ab", start=1))', "[(1, 'a'), (2, 'b')]"),
+        ('list(enumerate(iterable="a"))', "[(0, 'a')]"),
+        ('bytes(memoryview(object=b"a"))', "b'a'"),
+        ('str(object=b"a", encoding="ascii")', "'a'"),
+    ],
+)
+def test_a_constructor_takes_the_keywords_python_names(
+    source: str, answer: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(f"{source}.repr().print()")
+    assert capsys.readouterr().out == f"{answer}\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "sentence"),
+    [
+        ("int(x=1)", "int takes no keyword argument 'x'"),
+        ("bytes(x=1)", "bytes takes no keyword argument 'x'"),
+        ("bytearray(x=1)", "bytearray takes no keyword argument 'x'"),
+        ("enumerate(x=1)", "enumerate takes no keyword argument 'x'"),
+        ("enumerate(start=1)", "enumerate is built from a collection"),
+        ("complex(1, real=1)", "complex was given 'real' twice"),
+        ("int(base=2)", "a base applies only to text"),
+        ('bytes("a", errors="strict")', "string argument without an encoding"),
+        ('bytes(encoding="ascii")', "encoding without a string argument"),
+    ],
+)
+def test_a_keyword_python_does_not_take_is_refused(source: str, sentence: str) -> None:
+    assert sentence in _failure(source)

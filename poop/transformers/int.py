@@ -1,4 +1,4 @@
-from poop.transformers._arity import refuse_extra_arguments
+from poop.transformers._arity import by_slot
 from poop.transformers.base import BaseTransformer, BuiltinRewriter
 from poop.types import mirrors
 from poop.types._alias import builtin_alias
@@ -51,16 +51,15 @@ def _quoted(text: str) -> str:
 
 
 def _poop_int_from(*args: object, **kwargs: object) -> Int:
-    refuse_extra_arguments(
+    given = by_slot(
         "int",
+        (None, "base"),
         args,
         kwargs,
-        most=2,
         built_from="at most a value and a base",
         hint="write a literal for a value",
     )
-    value = args[0] if args else None
-    base = args[1] if len(args) > 1 else None
+    value, base = given.get(0), given.get(1)
     if base is not None and not isinstance(value, Str):
         # Mirror CPython: a base is meaningful only when parsing a string.
         # int(10, 2) / int(3.5, 2) / int(True, 2) all raise TypeError there;

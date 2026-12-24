@@ -10,7 +10,7 @@ import ast
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, ClassVar, cast
 
-from poop.transformers._arity import refuse_extra_arguments
+from poop.transformers._arity import by_slot, refuse_extra_arguments
 from poop.transformers.base import BuiltinRewriter, call_at
 from poop.types import mirrors
 from poop.types._message import article
@@ -147,18 +147,18 @@ def make_bytes_from[T: (Bytes, ByteArray)](
     name = poop_type.__name__
 
     def _from(*args: object, **kwargs: object) -> T:
-        refuse_extra_arguments(
+        given = by_slot(
             name,
+            ("source", "encoding", "errors"),
             args,
             kwargs,
-            most=3,
             built_from="at most one source, plus an encoding and errors for text",
             hint=hint,
         )
-        arg = args[0] if args else None
-        codec = cast("tuple[Str, ...]", args[1:])
+        arg = given.get(0)
+        codec = [cast("Str", given[slot]) for slot in (1, 2) if slot in given]
         if isinstance(arg, Str):
-            if not codec:
+            if 1 not in given:
                 raise mirrors.TypeError("string argument without an encoding")
             return build(arg.encode(*codec)._value)
         if codec:

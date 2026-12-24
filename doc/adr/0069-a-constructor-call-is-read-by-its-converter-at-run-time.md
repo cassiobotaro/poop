@@ -6,6 +6,8 @@ Date: 2026-10-14
 
 Accepted
 
+Amended by [309. A constructor takes the keywords Python names](0309-a-constructor-takes-the-keywords-python-names.md)
+
 ## Context
 
 A rewriter sees the expressions a call wrote, not the values it will receive. Two constructors used to fold their arguments at parse time, and both folds were wrong for some calls:
