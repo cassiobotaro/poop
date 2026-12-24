@@ -359,3 +359,46 @@ def test_a_field_named_as_a_class_side_message_keeps_its_default(
     assert _printed(source, capsys) == (
         "Person(name='anon', superclass='s', print=[])\nanon\nAna\n"
     )
+
+
+def test_two_dataclasses_of_different_classes_are_unequal(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Each generated `__eq__` declines the other, and Python's own `False`
+    # answered no message (ADR 297).
+    source = """
+@dataclass
+class A:
+    x: int
+
+@dataclass
+class B:
+    x: int
+
+@dataclass
+class C(A):
+    y: int = 0
+
+(A(1) == B(1)).if_true_if_false(lambda: "same", lambda: "apart").print()
+(A(1) != B(1)).print()
+(A(1) == C(1)).print()
+(1 == A(1)).print()
+"""
+    assert _printed(source, capsys) == "apart\nTrue\nFalse\nFalse\n"
+
+
+def test_a_dataclass_asks_an_operand_that_wrote_its_equality(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+@dataclass
+class A:
+    x: int
+
+class Any(Object):
+    def __eq__(self, other):
+        return True
+
+(A(1) == Any()).print()
+"""
+    assert _printed(source, capsys) == "True\n"

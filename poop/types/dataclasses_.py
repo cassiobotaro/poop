@@ -33,6 +33,7 @@ from poop.types._descriptor import message
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING as _ABSENT
+from poop.types._unequal import generated, unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
@@ -73,8 +74,6 @@ _CLASS_FLAGS = (
 )
 _FIELD_FLAGS = ("init", "repr", "compare", "kw_only")
 
-_COMPARISONS = ("__eq__", "__lt__", "__le__", "__gt__", "__ge__")
-
 
 def _kind(value: object) -> str:
     return article(type(value).__name__)
@@ -97,6 +96,32 @@ def _answering_a_boolean(method: Callable[..., object]) -> Callable[..., object]
         return answer if answer is NotImplemented else to_boolean(answer)
 
     return compare
+
+
+def _answering_equality(method: Callable[..., object]) -> Callable[..., object]:
+    """A generated `__eq__`, which compares two objects of its own class.
+
+    `dataclasses` declines every other operand. Two dataclasses each decline
+    the other, and Python then answers `False` itself, a native no message
+    reaches (`doc/adr/0297-two-dataclasses-of-different-classes-are-unequal-in-poop-s-false.md`).
+    """
+
+    @wraps(method)
+    def compare(self: object, other: object) -> object:
+        answer = method(self, other)
+        return unequal(other) if answer is NotImplemented else to_boolean(answer)
+
+    return generated(compare)
+
+
+# The comparisons `dataclasses` generates, each with what makes it answer in POOP.
+_COMPARISONS = {
+    "__eq__": _answering_equality,
+    "__lt__": _answering_a_boolean,
+    "__le__": _answering_a_boolean,
+    "__gt__": _answering_a_boolean,
+    "__ge__": _answering_a_boolean,
+}
 
 
 def _refusing_as_poop(method: Callable[..., object]) -> Callable[..., object]:
@@ -139,10 +164,10 @@ def _set(cls: type, name: str, value: object) -> None:
 def _adapt(cls: type, before: dict[str, object]) -> type:
     """`cls`, with the methods `dataclasses` wrote answering in POOP."""
     own = vars(cls)
-    for name in _COMPARISONS:
+    for name, answering in _COMPARISONS.items():
         method = own.get(name)
         if isinstance(method, FunctionType) and before.get(name) is not method:
-            _set(cls, name, _answering_a_boolean(method))
+            _set(cls, name, answering(method))
     for name in ("__setattr__", "__delattr__"):
         method = own.get(name)
         if isinstance(method, FunctionType) and before.get(name) is not method:
