@@ -12,6 +12,8 @@ Amended by [279. An IntFlag combines with an int as Python's does](0279-an-int-f
 
 Amended by [288. An enum and a flag answer includes](0288-an-enum-and-a-flag-answer-includes.md)
 
+Amended by [306. An enum mixes in a type of value and is found by a tuple](0306-an-enum-mixes-in-a-type-of-value-and-is-found-by-a-tuple.md)
+
 ## Context
 
 A POOP program could not name a fixed set of values. `import enum` is refused (ADR 9), and a class of constants (`RED = 1`) has no lookup by value, no iteration, no aliases and no `auto()`. The project owner asked for Python's `enum` module.

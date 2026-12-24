@@ -14,9 +14,11 @@ the program's protocol is still a protocol, and still a POOP class.
 """
 
 import abc
+import enum
 import types
 import typing
 
+from poop.types._alias import unalias
 from poop.types.meta import PoopMeta
 from poop.types.object import Object
 
@@ -46,6 +48,11 @@ def _is_poop(base: object) -> bool:
 def poop_bases(*bases: object) -> tuple[object, ...]:
     """`bases`, with `Object` added where none of them extends it."""
     resolved = types.resolve_bases(bases)
+    if any(isinstance(base, enum.EnumType) for base in resolved):
+        # `class Color(str, Enum)`: a bare builtin name is a class whose
+        # metaclass answers a call with the converter, and an enum's answers
+        # it with a member, so the wrapper behind the name is mixed in.
+        return tuple(unalias(base) for base in resolved)
     if any(_is_poop(base) for base in resolved):
         return bases
     if typing.Protocol in resolved:

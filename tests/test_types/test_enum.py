@@ -186,7 +186,7 @@ def test_a_value_no_member_holds_raises_value_error(
         (
             _COLOR,
             "Color(1, 2)",
-            "TypeError: Color looks a member up by one value, got two",
+            "ValueError: (1, 2) is not a valid Color",
         ),
         (
             _PERM,

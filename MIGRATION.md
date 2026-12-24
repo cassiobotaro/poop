@@ -3873,7 +3873,9 @@ Python's `enum` module, as the six names a program imports from it ([ADR 103](do
 | `class Color(Enum): RED = auto()` | the same | an enum; `auto()` counts from 1, and in a `StrEnum` is the member's name, lowered |
 | `Color.RED.name`, `Color.RED.value` | the same | attributes: a `str`, and the value the class body wrote |
 | `str(Color.RED)`, `repr(Color.RED)` | `Color.RED.print()`, `Color.RED.repr()` | `Color.RED` for both; an `IntEnum`, `StrEnum` or `IntFlag` member prints as its value |
-| `Color(1)` | the same | the member holding `1`; a value no member holds raises `ValueError: 5 is not a valid Color` |
+| `Color(1)` | the same | the member holding `1`; a value no member holds raises `ValueError: 5 is not a valid Color`. `Planet((3, 4))` and `Planet(3, 4)` find the member of a `tuple` |
+| `class Color(str, Enum): RED = "r"` | the same | a member that is a `str` too, `Color.RED == "r"`, and prints as `Color.RED`; so with `int`, `float` or any other type of value ([ADR 306](doc/adr/0306-an-enum-mixes-in-a-type-of-value-and-is-found-by-a-tuple.md)) |
+| `_generate_next_value_`, `_missing_` | the same | the hooks `auto()` and a failed lookup call, handed POOP values |
 | `Color["RED"]` | `Color.at("RED")` | the member, aliases included; a missing name raises `KeyError` |
 | `len(Color)`, `list(Color)`, `for c in Color:` | `Color.len()`, `Color.list()`, `Color.do(lambda c: …)`, `Color.iter()` | the canonical members, in definition order |
 | `x in Color` | `Color.includes(x)` | a member, or a value a member holds; `contains` answers the same ([ADR 288](doc/adr/0288-an-enum-and-a-flag-answer-includes.md)) |

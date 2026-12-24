@@ -15,7 +15,8 @@ text and answers that type's messages.
 
 import enum
 import operator
-from typing import TYPE_CHECKING, Any, cast
+from functools import wraps
+from typing import TYPE_CHECKING, Any, cast, override
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
@@ -39,6 +40,62 @@ if TYPE_CHECKING:
     from poop.types.none import NoneClass
 
 
+def _next_value(hook: Callable[..., object]) -> Callable[..., object]:
+    """A program's `_generate_next_value_`, handed POOP values.
+
+    `enum` calls it with the natives it works on: the member's name, `1`, how
+    many members came before and the list of their values.
+    """
+
+    @wraps(hook)
+    def send(*args: object) -> object:
+        return hook(*(_answer(arg) for arg in args))
+
+    return send
+
+
+def _missing(hook: Callable[..., object]) -> Callable[..., object]:
+    """A program's `_missing_`, handed the value as POOP's.
+
+    `none` is how it says no member answers for the value, which `enum` reads
+    as `None`.
+    """
+
+    @wraps(hook)
+    def send(cls: type, value: object) -> object:
+        answered = hook(cls, _answer(value))
+        return None if answered is none else answered
+
+    return send
+
+
+_HOOKS = {"_generate_next_value_": _next_value, "_missing_": _missing}
+
+
+class _Body(enum.EnumDict):
+    """An enum's class body, which `enum` reads as it is written.
+
+    An `auto()` is replaced as its line runs, by the `_generate_next_value_`
+    written above it, so the hook is adapted where it is assigned.
+    """
+
+    @override
+    def __setitem__(self, key: str, value: Any) -> None:
+        # A program's alone: the ones above are written for `enum`.
+        if key in _HOOKS and self.get("__module__") == "__poop__":
+            adapted = _HOOKS[key]
+            if isinstance(value, (staticmethod, classmethod)):
+                value = type(value)(adapted(value.__func__))
+            elif callable(value):
+                value = adapted(value)
+        elif isinstance(value, Tuple) and any(
+            isinstance(item, enum.auto) for item in value
+        ):
+            # `auto(), "label"`: `enum` replaces the one inside a `tuple`.
+            value = value._items
+        super().__setitem__(key, value)
+
+
 def _is_flag(bases: tuple[type, ...]) -> bool:
     return any(isinstance(base, type) and issubclass(base, enum.Flag) for base in bases)
 
@@ -51,6 +108,20 @@ class EnumType(PoopMeta, enum.EnumType):
     messages those builtins are banned in favour of, so each is a class-side
     message here, as `class_side` makes `name` one on every class.
     """
+
+    @override
+    @classmethod
+    def __prepare__(
+        metacls,  # noqa: N804 — `enum`'s own names, which a caller may write
+        cls: str,
+        bases: tuple[type, ...],
+        **kwds: Any,
+    ) -> enum.EnumDict:
+        body = _Body(cls)
+        # What the enum below hands down is adapted already.
+        for key, value in super().__prepare__(cls, bases, **kwds).items():
+            enum.EnumDict.__setitem__(body, key, value)
+        return body
 
     def __new__[M: EnumType](
         mcls: type[M],
@@ -71,13 +142,16 @@ class EnumType(PoopMeta, enum.EnumType):
         members = getattr(classdict, "_member_names", None)
         if members:
             flag = _is_flag(bases)
-            fresh = mcls.__prepare__(name, bases, **kwargs)
+            # `enum`'s own dict: this body's hooks are adapted already.
+            fresh = enum.EnumType.__prepare__(name, bases, **kwargs)
             for key, entry in classdict.items():
                 fresh[key] = (
                     _member_value(entry, flag=flag) if key in members else entry
                 )
             classdict = fresh
         enum_class = super().__new__(mcls, name, bases, classdict, **kwargs)
+        if enum_class.__module__ == "__main__" and _mixes_a_value(bases):
+            _print_as_member(enum_class)
         # `enum` gives every `Flag` its own `|`, `&` and `^` unless the class
         # body wrote them, and `Flag`'s take an `int` only when the members'
         # type is `int`, which for an `IntFlag` is `Int`, not `int`.
@@ -90,7 +164,12 @@ class EnumType(PoopMeta, enum.EnumType):
         return enum_class
 
     def __call__(
-        cls, value: object, names: object = MISSING, /, *, start: object = 1
+        cls,
+        value: object,
+        names: object = MISSING,
+        /,
+        *values: object,
+        start: object = 1,
     ) -> Any:  # noqa: ANN401 — a member, or a new enum class
         """`Color(2)` finds a member by value; `Enum("Color", "RED GREEN")` builds one.
 
@@ -99,8 +178,10 @@ class EnumType(PoopMeta, enum.EnumType):
         """
         if cls._member_map_:
             if names is not MISSING:
-                raise mirrors.TypeError(
-                    f"{cls.__name__} looks a member up by one value, got two"
+                # `Planet(3, 4)` looks the tuple up, as Python's does.
+                value = Tuple(
+                    cast("Object", value),
+                    *cast("tuple[Object, ...]", (names, *values)),
                 )
             try:
                 return enum.EnumType.__call__(cls, _native_key(cls, value))
@@ -171,6 +252,49 @@ class EnumType(PoopMeta, enum.EnumType):
         return List(*(Str(name) for name in cls.__members__))
 
 
+def _mixes_a_value(bases: tuple[type, ...]) -> bool:
+    """Whether a program's enum names a value's class itself: `(str, Enum)`.
+
+    `IntEnum` and the rest, built here, print as their values and pass that
+    on to what extends them, as Python's do.
+    """
+    return any(
+        base.__module__ == "builtins"
+        and base is not Object
+        and not isinstance(base, enum.EnumType)
+        for base in bases
+    )
+
+
+def _format_as_text(self: object, spec: str) -> str:
+    return format(str(self), spec)
+
+
+def _print_as_member(cls: EnumType) -> None:
+    """Print a member of `cls` as an enum's, not as the value mixed in.
+
+    `enum` does this for the classes it knows hold a value, which it tells by
+    a `__new__` POOP's do not write.
+    """
+    slots = {
+        "__str__": Enum.__str__,
+        "__repr__": Enum.__repr__,
+        "__format__": _format_as_text,
+    }
+    for slot, method in slots.items():
+        holder = next((k for k in cls.__mro__ if slot in vars(k)), None)
+        if holder is not None and holder.__module__ == "builtins":
+            written = next(
+                (
+                    vars(k)[slot]
+                    for k in cls.__mro__
+                    if slot in vars(k) and isinstance(k, EnumType) and k is not cls
+                ),
+                method,
+            )
+            type.__setattr__(cls, slot, written)
+
+
 def _names(names: object) -> object:
     """The functional API's members as `enum` reads them: text, or names, or pairs."""
     native = to_python(names)
@@ -206,9 +330,12 @@ def _kind(value: object) -> str:
 
 
 def _native_key(cls: type, value: object) -> object:
-    # A `Flag`'s members hold native integers; every other enum holds the
-    # POOP value its class body wrote, which `Int` and `Str` hash and compare
-    # as their natives do.
+    # A `Flag`'s members hold native integers and a tuple's a native tuple of
+    # POOP elements (`_member_value`); every other member holds the POOP value
+    # its class body wrote, which `Int` and `Str` hash and compare as their
+    # natives do.
+    if isinstance(value, Tuple) and not isinstance(value, enum.Enum):
+        return value._items
     if issubclass(cls, enum.Flag) and not isinstance(value, enum.Enum):
         return to_python(value)
     return value
