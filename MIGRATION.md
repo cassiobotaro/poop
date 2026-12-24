@@ -328,7 +328,7 @@ y = x.if_not_none_if_none(lambda x: f(x), lambda: d)
 
 ## Templates (f-strings, `%` and `str.format`)
 
-Printf-style `%` and `str.format` fill a template as in Python, `{0.name}` and `{0[key]}` included ([ADR 262](doc/adr/0262-printf-style-formatting-and-format-fields-run-as-in-python.md)). An f-string runs as written: it is sent to `str.format` as a template, so `f"{name} owes {total:.2f}"` runs as `"{} owes {:.2f}".format(name, total)` ([ADR 263](doc/adr/0263-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)). A t-string is still refused.
+Printf-style `%` and `str.format` fill a template as in Python, `{0.name}` and `{0[key]}` included ([ADR 262](doc/adr/0262-printf-style-formatting-and-format-fields-run-as-in-python.md)). An f-string runs as written: each field is sent to `str.format` as a template, so `f"{name} owes {total:.2f}"` runs as `"{} owes ".format(name) + "{:.2f}".format(total)`, and a field is formatted before the next one is evaluated ([ADR 263](doc/adr/0263-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md), [ADR 299](doc/adr/0299-an-f-string-formats-each-field-before-it-evaluates-the-next.md)). A t-string is still refused.
 
 ```python
 # Python

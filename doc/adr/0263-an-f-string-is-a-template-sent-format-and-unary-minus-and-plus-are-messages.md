@@ -14,6 +14,8 @@ Amends [123. Operator is an injected class mirroring the operator module](0123-o
 
 Amended by [287. A program's protocol methods answer the messages Python's builtins stand for](0287-a-program-s-protocol-methods-answer-the-messages-python-s-builtins-stand-for.md)
 
+Amended by [299. An f-string formats each field before it evaluates the next](0299-an-f-string-formats-each-field-before-it-evaluates-the-next.md)
+
 ## Context
 
 ADR 22 refused f-strings because `{...}` hides its message sends inside a literal. ADR 27 refused `-x` on anything but a number literal and `+x` everywhere, because each has a named message and no ergonomic gain in prefix form.
