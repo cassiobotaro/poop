@@ -269,6 +269,15 @@ class RandomGenerator(Object, name="Random"):
         made._native = native
         return made
 
+    # A copy draws from a state of its own, as Python's does; the state is
+    # the native's, which `copy` and `pickle` hand back as it was.
+
+    def __reduce__(self) -> tuple[object, ...]:
+        return (type(self), (), self._own("getstate")())
+
+    def __setstate__(self, state: object) -> None:
+        self._own("setstate")(to_python(state))
+
     # Bookkeeping functions.
 
     def seed(self, a: object = None, version: Int | int = 2) -> NoneClass:

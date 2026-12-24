@@ -33,6 +33,7 @@ import io
 import json
 import os
 import pickle
+import random
 import subprocess
 import sys
 import zoneinfo
@@ -44,6 +45,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._codec import encoding_name, handler_name
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
+from poop.types._unequal import programs_own
 from poop.types._unwrap import as_flag
 from poop.types.bytes import Bytes
 from poop.types.dict import Dict
@@ -58,6 +60,7 @@ from poop.types.meta import PoopMeta
 from poop.types.named_tuple import _NamedTuple
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.random_ import RandomGenerator
 from poop.types.set import Set
 from poop.types.string import Str
 from poop.types.tuple import Tuple
@@ -72,8 +75,6 @@ if TYPE_CHECKING:
 
     type Data = Bytes | ByteArray | MemoryView | bytes
     type Flag = Boolean | bool
-    # Each value walked, kept alive beside its twin, by the value's `id`.
-    type Memo = dict[int, tuple[object, object]]
 
 
 PickleError = module_mirror(pickle.PickleError, "Exception")
@@ -97,6 +98,21 @@ _ONLY = "only POOP's values and the program's own classes are"
 # The module a Python program's own classes are written under, which `loads`
 # finds among the running program's names.
 _PROGRAM_MODULE = "__main__"
+
+
+class Memo(dict[int, tuple[object, object]]):
+    """Each value walked, kept alive beside its twin, by the value's `id`."""
+
+    def __init__(self, protocol: int | None = None) -> None:
+        super().__init__()
+        # What a program's `__reduce_ex__` is handed.
+        self.protocol = (
+            pickle.DEFAULT_PROTOCOL
+            if protocol is None
+            else pickle.HIGHEST_PROTOCOL
+            if protocol < 0
+            else protocol
+        )
 
 
 def _program_class(cls: type) -> bool:
@@ -127,16 +143,28 @@ def _plain(cls: type) -> bool:
 
 class _Reduced:
     """A value written as Python writes an enum's member or a named tuple:
-    its class, called with what makes it again."""
+    its class, called with what makes it again, and what `__reduce__` adds:
+    the items it is given, its entries and its state."""
 
-    __slots__ = ("args", "cls")
+    __slots__ = ("args", "cls", "items", "pairs", "state")
 
     def __init__(self, cls: type, args: tuple[object, ...]) -> None:
         self.cls = cls
         self.args = args
+        self.state: object = None
+        self.items: list[object] = []
+        self.pairs: list[tuple[object, object]] = []
 
     def __reduce_ex__(self, _protocol: object) -> tuple[object, ...]:
-        return (self.cls, self.args)
+        if self.state is None and not self.items and not self.pairs:
+            return (self.cls, self.args)
+        return (
+            self.cls,
+            self.args,
+            self.state,
+            iter(self.items) if self.items else None,
+            iter(self.pairs) if self.pairs else None,
+        )
 
 
 class _Saved:
@@ -150,7 +178,7 @@ class _Saved:
 
     def __init__(self, cls: type) -> None:
         self.cls = cls
-        self.state: dict[str, object] = {}
+        self.state: object = None
 
     # `pickle` writes `__newobj__` only for the object's own class, and reads
     # that class from `__class__`, as `unittest.mock` answers it.
@@ -197,6 +225,8 @@ def _native(value: object, memo: Memo) -> object:
     if id(value) in memo:
         return memo[id(value)][1]
     kind = type(value)
+    if not _enum_class(kind) and (reduction := _reduction(value, memo)) is not None:
+        return _native_reduced(value, reduction, memo)
     if kind is List or kind is Dict or (_program_class(kind) and not _enum_class(kind)):
         return _native_container(value, memo)
     if _by_name(value):
@@ -208,17 +238,80 @@ def _native(value: object, memo: Memo) -> object:
         native = _Reduced(kind, tuple(_native(item, memo) for item in items))
     elif kind is Tuple:
         native = tuple(_native(item, memo) for item in value._items)  # ty: ignore[missing-attribute]
-    elif kind is _array_class():
-        raw: Any = value._value  # ty: ignore[missing-attribute]
-        native = raw[:]
     else:
-        native = to_python(value)
-        # A `Counter`, a named tuple or any wrapper `to_python` leaves alone
-        # would come back as something else, or not at all.
-        if isinstance(native, Object) or isinstance(value, (List, Dict, Tuple, type)):
-            _refused(value)
+        native = _native_whole(value)
     memo[id(value)] = (value, native)
     return native
+
+
+def _native_whole(value: object) -> object:
+    """The native of a value that holds no other: a scalar, an array, a generator."""
+    kind = type(value)
+    if isinstance(value, RandomGenerator):
+        return value._native
+    if kind is _array_class():
+        raw: Any = value._value  # ty: ignore[missing-attribute]
+        return raw[:]
+    native = to_python(value)
+    # A `Counter`, a named tuple or any wrapper `to_python` leaves alone
+    # would come back as something else, or not at all.
+    if isinstance(native, Object) or isinstance(value, (List, Dict, Tuple, type)):
+        _refused(value)
+    return native
+
+
+def _reduction(value: object, memo: Memo) -> tuple[Any, ...] | None:
+    """What the value's own class says makes it again, if it says.
+
+    A program's `__reduce_ex__` or `__reduce__`, or that of a generator a
+    program's class extends, whose state its attributes do not hold.
+    """
+    kind = type(value)
+    reduced: Any = value
+    if programs_own(kind, "__reduce_ex__"):
+        answered = reduced.__reduce_ex__(memo.protocol)
+    elif programs_own(kind, "__reduce__") or (
+        isinstance(value, RandomGenerator) and _program_class(kind)
+    ):
+        answered = reduced.__reduce__()
+    else:
+        return None
+    if (
+        isinstance(answered, tuple)
+        and 2 <= len(answered) <= 5
+        and _by_name(answered[0])
+        and isinstance(answered[1], tuple)
+    ):
+        return answered
+    raise PicklingError(
+        f"cannot pickle {article(kind.__name__)} — it must reduce to a tuple of "
+        "one of the program's classes and the arguments it is called with"
+    )
+
+
+def _native_reduced(value: object, reduction: tuple[Any, ...], memo: Memo) -> _Reduced:
+    """The twin of a value its class reduced, entered in the memo before its state."""
+    cls, args, *rest = reduction
+    state, items, pairs = (*rest, None, None, None)[:3]
+    reduced = _Reduced(cls, tuple(_native(arg, memo) for arg in args))
+    memo[id(value)] = (value, reduced)
+    reduced.items.extend(_native(item, memo) for item in items or ())
+    reduced.pairs.extend(
+        (_native(key, memo), _native(item, memo)) for key, item in pairs or ()
+    )
+    reduced.state = _native_state(state, memo)
+    return reduced
+
+
+def _native_state(state: object, memo: Memo) -> object:
+    """A state as it is written: native where `copy` reads it, walked within."""
+    if type(state) is dict:
+        attributes = cast("dict[object, object]", state)
+        return {name: _native(item, memo) for name, item in attributes.items()}
+    if type(state) in (tuple, list):
+        parts = cast("tuple[object, ...]", state)
+        return type(state)(_native_state(part, memo) for part in parts)
+    return None if state is None else _native(state, memo)
 
 
 def _native_container(value: object, memo: Memo) -> object:
@@ -238,8 +331,13 @@ def _native_container(value: object, memo: Memo) -> object:
         return mapping
     saved = _Saved(type(value))
     memo[id(value)] = (value, saved)
-    for name, item in vars(value).items():
-        saved.state[name] = _native(item, memo)
+    written: Any = value
+    saved.state = _native_state(
+        written.__getstate__()
+        if programs_own(type(value), "__getstate__")
+        else vars(value),
+        memo,
+    )
     return saved
 
 
@@ -283,6 +381,10 @@ def _poop_value(native: object, memo: Memo) -> object:
         value = FrozenSet(*(_poop(item, memo) for item in native))  # ty: ignore[invalid-argument-type]
     elif type(native) is array.array:
         value = _array_class()._of(native[:])  # ty: ignore[missing-attribute]
+    elif isinstance(native, random.Random):
+        generator = random.Random()  # noqa: S311 — the one the data holds
+        generator.setstate(native.getstate())
+        value = RandomGenerator._of(generator)
     elif isinstance(native, frozendict):
         value = FrozenDict._wrapping(
             {_poop(k, memo): _poop(v, memo) for k, v in native.items()}  # ty: ignore[invalid-argument-type]
@@ -341,6 +443,11 @@ def _rebuilt(ghost: _Ghost, memo: Memo) -> object:
     else:
         instance = cls.__new__(cls, *args, **kwargs)
     memo[id(ghost)] = (ghost, instance)
+    # `at_put` and `append` are the messages Python's `[]=` and `append` are.
+    for item in ghost._items:
+        instance.append(_poop(item, memo))
+    for key, item in ghost._pairs:
+        instance.at_put(_poop(key, memo), _poop(item, memo))
     if ghost._stated:
         _restore(instance, ghost._state, memo)
     return instance
@@ -453,7 +560,7 @@ class _Pickler(pickle._Pickler):
         if self._consult is not None and id(obj) in self._origins:
             pid = self._consult.persistent_id(self._origins[id(obj)])
             if pid is not none and pid is not None:
-                return _native(pid, {})
+                return _native(pid, Memo())
         return None
 
     def save_global(self, obj: object, name: str | None = None) -> None:
@@ -551,7 +658,15 @@ class _Ghost:
     values instead, once the data is read: `_rebuilt` makes the instance.
     """
 
-    __slots__ = ("_args", "_called", "_kwargs", "_state", "_stated")
+    __slots__ = (
+        "_args",
+        "_called",
+        "_items",
+        "_kwargs",
+        "_pairs",
+        "_state",
+        "_stated",
+    )
 
     # The program class, and whether the state is the record `_elsewhere`
     # writes; set when each `_Sealed` class is made.
@@ -563,6 +678,8 @@ class _Ghost:
     _kwargs: dict[str, object]
     _stated: bool
     _state: object
+    _items: list[object]
+    _pairs: list[tuple[object, object]]
 
     def __new__(cls, *args: object, **kwargs: object) -> Self:
         ghost = object.__new__(cls)
@@ -571,10 +688,21 @@ class _Ghost:
         ghost._called = False
         ghost._stated = False
         ghost._state = None
+        ghost._items = []
+        ghost._pairs = []
         return ghost
 
     def __init__(self, *_args: object, **_kwargs: object) -> None:
         self._called = True
+
+    def append(self, item: object) -> None:
+        self._items.append(item)
+
+    def extend(self, items: list[object]) -> None:
+        self._items.extend(items)
+
+    def __setitem__(self, key: object, item: object) -> None:
+        self._pairs.append((key, item))
 
     def __setstate__(self, state: object) -> None:
         if type(self)._records:
@@ -634,7 +762,7 @@ def _loadable(
     """What the data's `module.name` is read as here, or `None` if not here.
 
     The classes are immutable, so the data's `BUILD` cannot change them. The
-    two Python functions and `Fraction`, a Python class, are answered by
+    two Python functions, and `Fraction` and `Random`, Python classes, are answered by
     stand-ins made for this one name, so a change the data makes to one
     reaches nothing else.
     """
@@ -646,6 +774,8 @@ def _loadable(
         return _zone_getattr(foreign)
     if (module, name) == ("fractions", "Fraction"):
         return _Sealed("Fraction", (), {"__slots__": (), "__new__": _fraction})
+    if (module, name) == ("random", "Random"):
+        return _Sealed("Random", (random.Random,), {"__slots__": ()})
     return None
 
 
@@ -758,7 +888,7 @@ class _Unpickler(pickle.Unpickler):
                 return self.find_class(_PROGRAM_MODULE, pid.removeprefix(_CLASS))
             return self._ghost(pid.removeprefix(_CLASS))
         if self._consult is not None:
-            return _Kept(self._consult.persistent_load(_poop(pid, {})))
+            return _Kept(self._consult.persistent_load(_poop(pid, Memo())))
         raise UnpicklingError(f"refused to load the reference {pid!r}")
 
     def _ghost(self, name: str) -> type:
@@ -1049,7 +1179,7 @@ def _read[R](fn: Callable[[], R]) -> R:
 def dumped(obj: object, protocol: int | None = None) -> bytes:
     """`obj` written as `pickle.dumps` writes its native twin."""
     buffer = io.BytesIO()
-    memo: Memo = {}
+    memo = Memo(protocol)
     native = _native(obj, memo)
     _guarded(lambda: _Pickler(buffer, protocol).dump_walked(native, memo))
     return buffer.getvalue()
@@ -1075,7 +1205,7 @@ def loaded(
         native, _ = _elsewhere(
             data, fix_imports=fix_imports, encoding=encoding, errors=errors
         )
-    return _poop(native, {})
+    return _poop(native, Memo())
 
 
 def _overrides(cls: type, name: str) -> bool:
@@ -1157,7 +1287,7 @@ class Pickler(Object, name="Pickler"):
         pickler._native = _guarded(
             lambda: _Pickler(native, number, fix_imports=flag, consult=consult)
         )
-        pickler._memo = {}
+        pickler._memo = Memo(number)
         return pickler
 
     def __init__(self, *_args: object, **_kwargs: object) -> None:
@@ -1217,7 +1347,7 @@ class Unpickler(Object, name="Unpickler"):
         unpickler._native = _Unpickler(
             unpickler._file, consult=consult, **unpickler._options
         )
-        unpickler._memo = {}
+        unpickler._memo = Memo()
         return unpickler
 
     def __init__(self, *_args: object, **_kwargs: object) -> None:

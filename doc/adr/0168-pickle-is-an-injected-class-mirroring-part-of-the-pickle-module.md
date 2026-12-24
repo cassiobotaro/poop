@@ -14,6 +14,8 @@ Amended by [242. Pickle writes enum members and named tuples](0242-pickle-writes
 
 Amended by [244. Pickle names a program class as Python does](0244-pickle-names-a-program-class-as-python-does.md)
 
+Amended by [308. Pickle writes what a class reduces to](0308-pickle-writes-what-a-class-reduces-to.md)
+
 ## Context
 
 A POOP program that keeps its objects between runs can write them with `Json`, which keeps no class: an instance comes back, at best, as a `dict`. `import pickle` is refused (ADR 9).

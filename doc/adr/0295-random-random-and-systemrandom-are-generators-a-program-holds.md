@@ -10,6 +10,8 @@ Amends [95. Random is an injected class mirroring the random module](0095-random
 
 Amended by [303. What a subclass overrides is what its module uses](0303-what-a-subclass-overrides-is-what-its-module-uses.md)
 
+Amended by [308. Pickle writes what a class reduces to](0308-pickle-writes-what-a-class-reduces-to.md)
+
 ## Context
 
 ADR 95 left `random.Random` and `random.SystemRandom` out, since `Random` has no instances and so cannot stand for one, and it accepted that a program cannot hold an independent generator. ADR 286 closed the list of mirrored modules and holds each mirror to answer as Python's module does. A Python program that keeps its own seeded generator, for a simulation or a test that must not disturb other draws, writes `random.Random(7)`; in POOP, `Random.Random(7)` answered `Random does not understand #Random`.
