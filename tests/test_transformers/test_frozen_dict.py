@@ -113,6 +113,6 @@ def test_end_to_end_splats_and_subclasses(capsys: pytest.CaptureFixture[str]) ->
         "{'a': 1, 'b': 2}\n"
         "{'a': 1, 'b': 2}\n"
         "frozendict({'a': 1, 'b': 2, 'c': 3})\n"
-        "frozendict({'a': 1})\n"
+        "Config({'a': 1})\n"
         "Config\n"
     )

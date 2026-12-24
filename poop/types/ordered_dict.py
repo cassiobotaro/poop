@@ -85,5 +85,5 @@ class OrderedDict(Dict, name="OrderedDict"):
     @recursive_repr(fillvalue="...")
     def __str__(self) -> str:
         if not self._data:
-            return "OrderedDict()"
-        return "OrderedDict({" + self._pairs() + "})"
+            return f"{type(self).__name__}()"
+        return f"{type(self).__name__}({{{self._pairs()}}})"

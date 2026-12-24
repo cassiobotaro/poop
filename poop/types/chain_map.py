@@ -176,4 +176,4 @@ class ChainMap(_MappingMixin, name="ChainMap"):
 
     @recursive_repr(fillvalue="...")
     def __str__(self) -> str:
-        return f"ChainMap({', '.join(repr(m) for m in self._maps)})"
+        return f"{type(self).__name__}({', '.join(repr(m) for m in self._maps)})"

@@ -150,5 +150,7 @@ class Set(_SetAlgebraMixin, _ValueEqMixin, _IterableMixin[Object], Object, name=
 
     def __str__(self) -> str:
         if not self._data:
-            return "set()"
-        return "{" + ", ".join(repr(item) for item in self._data) + "}"
+            return f"{type(self).__name__}()"
+        shown = "{" + ", ".join(repr(item) for item in self._data) + "}"
+        # Python writes a subclass's name, and none for a `set`.
+        return shown if type(self) is Set else f"{type(self).__name__}({shown})"

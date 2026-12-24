@@ -68,5 +68,6 @@ class FrozenSet(
 
     def __str__(self) -> str:
         if not self._data:
-            return "frozenset()"
-        return "frozenset({" + ", ".join(repr(item) for item in self._data) + "})"
+            return f"{type(self).__name__}()"
+        items = ", ".join(repr(item) for item in self._data)
+        return f"{type(self).__name__}({{{items}}})"

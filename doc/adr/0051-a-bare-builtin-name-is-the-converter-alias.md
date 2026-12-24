@@ -6,6 +6,8 @@ Date: 2026-08-10
 
 Accepted
 
+Amended by [311. A subclass of a builtin prints as Python's does](0311-a-subclass-of-a-builtin-prints-as-python-s-does.md)
+
 ## Context
 
 Every converter transformer has two rewrites. `visit_Call` sends `list(x)` to the converter, and `visit_Name` sends a bare `list` somewhere else. For a long time the second went to the wrapper class, whose constructor means "build from these elements" rather than "convert". `_arity.py` closed that gap for the direct call; binding the name first reopened it one indirection away, mostly in silence:

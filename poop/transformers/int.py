@@ -71,7 +71,7 @@ def _poop_int_from(*args: object, **kwargs: object) -> Int:
         case None:
             return Int(0)
         case Int():
-            return value
+            return value if type(value) is Int else Int(value._value)
         case Boolean():
             # CPython's int(True) -> 1 / int(False) -> 0 (the flag-to-number
             # bridge). Boolean is kept out of *implicit* arithmetic, but

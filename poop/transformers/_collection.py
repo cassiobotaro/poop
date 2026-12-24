@@ -103,12 +103,11 @@ def make_iterable_from[T](
         arg = args[0] if args else None
         if arg is None:
             return poop_type()
-        if isinstance(arg, poop_type):
-            # Mutable collections must not alias their source; CPython's
-            # tuple(t) / frozenset(fs) do return the same object.
-            if copy:
-                return poop_type(*cast("Iterable[Object]", arg))
-            return arg
+        # Mutable collections must not alias their source; CPython's
+        # tuple(t) / frozenset(fs) do return the same object, except a
+        # subclass's, which is converted.
+        if type(arg) is poop_type and not copy:
+            return cast("T", arg)
         if isinstance(arg, Iterable):
             return poop_type(*cast("Iterable[Object]", arg))
         # Both names come off the cloak, never a literal: a hand-written
@@ -165,8 +164,8 @@ def make_bytes_from[T: (Bytes, ByteArray)](
             raise mirrors.TypeError("encoding without a string argument")
         if arg is None:
             return build(b"")
-        if not copy and isinstance(arg, poop_type):
-            return arg
+        if not copy and type(arg) is poop_type:
+            return cast("T", arg)
         if isinstance(arg, (Bytes, Int)):
             return build(arg._value)
         if isinstance(arg, Iterable):

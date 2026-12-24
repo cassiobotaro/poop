@@ -25,7 +25,7 @@ def _poop_complex_from(*args: object, **kwargs: object) -> Complex:
     if imag is None:
         match real:
             case Complex():
-                return real
+                return real if type(real) is Complex else Complex(real._value)
             case Int() | Float():
                 return Complex(complex(real._value, 0))
             case Str():

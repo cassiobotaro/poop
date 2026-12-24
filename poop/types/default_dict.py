@@ -103,4 +103,4 @@ class DefaultDict(Dict, name="defaultdict"):
     def __str__(self) -> str:
         factory = self._native().default_factory
         shown = "None" if factory is None else repr(factory)
-        return f"defaultdict({shown}, {{{self._pairs()}}})"
+        return f"{type(self).__name__}({shown}, {{{self._pairs()}}})"

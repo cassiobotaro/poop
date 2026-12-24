@@ -214,7 +214,7 @@ class Counter(Dict, name="Counter"):
     @recursive_repr(fillvalue="...")
     def __str__(self) -> str:
         if not self._data:
-            return "Counter()"
+            return f"{type(self).__name__}()"
         order = [k for k, _ in self._native().most_common()]
         body = ", ".join(f"{k!r}: {self._data[k]!r}" for k in order)
-        return "Counter({" + body + "})"
+        return f"{type(self).__name__}({{{body}}})"

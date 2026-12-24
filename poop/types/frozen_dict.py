@@ -75,5 +75,5 @@ class FrozenDict(_MappingMixin, name="frozendict"):
     @recursive_repr(fillvalue="frozendict({...})")
     def __str__(self) -> str:
         if not self._data:
-            return "frozendict()"
-        return "frozendict({" + self._pairs() + "})"
+            return f"{type(self).__name__}()"
+        return f"{type(self).__name__}({{{self._pairs()}}})"

@@ -115,15 +115,15 @@ def test_an_aliased_constructor_answers_what_the_direct_call_answers(
     [
         ("list", "[1, 2]", "[1, 2]"),
         ("tuple", "[1, 2]", "(1, 2)"),
-        ("set", "[1, 2]", "{1, 2}"),
-        ("frozenset", "[1, 2]", "frozenset({1, 2})"),
-        ("frozendict", '({"a": 1})', "frozendict({'a': 1})"),
+        ("set", "[1, 2]", "Sub({1, 2})"),
+        ("frozenset", "[1, 2]", "Sub({1, 2})"),
+        ("frozendict", '({"a": 1})', "Sub({'a': 1})"),
         ("int", "(4.9)", "4"),
         ("float", "(2)", "2.0"),
         ("str", "(5)", "5"),
         ("complex", "(1)", "(1+0j)"),
         ("bytes", "[65]", "b'A'"),
-        ("bytearray", "[65]", "bytearray(b'A')"),
+        ("bytearray", "[65]", "Sub(b'A')"),
         ("range", "(3)", "range(0, 3)"),
         ("dict", "", "{}"),
     ],
@@ -340,7 +340,7 @@ def test_class_name_returns_lowercase_for_poop_builtins(
     [
         ("list", "[1, 2]", "[1, 2]"),
         ("tuple", "[1, 2]", "(1, 2)"),
-        ("set", "[1, 2]", "{1, 2}"),
+        ("set", "[1, 2]", "Sub({1, 2})"),
         ("int", "(4.9)", "4"),
         ("str", "(5)", "5"),
         ("dict", '({"a": 1})', "{'a': 1}"),
@@ -410,14 +410,14 @@ def test_super_init_refuses_over_supply_the_way_the_call_does() -> None:
         ("complex", "(1)", "(1+0j)"),
         ("bytes", "[65]", "b'A'"),
         ("tuple", "[1, 2]", "(1, 2)"),
-        ("frozenset", "[1, 2]", "frozenset({1, 2})"),
-        ("frozendict", '({"a": 1})', "frozendict({'a': 1})"),
+        ("frozenset", "[1, 2]", "Sub({1, 2})"),
+        ("frozendict", '({"a": 1})', "Sub({'a': 1})"),
         # The mutable four are filled by `__init__` in CPython too, which is
         # why they agreed all along — they are here so the row stays pinned.
         ("list", "[1, 2]", "[1, 2]"),
         ("dict", '({"a": 1})', "{'a': 1}"),
-        ("set", "[1, 2]", "{1, 2}"),
-        ("bytearray", "[65]", "bytearray(b'A')"),
+        ("set", "[1, 2]", "Sub({1, 2})"),
+        ("bytearray", "[65]", "Sub(b'A')"),
     ],
 )
 def test_an_init_that_ignores_its_argument_still_gets_the_value(

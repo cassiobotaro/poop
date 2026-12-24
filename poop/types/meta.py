@@ -916,8 +916,35 @@ def _prints_as_object(cls: type) -> bool:
     for klass in cls.__mro__:
         entry = vars(klass).get("__str__")
         if entry is not None:
-            return entry is _repr_as_str or entry is vars(Object)["__str__"]
+            # A builtin with one text for both, an `int` or a `list`, has only
+            # a `__repr__` in Python, which its `str` reads.
+            return (
+                entry is _repr_as_str
+                or entry is vars(Object)["__str__"]
+                or (
+                    klass.__module__ == "builtins"
+                    and "__repr__" not in vars(klass)
+                    and not issubclass(klass, BaseException)
+                )
+            )
     return False  # pragma: no cover — `Object`, in every POOP class's MRO, writes one
+
+
+def _keep_builtins_repr(cls: type) -> None:
+    """Leave the `repr` of a class that wrote only `__str__` over a builtin.
+
+    `Object.__repr__` prints what `str` does, which a program's `__str__`
+    changes; Python's `repr` of a `class N(int)` is still the number (ADR 311).
+    Over `Object` itself the `repr` is what the object prints (ADR 10).
+    """
+    if _own_entry(cls, "__repr__") is not vars(Object)["__repr__"]:
+        return
+    for klass in cls.__mro__:
+        entry = vars(klass).get("__str__")
+        if entry is not None and klass.__module__ == "builtins":
+            if klass is not Object:
+                type.__setattr__(cls, "__repr__", entry)
+            return
 
 
 class PoopMeta(type):
@@ -995,6 +1022,8 @@ class PoopMeta(type):
             # answers `<A>`, so a class that wrote only `__repr__` printed the
             # name where Python prints what it wrote (ADR 290).
             type.__setattr__(cls, "__str__", _repr_as_str)
+        if program and "__str__" in namespace and "__repr__" not in namespace:
+            _keep_builtins_repr(cls)
         return cls
 
     @class_side

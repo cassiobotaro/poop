@@ -60,6 +60,9 @@ class ByteArray(
         else:
             self._value = bytearray(value)
 
+    def __str__(self) -> str:
+        return f"{type(self).__name__}({bytes(self._value)!r})"
+
     def _rewrap(self, raw: bytes | bytearray) -> ByteArray:
         return ByteArray(raw)
 

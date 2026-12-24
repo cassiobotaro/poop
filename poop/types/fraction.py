@@ -329,7 +329,8 @@ class Fraction(_NumericCompareMixin, Object, name="Fraction"):
         return str(self._value)
 
     def __repr__(self) -> str:
-        return repr(self._value)
+        value = self._value
+        return f"{type(self).__name__}({value.numerator}, {value.denominator})"
 
 
 def _a_real(value: object, selector: str) -> int | float:

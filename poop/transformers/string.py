@@ -40,7 +40,7 @@ def _poop_str_from(*args: object, **kwargs: object) -> Str:
         return source.decode(*cast("tuple[Str, ...]", codec))
     if source is None:
         return Str("")
-    if isinstance(source, Str):
+    if type(source) is Str:
         return source
     return Str(str(source))
 

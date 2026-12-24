@@ -24,7 +24,7 @@ def _poop_float_from(*args: object, **kwargs: object) -> Float:
         case None:
             return Float(0.0)
         case Float():
-            return value
+            return value if type(value) is Float else Float(value._value)
         case Boolean():
             # CPython's float(True) -> 1.0 / float(False) -> 0.0.
             return Float(1.0 if bool(value) else 0.0)

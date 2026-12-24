@@ -211,5 +211,5 @@ class Deque(
         items = ", ".join(repr(item) for item in self._items)
         bound = self._items.maxlen
         if bound is None:
-            return f"deque([{items}])"
-        return f"deque([{items}], maxlen={bound})"
+            return f"{type(self).__name__}([{items}])"
+        return f"{type(self).__name__}([{items}], maxlen={bound})"
