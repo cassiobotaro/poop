@@ -25,7 +25,7 @@ from poop.types._bridge import to_poop
 from poop.types._cloak import cloak
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
@@ -95,7 +95,7 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
         raise IllegalWeekdayError(str(exc)) from None
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
     except OverflowError as exc:
         reraise_programs_own(exc)
         raise mirrors.OverflowError(str(exc)) from None

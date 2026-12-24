@@ -25,7 +25,7 @@ from poop.types._argument import text_like
 from poop.types._bridge import to_python
 from poop.types._lookup import a_lookup
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -164,4 +164,4 @@ class Template(Object, name="Template"):
             ) from None
         except ValueError as exc:
             reraise_programs_own(exc)
-            raise mirrors.ValueError(str(exc)) from None
+            raise mirrored_value_error(exc) from None

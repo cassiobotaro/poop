@@ -26,7 +26,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._internal import internal
 from poop.types._message import article, poop_message
 from poop.types._mixin import _Mixin
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
@@ -120,7 +120,7 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
         return answer(fn, *args, **kwargs)
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
     except TypeError as exc:
         reraise_programs_own(exc)
         raise mirrors.TypeError(str(exc)) from None

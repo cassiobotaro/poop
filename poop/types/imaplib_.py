@@ -21,7 +21,7 @@ from poop.types._network import (
     answer,
     refuse_instances,
 )
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.bytes import Bytes
@@ -380,4 +380,4 @@ class Imaplib(Object, name="Imaplib"):
             )
         except ValueError as exc:
             reraise_programs_own(exc)
-            raise mirrors.ValueError(str(exc)) from None
+            raise mirrored_value_error(exc) from None

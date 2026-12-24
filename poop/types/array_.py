@@ -28,7 +28,7 @@ from poop.types._iterable_mixin import _IterableMixin, _sorted
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._ordered import _OrderedMixin
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
@@ -78,7 +78,7 @@ def _answer[R](fn: Callable[..., R], *args: object) -> R:
         raise mirrors.OverflowError(str(exc)) from None
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
     except TypeError as exc:
         reraise_programs_own(exc)
         raise mirrors.TypeError(str(exc)) from None
@@ -335,7 +335,7 @@ class Array(
             ) from None
         except ValueError as exc:
             reraise_programs_own(exc)
-            raise mirrors.ValueError(str(exc)) from None
+            raise mirrored_value_error(exc) from None
         return none
 
     def fromlist(self, list: List, /) -> NoneClass:  # noqa: A002 — array's own name

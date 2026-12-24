@@ -4009,7 +4009,7 @@ Python's `pathlib.Path`, with the rest of `pathlib` on its class side ([ADR 111]
 | `p.name`, `p.suffix`, `p.stem`, `p.parent`, `p.anchor`, `p.drive`, `p.root` | the same, read-only attributes | a `str`, or a `Path` for `parent` |
 | `p.parts`, `p.parents`, `p.suffixes` | the same | a `tuple` of `str`, a `tuple` of `Path`, a `list` of `str` |
 | `Path.cwd()`, `Path.home()`, `Path.from_uri(uri)` | the same | a `Path` |
-| `p.read_text()`, `p.write_text(s)`, `p.read_bytes()`, `p.write_bytes(b)` | the same, with Python's parameters | a `str`, an `int`, a `bytes`, an `int` |
+| `p.read_text()`, `p.write_text(s)`, `p.read_bytes()`, `p.write_bytes(b)` | the same, with Python's parameters | a `str`, an `int`, a `bytes`, an `int`; text the encoding cannot carry raises `UnicodeDecodeError` or `UnicodeEncodeError`, here as in every file ([ADR 302](doc/adr/0302-text-a-file-cannot-code-is-a-unicodeerror.md)) |
 | `with p.open("w") as f: f.write(s)` | `With(lambda: p.open("w")).do(lambda f: f.write(s))` | a `File`: `read`, `readline`, `readlines`, `write`, `writelines`, `seek`, `tell`, `truncate`, `flush`, `close`, the attributes `name`, `mode`, `encoding` and `closed`, and every collection message over its lines |
 | `p.iterdir()`, `p.glob("*.py")`, `p.rglob("*.py")`, `p.walk()` | the same | a one-shot iterator; `walk` answers `(dirpath, dirnames, filenames)` tuples, pruned top-down through `dirnames` |
 | `p.stat().st_size` | the same | a `stat_result`, whose fields are read-only attributes |

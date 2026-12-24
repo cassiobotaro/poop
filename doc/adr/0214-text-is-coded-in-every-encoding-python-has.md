@@ -16,6 +16,8 @@ Amended by [215. A program registers its own codec](0215-a-program-registers-its
 
 Amended by [216. A program adds and reads error handlers](0216-a-program-adds-and-reads-error-handlers.md)
 
+Amended by [302. Text a file cannot code is a UnicodeError](0302-text-a-file-cannot-code-is-a-unicodeerror.md)
+
 ## Context
 
 ADR 46 held every encoding and decoding to four encodings, `utf-8`, `utf-16`, `latin-1` and `ascii`, and three error handlers, `strict`, `ignore` and `replace`. A program could not read a file in `cp1252`, write `utf-32`, or keep a character with `backslashreplace`, though Python does all three. `Codecs` (ADR 167) followed the same table, so `Codecs.encode(text, "rot13")` was refused too.

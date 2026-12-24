@@ -13,7 +13,7 @@ import decimal
 from typing import TYPE_CHECKING
 
 from poop.types import mirrors
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types.exceptions import MIRRORS, module_mirror
 
 if TYPE_CHECKING:
@@ -113,7 +113,7 @@ def native_answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R
         raise mirrors.TypeError(str(exc)) from None
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
     except KeyError as caught:
         # `invalid signal dict`: a dict of flags or traps names every signal.
         reraise_programs_own(caught)

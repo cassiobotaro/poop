@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 from poop.types import mirrors
 from poop.types._argument import a_collection, a_real_or_exact, an_int
 from poop.types._bridge import to_poop
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -61,7 +61,7 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
         raise mirrors.OverflowError(str(exc)) from None
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
 
 
 def _real_answer(fn: Callable[[float], float], x: Real, selector: str) -> Float:

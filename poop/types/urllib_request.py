@@ -27,7 +27,7 @@ from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -209,7 +209,7 @@ def _mirrored(exc: BaseException) -> BaseException:  # noqa: C901, PLR0911 — o
     if isinstance(exc, TypeError):
         return mirrors.TypeError(str(exc))
     if isinstance(exc, ValueError):
-        return mirrors.ValueError(str(exc))
+        return mirrored_value_error(exc)
     return exc  # pragma: no cover — callers catch only the families above; a URLError's reason is an OSError or a str
 
 

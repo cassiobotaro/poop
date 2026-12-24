@@ -26,7 +26,7 @@ from poop.types._bridge import to_poop
 from poop.types._iterator_base import _IteratorBase
 from poop.types._mapping import _MappingMixin
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.block import Block
@@ -121,7 +121,7 @@ def _as_mirror(exc: Exception) -> Exception:
             "timeout is longer than Threading.TIMEOUT_MAX seconds"
         )
     if isinstance(exc, ValueError):
-        return mirrors.ValueError(str(exc))
+        return mirrored_value_error(exc)
     return mirrors.RuntimeError(str(exc))
 
 

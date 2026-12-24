@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Never, final
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types.exceptions import module_mirror
 from poop.types.named_tuple import _NamedTuple
 from poop.types.object import Object
@@ -68,7 +68,7 @@ def _answer[R](
         raise
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
 
 
 def _replace_named(obj: _NamedTuple, /, **changes: Object) -> object:

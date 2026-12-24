@@ -43,7 +43,7 @@ from poop.types._argument import an_int, bytes_like
 from poop.types._bridge import to_poop, to_python
 from poop.types._codec import encoding_name, handler_name
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unwrap import as_flag
 from poop.types.bytes import Bytes
 from poop.types.dict import Dict
@@ -1030,7 +1030,7 @@ def _guarded[R](fn: Callable[[], R]) -> R:
         raise PicklingError(str(exc)) from None
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
 
 
 def _read[R](fn: Callable[[], R]) -> R:

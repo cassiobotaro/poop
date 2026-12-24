@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 from poop.types import mirrors
 from poop.types._argument import a_key, an_int
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.int import Int
 from poop.types.list import List
@@ -69,7 +69,7 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
         return fn(*args, **kwargs)
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
 
 
 def _bounds(selector: str, lo: object, hi: object, key: object) -> dict[str, object]:

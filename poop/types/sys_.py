@@ -21,7 +21,7 @@ from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
 from poop.types._os_bridge import StructResult, struct_type
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types.error import Error
 from poop.types.file import File
 from poop.types.int import Int
@@ -177,7 +177,7 @@ class Sys(Object, metaclass=_SysMeta, name="Sys"):
             sys.set_int_max_str_digits(digits)
         except ValueError as exc:
             reraise_programs_own(exc)
-            raise mirrors.ValueError(str(exc)) from None
+            raise mirrored_value_error(exc) from None
         return none
 
     @staticmethod

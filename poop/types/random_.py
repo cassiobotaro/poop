@@ -17,7 +17,7 @@ from poop.types import mirrors
 from poop.types._argument import a_collection, a_number, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unwrap import _is_absent, _searched
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
@@ -73,7 +73,7 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
         raise mirrors.IndexError(str(exc)) from None
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
 
 
 def _span(selector: str, start: int, stop: int, step: int, bounds: str) -> None:

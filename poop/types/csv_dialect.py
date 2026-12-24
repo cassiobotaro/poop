@@ -68,7 +68,8 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
     try:
         return fn(*args, **kwargs)
     except Exception as exc:
-        if isinstance(type(exc), PoopExcMeta):
+        # Text the file's encoding cannot read is its own kind (ADR 302).
+        if isinstance(type(exc), PoopExcMeta) or isinstance(exc, UnicodeError):
             raise
         for native, mirror in _NATIVE_ERRORS:
             if isinstance(exc, native):

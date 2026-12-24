@@ -26,6 +26,7 @@ from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
 from poop.types._mixin import _Mixin
+from poop.types._raised import mirrored_value_error
 from poop.types._raw import _faithful
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
@@ -107,7 +108,7 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
         if isinstance(exc, argparse.ArgumentError):
             raise _argument_error(str(exc)) from None
         if isinstance(exc, ValueError):
-            raise mirrors.ValueError(str(exc)) from None
+            raise mirrored_value_error(exc) from None
         if isinstance(exc, TypeError):
             raise mirrors.TypeError(str(exc)) from None
         raise

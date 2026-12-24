@@ -21,7 +21,7 @@ from poop.types import mirrors
 from poop.types._argument import a_block, a_text, an_int, bytes_like
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
@@ -70,7 +70,7 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
         raise _mirrored(exc) from None
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
 
 
 def _mirrored(exc: OSError) -> Mirror:

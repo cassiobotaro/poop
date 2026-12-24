@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any, cast
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._mixin import _Mixin
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types.boolean import to_boolean
 from poop.types.int import Int
@@ -106,7 +106,7 @@ class EnumType(PoopMeta, enum.EnumType):
                 return enum.EnumType.__call__(cls, _native_key(cls, value))
             except ValueError as exc:
                 reraise_programs_own(exc)
-                raise mirrors.ValueError(str(exc)) from None
+                raise mirrored_value_error(exc) from None
         if not isinstance(value, Str) or names is MISSING:
             raise mirrors.TypeError(
                 f"{cls.__name__} has no members to look up; to build an enum, "

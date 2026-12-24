@@ -18,7 +18,7 @@ from poop.types import mirrors
 from poop.types._argument import a_block, an_int
 from poop.types._bridge import to_poop
 from poop.types._message import describe_operand
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.async_future import later
@@ -45,7 +45,7 @@ def _value_error(exc: ValueError) -> Exception:
     """`asyncio`'s value refusal as its mirror, with its own sentence: those
     reached here name no call and no operator (`Semaphore released too many
     times`, `parties must be >= 1`)."""
-    return mirrors.ValueError(str(exc))
+    return mirrored_value_error(exc)
 
 
 class _Acquirable(Object, name="object"):

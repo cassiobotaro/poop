@@ -17,7 +17,7 @@ from poop.types._bridge import to_poop
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, _unwrap_bool, as_flag
 from poop.types.boolean import Boolean, to_boolean
@@ -73,7 +73,7 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
         if isinstance(exc, OSError):
             raise _mirrored(exc) from None
         if isinstance(exc, ValueError):
-            raise mirrors.ValueError(str(exc)) from None
+            raise mirrored_value_error(exc) from None
         raise
 
 

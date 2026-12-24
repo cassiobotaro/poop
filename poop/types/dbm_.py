@@ -16,7 +16,7 @@ from poop.types import mirrors
 from poop.types._argument import a_text, an_int
 from poop.types._at import no_key, nothing_to_remove
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 from poop.types.boolean import Boolean, to_boolean
@@ -75,7 +75,7 @@ def answer(fn: Callable[..., Any], *args: object) -> Any:  # noqa: ANN401 — db
         raise _mirrored(exc) from None
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
 
 
 def _key(value: object, selector: str, role: str = "key") -> bytes:

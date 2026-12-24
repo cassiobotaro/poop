@@ -21,7 +21,7 @@ from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, an_int
 from poop.types._bridge import to_python
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
@@ -405,7 +405,7 @@ class Operator(Object, metaclass=_OperatorMeta, name="Operator"):
             return Int(_op.length_hint(obj, fallback))
         except ValueError as exc:
             reraise_programs_own(exc)
-            raise mirrors.ValueError(str(exc)) from None
+            raise mirrored_value_error(exc) from None
         except TypeError as exc:
             # The one `TypeError` CPython lets out of `length_hint` is its
             # refusal of a hint that is not an `int`, which names the slot:

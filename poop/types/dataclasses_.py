@@ -31,7 +31,7 @@ from poop.types._argument import a_text
 from poop.types._bridge import to_poop
 from poop.types._descriptor import message
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING as _ABSENT
 from poop.types._unequal import generated, unequal
 from poop.types._unwrap import _is_absent
@@ -192,7 +192,7 @@ def _decorate(cls: object, options: dict[str, object]) -> type:
         raise mirrors.TypeError(str(exc)) from None
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
     return _adapt(built, before)
 
 
@@ -508,7 +508,7 @@ class Dataclasses(Object, name="Dataclasses"):
             raise mirrors.TypeError(str(exc)) from None
         except ValueError as exc:
             reraise_programs_own(exc)
-            raise mirrors.ValueError(str(exc)) from None
+            raise mirrored_value_error(exc) from None
 
     @staticmethod
     def is_dataclass(obj: object) -> Boolean:
@@ -558,5 +558,5 @@ class Dataclasses(Object, name="Dataclasses"):
             raise mirrors.TypeError(str(exc)) from None
         except ValueError as exc:
             reraise_programs_own(exc)
-            raise mirrors.ValueError(str(exc)) from None
+            raise mirrored_value_error(exc) from None
         return built

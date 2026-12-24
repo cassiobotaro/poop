@@ -25,7 +25,7 @@ from poop.types._argument import a_block, a_collection, a_key, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.none import none
@@ -77,7 +77,7 @@ def _value_error(exc: ValueError) -> Exception:
     Those reached through here name no call and no operator (`r cannot be
     negative`, `n must be at least one`), so they pass as written (ADR 38).
     """
-    return mirrors.ValueError(str(exc))
+    return mirrored_value_error(exc)
 
 
 def _poop(native: Iterable[Any]) -> Iterable[Object]:

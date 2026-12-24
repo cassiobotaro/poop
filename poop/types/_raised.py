@@ -10,6 +10,7 @@ class, its words and its cause, so it goes on as raised, as Python's would.
 # `exceptions` imports modules whose handlers call this one, and `executor`
 # imports `exceptions`, so both are read when an error is first caught.
 lazy from poop.executor import SOURCES
+lazy from poop.types import mirrors
 lazy from poop.types.exceptions import PoopExcMeta
 
 
@@ -31,3 +32,14 @@ def reraise_programs_own(exc: BaseException) -> None:
         if SOURCES in tb.tb_frame.f_globals:
             raise exc
         tb = tb.tb_next
+
+
+def mirrored_value_error(exc: ValueError) -> Exception:
+    """POOP's `ValueError` with the native one's sentence.
+
+    Text no encoding carries is a `UnicodeError`, a kind of `ValueError` with
+    a sentence and a mirror of its own, so it goes on as it is: a program
+    catches `except_(UnicodeDecodeError, …)` around a read as around `decode`
+    (`doc/adr/0302-text-a-file-cannot-code-is-a-unicodeerror.md`).
+    """
+    return exc if isinstance(exc, UnicodeError) else mirrors.ValueError(str(exc))

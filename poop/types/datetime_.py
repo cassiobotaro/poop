@@ -23,7 +23,7 @@ from poop.types import mirrors
 from poop.types._message import answered, article
 from poop.types._mixin import _Mixin
 from poop.types._numeric_compare import _num_value
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING, NOT_NUMERIC
 from poop.types._unequal import unequal
@@ -128,7 +128,7 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
         raise mirrors.OverflowError(str(exc)) from None
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
     except TypeError as exc:
         reraise_programs_own(exc)
         raise mirrors.TypeError(str(exc)) from None

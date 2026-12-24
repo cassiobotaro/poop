@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, cast
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int, text_like
 from poop.types._bridge import to_poop
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.list import List
 from poop.types.object import Object
@@ -59,7 +59,7 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
         return fn(*args, **kwargs)
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
 
 
 def a_str(value: object, selector: str) -> str:
