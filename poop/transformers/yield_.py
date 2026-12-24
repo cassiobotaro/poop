@@ -41,6 +41,11 @@ class _YieldRewriter(ast.NodeTransformer):
         return ast.copy_location(call, node)
 
     def visit_Yield(self, node: ast.Yield) -> ast.AST:
+        # A bare `yield` hands out `None`, POOP's: the parser writes no
+        # constant there for `NoneTransformer` to replace, as with a bare
+        # `return` (`return_.py`).
+        if node.value is None:
+            node.value = name_at("_poop_none", node)
         return self._received(node)
 
     def visit_YieldFrom(self, node: ast.YieldFrom) -> ast.AST:
@@ -59,7 +64,10 @@ class _YieldRewriter(ast.NodeTransformer):
 
 
 class YieldTransformer(BaseTransformer):
-    """Makes `yield` answer POOP values and a yielding block a `Generator`."""
+    """Makes `yield` answer POOP values and a yielding block a `Generator`.
+
+    The `_poop_none` binding is provided by `NoneTransformer`.
+    """
 
     rewriter = _YieldRewriter
     BINDINGS = {

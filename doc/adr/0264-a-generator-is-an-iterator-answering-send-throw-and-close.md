@@ -10,6 +10,8 @@ Amended by [267. An async method that yields answers an async generator](0267-an
 
 Amended by [278. A yield in a block a loop or branch runs is refused](0278-a-yield-in-a-block-a-loop-or-branch-runs-is-refused.md)
 
+Amended by [300. A bare yield hands out POOP's None](0300-a-bare-yield-hands-out-poop-s-none.md)
+
 ## Context
 
 `no_yield` refused `yield` and `yield from` everywhere, naming `col.do(block)` and `col.map(block)`. A method that yields answers CPython's generator, a native object no message reaches, and nothing in POOP made it a POOP value.

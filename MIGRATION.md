@@ -176,7 +176,7 @@ class Countdown:
 Countdown(3).iter().do(lambda n: n.print())
 ```
 
-> A class that defines `__iter__` answers `iter`. A `yield` that `next` resumed answers `None`, and a generator's `return` value is the `value` of the `StopIteration` that ends it. A generator that `has_next` has looked ahead in refuses `send` and `throw` until `next` takes that value.
+> A class that defines `__iter__` answers `iter`. A bare `yield` hands out `None`, a `yield` that `next` resumed answers `None`, and a generator's `return` value is the `value` of the `StopIteration` that ends it. A generator that `has_next` has looked ahead in refuses `send` and `throw` until `next` takes that value.
 
 > A `yield` belongs in the method, not in a block sent to `do`, `while_true`, `if_true` or another loop or branch: that block would be a generator of its own that the message never walks. `xs.do(lambda x: (yield x))` is refused; write `yield from xs` or `yield from xs.filter(lambda x: …)` ([ADR 278](doc/adr/0278-a-yield-in-a-block-a-loop-or-branch-runs-is-refused.md), [ADR 291](doc/adr/0291-the-yield-refusal-names-filter.md)).
 
