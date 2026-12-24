@@ -3952,7 +3952,7 @@ Names and patterns are `str` or `bytes`, as in Python; `translate` takes a `str`
 
 ### `Date`, `Time`, `DateTime`, `TimeDelta`, `TimeZone`
 
-Python's `datetime` types, each injected under its own name ([ADR 101](doc/adr/0101-datetime-types-are-injected-under-their-own-names.md)). `DateTime` is a `Date`, as in Python.
+Python's `datetime` types, each injected under its own name ([ADR 101](doc/adr/0101-datetime-types-are-injected-under-their-own-names.md)). `DateTime` is a `Date`, as in Python. A subclass's instance moved by a `TimeDelta` or changed by `replace` is of the subclass, as in Python ([ADR 312](doc/adr/0312-a-date-of-a-subclass-stays-of-the-subclass.md)).
 
 | Python | POOP | Answers |
 |---|---|---|

@@ -26,7 +26,7 @@ from poop.types._numeric_compare import _num_value
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING, NOT_NUMERIC
-from poop.types._unequal import unequal
+from poop.types._unequal import programs_own, unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.exceptions import PoopExcMeta
@@ -177,6 +177,22 @@ def to_poop_temporal(native: object) -> _Temporal:
     return next(w for raw, w in _WRAPPERS if isinstance(native, raw))._of(native)
 
 
+def _fields(native: object) -> tuple[list[Any], dict[str, Any]]:
+    """The arguments Python calls a subclass with to hold what `native` holds."""
+    names: dict[type, tuple[str, ...]] = {
+        dt.date: ("year", "month", "day"),
+        dt.time: ("hour", "minute", "second", "microsecond"),
+        dt.timedelta: ("days", "seconds", "microseconds"),
+    }
+    names[dt.datetime] = names[dt.date] + names[dt.time]
+    arguments: list[Any] = [Int(getattr(native, n)) for n in names[type(native)]]
+    if not isinstance(native, dt.datetime | dt.time):
+        return arguments, {}
+    zone = native.tzinfo
+    arguments.append(none if zone is None else to_poop_temporal(zone))
+    return arguments, {"fold": Int(1)} if native.fold else {}
+
+
 class _Temporal(_Mixin):
     """What the five share: a native payload, its text, and its hash.
 
@@ -191,6 +207,14 @@ class _Temporal(_Mixin):
 
     @classmethod
     def _of(cls, native: object) -> Self:
+        """A `cls` over `native`, as Python's own constructors build one.
+
+        Through the `__init__` a program's subclass writes, which Python calls
+        with the fields: `D.today()` and `d + delta` set what it sets.
+        """
+        if programs_own(cls, "__init__"):
+            arguments, keywords = _fields(native)
+            return cls(*arguments, **keywords)
         value = object.__new__(cls)
         object.__setattr__(value, "_value", native)
         return value
@@ -199,7 +223,11 @@ class _Temporal(_Mixin):
         return str(self._value)
 
     def __repr__(self) -> str:
-        return _poop_repr(self._value)
+        shown = _poop_repr(self._value)
+        if type(self).__module__ != "__main__":
+            return shown
+        # Python names a subclass by its own name: `D(2020, 1, 1)`.
+        return type(self).__name__ + shown[shown.index("(") :]
 
     def __hash__(self) -> int:
         return hash(self._value)
@@ -270,6 +298,10 @@ class _Temporal(_Mixin):
         except OverflowError as exc:
             reraise_programs_own(exc)
             raise mirrors.OverflowError(str(exc)) from None
+        # A date moved by a delta is of the date's own class, as Python's is.
+        for operand in (self, other):
+            if isinstance(operand, Date) and type(native) is type(operand)._native:
+                return type(operand)._of(native)
         return _poop_answer(native)
 
     def __add__(self, other: object) -> object:
@@ -451,7 +483,7 @@ class Date(_Calendar, Object, name="Date"):
         def field(role: str) -> Callable[[object], int]:
             return lambda v: _int(v, "replace", role)
 
-        return Date._of(
+        return type(self)._of(
             _answer(
                 d.replace,
                 _kept(year, d.year, field("year")),
@@ -564,7 +596,7 @@ class Time(_Clock, Object, name="Time"):
         def field(role: str) -> Callable[[object], int]:
             return lambda v: _int(v, "replace", role)
 
-        return Time._of(
+        return type(self)._of(
             _answer(
                 t.replace,
                 _kept(hour, t.hour, field("hour")),
@@ -668,7 +700,7 @@ class DateTime(_Clock, Date, name="DateTime"):
         return StructTime._of(self._value.utctimetuple())
 
     def astimezone(self, tz: _Zone | NoneClass | None = None) -> DateTime:
-        return DateTime._of(_answer(self._value.astimezone, _zone(tz, "astimezone")))
+        return type(self)._of(_answer(self._value.astimezone, _zone(tz, "astimezone")))
 
     def replace(  # noqa: PLR0913, PLR0917 — Python's own eight parameters
         self,
@@ -688,7 +720,7 @@ class DateTime(_Clock, Date, name="DateTime"):
         def field(role: str) -> Callable[[object], int]:
             return lambda v: _int(v, "replace", role)
 
-        return DateTime._of(
+        return type(self)._of(
             _answer(
                 d.replace,
                 _kept(year, d.year, field("year")),

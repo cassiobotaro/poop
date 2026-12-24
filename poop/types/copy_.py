@@ -9,14 +9,15 @@ parameters, and `copy.Error` is its attribute.
 import copy
 import re
 from functools import partial
-from typing import TYPE_CHECKING, Never, final
+from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
-from poop.types._bridge import to_poop, to_python
+from poop.types._bridge import to_poop
 from poop.types._copying import native_memo
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unwrap import _is_absent
+from poop.types.datetime_ import Date, Time
 from poop.types.dict import Dict
 from poop.types.exceptions import module_mirror
 from poop.types.named_tuple import _NamedTuple
@@ -75,7 +76,7 @@ def _answer[R](
         raise mirrored_value_error(exc) from None
 
 
-def _replace_named(obj: _NamedTuple, /, **changes: Object) -> object:
+def _replace_named(obj: Any, /, **changes: object) -> object:  # noqa: ANN401 — each names its fields
     return obj.replace(**changes)
 
 
@@ -119,16 +120,8 @@ class Copy(Object, name="Copy"):
 
     @staticmethod
     def replace(obj: object, /, **changes: object) -> object:
-        if isinstance(obj, _NamedTuple):
-            # Python's named tuples answer `__replace__` with `_replace`, which
-            # POOP's answer as `replace`.
+        if isinstance(obj, (_NamedTuple, Date, Time)):
+            # Python's named tuples and dates answer `__replace__` with
+            # `_replace` and `replace`, which POOP's answer as `replace`.
             return _answer(_replace_named, "replace", obj, **changes)
-        if not hasattr(type(obj), "__replace__"):
-            # A POOP value whose Python twin answers `__replace__` (a `Date`,
-            # a `TimeDelta`) is replaced as that twin is, and answered back as
-            # POOP's.
-            native = to_python(obj)
-            if native is not obj and hasattr(type(native), "__replace__"):
-                fields = {name: to_python(value) for name, value in changes.items()}
-                return to_poop(_answer(copy.replace, "replace", native, **fields))
         return _answer(copy.replace, "replace", obj, **changes)

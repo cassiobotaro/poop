@@ -10,6 +10,8 @@ Amended by [131. ZoneInfo is the zoneinfo type and carries the zoneinfo module](
 
 Amended by [141. Time carries the time module](0141-time-carries-the-time-module.md)
 
+Amended by [312. A date of a subclass stays of the subclass](0312-a-date-of-a-subclass-stays-of-the-subclass.md)
+
 ## Context
 
 A POOP program cannot name a date. `import datetime` is refused (ADR 9), and no POOP type holds a date, a time of day or a duration. ADRs 94 and 95 mirrored `math` and `random` and left every other module to its own decision.
