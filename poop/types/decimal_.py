@@ -29,6 +29,7 @@ from poop.types.boolean import Boolean, to_boolean
 from poop.types.decimal_context import Context, a_context, localcontext_manager
 from poop.types.decimal_signals import SIGNALS, mirror_of, native_answer
 from poop.types.int import Int
+from poop.types.named_tuple import named_tuple_class
 from poop.types.object import Object
 from poop.types.string import Str
 
@@ -99,6 +100,9 @@ def _native(value: object, context: decimal.Context | None) -> decimal.Decimal:
     raise mirrors.TypeError(
         f"conversion from {type(value).__name__} to Decimal is not supported"
     )
+
+
+_DecimalTuple = named_tuple_class("DecimalTuple", ["sign", "digits", "exponent"], [])
 
 
 class Decimal(_NumericCompareMixin, Object, name="Decimal"):
@@ -219,13 +223,11 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
         return Tuple(Int(n), Int(d))
 
     def as_tuple(self) -> Tuple:
-        """`(sign, digits, exponent)`, as `Decimal.as_tuple` answers.
-
-        A plain `tuple`: POOP has no named tuple, so the fields are read by
-        position, or taken apart by a block of three parameters.
-        """
+        """The `DecimalTuple` of sign, digits and exponent `Decimal.as_tuple` answers."""
         sign, digits, exponent = self._value.as_tuple()
-        return Tuple(Int(sign), to_poop(digits), cast("Object", to_poop(exponent)))
+        return _DecimalTuple(
+            Int(sign), to_poop(digits), cast("Object", to_poop(exponent))
+        )
 
     def canonical(self) -> Decimal:
         return self

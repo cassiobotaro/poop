@@ -32,6 +32,7 @@ from poop.types.boolean import Boolean, to_boolean
 from poop.types.exceptions import PoopExcMeta
 from poop.types.float import Float
 from poop.types.int import Int
+from poop.types.named_tuple import named_tuple_class
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -328,6 +329,11 @@ def _poop_answer(native: object) -> object:
     return to_poop_temporal(native)
 
 
+# What `isocalendar` answers: Python's class of this name, which its `datetime`
+# does not offer either.
+_IsoCalendarDate = named_tuple_class("IsoCalendarDate", ["year", "week", "weekday"], [])
+
+
 class _Calendar(_Temporal):
     """The messages `date` and `datetime` share."""
 
@@ -358,10 +364,8 @@ class _Calendar(_Temporal):
         return Int(self._value.isoweekday())
 
     def isocalendar(self) -> Tuple:
-        # Python's `IsoCalendarDate` is a named tuple of three ints; POOP has
-        # no named tuple, so the three come as a `tuple`.
         year, week, weekday = self._value.isocalendar()
-        return Tuple(Int(year), Int(week), Int(weekday))
+        return _IsoCalendarDate(Int(year), Int(week), Int(weekday))
 
     def ctime(self) -> Str:
         return Str(self._value.ctime())

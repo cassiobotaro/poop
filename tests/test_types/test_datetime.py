@@ -77,7 +77,11 @@ def test_each_type_cannot_be_shadowed(name: str) -> None:
         ("Date(2026, 12, 7).weekday()", "0"),
         ("Date(2026, 12, 7).isoweekday()", "1"),
         ("Date(2026, 12, 7).toordinal()", "739957"),
-        ("Date(2026, 12, 7).isocalendar().repr()", "(2026, 50, 1)"),
+        (
+            "Date(2026, 12, 7).isocalendar().repr()",
+            "IsoCalendarDate(year=2026, week=50, weekday=1)",
+        ),
+        ("Date(2026, 12, 7).isocalendar().week", "50"),
         ("Date(2026, 12, 7).isoformat()", "2026-12-07"),
         ("Date(2026, 12, 7).ctime()", "Mon Dec  7 00:00:00 2026"),
         ('Date(2026, 12, 7).strftime("%d/%m/%Y")', "07/12/2026"),

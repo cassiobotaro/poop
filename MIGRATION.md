@@ -3817,7 +3817,7 @@ Python's `decimal.Decimal`, whose class also carries the `decimal` module ([ADR 
 | `ctx.divide(a, b)`, `ctx.power(a, b)`, … | the same | every method of Python's `Context` |
 | `except InvalidOperation:`, `except DivisionByZero:` | `except_(Decimal.InvalidOperation, …)`, `except_(Decimal.DivisionByZero, …)` | the fourteen signals, in Python's tree: `except_(ZeroDivisionError, …)` catches `Decimal(1) / 0` too |
 
-A signal's message says what happened instead of listing class objects: `Decimal(1) / 0` raises `DivisionByZero: division by zero`, `Decimal(0) / 0` raises `InvalidOperation: zero divided by zero is undefined`. `as_tuple()` answers a plain `(sign, digits, exponent)` tuple, as POOP has no named tuple.
+A signal's message says what happened instead of listing class objects: `Decimal(1) / 0` raises `DivisionByZero: division by zero`, `Decimal(0) / 0` raises `InvalidOperation: zero divided by zero is undefined`. `as_tuple()` answers Python's named tuple, `DecimalTuple(sign=0, digits=(1, 1), exponent=-1)`, whose fields are attributes ([ADR 320](doc/adr/0320-isocalendar-and-as-tuple-answer-named-tuples.md)). `DecimalTuple` itself is not a name of `Decimal`.
 
 ### `Textwrap`
 

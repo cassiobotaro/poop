@@ -41,7 +41,7 @@ def _lines(source: str, capsys: pytest.CaptureFixture[str]) -> list[str]:
 
 
 def test_decimal_mirrors_every_name_of_the_decimal_module() -> None:
-    # `DecimalTuple` is left out: `as_tuple` answers a plain tuple.
+    # `DecimalTuple` is left out: `as_tuple` answers one, and none is built by hand.
     mirrored = {name for name in vars(Decimal) if is_message(name)}
     expected = {name for name in dir(decimal) if is_message(name)} - {
         "Decimal",
