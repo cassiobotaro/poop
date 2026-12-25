@@ -10,11 +10,11 @@ from poop.types.block import _as_block
 from poop.types.boolean import to_boolean
 from poop.types.exceptions import (
     _PYTHON_ATTRIBUTES,
-    NATIVE_TO_POOP,
     PoopExcMeta,
     _refuse_python_attribute,
     add_note,
     arguments_of,
+    mirror_of,
     poop_class_of,
     refused_on_instance,
     set_arguments,
@@ -49,7 +49,9 @@ def _mirror_of(exception: BaseException) -> type:
     `UnicodeEncodeError` of a failed `encode`, is read through its mirror.
     """
     kind = type(exception)
-    return kind if isinstance(kind, PoopExcMeta) else NATIVE_TO_POOP.get(kind, kind)
+    if isinstance(kind, PoopExcMeta):
+        return kind
+    return mirror_of(type(exception)) or kind
 
 
 def _answers(exception: BaseException) -> frozenset[str]:
