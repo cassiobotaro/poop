@@ -1577,6 +1577,29 @@ shown(lambda: "a" % 1)
 shown(lambda: "a" % "b")
 """,
     ),
+    "a slice given to Operator's getters": Pair(
+        python="""
+import operator
+class Echo:
+    def __getitem__(self, key):
+        return "slice" if isinstance(key, slice) else str(key)
+first = operator.itemgetter(slice(0, 2))
+print(first([1, 2, 3]) == [1, 2], first("abc"), first((1, 2, 3)) == (1, 2), first(b"abc") == b"ab")
+print(first(range(5)) == range(2), first(Echo()), operator.getitem(Echo(), 4))
+print(operator.getitem("abcdef", slice(None, None, 2)), operator.itemgetter(0, slice(1, None))("xyz") == ("x", "yz"))
+print(operator.getitem({slice(0, 2): "kept"}, slice(0, 2)))
+""",
+        poop="""
+class Echo(Object):
+    def __getitem__(self, key):
+        return key.is_instance(slice).if_true_if_false(lambda: "slice", lambda: str(key))
+first = Operator.itemgetter(slice(0, 2))
+(first([1, 2, 3]) == [1, 2], first("abc"), first((1, 2, 3)) == (1, 2), first(b"abc") == b"ab").print()
+(first(range(5)) == range(2), first(Echo()), Operator.getitem(Echo(), 4)).print()
+(Operator.getitem("abcdef", slice(None, None, 2)), Operator.itemgetter(0, slice(1, None))("xyz") == ("x", "yz")).print()
+Operator.getitem({slice(0, 2): "kept"}, slice(0, 2)).print()
+""",
+    ),
 }
 
 

@@ -33,6 +33,7 @@ from poop.types.list import List
 from poop.types.meta import PoopMeta, class_side
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.slice import Slice
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 
@@ -52,6 +53,16 @@ _SEQUENCES = (Str, Bytes, ByteArray, List, Tuple)
 def _send(receiver: object, selector: str, *args: object) -> Any:  # noqa: ANN401 — the answer is the receiver's
     """`receiver.selector(*args)`, refused as any send is when not understood."""
     return getattr(receiver, selector)(*args)
+
+
+def _item(receiver: object, key: object) -> Any:  # noqa: ANN401 — the answer is the receiver's
+    """`receiver[key]`: `slice` for a slice of a sequence, `at` for the rest.
+
+    A mapping has no `slice`, and takes one as a key, as Python's does.
+    """
+    if isinstance(key, Slice) and hasattr(receiver, "slice"):
+        return _send(receiver, "slice", key)
+    return _send(receiver, "at", key)
 
 
 def _a_sequence(value: object, selector: str) -> object:
@@ -116,7 +127,7 @@ class Itemgetter(Object, name="itemgetter"):
 
     def __call__(self, *args: object, **kwargs: object) -> object:
         receiver = _one_argument("itemgetter", args, kwargs)
-        found = [_send(receiver, "at", key) for key in self._keys]
+        found = [_item(receiver, key) for key in self._keys]
         return found[0] if len(found) == 1 else Tuple(*found)
 
     def __str__(self) -> str:
@@ -365,8 +376,8 @@ class Operator(Object, metaclass=_OperatorMeta, name="Operator"):
         return _send(a, "includes", b)
 
     @staticmethod
-    def getitem(a: Object, b: Object, /) -> Object:
-        return _send(a, "at", b)
+    def getitem(a: Object, b: Object, /) -> object:
+        return _item(a, b)
 
     @staticmethod
     def setitem(a: Object, b: Object, c: Object, /) -> NoneClass:
