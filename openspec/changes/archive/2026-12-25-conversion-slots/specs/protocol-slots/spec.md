@@ -61,7 +61,8 @@ and the float of what its `__index__` answers when the class defines no
 `complex(obj)` SHALL answer what the `__complex__` of the object's class
 answers, else the complex of its float value, else that of its index. The
 imaginary part SHALL be read from `__float__` or `__index__` and never from
-`__complex__`. An answer of `__complex__` that is not a `complex` SHALL be
+`__complex__`. A subclass of `float` or `Decimal` SHALL be asked for its
+`__complex__` alone, as in Python. An answer of `__complex__` that is not a `complex` SHALL be
 refused by role.
 
 #### Scenario: The class converts itself
@@ -130,7 +131,8 @@ own value under `%d`, whatever its `__int__` answers, as in Python.
 A message of `Math` that takes a real number SHALL take an object whose class
 defines `__float__` or `__index__`. A message of `Cmath` that takes a number
 SHALL take those and one whose class defines `__complex__`, which it reads
-first.
+first. A number SHALL be read as it is wherever Python reads it so: a subclass
+of `float` keeps its own value under `Math.sqrt`.
 
 #### Scenario: Math reads the float slot
 - **WHEN** a class `F` defines `def __float__(self): return 2.25` and a program runs `Math.sqrt(F()).print()` and `Math.floor(F()).print()`
