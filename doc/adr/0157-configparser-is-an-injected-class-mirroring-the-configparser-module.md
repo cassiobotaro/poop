@@ -8,6 +8,8 @@ Accepted
 
 Amended by [303. What a subclass overrides is what its module uses](0303-what-a-subclass-overrides-is-what-its-module-uses.md)
 
+Amended by [318. An exception Python builds from its parts is built from them](0318-an-exception-python-builds-from-its-parts-is-built-from-them.md)
+
 ## Context
 
 A POOP program that reads its settings from an `.ini` file, or writes one, has no spelling for it, and `import configparser` is refused (ADR 9). `Tomllib` (ADR 115) reads TOML and writes nothing.

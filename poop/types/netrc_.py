@@ -13,8 +13,8 @@ from typing import TYPE_CHECKING, Never, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
+from poop.types._error_fields import built, copied
 from poop.types._message import article
-from poop.types._network import copied, field
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
@@ -33,14 +33,7 @@ if TYPE_CHECKING:
 NetrcParseError = module_mirror(
     _netrc.NetrcParseError,
     "Exception",
-    {
-        "msg": field("msg"),
-        "filename": field("filename"),
-        "lineno": field("lineno"),
-        # `netrc`'s own sentence, which names the file and the line:
-        # `bad toplevel token 'x' (creds, line 1)`.
-        "__str__": _netrc.NetrcParseError.__str__,
-    },
+    built(_netrc.NetrcParseError, "msg", "filename", "lineno"),
 )
 
 

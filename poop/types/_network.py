@@ -10,7 +10,8 @@ import http.client
 from typing import TYPE_CHECKING, Any, Never, cast
 
 from poop.types import mirrors
-from poop.types._bridge import to_poop, to_python
+from poop.types._bridge import to_python
+from poop.types._error_fields import copied
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, as_flag
@@ -20,28 +21,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from poop.types.exceptions import Mirror
-
-
-def field(name: str) -> Any:  # noqa: ANN401 — a property, for `module_mirror`'s namespace
-    """A field the module's exception sets in `__init__`, answered as a POOP value."""
-
-    def read(self: BaseException) -> object:
-        return to_poop(vars(self).get(name))
-
-    read.__name__ = name
-    return property(read)
-
-
-def copied(mirror: type[Mirror], exc: BaseException) -> BaseException:
-    """`exc` as an instance of `mirror`, with its arguments and fields.
-
-    Copied, not rebuilt: some classes word their arguments in `__init__`, and a
-    second pass would word them twice.
-    """
-    copy = cast("Any", mirror).__new__(mirror, *exc.args)
-    copy.args = exc.args
-    vars(copy).update(vars(exc))
-    return copy
 
 
 def mirror_of(errors: Mapping[type, Any], exc: BaseException) -> type[Mirror] | None:

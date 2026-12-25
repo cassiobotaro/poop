@@ -15,13 +15,13 @@ from typing import TYPE_CHECKING, Any, Never, Self, final
 from poop.types import mirrors
 from poop.types._argument import a_block, an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._error_fields import built
 from poop.types._network import (
     a_source,
     a_str,
     a_str_or_bytes,
     an_optional_str,
     answer,
-    field,
     refuse_instances,
 )
 from poop.types._unwrap import _is_absent
@@ -46,24 +46,42 @@ if TYPE_CHECKING:
 SMTPException = module_mirror(smtplib.SMTPException, "OSError")
 SMTPNotSupportedError = module_mirror(smtplib.SMTPNotSupportedError, SMTPException)
 SMTPServerDisconnected = module_mirror(smtplib.SMTPServerDisconnected, SMTPException)
-_RESPONSE: dict[str, object] = {
-    "smtp_code": field("smtp_code"),
-    "smtp_error": field("smtp_error"),
-}
+
+
+def _response(native: type[BaseException], *more: str) -> dict[str, object]:
+    return built(native, "smtp_code", "smtp_error", *more)
+
+
 SMTPResponseException = module_mirror(
-    smtplib.SMTPResponseException, SMTPException, _RESPONSE
+    smtplib.SMTPResponseException,
+    SMTPException,
+    _response(smtplib.SMTPResponseException),
 )
 SMTPSenderRefused = module_mirror(
-    smtplib.SMTPSenderRefused, SMTPResponseException, {"sender": field("sender")}
+    smtplib.SMTPSenderRefused,
+    SMTPResponseException,
+    _response(smtplib.SMTPSenderRefused, "sender"),
 )
 SMTPRecipientsRefused = module_mirror(
-    smtplib.SMTPRecipientsRefused, SMTPException, {"recipients": field("recipients")}
+    smtplib.SMTPRecipientsRefused,
+    SMTPException,
+    built(smtplib.SMTPRecipientsRefused, "recipients"),
 )
-SMTPDataError = module_mirror(smtplib.SMTPDataError, SMTPResponseException)
-SMTPConnectError = module_mirror(smtplib.SMTPConnectError, SMTPResponseException)
-SMTPHeloError = module_mirror(smtplib.SMTPHeloError, SMTPResponseException)
+SMTPDataError = module_mirror(
+    smtplib.SMTPDataError, SMTPResponseException, _response(smtplib.SMTPDataError)
+)
+SMTPConnectError = module_mirror(
+    smtplib.SMTPConnectError,
+    SMTPResponseException,
+    _response(smtplib.SMTPConnectError),
+)
+SMTPHeloError = module_mirror(
+    smtplib.SMTPHeloError, SMTPResponseException, _response(smtplib.SMTPHeloError)
+)
 SMTPAuthenticationError = module_mirror(
-    smtplib.SMTPAuthenticationError, SMTPResponseException
+    smtplib.SMTPAuthenticationError,
+    SMTPResponseException,
+    _response(smtplib.SMTPAuthenticationError),
 )
 
 _ERRORS: dict[type, object] = {

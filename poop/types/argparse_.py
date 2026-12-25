@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
+from poop.types._error_fields import built, copied
 from poop.types._hooked import hooked
 from poop.types._message import article
 from poop.types._mixin import _Mixin
@@ -32,7 +33,7 @@ from poop.types._raw import _faithful
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
-from poop.types.exceptions import NATIVE_TO_POOP, PoopExcMeta
+from poop.types.exceptions import PoopExcMeta, module_mirror
 from poop.types.file import File
 from poop.types.list import List
 from poop.types.none import none
@@ -42,7 +43,6 @@ from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     from poop.types.boolean import Boolean
-    from poop.types.exceptions import Mirror
     from poop.types.none import NoneClass
 
 
@@ -53,41 +53,24 @@ def _kind(value: object) -> str:
 # `argparse.ArgumentError` and `ArgumentTypeError` are `Exception`s; their
 # mirrors are built under `Exception`'s, as `Statistics.StatisticsError` is
 # under `ValueError`'s, and are reached as attributes of `Argparse`.
-ArgumentError = cast(
-    "type[Mirror]",
-    PoopExcMeta(
-        "ArgumentError",
-        (mirrors.Exception, argparse.ArgumentError),
-        {"_native": argparse.ArgumentError, "__module__": "builtins", "__slots__": ()},
-    ),
+def _native_error(argument: object, message: object) -> argparse.ArgumentError:
+    """The native one: the argument it is about is an `Action`, or none."""
+    if not (_is_absent(argument) or isinstance(argument, Action)):
+        raise mirrors.TypeError(
+            f"#ArgumentError's argument must be an Action, got {_kind(argument)}"
+        )
+    return argparse.ArgumentError(
+        None if _is_absent(argument) else argument._native,
+        cast("str", to_python(message)),
+    )
+
+
+ArgumentError = module_mirror(
+    argparse.ArgumentError,
+    "Exception",
+    built(argparse.ArgumentError, "argument_name", build=_native_error),
 )
-NATIVE_TO_POOP[argparse.ArgumentError] = ArgumentError
-
-ArgumentTypeError = cast(
-    "type[Mirror]",
-    PoopExcMeta(
-        "ArgumentTypeError",
-        (mirrors.Exception, argparse.ArgumentTypeError),
-        {
-            "_native": argparse.ArgumentTypeError,
-            "__module__": "builtins",
-            "__slots__": (),
-        },
-    ),
-)
-NATIVE_TO_POOP[argparse.ArgumentTypeError] = ArgumentTypeError
-
-
-def _argument_error(sentence: str) -> BaseException:
-    """The `ArgumentError` mirror carrying `sentence` as its one argument.
-
-    `argparse.ArgumentError` takes `(argument, message)`, and a mirror's
-    `__str__` is `Exception`'s, which would print that pair as a tuple; the
-    sentence already names the argument, so it is the whole message.
-    """
-    error = ArgumentError(None, sentence)
-    object.__setattr__(error, "args", (sentence,))
-    return error
+ArgumentTypeError = module_mirror(argparse.ArgumentTypeError, "Exception")
 
 
 def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — the answer is the native's
@@ -107,7 +90,7 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
         if isinstance(type(exc), PoopExcMeta):
             raise
         if isinstance(exc, argparse.ArgumentError):
-            raise _argument_error(str(exc)) from None
+            raise copied(ArgumentError, exc) from None
         if isinstance(exc, ValueError):
             raise mirrored_value_error(exc) from None
         if isinstance(exc, TypeError):

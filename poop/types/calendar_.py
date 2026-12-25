@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
 from poop.types._bridge import to_poop, to_python
-from poop.types._cloak import cloak
+from poop.types._error_fields import built, copied
 from poop.types._hooked import crossing, hooked, past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
@@ -32,7 +32,7 @@ from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
 from poop.types.enum_ import IntEnum
-from poop.types.exceptions import NATIVE_TO_POOP, PoopExcMeta
+from poop.types.exceptions import module_mirror
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import none
@@ -44,7 +44,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
 
     from poop.types.boolean import Boolean
-    from poop.types.exceptions import Mirror
     from poop.types.none import NoneClass
 
     type Number = Int | int
@@ -57,26 +56,16 @@ if TYPE_CHECKING:
 # They are reached as `Calendar.IllegalMonthError` and
 # `Calendar.IllegalWeekdayError`, never as bare names, so they stay out of
 # `MIRRORS`.
-def _error(name: str, bases: tuple[type, ...], native: type[Exception]) -> type[Mirror]:
-    mirror = cast(
-        "type[Mirror]",
-        PoopExcMeta(
-            name,
-            (*bases, native),
-            {"_native": native, "__module__": "builtins", "__slots__": ()},
-        ),
-    )
-    NATIVE_TO_POOP[native] = mirror
-    return mirror
-
-
-IllegalMonthError = _error(
-    "IllegalMonthError",
-    (mirrors.ValueError, mirrors.IndexError),
+IllegalMonthError = module_mirror(
     calendar.IllegalMonthError,
+    "ValueError",
+    built(calendar.IllegalMonthError, "month"),
+    also="IndexError",
 )
-IllegalWeekdayError = _error(
-    "IllegalWeekdayError", (mirrors.ValueError,), calendar.IllegalWeekdayError
+IllegalWeekdayError = module_mirror(
+    calendar.IllegalWeekdayError,
+    "ValueError",
+    built(calendar.IllegalWeekdayError, "weekday"),
 )
 
 
@@ -91,10 +80,10 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
         return fn(*args, **kwargs)
     except calendar.IllegalMonthError as exc:
         reraise_programs_own(exc)
-        raise IllegalMonthError(str(exc)) from None
+        raise copied(IllegalMonthError, exc) from None
     except calendar.IllegalWeekdayError as exc:
         reraise_programs_own(exc)
-        raise IllegalWeekdayError(str(exc)) from None
+        raise copied(IllegalWeekdayError, exc) from None
     except ValueError as exc:
         reraise_programs_own(exc)
         raise mirrored_value_error(exc) from None
@@ -825,10 +814,3 @@ class Calendar(Object, name="Calendar"):
     @staticmethod
     def weekheader(width: Number) -> Str:
         return Str(calendar.weekheader(an_int(width, "weekheader", "width")))
-
-
-for _cls, _name in (
-    (IllegalMonthError, "IllegalMonthError"),
-    (IllegalWeekdayError, "IllegalWeekdayError"),
-):
-    cloak(_cls, _name)

@@ -8,11 +8,12 @@ program holds is POOP's, and what it hands is unwrapped on the way in.
 
 import asyncio
 from inspect import isawaitable
-from typing import TYPE_CHECKING, Any, Never, Self, cast, final
+from typing import TYPE_CHECKING, Any, Never, Self, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._error_fields import built
 from poop.types._message import describe_operand
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
@@ -25,7 +26,6 @@ from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
 from poop.types.coroutine import Coroutine
 from poop.types.exceptions import module_mirror
-from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import _mirrored
@@ -40,28 +40,15 @@ if TYPE_CHECKING:
     from poop.types.none import NoneClass
 
 
-def _incomplete_partial(self: BaseException) -> Bytes:
-    return Bytes(cast("asyncio.IncompleteReadError", self).partial)
-
-
-def _incomplete_expected(self: BaseException) -> object:
-    return to_poop(cast("asyncio.IncompleteReadError", self).expected)
-
-
-def _overrun_consumed(self: BaseException) -> Int:
-    return Int(cast("asyncio.LimitOverrunError", self).consumed)
-
-
 IncompleteReadError = module_mirror(
     asyncio.IncompleteReadError,
     "EOFError",
-    {
-        "partial": property(_incomplete_partial),
-        "expected": property(_incomplete_expected),
-    },
+    built(asyncio.IncompleteReadError, "partial", "expected"),
 )
 LimitOverrunError = module_mirror(
-    asyncio.LimitOverrunError, "Exception", {"consumed": property(_overrun_consumed)}
+    asyncio.LimitOverrunError,
+    "Exception",
+    built(asyncio.LimitOverrunError, "consumed"),
 )
 
 

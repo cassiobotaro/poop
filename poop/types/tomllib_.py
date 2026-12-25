@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 from poop.types import mirrors
 from poop.types._argument import a_block
 from poop.types._bridge import to_poop
+from poop.types._error_fields import built, copied
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
@@ -32,7 +33,11 @@ if TYPE_CHECKING:
     type Parser = Callable[[Str], object] | NoneClass | None
 
 
-TOMLDecodeError = module_mirror(tomllib.TOMLDecodeError, "ValueError")
+TOMLDecodeError = module_mirror(
+    tomllib.TOMLDecodeError,
+    "ValueError",
+    built(tomllib.TOMLDecodeError, "msg", "doc", "pos", "lineno", "colno"),
+)
 
 
 def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Dict:
@@ -46,7 +51,7 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Dict:
         table = fn(*args, **kwargs)
     except tomllib.TOMLDecodeError as exc:
         reraise_programs_own(exc)
-        raise TOMLDecodeError(exc.msg, exc.doc, exc.pos) from None
+        raise copied(TOMLDecodeError, exc) from None
     except ValueError as exc:
         # A file closed before `load` reads it.
         reraise_programs_own(exc)

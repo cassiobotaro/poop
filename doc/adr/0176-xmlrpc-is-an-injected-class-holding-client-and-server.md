@@ -10,6 +10,8 @@ Amended by [210. A proxy answers no private name as a remote method](0210-a-prox
 
 Amended by [211. Shutdown is refused where it would wait forever](0211-shutdown-is-refused-where-it-would-wait-forever.md)
 
+Amended by [318. An exception Python builds from its parts is built from them](0318-an-exception-python-builds-from-its-parts-is-built-from-them.md)
+
 ## Context
 
 A Python program calls a remote procedure over XML-RPC with `xmlrpc.client.ServerProxy`, and serves one with `xmlrpc.server.SimpleXMLRPCServer`. `import xmlrpc` is refused (ADR 9). The project owner chose network access as in Python (ADR 139), and asked for more modules.

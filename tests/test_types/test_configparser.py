@@ -276,7 +276,7 @@ states.getboolean("a", "x").print()
         (
             "Configparser.NoSectionError",
             'Configparser.NoSectionError("mine").raise_()',
-            "mine",
+            "No section: 'mine'",
         ),
     ],
 )

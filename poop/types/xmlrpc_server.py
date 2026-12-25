@@ -8,6 +8,7 @@ An instance registered whole answers the methods its class defines; a name
 that starts with `_` is never called, as in Python.
 """
 
+import xmlrpc.client
 import xmlrpc.server
 from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, final
 
@@ -15,6 +16,7 @@ from poop.types import mirrors
 from poop.types._argument import a_block
 from poop.types._bridge import to_poop, to_python
 from poop.types._descriptor import message
+from poop.types._error_fields import python_s
 from poop.types._network import (
     a_flag,
     a_str,
@@ -29,7 +31,7 @@ from poop.types.object import Object
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 from poop.types.urllib_request import _kind
-from poop.types.xmlrpc_client import ERRORS, native, poop
+from poop.types.xmlrpc_client import ERRORS, Fault, native, poop
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -98,7 +100,11 @@ def _called(block: Callable[..., object]) -> Callable[..., object]:
     """`block` as a server calls it: native parameters in, a native value out."""
 
     def call(*params: object) -> object:
-        return native(block(*(poop(p) for p in params)))
+        try:
+            return native(block(*(poop(p) for p in params)))
+        except Fault as exc:
+            # The one error a server sends as it is, and reads as Python's.
+            raise python_s(xmlrpc.client.Fault, exc) from None
 
     return call
 
@@ -137,7 +143,7 @@ class _Instance:
             owner = getattr(owner, part)
         else:
             if last in _own_methods(owner):
-                return native(getattr(owner, last)(*(poop(p) for p in params)))
+                return _called(getattr(owner, last))(*params)
         raise mirrors.Exception(f'method "{method}" is not supported')
 
 

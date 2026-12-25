@@ -38,6 +38,9 @@ _EXEMPT: dict[str, str] = {
         "carries every error past pickle's add_note, unchanged, to dump_walked"
     ),
     "poop/types/pickle_.py:dump_walked": ("raises again, unchanged, what save carried"),
+    "poop/types/xmlrpc_server.py:call": (
+        "hands the program's Fault to Python's server, which sends it to the client"
+    ),
 }
 
 # What a handler calls, or tests, to let the program's error through.

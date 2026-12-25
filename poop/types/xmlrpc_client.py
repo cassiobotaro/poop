@@ -15,7 +15,8 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
-from poop.types._network import a_flag, a_str, answer, field
+from poop.types._error_fields import built, python_s
+from poop.types._network import a_flag, a_str, answer
 from poop.types._raw import _faithful
 from poop.types._selectors import explain
 from poop.types._unequal import unequal
@@ -36,22 +37,20 @@ from poop.types.urllib_request import _kind
 if TYPE_CHECKING:
     from poop.types.none import NoneClass
 
-Error = module_mirror(xmlrpc.client.Error, "Exception")
+Error = module_mirror(xmlrpc.client.Error, "Exception", built(xmlrpc.client.Error))
 Fault = module_mirror(
     xmlrpc.client.Fault,
     Error,
-    {"faultCode": field("faultCode"), "faultString": field("faultString")},
+    built(xmlrpc.client.Fault, "faultCode", "faultString"),
 )
 ProtocolError = module_mirror(
     xmlrpc.client.ProtocolError,
     Error,
-    {
-        "url": field("url"),
-        "errcode": field("errcode"),
-        "errmsg": field("errmsg"),
-    },
+    built(xmlrpc.client.ProtocolError, "url", "errcode", "errmsg", "headers"),
 )
-ResponseError = module_mirror(xmlrpc.client.ResponseError, Error)
+ResponseError = module_mirror(
+    xmlrpc.client.ResponseError, Error, built(xmlrpc.client.ResponseError)
+)
 
 ERRORS: dict[type, object] = {
     xmlrpc.client.Fault: Fault,
@@ -396,7 +395,9 @@ class ClientModule(Object, name="Xmlrpc.client"):
             answer(
                 ERRORS,
                 xmlrpc.client.dumps,
-                _a_tuple(params, "dumps"),
+                python_s(xmlrpc.client.Fault, params)
+                if isinstance(params, Fault)
+                else _a_tuple(params, "dumps"),
                 _optional_str(methodname, "dumps", "methodname"),
                 None if _is_absent(methodresponse) else bool(to_python(methodresponse)),
                 _optional_str(encoding, "dumps", "encoding"),

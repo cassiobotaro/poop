@@ -15,7 +15,8 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
-from poop.types._network import a_flag, answer, copied, field, mirror_of
+from poop.types._error_fields import copied, field
+from poop.types._network import a_flag, answer, mirror_of
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -44,7 +45,7 @@ def _sentence(self: BaseException) -> str:
     args = vars(BaseException)["args"].__get__(self)
     if len(args) > 1 and isinstance(args[1], str):
         return args[1]
-    return BaseException.__str__(self)
+    return str(args)
 
 
 _REASON: dict[str, object] = {

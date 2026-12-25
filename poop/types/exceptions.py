@@ -651,6 +651,7 @@ def _make(
     native: type[BaseException],
     parent: MirrorName | type[Mirror] | None,
     namespace: dict[str, object] | None = None,
+    second: tuple[MirrorName, ...] = (),
 ) -> type[Mirror]:
     # A root also inherits Object, so a user's `class MyError(Exception)`
     # lands inside the Object tree and answers print()/class_name().
@@ -659,7 +660,7 @@ def _make(
     else:
         bases = (
             MIRRORS[parent] if isinstance(parent, str) else parent,
-            *(MIRRORS[name] for name in _SECOND_PARENTS.get(native, ())),
+            *(MIRRORS[name] for name in _SECOND_PARENTS.get(native, second)),
             native,
         )
     # Cast, not a wider annotation: a metaclass call answers `PoopExcMeta`, and
@@ -1054,6 +1055,8 @@ def module_mirror(
     native: type[BaseException],
     parent: MirrorName | type[Mirror],
     namespace: dict[str, object] | None = None,
+    *,
+    also: MirrorName | None = None,
 ) -> type[Mirror]:
     """A mirror of an exception a mirrored module defines, such as `re.PatternError`.
 
@@ -1067,9 +1070,11 @@ def module_mirror(
     Python program reaches it through the module.
 
     `namespace` adds what the module's exception answers beyond every
-    exception, as `urllib.error.HTTPError` is also a response.
+    exception, as `urllib.error.HTTPError` is also a response. `also` names
+    the second parent of one that has two, as `calendar.IllegalMonthError`
+    is an `IndexError` too.
     """
-    return _make(native, parent, namespace)
+    return _make(native, parent, namespace, () if also is None else (also,))
 
 
 def _install_refusals() -> None:

@@ -1079,6 +1079,172 @@ list(g).print()
 g.close()
 """,
     ),
+    "exceptions Python builds from their parts (ADR 318)": Pair(
+        python="""
+import asyncio, argparse, calendar, configparser, http.client, json, netrc, re, smtplib, subprocess, tomllib, urllib.error, xmlrpc.client
+def show(exc, *fields):
+    print(str(exc))
+    for name in fields:
+        print(name, getattr(exc, name))
+show(subprocess.CalledProcessError(3, ["a"], "out"), "returncode", "cmd", "output", "stdout", "stderr")
+show(subprocess.CalledProcessError(-9, "a"))
+show(subprocess.TimeoutExpired(["a"], 2), "timeout", "cmd")
+show(smtplib.SMTPDataError(5, "m"), "smtp_code", "smtp_error")
+show(smtplib.SMTPSenderRefused(5, b"m", "s"), "sender")
+show(smtplib.SMTPRecipientsRefused({"a": (1, b"x")}), "recipients")
+show(netrc.NetrcParseError("m", "f", 1), "msg", "filename", "lineno")
+show(http.client.IncompleteRead(b"a", 3), "partial", "expected")
+show(http.client.BadStatusLine("l"), "line")
+show(http.client.LineTooLong("header"))
+show(http.client.UnknownProtocol("9"), "version")
+show(xmlrpc.client.Fault(402, "saldo"), "faultCode", "faultString")
+show(xmlrpc.client.ProtocolError("u", 1, "m", {"a": "b"}), "url", "errcode", "errmsg", "headers")
+show(asyncio.IncompleteReadError(b"a", 3), "partial", "expected")
+show(asyncio.LimitOverrunError("m", 2), "consumed")
+show(re.PatternError("m", "pp", 1), "msg", "pattern", "pos", "lineno", "colno")
+show(argparse.ArgumentError(None, "m"), "argument_name")
+show(argparse.ArgumentError(argparse.ArgumentParser().add_argument("--n"), "m"), "argument_name")
+show(json.JSONDecodeError("m", "doc", 1), "msg", "doc", "pos", "lineno", "colno")
+show(tomllib.TOMLDecodeError("m", "doc", 1), "msg", "doc", "pos", "lineno", "colno")
+show(calendar.IllegalMonthError(13), "month")
+show(calendar.IllegalWeekdayError(9), "weekday")
+show(configparser.NoSectionError("a"), "section")
+show(configparser.NoOptionError("o", "s"), "option", "section")
+show(configparser.DuplicateOptionError("s", "o", source="f", lineno=2), "source", "lineno")
+show(configparser.DuplicateSectionError("s"), "section", "source")
+show(configparser.InterpolationMissingOptionError("o", "s", "raw", "ref"), "reference")
+show(configparser.MissingSectionHeaderError("f", 1, "l"), "source", "line")
+show(configparser.ParsingError("f"), "errors")
+show(urllib.error.URLError("why"), "reason")
+show(urllib.error.HTTPError("u", 404, "NF", {}, None), "code", "reason")
+class Broke(subprocess.CalledProcessError):
+    def __init__(self, code):
+        super().__init__(code, "job")
+        self.note = "n"
+try:
+    raise Broke(4)
+except subprocess.CalledProcessError as e:
+    show(e, "returncode", "note")
+    e.returncode = 5
+    show(e, "returncode")
+try:
+    json.loads("{")
+except json.JSONDecodeError as e:
+    show(e, "lineno", "msg", "doc")
+try:
+    configparser.ConfigParser().get("s", "o")
+except configparser.NoSectionError as e:
+    show(e, "section")
+try:
+    re.compile("(")
+except re.PatternError as e:
+    show(e, "pos", "pattern")
+""",
+        poop="""
+class Shown(Object):
+    def show(self, exc, *fields):
+        exc.message().print()
+        fields.do(lambda name: (name, exc.get_attr(name)).print())
+Shown().show(Subprocess.CalledProcessError(3, ["a"], "out"), "returncode", "cmd", "output", "stdout", "stderr")
+Shown().show(Subprocess.CalledProcessError(-9, "a"))
+Shown().show(Subprocess.TimeoutExpired(["a"], 2), "timeout", "cmd")
+Shown().show(Smtplib.SMTPDataError(5, "m"), "smtp_code", "smtp_error")
+Shown().show(Smtplib.SMTPSenderRefused(5, b"m", "s"), "sender")
+Shown().show(Smtplib.SMTPRecipientsRefused({"a": (1, b"x")}), "recipients")
+Shown().show(Netrc.NetrcParseError("m", "f", 1), "msg", "filename", "lineno")
+Shown().show(Http.client.IncompleteRead(b"a", 3), "partial", "expected")
+Shown().show(Http.client.BadStatusLine("l"), "line")
+Shown().show(Http.client.LineTooLong("header"))
+Shown().show(Http.client.UnknownProtocol("9"), "version")
+Shown().show(Xmlrpc.client.Fault(402, "saldo"), "faultCode", "faultString")
+Shown().show(Xmlrpc.client.ProtocolError("u", 1, "m", {"a": "b"}), "url", "errcode", "errmsg", "headers")
+Shown().show(Async.IncompleteReadError(b"a", 3), "partial", "expected")
+Shown().show(Async.LimitOverrunError("m", 2), "consumed")
+Shown().show(Re.PatternError("m", "pp", 1), "msg", "pattern", "pos", "lineno", "colno")
+Shown().show(Argparse.ArgumentError(None, "m"), "argument_name")
+Shown().show(Argparse.ArgumentError(Argparse.ArgumentParser().add_argument("--n"), "m"), "argument_name")
+Shown().show(Json.JSONDecodeError("m", "doc", 1), "msg", "doc", "pos", "lineno", "colno")
+Shown().show(Tomllib.TOMLDecodeError("m", "doc", 1), "msg", "doc", "pos", "lineno", "colno")
+Shown().show(Calendar.IllegalMonthError(13), "month")
+Shown().show(Calendar.IllegalWeekdayError(9), "weekday")
+Shown().show(Configparser.NoSectionError("a"), "section")
+Shown().show(Configparser.NoOptionError("o", "s"), "option", "section")
+Shown().show(Configparser.DuplicateOptionError("s", "o", source="f", lineno=2), "source", "lineno")
+Shown().show(Configparser.DuplicateSectionError("s"), "section", "source")
+Shown().show(Configparser.InterpolationMissingOptionError("o", "s", "raw", "ref"), "reference")
+Shown().show(Configparser.MissingSectionHeaderError("f", 1, "l"), "source", "line")
+Shown().show(Configparser.ParsingError("f"), "errors")
+Shown().show(Urllib.error.URLError("why"), "reason")
+Shown().show(Urllib.error.HTTPError("u", 404, "NF", {}, None), "code", "reason")
+class Broke(Subprocess.CalledProcessError):
+    def __init__(self, code):
+        super().__init__(code, "job")
+        self.note = "n"
+Try(lambda: Broke(4).raise_()).except_(
+    Subprocess.CalledProcessError, lambda e: Shown().show(e, "returncode", "note")
+).run()
+b = Broke(4)
+b.returncode = 5
+Shown().show(b, "returncode")
+Try(lambda: Json.loads("{")).except_(
+    Json.JSONDecodeError, lambda e: Shown().show(e, "lineno", "msg", "doc")
+).run()
+Try(lambda: Configparser.ConfigParser().get("s", "o")).except_(
+    Configparser.NoSectionError, lambda e: Shown().show(e, "section")
+).run()
+Try(lambda: Re.compile("(")).except_(
+    Re.PatternError, lambda e: Shown().show(e, "pos", "pattern")
+).run()
+""",
+    ),
+    "a fault a program's server raises (ADR 318)": Pair(
+        python="""
+import threading, xmlrpc.client, xmlrpc.server
+class Bank:
+    def pay(self, n):
+        raise xmlrpc.client.Fault(402, "saldo")
+    def broken(self):
+        raise ValueError("x")
+s = xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 0), logRequests=False)
+s.register_instance(Bank())
+p = xmlrpc.client.ServerProxy("http://127.0.0.1:" + str(s.server_address[1]))
+def ask(call):
+    t = threading.Thread(target=s.handle_request)
+    t.start()
+    try:
+        call()
+    except xmlrpc.client.Fault as e:
+        print(e.faultCode, e.faultString, "|", str(e))
+    t.join()
+ask(lambda: p.pay(1))
+ask(lambda: p.broken())
+s.server_close()
+print(xmlrpc.client.dumps(xmlrpc.client.Fault(4, "x")) == xmlrpc.client.dumps(xmlrpc.client.Fault(4, "x"), methodresponse=True))
+""",
+        poop="""
+class Bank(Object):
+    def pay(self, n):
+        Xmlrpc.client.Fault(402, "saldo").raise_()
+    def broken(self):
+        ValueError.raise_("x")
+s = Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 0), logRequests=False)
+s.register_instance(Bank())
+p = Xmlrpc.client.ServerProxy("http://127.0.0.1:" + str(s.server_address.at(1)))
+class Client(Object):
+    def ask(self, call):
+        t = Threading.Thread(target=lambda: s.handle_request())
+        t.start()
+        Try(call).except_(
+            Xmlrpc.client.Fault,
+            lambda e: (e.faultCode, e.faultString, "|", e.message()).print(),
+        ).run()
+        t.join()
+Client().ask(lambda: p.pay(1))
+Client().ask(lambda: p.broken())
+s.server_close()
+(Xmlrpc.client.dumps(Xmlrpc.client.Fault(4, "x")) == Xmlrpc.client.dumps(Xmlrpc.client.Fault(4, "x"), methodresponse=True)).print()
+""",
+    ),
 }
 
 

@@ -34,6 +34,7 @@ from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
 from poop.types.exceptions import module_mirror
+from poop.types.file import File
 from poop.types.http_errors import client_error
 from poop.types.http_message import HTTPMessage
 from poop.types.int import Int
@@ -131,6 +132,13 @@ def _attribute(name: str, native: type) -> property:
     return property(read, write)
 
 
+def _crossed(value: object) -> object:
+    """What `HTTPError` is built from, as Python's takes it."""
+    if isinstance(value, HTTPMessage):
+        return value._message
+    return value._file if isinstance(value, File) else to_python(value)
+
+
 def _response_side(native: type) -> dict[str, object]:
     def read(self: urllib.error.HTTPError, amt: object = None) -> Bytes:
         size = an_int(amt, "read", "amt", None)
@@ -150,7 +158,16 @@ def _response_side(native: type) -> dict[str, object]:
         cast("Any", native).close(self)
         return none
 
+    def init(self: urllib.error.HTTPError, *args: object, **kwargs: object) -> None:
+        named = {key: _crossed(value) for key, value in kwargs.items()}
+        try:
+            cast("Any", native).__init__(self, *map(_crossed, args), **named)
+        except TypeError as exc:
+            reraise_programs_own(exc)
+            raise mirrors.TypeError(str(exc)) from None
+
     return {
+        "__init__": init,
         # `HTTP Error 404: Not Found`, as Python words it: the class sets no
         # `args`, so `Exception.__str__` would answer nothing.
         "__str__": native.__str__,
@@ -166,10 +183,18 @@ def _response_side(native: type) -> dict[str, object]:
     }
 
 
+def _url_error_text(self: BaseException) -> str:
+    """Python's sentence, `<urlopen error timed out>`, the reason in POOP's words."""
+    return f"<urlopen error {vars(self).get('reason')}>"
+
+
 URLError = module_mirror(
     urllib.error.URLError,
     "OSError",
-    {"reason": _attribute("reason", urllib.error.URLError)},
+    {
+        "reason": _attribute("reason", urllib.error.URLError),
+        "__str__": _url_error_text,
+    },
 )
 HTTPError = module_mirror(
     urllib.error.HTTPError, URLError, _response_side(urllib.error.HTTPError)
@@ -177,7 +202,10 @@ HTTPError = module_mirror(
 ContentTooShortError = module_mirror(
     urllib.error.ContentTooShortError,
     URLError,
-    {"content": _attribute("content", urllib.error.ContentTooShortError)},
+    {
+        "content": _attribute("content", urllib.error.ContentTooShortError),
+        "__str__": _url_error_text,
+    },
 )
 
 

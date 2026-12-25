@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop
+from poop.types._error_fields import built, copied
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raw import _faithful
@@ -47,10 +48,13 @@ type _NativeMatch = re.Match[str] | re.Match[bytes]
 
 # `re.PatternError`, reached as `Re.PatternError` and `Re.error` only: kept out
 # of the builtin table, which every program's namespace is built from.
-PatternError = module_mirror(re.PatternError, "Exception")
+PatternError = module_mirror(
+    re.PatternError,
+    "Exception",
+    built(re.PatternError, "msg", "pattern", "pos", "lineno", "colno"),
+)
 
 _NATIVE_ERRORS: tuple[tuple[type[Exception], type[Exception]], ...] = (
-    (re.PatternError, PatternError),
     (OverflowError, mirrors.OverflowError),
     (IndexError, mirrors.IndexError),
     (TypeError, mirrors.TypeError),
@@ -72,6 +76,8 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
     except Exception as exc:
         if isinstance(type(exc), PoopExcMeta):
             raise
+        if isinstance(exc, re.PatternError):
+            raise copied(PatternError, exc) from None
         for native, mirror in _NATIVE_ERRORS:
             if isinstance(exc, native):
                 raise mirror(str(exc)) from None

@@ -3755,7 +3755,7 @@ Python's `statistics` module, as a class with no instances ([ADR 96](doc/adr/009
 | `fit = statistics.linear_regression(x, y)`, `fit.slope` | `fit = Statistics.linear_regression(x, y)`, `fit.slope` | a `LinearRegression`, a `tuple` that takes apart as `slope, intercept = fit` |
 | `statistics.kde(xs, h=1)(x)`, `statistics.kde_random(xs, h=1, seed=7)()` | `Statistics.kde(xs, h=1)(x)`, `Statistics.kde_random(xs, h=1, seed=7)()` | a block, called as Python's function is |
 | `statistics.NormalDist(mu, sigma)`, `NormalDist.from_samples(xs)` | `Statistics.NormalDist(mu, sigma)`, `Statistics.NormalDist.from_samples(xs)` | a `NormalDist`; `d.mean`, `d.median`, `d.mode`, `d.stdev` and `d.variance` are attributes, as in Python; `pdf`, `cdf`, `inv_cdf`, `zscore`, `overlap`, `quantiles` and `samples` are messages; `+`, `-`, `*`, `/` and `==` work as in Python, and `-d` is `d.negated()` |
-| `except statistics.StatisticsError` | `except_(Statistics.StatisticsError, …)` | a `ValueError`: `except_(ValueError, …)` catches it too |
+| `except statistics.StatisticsError` | `except_(Statistics.StatisticsError, …)` | a `ValueError`: `except_(ValueError, …)` catches it too; `msg`, `doc`, `pos`, `lineno`, `colno` |
 
 A wrong kind of argument is refused in POOP's words: `Statistics.mean([1, "2"])` answers `#mean expects a real number, got a str`. A wrong value raises `StatisticsError` with `statistics`'s own sentence: `Statistics.mean([])` is `StatisticsError: mean requires at least one data point`.
 
@@ -4595,7 +4595,7 @@ An element is an `int`, a `float`, a `complex` or a one-character `str`, by the 
 | `urlretrieve(url, filename, reporthook, data)` | the same | a tuple of the file's name and its `HTTPMessage`; `filename` is a `str` or a `Path`, `reporthook` a block of three arguments |
 | `urlcleanup()`, `pathname2url(p)`, `url2pathname(u)`, `getproxies()` | the same | as in Python |
 | `except HTTPError as e:` | `.except_(Urllib.error.HTTPError, lambda e: ...)` | `e.code`, `e.reason`, `e.headers`, `e.url` are attributes; `e.read()`, `e.getcode()`, `e.geturl()`, `e.info()` are messages |
-| `URLError`, `ContentTooShortError` | `Urllib.error.URLError`, `Urllib.error.ContentTooShortError` | `URLError` under `OSError`, `e.reason`; `ContentTooShortError` under `URLError`, `e.content` |
+| `URLError`, `ContentTooShortError` | `Urllib.error.URLError`, `Urllib.error.ContentTooShortError` | `URLError` under `OSError`, `e.reason`, with Python's sentence, `<urlopen error …>`; `ContentTooShortError` under `URLError`, `e.content` |
 | `RobotFileParser(url)` | `Urllib.robotparser.RobotFileParser(url)` | `set_url`, `read`, `parse`, `can_fetch`, `mtime`, `modified`, `crawl_delay`, `request_rate`, `site_maps` |
 | `build_opener`, `install_opener`, `OpenerDirector`, the handlers and password managers | none | not mirrored |
 
@@ -4839,7 +4839,7 @@ Python's `configparser` module, as a class with no instances ([ADR 157](doc/adr/
 | `s["port"]`, `s["port"] = "1"`, `s.get(option, fallback, *, raw, vars)`, `s.getint(...)`, `s.name`, `s.parser` | `s.at("port")`, `s.at_put("port", "1")`, the same messages, and `includes`, `keys`, `values`, `items`, `len` | |
 | `configparser.Interpolation()`, `BasicInterpolation()`, `ExtendedInterpolation()` | `Configparser.BasicInterpolation()`, and so on | a parser's `interpolation`; `None` interpolates nothing |
 | `configparser.DEFAULTSECT`, `MAX_INTERPOLATION_DEPTH`, `UNNAMED_SECTION` | `Configparser.DEFAULTSECT`, and so on | a `str`, an `int`, the marker of the section before the first header |
-| `configparser.Error` and its subclasses | `Configparser.Error`, `Configparser.NoSectionError`, and so on | the classes of `configparser`'s failures |
+| `configparser.Error` and its subclasses | `Configparser.Error`, `Configparser.NoSectionError`, and so on | the classes of `configparser`'s failures, built from the section, the option or the line and answering each as an attribute, as Python's are ([ADR 318](doc/adr/0318-an-exception-python-builds-from-its-parts-is-built-from-them.md)) |
 
 Files are read and written with no sandbox, as `Path` reaches them. A wrong kind is refused in POOP's words: `c.set("db", "port", 5)` answers `#set's value must be a str, got an int`. `configparser`'s own failures keep their sentences: `c.get("nope", "x")` is `NoSectionError: No section: 'nope'`, and a value that is no number is `#getint cannot read 'abc' as an int`. `converters`, which adds a `get` message per converter, and `ConverterMapping` have no POOP form, nor have the hooks a Python subclass of `Interpolation` overrides, or `dict_type`.
 
@@ -5177,7 +5177,7 @@ Python's `xmlrpc` package, as a class with no instances holding `client` and `se
 | `proxy("close")()`, `with proxy:` | `proxy("close")()`, `With` | `None` |
 | `xmlrpc.client.MultiCall(proxy)`; `calls.add(1, 2)`; `calls()` | the same | a `list` of the results |
 | `xmlrpc.client.DateTime(value)`, `Binary(data)` | `Xmlrpc.client.DateTime("20260101T10:00:00")`, `Xmlrpc.client.Binary(b"...")` | `value`, `timetuple()`; `data` |
-| `Fault`, `ProtocolError`, `ResponseError`, `Error` | `Xmlrpc.client.Fault`, and so on | `faultCode`, `faultString`; `url`, `errcode`, `errmsg` |
+| `Fault`, `ProtocolError`, `ResponseError`, `Error` | `Xmlrpc.client.Fault`, and so on | `Fault(402, "text")` answers `faultCode` and `faultString`, and one raised by a server's method reaches the client; `ProtocolError` answers `url`, `errcode`, `errmsg` and `headers` |
 | `dumps(params, methodname=None, methodresponse=None, encoding=None, allow_none=False)`, `loads(data)` | the same; `params` a `tuple` | a `str`; a `(params, methodname)` tuple |
 | `xmlrpc.server.SimpleXMLRPCServer(addr, requestHandler=None, logRequests=True, allow_none=False, encoding=None, bind_and_activate=True, use_builtin_types=False)`, `DocXMLRPCServer` | `Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))`, and so on | a server, listening |
 | `server.register_function(f, name)`, `register_instance(obj, allow_dotted_names=False)`, `register_introspection_functions()`, `register_multicall_functions()` | the same; `name` required for a lambda | the block; `None` |
@@ -5460,7 +5460,7 @@ Python's `subprocess` module, as a class with no instances ([ADR 194](doc/adr/01
 | `subprocess.Popen(args, bufsize=-1, executable=None, stdin=None, stdout=None, stderr=None, ...)` | `Subprocess.Popen(...)`, the same parameters | a `Popen`: `args`, `pid`, `returncode`, `stdin`, `stdout`, `stderr` (`File`s or none), `poll()`, `wait(timeout)`, `communicate(input, timeout)`, `send_signal(sig)`, `terminate()`, `kill()`; a context manager for `With` |
 | `subprocess.PIPE`, `STDOUT`, `DEVNULL` | `Subprocess.PIPE`, and so on | the `int`s `-1`, `-2` and `-3` |
 | `subprocess.CompletedProcess(args, returncode, stdout=None, stderr=None)` | `Subprocess.CompletedProcess(...)` | its `args`, `returncode`, `stdout` and `stderr` as attributes, and `check_returncode()` |
-| `subprocess.SubprocessError`, `CalledProcessError`, `TimeoutExpired` | `Subprocess.SubprocessError`, and so on | exceptions with `returncode`, `cmd`, `output`, `stdout`, `stderr` and `timeout` as attributes |
+| `subprocess.SubprocessError`, `CalledProcessError`, `TimeoutExpired` | `Subprocess.SubprocessError`, and so on | exceptions with `returncode`, `cmd`, `output`, `stdout`, `stderr` and `timeout` as attributes, which a program builds as Python's: `Subprocess.CalledProcessError(3, cmd)` |
 
 `args` is a `str`, a `Path`, or a `list` or `tuple` of them, the program first, as in Python: without `shell` a lone `str` is a program's name, and with `shell=True` it is a line `/bin/sh` reads. A stream argument is `Subprocess.PIPE`, `STDOUT`, `DEVNULL`, a file descriptor, a `File` or none, and `preexec_fn` is a block. A program that is not found is `FileNotFoundError`. A wrong kind is refused in POOP's words: `Subprocess.Popen(["ls"], stdout="x")` answers `#Popen's stdout must be none, an int or a file, got a str`.
 

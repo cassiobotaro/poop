@@ -17,6 +17,7 @@ from typing import IO, TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
+from poop.types._error_fields import built, field
 from poop.types._message import article
 from poop.types._network import copied, mirror_of
 from poop.types._raised import reraise_programs_own
@@ -50,58 +51,30 @@ def _kind(value: object) -> str:
     return article(type(value).__name__)
 
 
-def _field(name: str, stored: str | None = None) -> Any:  # noqa: ANN401 — a property, for `module_mirror`'s namespace
-    """A field `subprocess` sets in `__init__`, answered as a POOP value.
-
-    `stdout` is stored as `output`, as Python's own property reads it.
-    """
-
-    def read(self: BaseException) -> object:
-        return to_poop(vars(self).get(stored or name))
-
-    read.__name__ = name
-    return property(read)
-
-
-def _called_process_error_str(self: BaseException) -> str:
-    """Python's sentence, `Command '['false']' returned non-zero exit status 1.`.
-
-    Read off a native copy: the mirror's fields answer POOP values, and
-    Python's `__str__` compares the code with `<`.
-    """
-    raw = vars(self)
-    return str(subprocess.CalledProcessError(raw["returncode"], raw["cmd"]))
-
-
-def _timeout_expired_str(self: BaseException) -> str:
-    raw = vars(self)
-    return str(subprocess.TimeoutExpired(raw["cmd"], raw["timeout"]))
-
-
 SubprocessError = module_mirror(subprocess.SubprocessError, "Exception")
 CalledProcessError = module_mirror(
     subprocess.CalledProcessError,
     SubprocessError,
-    {
-        "returncode": _field("returncode"),
-        "cmd": _field("cmd"),
-        "output": _field("output"),
-        "stdout": _field("stdout", "output"),
-        "stderr": _field("stderr"),
-        "__str__": _called_process_error_str,
-    },
+    built(
+        subprocess.CalledProcessError,
+        "returncode",
+        "cmd",
+        "output",
+        "stderr",
+        stdout=field("stdout", "output"),
+    ),
 )
 TimeoutExpired = module_mirror(
     subprocess.TimeoutExpired,
     SubprocessError,
-    {
-        "cmd": _field("cmd"),
-        "timeout": _field("timeout"),
-        "output": _field("output"),
-        "stdout": _field("stdout", "output"),
-        "stderr": _field("stderr"),
-        "__str__": _timeout_expired_str,
-    },
+    built(
+        subprocess.TimeoutExpired,
+        "cmd",
+        "timeout",
+        "output",
+        "stderr",
+        stdout=field("stdout", "output"),
+    ),
 )
 
 _ERRORS: dict[type, type[Mirror]] = {

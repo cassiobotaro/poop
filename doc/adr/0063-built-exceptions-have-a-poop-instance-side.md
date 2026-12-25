@@ -6,6 +6,8 @@ Date: 2026-10-15
 
 Accepted
 
+Amended by [318. An exception Python builds from its parts is built from them](0318-an-exception-python-builds-from-its-parts-is-built-from-them.md)
+
 ## Context
 
 An exception a program builds, `ValueError("x")` or an instance of its own `class Field(Exception)`, descended from `Object` and answered none of what a *caught* `Error` answers. `message()` and `kind()` were refused, and `raise_()` was refused as a class-side message, so a pre-built exception could not be raised at all; only `Kind.raise_(...)` could. `print()` wrote the bare message where an `Error` writes `ValueError: x`.

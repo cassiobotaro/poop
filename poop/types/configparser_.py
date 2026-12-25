@@ -18,6 +18,7 @@ from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, a_text
 from poop.types._at import no_key
 from poop.types._bridge import to_poop, to_python
+from poop.types._error_fields import built, copied
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
@@ -48,53 +49,58 @@ if TYPE_CHECKING:
     type Flag = Boolean | bool
     type Text = Str | NoneClass | None
 
-Error = module_mirror(configparser.Error, "Exception")
+Error = module_mirror(configparser.Error, "Exception", built(configparser.Error))
 
 
-def _sentence_mirror(native: type[Exception], parent: type[Mirror]) -> type[Mirror]:
-    """An exception built from a sentence, as every other exception is.
-
-    Python builds most of these from the section, the option or the line
-    they are about; `answer` words the sentence instead, and a program
-    raises one as it raises any exception.
-    """
-    mirror = module_mirror(native, parent)
-    # Set after building, not passed as `namespace`: what a namespace holds
-    # is also what a handler's `Error` forwards, and `__init__` is not a
-    # message a program sends.
-    type.__setattr__(mirror, "__init__", Exception.__init__)
-    return mirror
+def _built(native: type[Exception], parent: type[Mirror], *fields: str) -> type[Mirror]:
+    return module_mirror(native, parent, built(native, *fields))
 
 
-NoSectionError = _sentence_mirror(configparser.NoSectionError, Error)
-DuplicateSectionError = _sentence_mirror(configparser.DuplicateSectionError, Error)
-DuplicateOptionError = _sentence_mirror(configparser.DuplicateOptionError, Error)
-NoOptionError = _sentence_mirror(configparser.NoOptionError, Error)
-InterpolationError = _sentence_mirror(configparser.InterpolationError, Error)
-InterpolationDepthError = _sentence_mirror(
-    configparser.InterpolationDepthError, InterpolationError
+NoSectionError = _built(configparser.NoSectionError, Error, "section")
+DuplicateSectionError = _built(
+    configparser.DuplicateSectionError, Error, "section", "source", "lineno"
 )
-InterpolationMissingOptionError = _sentence_mirror(
-    configparser.InterpolationMissingOptionError, InterpolationError
+DuplicateOptionError = _built(
+    configparser.DuplicateOptionError, Error, "section", "option", "source", "lineno"
 )
-InterpolationSyntaxError = _sentence_mirror(
-    configparser.InterpolationSyntaxError, InterpolationError
+NoOptionError = _built(configparser.NoOptionError, Error, "option", "section")
+InterpolationError = _built(configparser.InterpolationError, Error, "option", "section")
+InterpolationDepthError = _built(
+    configparser.InterpolationDepthError, InterpolationError, "option", "section"
 )
-ParsingError = _sentence_mirror(configparser.ParsingError, Error)
-MissingSectionHeaderError = _sentence_mirror(
-    configparser.MissingSectionHeaderError, ParsingError
+InterpolationMissingOptionError = _built(
+    configparser.InterpolationMissingOptionError,
+    InterpolationError,
+    "option",
+    "section",
+    "reference",
 )
-MultilineContinuationError = _sentence_mirror(
-    configparser.MultilineContinuationError, ParsingError
+InterpolationSyntaxError = _built(
+    configparser.InterpolationSyntaxError, InterpolationError, "option", "section"
 )
-InvalidWriteError = _sentence_mirror(configparser.InvalidWriteError, Error)
-UnnamedSectionDisabledError = _sentence_mirror(
-    configparser.UnnamedSectionDisabledError, Error
+ParsingError = _built(configparser.ParsingError, Error, "source", "errors")
+MissingSectionHeaderError = _built(
+    configparser.MissingSectionHeaderError,
+    ParsingError,
+    "source",
+    "lineno",
+    "line",
+    "errors",
 )
+MultilineContinuationError = _built(
+    configparser.MultilineContinuationError,
+    ParsingError,
+    "source",
+    "lineno",
+    "line",
+    "errors",
+)
+InvalidWriteError = _built(configparser.InvalidWriteError, Error)
+UnnamedSectionDisabledError = _built(configparser.UnnamedSectionDisabledError, Error)
 
 # Most derived first: a failure is raised as the first mirror it is an
 # instance of.
-_MIRRORS: tuple[tuple[type[Exception], type[Exception]], ...] = (
+_MIRRORS: tuple[tuple[type[Exception], type[Mirror]], ...] = (
     (configparser.MissingSectionHeaderError, MissingSectionHeaderError),
     (configparser.MultilineContinuationError, MultilineContinuationError),
     (configparser.ParsingError, ParsingError),
@@ -130,7 +136,7 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
     except configparser.Error as exc:
         reraise_programs_own(exc)
         mirror = next(m for native, m in _MIRRORS if isinstance(exc, native))
-        raise mirror(str(exc)) from None
+        raise copied(mirror, exc) from None
 
 
 def _section(value: object, selector: str, role: str = "section") -> Any:  # noqa: ANN401 — a name, or configparser's own marker

@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
 from poop.types._bridge import to_poop
-from poop.types._cloak import cloak
+from poop.types._error_fields import built
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
@@ -25,7 +25,7 @@ from poop.types.boolean import Boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.dict import Dict
-from poop.types.exceptions import NATIVE_TO_POOP, PoopExcMeta, poop_class_of
+from poop.types.exceptions import PoopExcMeta, module_mirror, poop_class_of
 from poop.types.float import Float
 from poop.types.frozen_dict import FrozenDict
 from poop.types.int import Int
@@ -39,8 +39,6 @@ if TYPE_CHECKING:
     import re
     from collections.abc import Callable
 
-    from poop.types.exceptions import Mirror
-
     type Absent = NoneClass | None
     type Flag = Boolean | bool
 
@@ -51,35 +49,27 @@ if TYPE_CHECKING:
 # `Json.JSONDecodeError`, never as a bare name, so it stays out of `MIRRORS`.
 # It keeps `json`'s constructor, `(msg, doc, pos)`, as Python's does, with the
 # three unwrapped: `json` counts lines in `doc` up to `pos`.
-def _decode_error_init(
-    self: json.JSONDecodeError, msg: Str, doc: Str, pos: Int
-) -> None:
-    json.JSONDecodeError.__init__(
-        self,
+def _decode_error(msg: object, doc: object, pos: object) -> json.JSONDecodeError:
+    return json.JSONDecodeError(
         a_text(msg, "JSONDecodeError", "msg", ""),
         a_text(doc, "JSONDecodeError", "doc", ""),
         an_int(pos, "JSONDecodeError", "pos"),
     )
 
 
-JSONDecodeError = cast(
-    "type[Mirror]",
-    PoopExcMeta(
-        "JSONDecodeError",
-        (mirrors.ValueError, json.JSONDecodeError),
-        {
-            "_native": json.JSONDecodeError,
-            "__module__": "builtins",
-            "__init__": _decode_error_init,
-            "__slots__": (),
-        },
+JSONDecodeError = module_mirror(
+    json.JSONDecodeError,
+    "ValueError",
+    built(
+        json.JSONDecodeError,
+        "msg",
+        "doc",
+        "pos",
+        "lineno",
+        "colno",
+        build=_decode_error,
     ),
 )
-# Built by hand, as the builtin mirrors are, so the cloak that names the
-# class's own `__init__` after it is applied here.
-_decode_error_init.__name__ = "__init__"
-cloak(JSONDecodeError, "JSONDecodeError")
-NATIVE_TO_POOP[json.JSONDecodeError] = JSONDecodeError
 
 
 def _kind(value: object) -> str:

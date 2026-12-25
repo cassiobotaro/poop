@@ -316,7 +316,7 @@ Try(lambda: Urllib.error.URLError("down").raise_()).except_(
     Urllib.error.URLError, lambda e: (e.reason, e.message()).print()
 ).run()
 """
-    assert _printed(source, capsys) == "down down\n"
+    assert _printed(source, capsys) == "down <urlopen error down>\n"
 
 
 def test_urlretrieve_writes_a_file(
@@ -446,7 +446,7 @@ def test_a_url_without_a_file_scheme_is_a_url_error(
 ) -> None:
     send = 'Urllib.request.url2pathname("a", require_scheme=True)'
     assert _caught(send, "Urllib.error.URLError", capsys) == (
-        "URL is missing a 'file:' scheme\n"
+        "<urlopen error URL is missing a 'file:' scheme>\n"
     )
 
 
@@ -528,7 +528,8 @@ Try(lambda: Urllib.request.urlretrieve("{base}/short", "{target}")).except_(
 ).run()
 """
     assert _printed(source, capsys) == (
-        "ContentTooShortError retrieval incomplete: got only 2 out of 10 bytes True\n"
+        "ContentTooShortError "
+        "<urlopen error retrieval incomplete: got only 2 out of 10 bytes> True\n"
     )
 
 

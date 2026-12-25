@@ -9,9 +9,9 @@ here a `BadStatusLine` alone: a mirror has one parent.
 
 import http.client
 import http.cookies
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING
 
-from poop.types._bridge import to_poop
+from poop.types._error_fields import built, copied
 from poop.types.exceptions import module_mirror
 
 if TYPE_CHECKING:
@@ -37,40 +37,21 @@ _TREE: tuple[tuple[type[BaseException], str], ...] = (
 )
 
 
-def _attribute(name: str) -> property:
-    """An attribute `http.client` sets in `__init__`, answered as a POOP value."""
-
-    def read(self: BaseException) -> object:
-        return to_poop(vars(self).get(name))
-
-    read.__name__ = name
-    return property(read)
-
-
-def _incomplete_read(self: BaseException) -> str:
-    """Python's sentence, `IncompleteRead(2 bytes read, 3 more expected)`.
-
-    Read off the native `__repr__`, which Python's `__str__` answers: the
-    mirror's own `__repr__` is POOP's.
-    """
-    return http.client.IncompleteRead.__repr__(cast("Any", self))
-
-
-# What each class answers beyond every exception, as Python's instance does.
-_NAMESPACES: dict[str, dict[str, object]] = {
-    "UnknownProtocol": {"version": _attribute("version")},
-    "IncompleteRead": {
-        "partial": _attribute("partial"),
-        "expected": _attribute("expected"),
-        "__str__": _incomplete_read,
-    },
-    "BadStatusLine": {"line": _attribute("line")},
+# The classes Python builds from their parts, and the fields each keeps.
+_BUILT: dict[type[BaseException], tuple[str, ...]] = {
+    http.client.UnknownProtocol: ("version",),
+    http.client.IncompleteRead: ("partial", "expected"),
+    http.client.BadStatusLine: ("line",),
+    http.client.RemoteDisconnected: ("line",),
+    http.client.LineTooLong: (),
 }
 
 CLIENT_ERRORS: dict[str, type[Mirror]] = {"HTTPException": HTTPException}
 for _native, _parent in _TREE:
     CLIENT_ERRORS[_native.__name__] = module_mirror(
-        _native, CLIENT_ERRORS[_parent], _NAMESPACES.get(_native.__name__)
+        _native,
+        CLIENT_ERRORS[_parent],
+        built(_native, *_BUILT[_native]) if _native in _BUILT else None,
     )
 
 CookieError = module_mirror(http.cookies.CookieError, "Exception")
@@ -79,9 +60,4 @@ CookieError = module_mirror(http.cookies.CookieError, "Exception")
 def client_error(exc: http.client.HTTPException) -> BaseException:
     """`exc` as the mirror of its class, worded as Python words it."""
     mirror = CLIENT_ERRORS[type(exc).__name__]
-    # Copied, not rebuilt: `LineTooLong` and `IncompleteRead` word their
-    # arguments in `__init__`, and a second pass would word them twice.
-    copy = mirror.__new__(mirror, *exc.args)
-    copy.args = exc.args
-    vars(copy).update(vars(exc))
-    return copy
+    return copied(mirror, exc)

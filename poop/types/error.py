@@ -17,7 +17,7 @@ from poop.types.exceptions import (
     refused_on_instance,
 )
 from poop.types.list import List
-from poop.types.meta import class_side_named
+from poop.types.meta import PoopMeta, class_side_named
 from poop.types.none import none
 from poop.types.object import MessageNotUnderstood, Object
 from poop.types.string import Str
@@ -189,14 +189,15 @@ class Error(Object, name="object"):
         `e.code`. `is_message` keeps the rule
         `dir` applies everywhere: a private or dunder name is not forwarded.
         """
-        if _answers(self._exception):
-            # A module's exception, such as `urllib.error.HTTPError`, keeps
-            # natives as its state; what it answers is `_answers`, below.
-            return {}
+        # A module's exception, such as `urllib.error.HTTPError`, keeps natives
+        # as its state; what it answers is `_answers`, below. What a program's
+        # subclass of one stored is POOP's.
+        module = bool(_answers(self._exception))
         return {
             name: value
             for name, value in vars(self._exception).items()
             if is_message(name)
+            and not (module and not isinstance(value, (Object, PoopMeta)))
         }
 
     def dir(self) -> List:
