@@ -420,6 +420,12 @@ _PROTOCOL_SLOTS: dict[str, tuple[type, str]] = {
     "__length_hint__": (int, "length hint"),
     "__format__": (str, "format"),
     "__index__": (int, "index"),
+    # Asked by the converters, by `%` and by `Math` and `Cmath`
+    # (`_conversion.py`, ADR 331).
+    "__int__": (int, "int value"),
+    "__float__": (float, "float value"),
+    "__complex__": (complex, "complex value"),
+    "__bytes__": (bytes, "bytes value"),
 }
 
 
@@ -441,8 +447,8 @@ def _exact_int(_receiver: object, index: int) -> int:
     """`index` as an `int` and nothing narrower.
 
     A `Boolean` is an index in POOP (`poop/types/_index.py`) and unwraps to a
-    `bool`, which CPython deprecates as the answer of `__index__`: `must
-    return an int, not bool`.
+    `bool`, which CPython deprecates as the answer of `__index__` and of
+    `__int__`: `must return an int, not bool`.
     """
     return int(index)
 
@@ -466,6 +472,7 @@ def _not_negative(role: str) -> Callable[[object, int], int]:
 # right kind is not enough. All are `int` slots.
 _VALUE_CHECKS: dict[str, Callable[[object, int], int]] = {
     "__index__": _exact_int,
+    "__int__": _exact_int,
     "__len__": _not_negative("length"),
     # `operator.length_hint` reads the slot (ADR 281).
     "__length_hint__": _not_negative("length hint"),

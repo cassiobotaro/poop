@@ -548,6 +548,9 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
     def __float__(self) -> float:
         return float(self._value)
 
+    def __complex__(self) -> complex:
+        return complex(self._value)
+
     def __str__(self) -> str:
         return str(self._value)
 

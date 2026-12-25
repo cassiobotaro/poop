@@ -14,7 +14,9 @@ from typing import TYPE_CHECKING, ClassVar, SupportsIndex, cast
 from poop.transformers._arity import by_slot, refuse_extra_arguments
 from poop.transformers.base import BuiltinRewriter, call_at
 from poop.types import mirrors
+from poop.types._conversion import slot_value
 from poop.types._message import article
+from poop.types._sentinel import MISSING
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.int import Int
@@ -128,6 +130,19 @@ def _byte(item: object, name: str) -> int:
     raise mirrors.TypeError(f"{name} expects ints, got {article(type(item).__name__)}")
 
 
+def _bytes_source(arg: object, name: str) -> bytes | bytearray | Iterable[int] | int:
+    """What the builtin `name` is built from for `arg`, which is no text."""
+    if arg is None:
+        return b""
+    if isinstance(arg, (Bytes, ByteArray, Int)):
+        return arg._value
+    if isinstance(arg, SupportsIndex):
+        return operator.index(arg)
+    if isinstance(arg, Iterable):
+        return (_byte(item, name) for item in arg)
+    raise mirrors.TypeError(f"cannot convert {type(arg).__qualname__} to {name}")
+
+
 def make_bytes_from[T: (Bytes, ByteArray)](
     poop_type: type[T],
     build: Callable[[bytes | bytearray | Iterable[int] | int], T],
@@ -164,22 +179,19 @@ def make_bytes_from[T: (Bytes, ByteArray)](
         )
         arg = given.get(0)
         codec = [cast("Str", given[slot]) for slot in (1, 2) if slot in given]
+        # `bytearray` never asks, in Python either.
+        if not copy and not codec:
+            own = slot_value(arg, "__bytes__")
+            if own is not MISSING:
+                return build(own)
         if isinstance(arg, Str):
             if 1 not in given:
                 raise mirrors.TypeError("string argument without an encoding")
             return build(arg.encode(*codec)._value)
         if codec:
             raise mirrors.TypeError("encoding without a string argument")
-        if arg is None:
-            return build(b"")
         if not copy and type(arg) is poop_type:
             return cast("T", arg)
-        if isinstance(arg, (Bytes, ByteArray, Int)):
-            return build(arg._value)
-        if isinstance(arg, SupportsIndex):
-            return build(operator.index(arg))
-        if isinstance(arg, Iterable):
-            return build(_byte(item, name) for item in arg)
-        raise mirrors.TypeError(f"cannot convert {type(arg).__qualname__} to {name}")
+        return build(_bytes_source(arg, name))
 
     return _from

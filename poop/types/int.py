@@ -361,6 +361,9 @@ class Int(_NumericCompareMixin, Object, name="int"):
     def __int__(self) -> int:
         return self._value
 
+    def __float__(self) -> float:
+        return float(self._value)
+
     def __index__(self) -> int:
         # Python's index protocol, so an `Int` *is* an index: `xs.at(i)` hands
         # the wrapper straight to CPython. Unwrapping `i._value` by hand would

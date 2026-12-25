@@ -1,7 +1,11 @@
+from typing import cast
+
 from poop.transformers._arity import refuse_extra_arguments
 from poop.transformers.base import BaseTransformer, BuiltinRewriter
 from poop.types import mirrors
 from poop.types._alias import builtin_alias
+from poop.types._conversion import slot_value
+from poop.types._sentinel import MISSING
 from poop.types.boolean import Boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
@@ -12,21 +16,13 @@ from poop.types.int import Int
 from poop.types.string import Str
 
 
-def _poop_float_from(*args: object, **kwargs: object) -> Float:
-    refuse_extra_arguments(
-        "float",
-        args,
-        kwargs,
-        most=1,
-        built_from="at most one number or string",
-        hint="write a literal for a value",
-    )
-    value = args[0] if args else None
+def _from_wrapper(value: object) -> Float:
+    """`float(value)` for what POOP's own classes convert, or its refusal."""
     match value:
         case None:
             return Float(0.0)
         case Float():
-            return value if type(value) is Float else Float(value._value)
+            return Float(value._value)
         case Boolean():
             # CPython's float(True) -> 1.0 / float(False) -> 0.0.
             return Float(1.0 if bool(value) else 0.0)
@@ -47,6 +43,27 @@ def _poop_float_from(*args: object, **kwargs: object) -> Float:
             raise mirrors.TypeError(
                 f"cannot convert {type(value).__qualname__} to float"
             )
+
+
+def _poop_float_from(*args: object, **kwargs: object) -> Float:
+    refuse_extra_arguments(
+        "float",
+        args,
+        kwargs,
+        most=1,
+        built_from="at most one number or string",
+        hint="write a literal for a value",
+    )
+    value = args[0] if args else None
+    kind = type(value)
+    # Spelled out for speed, as in `int.py`.
+    if kind is Float:
+        return cast("Float", value)
+    if not (kind is Int or kind is Str):
+        own = slot_value(value, "__float__", "__index__")
+        if own is not MISSING:
+            return Float(float(own))
+    return _from_wrapper(value)
 
 
 class _FloatRewriter(BuiltinRewriter):

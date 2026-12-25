@@ -1,8 +1,12 @@
+from typing import cast
+
 from poop.transformers._arity import by_slot
 from poop.transformers.base import BaseTransformer, BuiltinRewriter
 from poop.types import mirrors
 from poop.types._alias import builtin_alias
+from poop.types._conversion import slot_value
 from poop.types._message import past_the_digit_limit
+from poop.types._sentinel import MISSING
 from poop.types.boolean import Boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
@@ -52,6 +56,28 @@ def _quoted(text: str | bytes | bytearray) -> str:
     return f"{text[:_QUOTED]!r}…"
 
 
+def _from_wrapper(value: object, base: int | None) -> Int:
+    """`int(value)` for what POOP's own classes convert, or its refusal."""
+    match value:
+        case None:
+            return Int(0)
+        case Int():
+            return Int(value._value)
+        case Boolean():
+            # CPython's int(True) -> 1 / int(False) -> 0 (the flag-to-number
+            # bridge). Boolean is kept out of *implicit* arithmetic, but
+            # explicit conversion is sanctioned (like str(True)).
+            return Int(1 if bool(value) else 0)
+        case Float():
+            return Int(int(value._value))
+        case Decimal() | Fraction() | UUID() | _Address():
+            return Int(int(value))
+        case Str() | Bytes() | ByteArray():
+            return _parsed(value, base)
+        case _:
+            raise mirrors.TypeError(f"cannot convert {type(value).__qualname__} to int")
+
+
 def _poop_int_from(*args: object, **kwargs: object) -> Int:
     given = by_slot(
         "int",
@@ -69,24 +95,16 @@ def _poop_int_from(*args: object, **kwargs: object) -> Int:
         raise mirrors.TypeError("a base applies only to text")
     if base is not None and not isinstance(base, Int):
         raise mirrors.TypeError(f"base must be int, got {type(base).__qualname__}")
-    match value:
-        case None:
-            return Int(0)
-        case Int():
-            return value if type(value) is Int else Int(value._value)
-        case Boolean():
-            # CPython's int(True) -> 1 / int(False) -> 0 (the flag-to-number
-            # bridge). Boolean is kept out of *implicit* arithmetic, but
-            # explicit conversion is sanctioned (like str(True)).
-            return Int(1 if bool(value) else 0)
-        case Float():
-            return Int(int(value._value))
-        case Decimal() | Fraction() | UUID() | _Address():
-            return Int(int(value))
-        case Str() | Bytes() | ByteArray():
-            return _parsed(value, None if base is None else base._value)
-        case _:
-            raise mirrors.TypeError(f"cannot convert {type(value).__qualname__} to int")
+    kind = type(value)
+    # Spelled out for speed: a class's `__module__`, which `slot_value` reads,
+    # costs a fifth of a whole conversion.
+    if kind is Int:
+        return cast("Int", value)
+    if base is None and not (kind is Str or kind is Float):
+        own = slot_value(value, "__int__", "__index__")
+        if own is not MISSING:
+            return Int(own)
+    return _from_wrapper(value, None if base is None else base._value)
 
 
 class _IntRewriter(BuiltinRewriter):

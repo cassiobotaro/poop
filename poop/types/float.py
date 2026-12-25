@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING
 
 from poop.types import mirrors
 from poop.types._alias import wrapped_instance
-from poop.types._argument import Key, a_number, an_int, text_like
+from poop.types._argument import Key, an_int, text_like
+from poop.types._conversion import a_double
 from poop.types._message import answered
 from poop.types._minmax import _minmax
 from poop.types._numeric_compare import (
@@ -98,7 +99,7 @@ class Float(_NumericCompareMixin, Object, name="float"):
         Through `wrapped_instance`, as `fromhex` is, so `class Money(float)`
         answers a `Money` as CPython's does.
         """
-        return wrapped_instance(cls, float(a_number(x, "from_number", real=True)))
+        return wrapped_instance(cls, float(a_double(x, "from_number")))
 
     @property
     def real(self) -> Float:
