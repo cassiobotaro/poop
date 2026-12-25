@@ -18,6 +18,8 @@ Amends [159. Io is an injected class mirroring part of the io module](0159-io-is
 
 Amends [303. What a subclass overrides is what its module uses](0303-what-a-subclass-overrides-is-what-its-module-uses.md)
 
+Amended by [323. A program's action is the one argparse runs](0323-a-program-s-action-is-the-one-argparse-runs.md)
+
 ## Context
 
 ADR 303 made a generator, a parser of options and a dialect use what a program's subclass overrides. Comparing the two languages over the other mirrors found five more that did not. Each hands the work to a native object, which sent the message to itself, so the program's method was accepted and never ran:

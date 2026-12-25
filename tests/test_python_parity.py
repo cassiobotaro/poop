@@ -1961,6 +1961,42 @@ Logging.LoggerAdapter(log, {"user": "ana"}, merge_extra=True).info("m", extra={"
 (ana, ana.name).print()
 """,
     ),
+    "an action argparse runs (ADR 323)": Pair(
+        python="""
+import argparse
+
+class Pair(argparse.Action):
+    def __init__(self, option_strings, dest, sep="=", **kwargs):
+        self.sep = sep
+        super().__init__(option_strings, dest, **kwargs)
+    def __call__(self, parser, namespace, values, option_string=None):
+        setattr(namespace, self.dest, (option_string, values.split(self.sep)))
+
+parser = argparse.ArgumentParser(prog="app", description="Sets.")
+action = parser.add_argument("--set", action=Pair, sep=":", metavar="K:V", help="a pair", default="none")
+parser.add_argument("rest", nargs="*", type=int)
+print(action.sep, action.dest, action.option_strings, action.required)
+print(repr(parser.parse_args(["--set", "a:b", "1", "2"]).set))
+print(parser.parse_args([]).set)
+print(parser.format_help())
+""",
+        poop="""
+class Pair(Argparse.Action):
+    def __init__(self, option_strings, dest, sep="=", **kwargs):
+        self.sep = sep
+        super().__init__(option_strings, dest, **kwargs)
+    def __call__(self, parser, namespace, values, option_string=None):
+        namespace.set_attr(self.dest, (option_string, values.split(self.sep)))
+
+parser = Argparse.ArgumentParser(prog="app", description="Sets.")
+action = parser.add_argument("--set", action=Pair, sep=":", metavar="K:V", help="a pair", default="none")
+parser.add_argument("rest", nargs="*", type=int)
+(action.sep, action.dest, action.option_strings, action.required).print()
+parser.parse_args(["--set", "a:b", "1", "2"]).set.repr().print()
+parser.parse_args([]).set.print()
+parser.format_help().print()
+""",
+    ),
 }
 
 

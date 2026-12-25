@@ -1005,6 +1005,30 @@ options:
 
 A usage error and `--help` end the program as they end a Python one, with status 2 and 0, by raising `SystemExit`, which `except_(SystemExit, …)` catches. With `exit_on_error=False`, a parse error is raised as `Argparse.ArgumentError` instead, which `Try` catches.
 
+An argument that does more than hold its value is a subclass of `Argparse.Action`, passed as `action=`. Its `__call__` runs when the argument is met:
+
+```python
+class Pair(Argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        values.includes("=").if_false(
+            lambda: Argparse.ArgumentError(self, "write KEY=VALUE").raise_()
+        )
+        namespace.set_attr(self.dest, tuple(values.split("=", 1)))
+
+
+parser = Argparse.ArgumentParser()
+parser.add_argument("--set", action=Pair, metavar="KEY=VALUE")
+parser.parse_args().print()
+```
+
+```console
+$ poop set.py --set color=red
+Namespace(set=('color', 'red'))
+$ poop set.py --set color
+usage: set.py [-h] [--set KEY=VALUE]
+set.py: error: argument --set: write KEY=VALUE
+```
+
 ## Logging
 
 Python's `logging` module is `Logging`, in scope with no import. Its functions are messages of the class, its levels are attributes (`Logging.INFO`), and its classes are attributes a program builds and subclasses: `Logging.Handler`, `Logging.StreamHandler`, `Logging.FileHandler`, `Logging.Formatter`, `Logging.Filter`, `Logging.LoggerAdapter`. A record names the program's own line, and a logged exception shows the program's own frames:

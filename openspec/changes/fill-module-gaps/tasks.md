@@ -14,7 +14,7 @@ Each group is one commit, with its tests, its ADR and its docs.
 
 ## 3. Argparse
 
-- [ ] 3.1 Add `Argparse.Action`, taken by `add_argument` (ADR 323). Verify: `specs/argparse-type/spec.md`'s scenarios.
+- [x] 3.1 Add `Argparse.Action`, taken by `add_argument` (ADR 323). Verify: `specs/argparse-type/spec.md`'s scenarios.
 
 ## 4. Unittest
 
