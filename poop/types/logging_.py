@@ -1036,15 +1036,16 @@ class Logger(_Filterer, Object, name="Logger"):
             1 if _is_absent(stacklevel) else _an_int(stacklevel, "log", "stacklevel")
         )
         info = _exc_triple(_exc_info(exc_info, default_exc_info))
-        native_stack = _unwrap_bool(stack_info, False)
+        sinfo = None
+        if _unwrap_bool(stack_info, False):
+            calls = program_calls(skipping=wanted - 1).removesuffix("\n")
+            sinfo = f"Stack (most recent call last):\n{calls}"
         # `_log`'s three steps, taken here so the caller is the program's line
         # and a traceback is the program's frames whatever formats it.
         try:
-            fn, lno, func, sinfo = self._native.findCaller(
-                native_stack, _stacklevel(wanted)
-            )
+            fn, lno, func, _ = self._native.findCaller(False, _stacklevel(wanted))
         except ValueError:  # pragma: no cover — `logging`'s own fallback
-            fn, lno, func, sinfo = "(unknown file)", 0, "(unknown function)", None
+            fn, lno, func = "(unknown file)", 0, "(unknown function)"
         if func == "<lambda>":
             # A block, named as a traceback names it.
             func = "<block>"

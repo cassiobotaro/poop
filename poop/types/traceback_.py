@@ -137,9 +137,10 @@ def report(exc: BaseException) -> str:
     return "".join(_lines(exc, None, chain=True, namespace=_raised_in(exc)))
 
 
-def program_calls() -> str:
+def program_calls(skipping: int = 0) -> str:
     """The program's calls that led here, as a traceback lists them.
 
+    `skipping` leaves out that many of the innermost, as `stacklevel` does.
     Empty where no program is waiting, as on a thread the standard library
     started for its own work.
     """
@@ -150,7 +151,8 @@ def program_calls() -> str:
     if SOURCES not in namespace:
         return ""
     sources = cast("Mapping[str, str]", namespace[SOURCES])
-    return format_stack(program_stack(sys._getframe(1), namespace), sources)
+    frames = program_stack(sys._getframe(1), namespace)
+    return format_stack(frames[: max(len(frames) - skipping, 1)], sources)
 
 
 def _lines(

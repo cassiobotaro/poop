@@ -915,3 +915,80 @@ def test_basic_config_takes_a_stream_or_a_filename() -> None:
         'Logging.basicConfig(stream=Path("/dev/null").open("w"), '
         'filename="x", force=True)'
     ).startswith("ValueError: 'stream' and 'filename' should not be specified together")
+
+
+def test_a_program_s_every_hook_is_the_one_logging_calls(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Stacked(Logging.Formatter):
+    def formatStack(self, stack_info):
+        return "stack of " + str(stack_info.splitlines().len() > 1)
+class Closing(Logging.Handler):
+    def emit(self, record):
+        self.format(record).print()
+    def close(self):
+        "closed".print()
+        super().close()
+class Deep(Logging.Logger):
+    def getEffectiveLevel(self):
+        return Logging.DEBUG
+handler = Closing()
+handler.setFormatter(Stacked())
+deep = Deep("deep")
+deep.addHandler(handler)
+deep.debug("here", stack_info=True)
+Logging.basicConfig(handlers=[handler], force=True)
+Logging.basicConfig(handlers=[Logging.NullHandler()], force=True)
+"""
+    assert _printed(source, capsys) == "here\nstack of True\nclosed\n"
+
+
+def test_a_formatter_words_a_caught_exception_and_a_stack(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "f = Logging.Formatter()\n"
+        "Try(lambda: 1 / 0).except_(\n"
+        "    ZeroDivisionError, lambda e: f.formatException(e).splitlines().at(-1).print()\n"
+        ").run()\n"
+        "h = Logging.StreamHandler()\n"
+        'l = Logging.Logger("stack")\n'
+        "l.addHandler(h)\n"
+        "[1].do(lambda n: l.error('here', stack_info=True, stacklevel=2))\n"
+        "l.error('there', stack_info=True)\n"
+    )
+    Interpreter().run_source(source, "a.py")
+    captured = capsys.readouterr()
+    assert captured.out == "ZeroDivisionError: division by zero\n"
+    assert captured.err == (
+        "here\n"
+        "Stack (most recent call last):\n"
+        '  File "a.py", line 8, in <module>\n'
+        "    [1].do(lambda n: l.error('here', stack_info=True, stacklevel=2))\n"
+        "    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n"
+        "there\n"
+        "Stack (most recent call last):\n"
+        '  File "a.py", line 9, in <module>\n'
+        "    l.error('there', stack_info=True)\n"
+        "    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^\n"
+    )
+
+
+def test_format_exception_takes_a_caught_exception() -> None:
+    assert "#formatException expects a caught exception, got an int" in _refusal(
+        "Logging.Formatter().formatException(1)"
+    )
+
+
+def test_a_repr_that_recurses_without_end_is_not_hidden(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = (
+        "class Deep(Object):\n"
+        "    def __repr__(self):\n"
+        "        return self.repr()\n"
+        'Logging.error("%d", Deep())\n'
+    )
+    with pytest.raises(ExecutionError, match="RecursionError"):
+        _reported(source, capsys, monkeypatch)
