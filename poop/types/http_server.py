@@ -7,68 +7,123 @@ A program subclasses `BaseHTTPRequestHandler`, as in Python, and answers
 and hands it to a fresh instance of the program's class, which reads the
 request off it and writes the response to it.
 
-The native handler is a subclass of Python's built once per program class:
-the attributes Python reads off the class (`server_version`,
-`protocol_version`, ...) are copied onto it, and `do_*`, `log_message`,
-`log_request` and `log_error` are sent to the program's instance when its
-class answers them.
+Both sides are `Socketserver`'s, as Python's are `socketserver`'s: a server is a
+`TCPServer` and a handler a `StreamRequestHandler`. The native handler is a
+subclass of Python's built once per program class: the attributes Python reads
+off the class (`server_version`, `protocol_version`, ...) are copied onto it,
+and `do_*` and every message of `_sent` the class overrides are sent to the
+program's instance
+(`doc/adr/0316-a-request-handler-s-overrides-are-the-ones-the-server-calls.md`).
 """
 
+import http
 import http.server
-from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, final
+import io
+from typing import TYPE_CHECKING, Any, ClassVar, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.file import File
 from poop.types.http_message import HTTPMessage
 from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.socketserver_ import StreamRequestHandler, TCPServer, _static
 from poop.types.ssl_ import a_file, a_list_of_str, a_password, an_optional_file
 from poop.types.string import Str
-from poop.types.tuple import Tuple
-from poop.types.urllib_request import _a_str, _kind, answer
+from poop.types.urllib_request import _a_str, _kind
+
+# circular: http_ imports http_server
+lazy from poop.types.http_ import HTTPStatus
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from poop.types.boolean import Boolean
-    from poop.types.float import Float
     from poop.types.none import NoneClass
 
-# What Python reads off a handler's class, and a program's class may set.
-_CLASS_SETTINGS = (
-    "server_version",
-    "sys_version",
-    "protocol_version",
-    "error_message_format",
-    "error_content_type",
-    "default_request_version",
-)
 
-# What the native handler sends to the program's instance when its class
-# answers it: Python calls these on `self`, so an override must be reached.
-_Native = http.server.BaseHTTPRequestHandler
+def _seen(native: object) -> object:
+    """What the native handler sends itself, as the program's override reads it."""
+    if isinstance(native, http.HTTPStatus):
+        return HTTPStatus(Int(native))
+    if isinstance(native, TimeoutError):
+        return mirrors.TimeoutError(*native.args)
+    if isinstance(native, io.IOBase):
+        return File._of(native, binary=True)
+    return to_poop(native)
 
-_OVERRIDABLE = ("log_message", "log_request", "log_error", "version_string")
+
+def _answered(value: object) -> object:
+    """What the program's override answered, as the native handler reads it."""
+    return value._file if isinstance(value, File) else to_python(value)
 
 
 def _a_code(value: object, selector: str) -> int:
     return an_int(value, selector, "code")
 
 
+def _text(value: object, name: str) -> str:
+    raw = to_python(value)
+    if isinstance(raw, str):
+        return raw
+    raise mirrors.TypeError(f"#{name} must be a str, got {_kind(value)}")
+
+
+def _a_file(value: object, selector: str, role: str) -> object:
+    if isinstance(value, File):
+        return value._file
+    raise mirrors.TypeError(f"#{selector}'s {role} must be a file, got {_kind(value)}")
+
+
+def _a_file_or_none(native: Any) -> File | NoneClass:  # noqa: ANN401 — Python's file or `None`
+    return none if native is None else File._of(native, binary=True)
+
+
 def _optional_str(value: object, selector: str, role: str) -> str | None:
     return None if _is_absent(value) else _a_str(value, selector, role)
 
 
-class BaseHTTPRequestHandler(Object, name="BaseHTTPRequestHandler"):
+class BaseHTTPRequestHandler(StreamRequestHandler, name="BaseHTTPRequestHandler"):
     """What a program subclasses to answer requests: `def do_GET(self): ...`."""
 
-    __slots__ = ("_native",)
+    __slots__ = ()
 
-    _native: Any
-    _native_base: ClassVar[type[http.server.BaseHTTPRequestHandler]] = (
-        http.server.BaseHTTPRequestHandler
+    _native_base = http.server.BaseHTTPRequestHandler
+    _settings = (
+        *StreamRequestHandler._settings,
+        "server_version",
+        "sys_version",
+        "protocol_version",
+        "error_message_format",
+        "error_content_type",
+        "default_request_version",
+    )
+    # The messages a native handler sends itself, which a program's class may
+    # override; the `do_*` beside them are found on the class.
+    _sent: ClassVar[tuple[str, ...]] = (
+        "setup",
+        "handle",
+        "finish",
+        "handle_one_request",
+        "parse_request",
+        "handle_expect_100",
+        "send_error",
+        "send_response",
+        "send_response_only",
+        "send_header",
+        "end_headers",
+        "flush_headers",
+        "log_request",
+        "log_error",
+        "log_message",
+        "version_string",
+        "date_time_string",
+        "log_date_time_string",
+        "address_string",
     )
 
     server_version: ClassVar[object] = Str(
@@ -88,17 +143,24 @@ class BaseHTTPRequestHandler(Object, name="BaseHTTPRequestHandler"):
         http.server.BaseHTTPRequestHandler.default_request_version
     )
 
-    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
-        raise mirrors.TypeError(
-            f"{cls.__name__} has no constructor — a server builds one per request, "
-            'as in Http.server.HTTPServer(("127.0.0.1", 8000), MyHandler)'
-        )
-
     @classmethod
-    def _of(cls, native: object) -> Self:
-        handler = object.__new__(cls)
-        handler._native = native
-        return handler
+    def _hooks(cls) -> dict[str, object]:
+        def sent(name: str) -> Callable[..., object]:
+            def send(self: Any, *args: object) -> object:  # noqa: ANN401 — Python's handler
+                handler = vars(self)["_poop"]
+                return _answered(getattr(handler, name)(*map(_seen, args)))
+
+            return send
+
+        # Python looks `do_GET` up on the handler, and answers 501 when absent:
+        # each `do_*` the program's class answers is sent to its instance.
+        commands = {n for k in cls.__mro__ for n in vars(k) if n.startswith("do_")}
+        written = {name for name in cls._sent if programs_own(cls, name)}
+        return {name: sent(name) for name in commands | written}
+
+    def _python(self, name: str, *args: object) -> Any:  # noqa: ANN401 — the answer is the native's
+        """Python's own `name`, which sends the program's overrides from there."""
+        return getattr(type(self)._native_base, name)(self._native, *args)
 
     # --- the request ---
 
@@ -106,27 +168,38 @@ class BaseHTTPRequestHandler(Object, name="BaseHTTPRequestHandler"):
     def command(self) -> object:
         return to_poop(getattr(self._native, "command", None))
 
+    @command.setter
+    def command(self, value: Str) -> None:
+        self._native.command = _text(value, "command")
+
     @property
     def path(self) -> object:
         return to_poop(getattr(self._native, "path", None))
+
+    @path.setter
+    def path(self, value: Str) -> None:
+        self._native.path = _text(value, "path")
 
     @property
     def request_version(self) -> object:
         return to_poop(getattr(self._native, "request_version", None))
 
+    @request_version.setter
+    def request_version(self, value: Str) -> None:
+        self._native.request_version = _text(value, "request_version")
+
     @property
     def requestline(self) -> object:
         return to_poop(getattr(self._native, "requestline", None))
+
+    @requestline.setter
+    def requestline(self, value: Str) -> None:
+        self._native.requestline = _text(value, "requestline")
 
     @property
     def headers(self) -> object:
         headers = getattr(self._native, "headers", None)
         return none if headers is None else HTTPMessage._of(headers)
-
-    @property
-    def client_address(self) -> Tuple:
-        host, port = self._native.client_address[:2]
-        return Tuple(Str(host), Int(port))
 
     @property
     def close_connection(self) -> Boolean:
@@ -136,25 +209,35 @@ class BaseHTTPRequestHandler(Object, name="BaseHTTPRequestHandler"):
     def close_connection(self, value: object) -> None:
         self._native.close_connection = bool(to_python(value))
 
-    @property
-    def rfile(self) -> File:
-        return File._of(self._native.rfile, binary=True)
+    # --- the steps of a request ---
 
-    @property
-    def wfile(self) -> File:
-        return File._of(self._native.wfile, binary=True)
+    def handle(self) -> NoneClass:
+        self._python("handle")
+        return none
+
+    def handle_one_request(self) -> NoneClass:
+        self._python("handle_one_request")
+        return none
+
+    def parse_request(self) -> Boolean:
+        return to_poop(self._python("parse_request"))
+
+    def handle_expect_100(self) -> Boolean:
+        return to_poop(self._python("handle_expect_100"))
 
     # --- the response ---
 
     def send_response(self, code: Int, message: object = None) -> NoneClass:
-        self._native.send_response(
+        self._python(
+            "send_response",
             _a_code(code, "send_response"),
             _optional_str(message, "send_response", "message"),
         )
         return none
 
     def send_response_only(self, code: Int, message: object = None) -> NoneClass:
-        self._native.send_response_only(
+        self._python(
+            "send_response_only",
             _a_code(code, "send_response_only"),
             _optional_str(message, "send_response_only", "message"),
         )
@@ -163,7 +246,8 @@ class BaseHTTPRequestHandler(Object, name="BaseHTTPRequestHandler"):
     def send_error(
         self, code: Int, message: object = None, explain: object = None
     ) -> NoneClass:
-        self._native.send_error(
+        self._python(
+            "send_error",
             _a_code(code, "send_error"),
             _optional_str(message, "send_error", "message"),
             _optional_str(explain, "send_error", "explain"),
@@ -176,54 +260,44 @@ class BaseHTTPRequestHandler(Object, name="BaseHTTPRequestHandler"):
             raise mirrors.TypeError(
                 f"#send_header's value must be a str or an int, got {_kind(value)}"
             )
-        self._native.send_header(_a_str(keyword, "send_header", "keyword"), str(raw))
+        self._python("send_header", _a_str(keyword, "send_header", "keyword"), str(raw))
         return none
 
     def end_headers(self) -> NoneClass:
-        self._native.end_headers()
+        self._python("end_headers")
         return none
 
     def flush_headers(self) -> NoneClass:
-        self._native.flush_headers()
+        self._python("flush_headers")
         return none
-
-    def handle_expect_100(self) -> object:
-        return to_poop(self._native.handle_expect_100())
 
     # --- logging and strings ---
 
     def log_request(self, code: object = "-", size: object = "-") -> NoneClass:
-        type(self._native).log_request_native(
-            self._native, to_python(code), to_python(size)
-        )
+        self._python("log_request", to_python(code), to_python(size))
         return none
 
     def log_error(self, format: Str, *args: object) -> NoneClass:  # noqa: A002 — Python's name
-        type(self._native).log_error_native(
-            self._native, _a_str(format, "log_error", "format"), *map(to_python, args)
-        )
+        text = _a_str(format, "log_error", "format")
+        self._python("log_error", text, *map(to_python, args))
         return none
 
     def log_message(self, format: Str, *args: object) -> NoneClass:  # noqa: A002 — Python's name
-        type(self._native).log_message_native(
-            self._native,
-            _a_str(format, "log_message", "format"),
-            *map(to_python, args),
-        )
+        text = _a_str(format, "log_message", "format")
+        self._python("log_message", text, *map(to_python, args))
         return none
 
     def version_string(self) -> Str:
-        return Str(type(self._native).version_string_native(self._native))
+        return Str(self._python("version_string"))
 
     def date_time_string(self, timestamp: object = None) -> Str:
-        raw = to_python(timestamp)
-        return Str(self._native.date_time_string(raw))
+        return Str(self._python("date_time_string", to_python(timestamp)))
 
     def log_date_time_string(self) -> Str:
-        return Str(self._native.log_date_time_string())
+        return Str(self._python("log_date_time_string"))
 
     def address_string(self) -> Str:
-        return Str(self._native.address_string())
+        return Str(self._python("address_string"))
 
 
 class SimpleHTTPRequestHandler(BaseHTTPRequestHandler, name="SimpleHTTPRequestHandler"):
@@ -232,130 +306,83 @@ class SimpleHTTPRequestHandler(BaseHTTPRequestHandler, name="SimpleHTTPRequestHa
     __slots__ = ()
 
     _native_base = http.server.SimpleHTTPRequestHandler
+    _settings = (
+        *BaseHTTPRequestHandler._settings,
+        "default_content_type",
+        "extensions_map",
+        "index_pages",
+    )
+    _sent = (
+        *BaseHTTPRequestHandler._sent,
+        "send_head",
+        "list_directory",
+        "translate_path",
+        "copyfile",
+        "guess_type",
+    )
 
     server_version = Str(http.server.SimpleHTTPRequestHandler.server_version)
+    default_content_type: ClassVar[object] = Str(
+        http.server.SimpleHTTPRequestHandler.default_content_type
+    )
+    extensions_map: ClassVar[object] = to_poop(
+        http.server.SimpleHTTPRequestHandler.extensions_map
+    )
+    index_pages: ClassVar[object] = to_poop(
+        http.server.SimpleHTTPRequestHandler.index_pages
+    )
     directory: ClassVar[object] = none
 
+    @classmethod
+    def _native_handler(cls) -> type:
+        native: Any = super()._native_handler()
+        directory = _static(cls, "directory")
+        if _is_absent(directory):
+            return native
+
+        def init(self: Any, *args: object) -> None:  # noqa: ANN401 — Python's handler
+            native.__init__(self, *args, directory=str(to_python(directory)))
+
+        return type(native.__name__, (native,), {"__init__": init})
+
     def do_GET(self) -> NoneClass:
-        http.server.SimpleHTTPRequestHandler.do_GET(self._native)
+        self._python("do_GET")
         return none
 
     def do_HEAD(self) -> NoneClass:
-        http.server.SimpleHTTPRequestHandler.do_HEAD(self._native)
+        self._python("do_HEAD")
+        return none
+
+    def send_head(self) -> File | NoneClass:
+        return _a_file_or_none(self._python("send_head"))
+
+    def list_directory(self, path: Str) -> File | NoneClass:
+        listed = self._python("list_directory", _a_str(path, "list_directory", "path"))
+        return _a_file_or_none(listed)
+
+    def copyfile(self, source: File, outputfile: File) -> NoneClass:
+        self._python(
+            "copyfile",
+            _a_file(source, "copyfile", "source"),
+            _a_file(outputfile, "copyfile", "outputfile"),
+        )
         return none
 
     def translate_path(self, path: Str) -> Str:
-        return Str(self._native.translate_path(_a_str(path, "translate_path", "path")))
-
-    def guess_type(self, path: Str) -> Str:
-        return Str(self._native.guess_type(_a_str(path, "guess_type", "path")))
-
-
-_MISSING = object()
-
-
-def _static(poop_class: type, name: str) -> object:
-    """`name` as the class body set it: a POOP class refuses an instance message."""
-    for klass in poop_class.__mro__:
-        if name in vars(klass):
-            return vars(klass)[name]
-    return _MISSING
-
-
-def _overridden(poop_class: type, name: str) -> bool:
-    return _static(poop_class, name) is not vars(BaseHTTPRequestHandler)[name]
-
-
-def _native_handler(poop_class: type[BaseHTTPRequestHandler]) -> type:
-    """A subclass of Python's handler that hands each request to `poop_class`."""
-    base: Any = poop_class._native_base
-    namespace: dict[str, object] = {}
-    for setting in _CLASS_SETTINGS:
-        namespace[setting] = str(to_python(_static(poop_class, setting)))
-    directory = _static(poop_class, "directory")
-
-    def init(self: _Native, *args: object) -> None:
-        vars(self)["_poop"] = poop_class._of(self)
-        if (
-            base is http.server.SimpleHTTPRequestHandler
-            and directory is not _MISSING
-            and not _is_absent(directory)
-        ):
-            base.__init__(self, *args, directory=str(to_python(directory)))
-        else:
-            base.__init__(self, *args)
-
-    namespace["__init__"] = init
-    # Python looks `do_GET` up on the handler, and answers 501 when absent:
-    # each `do_*` the program's class answers is sent to its instance.
-    for name in {n for k in poop_class.__mro__ for n in vars(k) if n.startswith("do_")}:
-
-        def send(self: _Native, _name: str = name) -> None:
-            getattr(vars(self)["_poop"], _name)()
-
-        namespace[name] = send
-    for name in _OVERRIDABLE:
-        native = getattr(base, name)
-        namespace[f"{name}_native"] = native
-        if _overridden(poop_class, name):
-
-            def call(self: _Native, *args: object, _name: str = name) -> object:
-                answered = getattr(vars(self)["_poop"], _name)(*map(to_poop, args))
-                return to_python(answered)
-
-            namespace[name] = call
-    return type(f"_Native{poop_class.__name__}", (base,), namespace)
-
-
-def _handler_class(value: object, selector: str) -> type:
-    if isinstance(value, type) and issubclass(value, BaseHTTPRequestHandler):
-        return _native_handler(value)
-    raise mirrors.TypeError(
-        f"#{selector}'s RequestHandlerClass must be a subclass of "
-        f"BaseHTTPRequestHandler, got {_kind(value)}"
-    )
-
-
-def _address(value: object, selector: str) -> tuple[str, int]:
-    native = to_python(value)
-    if (
-        isinstance(native, tuple)
-        and len(native) == 2
-        and isinstance(native[0], str)
-        and isinstance(native[1], int)
-    ):
-        return native
-    raise mirrors.TypeError(
-        f"#{selector}'s server_address must be a (str, int) tuple, got {_kind(value)}"
-    )
-
-
-class HTTPServer(Object, name="HTTPServer"):
-    """A server bound to an address: `HTTPServer(("127.0.0.1", 8000), Handler)`."""
-
-    __slots__ = ("_native",)
-
-    _native: Any
-    _native_class: ClassVar[type] = http.server.HTTPServer
-
-    def __init__(
-        self,
-        server_address: object,
-        RequestHandlerClass: object,  # noqa: N803 — Python's name
-        bind_and_activate: object = True,
-    ) -> None:
-        selector = type(self).__name__
-        self._native = answer(
-            type(self)._native_class,
-            _address(server_address, selector),
-            _handler_class(RequestHandlerClass, selector),
-            bool(to_python(bind_and_activate)),
+        return Str(
+            self._python("translate_path", _a_str(path, "translate_path", "path"))
         )
 
-    @property
-    def server_address(self) -> Tuple:
-        host, port = self._native.server_address[:2]
-        return Tuple(Str(host), Int(port))
+    def guess_type(self, path: Str) -> Str:
+        return Str(self._python("guess_type", _a_str(path, "guess_type", "path")))
+
+
+class HTTPServer(TCPServer, name="HTTPServer"):
+    """A server bound to an address: `HTTPServer(("127.0.0.1", 8000), Handler)`."""
+
+    __slots__ = ()
+
+    _native_class = http.server.HTTPServer
 
     @property
     def server_name(self) -> Str:
@@ -364,64 +391,6 @@ class HTTPServer(Object, name="HTTPServer"):
     @property
     def server_port(self) -> Int:
         return Int(self._native.server_port)
-
-    @property
-    def timeout(self) -> object:
-        return to_poop(self._native.timeout)
-
-    @timeout.setter
-    def timeout(self, value: Float | Int | NoneClass) -> None:
-        raw = to_python(value)
-        if raw is not None and (
-            not isinstance(raw, int | float) or isinstance(raw, bool)
-        ):
-            raise mirrors.TypeError(
-                f"#timeout must be an int, a float or none, got {_kind(value)}"
-            )
-        self._native.timeout = raw
-
-    def serve_forever(self, poll_interval: object = 0.5) -> NoneClass:
-        raw = to_python(poll_interval)
-        if not isinstance(raw, int | float) or isinstance(raw, bool):
-            raise mirrors.TypeError(
-                f"#serve_forever's poll_interval must be an int or a float, "
-                f"got {_kind(poll_interval)}"
-            )
-        answer(self._native.serve_forever, raw)
-        return none
-
-    def handle_request(self) -> NoneClass:
-        answer(self._native.handle_request)
-        return none
-
-    def shutdown(self) -> NoneClass:
-        self._native.shutdown()
-        return none
-
-    def server_close(self) -> NoneClass:
-        self._native.server_close()
-        return none
-
-    def server_bind(self) -> NoneClass:
-        answer(self._native.server_bind)
-        return none
-
-    def server_activate(self) -> NoneClass:
-        answer(self._native.server_activate)
-        return none
-
-    def fileno(self) -> Int:
-        return Int(self._native.fileno())
-
-    def __enter__(self) -> Self:
-        return self
-
-    def __exit__(self, *_exc: object) -> None:
-        self._native.server_close()
-
-    def __str__(self) -> str:
-        host, port = self._native.server_address[:2]
-        return f"<{type(self).__name__} {host}:{port}>"
 
 
 @final
@@ -463,11 +432,10 @@ class HTTPSServer(HTTPServer, name="HTTPSServer"):
                 f"server presents, as in Http.server.{selector}(address, Handler, "
                 'certfile="cert.pem")'
             )
-        self._native = answer(
-            type(self)._native_class,
-            _address(server_address, selector),
-            _handler_class(RequestHandlerClass, selector),
-            bool(to_python(bind_and_activate)),
+        self._build(
+            server_address,
+            RequestHandlerClass,
+            bind_and_activate,
             certfile=a_file(certfile, selector, "certfile"),
             keyfile=an_optional_file(keyfile, selector, "keyfile"),
             password=a_password(password, selector),

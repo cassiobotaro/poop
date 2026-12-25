@@ -879,6 +879,172 @@ Unittest.main()
             errors=slice(-3, None), mask=(r"in \d\.\d+s",), fails=False, status=1
         ),
     ),
+    "a web server that writes its own steps (ADR 316)": Pair(
+        python="""
+import http.server, threading, urllib.request, urllib.error, socketserver
+class SH(http.server.SimpleHTTPRequestHandler):
+    timeout = 5
+    index_pages = ("a.txt",)
+    extensions_map = {".txt": "text/x"}
+    protocol_version = "HTTP/1.1"
+    def setup(self):
+        super().setup()
+        self.count = 0
+    def handle(self):
+        print("handle")
+        super().handle()
+        print("handled", self.count)
+    def do_GET(self):
+        self.count += 1
+        if self.path == "/moved": self.path = "/a.txt"
+        super().do_GET()
+    def send_head(self):
+        print("head", self.path)
+        f = super().send_head()
+        print(f is None)
+        return f
+    def end_headers(self):
+        self.send_header("X-A", "*")
+        super().end_headers()
+    def send_header(self, k, v):
+        if k != "Date" and k != "Last-Modified" and k != "Server": print("header", k, v)
+        super().send_header(k, v)
+    def date_time_string(self, timestamp=None): return "now"
+    def send_error(self, code, message=None, explain=None):
+        print("error", int(code), message)
+        super().send_error(code, message, explain)
+    def log_message(self, f, *a): print("log", f, len(a))
+    def list_directory(self, p):
+        self.send_error(403, "no listing")
+        return None
+    def copyfile(self, s, o):
+        o.write(b"HI")
+class S(http.server.HTTPServer):
+    def verify_request(self, r, a):
+        print("verify"); return True
+    def finish_request(self, r, a):
+        print("finish"); super().finish_request(r, a)
+s = S(("127.0.0.1", 0), SH)
+s.timeout = 5
+u = "http://127.0.0.1:" + str(s.server_address[1]) + "/"
+def ask(path):
+    def go():
+        try:
+            r = urllib.request.urlopen(u + path, timeout=5)
+            out.append((r.status, r.read(), r.headers["X-A"], r.headers["Content-Type"], r.headers["Date"]))
+        except urllib.error.HTTPError as e:
+            out.append(("HTTPError", e.code, e.headers["Date"]))
+    out = []
+    t = threading.Thread(target=go)
+    t.start()
+    s.handle_request()
+    t.join()
+    print(repr(out[0]))
+ask("a.txt"); ask("moved"); ask(""); ask("sub/"); ask("none")
+s.server_close()
+class Echo(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        print(self.server is t, self.client_address[0])
+        self.send_response(204)
+        self.end_headers()
+    def log_message(self, f, *a): None
+    def parse_request(self):
+        r = super().parse_request()
+        print("parsed", r, self.command)
+        return r
+with socketserver.TCPServer(("127.0.0.1", 0), Echo) as t:
+    s = t
+    s.timeout = 5
+    u = "http://127.0.0.1:" + str(s.server_address[1]) + "/"
+    print(isinstance(t, http.server.HTTPServer), issubclass(http.server.HTTPServer, socketserver.TCPServer))
+    ask("")
+""",
+        poop="""
+class SH(Http.server.SimpleHTTPRequestHandler):
+    timeout = 5
+    index_pages = ("a.txt",)
+    extensions_map = {".txt": "text/x"}
+    protocol_version = "HTTP/1.1"
+    def setup(self):
+        super().setup()
+        self.count = 0
+    def handle(self):
+        "handle".print()
+        super().handle()
+        ("handled", self.count).print()
+    def do_GET(self):
+        self.count += 1
+        (self.path == "/moved").if_true(lambda: self.set_attr("path", "/a.txt"))
+        super().do_GET()
+    def send_head(self):
+        ("head", self.path).print()
+        f = super().send_head()
+        f.is_none().print()
+        return f
+    def end_headers(self):
+        self.send_header("X-A", "*")
+        super().end_headers()
+    def send_header(self, k, v):
+        ["Date", "Last-Modified", "Server"].includes(k).if_false(lambda: ("header", k, v).print())
+        super().send_header(k, v)
+    def date_time_string(self, timestamp=None): return "now"
+    def send_error(self, code, message=None, explain=None):
+        ("error", int(code), message).print()
+        super().send_error(code, message, explain)
+    def log_message(self, f, *a): ("log", f, a.len()).print()
+    def list_directory(self, p):
+        self.send_error(403, "no listing")
+        return None
+    def copyfile(self, s, o):
+        o.write(b"HI")
+class S(Http.server.HTTPServer):
+    def verify_request(self, r, a):
+        "verify".print()
+        return True
+    def finish_request(self, r, a):
+        "finish".print()
+        super().finish_request(r, a)
+s = S(("127.0.0.1", 0), SH)
+s.timeout = 5
+u = "http://127.0.0.1:" + str(s.server_address.at(1)) + "/"
+class Asker(Object):
+    def ok(self, u, path):
+        r = Urllib.request.urlopen(u + path, timeout=5)
+        return (r.status, r.read(), r.headers.at("X-A"), r.headers.at("Content-Type"), r.headers.at("Date"))
+    def go(self, u, path, s):
+        out = []
+        t = Threading.Thread(target=lambda: Try(lambda: out.append(self.ok(u, path))).except_(Urllib.error.HTTPError, lambda e: out.append(("HTTPError", e.code, e.headers.at("Date")))).run())
+        t.start()
+        s.handle_request()
+        t.join()
+        out.at(0).repr().print()
+ask = lambda path: Asker().go(u, path, s)
+ask("a.txt")
+ask("moved")
+ask("")
+ask("sub/")
+ask("none")
+s.server_close()
+class Echo(Http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        (self.server.is_identical(t), self.client_address.at(0)).print()
+        self.send_response(204)
+        self.end_headers()
+    def log_message(self, f, *a): None
+    def parse_request(self):
+        r = super().parse_request()
+        ("parsed", r, self.command).print()
+        return r
+t = Socketserver.TCPServer(("127.0.0.1", 0), Echo)
+(t.is_instance(Http.server.HTTPServer), Http.server.HTTPServer.is_subclass(Socketserver.TCPServer)).print()
+Asker().go("http://127.0.0.1:" + str(t.server_address.at(1)) + "/", "", t)
+t.server_close()
+""",
+        recipe=Recipe(
+            files=(("a.txt", "hi"), ("sub/b.txt", "b")),
+            mask=(r"\w+, \d+ \w+ \d+ [\d:]+ GMT",),
+        ),
+    ),
 }
 
 

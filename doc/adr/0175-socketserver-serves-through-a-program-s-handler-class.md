@@ -16,6 +16,8 @@ Amended by [240. A server's hooks reach the program's overrides](0240-a-server-s
 
 Amended by [255. Socket mirrors Python's socket module](0255-socket-mirrors-python-s-socket-module.md)
 
+Amended by [316. A request handler's overrides are the ones the server calls](0316-a-request-handler-s-overrides-are-the-ones-the-server-calls.md)
+
 ## Context
 
 ADR 146 let a program serve HTTP by subclassing `Http.server.BaseHTTPRequestHandler`. A program that serves another protocol, over TCP, UDP or a Unix socket, reaches for `socketserver`, which `http.server` is built on, and `import socketserver` is refused (ADR 9). The project owner chose network access as in Python (ADR 139).

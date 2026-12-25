@@ -16,6 +16,8 @@ Amended by [193. Ssl is an injected class mirroring the verifying part of ssl](0
 
 Amended by [211. Shutdown is refused where it would wait forever](0211-shutdown-is-refused-where-it-would-wait-forever.md)
 
+Amended by [316. A request handler's overrides are the ones the server calls](0316-a-request-handler-s-overrides-are-the-ones-the-server-calls.md)
+
 ## Context
 
 ADR 139 let a program reach the network and serve nothing; ADR 140 left `http.server` to a decision of its own. The project owner asked for every module not yet requested, with network access as in Python.

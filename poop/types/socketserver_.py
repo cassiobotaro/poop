@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._network import a_str_or_bytes, an_address
+from poop.types._unequal import programs_own
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.file import File
@@ -107,6 +108,33 @@ class BaseRequestHandler(Object, name="BaseRequestHandler"):
         handler._native = native
         return handler
 
+    @classmethod
+    def _native_handler(cls) -> type:
+        """A subclass of Python's handler that hands each request to `cls`."""
+        base: Any = cls._native_base
+
+        def init(self: Any, *args: object, **options: object) -> None:  # noqa: ANN401 — Python's handler
+            vars(self)["_poop"] = cls._of(self)
+            base.__init__(self, *args, **options)
+
+        return type(
+            f"_Native{cls.__name__}",
+            (base,),
+            {"__init__": init, **_settings(cls, cls._settings), **cls._hooks()},
+        )
+
+    @classmethod
+    def _hooks(cls) -> dict[str, object]:
+        """What the native handler sends itself, sent to the program's instance."""
+
+        def sent(step: str) -> Callable[[Any], None]:
+            def send(self: Any) -> None:  # noqa: ANN401 — Python's handler
+                getattr(vars(self)["_poop"], step)()
+
+            return send
+
+        return {step: sent(step) for step in ("setup", "handle", "finish")}
+
     @property
     def request(self) -> object:
         return _request(self._native.request)
@@ -181,30 +209,9 @@ class DatagramRequestHandler(BaseRequestHandler, name="DatagramRequestHandler"):
         return File._of(self._native.wfile, binary=True)
 
 
-def _native_handler(poop_class: type[BaseRequestHandler]) -> type:
-    """A subclass of Python's handler that hands each request to `poop_class`."""
-    base: Any = poop_class._native_base
-
-    def init(self: Any, *args: object) -> None:  # noqa: ANN401 — Python's handler
-        vars(self)["_poop"] = poop_class._of(self)
-        base.__init__(self, *args)
-
-    namespace: dict[str, object] = {
-        "__init__": init,
-        **_settings(poop_class, poop_class._settings),
-    }
-    for step in ("setup", "handle", "finish"):
-
-        def send(self: Any, _step: str = step) -> None:  # noqa: ANN401 — Python's handler
-            getattr(vars(self)["_poop"], _step)()
-
-        namespace[step] = send
-    return type(f"_Native{poop_class.__name__}", (base,), namespace)
-
-
 def _handler_class(value: object, selector: str) -> type:
     if isinstance(value, type) and issubclass(value, BaseRequestHandler):
-        return _native_handler(value)
+        return value._native_handler()
     raise mirrors.TypeError(
         f"#{selector}'s RequestHandlerClass must be a subclass of "
         f"BaseRequestHandler, got {_kind(value)}"
@@ -242,12 +249,6 @@ _HOOKS: dict[str, tuple[str, ...]] = {
 }
 
 
-def _overridden(poop_class: type, name: str) -> bool:
-    """Whether a class the program wrote, not a mirror, answers `name`."""
-    owner = next((k for k in poop_class.__mro__ if name in vars(k)), None)
-    return owner is not None and owner.__module__ != __name__
-
-
 def _hook(name: str, kinds: tuple[str, ...]) -> Callable[..., object]:
     """A native server's `name`, sent to the program's server with POOP values."""
 
@@ -278,6 +279,15 @@ class BaseServer(Object, name="BaseServer"):
         RequestHandlerClass: object,  # noqa: N803 — Python's name
         bind_and_activate: object = True,
     ) -> None:
+        self._build(server_address, RequestHandlerClass, bind_and_activate)
+
+    def _build(
+        self,
+        server_address: object,
+        handler: object,
+        bind_and_activate: object,
+        **options: object,
+    ) -> None:
         klass = type(self)
         selector = next(k.__name__ for k in klass.__mro__ if "_native_class" in vars(k))
         native_class = klass._native_class
@@ -295,7 +305,7 @@ class BaseServer(Object, name="BaseServer"):
         hooks = {
             name: _hook(name, kinds)
             for name, kinds in _HOOKS.items()
-            if _overridden(klass, name)
+            if programs_own(klass, name)
         }
         # Always a class of the server's own, so a mirror's hook sends the
         # native one past it, as `super()` does, never back to the override.
@@ -310,8 +320,9 @@ class BaseServer(Object, name="BaseServer"):
         self._native = answer(
             native_class,
             self._address(server_address, selector),
-            _handler_class(RequestHandlerClass, selector),
+            _handler_class(handler, selector),
             False,
+            **options,
         )
         vars(self._native)["_poop"] = self
         if bool(to_python(bind_and_activate)):

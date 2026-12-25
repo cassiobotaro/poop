@@ -14,7 +14,11 @@ import pytest
 from poop.errors import ExecutionError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
-from poop.types.http_server import BaseHTTPRequestHandler, ServerModule
+from poop.types.http_server import (
+    BaseHTTPRequestHandler,
+    ServerModule,
+    SimpleHTTPRequestHandler,
+)
 
 _HANDLER = """
 class Echo(Http.server.BaseHTTPRequestHandler):
@@ -61,13 +65,16 @@ def test_server_mirrors_http_server() -> None:
 
 
 def test_the_handler_answers_every_method_a_program_sends_python_s() -> None:
-    native = http.server.BaseHTTPRequestHandler
-    left_out = {"parse_request", "handle", "handle_one_request", "MessageClass"}
-    methods = {
-        n for n in vars(native) if is_message(n) and callable(vars(native)[n])
-    } - left_out
-    assert methods <= set(vars(BaseHTTPRequestHandler))
-    assert not left_out & set(vars(BaseHTTPRequestHandler))
+    for native, ours in (
+        (http.server.BaseHTTPRequestHandler, BaseHTTPRequestHandler),
+        (http.server.SimpleHTTPRequestHandler, SimpleHTTPRequestHandler),
+    ):
+        methods = {
+            n for n in vars(native) if is_message(n) and callable(vars(native)[n])
+        } - {"MessageClass"}
+        assert methods <= set(vars(ours))
+        # Each is one a program may override, and the server then calls its own.
+        assert {n for n in methods if not n.startswith("do_")} <= set(ours._sent)
 
 
 def test_a_program_s_handler_answers_a_request(
@@ -240,7 +247,7 @@ With(lambda: server).do(lambda s: s.server_name.class_name().print())
         (
             'Http.server.HTTPServer(("127.0.0.1", 0), 1)',
             "#HTTPServer's RequestHandlerClass must be a subclass of "
-            "BaseHTTPRequestHandler, got an int",
+            "BaseRequestHandler, got an int",
         ),
         (
             'Http.server.HTTPServer(("127.0.0.1", 0), Http.server.BaseHTTPRequestHandler, False).serve_forever("a")',

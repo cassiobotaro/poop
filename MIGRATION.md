@@ -4634,15 +4634,16 @@ Python's `http.server`, as an attribute of `Http` ([ADR 146](doc/adr/0146-http-s
 | `HTTPServer(address, H)`, `ThreadingHTTPServer(address, H)` | `Http.server.HTTPServer(address, H)`, ... | a server, listening; `address` is a `(str, int)` tuple; a context manager for `With` |
 | `serve_forever(poll_interval)`, `handle_request()`, `shutdown()`, `server_close()`, `fileno()` | the same; `shutdown` waits until a `serve_forever` running on a `Threading.Thread` stops, as in Python (ADR 231) | none, or the socket's number |
 | `server.server_address`, `server_name`, `server_port`, `timeout` | the same | attributes; `timeout` may be assigned |
-| `self.command`, `path`, `request_version`, `requestline`, `headers`, `client_address`, `close_connection` | the same | attributes; `headers` is an `HTTPMessage`, `close_connection` may be assigned |
+| `self.command`, `path`, `request_version`, `requestline`, `headers`, `client_address`, `close_connection`, `server`, `request` | the same | attributes; `headers` is an `HTTPMessage`; the first four and `close_connection` may be assigned, as in `self.path = "/index.html"` before `super().do_GET()` |
 | `self.rfile.read(n)`, `self.wfile.write(b)` | the same | `rfile` and `wfile` are binary `File`s |
 | `send_response(code, message)`, `send_response_only`, `send_header(k, v)`, `end_headers()`, `flush_headers()`, `send_error(code, message, explain)` | the same | none; a header value is a `str` or an `int` |
-| `log_message(format, *args)`, `log_request`, `log_error`, `version_string`, `date_time_string`, `log_date_time_string`, `address_string`, `handle_expect_100` | the same | Python's; an override in the program's class is the one the server calls |
+| `log_message(format, *args)`, `log_request`, `log_error`, `version_string`, `date_time_string`, `log_date_time_string`, `address_string`, `handle_expect_100` | the same | Python's |
+| `setup()`, `handle()`, `handle_one_request()`, `parse_request()`, `finish()` | the same | the steps of a request, Python's. An override of any method of a handler or a server is the one that runs ([ADR 316](doc/adr/0316-a-request-handler-s-overrides-are-the-ones-the-server-calls.md)) |
 | `server_version = "X/1"`, `protocol_version`, `sys_version`, `error_message_format`, `error_content_type`, `default_request_version` | the same, in the class body | read off the program's class |
-| `SimpleHTTPRequestHandler`, `partial(SimpleHTTPRequestHandler, directory=d)` | `Http.server.SimpleHTTPRequestHandler`, a subclass with `directory = d` | serves the files under `directory`; `translate_path` and `guess_type` |
+| `SimpleHTTPRequestHandler`, `partial(SimpleHTTPRequestHandler, directory=d)` | `Http.server.SimpleHTTPRequestHandler`, a subclass with `directory = d` | serves the files under `directory`; `send_head`, `list_directory`, `translate_path`, `copyfile` and `guess_type`, and `index_pages`, `extensions_map` and `default_content_type` in the class body |
 | `HTTPSServer(server_address, RequestHandlerClass, bind_and_activate=True, *, certfile, keyfile=None, password=None, alpn_protocols=None)`, `ThreadingHTTPSServer(...)` | `Http.server.HTTPSServer(...)`, with the same parameters | a server over TLS; `certfile` is required |
 
-A wrong kind of argument is refused in POOP's words: `Http.server.HTTPServer(("127.0.0.1", 0), 1)` answers `#HTTPServer's RequestHandlerClass must be a subclass of BaseHTTPRequestHandler, got an int`. An address in use raises `OSError`, as in Python.
+A wrong kind of argument is refused in POOP's words: `Http.server.HTTPServer(("127.0.0.1", 0), 1)` answers `#HTTPServer's RequestHandlerClass must be a subclass of BaseRequestHandler, got an int`. An address in use raises `OSError`, as in Python.
 
 ### `Cmath`
 
