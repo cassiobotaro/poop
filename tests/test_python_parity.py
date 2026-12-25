@@ -1997,6 +1997,36 @@ parser.parse_args([]).set.print()
 parser.format_help().print()
 """,
     ),
+    "a test that checks many values (ADR 324)": Pair(
+        python="""
+import unittest
+class TestMany(unittest.TestCase):
+    def test_many(self):
+        for n in [1, 2, 3, 4]:
+            with self.subTest("even", n=n):
+                self.assertEqual(n % 2, 0)
+            print("after", n)
+        with self.subTest(n=5):
+            self.skipTest("later")
+        with self.subTest(xs=[1]):
+            1 / 0
+unittest.main()
+""",
+        poop="""
+class TestMany(Unittest.TestCase):
+    def one(self, n):
+        With(lambda: self.subTest("even", n=n)).do(lambda _: self.assertEqual(n % 2, 0))
+        ("after", n).print()
+    def test_many(self):
+        [1, 2, 3, 4].do(lambda n: self.one(n))
+        With(lambda: self.subTest(n=5)).do(lambda _: self.skipTest("later"))
+        With(lambda: self.subTest(xs=[1])).do(lambda _: 1 / 0)
+Unittest.main()
+""",
+        recipe=Recipe(
+            errors=slice(-3, None), mask=(r"in \d\.\d+s",), fails=False, status=1
+        ),
+    ),
 }
 
 

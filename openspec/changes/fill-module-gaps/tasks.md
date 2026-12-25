@@ -18,7 +18,7 @@ Each group is one commit, with its tests, its ADR and its docs.
 
 ## 4. Unittest
 
-- [ ] 4.1 Add `TestCase.subTest` (ADR 324). Verify: `specs/unittest-type/spec.md`'s scenarios.
+- [x] 4.1 Add `TestCase.subTest` (ADR 324). Verify: `specs/unittest-type/spec.md`'s scenarios.
 
 ## 5. Integration
 

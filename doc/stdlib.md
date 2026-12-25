@@ -3156,6 +3156,39 @@ $ echo $?
 
 The report, the asserts' sentences and the exit status are CPython's, and the traceback shows the program's frames alone. `setUp` and `tearDown` run around each test, on a fresh instance. A `@classmethod` `setUpClass` and `tearDownClass` run once around a class's tests, and blocks bound to `setUpModule` and `tearDownModule`, `setUpModule = lambda: ...`, once around the whole run; a failure in one is reported as `ERROR: setUpClass (__main__.TestStack)`, as Python's is. `skip`, `skipIf`, `skipUnless` and `expectedFailure` are sent the test, as Python's decorators are called, `test_later = Unittest.skip("why")(lambda self: ...)`, and `assertRaises` takes a block and answers the error it caught. `Unittest.main(verbosity=2)` names each test as it runs, and `Unittest.main(exit=False)` answers the run instead of ending the program ([ADR 196](adr/0196-unittest-runs-a-program-s-test-cases.md)).
 
+`subTest` answers a manager for `With`. A failure in its body is reported alone, with the values it was given, and the test goes on ([ADR 324](adr/0324-subtest-answers-a-manager-with-enters.md)):
+
+```python
+class TestEven(Unittest.TestCase):
+    def test_even(self):
+        [2, 3, 4].do(
+            lambda n: With(lambda: self.subTest(n=n)).do(
+                lambda _: self.assertEqual(n % 2, 0)
+            )
+        )
+
+
+Unittest.main()
+```
+
+```console
+$ poop test_even.py
+F
+======================================================================
+FAIL: test_even (TestEven.test_even) (n=3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_even.py", line 5, in <block>
+    lambda _: self.assertEqual(n % 2, 0)
+              ~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: 1 != 0
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+```
+
 ## Cmd
 
 Python's `cmd` module is `Cmd`, in scope with no import. A program builds a line-oriented shell as a Python program does: it subclasses `Cmd.Cmd` and answers one `do_*` method per command. The rest of the line reaches the method as a `str`, a command's docstring is its help, and a command that answers `True` ends the loop:
