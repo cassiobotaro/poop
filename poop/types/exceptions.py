@@ -38,6 +38,7 @@ sweeps both packages for it.
 
 import asyncio
 import builtins
+from importlib import import_module
 from types import FunctionType
 from typing import TYPE_CHECKING, Literal, Never, cast, get_args
 
@@ -1156,6 +1157,86 @@ _install_refusals()
 _build_mirrors()
 
 
+# The module of `poop/types` whose import mirrors the exceptions a standard
+# library module defines, by the name those exceptions carry in `__module__`.
+# A mirrored module is loaded by the program that names it
+# (`doc/adr/0325-a-mirrored-module-is-loaded-by-the-program-that-names-it.md`),
+# and an exception crosses modules: `Zipfile` raises `zlib.error` in a program
+# that never names `Zlib`. `tests/test_startup.py` holds the table complete.
+_MIRRORED_IN: dict[str, str] = {
+    "_csv": "csv_dialect",
+    "_lzma": "lzma_",
+    "_pickle": "pickle_",
+    "_queue": "queue_",
+    "argparse": "argparse_",
+    "asyncio.exceptions": "async_",
+    "asyncio.queues": "async_",
+    "binascii": "binascii_",
+    "calendar": "calendar_",
+    "compression.zstd": "zstd_",
+    "concurrent.futures._base": "concurrent_futures",
+    "concurrent.futures.process": "concurrent_futures",
+    "concurrent.futures.thread": "concurrent_futures",
+    "configparser": "configparser_",
+    "copy": "copy_",
+    "dataclasses": "dataclasses_",
+    "dbm": "dbm_",
+    "decimal": "decimal_signals",
+    "email.errors": "email_",
+    "ftplib": "ftplib_",
+    "getpass": "getpass_",
+    "graphlib": "graphlib_",
+    "gzip": "gzip_",
+    "http.client": "http_errors",
+    "http.cookies": "http_errors",
+    "imaplib": "imaplib_",
+    "io": "io_",
+    "ipaddress": "ipaddress_",
+    "json.decoder": "json_",
+    "locale": "locale_",
+    "mailbox": "mailbox_",
+    "multiprocessing.context": "multiprocessing_",
+    "netrc": "netrc_",
+    "pathlib": "path_",
+    "plistlib": "plistlib_",
+    "poplib": "poplib_",
+    "queue": "queue_",
+    "re": "re_",
+    "shelve": "shelve_",
+    "shutil": "shutil_",
+    "signal": "signal_",
+    "smtplib": "smtplib_",
+    "socket": "socket_",
+    "sqlite3": "sqlite3_",
+    "ssl": "ssl_",
+    "statistics": "statistics_",
+    "struct": "struct_",
+    "subprocess": "subprocess_",
+    "tarfile": "tarfile_",
+    "threading": "threading_",
+    "tomllib": "tomllib_",
+    "unittest.case": "unittest_",
+    "urllib.error": "urllib_request",
+    "wave": "wave_",
+    "webbrowser": "webbrowser_",
+    "xml.etree.ElementTree": "elementtree_",
+    "xmlrpc.client": "xmlrpc_client",
+    "zipfile": "zipfile_",
+    "zlib": "zlib_",
+    "zoneinfo._common": "zoneinfo_",
+    "zoneinfo._tzpath": "zoneinfo_",
+}
+
+
+def mirror_of(native: type) -> type[Mirror] | None:
+    """The mirror of `native`, once the module that builds it is loaded."""
+    found = NATIVE_TO_POOP.get(native)
+    if found is None and (module := _MIRRORED_IN.get(native.__module__)) is not None:
+        import_module(f"poop.types.{module}")
+        found = NATIVE_TO_POOP.get(native)
+    return found
+
+
 def poop_class_of(exc: BaseException) -> PoopExcMeta:
     """The POOP class answering for `exc` — its mirror, or the nearest one.
 
@@ -1165,7 +1246,7 @@ def poop_class_of(exc: BaseException) -> PoopExcMeta:
     every native's ancestor, is mirrored, so there always is one.
     """
     found = (
-        base if isinstance(base, PoopExcMeta) else NATIVE_TO_POOP.get(base)
+        base if isinstance(base, PoopExcMeta) else mirror_of(base)
         for base in type(exc).__mro__
     )
     return next(mirror for mirror in found if mirror is not None)
