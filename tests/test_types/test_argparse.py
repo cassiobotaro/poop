@@ -686,4 +686,6 @@ def test_an_action_with_no_call_of_its_own(capsys: pytest.CaptureFixture[str]) -
         'Try(lambda: p.parse_args(["1"])).except_(NotImplementedError, '
         "lambda e: e.message().print()).run()\n"
     )
-    assert _printed(source, capsys) == ".__call__() not defined\n"
+    assert _printed(source, capsys) == (
+        "Action does nothing when its argument is met — a subclass defines the call\n"
+    )

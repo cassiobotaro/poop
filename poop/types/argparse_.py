@@ -380,7 +380,10 @@ class Action(Object, name="Action"):
         values: object,  # noqa: ARG002
         option_string: object = none,  # noqa: ARG002
     ) -> object:
-        raise mirrors.NotImplementedError(".__call__() not defined")
+        raise mirrors.NotImplementedError(
+            f"{type(self).__name__} does nothing when its argument is met — "
+            "a subclass defines the call"
+        )
 
     def format_usage(self) -> Str:
         return Str(argparse.Action.format_usage(self._native))
@@ -409,9 +412,8 @@ class Action(Object, name="Action"):
 
     def __str__(self) -> str:
         native = self._native
-        # `type` alone is the attribute above here, never the builtin.
         return (
-            f"{self.__class__.__name__}(option_strings={native.option_strings!r}, "
+            f"{type(self).__name__}(option_strings={native.option_strings!r}, "
             f"dest={native.dest!r})"
         )
 

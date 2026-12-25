@@ -20,7 +20,7 @@ ADR 143 left `Action` subclasses out of `Argparse` for a later change, and ADR 3
 
 - `Argparse.Action` is a class a program subclasses and passes as `action=`. Its constructor takes `argparse`'s parameters.
 - `add_argument` hands the subclass the settings `argparse` works out, and each one the program wrote as it wrote it. A keyword `add_argument` does not know goes to the program's action, as in Python; with any other action it is still refused.
-- `__call__` is sent the POOP parser, a `Namespace` over the one being filled, the values, and the option string, or `None` for a positional. The base class's raises `NotImplementedError`, and a `format_usage` the program writes is the one the help uses.
+- `__call__` is sent the POOP parser, a `Namespace` over the one being filled, the values, and the option string, or `None` for a positional. The base class's raises `NotImplementedError`, in POOP's words, since Python's name a dunder (ADR 38), and a `format_usage` the program writes is the one the help uses.
 - `add_argument` answers the object the program's class built. Every action's settings are assignable, where ADR 143 made them read-only.
 
 A program writes a value whose name it holds with `namespace.set_attr(self.dest, values)`, where Python calls `setattr`.

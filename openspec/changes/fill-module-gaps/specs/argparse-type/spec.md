@@ -17,7 +17,7 @@ action, and an action's settings SHALL be read and assigned as attributes.
 
 #### Scenario: An action with no __call__
 - **WHEN** `action=Argparse.Action` meets its argument
-- **THEN** a `NotImplementedError` is raised reading `.__call__() not defined`
+- **THEN** a `NotImplementedError` is raised reading `Action does nothing when its argument is met — a subclass defines the call`
 
 ## MODIFIED Requirements
 
