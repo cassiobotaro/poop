@@ -14,11 +14,14 @@ from typing import TYPE_CHECKING, Any, Never, final
 from poop.types import mirrors
 from poop.types._argument import a_collection, a_real_or_exact, an_int
 from poop.types._bridge import to_poop
+from poop.types._conversion import a_double
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
+from poop.types.decimal_ import Decimal
 from poop.types.float import Float
+from poop.types.fraction import Fraction
 from poop.types.int import Int
 from poop.types.object import Object
 from poop.types.tuple import Tuple
@@ -36,8 +39,24 @@ if TYPE_CHECKING:
 
 def _real(value: object, selector: str) -> Any:  # noqa: ANN401 — a native real
     # A `Decimal` or a `Fraction` too, as `math` takes any number with a
-    # `__float__` (ADR 247).
-    return a_real_or_exact(value, selector)
+    # `__float__` (ADR 247), a program's among them (ADR 331).
+    return a_double(value, selector)
+
+
+def _whole_or_real(value: object, selector: str) -> Any:  # noqa: ANN401 — a native real
+    """`_real` for `floor` and `ceil`, which ask a value's `__floor__` or
+    `__ceil__`, as every number has, and only then its `__float__`.
+    """
+    if isinstance(value, (Int, Float, Decimal, Fraction)):
+        return a_real_or_exact(value, selector)
+    return a_double(value, selector)
+
+
+def _logged(value: object, selector: str) -> Any:  # noqa: ANN401 — a native real
+    """`_real` for the logarithms, which read an `int` of any size as it is."""
+    if isinstance(value, Int):
+        return a_real_or_exact(value, selector)
+    return a_double(value, selector)
 
 
 def _reals(values: object, selector: str) -> list[Any]:
@@ -142,7 +161,7 @@ class Math(Object, name="Math"):
 
     @staticmethod
     def ceil(x: Real, /) -> Int:
-        return Int(_answer(math.ceil, _real(x, "ceil")))
+        return Int(_answer(math.ceil, _whole_or_real(x, "ceil")))
 
     @staticmethod
     def fabs(x: Real, /) -> Float:
@@ -150,7 +169,7 @@ class Math(Object, name="Math"):
 
     @staticmethod
     def floor(x: Real, /) -> Int:
-        return Int(_answer(math.floor, _real(x, "floor")))
+        return Int(_answer(math.floor, _whole_or_real(x, "floor")))
 
     @staticmethod
     def fma(x: Real, y: Real, z: Real, /) -> Float:
@@ -183,7 +202,7 @@ class Math(Object, name="Math"):
 
     @staticmethod
     def trunc(x: Real, /) -> Int:
-        return Int(_answer(math.trunc, _real(x, "trunc")))
+        return Int(_answer(math.trunc, a_real_or_exact(x, "trunc")))
 
     # Floating-point manipulation.
 
@@ -283,8 +302,8 @@ class Math(Object, name="Math"):
     @staticmethod
     def log(x: Real, base: Real | MISSING = MISSING, /) -> Float:
         if base is MISSING:
-            return _real_answer(math.log, x, "log")
-        return Float(_answer(math.log, _real(x, "log"), _real(base, "log")))
+            return Float(_answer(math.log, _logged(x, "log")))
+        return Float(_answer(math.log, _logged(x, "log"), _logged(base, "log")))
 
     @staticmethod
     def log1p(x: Real, /) -> Float:
@@ -292,11 +311,11 @@ class Math(Object, name="Math"):
 
     @staticmethod
     def log2(x: Real, /) -> Float:
-        return _real_answer(math.log2, x, "log2")
+        return Float(_answer(math.log2, _logged(x, "log2")))
 
     @staticmethod
     def log10(x: Real, /) -> Float:
-        return _real_answer(math.log10, x, "log10")
+        return Float(_answer(math.log10, _logged(x, "log10")))
 
     @staticmethod
     def pow(x: Real, y: Real, /) -> Float:
@@ -332,7 +351,11 @@ class Math(Object, name="Math"):
     @staticmethod
     def sumprod(p: object, q: object, /) -> Object:
         return to_poop(
-            _answer(math.sumprod, _reals(p, "sumprod"), _reals(q, "sumprod"))
+            _answer(
+                math.sumprod,
+                [a_real_or_exact(v, "sumprod") for v in a_collection(p, "sumprod")],
+                [a_real_or_exact(v, "sumprod") for v in a_collection(q, "sumprod")],
+            )
         )
 
     # Angular conversion.

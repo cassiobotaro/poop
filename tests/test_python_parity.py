@@ -509,6 +509,106 @@ def _recipes() -> dict[str, Pair]:
 # side: ADR 291's is here as the program its sentence suggests, and ADR 292's,
 # about an import, is `test_no_import.py`'s.
 _PROGRAMS: dict[str, Pair] = {
+    "a class's conversions (ADR 331)": Pair(
+        python="""
+import cmath
+import math
+
+class A:
+    def __int__(self):
+        return 3
+    def __float__(self):
+        return 1.5
+    def __complex__(self):
+        return 1j
+    def __bytes__(self):
+        return b"q"
+
+class I:
+    def __index__(self):
+        return 4
+
+class N(int):
+    def __int__(self):
+        return 9
+    def __float__(self):
+        return 9.5
+
+class G(float):
+    def __float__(self):
+        return 9.5
+
+print(int(A()))
+print(int(I()))
+print(int(N(1)))
+print(float(A()))
+print(float(I()))
+print(float(N(1)))
+print(float(G(1)))
+print(complex(A()))
+print(complex(N(1)))
+print(complex(G(1)))
+print(complex(A(), 1))
+print(bytes(A()))
+print("%d %f" % (A(), A()))
+print("%d %f" % (N(1), G(1)))
+print(b"%b" % A())
+print(math.sqrt(A()))
+print(math.sqrt(N(4)))
+print(math.sqrt(G(4)))
+print(math.floor(N(4)))
+print(math.log2(N(4)))
+print(cmath.sqrt(A()))
+""",
+        poop="""
+
+class A:
+    def __int__(self):
+        return 3
+    def __float__(self):
+        return 1.5
+    def __complex__(self):
+        return 1j
+    def __bytes__(self):
+        return b"q"
+
+class I:
+    def __index__(self):
+        return 4
+
+class N(int):
+    def __int__(self):
+        return 9
+    def __float__(self):
+        return 9.5
+
+class G(float):
+    def __float__(self):
+        return 9.5
+
+(int(A())).print()
+(int(I())).print()
+(int(N(1))).print()
+(float(A())).print()
+(float(I())).print()
+(float(N(1))).print()
+(float(G(1))).print()
+(complex(A())).print()
+(complex(N(1))).print()
+(complex(G(1))).print()
+(complex(A(), 1)).print()
+(bytes(A())).print()
+("%d %f" % (A(), A())).print()
+("%d %f" % (N(1), G(1))).print()
+(b"%b" % A()).print()
+(Math.sqrt(A())).print()
+(Math.sqrt(N(4))).print()
+(Math.sqrt(G(4))).print()
+(Math.floor(N(4))).print()
+(Math.log2(N(4))).print()
+(Cmath.sqrt(A())).print()
+""",
+    ),
     "a class's protocol methods (ADR 287)": Pair(
         python="""
 class Countdown:
