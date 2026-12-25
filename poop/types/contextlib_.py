@@ -20,6 +20,7 @@ from poop.types._argument import a_block
 from poop.types._message import article, describe_operand
 from poop.types._unwrap import _is_absent
 from poop.types.async_generator import AsyncGenerator
+from poop.types.async_with import _slot
 from poop.types.block import Block
 from poop.types.coroutine import Coroutine, discard
 from poop.types.error import Error
@@ -34,7 +35,7 @@ from poop.types.with_ import protocol_of
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator as RawAsyncGenerator
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable
     from collections.abc import Generator as RawGenerator
     from types import TracebackType
 
@@ -68,6 +69,24 @@ def _poop(kind: object, exc: object) -> tuple[object, object, object]:
         return none, none, none
     del kind
     return poop_class_of(exc), Error(exc), none
+
+
+def _unwinding(cm: object, exit_: Callable[..., object]) -> Callable[..., bool]:
+    """`cm`'s exit as a stack calls it, handed what `With` hands a manager."""
+
+    def unwound(kind: object, exc: object, _trace: object) -> bool:
+        return bool(exit_(cm, *_poop(kind, exc)))
+
+    return unwound
+
+
+def _unwinding_async(
+    cm: object, exit_: Callable[..., object]
+) -> Callable[..., Awaitable[bool]]:
+    async def unwound(kind: object, exc: object, _trace: object) -> bool:
+        return bool(await _slot(cm, "exit", exit_(cm, *_poop(kind, exc))))
+
+    return unwound
 
 
 class AbstractContextManager(Object, name="AbstractContextManager"):
@@ -228,13 +247,16 @@ class ExitStack(Object, name="ExitStack"):
     def enter_context(self, cm: object) -> object:
         # The protocol checked as `With` checks it, so a value that is no
         # manager is refused in POOP's words.
-        protocol_of(cm)
-        return self._native.enter_context(cm)  # ty: ignore[invalid-argument-type]
+        enter, exit_ = protocol_of(cm)
+        value = enter(cm)
+        self._native.push(_unwinding(cm, exit_))
+        return value
 
     def push(self, exit: object) -> object:  # noqa: A002 — contextlib's own name
         """A manager's exit, or a block over a failure's kind, error and trace."""
-        if hasattr(type(exit), "__exit__"):
-            self._native.push(exit)  # ty: ignore[invalid-argument-type]
+        kind: Any = type(exit)
+        if hasattr(kind, "__exit__"):
+            self._native.push(_unwinding(exit, kind.__exit__))
             return exit
         block = a_block(
             exit,
@@ -315,12 +337,15 @@ class AsyncExitStack(Object, name="AsyncExitStack"):
         return stack
 
     def enter_context(self, cm: object) -> object:
-        protocol_of(cm)
-        return self._native.enter_context(cm)  # ty: ignore[invalid-argument-type]
+        enter, exit_ = protocol_of(cm)
+        value = enter(cm)
+        self._native.push(_unwinding(cm, exit_))
+        return value
 
     def push(self, exit: object) -> object:  # noqa: A002 — contextlib's own name
-        if hasattr(type(exit), "__exit__"):
-            self._native.push(exit)  # ty: ignore[invalid-argument-type]
+        kind: Any = type(exit)
+        if hasattr(kind, "__exit__"):
+            self._native.push(_unwinding(exit, kind.__exit__))
             return exit
         block = a_block(
             exit,
@@ -343,15 +368,22 @@ class AsyncExitStack(Object, name="AsyncExitStack"):
         return callback
 
     def enter_async_context(self, cm: object) -> Coroutine:
-        protocol_of(cm, ("__aenter__", "__aexit__"), "asynchronous context manager")
-        return Coroutine._of(
-            self._native.enter_async_context(cm)  # ty: ignore[invalid-argument-type]
+        enter, exit_ = protocol_of(
+            cm, ("__aenter__", "__aexit__"), "asynchronous context manager"
         )
+
+        async def entered() -> object:
+            value = await _slot(cm, "enter", enter(cm))
+            self._native.push_async_exit(_unwinding_async(cm, exit_))
+            return value
+
+        return Coroutine._of(entered())
 
     def push_async_exit(self, exit: object) -> object:  # noqa: A002 — contextlib's own name
         """An async manager's exit, or an async block over kind, error and trace."""
-        if hasattr(type(exit), "__aexit__"):
-            self._native.push_async_exit(exit)  # ty: ignore[invalid-argument-type]
+        kind: Any = type(exit)
+        if hasattr(kind, "__aexit__"):
+            self._native.push_async_exit(_unwinding_async(exit, kind.__aexit__))
             return exit
         block = a_block(
             exit,

@@ -1298,6 +1298,96 @@ sizes = {list: "l", int: "i"}
 (sizes.at([].class_()), sizes.at((1).class_()), {str, int}.includes("a".class_()), [(1).class_()].index(int)).print()
 """,
     ),
+    "the managers an ExitStack holds": Pair(
+        python="""
+import asyncio
+import contextlib
+class Lock:
+    def __init__(self, name, drops=False):
+        self.name = name
+        self.drops = drops
+    def __enter__(self):
+        print("in", self.name)
+        return self.name
+    def __exit__(self, kind, error, trace):
+        print("out", self.name, kind is None, error is None, trace is None if error is None else str(error))
+        return self.drops
+class Door:
+    async def __aenter__(self):
+        print("open")
+        return "door"
+    async def __aexit__(self, kind, error, trace):
+        print("shut", kind is None, error is None)
+        return False
+with contextlib.ExitStack() as s:
+    print(s.enter_context(Lock("a")))
+    s.push(Lock("b"))
+with contextlib.ExitStack() as s:
+    s.enter_context(Lock("c", True))
+    s.enter_context(Lock("d"))
+    raise ValueError("bad")
+class Program:
+    async def ok(self):
+        async with contextlib.AsyncExitStack() as s:
+            print(await s.enter_async_context(Door()))
+            s.enter_context(Lock("e"))
+            s.push(Lock("f"))
+            s.push_async_exit(Door())
+    async def bad(self):
+        async with contextlib.AsyncExitStack() as s:
+            s.enter_context(Lock("g", True))
+            await s.enter_async_context(Door())
+            raise ValueError("worse")
+asyncio.run(Program().ok())
+asyncio.run(Program().bad())
+""",
+        poop="""
+class Lock(Object):
+    def __init__(self, name, drops=False):
+        self.name = name
+        self.drops = drops
+    def __enter__(self):
+        ("in", self.name).print()
+        return self.name
+    def __exit__(self, kind, error, trace):
+        shown = error.is_none().if_true_if_false(
+            lambda: trace.is_none(), lambda: error.message()
+        )
+        ("out", self.name, kind.is_none(), error.is_none(), shown).print()
+        return self.drops
+class Door(Object):
+    async def __aenter__(self):
+        "open".print()
+        return "door"
+    async def __aexit__(self, kind, error, trace):
+        ("shut", kind.is_none(), error.is_none()).print()
+        return False
+class Program(Object):
+    def unwound(self, s):
+        s.enter_context(Lock("a")).print()
+        s.push(Lock("b"))
+    def dropped(self, s):
+        s.enter_context(Lock("c", True))
+        s.enter_context(Lock("d"))
+        ValueError.raise_("bad")
+    async def ok(self, s):
+        s.enter_async_context(Door()).await_().print()
+        s.enter_context(Lock("e"))
+        s.push(Lock("f"))
+        s.push_async_exit(Door())
+    async def bad(self, s):
+        s.enter_context(Lock("g", True))
+        s.enter_async_context(Door()).await_()
+        ValueError.raise_("worse")
+    async def main(self, body):
+        AsyncWith(lambda: Contextlib.AsyncExitStack()).do(body).await_()
+p = Program()
+With(lambda: Contextlib.ExitStack()).do(lambda s: p.unwound(s))
+With(lambda: Contextlib.ExitStack()).do(lambda s: p.dropped(s))
+Async.run(p.main(lambda s: p.ok(s)))
+Async.run(p.main(lambda s: p.bad(s)))
+""",
+    ),
 }
 
 
