@@ -11,10 +11,13 @@ takes one; `StringIO` and `BytesIO` add what Python's add, `getvalue` first.
 """
 
 import io
-from typing import TYPE_CHECKING, Never, Self, cast, final
+from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int, bytes_like
+from poop.types._bridge import to_python
+from poop.types._hooked import crossing, hooked, past
+from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, as_flag
@@ -64,19 +67,62 @@ def _flag(value: object, selector: str, role: str) -> bool:
 _UNSET = object()
 
 
+def _write(poop: Any, data: Any) -> object:  # noqa: ANN401 — a program's file, text or bytes
+    """The hook of `write`, which is handed bytes as a `memoryview` too."""
+    return to_python(poop.write(Str(data) if isinstance(data, str) else Bytes(data)))
+
+
+# What Python's modules ask a file they are handed, `print` and `Csv.writer`
+# among them, and what a file asks itself.
+_HOOKS = {
+    "write": _write,
+    **{
+        name: crossing(name)
+        for name in (
+            "read",
+            "read1",
+            "readline",
+            "readlines",
+            "writelines",
+            "truncate",
+            "flush",
+            "seek",
+            "tell",
+            "close",
+            "readable",
+            "writable",
+            "seekable",
+            "isatty",
+        )
+    },
+}
+
+
+def _in_memory[F: File](cls: type[F], native: type[io.IOBase]) -> F:
+    """An empty file of `cls`, whose native twin sends it what `cls` overrides."""
+    file = object.__new__(cls)
+    file._file = hooked(native, file, _HOOKS)()
+    file._binary = native is io.BytesIO
+    _IteratorBase.__init__(file, file._lines())
+    return file
+
+
 @final
 class StringIO(File, name="StringIO"):
     """Text kept in memory, read and written as a file: `Io.StringIO("a\\nb")`."""
 
     __slots__ = ()
 
-    def __new__(cls, initial_value: object = "", newline: object = _UNSET) -> Self:
-        text = a_text(initial_value, "StringIO", "initial_value", "")
-        native = _answer(io.StringIO, text, _newline(newline, "StringIO", "\n"))
-        return cast("Self", cls._of(native, binary=False))
+    def __new__(cls, *_args: object, **_kwargs: object) -> Self:
+        # What `__init__` is for, so a subclass takes arguments of its own.
+        return _in_memory(cls, io.StringIO)
 
-    def __init__(self, *_args: object, **_kwargs: object) -> None:
-        """Built by `__new__`; Python would hand the arguments here again."""
+    def __init__(self, initial_value: object = "", newline: object = _UNSET) -> None:
+        text = a_text(initial_value, "StringIO", "initial_value", "")
+        ending = _newline(newline, "StringIO", "\n")
+        # The native `__new__` made, filled: a second one would leave the first
+        # to be collected, and closed through a program's own `close`.
+        _answer(self._file.__init__, text, ending)
 
     @property
     def _memory(self) -> io.StringIO:
@@ -110,14 +156,14 @@ class BytesIO(File, name="BytesIO"):
 
     __slots__ = ()
 
-    def __new__(cls, initial_bytes: object = b"") -> Self:
+    def __new__(cls, *_args: object, **_kwargs: object) -> Self:
+        return _in_memory(cls, io.BytesIO)
+
+    def __init__(self, initial_bytes: object = b"") -> None:
         data = (
             b"" if _is_absent(initial_bytes) else bytes_like(initial_bytes, "BytesIO")
         )
-        return cast("Self", cls._of(io.BytesIO(data), binary=True))
-
-    def __init__(self, *_args: object, **_kwargs: object) -> None:
-        """Built by `__new__`; Python would hand the arguments here again."""
+        _answer(self._file.__init__, data)
 
     @property
     def _memory(self) -> io.BytesIO:
@@ -130,7 +176,7 @@ class BytesIO(File, name="BytesIO"):
         return MemoryView(_answer(self._memory.getbuffer))
 
     def read1(self, size: Int | None = None) -> Bytes:
-        return Bytes(_answer(self._memory.read1, an_int(size, "read1", "size", -1)))
+        return Bytes(_answer(past(self._file).read1, an_int(size, "read1", "size", -1)))
 
     def __str__(self) -> str:
         return "<BytesIO>"

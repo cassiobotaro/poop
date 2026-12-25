@@ -10,6 +10,8 @@ Amends [138. Urllib is an injected class and urllib.parse its attribute](0138-ur
 
 Amended by [146. Http.server serves requests through a program's handler class](0146-http-server-serves-requests-through-a-program-s-handler-class.md)
 
+Amended by [317. What a mirror's object sends itself reaches the override](0317-what-a-mirror-s-object-sends-itself-reaches-the-override.md)
+
 ## Context
 
 ADR 138 made `Urllib` an injected class and `urllib.parse` its attribute, and left `request`, `error` and `robotparser` out: they open connections, and POOP had no access to the network. ADR 128 kept the network out of `Async` too.

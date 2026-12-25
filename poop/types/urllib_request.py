@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import crossing, hooked, past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
@@ -359,6 +360,24 @@ def _response(native: object) -> _Response:
 # --- Request -------------------------------------------------------------
 
 
+# What an opener asks a request as it sends it.
+_REQUEST_HOOKS = {
+    name: crossing(name)
+    for name in (
+        "get_method",
+        "get_full_url",
+        "add_header",
+        "add_unredirected_header",
+        "has_header",
+        "get_header",
+        "remove_header",
+        "header_items",
+        "set_proxy",
+        "has_proxy",
+    )
+}
+
+
 @final
 class Request(Object, name="Request"):
     """A request to open: `Request(url, data=b"...", headers={...}, method="POST")`."""
@@ -377,7 +396,7 @@ class Request(Object, name="Request"):
         method: object = None,
     ) -> None:
         self._native = answer(
-            urllib.request.Request,
+            hooked(urllib.request.Request, self, _REQUEST_HOOKS),
             _a_str(url, "Request", "url"),
             _data(data, "Request"),
             _headers(headers, "Request"),
@@ -447,19 +466,19 @@ class Request(Object, name="Request"):
         return to_poop(getattr(self._native, "timeout", None))
 
     def get_method(self) -> Str:
-        return Str(self._native.get_method())
+        return Str(past(self._native).get_method())
 
     def get_full_url(self) -> Str:
-        return Str(self._native.get_full_url())
+        return Str(past(self._native).get_full_url())
 
     def add_header(self, key: Str, val: Str) -> NoneClass:
-        self._native.add_header(
+        past(self._native).add_header(
             _a_str(key, "add_header", "key"), _a_str(val, "add_header", "val")
         )
         return none
 
     def add_unredirected_header(self, key: Str, val: Str) -> NoneClass:
-        self._native.add_unredirected_header(
+        past(self._native).add_unredirected_header(
             _a_str(key, "add_unredirected_header", "key"),
             _a_str(val, "add_unredirected_header", "val"),
         )
@@ -467,11 +486,13 @@ class Request(Object, name="Request"):
 
     def has_header(self, header_name: Str) -> Boolean:
         return to_boolean(
-            self._native.has_header(_a_str(header_name, "has_header", "header_name"))
+            past(self._native).has_header(
+                _a_str(header_name, "has_header", "header_name")
+            )
         )
 
     def get_header(self, header_name: Str, default: object = None) -> object:
-        value = self._native.get_header(
+        value = past(self._native).get_header(
             _a_str(header_name, "get_header", "header_name")
         )
         if value is None:
@@ -479,20 +500,24 @@ class Request(Object, name="Request"):
         return Str(value)
 
     def remove_header(self, header_name: Str) -> NoneClass:
-        self._native.remove_header(_a_str(header_name, "remove_header", "header_name"))
+        past(self._native).remove_header(
+            _a_str(header_name, "remove_header", "header_name")
+        )
         return none
 
     def header_items(self) -> List:
-        return List(*(Tuple(Str(k), Str(v)) for k, v in self._native.header_items()))
+        return List(
+            *(Tuple(Str(k), Str(v)) for k, v in past(self._native).header_items())
+        )
 
     def set_proxy(self, host: Str, type: Str) -> NoneClass:  # noqa: A002 — Python's name
-        self._native.set_proxy(
+        past(self._native).set_proxy(
             _a_str(host, "set_proxy", "host"), _a_str(type, "set_proxy", "type")
         )
         return none
 
     def has_proxy(self) -> Boolean:
-        return to_boolean(self._native.has_proxy())
+        return to_boolean(past(self._native).has_proxy())
 
     def __str__(self) -> str:
         return f"<Request {self._native.get_method()} {self._native.full_url}>"

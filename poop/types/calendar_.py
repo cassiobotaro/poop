@@ -21,11 +21,13 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
-from poop.types._bridge import to_poop
+from poop.types._bridge import to_poop, to_python
 from poop.types._cloak import cloak
+from poop.types._hooked import crossing, hooked, past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
+from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
@@ -39,7 +41,7 @@ from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Iterator
 
     from poop.types.boolean import Boolean
     from poop.types.exceptions import Mirror
@@ -226,6 +228,37 @@ class IterMonthDays4(_CalendarIterator, name="itermonthdays4"):
     __slots__ = ()
 
 
+def _hook(name: str) -> Callable[..., object]:
+    """What a calendar asks itself, sent to the program's as POOP values."""
+    if name.startswith("iter"):
+
+        def walk(poop: object, *args: int) -> Iterator[object]:
+            return map(to_python, getattr(poop, name)(*map(Int, args)))
+
+        return walk
+    return crossing(name)
+
+
+def _native_calendar[T: calendar.Calendar](poop: Object, native: type[T]) -> type[T]:
+    """`calendar`'s class, asking `poop` for what its class writes itself.
+
+    The CSS settings in the class's body are the ones the native lays out by.
+    """
+    asked = {
+        name: _hook(name)
+        for name in dir(native)
+        if name.startswith(("format", "iter", "month", "year"))
+    }
+    css = {
+        name: to_python(getattr(poop, name))
+        for name in dir(native)
+        if name.startswith("cssclass") and programs_own(type(poop), name)
+    }
+    # Under the hooks, which `past` looks beyond, so `super()` lays out by them.
+    styled: Any = type(native.__name__, (native,), css) if css else native
+    return hooked(styled, poop, asked)
+
+
 class BaseCalendar(Object, name="Calendar"):
     """`calendar.Calendar`, reached as `Calendar.Calendar(firstweekday=0)`.
 
@@ -240,7 +273,7 @@ class BaseCalendar(Object, name="Calendar"):
     _native: Any
 
     def __init__(self, firstweekday: Number = 0) -> None:
-        self._native = calendar.Calendar(
+        self._native = _native_calendar(self, calendar.Calendar)(
             an_int(firstweekday, "Calendar", "firstweekday")
         )
 
@@ -253,55 +286,63 @@ class BaseCalendar(Object, name="Calendar"):
         self._native.firstweekday = an_int(value, "firstweekday", "value")
 
     def getfirstweekday(self) -> Int:
-        return Int(self._native.getfirstweekday())
+        return Int(past(self._native).getfirstweekday())
 
     def setfirstweekday(self, firstweekday: Number) -> NoneClass:
-        self._native.setfirstweekday(
+        past(self._native).setfirstweekday(
             an_int(firstweekday, "setfirstweekday", "firstweekday")
         )
         return none
 
     def iterweekdays(self) -> IterWeekdays:
-        return IterWeekdays(self._native.iterweekdays())
+        return IterWeekdays(past(self._native).iterweekdays())
 
     def itermonthdays(self, year: Number, month: Number) -> IterMonthDays:
         return IterMonthDays(
-            self._month_walk(self._native.itermonthdays, "itermonthdays", year, month)
+            self._month_walk(
+                past(self._native).itermonthdays, "itermonthdays", year, month
+            )
         )
 
     def itermonthdays2(self, year: Number, month: Number) -> IterMonthDays2:
         return IterMonthDays2(
-            self._month_walk(self._native.itermonthdays2, "itermonthdays2", year, month)
+            self._month_walk(
+                past(self._native).itermonthdays2, "itermonthdays2", year, month
+            )
         )
 
     def itermonthdays3(self, year: Number, month: Number) -> IterMonthDays3:
         return IterMonthDays3(
-            self._month_walk(self._native.itermonthdays3, "itermonthdays3", year, month)
+            self._month_walk(
+                past(self._native).itermonthdays3, "itermonthdays3", year, month
+            )
         )
 
     def itermonthdays4(self, year: Number, month: Number) -> IterMonthDays4:
         return IterMonthDays4(
-            self._month_walk(self._native.itermonthdays4, "itermonthdays4", year, month)
+            self._month_walk(
+                past(self._native).itermonthdays4, "itermonthdays4", year, month
+            )
         )
 
     def monthdayscalendar(self, year: Number, month: Number) -> List:
         return self._month_list(
-            self._native.monthdayscalendar, "monthdayscalendar", year, month
+            past(self._native).monthdayscalendar, "monthdayscalendar", year, month
         )
 
     def monthdays2calendar(self, year: Number, month: Number) -> List:
         return self._month_list(
-            self._native.monthdays2calendar, "monthdays2calendar", year, month
+            past(self._native).monthdays2calendar, "monthdays2calendar", year, month
         )
 
     def yeardayscalendar(self, year: Number, width: Number = 3) -> List:
         return self._year_list(
-            self._native.yeardayscalendar, "yeardayscalendar", year, width
+            past(self._native).yeardayscalendar, "yeardayscalendar", year, width
         )
 
     def yeardays2calendar(self, year: Number, width: Number = 3) -> List:
         return self._year_list(
-            self._native.yeardays2calendar, "yeardays2calendar", year, width
+            past(self._native).yeardays2calendar, "yeardays2calendar", year, width
         )
 
     @staticmethod
@@ -347,14 +388,14 @@ class TextCalendar(BaseCalendar, name="TextCalendar"):
     __slots__ = ()
 
     def __init__(self, firstweekday: Number = 0) -> None:
-        self._native = calendar.TextCalendar(
+        self._native = _native_calendar(self, calendar.TextCalendar)(
             an_int(firstweekday, "TextCalendar", "firstweekday")
         )
 
     def formatday(self, day: Number, weekday: Number, width: Number) -> Str:
         return Str(
             _answer(
-                self._native.formatday,
+                past(self._native).formatday,
                 an_int(day, "formatday", "day"),
                 an_int(weekday, "formatday", "weekday"),
                 an_int(width, "formatday", "width"),
@@ -364,7 +405,7 @@ class TextCalendar(BaseCalendar, name="TextCalendar"):
     def formatweek(self, theweek: List, width: Number) -> Str:
         return Str(
             _answer(
-                self._native.formatweek,
+                past(self._native).formatweek,
                 _week(theweek, "formatweek"),
                 an_int(width, "formatweek", "width"),
             )
@@ -372,7 +413,7 @@ class TextCalendar(BaseCalendar, name="TextCalendar"):
 
     def prweek(self, theweek: List, width: Number) -> NoneClass:
         _answer(
-            self._native.prweek,
+            past(self._native).prweek,
             _week(theweek, "prweek"),
             an_int(width, "prweek", "width"),
         )
@@ -381,7 +422,7 @@ class TextCalendar(BaseCalendar, name="TextCalendar"):
     def formatweekday(self, day: Number, width: Number) -> Str:
         return Str(
             _answer(
-                self._native.formatweekday,
+                past(self._native).formatweekday,
                 an_int(day, "formatweekday", "day"),
                 an_int(width, "formatweekday", "width"),
             )
@@ -390,7 +431,7 @@ class TextCalendar(BaseCalendar, name="TextCalendar"):
     def formatweekheader(self, width: Number) -> Str:
         return Str(
             _answer(
-                self._native.formatweekheader,
+                past(self._native).formatweekheader,
                 an_int(width, "formatweekheader", "width"),
             )
         )
@@ -400,7 +441,7 @@ class TextCalendar(BaseCalendar, name="TextCalendar"):
     ) -> Str:
         return Str(
             _answer(
-                self._native.formatmonthname,
+                past(self._native).formatmonthname,
                 an_int(theyear, "formatmonthname", "theyear"),
                 an_int(themonth, "formatmonthname", "themonth"),
                 an_int(width, "formatmonthname", "width"),
@@ -413,7 +454,7 @@ class TextCalendar(BaseCalendar, name="TextCalendar"):
     ) -> Str:
         return Str(
             _answer(
-                self._native.formatmonth,
+                past(self._native).formatmonth,
                 *_month_args("formatmonth", theyear, themonth, w, l),
             )
         )
@@ -421,7 +462,9 @@ class TextCalendar(BaseCalendar, name="TextCalendar"):
     def prmonth(
         self, theyear: Number, themonth: Number, w: Number = 0, l: Number = 0
     ) -> NoneClass:
-        _answer(self._native.prmonth, *_month_args("prmonth", theyear, themonth, w, l))
+        _answer(
+            past(self._native).prmonth, *_month_args("prmonth", theyear, themonth, w, l)
+        )
         return none
 
     def formatyear(
@@ -434,7 +477,8 @@ class TextCalendar(BaseCalendar, name="TextCalendar"):
     ) -> Str:
         return Str(
             _answer(
-                self._native.formatyear, *_year_args("formatyear", theyear, w, l, c, m)
+                past(self._native).formatyear,
+                *_year_args("formatyear", theyear, w, l, c, m),
             )
         )
 
@@ -446,7 +490,7 @@ class TextCalendar(BaseCalendar, name="TextCalendar"):
         c: Number = 6,
         m: Number = 3,
     ) -> NoneClass:
-        _answer(self._native.pryear, *_year_args("pryear", theyear, w, l, c, m))
+        _answer(past(self._native).pryear, *_year_args("pryear", theyear, w, l, c, m))
         return none
 
 
@@ -505,7 +549,7 @@ class HTMLCalendar(BaseCalendar, name="HTMLCalendar"):
     __slots__ = ()
 
     def __init__(self, firstweekday: Number = 0) -> None:
-        self._native = calendar.HTMLCalendar(
+        self._native = _native_calendar(self, calendar.HTMLCalendar)(
             an_int(firstweekday, "HTMLCalendar", "firstweekday")
         )
 
@@ -520,29 +564,31 @@ class HTMLCalendar(BaseCalendar, name="HTMLCalendar"):
     def formatday(self, day: Number, weekday: Number) -> Str:
         return Str(
             _answer(
-                self._native.formatday,
+                past(self._native).formatday,
                 an_int(day, "formatday", "day"),
                 an_int(weekday, "formatday", "weekday"),
             )
         )
 
     def formatweek(self, theweek: List) -> Str:
-        return Str(_answer(self._native.formatweek, _week(theweek, "formatweek")))
+        return Str(_answer(past(self._native).formatweek, _week(theweek, "formatweek")))
 
     def formatweekday(self, day: Number) -> Str:
         return Str(
-            _answer(self._native.formatweekday, an_int(day, "formatweekday", "day"))
+            _answer(
+                past(self._native).formatweekday, an_int(day, "formatweekday", "day")
+            )
         )
 
     def formatweekheader(self) -> Str:
-        return Str(self._native.formatweekheader())
+        return Str(past(self._native).formatweekheader())
 
     def formatmonthname(
         self, theyear: Number, themonth: Number, withyear: Flag = None
     ) -> Str:
         return Str(
             _answer(
-                self._native.formatmonthname,
+                past(self._native).formatmonthname,
                 an_int(theyear, "formatmonthname", "theyear"),
                 an_int(themonth, "formatmonthname", "themonth"),
                 withyear=_unwrap_bool(withyear, True),
@@ -554,7 +600,7 @@ class HTMLCalendar(BaseCalendar, name="HTMLCalendar"):
     ) -> Str:
         return Str(
             _answer(
-                self._native.formatmonth,
+                past(self._native).formatmonth,
                 an_int(theyear, "formatmonth", "theyear"),
                 an_int(themonth, "formatmonth", "themonth"),
                 withyear=_unwrap_bool(withyear, True),
@@ -564,7 +610,7 @@ class HTMLCalendar(BaseCalendar, name="HTMLCalendar"):
     def formatyear(self, theyear: Number, width: Number = 3) -> Str:
         return Str(
             _answer(
-                self._native.formatyear,
+                past(self._native).formatyear,
                 an_int(theyear, "formatyear", "theyear"),
                 an_int(width, "formatyear", "width"),
             )
@@ -581,7 +627,7 @@ class HTMLCalendar(BaseCalendar, name="HTMLCalendar"):
         # file as it is; `css=None` leaves the stylesheet link out.
         return Bytes(
             _answer(
-                self._native.formatyearpage,
+                past(self._native).formatyearpage,
                 an_int(theyear, "formatyearpage", "theyear"),
                 an_int(width, "formatyearpage", "width"),
                 css=_css_link(css, "formatyearpage"),
@@ -599,7 +645,7 @@ class HTMLCalendar(BaseCalendar, name="HTMLCalendar"):
     ) -> Bytes:
         return Bytes(
             _answer(
-                self._native.formatmonthpage,
+                past(self._native).formatmonthpage,
                 an_int(theyear, "formatmonthpage", "theyear"),
                 an_int(themonth, "formatmonthpage", "themonth"),
                 css=_css_link(css, "formatmonthpage"),

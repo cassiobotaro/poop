@@ -8,6 +8,8 @@ Accepted
 
 Amended by [219. Exit and quit end the program as Python's do](0219-exit-and-quit-end-the-program-as-python-s-do.md)
 
+Amended by [317. What a mirror's object sends itself reaches the override](0317-what-a-mirror-s-object-sends-itself-reaches-the-override.md)
+
 ## Context
 
 A POOP program cannot read its command line. `import argparse` and `import sys` are refused (ADR 9), and `poop app.py a b` refused the extra words: typer answered `Got unexpected extra argument(s) (a b)`. A program that takes a file name or a flag has no way to be told one.

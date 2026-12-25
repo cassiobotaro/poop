@@ -19,7 +19,7 @@ import sys
 import traceback
 import weakref
 from collections.abc import Callable, Iterable
-from typing import TYPE_CHECKING, Any, ClassVar, Never, cast, final
+from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
@@ -28,6 +28,7 @@ from poop.types._message import article, poop_message
 from poop.types._mixin import _Mixin
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
@@ -151,20 +152,6 @@ def _twin(native: object) -> Any:  # noqa: ANN401 — the twin's class follows t
     return none  # pragma: no cover — a program reaches only wrapped natives
 
 
-def _overrides(poop: object, owner: type, name: str) -> bool:
-    """Whether the program's subclass of `owner` defines its own `name`.
-
-    Read off the classes' dicts: the class side refuses an instance message
-    (ADR 37), so `getattr` on a class cannot be asked.
-    """
-    for cls in type(poop).__mro__:
-        if cls is owner:
-            return False
-        if name in cls.__dict__:
-            return True
-    return False  # pragma: no cover — the twin is always an owner
-
-
 def _formatted_exception(ei: Any) -> str:  # noqa: ANN401 — `logging`'s exc_info triple
     """An exception as a traceback of the program's own frames, in POOP's words.
 
@@ -193,24 +180,62 @@ def _exc_name(exc: BaseException) -> str:
     return str(Error(exc).kind().name())
 
 
+def _written(poop: object, name: str) -> bool:
+    """Whether the program's class writes `name`, for the shim to send it there.
+
+    A shim that `basicConfig` built has no POOP twin until a program asks for it.
+    """
+    return poop is not None and programs_own(type(poop), name)
+
+
 class _FormatterShim(logging.Formatter):
-    _poop: Formatter
+    _poop: Any
 
     def format(self, record: logging.LogRecord) -> str:
-        if _overrides(self._poop, Formatter, "format"):
+        if _written(self._poop, "format"):
             return _text_of(self._poop.format(LogRecord._of(record)), "format")
-        return super().format(record)
+        return _formatted(self, record)
 
     def formatTime(self, record: logging.LogRecord, datefmt: str | None = None) -> str:
-        if _overrides(self._poop, Formatter, "formatTime"):
-            answer = cast("Any", self._poop).formatTime(
-                LogRecord._of(record), none if datefmt is None else Str(datefmt)
-            )
+        if _written(self._poop, "formatTime"):
+            answer = self._poop.formatTime(LogRecord._of(record), to_poop(datefmt))
             return _text_of(answer, "formatTime")
         return super().formatTime(record, datefmt)
 
+    def formatMessage(self, record: logging.LogRecord) -> str:
+        if _written(self._poop, "formatMessage"):
+            answer = self._poop.formatMessage(LogRecord._of(record))
+            return _text_of(answer, "formatMessage")
+        return super().formatMessage(record)
+
     def formatException(self, ei: Any) -> str:  # noqa: ANN401 — `logging`'s name and triple
+        if _written(self._poop, "formatException"):
+            return _text_of(self._poop.formatException(Error(ei[1])), "formatException")
         return _formatted_exception(ei)
+
+    def formatStack(self, stack_info: str) -> str:
+        if _written(self._poop, "formatStack"):
+            return _text_of(self._poop.formatStack(Str(stack_info)), "formatStack")
+        return super().formatStack(stack_info)
+
+    def usesTime(self) -> bool:
+        if _written(self._poop, "usesTime"):
+            return bool(self._poop.usesTime())
+        return super().usesTime()
+
+
+def _formatted(formatter: logging.Formatter, record: logging.LogRecord) -> str:
+    """`logging`'s own `format`, with the traceback the formatter's to word.
+
+    A logger leaves the traceback on the record as it hands it out, for the
+    formatters `logging` builds itself. The first formatter to see the record
+    decides its text, as in Python, where `exc_text` is empty until then.
+    """
+    if vars(record).pop("_worded", False) and _written(
+        getattr(formatter, "_poop", None), "formatException"
+    ):
+        record.exc_text = None
+    return logging.Formatter.format(formatter, record)
 
 
 def _text_of(answer: object, selector: str) -> str:
@@ -220,36 +245,75 @@ def _text_of(answer: object, selector: str) -> str:
     raise mirrors.TypeError(f"#{selector} must answer a str, got {_kind(answer)}")
 
 
-def _filtered(poop: object, owner: type, record: logging.LogRecord) -> bool | None:
-    """The program's `filter` override's verdict, or `None` when there is none."""
-    if not _overrides(poop, owner, "filter"):
-        return None
-    return bool(cast("Any", poop).filter(LogRecord._of(record)))
+def _verdict(answer: object) -> logging.LogRecord | bool:
+    """What a program's `filter` answers: whether the record passes, or another
+    record to log in its place."""
+    return answer._native if isinstance(answer, LogRecord) else bool(answer)
+
+
+def _passed(answer: object) -> object:
+    """`_verdict` the other way: what `logging`'s own `filter` answers."""
+    if isinstance(answer, logging.LogRecord):
+        return LogRecord._of(answer)
+    return to_boolean(bool(answer))
 
 
 class _FilterShim(logging.Filter):
-    _poop: Filter
+    _poop: Any
 
-    def filter(self, record: logging.LogRecord) -> bool:
-        verdict = _filtered(self._poop, Filter, record)
-        return bool(super().filter(record)) if verdict is None else verdict
+    def filter(self, record: logging.LogRecord) -> Any:  # noqa: ANN401 — a bool or a record
+        if _written(self._poop, "filter"):
+            return _verdict(self._poop.filter(LogRecord._of(record)))
+        return super().filter(record)
 
 
 class _HandlerMixin:
-    """`emit` and `format` handed to a program's override, when it has one."""
+    """What `logging` sends a handler, handed to a program's override."""
 
-    _poop: Handler
+    _poop: Any = None
+
+    def _native_base(self) -> Any:  # noqa: ANN401 — `logging`'s handler
+        """`logging`'s handler seen past the program's overrides, as `super()` sees it."""
+        return super()
 
     def emit(self, record: logging.LogRecord) -> None:
-        if _overrides(self._poop, type(self._poop)._base_poop, "emit"):
+        if _written(self._poop, "emit"):
             self._poop.emit(LogRecord._of(record))
             return
-        cast("Any", super()).emit(record)
+        self._native_base().emit(record)
+
+    def handle(self, record: logging.LogRecord) -> Any:  # noqa: ANN401 — a bool or a record
+        if _written(self._poop, "handle"):
+            return _verdict(self._poop.handle(LogRecord._of(record)))
+        return self._native_base().handle(record)
+
+    def filter(self, record: logging.LogRecord) -> Any:  # noqa: ANN401 — a bool or a record
+        if _written(self._poop, "filter"):
+            return _verdict(self._poop.filter(LogRecord._of(record)))
+        return self._native_base().filter(record)
 
     def format(self, record: logging.LogRecord) -> str:
-        if _overrides(self._poop, Handler, "format"):
+        if _written(self._poop, "format"):
             return _text_of(self._poop.format(LogRecord._of(record)), "format")
-        return cast("Any", super()).format(record)
+        return self._native_base().format(record)
+
+    def handleError(self, record: logging.LogRecord) -> None:
+        if _written(self._poop, "handleError"):
+            self._poop.handleError(LogRecord._of(record))
+            return
+        self._native_base().handleError(record)
+
+    def flush(self) -> None:
+        if _written(self._poop, "flush"):
+            self._poop.flush()
+            return
+        self._native_base().flush()
+
+    def close(self) -> None:
+        if _written(self._poop, "close"):
+            self._poop.close()
+            return
+        self._native_base().close()
 
 
 class _HandlerShim(_HandlerMixin, logging.Handler):
@@ -268,11 +332,44 @@ class _NullHandlerShim(_HandlerMixin, logging.NullHandler):
     pass
 
 
-def _block_filter(block: Callable[..., object]) -> Callable[[logging.LogRecord], bool]:
+class _LoggerShim(logging.Logger):
+    _poop: Any
+
+    def handle(self, record: logging.LogRecord) -> None:
+        if _written(self._poop, "handle"):
+            self._poop.handle(LogRecord._of(record))
+            return
+        super().handle(record)
+
+    def filter(self, record: logging.LogRecord) -> Any:  # noqa: ANN401 — a bool or a record
+        if _written(self._poop, "filter"):
+            return _verdict(self._poop.filter(LogRecord._of(record)))
+        return super().filter(record)
+
+    def isEnabledFor(self, level: int) -> bool:
+        if _written(self._poop, "isEnabledFor"):
+            return bool(self._poop.isEnabledFor(Int(level)))
+        return super().isEnabledFor(level)
+
+    def getEffectiveLevel(self) -> int:
+        if _written(self._poop, "getEffectiveLevel"):
+            answer = self._poop.getEffectiveLevel()
+            return _an_int_level(answer, "getEffectiveLevel")
+        return super().getEffectiveLevel()
+
+
+def _base(native: logging.Handler) -> Any:  # noqa: ANN401 — `logging`'s handler
+    """What a mirror's own message sends: `logging`'s, never the override again."""
+    return native._native_base() if isinstance(native, _HandlerMixin) else native
+
+
+def _block_filter(
+    block: Callable[..., object],
+) -> Callable[[logging.LogRecord], logging.LogRecord | bool]:
     """A block a program passes to `addFilter`, as the callable `logging` takes."""
 
-    def native(record: logging.LogRecord) -> bool:
-        return bool(block(LogRecord._of(record)))
+    def native(record: logging.LogRecord) -> logging.LogRecord | bool:
+        return _verdict(block(LogRecord._of(record)))
 
     cast("Any", native)._poop_block = block
     return native
@@ -548,8 +645,7 @@ class Formatter(Object, name="Formatter"):
         return formatter
 
     def format(self, record: LogRecord) -> Str:
-        native = _record(record, "format")
-        return Str(_answer(logging.Formatter.format, self._native, native))
+        return Str(_answer(_formatted, self._native, _record(record, "format")))
 
     def formatTime(self, record: LogRecord, datefmt: Str | None = None) -> Str:
         native = _record(record, "formatTime")
@@ -563,17 +659,24 @@ class Formatter(Object, name="Formatter"):
         )
 
     def formatMessage(self, record: LogRecord) -> Str:
-        return Str(
-            _answer(self._native.formatMessage, _record(record, "formatMessage"))
-        )
+        native = _record(record, "formatMessage")
+        return Str(_answer(logging.Formatter.formatMessage, self._native, native))
+
+    def formatException(self, ei: Error) -> Str:
+        # The caught exception alone, which `record.exc_info` answers too: it
+        # carries the class and the traceback Python's triple spells out.
+        if not isinstance(ei, Error):
+            raise mirrors.TypeError(
+                f"#formatException expects a caught exception, got {_kind(ei)}"
+            )
+        return Str(_formatted_exception(_exc_triple(ei._exception)))
 
     def formatStack(self, stack_info: Str) -> Str:
-        return Str(
-            self._native.formatStack(_text(stack_info, "formatStack", "stack_info"))
-        )
+        text = _text(stack_info, "formatStack", "stack_info")
+        return Str(logging.Formatter.formatStack(self._native, text))
 
     def usesTime(self) -> Boolean:
-        return to_boolean(self._native.usesTime())
+        return to_boolean(logging.Formatter.usesTime(self._native))
 
     datefmt = _formatter_setting("datefmt")
     default_time_format = _formatter_setting("default_time_format")
@@ -637,7 +740,6 @@ class Handler(_Filterer, Object, name="Handler"):
     __slots__ = ("__weakref__", "_native")
 
     _native: Any
-    _base_poop: ClassVar[type]
 
     def __init__(self, level: object = None) -> None:
         self._native = _HandlerShim(_level_or_notset(level, "Handler"))
@@ -656,28 +758,23 @@ class Handler(_Filterer, Object, name="Handler"):
             raise mirrors.NotImplementedError(
                 "emit must be implemented by Handler subclasses"
             )
-        type(self._native).__mro__[2].emit(self._native, native)
+        _base(self._native).emit(native)
         return none
 
     def handle(self, record: LogRecord) -> object:
-        answer = _answer(self._native.handle, _record(record, "handle"))
-        return (
-            LogRecord._of(answer)
-            if isinstance(answer, logging.LogRecord)
-            else to_boolean(bool(answer))
-        )
+        native = _record(record, "handle")
+        return _passed(_answer(_base(self._native).handle, native))
+
+    def handleError(self, record: LogRecord) -> NoneClass:
+        _base(self._native).handleError(_record(record, "handleError"))
+        return none
 
     def format(self, record: LogRecord) -> Str:
         native = _record(record, "format")
         return Str(_answer(logging.Handler.format, self._native, native))
 
     def filter(self, record: LogRecord) -> object:
-        answer = logging.Filterer.filter(self._native, _record(record, "filter"))
-        return (
-            LogRecord._of(answer)
-            if isinstance(answer, logging.LogRecord)
-            else to_boolean(bool(answer))
-        )
+        return _passed(_base(self._native).filter(_record(record, "filter")))
 
     def setLevel(self, level: object) -> NoneClass:
         _answer(self._native.setLevel, _level(level, "setLevel"))
@@ -695,11 +792,11 @@ class Handler(_Filterer, Object, name="Handler"):
         return none
 
     def flush(self) -> NoneClass:
-        _answer(self._native.flush)
+        _answer(_base(self._native).flush)
         return none
 
     def close(self) -> NoneClass:
-        _answer(self._native.close)
+        _answer(_base(self._native).close)
         return none
 
     def get_name(self) -> object:
@@ -736,9 +833,6 @@ def _level_or_notset(value: object, selector: str) -> int | str:
     return logging.NOTSET if _is_absent(value) else _level(value, selector)
 
 
-Handler._base_poop = Handler
-
-
 def _terminator() -> property:
     def read(self: StreamHandler) -> Str:
         return Str(self._native.terminator)
@@ -768,9 +862,6 @@ class StreamHandler(Handler, name="StreamHandler"):
         level = _logging.getLevelName(self._native.level)
         name = getattr(self._native.stream, "name", "")
         return f"<{type(self).__name__} {name} ({level})>"
-
-
-StreamHandler._base_poop = StreamHandler
 
 
 def _filename(value: object, selector: str) -> object:
@@ -827,9 +918,6 @@ class FileHandler(StreamHandler, name="FileHandler"):
         return f"<FileHandler {self._native.baseFilename} ({level})>"
 
 
-FileHandler._base_poop = FileHandler
-
-
 class NullHandler(Handler, name="NullHandler"):
     """Drops every record: what a library adds so it never prints on its own."""
 
@@ -838,9 +926,6 @@ class NullHandler(Handler, name="NullHandler"):
     def __init__(self) -> None:
         self._native = _NullHandlerShim()
         self._native._poop = self
-
-
-NullHandler._base_poop = NullHandler
 
 
 # --- Logger -------------------------------------------------------------------
@@ -891,10 +976,11 @@ class Logger(_Filterer, Object, name="Logger"):
     _native: logging.Logger
 
     def __init__(self, name: Str, level: object = None) -> None:
-        self._native = logging.Logger(
+        native = _LoggerShim(
             _text(name, "Logger", "name"), _level_or_notset(level, "Logger")
         )
-        _TWINS[self._native] = self
+        native._poop = self
+        self._native = native
 
     @classmethod
     def _of(cls, native: logging.Logger) -> Logger:
@@ -948,6 +1034,7 @@ class Logger(_Filterer, Object, name="Logger"):
         )
         if info is not None:
             record.exc_text = _formatted_exception(info)
+            record._worded = True
         self._native.handle(record)
         return none
 
@@ -1063,11 +1150,13 @@ class Logger(_Filterer, Object, name="Logger"):
         return none
 
     def getEffectiveLevel(self) -> Int:
-        return Int(self._native.getEffectiveLevel())
+        return Int(logging.Logger.getEffectiveLevel(self._native))
 
     def isEnabledFor(self, level: Int) -> Boolean:
         return to_boolean(
-            self._native.isEnabledFor(_an_int_level(level, "isEnabledFor"))
+            logging.Logger.isEnabledFor(
+                self._native, _an_int_level(level, "isEnabledFor")
+            )
         )
 
     def addHandler(self, hdlr: object) -> NoneClass:
@@ -1082,16 +1171,12 @@ class Logger(_Filterer, Object, name="Logger"):
         return to_boolean(self._native.hasHandlers())
 
     def handle(self, record: LogRecord) -> NoneClass:
-        self._native.handle(_record(record, "handle"))
+        logging.Logger.handle(self._native, _record(record, "handle"))
         return none
 
     def filter(self, record: LogRecord) -> object:
-        answer = self._native.filter(_record(record, "filter"))
-        return (
-            LogRecord._of(answer)
-            if isinstance(answer, logging.LogRecord)
-            else to_boolean(bool(answer))
-        )
+        native = _record(record, "filter")
+        return _passed(logging.Logger.filter(self._native, native))
 
     def getChild(self, suffix: Str) -> Logger:
         return _twin(self._native.getChild(_text(suffix, "getChild", "suffix")))

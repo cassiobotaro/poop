@@ -12,6 +12,8 @@ Amends [157. Configparser is an injected class mirroring the configparser module
 
 Amends [295. Random.Random and SystemRandom are generators a program holds](0295-random-random-and-systemrandom-are-generators-a-program-holds.md)
 
+Amended by [317. What a mirror's object sends itself reaches the override](0317-what-a-mirror-s-object-sends-itself-reaches-the-override.md)
+
 ## Context
 
 Python's modules send some messages to the object they are part of: `Random.uniform` draws from `self.random()`, a parser folds every option through `self.optionxform`, and `csv` reads a dialect's class for its settings. POOP hands the work to a native object, which sent those to itself, so a program's override was accepted and never ran:

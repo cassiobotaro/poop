@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, Never, Self
 
 from poop.types import mirrors
 from poop.types._argument import an_int, bytes_like
+from poop.types._hooked import past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raw import _faithful
@@ -85,21 +86,25 @@ class File(_IteratorBase[Any], name="File"):
     # --- reading ---
 
     def read(self, size: Int | None = None) -> Str | Bytes:
-        return self._wrap(_answer(self._file.read, an_int(size, "read", "size", -1)))
+        return self._wrap(
+            _answer(past(self._file).read, an_int(size, "read", "size", -1))
+        )
 
     def readline(self, size: Int | None = None) -> Str | Bytes:
         return self._wrap(
-            _answer(self._file.readline, an_int(size, "readline", "size", -1))
+            _answer(past(self._file).readline, an_int(size, "readline", "size", -1))
         )
 
     def readlines(self, hint: Int | None = None) -> List:
-        lines = _answer(self._file.readlines, an_int(hint, "readlines", "hint", -1))
+        lines = _answer(
+            past(self._file).readlines, an_int(hint, "readlines", "hint", -1)
+        )
         return List(*(self._wrap(line) for line in lines))
 
     # --- writing ---
 
     def write(self, data: object) -> Int:
-        return Int(_answer(self._file.write, self._data(data, "write")))
+        return Int(_answer(past(self._file).write, self._data(data, "write")))
 
     def writelines(self, lines: object) -> NoneClass:
         if not isinstance(lines, List):
@@ -107,17 +112,17 @@ class File(_IteratorBase[Any], name="File"):
                 f"#writelines expects a list, got {article(type(lines).__name__)}"
             )
         natives = [self._data(line, "writelines") for line in lines]
-        _answer(self._file.writelines, natives)
+        _answer(past(self._file).writelines, natives)
         return none
 
     def truncate(self, size: Int | None = None) -> Int:
         native = (
             None if size is None or size is none else an_int(size, "truncate", "size")
         )
-        return Int(_answer(self._file.truncate, native))
+        return Int(_answer(past(self._file).truncate, native))
 
     def flush(self) -> NoneClass:
-        _answer(self._file.flush)
+        _answer(past(self._file).flush)
         return none
 
     # --- position ---
@@ -125,19 +130,19 @@ class File(_IteratorBase[Any], name="File"):
     def seek(self, offset: Int, whence: Int | None = None) -> Int:
         return Int(
             _answer(
-                self._file.seek,
+                past(self._file).seek,
                 an_int(offset, "seek", "offset"),
                 an_int(whence, "seek", "whence", 0),
             )
         )
 
     def tell(self) -> Int:
-        return Int(_answer(self._file.tell))
+        return Int(_answer(past(self._file).tell))
 
     # --- state ---
 
     def close(self) -> NoneClass:
-        _answer(self._file.close)
+        _answer(past(self._file).close)
         return none
 
     @property
@@ -145,16 +150,16 @@ class File(_IteratorBase[Any], name="File"):
         return to_boolean(self._file.closed)
 
     def readable(self) -> Boolean:
-        return to_boolean(_answer(self._file.readable))
+        return to_boolean(_answer(past(self._file).readable))
 
     def writable(self) -> Boolean:
-        return to_boolean(_answer(self._file.writable))
+        return to_boolean(_answer(past(self._file).writable))
 
     def seekable(self) -> Boolean:
-        return to_boolean(_answer(self._file.seekable))
+        return to_boolean(_answer(past(self._file).seekable))
 
     def isatty(self) -> Boolean:
-        return to_boolean(_answer(self._file.isatty))
+        return to_boolean(_answer(past(self._file).isatty))
 
     @property
     def name(self) -> Str:

@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [317. What a mirror's object sends itself reaches the override](0317-what-a-mirror-s-object-sends-itself-reaches-the-override.md)
+
 ## Context
 
 A POOP program that builds a CSV in memory, captures what it prints or reads bytes it already holds as text has no spelling for it, and `import io` is refused (ADR 9). `Path.open` answers a `File` (ADR 111), and `open` stays banned: a file on disk is opened by a path.

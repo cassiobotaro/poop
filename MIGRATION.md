@@ -4181,8 +4181,9 @@ Python's `argparse` module, as a class with no instances ([ADR 143](doc/adr/0143
 | `args.name` | the same | an attribute, assignable; `Argparse.Namespace(**kw)` builds one |
 | `argparse.ArgumentError`, `ArgumentTypeError` | `Argparse.ArgumentError`, `Argparse.ArgumentTypeError` | under `Exception`; a `type` raises the second to word its refusal |
 | `argparse.SUPPRESS`, `OPTIONAL`, `ZERO_OR_MORE`, `ONE_OR_MORE`, `PARSER`, `REMAINDER` | the same on `Argparse` | attributes |
-| `p.exit(status, message)` | none | not mirrored; `exit(status)` ends the program with the status |
-| `argparse.Action` subclasses, `p.register`, `convert_arg_line_to_args` | none | a program's own action is left for a later change |
+| `p.exit(status=0, message=None)`, `p.convert_arg_line_to_args(line)` | the same | prints the message and ends the program with the status; a `list` of `str`s |
+| `class P(argparse.ArgumentParser)` | `class P(Argparse.ArgumentParser)` | a parser that writes its own `error`, `exit`, `format_help`, `format_usage`, `print_help`, `print_usage`, `parse_known_args`, `parse_known_intermixed_args` or `convert_arg_line_to_args` uses it wherever Python's would, and so do its subcommands ([ADR 317](doc/adr/0317-what-a-mirror-s-object-sends-itself-reaches-the-override.md)) |
+| `argparse.Action` subclasses, `p.register` | none | a program's own action is left for a later change |
 | `argparse.FileType` | none | deprecated; take a `Path` as the `type` and open it |
 
 A usage error or `--help` ends the program as it ends a Python one: `argparse` prints the message, and the program stops with status 2 or 0, past any `Try` but one that catches `SystemExit`, as in Python. With `exit_on_error=False` a parse error is raised as `Argparse.ArgumentError` instead. A wrong kind of argument is refused in POOP's words: `add_argument("x", type=5)` answers `#add_argument's type must be a block or a class, got an int`.
@@ -4202,9 +4203,9 @@ Python's `logging` module, as a class with no instances ([ADR 142](doc/adr/0142-
 | `logger.setLevel`, `getEffectiveLevel`, `isEnabledFor`, `addHandler`, `removeHandler`, `hasHandlers`, `addFilter`, `removeFilter`, `getChild`, `getChildren`, `handle`, `filter` | the same | a filter is a `Logging.Filter` or a block |
 | `logger.name`, `level`, `parent`, `handlers`, `filters`, `root` | the same | read-only attributes |
 | `logger.propagate`, `logger.disabled` | the same | assignable, as in Python |
-| `logging.Handler`, `StreamHandler(stream)`, `FileHandler(filename, mode, encoding, delay, errors)`, `NullHandler` | `Logging.Handler`, … | `stream` is a `File` or absent for standard error; a subclass defines `emit` |
+| `logging.Handler`, `StreamHandler(stream)`, `FileHandler(filename, mode, encoding, delay, errors)`, `NullHandler` | `Logging.Handler`, … | `stream` is a `File` or absent for standard error; a subclass defines `emit`, and its own `handle`, `filter`, `format`, `flush`, `close` or `handleError` is the one used ([ADR 317](doc/adr/0317-what-a-mirror-s-object-sends-itself-reaches-the-override.md)) |
 | `handler.setLevel`, `setFormatter`, `format`, `emit`, `handle`, `filter`, `flush`, `close`, `get_name`, `set_name` | the same | `name` and `terminator` are assignable attributes, `level` and `formatter` read-only |
-| `logging.Formatter(fmt, datefmt, style, validate, *, defaults)` | `Logging.Formatter(…)` | `format`, `formatTime`, `formatMessage`, `formatStack`, `usesTime`; `datefmt`, `default_time_format` and `default_msec_format` are assignable; a `{`-style field that reads an attribute or an item (`{msg.__class__}`) is refused, as in `Str.format` (ADR 212) |
+| `logging.Formatter(fmt, datefmt, style, validate, *, defaults)` | `Logging.Formatter(…)` | `format`, `formatTime`, `formatMessage`, `formatException`, `formatStack`, `usesTime`, each used where a subclass writes it; `formatException` is handed the caught exception, as `record.exc_info` answers it; `datefmt`, `default_time_format` and `default_msec_format` are assignable; a `{`-style field that reads an attribute or an item (`{msg.__class__}`) is refused, as in `Str.format` (ADR 212) |
 | `logging.Filter(name)` | `Logging.Filter(name)` | `filter(record)` answers a `bool`; `name` and `nlen` are attributes |
 | `logging.LogRecord(…)` | `Logging.LogRecord(…)` | `getMessage()`; every field is an attribute, and an `extra` key reads as one |
 | `LoggerAdapter`, `BufferingFormatter` | none | left for a later change |
@@ -4471,7 +4472,7 @@ Python's `calendar` module, as a class with no instances ([ADR 117](doc/adr/0117
 | `calendar.month_name`, `month_abbr`, `day_name`, `day_abbr`, `standalone_month_name`, `standalone_month_abbr` | the same, on `Calendar` | a `tuple` of `str`, attributes |
 | `calendar.MONDAY` … `SUNDAY`, `JANUARY` … `DECEMBER`, `Day`, `Month` | the same, on `Calendar` | POOP `IntEnum` members and classes, attributes |
 | `calendar.IllegalMonthError`, `IllegalWeekdayError` | the same, on `Calendar` | exception classes, under `ValueError` (and `IndexError` for a month) |
-| `calendar.Calendar(fwd)`, `TextCalendar(fwd)`, `HTMLCalendar(fwd)` | `Calendar.Calendar(fwd)`, `Calendar.TextCalendar(fwd)`, `Calendar.HTMLCalendar(fwd)` | a calendar object |
+| `calendar.Calendar(fwd)`, `TextCalendar(fwd)`, `HTMLCalendar(fwd)` | `Calendar.Calendar(fwd)`, `Calendar.TextCalendar(fwd)`, `Calendar.HTMLCalendar(fwd)` | a calendar object; a subclass's own `formatday`, `formatweek`, `iterweekdays` and the rest lay out the whole ([ADR 317](doc/adr/0317-what-a-mirror-s-object-sends-itself-reaches-the-override.md)) |
 | `cal.firstweekday`, `cal.firstweekday = 6` | the same | an `int` attribute, read and assigned |
 | `cal.itermonthdays(y, m)`, `itermonthdays2` … `itermonthdays4`, `iterweekdays()` | the same | a one-shot iterator named after the message |
 | `cal.monthdayscalendar(y, m)`, `monthdays2calendar`, `yeardayscalendar(y, w)`, `yeardays2calendar` | the same | nested `list`s |
@@ -4590,7 +4591,7 @@ An element is an `int`, a `float`, a `complex` or a one-character `str`, by the 
 | `r.status`, `r.reason`, `r.version`, `r.length`, `r.headers`, `r.url`, `r.closed` | the same | attributes |
 | `r.getheader(name, default)`, `r.getheaders()`, `r.getcode()`, `r.geturl()`, `r.info()` | the same | a `str`, a `list` of pairs, an `int`, a `str`, an `HTTPMessage` |
 | `r.headers["Content-Type"]`, `name in r.headers` | `r.headers.at("Content-Type")`, `r.headers.includes(name)` | any case; a missing name answers `None`, and `get_all` answers every value of a repeated one |
-| `Request(url, data, headers, origin_req_host, unverifiable, method)` | `Urllib.request.Request(...)` | a request; `full_url`, `type`, `host`, `selector`, `data`, `method`, `headers` are attributes, and `full_url`, `data` and `method` may be assigned |
+| `Request(url, data, headers, origin_req_host, unverifiable, method)` | `Urllib.request.Request(...)` | a request; `full_url`, `type`, `host`, `selector`, `data`, `method`, `headers` are attributes, and `full_url`, `data` and `method` may be assigned; a subclass's own `get_method` is the method sent |
 | `urlretrieve(url, filename, reporthook, data)` | the same | a tuple of the file's name and its `HTTPMessage`; `filename` is a `str` or a `Path`, `reporthook` a block of three arguments |
 | `urlcleanup()`, `pathname2url(p)`, `url2pathname(u)`, `getproxies()` | the same | as in Python |
 | `except HTTPError as e:` | `.except_(Urllib.error.HTTPError, lambda e: ...)` | `e.code`, `e.reason`, `e.headers`, `e.url` are attributes; `e.read()`, `e.getcode()`, `e.geturl()`, `e.info()` are messages |
@@ -4869,7 +4870,7 @@ Python's `io` module, as a class with no instances ([ADR 159](doc/adr/0159-io-is
 
 | Python | POOP | Answers |
 |---|---|---|
-| `io.StringIO(initial_value, newline)` | `Io.StringIO(...)`, with the same parameters | a `File` of text kept in memory |
+| `io.StringIO(initial_value, newline)` | `Io.StringIO(...)`, with the same parameters | a `File` of text kept in memory; a subclass's own `write`, `read`, `readline`, `flush` or `close` is the one `print(file=...)`, `Csv`, `Json` and the rest use ([ADR 317](doc/adr/0317-what-a-mirror-s-object-sends-itself-reaches-the-override.md)) |
 | `io.BytesIO(initial_bytes)` | `Io.BytesIO(...)` | a `File` of bytes kept in memory |
 | `s.getvalue()`, `s.newlines`, `s.line_buffering` | the same | a `str`; `None`, a `str` or a `tuple`; a `bool` |
 | `b.getvalue()`, `b.getbuffer()`, `b.read1(size)` | the same | a `bytes`, a `memoryview`, a `bytes` |

@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import hooked
 from poop.types._message import article
 from poop.types._mixin import _Mixin
 from poop.types._raised import mirrored_value_error
@@ -534,6 +535,76 @@ def _flag(name: str) -> property:
     return property(read)
 
 
+def _namespace_and_rest(answered: object, selector: str) -> tuple[object, list[str]]:
+    """What a program's `parse_known_args` answered, as `argparse` unpacks it."""
+    if isinstance(answered, Tuple) and len(answered) == 2:
+        namespace, rest = answered
+        return _namespace(namespace), _texts(rest, selector, "rest")
+    raise mirrors.TypeError(
+        f"#{selector} must answer a (Namespace, list) tuple, got {_kind(answered)}"
+    )
+
+
+# How each message a native parser sends itself reads to a program that writes
+# its own: what it is handed, and what `argparse` makes of its answer. The help
+# is asked for with a formatter, which Python too leaves out for an override
+# that takes none.
+def _error(parser: ArgumentParser, message: str) -> None:
+    parser.error(Str(message))
+
+
+def _exit(parser: ArgumentParser, status: object = 0, message: object = None) -> None:
+    parser.exit(to_poop(status), to_poop(message))
+
+
+def _format_help(parser: ArgumentParser, **_formatter: object) -> object:
+    return to_python(parser.format_help())
+
+
+def _format_usage(parser: ArgumentParser, **_formatter: object) -> object:
+    return to_python(parser.format_usage())
+
+
+def _print_help(parser: ArgumentParser, file: Any = None) -> None:  # noqa: ANN401 — Python's file
+    parser.print_help(none if file is None else File._of(file, binary=False))
+
+
+def _print_usage(parser: ArgumentParser, file: Any = None) -> None:  # noqa: ANN401 — Python's file
+    parser.print_usage(none if file is None else File._of(file, binary=False))
+
+
+def _convert_arg_line_to_args(parser: ArgumentParser, line: str) -> list[str]:
+    selector = "convert_arg_line_to_args"
+    return _texts(parser.convert_arg_line_to_args(Str(line)), selector, "answer")
+
+
+def _parser(name: str) -> Callable[..., object]:
+    def parse(
+        parser: ArgumentParser,
+        args: list[str] | None = None,
+        namespace: argparse.Namespace | None = None,
+    ) -> object:
+        answered = getattr(parser, name)(
+            to_poop(args), none if namespace is None else Namespace._of(namespace)
+        )
+        return _namespace_and_rest(answered, name)
+
+    return parse
+
+
+_HOOKS: dict[str, Callable[..., object]] = {
+    "error": _error,
+    "exit": _exit,
+    "format_help": _format_help,
+    "format_usage": _format_usage,
+    "print_help": _print_help,
+    "print_usage": _print_usage,
+    "convert_arg_line_to_args": _convert_arg_line_to_args,
+    "parse_known_args": _parser("parse_known_args"),
+    "parse_known_intermixed_args": _parser("parse_known_intermixed_args"),
+}
+
+
 class ArgumentParser(_Container, Object, name="ArgumentParser"):
     """The program's command line: `Argparse.ArgumentParser(description="…")`."""
 
@@ -561,7 +632,7 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
         color: object = None,
     ) -> None:
         self._native = _answer(
-            argparse.ArgumentParser,
+            hooked(argparse.ArgumentParser, self, _HOOKS),
             prog=_optional_text(prog, "ArgumentParser", "prog"),
             usage=_optional_text(usage, "ArgumentParser", "usage"),
             description=_optional_text(description, "ArgumentParser", "description"),
@@ -585,11 +656,9 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
             color=_flag_value(color),
         )
 
-    @classmethod
-    def _of(cls, native: argparse.ArgumentParser) -> ArgumentParser:
-        parser = object.__new__(cls)
-        parser._native = native
-        return parser
+    def _python(self, name: str, *args: object) -> Any:  # noqa: ANN401 — the answer is the native's
+        """`argparse`'s own `name`, which sends the program's overrides from there."""
+        return _answer(getattr(argparse.ArgumentParser, name), self._native, *args)
 
     # --- building ---
 
@@ -625,7 +694,9 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
         natives: dict[str, object] = {k: v for k, v in given.items() if v is not None}
         if not _is_absent(required):
             natives["required"] = bool(required)
-        return SubParsersAction._of(_answer(self._native.add_subparsers, **natives))
+        return SubParsersAction._of(
+            _answer(self._native.add_subparsers, **natives), type(self)
+        )
 
     def set_defaults(self, **kwargs: object) -> NoneClass:
         self._native.set_defaults(**{k: to_python(v) for k, v in kwargs.items()})
@@ -640,16 +711,16 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
         return None if _is_absent(args) else _texts(args, selector, "args")
 
     def parse_args(self, args: object = None, namespace: object = None) -> Namespace:
-        native = _answer(
-            self._native.parse_args,
+        native = self._python(
+            "parse_args",
             self._args(args, "parse_args"),
             _namespace(namespace),
         )
         return _namespace_of(native, namespace)
 
     def parse_known_args(self, args: object = None, namespace: object = None) -> Tuple:
-        native, rest = _answer(
-            self._native.parse_known_args,
+        native, rest = self._python(
+            "parse_known_args",
             self._args(args, "parse_known_args"),
             _namespace(namespace),
         )
@@ -658,8 +729,8 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
     def parse_intermixed_args(
         self, args: object = None, namespace: object = None
     ) -> Namespace:
-        native = _answer(
-            self._native.parse_intermixed_args,
+        native = self._python(
+            "parse_intermixed_args",
             self._args(args, "parse_intermixed_args"),
             _namespace(namespace),
         )
@@ -668,33 +739,47 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
     def parse_known_intermixed_args(
         self, args: object = None, namespace: object = None
     ) -> Tuple:
-        native, rest = _answer(
-            self._native.parse_known_intermixed_args,
+        native, rest = self._python(
+            "parse_known_intermixed_args",
             self._args(args, "parse_known_intermixed_args"),
             _namespace(namespace),
         )
         return Tuple(_namespace_of(native, namespace), List(*(Str(a) for a in rest)))
 
+    def convert_arg_line_to_args(self, arg_line: Str) -> List:
+        line = _text(arg_line, "convert_arg_line_to_args", "arg_line")
+        return to_poop(self._python("convert_arg_line_to_args", line))
+
     # --- help ---
 
     def format_usage(self) -> Str:
-        return Str(self._native.format_usage())
+        return Str(self._python("format_usage"))
 
     def format_help(self) -> Str:
-        return Str(self._native.format_help())
+        return Str(self._python("format_help"))
 
     def print_usage(self, file: object = None) -> NoneClass:
-        self._native.print_usage(cast("Any", _file(file, "print_usage")))
+        self._python("print_usage", _file(file, "print_usage"))
         return none
 
     def print_help(self, file: object = None) -> NoneClass:
-        self._native.print_help(cast("Any", _file(file, "print_help")))
+        self._python("print_help", _file(file, "print_help"))
         return none
 
-    def error(self, message: Str) -> Never:
+    # --- ending the program ---
+
+    def exit(self, status: object = 0, message: object = None) -> NoneClass:
+        self._python(
+            "exit", to_python(status), _optional_text(message, "exit", "message")
+        )
+        return none
+
+    def error(self, message: Str) -> NoneClass:
         # Prints the usage and the message to standard error and ends the
-        # program with status 2, as a usage error ends a Python one.
-        self._native.error(_text(message, "error", "message"))
+        # program with status 2, as a usage error ends a Python one, unless
+        # the program's `exit` does otherwise.
+        self._python("error", _text(message, "error", "message"))
+        return none
 
     # --- settings ---
 
@@ -754,9 +839,12 @@ _PARSER_KEYWORDS = frozenset(
 class SubParsersAction(Object, name="SubParsersAction"):
     """What `add_subparsers` answers: `add_parser` builds one subcommand."""
 
-    __slots__ = ("_native",)
+    __slots__ = ("_native", "_parser_class")
 
     _native: Any
+    # A subcommand's parser is of the class of the parser it belongs to, as
+    # `argparse` makes it, so what that class overrides answers there too.
+    _parser_class: type[ArgumentParser]
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(
@@ -765,9 +853,12 @@ class SubParsersAction(Object, name="SubParsersAction"):
         )
 
     @classmethod
-    def _of(cls, native: object) -> SubParsersAction:
+    def _of(
+        cls, native: object, parser_class: type[ArgumentParser]
+    ) -> SubParsersAction:
         action = object.__new__(cls)
         action._native = native
+        action._parser_class = parser_class
         return action
 
     def add_parser(self, name: Str, **kwargs: object) -> ArgumentParser:
@@ -782,23 +873,23 @@ class SubParsersAction(Object, name="SubParsersAction"):
                     )
             elif key not in _PARSER_KEYWORDS:
                 raise mirrors.TypeError(f"#add_parser has no setting named {key}")
-        # The parser's own settings are checked as `ArgumentParser` checks them.
-        own: Any = {k: v for k, v in kwargs.items() if k in _PARSER_KEYWORDS}
-        built = ArgumentParser(**own)
-        settings = {
-            key: getattr(built._native, key)
-            for key in _PARSER_KEYWORDS - {"parents"}
-            if key in kwargs
+        own = {
+            key: value
+            for key, value in kwargs.items()
+            if key in _PARSER_KEYWORDS
+            and not (key in {"prog", "color"} and _is_absent(value))
         }
-        if "parents" in kwargs:
-            settings["parents"] = _parents(kwargs["parents"])
-        native = _answer(
-            self._native.add_parser,
-            _text(name, "add_parser", "name"),
-            **settings,
-            **natives,
-        )
-        return ArgumentParser._of(native)
+        built: list[ArgumentParser] = []
+
+        def build(*, prog: str, color: bool) -> argparse.ArgumentParser:
+            # `argparse` words these two after the parser the subcommand is of.
+            given: Any = {"prog": Str(prog), "color": to_boolean(color), **own}
+            built.append(self._parser_class(**given))
+            return built[0]._native
+
+        self._native._parser_class = build
+        _answer(self._native.add_parser, _text(name, "add_parser", "name"), **natives)
+        return built[0]
 
     @property
     def dest(self) -> object:

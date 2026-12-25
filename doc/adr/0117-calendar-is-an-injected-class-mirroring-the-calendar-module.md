@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [317. What a mirror's object sends itself reaches the override](0317-what-a-mirror-s-object-sends-itself-reaches-the-override.md)
+
 ## Context
 
 ADR 94 made `Math` an injected class mirroring Python's `math` module, and later ADRs did the same for other modules; every other module is its own decision. A POOP program that asks whether a year is leap, which weekday a date falls on, or that prints a month as a grid writes the arithmetic by hand, and `import calendar` is refused (ADR 9).
