@@ -10,7 +10,7 @@ authors = [
 ]
 dependencies = [
     "rich>=15.0.0",
-    "typer>=0.29.4",
+    "typer>=0.29.5",
 ]
 
 [project.scripts]
@@ -33,7 +33,7 @@ source-exclude = ["**/.claude/**"]
 
 [dependency-groups]
 dev = [
-    "prek>=0.6.1",
+    "prek>=0.6.2",
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.8.0",
     "ruff>=0.17.8",
