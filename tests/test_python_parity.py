@@ -1245,6 +1245,59 @@ s.server_close()
 (Xmlrpc.client.dumps(Xmlrpc.client.Fault(4, "x")) == Xmlrpc.client.dumps(Xmlrpc.client.Fault(4, "x"), methodresponse=True)).print()
 """,
     ),
+    "a class found by either of its spellings": Pair(
+        python="""
+import functools
+class Stack(list): pass
+class Tall(Stack): pass
+class Id(int): pass
+class Name(str): pass
+class Conf(dict): pass
+f = functools.singledispatch(lambda x: "other")
+f.register(list, lambda x: "list")
+f.register(int, lambda x: "int")
+f.register(str, lambda x: "str")
+f.register(dict, lambda x: "dict")
+print(f(Stack()), f(Tall()), f(Id(1)), f(Name("a")), f(Conf()), f(()), f([]))
+f.register(Stack, lambda x: "stack")
+print(f(Tall()), f([]), f.dispatch(Tall)(1), f.dispatch(Conf)(1))
+class Shower:
+    @functools.singledispatchmethod
+    def show(self, x):
+        return "other"
+    @show.register
+    def _(self, x: list):
+        return "list"
+print(Shower().show(Stack()), Shower().show(1))
+sizes = {list: "l", int: "i"}
+print(sizes[type([])], sizes[type(1)], type("a") in {str, int}, [type(1)].index(int))
+""",
+        poop="""
+class Stack(list): pass
+class Tall(Stack): pass
+class Id(int): pass
+class Name(str): pass
+class Conf(dict): pass
+f = Functools.singledispatch(lambda x: "other")
+f.register(list, lambda x: "list")
+f.register(int, lambda x: "int")
+f.register(str, lambda x: "str")
+f.register(dict, lambda x: "dict")
+(f(Stack()), f(Tall()), f(Id(1)), f(Name("a")), f(Conf()), f(()), f([])).print()
+f.register(Stack, lambda x: "stack")
+(f(Tall()), f([]), f.dispatch(Tall)(1), f.dispatch(Conf)(1)).print()
+class Shower(Object):
+    @Functools.singledispatchmethod
+    def show(self, x):
+        return "other"
+    @show.register
+    def _(self, x: list):
+        return "list"
+(Shower().show(Stack()), Shower().show(1)).print()
+sizes = {list: "l", int: "i"}
+(sizes.at([].class_()), sizes.at((1).class_()), {str, int}.includes("a".class_()), [(1).class_()].index(int)).print()
+""",
+    ),
 }
 
 

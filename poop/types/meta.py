@@ -1072,12 +1072,11 @@ class PoopMeta(type):
         # second copy with the answer flipped is one to keep in step by hand.
         return to_boolean(not bool(cls == other))
 
-    # Defining `__eq__` sets `__hash__` to None, which would make every POOP
-    # class unhashable — `NATIVE_TO_POOP` keys on classes, and so does every
-    # `type` CPython puts in a set or dict. Identity hashing is also what
-    # keeps the `__eq__` above consistent for the classes it does *not*
-    # unalias: two distinct classes stay distinct in both.
-    __hash__ = type.__hash__
+    def __hash__(cls) -> int:
+        # The two spellings of one class are equal above, so they hash as one:
+        # `{list: 1}` holds the alias, and `[].class_()` asks it with the
+        # wrapper. `functools` finds a block registered for `list` this way too.
+        return type.__hash__(unalias(cls))
 
     @class_side_refusal
     def mro(cls) -> list[type]:
