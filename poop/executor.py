@@ -23,7 +23,7 @@ lazy from poop.types.threading_ import wait_for_threads
 
 if TYPE_CHECKING:
     from collections.abc import Generator
-    from types import CodeType
+    from types import CodeType, FrameType
 
 # The only Python builtins user code may reach. `exec` hands a program
 # CPython's entire builtins namespace unless the globals dict already carries
@@ -169,26 +169,37 @@ def program_frames(
     frames: list[Frame] = []
     tb = exc.__traceback__
     while tb is not None:
-        frame = tb.tb_frame
-        if frame.f_globals is namespace:
-            code = frame.f_code
-            lineno, end_lineno, col, end_col = next(
-                islice(code.co_positions(), tb.tb_lasti // 2, None),
-                (None, None, None, None),
-            )
-            name = "<block>" if code.co_name == "<lambda>" else code.co_name
-            frames.append(
-                Frame(
-                    code.co_filename,
-                    name,
-                    lineno if lineno is not None else tb.tb_lineno,
-                    end_lineno,
-                    col,
-                    end_col,
-                )
-            )
+        if tb.tb_frame.f_globals is namespace:
+            frames.append(_frame_at(tb.tb_frame.f_code, tb.tb_lasti, tb.tb_lineno))
         tb = tb.tb_next
     return tuple(frames)
+
+
+def program_stack(
+    innermost: FrameType | None, namespace: dict[str, object]
+) -> tuple[Frame, ...]:
+    """The program's own frames that are waiting on `innermost`, outermost first."""
+    frames: list[Frame] = []
+    frame = innermost
+    while frame is not None:
+        if frame.f_globals is namespace:
+            frames.append(_frame_at(frame.f_code, frame.f_lasti, frame.f_lineno))
+        frame = frame.f_back
+    return tuple(reversed(frames))
+
+
+def _frame_at(code: CodeType, instruction: int, line: int | None) -> Frame:
+    lineno, end_lineno, col, end_col = next(
+        islice(code.co_positions(), instruction // 2, None), (None, None, None, None)
+    )
+    return Frame(
+        code.co_filename,
+        "<block>" if code.co_name == "<lambda>" else code.co_name,
+        lineno if lineno is not None else line or 0,
+        end_lineno,
+        col,
+        end_col,
+    )
 
 
 def _failure(

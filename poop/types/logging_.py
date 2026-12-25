@@ -13,6 +13,7 @@ subclass overrides `emit`, `format` or `filter` as in Python: the native object
 is a shim whose method hands the record to the POOP override when there is one.
 """
 
+import contextlib
 import logging
 import string
 import sys
@@ -41,6 +42,7 @@ from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath
 from poop.types.string import Str, _reject_field_access
+from poop.types.traceback_ import program_calls, report
 
 if TYPE_CHECKING:
     from poop.types.boolean import Boolean
@@ -267,6 +269,29 @@ class _FilterShim(logging.Filter):
         return super().filter(record)
 
 
+def _reported(record: logging.LogRecord) -> None:
+    """`logging`'s own `handleError`, naming the program's frames and no other."""
+    exc = sys.exception()
+    if exc is None or not logging.raiseExceptions or not sys.stderr:
+        return
+    calls = program_calls()
+    if calls:
+        calls = f"Call stack:\n{calls}"
+    else:
+        calls = f"Logged from file {record.filename}, line {record.lineno}\n"
+    try:
+        written = f"Message: {record.msg!r}\nArguments: {record.args}\n"
+    except RecursionError:
+        raise
+    except Exception:  # noqa: BLE001 — a program's `__repr__` may raise anything
+        written = (
+            "Unable to print the message and arguments - possible formatting "
+            "error.\nUse the traceback above to help find the error.\n"
+        )
+    with contextlib.suppress(OSError):
+        sys.stderr.write(f"--- Logging error ---\n{report(exc)}{calls}{written}")
+
+
 class _HandlerMixin:
     """What `logging` sends a handler, handed to a program's override."""
 
@@ -301,7 +326,7 @@ class _HandlerMixin:
         if _written(self._poop, "handleError"):
             self._poop.handleError(LogRecord._of(record))
             return
-        self._native_base().handleError(record)
+        _reported(record)
 
     def flush(self) -> None:
         if _written(self._poop, "flush"):
@@ -326,6 +351,10 @@ class _StreamHandlerShim(_HandlerMixin, logging.StreamHandler):
 
 class _FileHandlerShim(_HandlerMixin, logging.FileHandler):
     pass
+
+
+class _LastResort(_HandlerMixin, type(_logging.lastResort)):
+    """Where a record goes when no logger on its way has a handler."""
 
 
 class _NullHandlerShim(_HandlerMixin, logging.NullHandler):
@@ -766,7 +795,7 @@ class Handler(_Filterer, Object, name="Handler"):
         return _passed(_answer(_base(self._native).handle, native))
 
     def handleError(self, record: LogRecord) -> NoneClass:
-        _base(self._native).handleError(_record(record, "handleError"))
+        _reported(_record(record, "handleError"))
         return none
 
     def format(self, record: LogRecord) -> Str:
@@ -1234,6 +1263,8 @@ def _handler(value: object, selector: str) -> logging.Handler:
     raise mirrors.TypeError(f"#{selector} expects a handler, got {_kind(value)}")
 
 
+logging.lastResort = _LastResort(logging.WARNING)
+
 # The natives `_twin` wraps, most specific first.
 _WRAPPED: tuple[tuple[type, Any], ...] = (
     (logging.Logger, Logger),
@@ -1287,13 +1318,42 @@ def _basic_config(given: dict[str, object]) -> dict[str, object]:
     return natives
 
 
+def _configure(given: dict[str, Any]) -> None:
+    """`logging.basicConfig`, with the handler it builds being POOP's own.
+
+    `logging` reports what fails inside a handler through the handler, so the
+    one it would build by itself would print the interpreter's frames.
+    """
+    if given.pop("force", False):
+        for handler in logging.root.handlers[:]:
+            logging.root.removeHandler(handler)
+            handler.close()
+    chosen = "handlers" in given or {"stream", "filename"} <= given.keys()
+    if not logging.root.handlers and not chosen:
+        given["handlers"] = [_configured(given)]
+    logging.basicConfig(**given)
+
+
+def _configured(given: dict[str, Any]) -> logging.Handler:
+    mode = given.pop("filemode", "a")
+    encoding = given.pop("encoding", None)
+    errors = given.pop("errors", "backslashreplace")
+    stream = given.pop("stream", None)
+    filename = given.pop("filename", None)
+    if not filename:
+        return _StreamHandlerShim(stream)
+    if "b" in mode:
+        errors = None
+    return _FileHandlerShim(filename, mode, encoding=encoding, errors=errors)
+
+
 def _root_send(
     level: int, msg: object, args: tuple[object, ...], **kwargs: object
 ) -> NoneClass:
     # `logging.debug` and its siblings configure the root logger on first use
     # when it has no handler, as `basicConfig()` would.
     if not logging.root.handlers:
-        logging.basicConfig()
+        _configure({})
     root = cast("Logger", _twin(logging.root))
     return root._send(
         level,
@@ -1354,7 +1414,7 @@ class Logging(Object, name="Logging"):
     def basicConfig(
         **kwargs: object,
     ) -> NoneClass:
-        _answer(logging.basicConfig, **_basic_config(kwargs))
+        _answer(_configure, _basic_config(kwargs))
         return none
 
     @staticmethod

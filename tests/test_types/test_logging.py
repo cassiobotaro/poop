@@ -789,3 +789,129 @@ def test_shutdown_flushes_and_closes_every_handler(
     )
     _run(source, capsys)
     assert target.read_text() == "before\n"
+
+
+def _reported(
+    source: str,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> str:
+    """What `source` prints as failures, without pytest's handler, which raises them."""
+    monkeypatch.setattr(logging.root, "handlers", [])
+    Interpreter().run_source(source, "app.poop.py")
+    return capsys.readouterr().err
+
+
+def test_a_record_that_fails_to_format_names_the_programs_frames(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = (
+        "class App(Object):\n"
+        "    def run(self):\n"
+        '        [1].do(lambda n: Logging.error("%d", "x"))\n'
+        "App().run()"
+    )
+    assert _reported(source, capsys, monkeypatch) == (
+        "--- Logging error ---\n"
+        "TypeError: format argument 1: %d requires a real number, not str\n"
+        "Call stack:\n"
+        '  File "app.poop.py", line 4, in <module>\n'
+        "    App().run()\n"
+        "    ~~~~~~~~~^^\n"
+        '  File "app.poop.py", line 3, in run\n'
+        '    [1].do(lambda n: Logging.error("%d", "x"))\n'
+        "    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n"
+        '  File "app.poop.py", line 3, in <block>\n'
+        '    [1].do(lambda n: Logging.error("%d", "x"))\n'
+        "                     ~~~~~~~~~~~~~^^^^^^^^^^^\n"
+        "Message: '%d'\n"
+        "Arguments: ('x',)\n"
+    )
+
+
+def test_a_logger_with_no_handler_reports_a_failure_alike(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = 'Logging.getLogger("lone").warning("%d", "x")'
+    err = _reported(source, capsys, monkeypatch)
+    assert err.startswith("--- Logging error ---\nTypeError: ")
+    assert err.count("  File ") == 1
+
+
+def test_a_failing_formatter_is_reported_with_its_own_line(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Bad(Logging.Formatter):\n"
+        "    def format(self, record):\n"
+        "        return 1 / 0\n"
+        "h = Logging.StreamHandler()\n"
+        "h.setFormatter(Bad())\n"
+        'l = Logging.getLogger("bad")\n'
+        "l.propagate = False\n"
+        "l.addHandler(h)\n"
+        'l.error("boom")\n'
+    )
+    Interpreter().run_source(source, "app.poop.py")
+    err = capsys.readouterr().err
+    assert '  File "app.poop.py", line 3, in format\n    return 1 / 0\n' in err
+    assert "ZeroDivisionError: " in err
+    assert '  File "app.poop.py", line 9, in <module>\n' in err
+
+
+def test_a_failure_on_a_thread_with_no_program_frame_names_the_record(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    record = logging.LogRecord("n", 40, "/a/app.py", 7, "%d", ("x",), None)
+    handler = Logging.StreamHandler()
+    handler._native.handle(record)
+    err = capsys.readouterr().err
+    assert "Logged from file app.py, line 7\n" in err
+
+
+def test_arguments_that_cannot_be_shown_are_said_so(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = (
+        "class Odd(Object):\n"
+        "    def __repr__(self):\n"
+        "        return 1 / 0\n"
+        'Logging.error("%d", Odd())\n'
+    )
+    err = _reported(source, capsys, monkeypatch)
+    assert "Unable to print the message and arguments" in err
+
+
+def test_handle_error_outside_a_failure_prints_nothing(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        "Logging.StreamHandler().handleError(Logging.makeLogRecord({}))"
+    )
+    assert capsys.readouterr().err == ""
+
+
+def test_basic_config_writes_a_file_and_force_starts_again(
+    tmp_path: pathlib.Path,
+) -> None:
+    Interpreter().run_source(
+        f"""
+a = Path({str(tmp_path)!r}) / "a.log"
+b = Path({str(tmp_path)!r}) / "b.log"
+Logging.basicConfig(filename=a, filemode="w", format="%(message)s", force=True)
+Logging.warning("\\udc80 é")
+Logging.basicConfig(filename=b, filemode="wb", force=True)
+Logging.basicConfig(filename=a, force=True, encoding="ascii", format="%(message)s")
+Logging.warning("é")
+Logging.basicConfig(force=True, handlers=[Logging.NullHandler()])
+"""
+    )
+    assert (tmp_path / "a.log").read_bytes() == b"\\udc80 \xc3\xa9\n\\xe9\n"
+    assert (tmp_path / "b.log").exists()
+
+
+def test_basic_config_takes_a_stream_or_a_filename() -> None:
+    assert _refusal(
+        'Logging.basicConfig(stream=Path("/dev/null").open("w"), '
+        'filename="x", force=True)'
+    ).startswith("ValueError: 'stream' and 'filename' should not be specified together")

@@ -13,7 +13,7 @@ import sys
 from typing import TYPE_CHECKING, Never, cast, final
 
 from poop.errors import ExecutionError, Link
-from poop.executor import SOURCES, program_frames
+from poop.executor import SOURCES, program_frames, program_stack
 from poop.types import mirrors
 from poop.types._internal import internal
 from poop.types._message import article
@@ -135,6 +135,22 @@ def report(exc: BaseException) -> str:
     as Python's own hooks print its traceback.
     """
     return "".join(_lines(exc, None, chain=True, namespace=_raised_in(exc)))
+
+
+def program_calls() -> str:
+    """The program's calls that led here, as a traceback lists them.
+
+    Empty where no program is waiting, as on a thread the standard library
+    started for its own work.
+    """
+    # As `_lines` loads it: only for a program that prints one.
+    from poop.report import format_stack  # noqa: PLC0415
+
+    namespace = _program_namespace()
+    if SOURCES not in namespace:
+        return ""
+    sources = cast("Mapping[str, str]", namespace[SOURCES])
+    return format_stack(program_stack(sys._getframe(1), namespace), sources)
 
 
 def _lines(

@@ -250,19 +250,30 @@ def _frame_segments(text: str) -> list[tuple[str, str]]:
     return segments
 
 
+def _stack_segments(
+    frames: Sequence[Frame], sources: Mapping[str, str]
+) -> list[tuple[str, str]]:
+    segments: list[tuple[str, str]] = []
+    for item in _collapsed(frames):
+        if isinstance(item, tuple):
+            segments.append((_repeated(*item), "dim"))
+        else:
+            segments += _frame_segments(_frame_lines(item, sources))
+    return segments
+
+
+def format_stack(frames: Sequence[Frame], sources: Mapping[str, str]) -> str:
+    """The frames of a program still running, as a traceback lists them."""
+    return "".join(text for text, _ in _stack_segments(frames, sources))
+
+
 def _failure_segments(
     frames: Sequence[Frame], message: str, sources: Mapping[str, str]
 ) -> list[tuple[str, str]]:
     """One exception as CPython prints it: header, frames, then its sentence."""
     if not frames:
         return [(message, "red")]
-    segments = [(_HEADER, "")]
-    for item in _collapsed(frames):
-        if isinstance(item, tuple):
-            segments.append((_repeated(*item), "dim"))
-        else:
-            segments += _frame_segments(_frame_lines(item, sources))
-    return [*segments, (message, "red")]
+    return [(_HEADER, ""), *_stack_segments(frames, sources), (message, "red")]
 
 
 def _traceback_segments(

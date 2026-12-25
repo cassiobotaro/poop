@@ -28,6 +28,7 @@ from poop.types._unwrap import _is_absent
 from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.socketserver_ import Reporting
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 from poop.types.urllib_request import _kind
@@ -147,6 +148,14 @@ class _Instance:
         raise mirrors.Exception(f'method "{method}" is not supported')
 
 
+class _NativeServer(Reporting, xmlrpc.server.SimpleXMLRPCServer):
+    pass
+
+
+class _NativeDocServer(Reporting, xmlrpc.server.DocXMLRPCServer):
+    pass
+
+
 class SimpleXMLRPCServer(Object, name="SimpleXMLRPCServer"):
     """A server answering XML-RPC calls with a program's blocks and methods.
 
@@ -157,7 +166,7 @@ class SimpleXMLRPCServer(Object, name="SimpleXMLRPCServer"):
     __slots__ = ("_native",)
 
     _native: Any
-    _native_class: ClassVar[type] = xmlrpc.server.SimpleXMLRPCServer
+    _native_class: ClassVar[type] = _NativeServer
     _handler_base: ClassVar[type[SimpleXMLRPCRequestHandler]] = (
         SimpleXMLRPCRequestHandler
     )
@@ -286,7 +295,7 @@ class DocXMLRPCServer(SimpleXMLRPCServer, name="DocXMLRPCServer"):
 
     __slots__ = ()
 
-    _native_class = xmlrpc.server.DocXMLRPCServer
+    _native_class = _NativeDocServer
     _handler_base = DocXMLRPCRequestHandler
 
     def set_server_title(self, server_title: Str) -> NoneClass:

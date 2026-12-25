@@ -16,6 +16,7 @@ datagram, as in Python; a `socket` answers the messages a handler sends one.
 """
 
 import socketserver
+import sys
 from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
@@ -30,6 +31,7 @@ from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath
 from poop.types.socket_ import SocketObject, address, data
+from poop.types.traceback_ import report
 from poop.types.tuple import Tuple
 from poop.types.urllib_request import _kind, answer
 
@@ -249,6 +251,9 @@ _HOOKS: dict[str, tuple[str, ...]] = {
 }
 
 
+_RULE = "-" * 40
+
+
 def _hook(name: str, kinds: tuple[str, ...]) -> Callable[..., object]:
     """A native server's `name`, sent to the program's server with POOP values."""
 
@@ -262,6 +267,18 @@ def _hook(name: str, kinds: tuple[str, ...]) -> Callable[..., object]:
 
     call.__name__ = name
     return call
+
+
+class Reporting:
+    """`handle_error`, with the traceback of the program's own frames."""
+
+    def handle_error(self, request: object, client_address: object) -> None:  # noqa: ARG002 — Python's signature
+        exc = sys.exception()
+        text = "NoneType: None\n" if exc is None else report(exc)
+        sys.stderr.write(
+            f"{_RULE}\nException occurred during processing of request from "
+            f"{client_address}\n{text}{_RULE}\n"
+        )
 
 
 class BaseServer(Object, name="BaseServer"):
@@ -311,7 +328,7 @@ class BaseServer(Object, name="BaseServer"):
         # native one past it, as `super()` does, never back to the override.
         native_class = type(
             f"_Native{klass.__name__}",
-            (*mixins, native_class),
+            (Reporting, *mixins, native_class),
             {**_settings(klass, _SERVER_SETTINGS), **hooks},
         )
         # Bound and activated once the native knows its program's server, so

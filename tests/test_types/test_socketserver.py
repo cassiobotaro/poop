@@ -493,6 +493,35 @@ def test_a_handler_s_error_reaches_the_server_s_handle_error(
     assert printed == "handled\n127.0.0.1\n"
 
 
+def test_a_handler_s_error_is_printed_with_the_program_s_frames(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    port = free_port()
+    source = (
+        "class Boom(Socketserver.BaseRequestHandler):\n"
+        "    def handle(self):\n"
+        "        1 / 0\n"
+        f'server = Socketserver.TCPServer(("127.0.0.1", {port}), Boom)\n'
+        "server.handle_request()\n"
+        "server.server_close()\n"
+    )
+    with Client(("127.0.0.1", port), b"hi\n", kind=socket.SOCK_STREAM):
+        Interpreter().run_source(source, "boom.poop.py")
+    rule = "-" * 40
+    lines = capsys.readouterr().err.splitlines()
+    assert lines[0] == lines[-1] == rule
+    assert lines[1].startswith(
+        "Exception occurred during processing of request from ('127.0.0.1', "
+    )
+    assert lines[2:-1] == [
+        "Traceback (most recent call last):",
+        '  File "boom.poop.py", line 3, in handle',
+        "    1 / 0",
+        "    ~~^~~",
+        "ZeroDivisionError: division by zero",
+    ]
+
+
 def test_a_server_s_timeout_reaches_its_handle_timeout(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
