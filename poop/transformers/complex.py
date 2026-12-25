@@ -5,6 +5,7 @@ from poop.transformers.base import BaseTransformer, BuiltinRewriter, call_at
 from poop.types import mirrors
 from poop.types._alias import builtin_alias
 from poop.types._message import article
+from poop.types.boolean import Boolean
 from poop.types.complex import Complex
 from poop.types.float import Float
 from poop.types.int import Int
@@ -21,7 +22,10 @@ def _poop_complex_from(*args: object, **kwargs: object) -> Complex:
         hint="write complex(real, imag)",
     )
     # A part not given is zero: `complex(imag=2)` is `2j`.
-    real, imag = given.get(0, Int(0)), given.get(1)
+    real, imag = (
+        Int(int(bool(part))) if isinstance(part, Boolean) else part
+        for part in (given.get(0, Int(0)), given.get(1))
+    )
     if imag is None:
         match real:
             case Complex():

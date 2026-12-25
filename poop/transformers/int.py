@@ -4,6 +4,8 @@ from poop.types import mirrors
 from poop.types._alias import builtin_alias
 from poop.types._message import past_the_digit_limit
 from poop.types.boolean import Boolean
+from poop.types.byte_array import ByteArray
+from poop.types.bytes import Bytes
 from poop.types.decimal_ import Decimal
 from poop.types.float import Float
 from poop.types.fraction import Fraction
@@ -13,8 +15,8 @@ from poop.types.string import Str
 from poop.types.uuid_ import UUID
 
 
-def _parsed(value: Str, base: int | None) -> Int:
-    """`int(text)` / `int(text, base)`, reworded.
+def _parsed(value: Str | Bytes | ByteArray, base: int | None) -> Int:
+    """`int(text)` / `int(text, base)`, reworded. `bytes` are text to `int`, as in Python.
 
     CPython answers `invalid literal for int() with base 10: 'abc'` — a Python
     call, plus a base the reader never passed — and `int() base must be >= 2
@@ -44,7 +46,7 @@ def _parsed(value: Str, base: int | None) -> Int:
 _QUOTED = 200
 
 
-def _quoted(text: str) -> str:
+def _quoted(text: str | bytes | bytearray) -> str:
     if len(text) <= _QUOTED:
         return repr(text)
     return f"{text[:_QUOTED]!r}…"
@@ -60,7 +62,7 @@ def _poop_int_from(*args: object, **kwargs: object) -> Int:
         hint="write a literal for a value",
     )
     value, base = given.get(0), given.get(1)
-    if base is not None and not isinstance(value, Str):
+    if base is not None and not isinstance(value, (Str, Bytes, ByteArray)):
         # Mirror CPython: a base is meaningful only when parsing a string.
         # int(10, 2) / int(3.5, 2) / int(True, 2) all raise TypeError there;
         # silently dropping the base would diverge from the language.
@@ -81,7 +83,7 @@ def _poop_int_from(*args: object, **kwargs: object) -> Int:
             return Int(int(value._value))
         case Decimal() | Fraction() | UUID() | _Address():
             return Int(int(value))
-        case Str():
+        case Str() | Bytes() | ByteArray():
             return _parsed(value, None if base is None else base._value)
         case _:
             raise mirrors.TypeError(f"cannot convert {type(value).__qualname__} to int")
