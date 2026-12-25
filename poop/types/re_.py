@@ -23,6 +23,7 @@ from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
+from poop.types._wrappers import Wrappers
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
 from poop.types.exceptions import PoopExcMeta, module_mirror
@@ -190,6 +191,9 @@ class MatchIterator(_IteratorBase["Match"], name="callable_iterator"):
     __slots__ = ()
 
 
+_PATTERNS: Wrappers[Pattern] = Wrappers()
+
+
 @final
 class Pattern(Object, name="Pattern"):
     """Python's `re.Pattern`: what `Re.compile` answers.
@@ -198,7 +202,7 @@ class Pattern(Object, name="Pattern"):
     `p.flags`, `p.groups`, `p.groupindex`.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = ("__weakref__", "_native")
 
     _native: _NativePattern
 
@@ -207,9 +211,12 @@ class Pattern(Object, name="Pattern"):
 
     @classmethod
     def _of(cls, native: _NativePattern) -> Pattern:
-        pattern = object.__new__(cls)
-        pattern._native = native
-        return pattern
+        def build() -> Pattern:
+            pattern = object.__new__(cls)
+            pattern._native = native
+            return pattern
+
+        return _PATTERNS.of(native, build)
 
     @property
     def pattern(self) -> Str | Bytes:

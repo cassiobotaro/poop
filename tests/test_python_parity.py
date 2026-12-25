@@ -1464,6 +1464,44 @@ p.walked(Itertools.chain.from_iterable(xs.map(lambda n: [half(n)]))).print()
 p.walked(Steps().iter()).print()
 """,
     ),
+    "an object read twice is one object": Pair(
+        python="""
+import decimal
+import email
+import re
+import xml.etree.ElementTree as ET
+root = ET.fromstring("<a><b/><c/></a>")
+print(root[0] is root[0], root.find("b") is root[0], list(root)[1] is root[1], list(root.iter())[0] is root)
+print(root[0] is root[1], ET.ElementTree(root).getroot() is root)
+made = ET.Element("d")
+root.append(made)
+print(root[2] is made, ET.SubElement(root, "e") is root[3])
+p = re.compile("a")
+print(p.match("a").re is p, p.match("a").re is re.compile("b"))
+m = email.message_from_string("Content-Type: multipart/mixed; boundary=x\\n\\n--x\\n\\nhi\\n--x--\\n")
+print(m.get_payload(0) is m.get_payload(0), next(m.walk()) is m)
+print(decimal.getcontext() is decimal.getcontext())
+mine = decimal.Context(prec=5)
+decimal.setcontext(mine)
+print(decimal.getcontext() is mine)
+""",
+        poop="""
+root = ElementTree.fromstring("<a><b/><c/></a>")
+(root.at(0).is_identical(root.at(0)), root.find("b").is_identical(root.at(0)), list(root).at(1).is_identical(root.at(1)), list(root.iter()).at(0).is_identical(root)).print()
+(root.at(0).is_identical(root.at(1)), ElementTree.ElementTree(root).getroot().is_identical(root)).print()
+made = ElementTree.Element("d")
+root.append(made)
+(root.at(2).is_identical(made), ElementTree.SubElement(root, "e").is_identical(root.at(3))).print()
+p = Re.compile("a")
+(p.match("a").re.is_identical(p), p.match("a").re.is_identical(Re.compile("b"))).print()
+m = Email.message_from_string("Content-Type: multipart/mixed; boundary=x\\n\\n--x\\n\\nhi\\n--x--\\n")
+(m.get_payload(0).is_identical(m.get_payload(0)), m.walk().next().is_identical(m)).print()
+Decimal.getcontext().is_identical(Decimal.getcontext()).print()
+mine = Decimal.Context(prec=5)
+Decimal.setcontext(mine)
+Decimal.getcontext().is_identical(mine).print()
+""",
+    ),
 }
 
 

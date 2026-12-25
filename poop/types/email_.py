@@ -27,6 +27,7 @@ from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
+from poop.types._wrappers import Wrappers
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
 from poop.types.datetime_ import DateTime
@@ -245,6 +246,9 @@ class MessageIterator(_IteratorBase[Any], name="message_iterator"):
     __slots__ = ()
 
 
+_MESSAGES: Wrappers[Message] = Wrappers()
+
+
 class Message(_IterableMixin[Object], Object, name="Message"):
     """Python's `email.message.Message`: what a `compat32` parser answers.
 
@@ -253,7 +257,7 @@ class Message(_IterableMixin[Object], Object, name="Message"):
     and the collection messages walk the header names.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = ("__weakref__", "_native")
 
     _native: Any
 
@@ -264,6 +268,7 @@ class Message(_IterableMixin[Object], Object, name="Message"):
             self._native = self._NATIVE()
         else:
             self._native = self._NATIVE(policy=_policy(policy, type(self).__name__))
+        _MESSAGES.keep(self._native, self)
 
     @staticmethod
     def _of(native: Any) -> Message:  # noqa: ANN401 — any native message
@@ -272,9 +277,13 @@ class Message(_IterableMixin[Object], Object, name="Message"):
             cls = EmailMessage
         elif isinstance(native, email.message.MIMEPart):
             cls = MIMEPart
-        message = object.__new__(cls)
-        message._native = native
-        return message
+
+        def build() -> Message:
+            message = object.__new__(cls)
+            message._native = native
+            return message
+
+        return _MESSAGES.of(native, build)
 
     def __iter__(self) -> Iterator[Object]:
         return (Str(k) for k in self._native)

@@ -28,6 +28,7 @@ from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
+from poop.types._wrappers import Wrappers
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
 from poop.types.exceptions import PoopExcMeta, module_mirror
@@ -234,6 +235,9 @@ class ElementIterator(_IteratorBase[Any], name="element_iterator"):
     __slots__ = ()
 
 
+_ELEMENTS: Wrappers[Element] = Wrappers()
+
+
 @final
 class Element(_IterableMixin["Element"], Object, name="Element"):
     """Python's `Element`: `ElementTree.Element("item", id="1")`.
@@ -244,7 +248,7 @@ class Element(_IterableMixin["Element"], Object, name="Element"):
     message that takes a block.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = ("__weakref__", "_native")
 
     _native: Any
 
@@ -252,12 +256,16 @@ class Element(_IterableMixin["Element"], Object, name="Element"):
         self._native = _answer(
             _ET.Element, _native(tag), _attributes(attrib, extra, "Element")
         )
+        _ELEMENTS.keep(self._native, self)
 
     @classmethod
     def _of(cls, native: Any) -> Element:  # noqa: ANN401 — any CPython element
-        element = object.__new__(cls)
-        element._native = native
-        return element
+        def build() -> Element:
+            element = object.__new__(cls)
+            element._native = native
+            return element
+
+        return _ELEMENTS.of(native, build)
 
     def __iter__(self) -> Iterator[Element]:
         return map(Element._of, self._native)

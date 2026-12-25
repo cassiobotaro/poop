@@ -1,0 +1,30 @@
+import weakref
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+
+class Wrappers[W]:
+    """The POOP object standing for each native one, the same one while held.
+
+    A program that reads an object twice, `m.re` or `root.at(0)`, gets one
+    object in Python, and compares it with `is_identical`. Keyed by identity:
+    the wrapper holds its native, so the id is not reused while the entry
+    lives.
+    """
+
+    __slots__ = ("_held",)
+
+    def __init__(self) -> None:
+        self._held: weakref.WeakValueDictionary[int, W] = weakref.WeakValueDictionary()
+
+    def of(self, native: object, build: Callable[[], W]) -> W:
+        wrapper = self._held.get(id(native))
+        # `setdefault`: two threads may both have found nothing.
+        return (
+            self._held.setdefault(id(native), build()) if wrapper is None else wrapper
+        )
+
+    def keep(self, native: object, wrapper: W) -> None:
+        self._held[id(native)] = wrapper

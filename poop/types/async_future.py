@@ -13,7 +13,6 @@ A native future is wrapped once for as long as the program holds the wrapper:
 """
 
 import asyncio
-import weakref
 from typing import TYPE_CHECKING, Self, cast
 
 from poop.types import mirrors
@@ -22,6 +21,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._message import describe_operand
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
+from poop.types._wrappers import Wrappers
 from poop.types.boolean import to_boolean
 from poop.types.coroutine import Coroutine, discard
 from poop.types.error import Error
@@ -120,21 +120,13 @@ def a_future(value: object, selector: str) -> asyncio.Future[object]:
     )
 
 
-_WRAPPERS: weakref.WeakValueDictionary[int, Future] = weakref.WeakValueDictionary()
+_WRAPPERS: Wrappers[Future] = Wrappers()
 
 
 def wrap(native: asyncio.Future[object]) -> Future:
-    """The `Future` or `Task` standing for `native`, the same one while held.
-
-    Keyed by identity: the wrapper holds `native`, so the id is not reused
-    while the entry lives.
-    """
-    wrapper = _WRAPPERS.get(id(native))
-    if wrapper is None:
-        kind = Task if isinstance(native, asyncio.Task) else Future
-        wrapper = kind._of(native)
-        _WRAPPERS[id(native)] = wrapper
-    return wrapper
+    """The `Future` or `Task` standing for `native`, the same one while held."""
+    kind = Task if isinstance(native, asyncio.Task) else Future
+    return _WRAPPERS.of(native, lambda: kind._of(native))
 
 
 def an_exception(value: object, selector: str) -> BaseException | type[BaseException]:
@@ -187,7 +179,7 @@ class Future(Object, name="Future"):
     def __init__(self) -> None:
         require_loop("Future")
         self._raw = asyncio.Future()
-        _WRAPPERS[id(self._raw)] = self
+        _WRAPPERS.keep(self._raw, self)
 
     @classmethod
     def _of(cls, native: asyncio.Future[object]) -> Self:
@@ -249,7 +241,7 @@ class Task(Future, name="Task"):
     ) -> None:
         native = new_task(coro, "Task", name, eager_start)
         self._raw = native
-        _WRAPPERS[id(native)] = self
+        _WRAPPERS.keep(native, self)
 
     def get_name(self) -> Str:
         return Str(cast("asyncio.Task[object]", self._raw).get_name())

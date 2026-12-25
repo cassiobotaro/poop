@@ -20,6 +20,7 @@ from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
+from poop.types._wrappers import Wrappers
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.decimal_signals import SIGNALS, mirror_of, native_answer
 from poop.types.int import Int
@@ -185,14 +186,18 @@ def _setting_property(name: str) -> property:
     return property(read, write)
 
 
+_CONTEXTS: Wrappers[Context] = Wrappers()
+
+
 class Context(Object, name="Context"):
     """Python's `decimal.Context`: `Decimal.Context(prec=6)`."""
 
-    __slots__ = ("_value",)
+    __slots__ = ("__weakref__", "_value")
 
     def __init__(self, *args: object, **kwargs: object) -> None:
         if len(args) == 1 and isinstance(args[0], decimal.Context) and not kwargs:
             self._value = args[0]
+            _CONTEXTS.keep(self._value, self)
             return
         if args:
             raise mirrors.TypeError(
@@ -201,6 +206,11 @@ class Context(Object, name="Context"):
         self._value = native_answer(
             decimal.Context, **native_settings(kwargs, "Context")
         )
+        _CONTEXTS.keep(self._value, self)
+
+    @classmethod
+    def _of(cls, native: decimal.Context) -> Context:
+        return _CONTEXTS.of(native, lambda: cls(native))
 
     prec = _setting_property("prec")
     rounding = _setting_property("rounding")
@@ -398,7 +408,7 @@ class _LocalContext(Object, name="localcontext"):
         self._value = value
 
     def __enter__(self) -> Context:
-        return Context(self._value.__enter__())
+        return Context._of(self._value.__enter__())
 
     def __exit__(self, *exc: object) -> None:
         self._value.__exit__(None, None, None)

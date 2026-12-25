@@ -159,7 +159,7 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
 
     @staticmethod
     def getcontext() -> Context:
-        return Context(decimal.getcontext())
+        return Context._of(decimal.getcontext())
 
     @staticmethod
     def setcontext(context: Context, /) -> NoneClass:
