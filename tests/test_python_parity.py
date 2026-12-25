@@ -1502,6 +1502,109 @@ Decimal.setcontext(mine)
 Decimal.getcontext().is_identical(mine).print()
 """,
     ),
+    "a constructor reads bytes, a bool and an index": Pair(
+        python="""
+class Two:
+    def __index__(self):
+        return 2
+def shown(run):
+    try:
+        print(run())
+    except (TypeError, ValueError) as e:
+        print(type(e).__name__)
+shown(lambda: int(b"12"))
+shown(lambda: int(bytearray(b"ff"), 16))
+shown(lambda: int(b"zz"))
+shown(lambda: float(b" 1.5 "))
+shown(lambda: float(b"x"))
+shown(lambda: complex(True))
+shown(lambda: complex(True, False))
+shown(lambda: bytes(True))
+shown(lambda: bytearray(False))
+shown(lambda: bytes([True, Two()]))
+shown(lambda: bytes(Two()))
+shown(lambda: bytes([None]))
+""",
+        poop="""
+class Two:
+    def __index__(self):
+        return 2
+shown = lambda run: Try(lambda: run().print()).except_(
+    (TypeError, ValueError), lambda e: e.class_name().print()
+).run()
+shown(lambda: int(b"12"))
+shown(lambda: int(bytearray(b"ff"), 16))
+shown(lambda: int(b"zz"))
+shown(lambda: float(b" 1.5 "))
+shown(lambda: float(b"x"))
+shown(lambda: complex(True))
+shown(lambda: complex(True, False))
+shown(lambda: bytes(True))
+shown(lambda: bytearray(False))
+shown(lambda: bytes([True, Two()]))
+shown(lambda: bytes(Two()))
+shown(lambda: bytes([None]))
+""",
+    ),
+    "a collection in a template": Pair(
+        python="""
+from collections import Counter, OrderedDict, deque, namedtuple
+P = namedtuple("P", "x y")
+print(f"{P(1, 2)} {[P(1, 2)]} {Counter('aab')} {OrderedDict(a=1)}")
+print("%s %s" % (P(1, 2), Counter("a")))
+print("{0.x} {1[a]} {2[1][0]}".format(P(1, 2), {"a": [1]}, [1, [5]]))
+xs = [1]
+xs.append(xs)
+print("{} {!r} {[0]}".format(xs, xs, xs) + " " + "%s" % (xs,))
+d = {}
+d["d"] = d
+print(f"{d}")
+try:
+    print("b" % deque("a"))
+except TypeError:
+    print("no field")
+""",
+        poop="""
+P = namedtuple("P", "x y")
+f"{P(1, 2)} {[P(1, 2)]} {Counter('aab')} {OrderedDict(a=1)}".print()
+("%s %s" % (P(1, 2), Counter("a"))).print()
+"{0.x} {1[a]} {2[1][0]}".format(P(1, 2), {"a": [1]}, [1, [5]]).print()
+xs = [1]
+xs.append(xs)
+("{} {!r} {[0]}".format(xs, xs, xs) + " " + "%s" % (xs,)).print()
+d = {}
+d.at_put("d", d)
+f"{d}".print()
+Try(lambda: ("b" % deque("a")).print()).except_(
+    TypeError, lambda e: "no field".print()
+).run()
+""",
+    ),
+    "named tuples Python answers, and Counter ^ (ADR 320)": Pair(
+        python="""
+from collections import Counter
+from datetime import date
+from decimal import Decimal
+day = date(2024, 2, 29).isocalendar()
+print(f"{day.year} {day.week} {day.weekday} {day == (2024, 9, 4)}")
+parts = Decimal("-1.10").as_tuple()
+print(f"{parts} {parts.digits} {Decimal(parts)}")
+c = Counter("aab") ^ Counter("abb")
+print(c)
+c ^= Counter("c")
+print(c)
+""",
+        poop="""
+day = Date(2024, 2, 29).isocalendar()
+f"{day.year} {day.week} {day.weekday} {day == (2024, 9, 4)}".print()
+parts = Decimal("-1.10").as_tuple()
+f"{parts} {parts.digits} {Decimal(parts)}".print()
+c = Counter("aab") ^ Counter("abb")
+c.print()
+c ^= Counter("c")
+c.print()
+""",
+    ),
     "a template with no field for its value": Pair(
         python="""
 import pathlib
