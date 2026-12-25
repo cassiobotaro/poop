@@ -2,7 +2,12 @@ import asyncio
 from inspect import isawaitable
 from typing import TYPE_CHECKING, Never, Self, cast, final
 
-from poop.types import mirrors
+# `logging_` for its effect: `asyncio` reports a task nobody awaited through
+# `logging`, whose handler of last resort is POOP's once that module is loaded.
+from poop.types import (
+    logging_,  # noqa: F401
+    mirrors,
+)
 from poop.types._argument import a_collection
 from poop.types._bridge import to_python
 from poop.types._iterator_base import _IteratorBase

@@ -18,7 +18,12 @@ import pickle
 from concurrent import futures
 from typing import TYPE_CHECKING, Any, Never, Self, final
 
-from poop.types import mirrors
+# `logging_` for its effect: `concurrent.futures` reports a callback that failed through
+# `logging`, whose handler of last resort is POOP's once that module is loaded.
+from poop.types import (
+    logging_,  # noqa: F401
+    mirrors,
+)
 from poop.types._argument import a_block, a_collection
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article

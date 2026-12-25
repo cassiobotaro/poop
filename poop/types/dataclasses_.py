@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_text
 from poop.types._bridge import to_poop
+from poop.types._cloak import cloak_callable
 from poop.types._descriptor import message
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
@@ -229,6 +230,9 @@ def dataclass(  # noqa: PLR0913 — `dataclasses.dataclass`'s own options
     return _decorate(cls, options)
 
 
+cloak_callable(dataclass, "dataclass")
+
+
 def field(  # noqa: PLR0913 — `dataclasses.field`'s own options
     *,
     default: object = dataclasses.MISSING,
@@ -272,6 +276,9 @@ def field(  # noqa: PLR0913 — `dataclasses.field`'s own options
         doc=None if _is_absent(doc) else a_text(doc, "field", "doc", ""),
         **cast("Any", options),
     )
+
+
+cloak_callable(field, "field")
 
 
 _dataclass = dataclass

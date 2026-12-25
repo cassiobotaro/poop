@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, ClassVar, Self, cast
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, text_like
+from poop.types._cloak import cloak_callable
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.dict import Dict
@@ -117,6 +118,9 @@ def namedtuple(
     return named_tuple_class(
         name, _field_names(field_names), given, rename=_unwrap_bool(rename, False)
     )
+
+
+cloak_callable(namedtuple, "namedtuple")
 
 
 def named_tuple_class(
