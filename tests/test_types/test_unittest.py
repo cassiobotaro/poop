@@ -6,7 +6,7 @@ import pytest
 from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
-from poop.types.unittest_ import TestCase, Unittest
+from poop.types.unittest_ import Unittest
 
 # The names `unittest.__all__` holds that ADRs 196 and 208 leave out.
 _LEFT_OUT = {
@@ -91,7 +91,7 @@ def test_unittest_mirrors_part_of_unittest_s_all() -> None:
 
 
 def test_every_assert_is_one_of_unittest_s() -> None:
-    asserts = {name for name in vars(TestCase) if name.startswith("assert")}
+    asserts = {name for name in vars(Unittest.TestCase) if name.startswith("assert")}
     assert asserts <= set(dir(unittest.TestCase))
     assert {"assertEqual", "assertRaises", "assertTrue", "assertIn"} <= asserts
 
@@ -682,3 +682,82 @@ def test_a_run_with_no_main_module_leaves_none_behind(
 )
 def test_skip_refusals(source: str, refusal: str) -> None:
     assert refusal in _refusal(source)
+
+
+# --- subTest ---
+
+
+def _sub(manager: str, body: str) -> str:
+    return f"With(lambda: {manager}).do(lambda _: {body})"
+
+
+def test_a_failing_subtest_is_reported_alone(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    body = _sub("self.subTest(n=n)", "self.assertEqual(n % 2, 0)")
+    status, _, err = _run(_one(f"[2, 3, 4, 5].do(lambda n: {body})"), capsys)
+    assert status == 1
+    assert "FAIL: test_it (T.test_it) (n=3)\n" in err
+    assert "FAIL: test_it (T.test_it) (n=5)\n" in err
+    assert "(n=4)" not in err
+    assert "Ran 1 test in" in err
+    assert err.endswith("FAILED (failures=2)\n")
+
+
+@pytest.mark.parametrize(
+    ("manager", "body", "reported"),
+    [
+        (
+            'self.subTest("odd", n=3)',
+            "self.fail()",
+            "FAIL: test_it (T.test_it) [odd] (n=3)",
+        ),
+        ("self.subTest()", "self.fail()", "FAIL: test_it (T.test_it) (<subtest>)"),
+        ("self.subTest(xs=[1])", "1 / 0", "ERROR: test_it (T.test_it) (xs=[1])"),
+        (
+            "self.subTest(a=1)",
+            _sub("self.subTest(b=2)", "self.fail()"),
+            "FAIL: test_it (T.test_it) (b=2, a=1)",
+        ),
+    ],
+)
+def test_a_subtest_is_named_as_python_names_it(
+    manager: str, body: str, reported: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    status, _, err = _run(_one(_sub(manager, body)), capsys)
+    assert status == 1
+    assert f"{reported}\n" in err
+
+
+def test_a_skipped_subtest_leaves_the_test_running(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    line = f'{_sub("self.subTest(n=1)", "self.skipTest('n')")}; "on".print()'
+    status, out, err = _run(_one(line), capsys)
+    assert (status, out) == (0, "on\n")
+    assert err.endswith("OK (skipped=1)\n")
+
+
+def test_failfast_stops_at_the_first_failing_subtest(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    body = _sub("self.subTest(n=n)", "self.fail()")
+    source = _one(f"[1, 2].do(lambda n: {body})").replace(
+        "verbosity=1", "failfast=True"
+    )
+    _, _, err = _run(source, capsys)
+    assert "(n=1)" in err
+    assert "(n=2)" not in err
+
+
+def test_a_subtest_outside_a_run_lets_the_failure_through(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class T(Unittest.TestCase):\n"
+        "    def __init__(self):\n"
+        "        self.x = 1\n"
+        f"Try(lambda: {_sub('T().subTest(n=1)', '1 / 0')})"
+        '.except_(ZeroDivisionError, lambda e: "through".print()).run()\n'
+    )
+    assert _printed(source, capsys) == "through\n"

@@ -10,6 +10,8 @@ Amended by [208. A decorator a mirror holds answers a block a program sends the 
 
 Amended by [239. Unittest runs class and module fixtures](0239-unittest-runs-class-and-module-fixtures.md)
 
+Amended by [324. subTest answers a manager With enters](0324-subtest-answers-a-manager-with-enters.md)
+
 ## Context
 
 A POOP program cannot test itself the way a Python program does: `import unittest` is refused (ADR 9), and `obj.assert_()` stops the program at the first failure, with no report of the rest.

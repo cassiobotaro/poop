@@ -19,7 +19,7 @@ import re
 import sys
 import types
 import unittest
-from typing import TYPE_CHECKING, Any, ClassVar, Never, cast, final
+from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._alias import unalias
@@ -28,9 +28,11 @@ from poop.types._bridge import to_python
 from poop.types._descriptor import message
 from poop.types._message import article
 from poop.types._raw import _faithful
+from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.block import Block
 from poop.types.boolean import to_boolean, true
+from poop.types.contextlib_ import AbstractContextManager
 from poop.types.error import Error
 from poop.types.exceptions import module_mirror
 from poop.types.int import Int
@@ -128,7 +130,17 @@ class TestCase(Object, name="TestCase"):
     print as Python's.
     """
 
-    __slots__ = ()
+    __slots__ = ("_running",)
+
+    # The native test this case runs as, which `subTest` reports through: none
+    # for a case the runner did not build. Set here, since a program's
+    # `__init__` need not send `super()` its own.
+    _running: unittest.TestCase | None
+
+    def __new__(cls, *_args: object, **_kwargs: object) -> Self:
+        case = super().__new__(cls)
+        case._running = None
+        return case
 
     maxDiff: ClassVar[object] = Int(_MAX_DIFF)
     longMessage: ClassVar[object] = true
@@ -156,6 +168,10 @@ class TestCase(Object, name="TestCase"):
 
     def fail(self, msg: object = None) -> Never:
         raise mirrors.AssertionError(_msg(msg, "fail"))
+
+    def subTest(self, msg: object = MISSING, **params: object) -> SubTest:
+        """A manager that reports its body's failure alone and lets the test go on."""
+        return SubTest(self, msg, params)
 
     # --- the native case ---
 
@@ -426,6 +442,21 @@ class TestCase(Object, name="TestCase"):
         raise mirrors.AssertionError(f"{_class_name(classes)} not raised")
 
 
+@final
+class SubTest(AbstractContextManager, name="SubTest"):
+    """What `subTest` answers: `With(lambda: self.subTest(n=n)).do(lambda _: ...)`."""
+
+    __slots__ = ()
+
+    def __init__(self, case: TestCase, msg: object, params: dict[str, object]) -> None:
+        # Outside a run `unittest`'s own manager lets a failure through, as
+        # it does for a case that is not running.
+        running = case._running or _Asserter()
+        said = () if msg is MISSING else (to_python(msg),)
+        natives = {name: to_python(value) for name, value in params.items()}
+        self._native = running.subTest(*said, **natives)
+
+
 class _Marked(Block[..., object], name="block"):
     """A test that `skip` or `expectedFailure` was sent, holding the mark.
 
@@ -521,6 +552,7 @@ def _native_case(case: type[TestCase]) -> type[unittest.TestCase]:
     def init(self: _Sent, methodName: str = "runTest") -> None:  # noqa: N803 — `unittest`'s name
         unittest.TestCase.__init__(self, methodName)
         self._poop = case()
+        self._poop._running = self
 
     def send(name: str) -> Callable[[_Sent], None]:
         def test(self: _Sent) -> None:
