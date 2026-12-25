@@ -3,7 +3,7 @@ import operator
 from typing import TYPE_CHECKING, Any
 
 from poop.types._alias import wrapped_instance
-from poop.types._argument import a_number
+from poop.types._conversion import a_c_complex
 from poop.types._message import answered
 from poop.types._numeric_compare import _num_value
 from poop.types._sentinel import NOT_NUMERIC
@@ -42,7 +42,7 @@ class Complex(Object, name="complex"):
         `complex(x)` also reads text; this is the constructor that refuses it.
         The `Float` twin takes the real rungs; this one takes a complex too.
         """
-        return wrapped_instance(cls, complex(a_number(x, "from_number", real=False)))
+        return wrapped_instance(cls, complex(a_c_complex(x, "from_number")))
 
     def conjugate(self) -> Complex:
         return Complex(self._value.conjugate())
@@ -143,6 +143,9 @@ class Complex(Object, name="complex"):
 
     def __hash__(self) -> int:
         return hash(self._value)
+
+    def __complex__(self) -> complex:
+        return self._value
 
     def __bool__(self) -> bool:
         # `bool(0j)` is False in CPython; without this, Complex would

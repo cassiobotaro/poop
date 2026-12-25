@@ -3437,7 +3437,7 @@ These tables list what each type answers, message by message. The reasoning behi
 | `perform:` | `get_attr(name)` | `getattr` with optional default |
 | — | `dir()` | sorted `List` of `Str` attribute names (`builtins.dir(self)`) |
 
-A class may define these protocol slots and answers each with POOP values. A wrong answer is refused by its role, as in `A's text must be a str, got an int`. See [ADR 52](doc/adr/0052-native-demanding-protocol-slots-are-adapted-at-class-build.md) and [ADR 84](doc/adr/0084-format-and-index-join-the-adapted-protocol-slots.md).
+A class may define these protocol slots and answers each with POOP values. A wrong answer is refused by its role, as in `A's text must be a str, got an int`. See [ADR 52](doc/adr/0052-native-demanding-protocol-slots-are-adapted-at-class-build.md), [ADR 84](doc/adr/0084-format-and-index-join-the-adapted-protocol-slots.md) and [ADR 331](doc/adr/0331-the-conversion-slots-join-the-adapted-protocol-slots.md).
 
 | Slot | Answers | Asked by |
 |---|---|---|
@@ -3448,7 +3448,11 @@ A class may define these protocol slots and answers each with POOP values. A wro
 | `__len__` | an `int` that is not negative | `obj.len()` |
 | `__length_hint__` | an `int` that is not negative | `Operator.length_hint(obj)` ([ADR 281](doc/adr/0281-length-hint-joins-the-adapted-protocol-slots.md)) |
 | `__format__` | a `str`; it receives the spec as a `str` | `obj.format(spec)`, a template field |
-| `__index__` | an `int` or a `bool` | a message that reads an integer: `xs.at(obj)`, `range(obj)`, `"ab" * obj` |
+| `__index__` | an `int` or a `bool` | a message that reads an integer: `xs.at(obj)`, `range(obj)`, `"ab" * obj`; `int(obj)` and `float(obj)` too when the class writes no `__int__` or `__float__` |
+| `__int__` | an `int` or a `bool` | `int(obj)`, `"%d" % obj` |
+| `__float__` | a `float` | `float(obj)`, `"%f" % obj`, `Math.sqrt(obj)` |
+| `__complex__` | a `complex` | `complex(obj)`, `Cmath.sqrt(obj)` |
+| `__bytes__` | a `bytes` | `bytes(obj)`, `b"%b" % obj` |
 | `__iter__` | an iterator, such as `xs.iter()` | `list(obj)`, and a message that takes a collection |
 | `__eq__`, `__ne__` | any value | `obj == other`, and `other == obj` when `other`'s class does not know `obj`, so `xs.includes(obj)` too ([ADR 296](doc/adr/0296-an-equality-that-does-not-know-the-other-operand-asks-it.md)) |
 

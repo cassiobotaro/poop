@@ -8,6 +8,8 @@ Accepted
 
 Amends [52. Native-demanding protocol slots are adapted at class build](0052-native-demanding-protocol-slots-are-adapted-at-class-build.md)
 
+Amended by [331. The conversion slots join the adapted protocol slots](0331-the-conversion-slots-join-the-adapted-protocol-slots.md)
+
 ## Context
 
 ADR 52 adapted the five slots it found CPython reading and demanding a native from: `__str__`, `__repr__`, `__bool__`, `__hash__` and `__len__`. A class may define more slots than those, and CPython checks the answer of four of them.
