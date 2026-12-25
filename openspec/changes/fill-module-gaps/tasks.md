@@ -6,7 +6,7 @@ Each group is one commit, with its tests, its ADR and its docs.
 
 ## 1. Bisect
 
-- [ ] 1.1 Search any sequence, and insert into any that answers `insert` (ADR 321). Verify: `specs/bisect-type/spec.md`'s scenarios.
+- [x] 1.1 Search any sequence, and insert into any that answers `insert` (ADR 321). Verify: `specs/bisect-type/spec.md`'s scenarios.
 
 ## 2. Logging
 

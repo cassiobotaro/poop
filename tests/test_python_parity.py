@@ -1858,6 +1858,73 @@ Try(lambda: "é".encode("ascii")).except_(
 ValueError().args.repr().print()
 """,
     ),
+    "a sequence bisect reads by message (ADR 321)": Pair(
+        python="""
+import bisect
+from collections import deque
+
+class Squares:
+    def __getitem__(self, i):
+        return i * i
+
+class Backwards(list):
+    def __getitem__(self, i):
+        return -super().__getitem__(i)
+
+class Noted:
+    def __init__(self):
+        self.items = [1, 5]
+    def __len__(self):
+        return len(self.items)
+    def __getitem__(self, i):
+        return self.items[i]
+    def insert(self, i, x):
+        self.items.insert(i, x)
+
+print(bisect.bisect(Squares(), 50, 0, 100))
+print(bisect.bisect(Backwards([3, 2, 1]), -2), bisect.bisect_left("abcd", "c"))
+d = deque([1, 3])
+bisect.insort(d, 2)
+print(list(d))
+noted = Noted()
+bisect.insort(noted, 3)
+print(noted.items)
+ys = Backwards([3, 2, 1])
+bisect.insort(ys, -2)
+print(list(ys))
+""",
+        poop="""
+class Squares(object):
+    def __getitem__(self, i):
+        return i * i
+
+class Backwards(list):
+    def __getitem__(self, i):
+        return super().at(i).negated()
+
+class Noted(object):
+    def __init__(self):
+        self.items = [1, 5]
+    def __len__(self):
+        return self.items.len()
+    def __getitem__(self, i):
+        return self.items.at(i)
+    def insert(self, i, x):
+        self.items.insert(i, x)
+
+Bisect.bisect(Squares(), 50, 0, 100).print()
+(Bisect.bisect(Backwards([3, 2, 1]), -2), Bisect.bisect_left("abcd", "c")).print()
+d = deque([1, 3])
+Bisect.insort(d, 2)
+list(d).print()
+noted = Noted()
+Bisect.insort(noted, 3)
+noted.items.print()
+ys = Backwards([3, 2, 1])
+Bisect.insort(ys, -2)
+list(ys).print()
+""",
+    ),
 }
 
 
