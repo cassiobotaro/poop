@@ -37,18 +37,6 @@ never CPython's `ValueError('x')`.
 - **WHEN** a program runs `ValueError().print()`
 - **THEN** it prints `ValueError`
 
-### Requirement: The BaseException natives are refused on the instance
-`args`, `add_note` and `with_traceback` SHALL be refused on an exception
-instance with the sentences the class side answers.
-
-#### Scenario: args
-- **WHEN** a program reads `ValueError("x").args`
-- **THEN** an `AttributeError` is raised reading `ValueError does not understand #args — #args is Python's; a caught error answers #message`
-
-#### Scenario: add_note
-- **WHEN** a program sends `add_note("n")` to `ValueError("x")`
-- **THEN** an `AttributeError` is raised reading `ValueError does not understand #add_note — #add_note is Python's; POOP does not offer it`
-
 ### Requirement: A built exception is raised from a cause
 An exception instance SHALL answer `raise_from(cause)` by signalling itself
 with `cause` as its cause, as `raise X from Y` does. `cause` SHALL be a
@@ -291,3 +279,50 @@ raised under the call.
 #### Scenario: A nested refusal keeps POOP's words
 - **WHEN** a program reads an option holding `localhost:5432` with `getint`
 - **THEN** a `ValueError` is raised reading `#getint cannot read 'localhost:5432' as an int`
+
+### Requirement: A built exception answers args and add_note
+An exception instance SHALL answer `args`, an attribute, with a `Tuple` of the
+POOP values it was built from, and SHALL let it be assigned any collection.
+`add_note(text)` SHALL attach a line to the exception and answer `None`.
+
+#### Scenario: args
+- **WHEN** a program runs `ValueError("x", 5).args.repr().print()`
+- **THEN** it prints `('x', 5)`
+
+#### Scenario: Assigned
+- **WHEN** a program assigns `e.args = [1, 2]` to `e = ValueError("x")` and prints `e.args.repr()`
+- **THEN** it prints `(1, 2)`
+
+#### Scenario: Assigned a value that is no collection
+- **WHEN** a program runs `ValueError("x").set_attr("args", 5)`
+- **THEN** a `TypeError` is raised reading `#args expects a collection, got an int`
+
+#### Scenario: A note that is no str
+- **WHEN** a program runs `ValueError("x").add_note(5)`
+- **THEN** a `TypeError` is raised reading `#add_note's note must be a str, got an int`
+
+### Requirement: An uncaught error is reported with its notes
+The uncaught report SHALL print each note of an error, and of each error in
+its chain, on lines of its own under that error's sentence. `message()`,
+`print()` and `repr()` SHALL leave notes out.
+
+#### Scenario: Reported
+- **WHEN** a program sends `add_note("while reading")` to `e = ValueError("x")` and runs `e.raise_()`
+- **THEN** the report ends with `ValueError: x` and then `while reading`
+
+#### Scenario: Printed
+- **WHEN** the same program runs `e.print()` instead
+- **THEN** it prints `ValueError: x`
+
+### Requirement: with_traceback is refused on the instance
+`with_traceback` SHALL be refused on an exception instance with the sentence
+the class side answers. The class side SHALL refuse `args` and `add_note` too,
+naming the caught error as what answers them.
+
+#### Scenario: with_traceback
+- **WHEN** a program reads `ValueError("x").with_traceback`
+- **THEN** an `AttributeError` is raised reading `ValueError does not understand #with_traceback — #with_traceback is Python's; POOP does not offer it`
+
+#### Scenario: args asked of the class
+- **WHEN** a program reads `ValueError.args`
+- **THEN** an `AttributeError` is raised reading `ValueError does not understand #args — #args is Python's; a caught error answers #args`
