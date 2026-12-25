@@ -1925,6 +1925,42 @@ Bisect.insort(ys, -2)
 list(ys).print()
 """,
     ),
+    "an adapter's process, nested and merged (ADR 322)": Pair(
+        python="""
+import logging
+
+class Request(logging.LoggerAdapter):
+    def process(self, msg, kwargs):
+        kwargs["extra"] = {"user": "eva"}
+        return ("[" + self.extra["id"] + "] " + msg, kwargs)
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(user)s %(message)s")
+log = logging.getLogger("web")
+ana = logging.LoggerAdapter(log, {"user": "ana"})
+ana.info("in %d", 5)
+ana.debug("quiet")
+Request(ana, {"id": "7"}).warning("nested")
+Request(log, {"id": "8"}).error("own")
+logging.LoggerAdapter(log, {"user": "ana"}, merge_extra=True).info("m", extra={"user": "bia"})
+print(ana, ana.name)
+""",
+        poop="""
+class Request(Logging.LoggerAdapter):
+    def process(self, msg, kwargs):
+        kwargs.at_put("extra", {"user": "eva"})
+        return ("[" + self.extra.at("id") + "] " + msg, kwargs)
+
+Logging.basicConfig(level=Logging.INFO, format="%(levelname)s %(user)s %(message)s")
+log = Logging.getLogger("web")
+ana = Logging.LoggerAdapter(log, {"user": "ana"})
+ana.info("in %d", 5)
+ana.debug("quiet")
+Request(ana, {"id": "7"}).warning("nested")
+Request(log, {"id": "8"}).error("own")
+Logging.LoggerAdapter(log, {"user": "ana"}, merge_extra=True).info("m", extra={"user": "bia"})
+(ana, ana.name).print()
+""",
+    ),
 }
 
 

@@ -10,7 +10,7 @@ Each group is one commit, with its tests, its ADR and its docs.
 
 ## 2. Logging
 
-- [ ] 2.1 Add `Logging.LoggerAdapter` (ADR 322). Verify: `specs/logging-type/spec.md`'s scenarios.
+- [x] 2.1 Add `Logging.LoggerAdapter` (ADR 322). Verify: `specs/logging-type/spec.md`'s scenarios.
 
 ## 3. Argparse
 

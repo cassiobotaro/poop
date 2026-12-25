@@ -4216,6 +4216,7 @@ Python's `logging` module, as a class with no instances ([ADR 142](doc/adr/0142-
 | `logging.Formatter(fmt, datefmt, style, validate, *, defaults)` | `Logging.Formatter(…)` | `format`, `formatTime`, `formatMessage`, `formatException`, `formatStack`, `usesTime`, each used where a subclass writes it; `formatException` is handed the caught exception, as `record.exc_info` answers it; `datefmt`, `default_time_format` and `default_msec_format` are assignable; a `{`-style field that reads an attribute or an item (`{msg.__class__}`) is refused, as in `Str.format` (ADR 212) |
 | `logging.Filter(name)` | `Logging.Filter(name)` | `filter(record)` answers a `bool`; `name` and `nlen` are attributes |
 | `logging.LogRecord(…)` | `Logging.LogRecord(…)` | `getMessage()`; every field is an attribute, and an `extra` key reads as one |
+| `logging.LoggerAdapter(logger, extra=None, merge_extra=False)` | `Logging.LoggerAdapter(…)` | a logger's messages, each through `process(msg, kwargs)`, which a subclass overrides and answers the pair of; `kwargs` is a `dict`, changed with `at_put`; `logger`, `extra` and `merge_extra` are attributes ([ADR 322](doc/adr/0322-logging-answers-loggeradapter.md)) |
 | `LoggerAdapter`, `BufferingFormatter` | none | left for a later change |
 | `setLoggerClass`, `getLoggerClass`, `setLogRecordFactory`, `getLogRecordFactory`, `raiseExceptions`, `lastResort`, `captureWarnings`, `warn` | none | they replace `logging`'s own machinery, capture a module POOP does not have, or are deprecated |
 
