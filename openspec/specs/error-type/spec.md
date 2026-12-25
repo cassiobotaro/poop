@@ -21,8 +21,8 @@ names that are methods of the exception or dunders SHALL stay refused.
 - **THEN** both print `True`
 
 #### Scenario: A native method is still refused
-- **WHEN** the same handler reads `e.add_note`
-- **THEN** an `AttributeError` is raised reading `Field does not understand #add_note — #add_note is Python's; POOP does not offer it`
+- **WHEN** the same handler reads `e.with_traceback`
+- **THEN** an `AttributeError` is raised reading `Field does not understand #with_traceback — #with_traceback is Python's; POOP does not offer it`
 
 ### Requirement: Errors wrapping one exception are one error
 Two caught errors that stand for the same exception object SHALL compare
@@ -71,3 +71,22 @@ The sentence has no hint to give, so POOP does not reword it.
 #### Scenario: One argument
 - **WHEN** a handler for `ValueError` runs `e.raise_(1)`
 - **THEN** a `TypeError` is raised reading `ValueError.raise_() takes 1 positional argument but 2 were given`
+
+### Requirement: A caught error answers args and add_note
+A caught error SHALL answer `args` with what the exception was built from, as a
+`Tuple` of POOP values, an exception CPython raised among them as a caught
+error. CPython's own sentence SHALL be answered in the words `message()` has
+for it. `args` SHALL be assignable, and `add_note(text)` SHALL attach a line
+to the exception, still there when `raise_()` signals it again.
+
+#### Scenario: args
+- **WHEN** a handler for `ValueError.raise_("x", 5)` runs `e.args.repr().print()`
+- **THEN** it prints `('x', 5)`
+
+#### Scenario: A sentence of CPython's
+- **WHEN** a handler for the `TypeError` of `"a" + 1` runs `e.args.repr().print()`
+- **THEN** it prints `('str does not understand #+ with an int',)`
+
+#### Scenario: A note and a re-raise
+- **WHEN** a handler for `ValueError.raise_("x")` runs `e.add_note("while reading")` and then `e.raise_()`, and nothing catches it
+- **THEN** the report ends with `ValueError: x` and then `while reading`
