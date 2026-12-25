@@ -20,6 +20,7 @@ from poop.types._at import no_element_equal_to
 from poop.types._mixin import _Mixin
 from poop.types._print import print_target
 from poop.types._raised import reraise_programs_own
+from poop.types._reflected import repeated
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
 from poop.types._unwrap import _unwrap_bool
@@ -58,12 +59,13 @@ class _SequenceMixin(_Mixin):
         return item in self._items
 
     def __mul__(self, other: object) -> Self:
+        return repeated(self, other, lambda count: self._rewrap(self._items * count))
+
+    def __rmul__(self, other: object) -> Self:
         count = _repeat_count(other)
         if count is NOT_A_COUNT:
             return NotImplemented
         return self._rewrap(self._items * count)
-
-    __rmul__ = __mul__
 
     def _index_of(
         self,

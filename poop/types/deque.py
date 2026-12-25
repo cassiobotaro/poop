@@ -19,6 +19,7 @@ from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._ordered import _OrderedMixin
 from poop.types._raised import reraise_programs_own
+from poop.types._reflected import reflected
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
 from poop.types._sequence import _SequenceMixin
@@ -182,6 +183,9 @@ class Deque(
         return self._rewrap([*self._items, *other._items])
 
     def __iadd__(self, other: object) -> Self:
+        answer = reflected(other, "__radd__", self)
+        if answer is not NotImplemented:
+            return answer
         # Any collection, as `extend` takes and as Python's `+=` does; `+`
         # takes another `deque` alone (ADR 305).
         if not isinstance(other, Iterable):
@@ -190,6 +194,9 @@ class Deque(
         return self
 
     def __imul__(self, other: object) -> Self:
+        answer = reflected(other, "__rmul__", self)
+        if answer is not NotImplemented:
+            return answer
         count = _repeat_count(other)
         if count is NOT_A_COUNT:
             return NotImplemented

@@ -14,6 +14,7 @@ from poop.types._at import (
 from poop.types._iterable_mixin import _IterableMixin, _sorted
 from poop.types._ordered import _OrderedMixin
 from poop.types._raised import reraise_programs_own
+from poop.types._reflected import reflected
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
 from poop.types._sequence import _SequenceMixin
@@ -91,6 +92,9 @@ class List(
         return List(*self._items + other._items)
 
     def __iadd__(self, other: Iterable[Object]) -> Self:
+        answer = reflected(other, "__radd__", self)
+        if answer is not NotImplemented:
+            return answer
         # Declined rather than guarded: `xs += 5` is an operator, and its
         # refusal is the one `xs + 5` already gives.
         if not isinstance(other, Iterable):
@@ -99,6 +103,9 @@ class List(
         return self
 
     def __imul__(self, other: object) -> Self:
+        answer = reflected(other, "__rmul__", self)
+        if answer is not NotImplemented:
+            return answer
         count = _repeat_count(other)
         if count is NOT_A_COUNT:
             return NotImplemented

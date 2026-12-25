@@ -30,6 +30,7 @@ from poop.types._at import at_index, no_element_equal_to
 from poop.types._codec import decoded
 from poop.types._mixin import _Mixin
 from poop.types._raised import reraise_programs_own
+from poop.types._reflected import repeated
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
 from poop.types._unwrap import _is_absent, _unwrap, _unwrap_bool
@@ -187,12 +188,13 @@ class _BytesLikeMixin[B: Object](_Mixin, name="bytes"):
         return self._rewrap(self._value[::-1])
 
     def __mul__(self, other: object) -> B:
+        return repeated(self, other, lambda count: self._rewrap(self._value * count))
+
+    def __rmul__(self, other: object) -> B:
         count = _repeat_count(other)
         if count is NOT_A_COUNT:
             return NotImplemented
         return self._rewrap(self._value * count)
-
-    __rmul__ = __mul__
 
     def capitalize(self) -> B:
         return self._rewrap(self._value.capitalize())

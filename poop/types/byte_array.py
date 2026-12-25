@@ -13,6 +13,7 @@ from poop.types._iterable_mixin import _IterableMixin
 from poop.types._ordered import _OrderedMixin
 from poop.types._printf import printf
 from poop.types._raised import reraise_programs_own
+from poop.types._reflected import reflected
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
 from poop.types._unwrap import (
@@ -103,6 +104,9 @@ class ByteArray(
     # the name keeps the object it named (ADR 305).
 
     def __iadd__(self, other: object) -> Self:
+        answer = reflected(other, "__radd__", self)
+        if answer is not NotImplemented:
+            return answer
         raw = _faithful(other)
         if not isinstance(raw, (bytes, bytearray, memoryview)):
             return NotImplemented
@@ -110,6 +114,9 @@ class ByteArray(
         return self
 
     def __imul__(self, other: object) -> Self:
+        answer = reflected(other, "__rmul__", self)
+        if answer is not NotImplemented:
+            return answer
         count = _repeat_count(other)
         if count is NOT_A_COUNT:
             return NotImplemented

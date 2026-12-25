@@ -30,6 +30,7 @@ from poop.types._message import article
 from poop.types._ordered import _OrderedMixin
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._reflected import reflected, repeated
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
 from poop.types._unwrap import _is_absent, _searched
@@ -264,20 +265,27 @@ class Array(
         return Array._of(_answer(self._value.__add__, other._value))
 
     def __iadd__(self, other: object) -> Self:
+        answer = reflected(other, "__radd__", self)
+        if answer is not NotImplemented:
+            return answer
         if not isinstance(other, Array):
             return NotImplemented
         _answer(self._value.__iadd__, other._value)
         return self
 
     def __mul__(self, other: object) -> Array:
+        return repeated(self, other, lambda count: Array._of(self._value * count))
+
+    def __rmul__(self, other: object) -> Array:
         count = _repeat_count(other)
         if count is NOT_A_COUNT:
             return NotImplemented
         return Array._of(self._value * count)
 
-    __rmul__ = __mul__
-
     def __imul__(self, other: object) -> Self:
+        answer = reflected(other, "__rmul__", self)
+        if answer is not NotImplemented:
+            return answer
         count = _repeat_count(other)
         if count is NOT_A_COUNT:
             return NotImplemented

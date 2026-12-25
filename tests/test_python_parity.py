@@ -1790,6 +1790,66 @@ j.at_put("c", "d")
 (j.at("c").value, j.at("c").coded_value, j.output()).print()
 """,
     ),
+    "a sequence asks its operand's reflected operator": Pair(
+        python="""
+import array
+from collections import deque
+class Times:
+    def __index__(self):
+        return 2
+    def __rmul__(self, other):
+        return "rmul"
+class Count(int):
+    def __rmul__(self, other):
+        return "count"
+class Added(list):
+    def __radd__(self, other):
+        return "radd"
+print("ab" * Times(), b"ab" * Times(), [0] * Times(), (0,) * Times(), bytearray(b"a") * Times())
+print(deque([1]) * Times(), array.array("i", [1]) * Times(), "ab" * Count(2))
+print(Times() * "ab")
+xs = [0]
+xs *= Times()
+print(xs)
+ys = [0]
+ys += Added([1])
+print(ys)
+b = bytearray(b"a")
+b *= Times()
+print(b)
+d = deque([0])
+d += Added([1])
+print(d)
+""",
+        poop="""
+class Times(Object):
+    def __index__(self):
+        return 2
+    def __rmul__(self, other):
+        return "rmul"
+class Count(int):
+    def __rmul__(self, other):
+        return "count"
+class Added(list):
+    def __radd__(self, other):
+        return "radd"
+("ab" * Times(), b"ab" * Times(), [0] * Times(), (0,) * Times(), bytearray(b"a") * Times()).print()
+(deque([1]) * Times(), Array("i", [1]) * Times(), "ab" * Count(2)).print()
+(Times() * "ab").print()
+xs = [0]
+xs *= Times()
+xs.print()
+ys = [0]
+ys += Added([1])
+ys.print()
+b = bytearray(b"a")
+b *= Times()
+b.print()
+d = deque([0])
+d += Added([1])
+d.print()
+""",
+    ),
 }
 
 

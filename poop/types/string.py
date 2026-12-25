@@ -24,6 +24,7 @@ from poop.types._message import article, no_format_spec
 from poop.types._ordered import _OrderedMixin
 from poop.types._printf import printf
 from poop.types._raised import reraise_programs_own
+from poop.types._reflected import repeated
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import MISSING, NOT_A_COUNT
 from poop.types._unwrap import _is_absent, _unwrap, _unwrap_bool
@@ -689,12 +690,13 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
         return Str(self._value + other._value)
 
     def __mul__(self, other: object) -> Str:
+        return repeated(self, other, lambda count: Str(self._value * count))
+
+    def __rmul__(self, other: object) -> Str:
         count = _repeat_count(other)
         if count is NOT_A_COUNT:
             return NotImplemented
         return Str(self._value * count)
-
-    __rmul__ = __mul__
 
     def __mod__(self, values: object) -> Str:
         # `template % values`, printf-style, as in Python (ADR 262): a `tuple`
