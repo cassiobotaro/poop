@@ -4,8 +4,13 @@ from typing import ClassVar
 from poop.transformers.base import BaseTransformer, name_at
 from poop.types.exceptions import MIRROR_ALIASES, MIRRORS
 
+# startup: loads asyncio
+lazy from poop.types.cancelled import CancelledError  # noqa: F401 — read below
+
 _BINDINGS: dict[str, object] = {
-    f"_poop_{name}": mirror for name, mirror in MIRRORS.items()
+    **{f"_poop_{name}": mirror for name, mirror in MIRRORS.items()},
+    # The import as it stands: the name would load the module here.
+    "_poop_CancelledError": globals()["CancelledError"],
 }
 
 
@@ -20,7 +25,9 @@ class _ExceptionRewriter(ast.NodeTransformer):
     # never see its argument.
     # `IOError` and `EnvironmentError` are reserved and rewritten too, to the
     # `OSError` mirror they name in Python.
-    names: ClassVar[frozenset[str]] = frozenset(MIRRORS) | frozenset(MIRROR_ALIASES)
+    names: ClassVar[frozenset[str]] = (
+        frozenset(MIRRORS) | frozenset(MIRROR_ALIASES) | {"CancelledError"}
+    )
 
     def visit_Name(self, node: ast.Name) -> ast.AST:
         if node.id in self.names:

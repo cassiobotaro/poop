@@ -36,7 +36,6 @@ caught the native, so the rule costs nothing; `tests/test_mirrored_raises.py`
 sweeps both packages for it.
 """
 
-import asyncio
 import builtins
 from importlib import import_module
 from types import FunctionType
@@ -150,7 +149,6 @@ type MirrorName = Literal[
     "ConnectionResetError",
     "InterruptedError",
     "ProcessLookupError",
-    "CancelledError",
     "SystemExit",
     "KeyboardInterrupt",
     "Warning",
@@ -259,12 +257,6 @@ _HIERARCHY: tuple[tuple[type[BaseException], MirrorName | None], ...] = (
     (ConnectionResetError, "ConnectionError"),
     (InterruptedError, "OSError"),
     (ProcessLookupError, "OSError"),
-    # Under the root: CPython derives it from `BaseException`, not
-    # `Exception`, so `except_(Exception, …)` does not catch a cancellation.
-    # `Async.timeout` raises its `TimeoutError` from one, which is how it
-    # reaches a program, as the cause of the timeout
-    # (`doc/adr/0081-cancellederror-is-mirrored-as-a-second-root.md`).
-    (asyncio.CancelledError, "BaseException"),
     # Under `BaseException`, outside `Exception`, as in CPython: `exit()` and
     # `quit()` raise it, and so does `Argparse` on a usage error or `--help`.
     # `except_(SystemExit, …)` catches it and `e.code` reads the status;

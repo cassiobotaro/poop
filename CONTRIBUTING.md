@@ -79,8 +79,10 @@ lazy from poop.types.float import Float
 
 The import runs on the first *use* of the name, inside a method body, when
 both modules exist; after that the name is a plain module global. Every lazy
-import carries a `# circular:` comment naming the edge it breaks — a lazy
-import with no cycle to break should be an eager one. A function-local import
+import carries a comment: `# circular:` names the edge it breaks, and
+`# startup:` says why the interpreter starts without it
+([ADR 325](doc/adr/0325-a-mirrored-module-is-loaded-by-the-program-that-names-it.md)).
+A lazy import with neither reason should be an eager one. A function-local import
 is never written (ruff's `PLC0415` refuses it, with no exemptions), and
 `tests/test_no_local_imports.py` runs every example program under an import
 recorder to catch one that ruff cannot see.
@@ -194,7 +196,10 @@ Every infection follows the same pattern.
    `DEFAULT_NAMESPACE` is assembled from those and refuses duplicate keys; do not
    write into it directly. Registration order is the transform order and is
    sometimes load-bearing (`SliceTransformer` after `NoneTransformer`) —
-   comment the reason when it is.
+   comment the reason when it is. A name a program writes that needs no rewrite
+   (`Math`, `Try`) has no transformer: it is a lazy import in
+   `poop/transformers/_injected.py`. When its module mirrors an exception, the
+   exception's own module goes in `_MIRRORED_IN` (`poop/types/exceptions.py`).
 3. Add tests under `tests/test_transformers/test_foo.py`.
 4. Add its rows to `MIGRATION.md` (*Rewrites* for a transformer, *Type
    reference* for a type), and an ADR for any decision it makes.

@@ -197,7 +197,7 @@ def test_every_mangled_binding_is_reached_by_a_rewrite() -> None:
     from poop.transformers._registry import _TRANSFORMER_CLASSES  # noqa: PLC0415
     from poop.types.exceptions import MIRROR_NAMES  # noqa: PLC0415
 
-    source = _CORPUS + "\n".join(MIRROR_NAMES) + "\n"
+    source = _CORPUS + "\n".join([*MIRROR_NAMES, "CancelledError"]) + "\n"
     tree = Interpreter(validators=[]).transform_source(source)
     emitted = {
         node.id

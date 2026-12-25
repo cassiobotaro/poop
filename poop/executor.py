@@ -4,6 +4,7 @@ import sys
 import traceback
 from contextlib import contextmanager
 from itertools import islice
+from types import CodeType, LazyImportType
 from typing import TYPE_CHECKING, Literal, cast
 
 from poop.errors import ExecutionError, Frame, Interrupted, Link
@@ -21,7 +22,7 @@ from poop.types.quitter import quit as _quit
 
 if TYPE_CHECKING:
     from collections.abc import Generator
-    from types import CodeType, FrameType
+    from types import FrameType
 
 # The only Python builtins user code may reach. `exec` hands a program
 # CPython's entire builtins namespace unless the globals dict already carries
@@ -255,6 +256,31 @@ def _compile(
         raise ExecutionError(exc.msg, exc.lineno) from exc
 
 
+def _names_in(code: CodeType) -> Generator[str]:
+    yield from code.co_names
+    for const in code.co_consts:
+        if isinstance(const, CodeType):
+            yield from _names_in(const)
+
+
+def _load_named_modules(code: CodeType, namespace: dict[str, object]) -> None:
+    """Import the mirrored modules `code` names, before its first line runs.
+
+    `namespace` holds each injected name as a lazy import. CPython resolves one
+    when it is read, so this decides when, not whether: a module loads where a
+    Python program's `import` lines run, not inside the block that first sends
+    to it, which may be an exit handler, a thread, or the code `Timeit` times
+    (`doc/adr/0325-a-mirrored-module-is-loaded-by-the-program-that-names-it.md`).
+
+    `co_names` holds attribute names too, so a message spelt as an injected
+    name loads that module early; nothing else comes of it.
+    """
+    for name in _names_in(code):
+        value = namespace.get(name)
+        if isinstance(value, LazyImportType):
+            namespace[name] = value.resolve()
+
+
 def execute(
     tree: ast.Module,
     filename: str = "<unknown>",
@@ -268,6 +294,7 @@ def execute(
     try:
         with _recursion_budget():
             try:
+                _load_named_modules(code, ns)
                 exec(code, ns)  # noqa: S102
             finally:
                 # A program ends when its last thread that is not a daemon

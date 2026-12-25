@@ -59,7 +59,8 @@ order. Subjects follow `type(scope): ...`, e.g. `feat(types): ...`,
 ## Names user code can reach
 
 - `DEFAULT_NAMESPACE` (`poop/transformers/_registry.py`) is the one list of
-  user-facing names: its keys without a leading underscore. Read it there
+  user-facing names: its keys without a leading underscore, which are the lazy
+  imports of `poop/transformers/_injected.py` (ADR 325). Read it there
   rather than from a copy in a doc. Everything else is a mangled `_poop_*`
   binding reached only through transformer rewrites.
 - Injected names keep Python's casing. A module or class is PascalCase

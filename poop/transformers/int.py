@@ -14,9 +14,11 @@ from poop.types.decimal_ import Decimal
 from poop.types.float import Float
 from poop.types.fraction import Fraction
 from poop.types.int import Int
-from poop.types.ipaddress_ import _Address
 from poop.types.string import Str
-from poop.types.uuid_ import UUID
+
+# startup: neither is needed until a program converts one
+lazy from poop.types.ipaddress_ import _Address
+lazy from poop.types.uuid_ import UUID
 
 
 def _parsed(value: Str | Bytes | ByteArray, base: int | None) -> Int:
@@ -70,10 +72,11 @@ def _from_wrapper(value: object, base: int | None) -> Int:
             return Int(1 if bool(value) else 0)
         case Float():
             return Int(int(value._value))
-        case Decimal() | Fraction() | UUID() | _Address():
-            return Int(int(value))
         case Str() | Bytes() | ByteArray():
             return _parsed(value, base)
+        # After the text: matching `UUID` or `_Address` loads its module.
+        case Decimal() | Fraction() | UUID() | _Address():
+            return Int(int(value))
         case _:
             raise mirrors.TypeError(f"cannot convert {type(value).__qualname__} to int")
 
