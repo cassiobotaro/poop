@@ -4070,7 +4070,7 @@ Python's `collections` module, as the six names a program imports from it ([ADR 
 | `c["z"]` | `c.at("z")` | the count, `0` for a key the counter does not hold, which it does not store |
 | `c.most_common(n)`, `c.total()`, `c.elements()` | the same | a `list` of `(key, count)` tuples, the sum of the counts, and a `list_iterator` repeating each key by its count |
 | `c.update(x)`, `c.subtract(x)` | the same | add or take away the counts of a collection, a mapping or keywords |
-| `c + d`, `c - d`, `c \| d`, `c & d`, and the in-place forms | the same | a `Counter` of the positive counts; with anything but a `Counter`, a `TypeError` |
+| `c + d`, `c - d`, `c \| d`, `c & d`, `c ^ d`, and the in-place forms | the same | a `Counter` of the positive counts; with anything but a `Counter`, a `TypeError` |
 | `c == d`, `c <= d`, `c < d` | the same | a missing count is zero; against any other mapping, `==` is the dict's |
 | `Counter.fromkeys(x)` | none | `NotImplementedError: Counter.fromkeys is undefined — use Counter(collection) instead` |
 | `deque(xs, maxlen=n)` | the same | a `deque`, printed as `deque([1, 2], maxlen=3)` |

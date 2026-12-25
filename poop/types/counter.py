@@ -187,6 +187,9 @@ class Counter(Dict, name="Counter"):
     def __and__(self, other: object) -> Counter:
         return self._with(other, collections.Counter.__and__)
 
+    def __xor__(self, other: object) -> Counter:
+        return self._with(other, collections.Counter.__xor__)
+
     def negated(self) -> Counter:
         # `-c` keeps the negative counts, made positive, as Python's does.
         return Counter._of(-self._native())
@@ -214,6 +217,9 @@ class Counter(Dict, name="Counter"):
 
     def __iand__(self, other: object) -> Self:
         return self._in_place(other, collections.Counter.__and__)
+
+    def __ixor__(self, other: object) -> Self:
+        return self._in_place(other, collections.Counter.__xor__)
 
     # Equality and inclusion treat a missing count as zero, as Python's do;
     # against any other mapping, equality is the dict's.

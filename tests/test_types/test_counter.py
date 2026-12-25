@@ -180,3 +180,14 @@ ts.do(lambda t: t.join())
 [c.at("a"), c.at("b")].print()
 """
     assert _printed(source, capsys) == "20000 -20000\n"
+
+
+def test_the_symmetric_difference(capsys: pytest.CaptureFixture[str]) -> None:
+    Interpreter().run_source(
+        'c = Counter("aab") ^ Counter("abb")\nc.repr().print()\n'
+        'c ^= Counter("c")\nc.repr().print()\n'
+    )
+    assert capsys.readouterr().out.splitlines() == [
+        "Counter({'a': 1, 'b': 1})",
+        "Counter({'a': 1, 'b': 1, 'c': 1})",
+    ]
