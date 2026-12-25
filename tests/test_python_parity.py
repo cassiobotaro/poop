@@ -1502,6 +1502,81 @@ Decimal.setcontext(mine)
 Decimal.getcontext().is_identical(mine).print()
 """,
     ),
+    "a template with no field for its value": Pair(
+        python="""
+import pathlib
+class Plain:
+    def __str__(self):
+        return "plain"
+class Keyed:
+    def __getitem__(self, key):
+        return "at " + str(key)
+class Word(str):
+    def __str__(self):
+        return "word"
+class Row(list):
+    def __str__(self):
+        return "row"
+def shown(run):
+    try:
+        print(run())
+    except TypeError as e:
+        print("TypeError")
+error = ValueError("bad")
+shown(lambda: "a" % Plain())
+shown(lambda: b"a" % Plain())
+shown(lambda: "a%s" % Plain())
+shown(lambda: "a" % error)
+shown(lambda: "a%s" % error)
+shown(lambda: "a" % pathlib.Path("b"))
+shown(lambda: "a" % Word("b"))
+shown(lambda: "a%s" % Word("b"))
+shown(lambda: "a" % Row([1]))
+shown(lambda: "a%s" % Row([1]))
+shown(lambda: "a" % Keyed())
+shown(lambda: "a%(k)s" % Keyed())
+shown(lambda: "a%(k)s" % Plain())
+shown(lambda: "a" % [1])
+shown(lambda: "a" % {"b": 1})
+shown(lambda: "a" % (Plain(),))
+shown(lambda: "a" % 1)
+shown(lambda: "a" % "b")
+""",
+        poop="""
+class Plain(Object):
+    def __str__(self):
+        return "plain"
+class Keyed(Object):
+    def __getitem__(self, key):
+        return "at " + str(key)
+class Word(str):
+    def __str__(self):
+        return "word"
+class Row(list):
+    def __str__(self):
+        return "row"
+shown = lambda run: Try(lambda: run().print()).except_(TypeError, lambda e: "TypeError".print()).run()
+error = ValueError("bad")
+shown(lambda: "a" % Plain())
+shown(lambda: b"a" % Plain())
+shown(lambda: "a%s" % Plain())
+shown(lambda: "a" % error)
+shown(lambda: "a%s" % error)
+shown(lambda: "a" % Path("b"))
+shown(lambda: "a" % Word("b"))
+shown(lambda: "a%s" % Word("b"))
+shown(lambda: "a" % Row([1]))
+shown(lambda: "a%s" % Row([1]))
+shown(lambda: "a" % Keyed())
+shown(lambda: "a%(k)s" % Keyed())
+shown(lambda: "a%(k)s" % Plain())
+shown(lambda: "a" % [1])
+shown(lambda: "a" % {"b": 1})
+shown(lambda: "a" % (Plain(),))
+shown(lambda: "a" % 1)
+shown(lambda: "a" % "b")
+""",
+    ),
 }
 
 

@@ -19,8 +19,8 @@ lazy from poop.types.object import Object
 lazy from poop.types.tuple import Tuple
 
 
-class Field:
-    """`value`, answering what a template engine asks of it."""
+class _Whole:
+    """`value`, printed and formatted by a template engine, never indexed."""
 
     __slots__ = ("_native", "_value")
 
@@ -44,11 +44,6 @@ class Field:
     def __getattr__(self, name: str) -> object:
         return as_field(builtins.getattr(self._value, name))
 
-    def __getitem__(self, key: object) -> object:
-        if is_lookup(self._value):
-            return as_field(Lookup(self._value, as_field).read(to_poop(key)))
-        return as_field(cast("Any", self._value).at(to_poop(key)))
-
     # `%d`, `%x` and `%f` read a number.
 
     def __index__(self) -> int:
@@ -56,6 +51,17 @@ class Field:
 
     def __float__(self) -> float:
         return float(cast("Any", self._native))
+
+
+class Field(_Whole):
+    """`value`, answering what a template engine asks of it."""
+
+    __slots__ = ()
+
+    def __getitem__(self, key: object) -> object:
+        if is_lookup(self._value):
+            return as_field(Lookup(self._value, as_field).read(to_poop(key)))
+        return as_field(cast("Any", self._value).at(to_poop(key)))
 
 
 def as_field(value: object) -> object:
@@ -79,4 +85,16 @@ def as_fields(values: object) -> object:
     """What `%` fills its template with: a `tuple` of fields, or one."""
     if isinstance(values, Tuple):
         return tuple(as_field(value) for value in values._items)
-    return as_field(values)
+    field = as_field(values)
+    if isinstance(field, Field) and not _indexed(field):
+        # `%` takes a lone value it could index for a mapping, which a template
+        # may leave unread; any other value has to be used.
+        return _Whole(field._value, field._native)
+    return field
+
+
+def _indexed(field: Field) -> bool:
+    native = field._native
+    return is_lookup(field._value) or (
+        hasattr(type(native), "__getitem__") and not isinstance(native, str)
+    )
