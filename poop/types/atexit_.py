@@ -49,9 +49,6 @@ def run_exit_handlers() -> None:
             )
 
 
-atexit.register(run_exit_handlers)
-
-
 @final
 class Atexit(Object, name="Atexit"):
     """Python's `atexit`, as a class: `Atexit.register(lambda: "bye".print())`.
@@ -70,6 +67,12 @@ class Atexit(Object, name="Atexit"):
 
     @staticmethod
     def register[F](func: F, *args: object, **kwargs: object) -> F:
+        if not _handlers:
+            # With the first handler, not when this module loads: Python runs
+            # what was registered last first, and a module this program loaded,
+            # `logging` say, may have registered a hook of its own since.
+            atexit.unregister(run_exit_handlers)
+            atexit.register(run_exit_handlers)
         _handlers.append((a_block(func, "register", "a block", ""), args, kwargs))
         return func
 
