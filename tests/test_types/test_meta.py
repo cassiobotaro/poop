@@ -1320,11 +1320,11 @@ def _adapter_built(slot: object) -> bool:
 
 
 # No wrapper writes `__format__`: each is formatted through its payload, by
-# `Object.format`. None writes `__length_hint__` either, which only a
-# program's class declares (ADR 281). Named here
+# `Object.format`. None writes `__length_hint__` or `__bytes__` either, which
+# only a program's class declares (ADR 281, ADR 331). Named here
 # so the sweep below is known to be empty for them, and fails if that stops
 # being true for any other slot.
-_NO_WRAPPER_DECLARES = {"__format__", "__length_hint__"}
+_NO_WRAPPER_DECLARES = {"__format__", "__length_hint__", "__bytes__"}
 
 
 @pytest.mark.parametrize("slot", sorted(_PROTOCOL_SLOTS))
