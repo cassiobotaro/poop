@@ -433,3 +433,118 @@ b.server_close()
 a.server_close()
 """
     assert _printed(source, capsys) == "OSError\n"
+
+
+def test_a_file_handler_s_every_step_may_be_overridden(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "a.txt").write_text("body")
+    source = f"""
+class Files(Http.server.SimpleHTTPRequestHandler):
+    directory = {str(tmp_path)!r}
+
+    def handle(self):
+        super().handle()
+
+    def handle_one_request(self):
+        super().handle_one_request()
+
+    def parse_request(self):
+        parsed = super().parse_request()
+        self.path = self.path.replace("old", "a")
+        self.command = self.command
+        self.close_connection = self.close_connection
+        self.request_version = self.request_version
+        self.requestline = "asked " + self.path
+        return parsed
+
+    def do_GET(self):
+        super().do_GET()
+
+    def do_HEAD(self):
+        super().do_HEAD()
+
+    def send_head(self):
+        return super().send_head()
+
+    def list_directory(self, path):
+        "listing".print()
+        return super().list_directory(path)
+
+    def copyfile(self, source, outputfile):
+        "copying".print()
+        super().copyfile(source, outputfile)
+
+    def send_response(self, code, message=None):
+        code.print()
+        super().send_response(code, message)
+
+    def log_message(self, fmt, *args):
+        self.requestline.print()
+
+server = Http.server.HTTPServer(("127.0.0.1", 0), Files)
+conn = Http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+ask = lambda method, path: (
+    conn.request(method, path), server.handle_request(), conn.getresponse().read()
+).at(2)
+ask("GET", "/old.txt").print()
+ask("HEAD", "/old.txt").print()
+ask("GET", "/").includes(b"a.txt").print()
+ask("GET", "/none").includes(b"404").print()
+server.server_close()
+"""
+    assert _printed(source, capsys) == (
+        "200\nasked /a.txt\ncopying\nb'body'\n"
+        "200\nasked /a.txt\nb''\n"
+        "listing\n200\nasked /\ncopying\nTrue\n"
+        "asked /none\n404\nasked /none\nTrue\n"
+    )
+
+
+def test_a_request_that_never_comes_is_logged_as_a_timeout(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Slow(Http.server.BaseHTTPRequestHandler):
+    timeout = 0.01
+
+    def log_error(self, fmt, *args):
+        (fmt, args.at(0).class_().name()).print()
+
+server = Http.server.HTTPServer(("127.0.0.1", 0), Slow)
+client = Socket.create_connection(("127.0.0.1", server.server_port))
+server.handle_request()
+client.close()
+server.server_close()
+"""
+    assert _printed(source, capsys) == "Request timed out: %r TimeoutError\n"
+
+
+@pytest.mark.parametrize(
+    ("step", "refusal"),
+    [
+        ("self.path = 5", "#path must be a str, got an int"),
+        (
+            "self.copyfile(1, self.wfile)",
+            "#copyfile's source must be a file, got an int",
+        ),
+    ],
+)
+def test_a_handler_s_wrong_step_is_refused(
+    step: str, refusal: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f"""
+class Wrong(Http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        Try(lambda: self.step()).except_(TypeError, lambda e: e.message().print()).run()
+
+    def step(self):
+        {step}
+
+server = Http.server.HTTPServer(("127.0.0.1", 0), Wrong)
+conn = Http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+conn.request("GET", "/")
+server.handle_request()
+server.server_close()
+"""
+    assert _printed(source, capsys) == refusal + "\n"

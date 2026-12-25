@@ -517,3 +517,36 @@ def test_add_parser_refuses_an_unknown_setting(
 ) -> None:
     source = 'Argparse.ArgumentParser().add_subparsers().add_parser("rm", colour=1)'
     assert _caught(source, capsys) == "#add_parser has no setting named colour\n"
+
+
+def test_an_argument_error_is_about_an_action() -> None:
+    with pytest.raises(ExecutionError, match="must be an Action, got an int"):
+        Interpreter().run_source('Argparse.ArgumentError(1, "bad")')
+
+
+def test_a_parse_known_args_that_answers_no_pair_is_refused() -> None:
+    source = """
+class Odd(Argparse.ArgumentParser):
+    def parse_known_args(self, args=None, namespace=None):
+        return 1
+Odd().parse_args([])
+"""
+    with pytest.raises(
+        ExecutionError, match=r"must answer a \(Namespace, list\) tuple"
+    ):
+        Interpreter().run_source(source)
+
+
+def test_an_exit_override_may_send_super_exit(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Leaving(Argparse.ArgumentParser):
+    def exit(self, status=0, message=None):
+        ("leaving", status).print()
+        super().exit(status, message)
+Leaving(prog="p").parse_args(["-h"])
+"""
+    with pytest.raises(SystemExit):
+        Interpreter().run_source(source)
+    assert capsys.readouterr().out.endswith("leaving 0\n")

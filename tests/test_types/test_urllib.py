@@ -1,11 +1,18 @@
+import http.client
 import urllib.parse
+from typing import Any
 
 import pytest
 
 from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
-from poop.types.urllib_ import Parse
+from poop.types.bytes import Bytes
+from poop.types.http_message import HTTPMessage
+from poop.types.int import Int
+from poop.types.none import none
+from poop.types.string import Str
+from poop.types.urllib_ import Parse, Urllib
 
 
 def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
@@ -299,3 +306,19 @@ def test_a_bad_value_raises_urllib_s_value_error(
     send: str, sentence: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert _caught(send, "ValueError", capsys) == f"{sentence}\n"
+
+
+def test_an_http_error_is_built_from_a_response_s_headers() -> None:
+    native = http.client.HTTPMessage()
+    native["X-One"] = "1"
+    mirror: Any = Urllib.error.HTTPError
+    error = mirror(
+        Str("http://a/"), Int(404), Str("Gone"), HTTPMessage._of(native), none
+    )
+    assert error.info().get(Str("X-One")) == Str("1")
+    assert error.read() == Bytes(b"")
+
+
+def test_an_http_error_built_from_too_little_is_refused() -> None:
+    with pytest.raises(ExecutionError, match="TypeError: .*missing"):
+        Interpreter().run_source('Urllib.error.HTTPError("http://a/")')

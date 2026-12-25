@@ -5,7 +5,11 @@ import pytest
 from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
+from poop.types.boolean import true
+from poop.types.int import Int
 from poop.types.itertools_ import Itertools
+from poop.types.list import List
+lazy from poop.types.object import Object
 
 
 def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
@@ -262,3 +266,11 @@ def test_a_block_that_runs_off_an_iterator_is_reported() -> None:
         "RuntimeError: a block ran off the end of an iterator — "
         "ask #has_next before #next"
     ) in _refusal(source)
+
+
+def test_a_strict_batched_leaves_its_source_s_value_error_alone() -> None:
+    def fails(_item: Object) -> Int:
+        raise ValueError("mine")
+
+    with pytest.raises(ValueError, match="^mine$"):
+        list(Itertools.batched(List(Int(1)).map(fails), Int(2), strict=true))

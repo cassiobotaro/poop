@@ -588,3 +588,60 @@ def test_a_hook_s_datagram_request_must_hold_the_socket_handed() -> None:
         "Socketserver.BaseRequestHandler)\n"
         'server.close_request((b"x", 1))\n'
     )
+
+
+def test_a_server_s_override_may_send_super_the_same_message(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    port = free_port()
+    source = f"""
+class Boom(Socketserver.BaseRequestHandler):
+    def handle(self):
+        1 / 0
+class Passing(Socketserver.TCPServer):
+    def handle_error(self, request, client_address):
+        "error".print()
+        super().handle_error(request, client_address)
+    def shutdown_request(self, request):
+        "shutdown".print()
+        super().shutdown_request(request)
+    def close_request(self, request):
+        "close".print()
+        super().close_request(request)
+    def service_actions(self):
+        super().service_actions()
+server = Passing(("127.0.0.1", {port}), Boom)
+server.handle_request()
+server.service_actions()
+server.server_close()
+"""
+    with Client(("127.0.0.1", port), b"hi\n", kind=socket.SOCK_STREAM):
+        Interpreter().run_source(source)
+    captured = capsys.readouterr()
+    assert captured.out == "error\nshutdown\nclose\n"
+    assert "ZeroDivisionError" in captured.err
+
+
+def test_a_datagram_server_s_handle_error_is_handed_the_datagram(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    port = free_port()
+    source = f"""
+class Boom(Socketserver.BaseRequestHandler):
+    def handle(self):
+        1 / 0
+class Passing(Socketserver.UDPServer):
+    def handle_error(self, request, client_address):
+        request.at(0).print()
+        super().handle_error(request, client_address)
+server = Passing(("127.0.0.1", {port}), Boom)
+client = Socket.socket(Socket.AF_INET, Socket.SOCK_DGRAM)
+client.sendto(b"hi", ("127.0.0.1", {port}))
+server.handle_request()
+client.close()
+server.server_close()
+"""
+    Interpreter().run_source(source)
+    captured = capsys.readouterr()
+    assert captured.out == "b'hi'\n"
+    assert "ZeroDivisionError" in captured.err

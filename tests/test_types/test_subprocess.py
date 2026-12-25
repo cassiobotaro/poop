@@ -551,3 +551,17 @@ Subprocess.run(
         "KeyError: name not found: 'poop-no-such-user'\n"
         "0\n"
     )
+
+
+def test_an_error_s_field_may_be_assigned(capsys: pytest.CaptureFixture[str]) -> None:
+    Interpreter().run_source(
+        "class Failed(Subprocess.CalledProcessError):\n"
+        "    def __init__(self, code):\n"
+        '        super().__init__(code, "make")\n'
+        "        self.returncode = code + 1\n"
+        "e = Failed(2)\n"
+        "(e.returncode, str(e)).print()\n"
+    )
+    assert capsys.readouterr().out == (
+        "3 Command 'make' returned non-zero exit status 3.\n"
+    )

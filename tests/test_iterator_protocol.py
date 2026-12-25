@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 
 import poop.types
+from poop.interpreter import Interpreter
 from poop.types._iterator_base import _IteratorBase
 from poop.types._os_bridge import Scandir, walked
 from poop.types.array_ import Array
@@ -260,3 +261,23 @@ def test_the_sweep_covers_every_iterator_class() -> None:
     """
     covered = {type(iterator) for _, iterator in _RECEIVERS}
     assert set(_iterator_classes()) <= covered
+
+
+def test_a_class_walked_by_index_stays_ended(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Steps(Object):
+    def __init__(self):
+        self.last = 1
+    def __getitem__(self, i):
+        (i >= self.last).if_true(lambda: IndexError.raise_("end"))
+        return i
+steps = Steps()
+walk = steps.iter()
+(walk.next(), walk.next("over")).print()
+steps.last = 5
+walk.next("still over").print()
+"""
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "0 over\nstill over\n"

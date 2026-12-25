@@ -277,3 +277,8 @@ def test_fromfile_refuses_a_negative_count(tmp_path: pathlib.Path) -> None:
         'With(lambda: p.open("rb")).do(lambda f: Array("h").fromfile(f, -1))'
     )
     assert "ValueError: n cannot be negative" in _refusal(source)
+
+
+def test_an_array_is_not_repeated_in_place_by_a_str() -> None:
+    with pytest.raises(ExecutionError, match=r"array does not understand #\*="):
+        Interpreter().run_source('a = Array("i", [1])\na *= "x"')
