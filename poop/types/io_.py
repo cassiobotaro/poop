@@ -42,7 +42,6 @@ if TYPE_CHECKING:
 # mirror has one parent, and `OSError` is the one a file's other failures
 # share.
 UnsupportedOperation = module_mirror(io.UnsupportedOperation, "OSError")
-BlockingIO = module_mirror(BlockingIOError, "OSError")
 
 
 def _newline(value: object, selector: str, default: str | None) -> str | None:
@@ -226,7 +225,7 @@ class Io(Object, name="Io"):
     DEFAULT_BUFFER_SIZE = Int(io.DEFAULT_BUFFER_SIZE)
 
     UnsupportedOperation = UnsupportedOperation
-    BlockingIOError = BlockingIO
+    BlockingIOError = mirrors.BlockingIOError
 
     StringIO = StringIO
     BytesIO = BytesIO
