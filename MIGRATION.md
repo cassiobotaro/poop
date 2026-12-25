@@ -4218,7 +4218,7 @@ Python's `logging` module, as a class with no instances ([ADR 142](doc/adr/0142-
 | `logging.Filter(name)` | `Logging.Filter(name)` | `filter(record)` answers a `bool`; `name` and `nlen` are attributes |
 | `logging.LogRecord(…)` | `Logging.LogRecord(…)` | `getMessage()`; every field is an attribute, and an `extra` key reads as one |
 | `logging.LoggerAdapter(logger, extra=None, merge_extra=False)` | `Logging.LoggerAdapter(…)` | a logger's messages, each through `process(msg, kwargs)`, which a subclass overrides and answers the pair of; `kwargs` is a `dict`, changed with `at_put`; `logger`, `extra` and `merge_extra` are attributes ([ADR 322](doc/adr/0322-logging-answers-loggeradapter.md)) |
-| `LoggerAdapter`, `BufferingFormatter` | none | left for a later change |
+| `BufferingFormatter` | none | left for a later change |
 | `setLoggerClass`, `getLoggerClass`, `setLogRecordFactory`, `getLogRecordFactory`, `raiseExceptions`, `lastResort`, `captureWarnings`, `warn` | none | they replace `logging`'s own machinery, capture a module POOP does not have, or are deprecated |
 
 A logged exception prints the program's own frames and the failure in POOP's words, as an uncaught one is reported. A wrong kind of argument is refused in POOP's words: `log.setLevel([1])` answers `#setLevel's level must be an int or a level name, got a list`; a wrong value in `logging`'s: `log.setLevel("LOUD")` answers `ValueError: Unknown level: 'LOUD'`.
