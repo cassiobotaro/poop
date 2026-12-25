@@ -68,6 +68,10 @@ def test_bisect_cannot_be_shadowed() -> None:
         ),
         ("Bisect.bisect_left([1, 2], 2, key=None)", "1"),
         ("Bisect.insort_left([], 1)", "None"),
+        ("Bisect.bisect(range(0, 100, 10), 35)", "4"),
+        ('Bisect.bisect_left("abcd", "c")', "2"),
+        ('Bisect.bisect(b"abc", 98)', "2"),
+        ("Bisect.bisect(deque([1, 3]), 2)", "1"),
     ],
 )
 def test_a_search_answers_what_bisect_answers(
@@ -96,18 +100,24 @@ def test_insort_changes_the_list_in_place(
 @pytest.mark.parametrize(
     ("send", "sentence"),
     [
-        ("Bisect.bisect({1}, 1)", "#bisect expects a list or a tuple, got a set"),
+        ("Bisect.bisect({1}, 1)", "#bisect expects a sequence, got a set"),
         (
-            "Bisect.bisect_left(range(3), 1)",
-            "#bisect_left expects a list or a tuple, got a range",
+            "Bisect.bisect_left({1: 2}, 1)",
+            "#bisect_left expects a sequence, got a dict",
+        ),
+        ("Bisect.bisect_right(5, 1)", "#bisect_right expects a sequence, got an int"),
+        (
+            "Bisect.insort((1,), 1)",
+            "#insort expects a sequence that answers insert, got a tuple",
         ),
         (
-            'Bisect.bisect_right("abc", "b")',
-            "#bisect_right expects a list or a tuple, got a str",
+            'Bisect.insort_left("a", "b")',
+            "#insort_left expects a sequence that answers insert, got a str",
         ),
-        ("Bisect.insort((1,), 1)", "#insort expects a list, got a tuple"),
-        ("Bisect.insort_left((1,), 1)", "#insort_left expects a list, got a tuple"),
-        ("Bisect.insort_right({1}, 1)", "#insort_right expects a list, got a set"),
+        (
+            "Bisect.insort_right({1}, 1)",
+            "#insort_right expects a sequence that answers insert, got a set",
+        ),
         ("Bisect.bisect([1], 1, 1.5)", "#bisect's lo must be an int, got a float"),
         ('Bisect.bisect([1], 1, 0, "2")', "#bisect's hi must be an int, got a str"),
         (
@@ -135,4 +145,21 @@ def test_a_negative_lo_raises_value_error(
 def test_elements_that_do_not_order_are_refused() -> None:
     assert "TypeError: str does not understand #< with an int" in _refusal(
         'Bisect.bisect([1, 2], "a")'
+    )
+
+
+def test_an_index_past_the_end_is_refused_in_the_sequence_s_words(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert (
+        _caught("IndexError", "Bisect.bisect(range(3), 9, 0, 5)", capsys)
+        == "range has no element at 4 — it has 3 elements\n"
+    )
+
+
+def test_the_length_is_asked_for_only_without_hi() -> None:
+    squares = "class Squares(object):\n    def __getitem__(self, i): return i * i\n"
+    Interpreter().run_source(f"{squares}Bisect.bisect(Squares(), 50, 0, 100)")
+    assert "Squares does not understand #len" in _refusal(
+        f"{squares}Bisect.bisect(Squares(), 50)"
     )

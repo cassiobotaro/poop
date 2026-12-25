@@ -6,6 +6,8 @@ Date: 2026-12-07
 
 Accepted
 
+Amended by [321. Bisect searches any sequence](0321-bisect-searches-any-sequence.md)
+
 ## Context
 
 ADR 94 made `Math` an injected class mirroring Python's `math` module, and later ADRs did the same for other modules; every other module is its own decision. A POOP program that keeps a sorted list, or maps a score to a grade by its breakpoints, writes a binary search by hand, and `import bisect` is refused (ADR 9).

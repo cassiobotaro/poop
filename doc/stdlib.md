@@ -596,7 +596,7 @@ c ['cherry']
 
 ## Bisect
 
-Python's `bisect` module is `Bisect`, in scope with no import. Its messages search a sorted `list` or `tuple`, and `insort` keeps a `list` sorted in place:
+Python's `bisect` module is `Bisect`, in scope with no import. Its messages search any sorted sequence, a program's own class with `__getitem__` included, and `insort` keeps a `list` sorted in place:
 
 ```python
 scores = [60, 70, 80, 90]
@@ -607,6 +607,7 @@ ranking.print()
 Bisect.bisect_left(ranking, 8).print()
 people = [("ann", 20), ("bob", 31), ("cid", 45)]
 Bisect.bisect(people, 30, key=lambda p: p.at(1)).print()
+Bisect.bisect(range(0, 100, 10), 35).print()
 ```
 
 ```console
@@ -615,6 +616,7 @@ B
 3 8 10 15
 1
 1
+4
 ```
 
 ## Fnmatch

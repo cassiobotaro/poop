@@ -5,25 +5,29 @@ Built as `Math` is
 its functions are messages of the class, under `bisect`'s names and with
 `bisect`'s parameters. A POOP `list` or `tuple` keeps its elements in a native
 `list` or `tuple`, and that is what `bisect` searches, so `insort` changes the
-program's own `list` in place.
+program's own `list` in place. Any other sequence is searched through the
+messages it answers
+(`doc/adr/0321-bisect-searches-any-sequence.md`).
 """
 
 import bisect
-from typing import TYPE_CHECKING, Any, Never, final
+from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_key, an_int
+from poop.types._mapping import _MappingMixin
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.int import Int
 from poop.types.list import List
+from poop.types.mapping_proxy import MappingProxy
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable
 
     from poop.types._argument import Key
     from poop.types.none import NoneClass
@@ -37,28 +41,56 @@ if TYPE_CHECKING:
 _bisect: Any = bisect
 
 
-def _sorted_sequence(value: object, selector: str) -> Sequence[Object]:
-    """The native elements behind a POOP `list` or `tuple`, or POOP's refusal.
+class _Sent:
+    """A sequence as `bisect` reads and changes it: each step a message to it.
 
-    Python's `bisect` searches any sequence, and CPython would answer
-    `object of type 'set' has no len()` for anything else: a builtin `no_len`
-    bans, about a set the program never asked the length of. A `list` and a
-    `tuple` are the POOP sequences of arbitrary elements a program keeps in
-    order.
+    CPython asks for `__len__`, `__getitem__` and `insert`; POOP's sequences
+    answer the messages behind the first two, and so does a program's class
+    that writes the slots.
     """
-    if isinstance(value, (List, Tuple)):
-        return value._items
+
+    __slots__ = ("_sequence",)
+
+    def __init__(self, sequence: object) -> None:
+        self._sequence: Any = sequence
+
+    def __len__(self) -> int:
+        return int(self._sequence.len())
+
+    def __getitem__(self, index: int) -> object:
+        return self._sequence.at(Int(index))
+
+    def insert(self, index: int, item: object) -> None:
+        self._sequence.insert(Int(index), item)
+
+
+def _answers(value: object, message: str) -> bool:
+    return any(message in vars(cls) for cls in type(value).__mro__)
+
+
+def _searched(value: object, selector: str) -> object:
+    """`value` as `bisect` searches it, or POOP's refusal.
+
+    A `list` or a `tuple` hands over the elements it holds. A subclass may
+    write its own `__getitem__`, so it is sent `at` as any other sequence is.
+    A mapping answers `at` too, by key, and has no order to search.
+    """
+    if type(value) in (List, Tuple):
+        return cast("List | Tuple", value)._items
+    if _answers(value, "at") and not isinstance(value, (_MappingMixin, MappingProxy)):
+        return _Sent(value)
     raise mirrors.TypeError(
-        f"#{selector} expects a list or a tuple, got {article(type(value).__name__)}"
+        f"#{selector} expects a sequence, got {article(type(value).__name__)}"
     )
 
 
-def _sorted_list(value: object, selector: str) -> list[Object]:
-    # `insort` inserts, so it takes the one POOP sequence that changes.
-    if isinstance(value, List):
-        return value._items
+def _inserted(value: object, selector: str) -> object:
+    """`value` as `insort` changes it: a sequence that answers `insert`."""
+    if _answers(value, "insert"):
+        return _searched(value, selector)
     raise mirrors.TypeError(
-        f"#{selector} expects a list, got {article(type(value).__name__)}"
+        f"#{selector} expects a sequence that answers insert, "
+        f"got {article(type(value).__name__)}"
     )
 
 
@@ -103,7 +135,7 @@ class Bisect(Object, name="Bisect"):
 
     @staticmethod
     def bisect_left(
-        a: List | Tuple,
+        a: object,
         x: Object,
         lo: Int | int = 0,
         hi: Bound = None,
@@ -113,7 +145,7 @@ class Bisect(Object, name="Bisect"):
         return Int(
             _answer(
                 _bisect.bisect_left,
-                _sorted_sequence(a, "bisect_left"),
+                _searched(a, "bisect_left"),
                 x,
                 **_bounds("bisect_left", lo, hi, key),
             )
@@ -121,7 +153,7 @@ class Bisect(Object, name="Bisect"):
 
     @staticmethod
     def bisect_right(
-        a: List | Tuple,
+        a: object,
         x: Object,
         lo: Int | int = 0,
         hi: Bound = None,
@@ -131,7 +163,7 @@ class Bisect(Object, name="Bisect"):
         return Int(
             _answer(
                 _bisect.bisect_right,
-                _sorted_sequence(a, "bisect_right"),
+                _searched(a, "bisect_right"),
                 x,
                 **_bounds("bisect_right", lo, hi, key),
             )
@@ -139,7 +171,7 @@ class Bisect(Object, name="Bisect"):
 
     @staticmethod
     def bisect(
-        a: List | Tuple,
+        a: object,
         x: Object,
         lo: Int | int = 0,
         hi: Bound = None,
@@ -149,7 +181,7 @@ class Bisect(Object, name="Bisect"):
         return Int(
             _answer(
                 _bisect.bisect_right,
-                _sorted_sequence(a, "bisect"),
+                _searched(a, "bisect"),
                 x,
                 **_bounds("bisect", lo, hi, key),
             )
@@ -157,7 +189,7 @@ class Bisect(Object, name="Bisect"):
 
     @staticmethod
     def insort_left(
-        a: List,
+        a: object,
         x: Object,
         lo: Int | int = 0,
         hi: Bound = None,
@@ -166,7 +198,7 @@ class Bisect(Object, name="Bisect"):
     ) -> NoneClass:
         _answer(
             _bisect.insort_left,
-            _sorted_list(a, "insort_left"),
+            _inserted(a, "insort_left"),
             x,
             **_bounds("insort_left", lo, hi, key),
         )
@@ -174,7 +206,7 @@ class Bisect(Object, name="Bisect"):
 
     @staticmethod
     def insort_right(
-        a: List,
+        a: object,
         x: Object,
         lo: Int | int = 0,
         hi: Bound = None,
@@ -183,7 +215,7 @@ class Bisect(Object, name="Bisect"):
     ) -> NoneClass:
         _answer(
             _bisect.insort_right,
-            _sorted_list(a, "insort_right"),
+            _inserted(a, "insort_right"),
             x,
             **_bounds("insort_right", lo, hi, key),
         )
@@ -191,7 +223,7 @@ class Bisect(Object, name="Bisect"):
 
     @staticmethod
     def insort(
-        a: List,
+        a: object,
         x: Object,
         lo: Int | int = 0,
         hi: Bound = None,
@@ -200,7 +232,7 @@ class Bisect(Object, name="Bisect"):
     ) -> NoneClass:
         _answer(
             _bisect.insort_right,
-            _sorted_list(a, "insort"),
+            _inserted(a, "insort"),
             x,
             **_bounds("insort", lo, hi, key),
         )
