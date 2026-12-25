@@ -28,7 +28,6 @@ _LEFT_OUT = {
     "captureWarnings",
     # Left for a later change.
     "BufferingFormatter",
-    "LoggerAdapter",
 }
 
 
@@ -1002,3 +1001,94 @@ def test_a_repr_that_recurses_without_end_is_not_hidden(
     )
     with pytest.raises(ExecutionError, match="RecursionError"):
         _reported(source, capsys, monkeypatch)
+
+
+# --- LoggerAdapter ---
+
+_ADAPTED = (
+    'Logging.basicConfig(level=Logging.INFO, format="%(user)s %(message)s", force=True)\n'
+    'log = Logging.getLogger("adapted")\n'
+    'ana = Logging.LoggerAdapter(log, {"user": "ana", "n": 1})\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("send", "written"),
+    [
+        ('ana.info("in %d", 5)', "ana in 5\n"),
+        ('ana.debug("below the level")', ""),
+        ('ana.warning("w")', "ana w\n"),
+        ('ana.error("e")', "ana e\n"),
+        ('ana.critical("c")', "ana c\n"),
+        ('ana.log(Logging.INFO, "l")', "ana l\n"),
+        ('ana.info("x", extra={"user": "bia"})', "ana x\n"),
+        ('ana.merge_extra = True\nana.info("x", extra={"user": "bia"})', "bia x\n"),
+        ('ana.merge_extra = True\nana.info("x")', "ana x\n"),
+        ('ana.extra = {"user": "cid"}\nana.info("x")', "cid x\n"),
+        (
+            'Logging.LoggerAdapter(log, None, True).info("x", extra={"user": "bia"})',
+            "bia x\n",
+        ),
+    ],
+)
+def test_an_adapter_adds_its_extra(
+    send: str, written: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _logged(_ADAPTED + send, capsys) == written
+
+
+def test_an_adapter_answers_for_its_logger(capsys: pytest.CaptureFixture[str]) -> None:
+    source = _ADAPTED + (
+        'ana.setLevel("ERROR")\n'
+        "log.level.print()\n"
+        "ana.getEffectiveLevel().print()\n"
+        "ana.isEnabledFor(Logging.INFO).print()\n"
+        "ana.hasHandlers().print()\n"
+        "ana.name.print()\n"
+        "ana.repr().print()\n"
+        'log.setLevel("NOTSET")\n'
+    )
+    assert _printed(source, capsys) == (
+        "40\n40\nFalse\nTrue\nadapted\n<LoggerAdapter adapted (ERROR)>\n"
+    )
+
+
+def test_a_record_through_two_adapters_names_the_program_s_line(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'Logging.basicConfig(format="%(lineno)d %(funcName)s %(message)s", force=True)\n'
+        'inner = Logging.LoggerAdapter(Logging.getLogger("adapted"))\n'
+        "class A(object):\n"
+        "    def run(self):\n"
+        '        Logging.LoggerAdapter(inner).warning("here")\n'
+        "A().run()\n"
+    )
+    assert _logged(source, capsys) == "5 run here\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "sentence"),
+    [
+        (
+            'Broken(log).info("x")',
+            "#process must answer a (msg, kwargs) tuple, got an int",
+        ),
+        (
+            'Logging.LoggerAdapter(log, 5).info("x")',
+            "#log's extra must be a dict, got an int",
+        ),
+        ("ana.process(1, 2)", "#process's kwargs must be a dict, got an int"),
+    ],
+)
+def test_an_adapter_s_refusals(
+    send: str, sentence: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        f"{_ADAPTED}"
+        "class Broken(Logging.LoggerAdapter):\n"
+        "    def process(self, msg, kwargs):\n"
+        "        return 5\n"
+        f"Try(lambda: {send}).except_(TypeError, lambda e: e.message().print()).run()"
+    )
+    assert _printed(source, capsys) == f"{sentence}\n"

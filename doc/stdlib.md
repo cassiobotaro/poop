@@ -1007,7 +1007,7 @@ A usage error and `--help` end the program as they end a Python one, with status
 
 ## Logging
 
-Python's `logging` module is `Logging`, in scope with no import. Its functions are messages of the class, its levels are attributes (`Logging.INFO`), and its classes are attributes a program builds and subclasses: `Logging.Handler`, `Logging.StreamHandler`, `Logging.FileHandler`, `Logging.Formatter`, `Logging.Filter`. A record names the program's own line, and a logged exception shows the program's own frames:
+Python's `logging` module is `Logging`, in scope with no import. Its functions are messages of the class, its levels are attributes (`Logging.INFO`), and its classes are attributes a program builds and subclasses: `Logging.Handler`, `Logging.StreamHandler`, `Logging.FileHandler`, `Logging.Formatter`, `Logging.Filter`, `Logging.LoggerAdapter`. A record names the program's own line, and a logged exception shows the program's own frames:
 
 ```python
 Logging.basicConfig(level=Logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -1039,6 +1039,26 @@ Traceback (most recent call last):
     Try(lambda: 1 / 0).except_(ZeroDivisionError, lambda e: log.exception("failed")).run()
                 ~~^~~
 ZeroDivisionError: division by zero
+```
+
+A `LoggerAdapter` adds the same context to every message. Its `extra` fills the format's fields, and a subclass's `process` changes the message itself:
+
+```python
+class Request(Logging.LoggerAdapter):
+    def process(self, msg, kwargs):
+        return (f"[{self.extra.at('id')}] {msg}", kwargs)
+
+
+Logging.basicConfig(level=Logging.INFO, format="%(levelname)s %(message)s")
+log = Request(Logging.getLogger("web"), {"id": "7f3"})
+log.info("GET %s", "/home")
+log.warning("slow")
+```
+
+```console
+$ poop web.py
+INFO [7f3] GET /home
+WARNING [7f3] slow
 ```
 
 ## Gzip

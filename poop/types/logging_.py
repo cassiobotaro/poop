@@ -4,8 +4,8 @@ Built as `Statistics` is
 (`doc/adr/0142-logging-is-an-injected-class-mirroring-the-logging-module.md`):
 the module's functions are messages of the class, its level constants are
 attributes, and its classes (`Logger`, `Handler`, `StreamHandler`,
-`FileHandler`, `NullHandler`, `Formatter`, `Filter` and `LogRecord`) are
-attributes a program builds and subclasses.
+`FileHandler`, `NullHandler`, `Formatter`, `Filter`, `LogRecord` and
+`LoggerAdapter`) are attributes a program builds and subclasses.
 
 Each POOP object wraps the native one `logging` keeps, so a POOP logger and a
 POOP handler are the ones `logging`'s own machinery walks. A program's
@@ -31,7 +31,7 @@ from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent, _unwrap_bool
-from poop.types.boolean import to_boolean
+from poop.types.boolean import false, to_boolean, true
 from poop.types.dict import Dict
 from poop.types.error import Error
 from poop.types.exceptions import with_notes
@@ -44,6 +44,7 @@ from poop.types.object import Object
 from poop.types.path_ import PurePath
 from poop.types.string import Str, _reject_field_access
 from poop.types.traceback_ import program_calls, report
+from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     from poop.types.boolean import Boolean
@@ -981,12 +982,16 @@ def _exc_triple(value: object) -> Any:  # noqa: ANN401 — `logging`'s exc_info 
     return None
 
 
+def _a_dict(extra: object) -> Dict:
+    if isinstance(extra, Dict):
+        return extra
+    raise mirrors.TypeError(f"#log's extra must be a dict, got {_kind(extra)}")
+
+
 def _extra(value: object) -> dict[str, object] | None:
     if _is_absent(value):
         return None
-    if isinstance(value, Dict):
-        return cast("dict[str, object]", to_python(value))
-    raise mirrors.TypeError(f"#log's extra must be a dict, got {_kind(value)}")
+    return cast("dict[str, object]", to_python(_a_dict(value)))
 
 
 def _log_args(args: tuple[object, ...]) -> tuple[object, ...]:
@@ -1265,6 +1270,121 @@ def _handler(value: object, selector: str) -> logging.Handler:
     raise mirrors.TypeError(f"#{selector} expects a handler, got {_kind(value)}")
 
 
+# --- LoggerAdapter ------------------------------------------------------------
+
+
+def _processed(answered: object) -> tuple[object, dict[str, Any]]:
+    """What `process` answered, as `logging` unpacks it into the next call."""
+    if isinstance(answered, (Tuple, List)) and len(answered) == 2:
+        msg, kwargs = answered
+        if isinstance(kwargs, Dict):
+            return msg, {
+                _text(key, "process", "keyword"): value
+                for key, value in kwargs._data.items()
+            }
+    raise mirrors.TypeError(
+        f"#process must answer a (msg, kwargs) tuple, got {_kind(answered)}"
+    )
+
+
+class LoggerAdapter(Object, name="LoggerAdapter"):
+    """A logger that adds to every message: `Logging.LoggerAdapter(log, {"user": "ana"})`.
+
+    Written over the messages of the logger it holds, as `logging`'s is, so a
+    subclass's `process` or `log` is the one used and one adapter may hold
+    another (`doc/adr/0322-logging-answers-loggeradapter.md`).
+    """
+
+    __slots__ = ("__weakref__", "extra", "logger", "merge_extra")
+
+    logger: Any
+    extra: Any
+    merge_extra: Any
+
+    def __init__(
+        self, logger: object, extra: object = none, merge_extra: object = false
+    ) -> None:
+        self.logger = logger
+        self.extra = extra
+        self.merge_extra = merge_extra
+
+    def process(self, msg: object, kwargs: object) -> Tuple:
+        if not isinstance(kwargs, Dict):
+            raise mirrors.TypeError(
+                f"#process's kwargs must be a dict, got {_kind(kwargs)}"
+            )
+        key = Str("extra")
+        given = kwargs._data.get(key)
+        if not self.merge_extra or _is_absent(given):
+            kwargs._data[key] = self.extra
+        elif not _is_absent(self.extra):
+            kwargs._data[key] = Dict._wrapping(
+                {**_a_dict(self.extra)._data, **_a_dict(given)._data}
+            )
+        return Tuple(cast("Object", msg), kwargs)
+
+    def debug(self, msg: object, *args: object, **kwargs: object) -> NoneClass:
+        self.log(Int(logging.DEBUG), msg, *args, **kwargs)
+        return none
+
+    def info(self, msg: object, *args: object, **kwargs: object) -> NoneClass:
+        self.log(Int(logging.INFO), msg, *args, **kwargs)
+        return none
+
+    def warning(self, msg: object, *args: object, **kwargs: object) -> NoneClass:
+        self.log(Int(logging.WARNING), msg, *args, **kwargs)
+        return none
+
+    def error(self, msg: object, *args: object, **kwargs: object) -> NoneClass:
+        self.log(Int(logging.ERROR), msg, *args, **kwargs)
+        return none
+
+    def exception(
+        self, msg: object, *args: object, exc_info: object = true, **kwargs: object
+    ) -> NoneClass:
+        self.log(Int(logging.ERROR), msg, *args, exc_info=exc_info, **kwargs)
+        return none
+
+    def critical(self, msg: object, *args: object, **kwargs: object) -> NoneClass:
+        self.log(Int(logging.CRITICAL), msg, *args, **kwargs)
+        return none
+
+    def log(
+        self, level: object, msg: object, *args: object, **kwargs: object
+    ) -> NoneClass:
+        if self.isEnabledFor(level):
+            handed = Dict._wrapping(
+                {Str(name): cast("Object", value) for name, value in kwargs.items()}
+            )
+            msg, natives = _processed(self.process(msg, handed))
+            self.logger.log(level, msg, *args, **natives)
+        return none
+
+    def isEnabledFor(self, level: object) -> Boolean:
+        return self.logger.isEnabledFor(level)
+
+    def setLevel(self, level: object) -> NoneClass:
+        self.logger.setLevel(level)
+        return none
+
+    def getEffectiveLevel(self) -> Int:
+        return self.logger.getEffectiveLevel()
+
+    def hasHandlers(self) -> Boolean:
+        return self.logger.hasHandlers()
+
+    @property
+    def name(self) -> object:
+        return self.logger.name
+
+    def __str__(self) -> str:
+        level = _logging.getLevelName(_faithful(self.getEffectiveLevel()))
+        return f"<{type(self).__name__} {self.name} ({level})>"
+
+    def __repr__(self) -> str:
+        return str(self)
+
+
 logging.lastResort = _LastResort(logging.WARNING)
 
 # The natives `_twin` wraps, most specific first.
@@ -1398,6 +1518,7 @@ class Logging(Object, name="Logging"):
     Formatter = Formatter
     Filter = Filter
     LogRecord = LogRecord
+    LoggerAdapter = LoggerAdapter
 
     # The logger every other one descends from.
     root = Logger._of(logging.root)
