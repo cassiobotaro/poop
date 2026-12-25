@@ -16,8 +16,10 @@ from poop.types._raised import reraise_programs_own
 lazy from poop.types._bridge import to_poop, to_python
 lazy from poop.types._mapping import _MappingMixin
 lazy from poop.types._template_field import as_field
+lazy from poop.types.list import List
 lazy from poop.types.mapping_proxy import MappingProxy
 lazy from poop.types.object import Object
+lazy from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -83,6 +85,9 @@ def is_lookup(value: object) -> bool:
     """
     if isinstance(value, (_MappingMixin, MappingProxy)):
         return True
+    if isinstance(value, (List, Tuple)):
+        # Converting one that holds itself, to ask below, would never end.
+        return False
     return (
         isinstance(value, Object)
         and any("at" in vars(cls) for cls in type(value).__mro__)

@@ -9,13 +9,20 @@ over, and its `__getitem__` handed a native key. That one crosses as a `Field`
 
 import builtins
 import operator
+from functools import cache
 from typing import Any, cast
 
 from poop.types._unequal import programs_own
 lazy from poop.types._bridge import to_poop, to_python
 lazy from poop.types._lookup import Lookup, is_lookup
 lazy from poop.types._raw import _faithful
+lazy from poop.types.deque import Deque
+lazy from poop.types.dict import Dict
+lazy from poop.types.frozen_dict import FrozenDict
+lazy from poop.types.frozen_set import FrozenSet
+lazy from poop.types.list import List
 lazy from poop.types.object import Object
+lazy from poop.types.set import Set
 lazy from poop.types.tuple import Tuple
 
 
@@ -64,20 +71,35 @@ class Field(_Whole):
         return as_field(cast("Any", self._value).at(to_poop(key)))
 
 
+@cache
+def _named(kind: type[_Whole], name: str) -> type[_Whole]:
+    """`kind` under the name of what it stands for, which CPython's refusals print."""
+    return type(name, (kind,), {"__slots__": (), "__module__": "builtins"})
+
+
+def _field(value: object, native: object) -> _Whole:
+    return _named(Field, type(value).__name__)(value, native)
+
+
 def as_field(value: object) -> object:
     """`value` as a template engine reads it: Python's own, or a `Field`."""
+    if isinstance(value, (List, Tuple, Dict, FrozenDict, Set, FrozenSet)):
+        # A collection prints itself. Converted, a `Counter` or a named tuple
+        # would lose its name, a `Date` in it would print as `datetime.date`,
+        # and one that holds itself would never end.
+        return _field(value, value)
     native = to_python(value)
     if not isinstance(value, Object):
         return native
     if native is value:
         # A program's subclass of a scalar crosses as itself; what it wraps
         # is what a spec formats.
-        return Field(value, _faithful(value))
+        return _field(value, _faithful(value))
     if any(
         programs_own(type(value), slot)
         for slot in ("__str__", "__repr__", "__format__", "__getitem__")
     ):
-        return Field(value, native)
+        return _field(value, native)
     return native
 
 
@@ -89,12 +111,18 @@ def as_fields(values: object) -> object:
     if isinstance(field, Field) and not _indexed(field):
         # `%` takes a lone value it could index for a mapping, which a template
         # may leave unread; any other value has to be used.
-        return _Whole(field._value, field._native)
+        whole = _named(_Whole, type(field._value).__name__)
+        return whole(field._value, field._native)
     return field
 
 
 def _indexed(field: Field) -> bool:
     native = field._native
-    return is_lookup(field._value) or (
-        hasattr(type(native), "__getitem__") and not isinstance(native, str)
+    if isinstance(field._value, Deque):
+        # Python reads one by index through a slot `%` does not look at.
+        return False
+    return (
+        isinstance(field._value, List)
+        or is_lookup(field._value)
+        or (hasattr(type(native), "__getitem__") and not isinstance(native, str))
     )
