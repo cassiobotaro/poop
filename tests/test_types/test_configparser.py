@@ -384,3 +384,16 @@ def test_an_optionxform_must_answer_a_str() -> None:
     assert "#optionxform's answer must be a str, got an int" in _refusal(
         'c = Configparser.ConfigParser()\nc.optionxform = lambda o: 5\nc.read_string("[a]\\nx = 1\\n")'
     )
+
+
+def test_a_number_read_from_a_missing_option_names_the_option(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        "c = Configparser.ConfigParser()\n"
+        'c.read_string("[a]")\n'
+        'Try(lambda: c.getfloat("a", "zz")).except_(\n'
+        "    Configparser.NoOptionError, lambda e: e.message().print()\n"
+        ").run()"
+    )
+    assert capsys.readouterr().out == "No option 'zz' in section: 'a'\n"
