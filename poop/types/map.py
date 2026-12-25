@@ -1,16 +1,19 @@
+import builtins
 from typing import TYPE_CHECKING
 
-from poop.types._block_view import _BlockView
+from poop.types._guarded import guarded
+from poop.types._iterator_base import _IteratorBase
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator
+    from collections.abc import Callable, Iterable
 
     from poop.types.object import Object
 
 
-class Map[S: Object, T: Object](_BlockView[S, T], name="map"):
+class Map[S: Object, T: Object](
+    _IteratorBase[T], name="map", iterating="the collection"
+):
     __slots__ = ()
 
-    @staticmethod
-    def _gen(source: Iterable[S], block: Callable[[S], T]) -> Iterator[T]:
-        return (_BlockView._call(block, item) for item in source)
+    def __init__(self, source: Iterable[S], block: Callable[[S], T]) -> None:
+        super().__init__(builtins.map(guarded(block), source))

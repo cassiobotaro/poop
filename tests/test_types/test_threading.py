@@ -1,3 +1,4 @@
+import sys
 import threading
 
 import pytest
@@ -583,3 +584,43 @@ t.join()
 user.get().print()
 """
     assert _printed(source, capsys) == "ana\nnobody\n"
+
+
+_SHARED = """
+go = lambda it: (lambda errors, got: (lambda threads: (
+    threads.do(lambda t: t.start()),
+    threads.do(lambda t: t.join()),
+    (got.len(), errors).print(),
+))(list(range(4).map(lambda t: Threading.Thread(target=lambda: range(2000).do(
+    lambda i: Try(lambda: got.append(it.next()))
+    .except_(Exception, lambda e: errors.append(e.repr())).run()
+))))))([], [])
+go({iterator})
+"""
+
+
+@pytest.mark.parametrize(
+    "iterator",
+    [
+        "Itertools.count()",
+        "range(10000).map(lambda x: x + 1)",
+        "range(10000).filter(lambda x: True)",
+        "range(10000).enumerate()",
+        "range(10000).zip(range(10000))",
+        "Itertools.pairwise(range(10000))",
+        "Itertools.chain.from_iterable(range(10000).map(lambda n: [n]))",
+        "Itertools.groupby(range(10000))",
+        "Re.finditer('a', 'a' * 10000)",
+        "Struct.iter_unpack('b', b'a' * 10000)",
+    ],
+)
+def test_threads_share_an_iterator(
+    iterator: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    try:
+        Interpreter().run_source(_SHARED.replace("{iterator}", iterator))
+    finally:
+        sys.setswitchinterval(interval)
+    assert capsys.readouterr().out == "8000 []\n"

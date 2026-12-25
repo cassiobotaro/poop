@@ -11,6 +11,7 @@ answers `None`.
 
 import re
 import sys
+from functools import partial
 from typing import TYPE_CHECKING, Never, cast, final
 
 from poop.types import mirrors
@@ -284,7 +285,7 @@ class Pattern(Object, name="Pattern"):
         natives = _answer(
             self._native.finditer, _string(string, "finditer"), start, stop
         )
-        return MatchIterator(Match._of(m, string) for m in natives)
+        return MatchIterator(map(partial(Match._of, searched=string), natives))
 
     def sub(self, repl: object, string: Str, count: Int | int = 0) -> Str | Bytes:
         return _text(
@@ -522,7 +523,7 @@ class Re(Object, name="Re"):
             _string(string, "finditer"),
             _flags(flags, "finditer"),
         )
-        return MatchIterator(Match._of(m, string) for m in natives)
+        return MatchIterator(map(partial(Match._of, searched=string), natives))
 
     @staticmethod
     def sub(

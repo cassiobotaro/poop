@@ -6,6 +6,8 @@ Date: 2026-04-22
 
 Accepted
 
+Amended by [319. An iterator Python writes in C is not a generator](0319-an-iterator-python-writes-in-c-is-not-a-generator.md)
+
 ## Context
 
 `map(func, col)` and `filter(func, col)` are free functions with a procedural look, banned by `no_map` and `no_filter` (`poop/validators/no_map.py`, `poop/validators/no_filter.py`). Their substitutes are messages to the collection, and the answer could be a materialised collection of the receiver's type or a lazy view, as Python's builtins answer.

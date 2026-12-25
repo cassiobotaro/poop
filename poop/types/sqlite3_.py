@@ -28,6 +28,7 @@ from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raw import _faithful
+from poop.types._steps import Steps
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import Boolean, to_boolean
@@ -421,14 +422,16 @@ class Row(_IterableMixin[Object], Object, name="Row"):
 
 
 def _rows(native: sqlite3.Cursor) -> Iterator[Object]:
-    # Over the native, not the POOP cursor: a generator holding its own
+    # Over the native, not the POOP cursor: an iterator holding its own
     # cursor is a cycle, and a statement held in one stays busy in SQLite
     # until the collector runs.
-    while True:
+    def step() -> Object:
         row = _answer(native.fetchone)
         if row is None:
-            return
-        yield cast("Object", _row(row))
+            raise mirrors.StopIteration
+        return cast("Object", _row(row))
+
+    return Steps(step)
 
 
 @final

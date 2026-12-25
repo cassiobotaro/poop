@@ -295,7 +295,7 @@ class Scandir(_IteratorBase[DirEntry], name="scandir"):
 
     @classmethod
     def _of(cls, value: Any) -> Scandir:  # noqa: ANN401 — CPython's `ScandirIterator`
-        made = cls(DirEntry._of(entry) for entry in value)
+        made = cls(map(DirEntry._of, value))
         made._native = value
         return made
 

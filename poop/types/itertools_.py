@@ -11,8 +11,10 @@ class-side message. `tee`, a function in CPython, is a message.
 Each iterator is a one-shot `_IteratorBase`, so it answers `next`, `has_next`
 and the collection protocol, and prints as `<count>` without being walked: an
 infinite one is safe to show. Its constructor checks the arguments' kinds,
-builds the native iterator at once, as Python does, and hands the base a
-generator that turns what the native yields into POOP values.
+builds the native iterator at once, as Python does, and hands the base another
+of CPython's own over it that turns what the native yields into POOP values: a
+generator there would refuse a second thread and end at the first failure
+(`doc/adr/0319-an-iterator-python-writes-in-c-is-not-a-generator.md`).
 """
 
 import itertools
@@ -23,6 +25,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, a_key, an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._guarded import guarded
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
@@ -40,30 +43,10 @@ if TYPE_CHECKING:
     from poop.types.none import NoneClass
 
 
-def _guarded(block: Callable[..., object]) -> Callable[..., object]:
-    """`block`, with a `StopIteration` it raises reported instead of obeyed.
-
-    CPython's C iterators read a `StopIteration` from the function they call
-    as the end of their input, so a `takewhile` whose block ran off an
-    iterator would stop early and answer a quietly short result. `map` and
-    `filter` report it in these words (`_BlockView._call`).
-    """
-
-    def call(*args: object) -> object:
-        try:
-            return block(*args)
-        except StopIteration:
-            raise mirrors.RuntimeError(
-                "a block ran off the end of an iterator — ask #has_next before #next"
-            ) from None
-
-    return call
-
-
 def _a_block(
     value: object, selector: str, param: str = "item"
 ) -> Callable[..., object]:
-    return _guarded(a_block(value, selector, param=param))
+    return guarded(a_block(value, selector, param=param))
 
 
 def _a_length(value: object, selector: str, role: str) -> int:
@@ -95,8 +78,7 @@ def _one(value: object) -> Object:
 
 
 def _tuples(native: Iterator[tuple[Object, ...]]) -> Iterator[Tuple]:
-    for items in native:
-        yield Tuple(*items)
+    return itertools.starmap(Tuple, native)
 
 
 class _Itertool(_IteratorBase[Object], name="object"):
@@ -153,12 +135,11 @@ class Batched(_Itertool, name="batched"):
         except ValueError as exc:
             reraise_programs_own(exc)
             raise _value_error(exc) from None
-        super().__init__(self._batches(native))
+        super().__init__(_tuples(native))
 
-    @staticmethod
-    def _batches(native: Iterator[tuple[Object, ...]]) -> Iterator[Tuple]:
+    def _pull(self) -> Object:
         try:
-            yield from _tuples(native)
+            return super()._pull()
         except ValueError as exc:
             # `batched(): incomplete batch` spells a call.
             reraise_programs_own(exc)
@@ -179,14 +160,16 @@ class Chain(_Itertool, name="chain"):
 
     @classmethod
     def from_iterable(cls, iterable: object) -> Self:
-        return cls._of(cls._flattened(a_collection(iterable, "from_iterable")))
+        def checked(source: Object) -> Iterable[Object]:
+            return a_collection(source, "from_iterable")
 
-    @staticmethod
-    def _flattened(sources: Iterable[Object]) -> Iterator[Object]:
         # Checked one by one as they are reached: the outer collection is
         # walked lazily, as `chain.from_iterable` walks it.
-        for source in sources:
-            yield from a_collection(source, "from_iterable")
+        return cls._of(
+            itertools.chain.from_iterable(
+                map(checked, a_collection(iterable, "from_iterable"))
+            )
+        )
 
 
 def _choose(
@@ -257,7 +240,7 @@ class Count(_Itertool, name="count"):
             0 if start is MISSING else _a_number(start, "start"),
             1 if step is MISSING else _a_number(step, "step"),
         )
-        super().__init__(to_poop(n) for n in native)
+        super().__init__(map(to_poop, native))
 
 
 @final
@@ -302,6 +285,10 @@ class Grouper(_Itertool, name="grouper"):
         raise mirrors.TypeError("grouper has no constructor — groupby answers one")
 
 
+def _run(key: object, group: Iterable[Object]) -> Tuple:
+    return Tuple(_one(key), Grouper._of(group))
+
+
 @final
 class Groupby(_Itertool, name="groupby"):
     __slots__ = ()
@@ -311,8 +298,8 @@ class Groupby(_Itertool, name="groupby"):
         if _is_absent(key):
             native = itertools.groupby(source)
         else:
-            native = itertools.groupby(source, _guarded(a_key(key, "groupby")))
-        super().__init__(Tuple(_one(k), Grouper._of(g)) for k, g in native)
+            native = itertools.groupby(source, guarded(a_key(key, "groupby")))
+        super().__init__(itertools.starmap(_run, native))
 
 
 def _a_bound(value: object, role: str, least: int) -> int | None:
@@ -403,14 +390,13 @@ class Repeat(_Itertool, name="repeat"):
         super().__init__(_poop(native))
 
 
-def _rows(source: Iterable[Object]) -> Iterator[Iterable[Object]]:
-    for row in source:
-        if not isinstance(row, Iterable):
-            raise mirrors.TypeError(
-                "#starmap expects a collection of collections, "
-                f"got {article(type(row).__name__)} among them"
-            )
-        yield row
+def _a_row(row: object) -> Iterable[Object]:
+    if not isinstance(row, Iterable):
+        raise mirrors.TypeError(
+            "#starmap expects a collection of collections, "
+            f"got {article(type(row).__name__)} among them"
+        )
+    return row
 
 
 @final
@@ -420,7 +406,9 @@ class Starmap(_Itertool, name="starmap"):
     def __init__(self, function: object, iterable: object) -> None:
         block = _a_block(function, "starmap", "a, b")
         super().__init__(
-            _poop(itertools.starmap(block, _rows(a_collection(iterable, "starmap"))))
+            _poop(
+                itertools.starmap(block, map(_a_row, a_collection(iterable, "starmap")))
+            )
         )
 
 

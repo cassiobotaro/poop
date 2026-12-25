@@ -279,11 +279,7 @@ class _Response(_IteratorBase[Bytes], name="object"):
         return response
 
     def _lines(self) -> Iterator[Bytes]:
-        while True:
-            line = answer(self._native.readline)
-            if not line:
-                return
-            yield Bytes(line)
+        return map(Bytes, iter(lambda: answer(self._native.readline), b""))
 
     def read(self, amt: object = None) -> Bytes:
         size = an_int(amt, "read", "amt", None)

@@ -55,7 +55,7 @@ class _PeekMixin[T: Object](_Mixin):
     # `d.iter().next()` report the same fact in one vocabulary.
     # `_IteratorBase` derives this from the CPython iterator
     # name each concrete iterator already declares; the lazy views (`Map`,
-    # `Filter`, `Zip`, `Enumerate`) keep the default, which is honest: the
+    # `Filter`, `Zip`, `Enumerate`) say "the collection", which is honest: the
     # mutated collection is the one behind them, and they cannot name it.
     _iterating: ClassVar[str] = "the collection"
 

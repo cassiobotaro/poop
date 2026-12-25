@@ -19,6 +19,7 @@ from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._steps import Steps
 from poop.types._unwrap import _is_absent
 from poop.types.csv_dialect import Dialect, answer, native_dialect, settings
 from poop.types.dict import Dict
@@ -46,22 +47,18 @@ def lines(source: object, selector: str) -> Iterator[str]:
             f"#{selector} reads a collection of str lines, got {_kind(source)}"
         ) from None
 
-    def read() -> Iterator[str]:
-        for line in items:
-            raw = _faithful(line)
-            if isinstance(raw, str):
-                yield raw
-            elif isinstance(raw, bytes | bytearray):
-                raise mirrors.TypeError(
-                    f"#{selector} reads lines of str, got {_kind(line)} — "
-                    "open the file in text mode"
-                )
-            else:
-                raise mirrors.TypeError(
-                    f"#{selector} reads lines of str, got {_kind(line)}"
-                )
+    def read(line: object) -> str:
+        raw = _faithful(line)
+        if isinstance(raw, str):
+            return raw
+        if isinstance(raw, bytes | bytearray):
+            raise mirrors.TypeError(
+                f"#{selector} reads lines of str, got {_kind(line)} — "
+                "open the file in text mode"
+            )
+        raise mirrors.TypeError(f"#{selector} reads lines of str, got {_kind(line)}")
 
-    return read()
+    return map(read, items)
 
 
 class _Sink:
@@ -103,12 +100,7 @@ def _fields(row: object, selector: str) -> list[object]:
 
 
 def _rows(native: Iterator[Any]) -> Iterator[Any]:
-    while True:
-        try:
-            row = answer(next, native)
-        except StopIteration:
-            return
-        yield to_poop(row)
+    return Steps(lambda: to_poop(answer(next, native)))
 
 
 def _optional(value: object) -> object:

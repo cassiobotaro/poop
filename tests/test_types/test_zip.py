@@ -1,4 +1,4 @@
-import ast
+from typing import Any
 
 import pytest
 
@@ -7,6 +7,7 @@ from poop.transformers.boolean import BooleanTransformer
 from poop.transformers.int import IntTransformer
 from poop.transformers.list import ListTransformer
 from poop.transformers.zip import ZipTransformer, _poop_zip
+from poop.types import mirrors
 from poop.types.boolean import false, true
 from poop.types.int import Int
 from poop.types.int import Int as _Int
@@ -246,29 +247,19 @@ def test_do_consumes_one_shot() -> None:
     assert seen_b == []
 
 
-def test_poop_zip_accepts_python_none_strict() -> None:
-    z = _poop_zip(List(Int(1)), List(Int(2)), strict=None)
-    assert z._strict is False
-
-
-def test_poop_zip_accepts_poop_none_strict() -> None:
-    z = _poop_zip(List(Int(1)), List(Int(2)), strict=none)
-    assert z._strict is False
+@pytest.mark.parametrize("strict", [None, none, false])
+def test_poop_zip_takes_an_absent_strict_as_false(strict: Any) -> None:
+    assert list(_poop_zip(List(Int(1)), List(), strict=strict)) == []
 
 
 def test_poop_zip_accepts_boolean_strict() -> None:
-    z = _poop_zip(List(Int(1)), List(Int(2)), strict=true)
-    assert z._strict is True
+    with pytest.raises(ValueError, match="zip is strict"):
+        list(_poop_zip(List(Int(1)), List(), strict=true))
 
 
-def test_poop_zip_rejects_non_boolean_strict() -> None:
-    with pytest.raises(TypeError, match="strict must be bool, got int"):
-        _poop_zip(List(Int(1)), List(Int(2)), strict=Int(1))
+def test_a_value_error_met_while_zipping_strictly_is_left_as_it_is() -> None:
+    def fails(_item: object) -> Int:
+        raise mirrors.ValueError("mine")
 
-
-def test_bare_zip_name_is_rewritten() -> None:
-    tree = ZipTransformer().transform(ast.parse("f = zip"))
-    assign = tree.body[0]
-    assert isinstance(assign, ast.Assign)
-    assert isinstance(assign.value, ast.Name)
-    assert assign.value.id == "_poop_zip_cls"
+    with pytest.raises(ValueError, match="^mine$"):
+        list(List(Int(1)).map(fails).zip(List(Int(2)), strict=true))

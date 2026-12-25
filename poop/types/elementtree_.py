@@ -260,7 +260,7 @@ class Element(_IterableMixin["Element"], Object, name="Element"):
         return element
 
     def __iter__(self) -> Iterator[Element]:
-        return (Element._of(child) for child in self._native)
+        return map(Element._of, self._native)
 
     # --- attributes, read and assigned as Python's are ---
 
@@ -415,7 +415,7 @@ class Element(_IterableMixin["Element"], Object, name="Element"):
 
     def iter(self, tag: object = None) -> ElementIterator:
         return ElementIterator(
-            Element._of(e) for e in self._native.iter(_optional_str(tag, "iter", "tag"))
+            map(Element._of, self._native.iter(_optional_str(tag, "iter", "tag")))
         )
 
     def iterfind(self, path: Str, namespaces: object = None) -> ElementIterator:
@@ -424,10 +424,10 @@ class Element(_IterableMixin["Element"], Object, name="Element"):
             _a_str(path, "iterfind", "path"),
             _namespaces(namespaces, "iterfind"),
         )
-        return ElementIterator(Element._of(e) for e in natives)
+        return ElementIterator(map(Element._of, natives))
 
     def itertext(self) -> ElementIterator:
-        return ElementIterator(Str(t) for t in self._native.itertext())
+        return ElementIterator(map(Str, self._native.itertext()))
 
     def makeelement(self, tag: Str, attrib: object) -> Element:
         return Element._of(
@@ -524,7 +524,7 @@ class Tree(Object, name="ElementTree"):
 
     def iter(self, tag: object = None) -> ElementIterator:
         natives = _answer(self._native.iter, _optional_str(tag, "iter", "tag"))
-        return ElementIterator(Element._of(e) for e in natives)
+        return ElementIterator(map(Element._of, natives))
 
     def iterfind(self, path: Str, namespaces: object = None) -> ElementIterator:
         natives = _answer(
@@ -532,7 +532,7 @@ class Tree(Object, name="ElementTree"):
             _a_str(path, "iterfind", "path"),
             _namespaces(namespaces, "iterfind"),
         )
-        return ElementIterator(Element._of(e) for e in natives)
+        return ElementIterator(map(Element._of, natives))
 
     def write(  # noqa: PLR0913 — Python's signature
         self,

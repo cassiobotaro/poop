@@ -23,6 +23,7 @@ from poop.types._print import print_target
 from poop.types._raised import reraise_programs_own
 from poop.types._selectors import explain, is_dunder, is_message, not_understood
 from poop.types._sentinel import MISSING
+from poop.types._steps import Steps
 from poop.types._unequal import unequal
 
 # circular: every module below is built through `PoopMeta`, so none can be
@@ -706,16 +707,24 @@ def _walk_by_index(self: object) -> Iterator[object]:
     """`__iter__` for a class that declared `__getitem__` and no iterator.
 
     Python's own walk of such an object: indexes from zero until one raises
-    `IndexError`, each a POOP `int`, since the program's method reads it.
+    `IndexError`, each a POOP `int`, since the program's method reads it. An
+    index whose method failed otherwise is asked again by the next step.
     """
-    index = 0
-    while True:
+    index: int | None = 0
+
+    def step() -> object:
+        nonlocal index
+        if index is None:
+            raise mirrors.StopIteration
         try:
             item = operator.getitem(cast("Any", self), Int(index))
         except IndexError, StopIteration:
-            return
-        yield item
+            index = None
+            raise mirrors.StopIteration from None
         index += 1
+        return item
+
+    return Steps(step)
 
 
 def _slice_message(

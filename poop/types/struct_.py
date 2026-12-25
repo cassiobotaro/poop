@@ -193,7 +193,7 @@ class _StructModule(PoopMeta):
 
 
 def _records(native: Iterator[tuple[object, ...]]) -> UnpackIterator:
-    return UnpackIterator(_unpacked(record) for record in native)
+    return UnpackIterator(map(_unpacked, native))
 
 
 @final

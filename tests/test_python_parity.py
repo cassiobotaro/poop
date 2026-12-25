@@ -1388,6 +1388,82 @@ Async.run(p.main(lambda s: p.ok(s)))
 Async.run(p.main(lambda s: p.bad(s)))
 """,
     ),
+    "an iterator whose element failed gives the next one": Pair(
+        python="""
+import itertools
+def half(n):
+    if n == 2:
+        raise ValueError("two")
+    return n * 10
+def walked(it):
+    got = []
+    while True:
+        try:
+            got.append(next(it))
+        except StopIteration:
+            return " | ".join(map(str, got))
+        except ValueError as e:
+            got.append(str(e))
+class Steps:
+    def __init__(self):
+        self.failed = False
+    def __getitem__(self, i):
+        if i == 1 and not self.failed:
+            self.failed = True
+            raise ValueError("once")
+        if i == 3:
+            raise IndexError("end")
+        return i
+xs = [1, 2, 3]
+print(walked(map(half, xs)))
+print(walked(filter(half, xs)))
+print(walked(enumerate(map(half, xs))))
+print(walked(zip(map(half, xs), "abc")))
+print(walked(itertools.starmap(lambda a: half(a), [[1], [2], [3]])))
+print(walked(itertools.takewhile(half, xs)))
+print(walked(itertools.pairwise(map(half, [1, 2, 3, 4]))))
+print(walked(itertools.chain.from_iterable(map(lambda n: [half(n)], xs))))
+print(walked(iter(Steps())))
+""",
+        poop="""
+class Program(Object):
+    def half(self, n):
+        (n == 2).if_true(lambda: ValueError.raise_("two"))
+        return n * 10
+    def walked(self, it):
+        got = []
+        step = lambda: Try(lambda: got.append(it.next())).except_(
+            ValueError, lambda e: got.append(e.message())
+        ).run()
+        more = lambda: Try(lambda: (step(), True).at(1)).except_(
+            StopIteration, lambda e: False
+        ).run()
+        more.while_true(lambda: None)
+        return " | ".join(got.map(str))
+class Steps(Object):
+    def __init__(self):
+        self.failed = False
+    def __getitem__(self, i):
+        (i == 1).and_(lambda: self.failed.not_()).if_true(lambda: self.fail())
+        (i == 3).if_true(lambda: IndexError.raise_("end"))
+        return i
+    def fail(self):
+        self.failed = True
+        ValueError.raise_("once")
+p = Program()
+half = lambda n: p.half(n)
+xs = [1, 2, 3]
+p.walked(xs.map(half)).print()
+p.walked(xs.filter(half)).print()
+p.walked(xs.map(half).enumerate()).print()
+p.walked(xs.map(half).zip("abc")).print()
+p.walked(Itertools.starmap(half, [[1], [2], [3]])).print()
+p.walked(Itertools.takewhile(half, xs)).print()
+p.walked(Itertools.pairwise([1, 2, 3, 4].map(half))).print()
+p.walked(Itertools.chain.from_iterable(xs.map(lambda n: [half(n)]))).print()
+p.walked(Steps().iter()).print()
+""",
+    ),
 }
 
 

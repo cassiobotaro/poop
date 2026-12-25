@@ -1,16 +1,17 @@
+import builtins
 from typing import TYPE_CHECKING
 
-from poop.types._block_view import _BlockView
+from poop.types._guarded import guarded
+from poop.types._iterator_base import _IteratorBase
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator
+    from collections.abc import Callable, Iterable
 
     from poop.types.object import Object
 
 
-class Filter[T: Object](_BlockView[T, T], name="filter"):
+class Filter[T: Object](_IteratorBase[T], name="filter", iterating="the collection"):
     __slots__ = ()
 
-    @staticmethod
-    def _gen(source: Iterable[T], block: Callable[[T], object]) -> Iterator[T]:
-        return (item for item in source if _BlockView._call(block, item))
+    def __init__(self, source: Iterable[T], block: Callable[[T], object]) -> None:
+        super().__init__(builtins.filter(guarded(block), source))
