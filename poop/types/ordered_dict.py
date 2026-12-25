@@ -12,7 +12,9 @@ from reprlib import recursive_repr
 from typing import TYPE_CHECKING, Self, cast
 
 from poop.types._at import no_key, nothing_to_remove
+from poop.types._mapping import given, stores
 from poop.types._raised import reraise_programs_own
+from poop.types._unequal import programs_own
 from poop.types._unwrap import _unwrap_bool
 from poop.types.dict import Dict
 from poop.types.mapping_proxy import _mapping_data
@@ -20,6 +22,8 @@ from poop.types.none import none
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
     from poop.types.object import Object
@@ -48,13 +52,42 @@ class OrderedDict(Dict, name="OrderedDict"):
         return cast("collections.OrderedDict[Object, Object]", self._data)
 
     def copy(self) -> Self:
+        if stores(type(self)) or programs_own(type(self), "at"):
+            made = type(self)()
+            for key in self:
+                made.at_put(key, self.at(key))
+            return made
         return type(self)._wrapping(self._data.copy())
+
+    def setdefault(self, key: Object, default: Object = none) -> Object:
+        if key in self._data:
+            return self.at(key)
+        self.at_put(key, default)
+        return default
+
+    def update(
+        self, other: Object | NoneClass | None = None, **pairs: Object
+    ) -> NoneClass:
+        if not stores(type(self)):
+            return super().update(other, **pairs)
+        for key, value in given(other, pairs, "update"):
+            self.at_put(key, value)
+        return none
 
     def __or__(self, other: object) -> Self:
         other_data = _mapping_data(other)
         if other_data is None:
             return NotImplemented
+        if stores(type(self)):
+            return self._merged(self._data, other_data)
         return type(self)._wrapping(self._native() | other_data)
+
+    def _merged(self, *parts: Mapping[Object, Object]) -> Self:
+        made = type(self)()
+        for part in parts:
+            for key, value in part.items():
+                made.at_put(key, value)
+        return made
 
     def __ror__(self, other: object) -> Self:
         # `dict | OrderedDict` answers an `OrderedDict` in CPython: the
@@ -62,6 +95,8 @@ class OrderedDict(Dict, name="OrderedDict"):
         other_data = _mapping_data(other)
         if other_data is None:
             return NotImplemented
+        if stores(type(self)):
+            return self._merged(other_data, self._data)
         return type(self)._wrapping(collections.OrderedDict(other_data) | self._data)
 
     def move_to_end(

@@ -11,12 +11,13 @@ Every message reads `_data`, the raw `dict` the concrete class declares as its
 slot; `_wrapping` builds an instance over one a call hands over.
 """
 
-from typing import TYPE_CHECKING, ClassVar, Self
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 
-from poop.types._argument import a_collection
+from poop.types._argument import a_collection, a_pair
 from poop.types._at import no_key
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._raised import reraise_programs_own
+from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent
 from poop.types._value_eq import _ValueEqMixin
 from poop.types.boolean import to_boolean
@@ -25,16 +26,44 @@ from poop.types.dict_key_iterator import DictKeyIterator
 from poop.types.dict_keys import DictKeys
 from poop.types.dict_values import DictValues
 from poop.types.int import Int
-from poop.types.mapping_proxy import _mapping_data
+from poop.types.mapping_proxy import _mapping_data, entries_of
 from poop.types.none import none
 from poop.types.object import Object
 
+# circular: string imports the mixins this module does
+lazy from poop.types.string import Str
+
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Iterable, Iterator, Mapping
 
     from poop.types.boolean import Boolean
     from poop.types.dict_reverse_key_iterator import DictReverseKeyIterator
     from poop.types.none import NoneClass
+
+
+def stores(cls: type) -> bool:
+    """Whether the program's class writes how an entry is stored.
+
+    Its `__setitem__` is its `at_put`. Python's `OrderedDict`, `ChainMap` and
+    `Counter` store every entry through it, whatever message brought the
+    entry; `dict` itself does so in `fromkeys` alone.
+    """
+    return programs_own(cls, "at_put")
+
+
+def given(
+    other: object, pairs: Mapping[str, Object], selector: str
+) -> Iterator[tuple[Object, Object]]:
+    """The entries an `update` is handed, in the order Python stores them."""
+    entries = entries_of(other)
+    if entries is not None:
+        yield from entries.items()
+    elif not _is_absent(other):
+        for pair in a_collection(other, selector):
+            key, value = a_pair(pair, selector)
+            yield key, value
+    for name, value in pairs.items():
+        yield Str(name), value
 
 
 class _MappingMixin(_ValueEqMixin, _IterableMixin[Object], Object, name="dict"):  # noqa: PLW1641 — each class hashes by value or not at all
@@ -120,6 +149,11 @@ class _MappingMixin(_ValueEqMixin, _IterableMixin[Object], Object, name="dict"):
         cls, keys: Iterable[Object], value: Object | NoneClass | None = None
     ) -> Self:
         fill: Object = none if _is_absent(value) else value
+        if stores(cls):
+            made: Any = cls()
+            for key in a_collection(keys, "fromkeys"):
+                made.at_put(key, fill)
+            return made
         return cls._wrapping(dict.fromkeys(a_collection(keys, "fromkeys"), fill))
 
     def copy(self) -> Self:

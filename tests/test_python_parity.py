@@ -1641,6 +1641,155 @@ L("a").print()
 Array("d").print()
 """,
     ),
+    "a mapping's own way of storing and reading an entry": Pair(
+        python="""
+from collections import ChainMap, Counter, OrderedDict, defaultdict
+from http.cookies import SimpleCookie
+class Twice(OrderedDict):
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value * 2)
+class Loud(OrderedDict):
+    def __getitem__(self, key):
+        return super().__getitem__(key) + 100
+def shown(d):
+    print(" ".join(str(k) + "=" + str(dict.get(d, k)) for k in d))
+t = Twice(a=1)
+shown(t)
+t.update({"b": 2})
+t.update([("c", 3)], d=4)
+shown(t)
+print(t.setdefault("e", 5), t.setdefault("e", 6), t.setdefault("a", 7))
+shown(t)
+shown(t.copy())
+shown(Twice.fromkeys(["x", "y"], 1))
+shown(Twice(a=1) | {"b": 1})
+shown({"b": 1} | Twice(a=1))
+t |= {"z": 1}
+shown(t)
+one = Loud(a=1)
+print(one["a"], one.setdefault("a", 3), one.setdefault("b", 3), one.get("a"))
+print(one.pop("a"), one.pop("n", 7))
+class Up(dict):
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value + 1)
+u = Up(a=1)
+u.update(b=1)
+print(u.setdefault("c", 1))
+shown(u)
+shown(Up.fromkeys(["x"], 1))
+class Read(ChainMap):
+    def __getitem__(self, key):
+        return "read " + key
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value * 3)
+c = Read({"a": 1}, {"b": 2})
+print(" ".join(c.values()), "|", " ".join(v for k, v in c.items()), "|", c.get("a"), c.get("n"))
+print(c.setdefault("n", 5))
+c.update({"m": 2}, k=1)
+shown(c.maps[0])
+inner = ChainMap(Up(), Loud(a=1))
+inner["q"] = 1
+inner.update(r=1)
+print(inner["a"], " ".join(str(v) for v in inner.values()))
+class Tens(Counter):
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value + 10)
+n = Tens("aab")
+shown(n)
+n.update({"a": 1, "c": 1})
+shown(n)
+n.subtract("a")
+n.subtract({"b": 1})
+shown(n)
+shown(Tens({"a": 1}))
+class Made(defaultdict):
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value + 1)
+m = Made(int)
+print(m["a"], m["a"])
+class Jar(SimpleCookie):
+    def value_decode(self, val):
+        return val.upper(), val
+    def value_encode(self, val):
+        return val, "<" + str(val) + ">"
+j = Jar("a=b")
+print(j["a"].value, j["a"].coded_value)
+j["c"] = "d"
+print(j["c"].value, j["c"].coded_value, j.output())
+""",
+        poop="""
+class Twice(OrderedDict):
+    def __setitem__(self, key, value):
+        super().at_put(key, value * 2)
+class Loud(OrderedDict):
+    def __getitem__(self, key):
+        return super().at(key) + 100
+shown = lambda d: " ".join(list(d.iter()).map(lambda k: str(k) + "=" + str(d.get(k)))).print()
+t = Twice(a=1)
+shown(t)
+t.update({"b": 2})
+t.update([("c", 3)], d=4)
+shown(t)
+(t.setdefault("e", 5), t.setdefault("e", 6), t.setdefault("a", 7)).print()
+shown(t)
+shown(t.copy())
+shown(Twice.fromkeys(["x", "y"], 1))
+shown(Twice(a=1) | {"b": 1})
+shown({"b": 1} | Twice(a=1))
+t |= {"z": 1}
+shown(t)
+one = Loud(a=1)
+(one.at("a"), one.setdefault("a", 3), one.setdefault("b", 3), one.get("a")).print()
+(one.pop("a"), one.pop("n", 7)).print()
+class Up(dict):
+    def __setitem__(self, key, value):
+        super().at_put(key, value + 1)
+u = Up(a=1)
+u.update(b=1)
+u.setdefault("c", 1).print()
+shown(u)
+shown(Up.fromkeys(["x"], 1))
+class Read(ChainMap):
+    def __getitem__(self, key):
+        return "read " + key
+    def __setitem__(self, key, value):
+        super().at_put(key, value * 3)
+c = Read({"a": 1}, {"b": 2})
+(" ".join(c.values()), "|", " ".join(c.items().map(lambda p: p.at(1))), "|", c.get("a"), c.get("n")).print()
+c.setdefault("n", 5).print()
+c.update({"m": 2}, k=1)
+shown(c.maps.at(0))
+inner = ChainMap(Up(), Loud(a=1))
+inner.at_put("q", 1)
+inner.update(r=1)
+(inner.at("a"), " ".join(inner.values().map(lambda v: str(v)))).print()
+class Tens(Counter):
+    def __setitem__(self, key, value):
+        super().at_put(key, value + 10)
+n = Tens("aab")
+shown(n)
+n.update({"a": 1, "c": 1})
+shown(n)
+n.subtract("a")
+n.subtract({"b": 1})
+shown(n)
+shown(Tens({"a": 1}))
+class Made(defaultdict):
+    def __setitem__(self, key, value):
+        super().at_put(key, value + 1)
+m = Made(int)
+(m.at("a"), m.at("a")).print()
+class Jar(Http.cookies.SimpleCookie):
+    def value_decode(self, val):
+        return (val.upper(), val)
+    def value_encode(self, val):
+        return (val, "<" + str(val) + ">")
+j = Jar("a=b")
+(j.at("a").value, j.at("a").coded_value).print()
+j.at_put("c", "d")
+(j.at("c").value, j.at("c").coded_value, j.output()).print()
+""",
+    ),
 }
 
 

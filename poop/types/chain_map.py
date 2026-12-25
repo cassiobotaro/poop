@@ -10,11 +10,11 @@ only, as Python's do.
 import collections
 from collections.abc import Iterable
 from reprlib import recursive_repr
-from typing import TYPE_CHECKING, ClassVar, Self, cast, override
+from typing import TYPE_CHECKING, Any, ClassVar, Self, cast, override
 
 from poop.types import mirrors
 from poop.types._at import no_key
-from poop.types._mapping import _MappingMixin
+from poop.types._mapping import _MappingMixin, given
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
@@ -40,6 +40,19 @@ def _a_mapping(value: object) -> _MappingMixin:
     )
 
 
+class _Reading(collections.ChainMap[Any, Any]):
+    """The mappings' entries, each value read through the program's object.
+
+    Python's `values`, `items` and `get` send the object its own
+    `__getitem__`, and that asks each mapping for its.
+    """
+
+    reader: ChainMap
+
+    def __getitem__(self, key: Object) -> Object:
+        return self.reader[key]
+
+
 class ChainMap(_MappingMixin, name="ChainMap"):
     __slots__ = ("_maps",)
     __hash__ = None
@@ -55,7 +68,9 @@ class ChainMap(_MappingMixin, name="ChainMap"):
 
     @property
     def _data(self) -> collections.ChainMap[Object, Object]:  # ty: ignore[incompatible-property-override] — the mixin reads it as a mapping
-        return collections.ChainMap(*(_a_mapping(m)._data for m in self._maps))
+        data = _Reading(*(_a_mapping(m)._data for m in self._maps))
+        data.reader = self
+        return data
 
     @override
     def _read(self, key: Object) -> Object:
@@ -69,6 +84,9 @@ class ChainMap(_MappingMixin, name="ChainMap"):
         return self.__missing__(key)
 
     def _first(self) -> MutableMapping[Object, Object]:
+        return self._writable()._data
+
+    def _writable(self) -> Dict | ChainMap:
         if not len(self._maps):
             raise mirrors.KeyError("ChainMap has no mapping to write to")
         first = _a_mapping(self._maps._items[0])
@@ -77,33 +95,30 @@ class ChainMap(_MappingMixin, name="ChainMap"):
                 f"ChainMap's first mapping is {article(type(first).__name__)}, "
                 "which cannot change"
             )
-        return first._data
+        return first
 
     @classmethod
     def _wrapping(cls, data: dict[Object, Object]) -> Self:
         return cls(Dict._wrapping(data))
 
     def at_put(self, key: Object, val: Object) -> Self:
-        self._first()[key] = val
+        self._writable().at_put(key, val)
         return self
 
     def setdefault(self, key: Object, default: Object = none) -> Object:
         # Read through every mapping, written to the first, as Python's is.
-        data = self._data
-        if key in data:
-            return data[key]
-        self._first()[key] = default
+        try:
+            return self[key]
+        except KeyError as exc:
+            reraise_programs_own(exc)
+        self.at_put(key, default)
         return default
 
     def update(
         self, other: Object | NoneClass | None = None, **pairs: Object
     ) -> NoneClass:
-        # The first mapping's own `update`, so every shape `dict.update`
-        # takes is taken here.
-        first = _a_mapping(self._maps._items[0]) if len(self._maps) else None
-        if not isinstance(first, (Dict, ChainMap)):
-            self._first()
-        cast("Dict", first).update(other, **pairs)
+        for key, value in given(other, pairs, "update"):
+            self.at_put(key, value)
         return none
 
     def pop(self, key: Object, default: object = MISSING) -> Object:
@@ -171,7 +186,7 @@ class ChainMap(_MappingMixin, name="ChainMap"):
         # Python's updates the first mapping with whatever `update` takes.
         if entries_of(other) is None and not isinstance(other, Iterable):
             return NotImplemented
-        self.update(cast("Object", other))
+        self._writable().update(cast("Object", other))
         return self
 
     @recursive_repr(fillvalue="...")

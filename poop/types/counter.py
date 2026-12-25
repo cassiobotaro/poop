@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Never, Self, cast, override
 from poop.types import mirrors
 from poop.types._argument import a_collection, an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._mapping import stores
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
@@ -98,13 +99,45 @@ class Counter(Dict, name="Counter"):
     def update(
         self, other: Object | NoneClass | None = None, /, **pairs: Object
     ) -> NoneClass:
-        self._counted("update", other, pairs, collections.Counter.update)
+        if stores(type(self)):
+            self._stored("update", other, pairs, 1)
+        else:
+            self._counted("update", other, pairs, collections.Counter.update)
         return none
+
+    def _stored(
+        self,
+        selector: str,
+        other: Object | NoneClass | None,
+        pairs: dict[str, Object],
+        sign: int,
+    ) -> None:
+        """Each count changed through the program's own `at_put`, as Python does.
+
+        `update` with a mapping fills an empty counter without it, as
+        `dict.update` does.
+        """
+        for source in (_mapping_data(other), {Str(k): v for k, v in pairs.items()}):
+            if source and sign > 0 and not self._data:
+                self._data.update(dict(source))
+            else:
+                for key, count in (source or {}).items():
+                    self._add(key, sign * cast("int", to_python(count)))
+        if _mapping_data(other) is None and not _is_absent(other):
+            for key in a_collection(other, selector):
+                self._add(key, sign)
+
+    def _add(self, key: Object, change: int) -> None:
+        count = cast("int", to_python(self.get(key, to_poop(0))))
+        self.at_put(key, to_poop(count + change))
 
     def subtract(
         self, other: Object | NoneClass | None = None, /, **pairs: Object
     ) -> NoneClass:
-        self._counted("subtract", other, pairs, collections.Counter.subtract)
+        if stores(type(self)):
+            self._stored("subtract", other, pairs, -1)
+        else:
+            self._counted("subtract", other, pairs, collections.Counter.subtract)
         return none
 
     @override

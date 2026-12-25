@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._at import no_key
 from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import hooked, past
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unequal import unequal
@@ -178,6 +179,23 @@ class Morsel(Object, name="Morsel"):
         return str(self._native)
 
 
+def _coded(name: str) -> Callable[..., object]:
+    """The hook of `value_decode` or `value_encode`, which answer a pair."""
+
+    def send(jar: object, val: object) -> object:
+        pair = to_python(getattr(jar, name)(to_poop(val)))
+        if isinstance(pair, tuple) and len(pair) == 2:
+            return pair
+        raise mirrors.TypeError(
+            f"#{name} must answer a tuple of the value and its text"
+        )
+
+    return send
+
+
+_HOOKS = {name: _coded(name) for name in ("value_decode", "value_encode")}
+
+
 class BaseCookie(Object, name="BaseCookie"):
     """A jar of cookies, read from a header or built one key at a time."""
 
@@ -187,7 +205,7 @@ class BaseCookie(Object, name="BaseCookie"):
     _native_class: type[http.cookies.BaseCookie[Any]] = http.cookies.BaseCookie
 
     def __init__(self, input: object = None) -> None:  # noqa: A002 — Python's name
-        self._native = type(self)._native_class()
+        self._native = hooked(type(self)._native_class, self, _HOOKS)()
         if not _is_absent(input):
             self.load(input)
 
@@ -238,12 +256,14 @@ class BaseCookie(Object, name="BaseCookie"):
         return Int(len(self._native))
 
     def value_decode(self, val: Str) -> Tuple:
-        real, coded = self._native.value_decode(_a_str(val, "value_decode", "val"))
+        real, coded = past(self._native).value_decode(
+            _a_str(val, "value_decode", "val")
+        )
         return Tuple(to_poop(real), Str(coded))
 
     def value_encode(self, val: object) -> Tuple:
         raw = _faithful(val)
-        real, coded = self._native.value_encode(cast("Any", raw))
+        real, coded = past(self._native).value_encode(cast("Any", raw))
         return Tuple(to_poop(real), Str(coded))
 
     def output(
