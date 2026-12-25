@@ -810,6 +810,39 @@ class Dice(Random.Random):
 (Dice(3).roll(), Random.SystemRandom().randint(4, 4)).print()
 """,
     ),
+    "a sum of numbers (ADR 315)": Pair(
+        python="""
+import decimal
+import fractions
+print(sum([0.1] * 10), sum([0.1, 0.2, 0.3]), sum([1e16, 1.0, -1e16]))
+print(sum([1j, 0.1, 0.2]), sum([1, 2, 0.1, 0.2, 3]), sum([0.1, 0.2, 0.3], 0.5))
+print(sum([True]), sum([True, True]), sum([-0.0]), sum([0.1, 0.2], True))
+print(sum([decimal.Decimal("0.1"), 1]))
+print(sum([0.1, 0.2, 0.3, fractions.Fraction(1, 2), 0.1, 0.1, 0.1]))
+class Half(float):
+    def __radd__(self, other):
+        return float(other) / 2
+class Whole(int):
+    def __radd__(self, other):
+        return -1
+print(sum([1.0, Half(2), 0.1, 0.2]), sum([1, Whole(2)]), sum([1.0, Whole(2), 0.1]))
+""",
+        poop="""
+([0.1] * 10).sum().print(end=" ")
+([0.1, 0.2, 0.3].sum(), [1e16, 1.0, -1e16].sum()).print()
+([1j, 0.1, 0.2].sum(), [1, 2, 0.1, 0.2, 3].sum(), [0.1, 0.2, 0.3].sum(0.5)).print()
+([True].sum(), [True, True].sum(), [-0.0].sum(), [0.1, 0.2].sum(True)).print()
+[Decimal("0.1"), 1].sum().print()
+[0.1, 0.2, 0.3, Fraction(1, 2), 0.1, 0.1, 0.1].sum().print()
+class Half(float):
+    def __radd__(self, other):
+        return float(other) / 2
+class Whole(int):
+    def __radd__(self, other):
+        return -1
+([1.0, Half(2), 0.1, 0.2].sum(), [1, Whole(2)].sum(), [1.0, Whole(2), 0.1].sum()).print()
+""",
+    ),
 }
 
 

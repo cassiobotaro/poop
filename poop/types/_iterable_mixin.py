@@ -1,6 +1,7 @@
 import builtins
 import operator
 from functools import reduce as functools_reduce
+from itertools import chain
 from typing import TYPE_CHECKING, Any, overload
 
 from poop.types import mirrors
@@ -8,17 +9,27 @@ from poop.types._argument import Key, a_block, a_key
 from poop.types._minmax import _minmax
 from poop.types._mixin import _Mixin
 from poop.types._mutated import iterating, reword_if_native
+from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
-from poop.types.boolean import false, true
+from poop.types.boolean import Boolean, false, true
 from poop.types.int import Int
 from poop.types.none import none
+
+# circular: _bridge imports list, tuple and the rest, which import _iterable_mixin
+lazy from poop.types._bridge import to_poop
+
+# circular: complex and float import object
+lazy from poop.types.complex import Complex
+lazy from poop.types.decimal_ import Decimal
 
 # circular: enumerate imports _iterable_mixin
 lazy from poop.types.enumerate import Enumerate
 
 # circular: filter imports _iterable_mixin
 lazy from poop.types.filter import Filter
+lazy from poop.types.float import Float
+lazy from poop.types.fraction import Fraction
 
 # `no_sorted` forbids `sorted(col)` and names `col.sorted()`, so every
 # collection answers it: `{2, 1}.sorted()` is the ordinary way to look at
@@ -37,9 +48,30 @@ lazy from poop.types.zip import Zip
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
 
-    from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
     from poop.types.object import Object
+
+
+def _numbers(items: Iterator[Any], rest: list[Any]) -> Iterator[complex]:
+    """The numbers `builtins.sum` adds itself, off the front of `items`.
+
+    A program's subclass of one may write its own `+`, so it is not among them.
+    The element that ends them goes to `rest`. Once a float or a complex is in
+    the total, any `Int` is added by its value, a subclass's included.
+    """
+    inexact = False
+    for item in items:
+        kind = type(item)
+        if kind is Int or (inexact and isinstance(item, Int)):
+            yield item._value
+        elif kind in (Float, Complex):
+            inexact = True
+            yield item._value
+        elif isinstance(item, Boolean):
+            yield bool(item)
+        else:
+            rest.append(item)
+            return
 
 
 def _sorted[T](
@@ -192,13 +224,31 @@ class _IterableMixin[T: Object](_Mixin):
 
     def sum(self, start: Object | MISSING = MISSING) -> Object:
         items = self._iter_items()
-        # The first element, not `Int(0)`, when there is one: a collection
-        # of `Str`s or `List`s sums without a start that matches its kind.
+        if start is MISSING:
+            # The first element, not `Int(0)`, when it is no number: a
+            # collection of `Str`s or `List`s sums without a start that matches
+            # its kind. A number is added to the 0 Python starts from, so
+            # `[True].sum()` is `1`.
+            first = next(items, MISSING)
+            if first is MISSING:
+                return Int(0)
+            if isinstance(first, (Int, Boolean, Float, Complex, Decimal, Fraction)):
+                start, items = Int(0), chain((first,), items)
+            else:
+                start = first
+        if type(start) in (Int, Float, Complex):
+            # Numbers are `builtins.sum`'s to add: it carries the rounding
+            # error of floats and complexes along, so `[0.1, 0.2, 0.3].sum()`
+            # is `0.6`. The first element it does not add that way ends its
+            # part for good, as it does in CPython's loop.
+            rest: list[Object] = []
+            native: Any = _faithful(start)
+            start = to_poop(builtins.sum(_numbers(items, rest), native))
+            items = chain(rest, items)
         # Gradual on purpose, as `_sorted`'s kwargs are: the running total is
-        # whatever the elements' own `+` answers — an `Int` beside a `Float`
-        # is a `Float` — and `Object` declares no `+` for a checker to
-        # follow, so the sum is added up the way `builtins.sum` adds.
-        total: Any = next(items, Int(0)) if start is MISSING else start
+        # whatever the elements' own `+` answers, and `Object` declares no `+`
+        # for a checker to follow.
+        total: Any = start
         # The binary `+`, never `+=`: an in-place add on a `List` extends it,
         # so `[a, b].sum()` would answer `a` itself, holding `b`'s elements,
         # and `xs.sum(acc)` would grow `acc`. `builtins.sum` adds with

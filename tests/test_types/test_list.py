@@ -137,6 +137,14 @@ def test_sum_empty_with_start_returns_start() -> None:
     assert List().sum(Int(5)) == Int(5)
 
 
+def test_sum_of_a_true_is_a_number() -> None:
+    assert str(List(true).sum()) == "1"
+
+
+def test_sum_of_strings_starts_from_the_first() -> None:
+    assert List(Str("a"), Str("b")).sum() == Str("ab")
+
+
 def test_all_true() -> None:
     assert List(Int(2), Int(4), Int(6)).all(lambda x: x % Int(2) == Int(0)) is true
 

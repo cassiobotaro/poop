@@ -3514,7 +3514,7 @@ An object that is its own iterator answers `iter` with an `iterator` that walks 
 | `reject:` | `filter_false(block)` | returns `Filter` (lazy) with the predicate inverted |
 | `detect:` / `detect:ifNone:` | `find(block, default=…)` | first element satisfying block, or `default` — POOP `none` when none is given |
 | `inject:into:` | `reduce(init, block)` | fold with required initial value; returns accumulated result |
-| — | `sum(start=...)` | sum of elements; `Int(0)` for empty; optional `start` mirrors Python `sum(it, start)` |
+| — | `sum(start=...)` | sum of elements, numbers with no rounding error piling up, as Python's `sum`: `[0.1, 0.2, 0.3].sum()` is `0.6` ([ADR 315](doc/adr/0315-a-sum-of-numbers-is-added-as-python-s-sum-adds-it.md)); `Int(0)` for empty; optional `start` mirrors Python `sum(it, start)` |
 | — | `min(key=None, default=...)` | smallest element; mirrors Python `min` |
 | — | `max(key=None, default=...)` | largest element; mirrors Python `max` |
 | — | `all(block)` | `true` if block holds for every element |
