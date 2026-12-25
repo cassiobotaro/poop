@@ -6,6 +6,8 @@ Date: 2026-10-14
 
 Accepted
 
+Amended by [325. A mirrored module is loaded by the program that names it](0325-a-mirrored-module-is-loaded-by-the-program-that-names-it.md)
+
 ## Context
 
 The modules in `poop/types` import each other in real cycles. A hub (`object`, `meta`, `boolean`, `none`, `string`, `block`, `float`, `_bridge`) is needed at class-definition time by modules it would import: `boolean` inherits `_numeric_compare`'s mixin, `block` imports `Object`, `float` imports `int`. A proposal to hoist the deferred imports to module level was closed for that reason. Each deferred import was function-local, with a `# circular:` comment naming the edge it breaks.

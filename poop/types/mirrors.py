@@ -16,6 +16,9 @@ module. `MIRRORS` stays for the two readers that are table-shaped —
 
 from poop.types.exceptions import MIRRORS
 
+# startup: loads asyncio
+lazy from poop.types.cancelled import CancelledError  # noqa: F401
+
 BaseException = MIRRORS["BaseException"]
 Exception = MIRRORS["Exception"]
 ArithmeticError = MIRRORS["ArithmeticError"]
@@ -61,7 +64,6 @@ ConnectionRefusedError = MIRRORS["ConnectionRefusedError"]
 ConnectionResetError = MIRRORS["ConnectionResetError"]
 InterruptedError = MIRRORS["InterruptedError"]
 ProcessLookupError = MIRRORS["ProcessLookupError"]
-CancelledError = MIRRORS["CancelledError"]
 SystemExit = MIRRORS["SystemExit"]
 KeyboardInterrupt = MIRRORS["KeyboardInterrupt"]
 Warning = MIRRORS["Warning"]

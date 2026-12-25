@@ -35,6 +35,7 @@ import pytest
 import poop.types
 from poop import Interpreter
 from poop.errors import PoopError
+from poop.transformers.sqlite3_ import Sqlite3
 from poop.types import mirrors
 from poop.types._message import poop_message
 from poop.types._os_bridge import STRUCTS, DirEntry, Scandir, walked
@@ -344,7 +345,7 @@ from poop.types.socketserver_ import (
     UnixDatagramServer,
     UnixStreamServer,
 )
-from poop.types.sqlite3_ import Connection, Row, Sqlite3
+from poop.types.sqlite3_ import Connection, Row
 from poop.types.ssl_ import Ssl
 from poop.types.stat_ import Stat
 from poop.types.statistics_ import LinearRegression, Statistics

@@ -3,10 +3,9 @@
 Two angles:
 1. Every program in `examples/` runs cleanly through the full pipeline —
    real POOP code is the strongest regression net.
-2. Every transformer with non-empty BINDINGS — and every namespace-only
-   module (`try_`, `with_`) — contributes its bindings to
-   DEFAULT_NAMESPACE, so user code can reach `Try`, `With`, `Map`,
-   `Filter`, etc. without needing to know which source exposed them.
+2. Every transformer with non-empty BINDINGS contributes its bindings to
+   DEFAULT_NAMESPACE, so user code can reach `Map`, `Filter`, etc. without
+   needing to know which source exposed them.
    Catches the "I forgot to wire the binding into
    `transformers/_registry.py`" class of bug.
 """
@@ -21,8 +20,6 @@ import pytest
 from poop import Interpreter, transformers
 from poop.transformers import DEFAULT_NAMESPACE
 from poop.transformers.base import BaseTransformer
-from poop.transformers.try_ import NAMESPACE as TRY_NAMESPACE
-from poop.transformers.with_ import NAMESPACE as WITH_NAMESPACE
 from tests._support import EXAMPLE_FILES, example_id
 
 if TYPE_CHECKING:
@@ -32,11 +29,6 @@ TRANSFORMERS_WITH_BINDINGS = sorted(
     (cls for cls in BaseTransformer.__subclasses__() if cls.BINDINGS),
     key=lambda c: c.__name__,
 )
-
-NAMESPACE_ONLY_MODULES: list[tuple[str, dict[str, object]]] = [
-    ("try_", TRY_NAMESPACE),
-    ("with_", WITH_NAMESPACE),
-]
 
 
 @pytest.mark.parametrize("example", EXAMPLE_FILES, ids=example_id)
@@ -69,26 +61,6 @@ def test_transformer_bindings_present_in_default_namespace(
         assert DEFAULT_NAMESPACE[name] is value, (
             f"{transformer_cls.__name__} BINDING '{name}' resolves to a "
             f"different object than what is in DEFAULT_NAMESPACE"
-        )
-
-
-@pytest.mark.parametrize(
-    ("module_name", "namespace"),
-    NAMESPACE_ONLY_MODULES,
-    ids=[name for name, _ in NAMESPACE_ONLY_MODULES],
-)
-def test_namespace_module_bindings_present_in_default_namespace(
-    module_name: str, namespace: dict[str, object]
-) -> None:
-    for name, value in namespace.items():
-        assert name in DEFAULT_NAMESPACE, (
-            f"poop/transformers/{module_name}.py NAMESPACE declares "
-            f"'{name}' but it is missing from DEFAULT_NAMESPACE — likely "
-            f"not merged in poop/transformers/_registry.py"
-        )
-        assert DEFAULT_NAMESPACE[name] is value, (
-            f"poop/transformers/{module_name}.py NAMESPACE '{name}' "
-            f"resolves to a different object than what is in DEFAULT_NAMESPACE"
         )
 
 

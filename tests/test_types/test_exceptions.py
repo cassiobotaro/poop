@@ -2,6 +2,7 @@ import pytest
 
 from poop.errors import ExecutionError
 from poop.interpreter import Interpreter
+from poop.types import mirrors
 from poop.types.error import Error
 from poop.types.exceptions import (
     MIRROR_NAMES,
@@ -771,11 +772,12 @@ def test_a_cancellation_is_named_as_a_cause(capsys: pytest.CaptureFixture[str]) 
 
 
 @pytest.mark.parametrize("child", ["Exception", "CancelledError", "SystemExit"])
-def test_one_root_holds_the_instance_side(child: MirrorName) -> None:
+def test_one_root_holds_the_instance_side(child: str) -> None:
     # `BaseException` is the one root, as in CPython's tree, and the others
     # sit under it, so its instance side is the one every mirror inherits
     # (ADR 294).
     message = vars(MIRRORS["BaseException"])["message"]
     assert getattr(message, "__func__", message).__qualname__ == "BaseException.message"
-    assert "message" not in vars(MIRRORS[child])
-    assert any("message" in vars(base) for base in MIRRORS[child].__mro__[1:])
+    mirror = getattr(mirrors, child)
+    assert "message" not in vars(mirror)
+    assert any("message" in vars(base) for base in mirror.__mro__[1:])

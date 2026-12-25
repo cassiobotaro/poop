@@ -3,18 +3,20 @@ import json
 import sys
 from collections.abc import Generator
 from contextlib import contextmanager
-from importlib.metadata import version as _installed_version
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Literal
 
+# startup: a program that runs to its end needs none of the lazy ones
+lazy from importlib.metadata import version as _installed_version
+
 import typer
-from rich.syntax import Syntax
+lazy from rich.syntax import Syntax
 
 from poop.console import ERR, OUT, error_line, in_colour
 from poop.errors import ExitCode, PoopError, ValidationError
 from poop.interpreter import Interpreter
-from poop.repl import Repl
-from poop.report import report
+lazy from poop.repl import Repl
+lazy from poop.report import report
 
 if TYPE_CHECKING:
     from rich.console import Console
