@@ -488,15 +488,21 @@ _UNCHANGED: Block[..., object] = Block(lambda test: test)
 
 
 def _test_names(case: type) -> list[str]:
-    """The test methods of `case`, as CPython's loader orders them: by name."""
-    names = {
+    """The test methods of `case`, as CPython's loader orders them: by name.
+
+    A class beside `TestCase` among the bases holds tests too. The nearest class
+    that writes a name decides what it is, so `test_slow = None` leaves an
+    inherited test out.
+    """
+    written: dict[str, object] = {}
+    for klass in case.__mro__:
+        if klass not in TestCase.__mro__:
+            written = {**vars(klass), **written}
+    return sorted(
         name
-        for klass in case.__mro__
-        if issubclass(klass, TestCase) and klass is not TestCase
-        for name, value in vars(klass).items()
+        for name, value in written.items()
         if name.startswith("test") and (isinstance(value, message) or callable(value))
-    }
-    return sorted(names)
+    )
 
 
 class _Sent(unittest.TestCase):

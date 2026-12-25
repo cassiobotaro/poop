@@ -843,6 +843,42 @@ class Whole(int):
 ([1.0, Half(2), 0.1, 0.2].sum(), [1, Whole(2)].sum(), [1.0, Whole(2), 0.1].sum()).print()
 """,
     ),
+    "a test case that shares its tests": Pair(
+        python="""
+import unittest
+class Shared:
+    def setUp(self):
+        print("set up")
+    def test_shared(self):
+        self.assertEqual(self.answer(), 1)
+class Slow(unittest.TestCase):
+    def test_slow(self):
+        self.fail("slow")
+class TestQuick(Shared, Slow):
+    test_slow = None
+    def answer(self):
+        return 2
+unittest.main()
+""",
+        poop="""
+class Shared:
+    def setUp(self):
+        "set up".print()
+    def test_shared(self):
+        self.assertEqual(self.answer(), 1)
+class Slow(Unittest.TestCase):
+    def test_slow(self):
+        self.fail("slow")
+class TestQuick(Shared, Slow):
+    test_slow = None
+    def answer(self):
+        return 2
+Unittest.main()
+""",
+        recipe=Recipe(
+            errors=slice(-3, None), mask=(r"in \d\.\d+s",), fails=False, status=1
+        ),
+    ),
 }
 
 

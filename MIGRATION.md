@@ -5500,7 +5500,7 @@ Python's `unittest` module, as a class with no instances, in part ([ADR 196](doc
 
 | Python | POOP | Answers |
 |---|---|---|
-| `class T(unittest.TestCase)` | `class T(Unittest.TestCase)` | a test case; each method whose name begins with `test` is a test |
+| `class T(unittest.TestCase)` | `class T(Unittest.TestCase)` | a test case; each method whose name begins with `test` is a test, one of a plain class among the bases too |
 | `setUp()`, `tearDown()` | the same | run around each test, on a fresh instance |
 | `assertEqual(first, second, msg=None)` and the other asserts | the same | none, or `AssertionError` with CPython's sentence |
 | `assertRaises(exc, callable, *args, **kwargs)` | `self.assertRaises(exc, lambda: …)` | the error the block raised, as a `Try` handler is handed it |
