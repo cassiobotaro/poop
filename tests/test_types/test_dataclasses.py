@@ -76,7 +76,12 @@ def test_the_injected_names_cannot_be_shadowed(name: str) -> None:
         ("Dataclasses.fields(Point).at(1).default.print()", "0"),
         ("Dataclasses.fields(Point).at(2).repr.print()", "False"),
         ("Dataclasses.fields(Point).at(2).default_factory.print()", "list"),
-        ("Dataclasses.fields(Point).at(0).print()", "Field(name='x')"),
+        (
+            "Dataclasses.fields(Point).at(0).print()",
+            "Field(name='x',type=<class 'int'>,default=MISSING,"
+            "default_factory=MISSING,init=True,repr=True,hash=None,compare=True,"
+            "metadata=frozendict(),kw_only=False,doc=None,_field_type=_FIELD)",
+        ),
         ("Dataclasses.fields(Point).at(0).hash.print()", "None"),
     ],
 )

@@ -1600,6 +1600,47 @@ first = Operator.itemgetter(slice(0, 2))
 Operator.getitem({slice(0, 2): "kept"}, slice(0, 2)).print()
 """,
     ),
+    "how a library's objects and their subclasses print": Pair(
+        python="""
+import dataclasses,array,uuid,logging,io
+@dataclasses.dataclass
+class D:
+    x: int
+    y: str = "a"
+    z: list = dataclasses.field(default_factory=list, metadata={"k": 1}, doc="d")
+for f in dataclasses.fields(D): print(str(f))
+class A(array.array): pass
+print(A("i", [1]))
+class U(uuid.UUID): pass
+print(repr(U(int=1)))
+class S(logging.StreamHandler): pass
+print(S(io.StringIO()))
+class F(logging.FileHandler): pass
+print(F("/dev/null"))
+class L(logging.Logger): pass
+print(L("a"))
+print(array.array("d"))
+""",
+        poop="""
+@dataclass
+class D:
+    x: int
+    y: str = "a"
+    z: list = Dataclasses.field(default_factory=list, metadata={"k": 1}, doc="d")
+Dataclasses.fields(D).do(lambda f: str(f).print())
+class A(Array): pass
+A("i", [1]).print()
+class U(Uuid.UUID): pass
+U(int=1).repr().print()
+class S(Logging.StreamHandler): pass
+S(Io.StringIO()).print()
+class F(Logging.FileHandler): pass
+F("/dev/null").print()
+class L(Logging.Logger): pass
+L("a").print()
+Array("d").print()
+""",
+    ),
 }
 
 

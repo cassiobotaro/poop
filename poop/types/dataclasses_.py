@@ -320,7 +320,7 @@ class Field(Object, name="Field"):
         self._field = native
 
     def __str__(self) -> str:
-        return f"Field(name={self._field.name!r})"
+        return repr(self._field)
 
     __repr__ = __str__
 

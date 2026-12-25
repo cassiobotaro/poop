@@ -416,7 +416,7 @@ class Array(
         return Str(self._value.tounicode())
 
     def __str__(self) -> str:
-        return repr(self._value)
+        return type(self).__name__ + repr(self._value).removeprefix("array")
 
 
 # `array.ArrayType` is `array.array` under a second name, and so is this.

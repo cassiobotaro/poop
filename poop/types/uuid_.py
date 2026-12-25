@@ -252,7 +252,7 @@ class UUID(_OrderedMixin, _ValueEqMixin, Object, name="UUID"):
         return str(self._value)
 
     def __repr__(self) -> str:
-        return repr(self._value)
+        return f"{type(self).__name__}({str(self._value)!r})"
 
 
 @final

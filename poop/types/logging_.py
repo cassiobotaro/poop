@@ -889,8 +889,8 @@ class StreamHandler(Handler, name="StreamHandler"):
 
     def __str__(self) -> str:
         level = _logging.getLevelName(self._native.level)
-        name = getattr(self._native.stream, "name", "")
-        return f"<{type(self).__name__} {name} ({level})>"
+        name = str(getattr(self._native.stream, "name", ""))
+        return " ".join(filter(None, [f"<{type(self).__name__}", name, f"({level})>"]))
 
 
 def _filename(value: object, selector: str) -> object:
@@ -944,7 +944,7 @@ class FileHandler(StreamHandler, name="FileHandler"):
 
     def __str__(self) -> str:
         level = _logging.getLevelName(self._native.level)
-        return f"<FileHandler {self._native.baseFilename} ({level})>"
+        return f"<{type(self).__name__} {self._native.baseFilename} ({level})>"
 
 
 class NullHandler(Handler, name="NullHandler"):
@@ -1251,7 +1251,7 @@ class Logger(_Filterer, Object, name="Logger"):
 
     def __str__(self) -> str:
         level = _logging.getLevelName(self._native.getEffectiveLevel())
-        return f"<Logger {self._native.name} ({level})>"
+        return f"<{type(self).__name__} {self._native.name} ({level})>"
 
     def __repr__(self) -> str:
         return str(self)
