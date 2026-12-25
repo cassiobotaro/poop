@@ -222,3 +222,9 @@ def test_the_mixin_sweep_reaches_the_set_algebra() -> None:
 
     assert _SetAlgebraMixin in _mixins()
     assert _SetAlgebraMixin.__name__ == "object"
+
+
+@pytest.mark.parametrize("handed", ["int", "ValueError", "Math"])
+def test_a_class_handed_for_a_value_is_named_as_a_type(handed: str) -> None:
+    with pytest.raises(ExecutionError, match=r"expects a str, got a type \("):
+        Interpreter().run_source(f"Shlex.quote({handed})")

@@ -100,7 +100,7 @@ def _is_flag(bases: tuple[type, ...]) -> bool:
     return any(isinstance(base, type) and issubclass(base, enum.Flag) for base in bases)
 
 
-class EnumType(PoopMeta, enum.EnumType):
+class EnumType(PoopMeta, enum.EnumType, name="EnumType"):
     """The class side of an enum: its members, counted, walked and looked up.
 
     Python asks an enum class with builtins and operators, `len(Color)`,

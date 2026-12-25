@@ -972,6 +972,17 @@ class PoopMeta(type):
     `name` or `superclass` method, and the class side must still answer.
     """
 
+    def __init_subclass__(cls, *, name: str = "type", **kwargs: object) -> None:
+        """Name every metaclass as Python names a class's class.
+
+        A guard says what it was handed by `type(value).__name__`, so a class
+        in place of a value reads `got a type`, never `got a _AliasMeta`, a
+        word no program can write. `EnumType` is a name Python has, and passes
+        its own.
+        """
+        super().__init_subclass__(**kwargs)
+        cls.__name__ = cls.__qualname__ = name
+
     # A type variable rather than `Self`, which ty refuses in a metaclass.
     def __new__[M: PoopMeta](
         mcls: type[M],
@@ -1524,3 +1535,7 @@ def _install_class_side_operators() -> None:
 
 
 _install_class_side_operators()
+
+
+# The root of the metaclasses takes the name its subclasses do.
+PoopMeta.__name__ = PoopMeta.__qualname__ = "type"
