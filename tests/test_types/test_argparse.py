@@ -14,8 +14,6 @@ if TYPE_CHECKING:
 # Every name of `argparse.__all__` that `Argparse` does not answer, each for a
 # reason ADR 143 gives.
 _LEFT_OUT = {
-    # A program's own `Action` subclass is left for a later change.
-    "Action",
     # Opens files behind the program's back; deprecated since Python 3.14.
     "FileType",
 }
@@ -333,12 +331,6 @@ def test_a_refusal_left_uncaught_is_raised_as_its_mirror(
     ("send", "sentence"),
     [
         pytest.param(
-            'p.add_argument("--x").class_()()',
-            "Action has no constructor — a parser answers one, as in "
-            'p.add_argument("--name")',
-            id="action",
-        ),
-        pytest.param(
             'p.add_argument_group("g").class_()()',
             "ArgumentGroup has no constructor — a parser answers one, as in "
             'p.add_argument_group("output")',
@@ -550,3 +542,148 @@ Leaving(prog="p").parse_args(["-h"])
     with pytest.raises(SystemExit):
         Interpreter().run_source(source)
     assert capsys.readouterr().out.endswith("leaving 0\n")
+
+
+# --- a program's own action ---
+
+_UPPER = (
+    "class Upper(Argparse.Action):\n"
+    "    def __init__(self, option_strings, dest, suffix='', **kwargs):\n"
+    "        self.suffix = suffix\n"
+    "        super().__init__(option_strings, dest, **kwargs)\n"
+    "    def __call__(self, parser, namespace, values, option_string=None):\n"
+    "        (parser.prog, option_string).print()\n"
+    "        namespace.set_attr(self.dest, values.upper() + self.suffix)\n"
+    'p = Argparse.ArgumentParser(prog="app", exit_on_error=False)\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("send", "printed"),
+    [
+        (
+            'p.add_argument("--name", action=Upper)\n'
+            'p.parse_args(["--name", "ana"]).print()',
+            "app --name\nNamespace(name='ANA')\n",
+        ),
+        (
+            'p.add_argument("name", action=Upper, suffix="!")\n'
+            'p.parse_args(["ana"]).print()',
+            "app None\nNamespace(name='ANA!')\n",
+        ),
+        (
+            'p.add_argument_group("g").add_argument("-n", action=Upper, default="d")\n'
+            "p.parse_args([]).print()",
+            "Namespace(n='d')\n",
+        ),
+        (
+            'sub = p.add_subparsers().add_parser("go")\n'
+            'sub.add_argument("name", action=Upper)\n'
+            'p.parse_args(["go", "ana"]).print()',
+            "app go None\nNamespace(name='ANA')\n",
+        ),
+        (
+            'a = p.add_argument("--name", action=Upper, suffix="?", type=str, help="h")\n'
+            "(a.class_name(), a.suffix, a.type.name(), a.help, a.dest).print()\n"
+            "a.print()",
+            "Upper ? str h name\nUpper(option_strings=['--name'], dest='name')\n",
+        ),
+    ],
+)
+def test_a_program_s_action_runs(
+    send: str, printed: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(_UPPER + send, capsys) == printed
+
+
+def test_an_action_s_settings_are_assigned(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        'p = Argparse.ArgumentParser(prog="app")\n'
+        'a = p.add_argument("-n", "--num")\n'
+        "a.type = int\n"
+        "a.default = 3\n"
+        "a.dest = 'count'\n"
+        "a.metavar = 'N'\n"
+        "p.parse_args([]).print()\n"
+        'p.parse_args(["-n", "5"]).print()\n'
+        "a.required = True\n"
+        "a.required.print()\n"
+        "a.type = None\n"
+        "a.type.print()\n"
+        "p.format_usage().print(end='')\n"
+    )
+    assert _printed(source, capsys) == (
+        "Namespace(count=3)\nNamespace(count=5)\nTrue\nNone\nusage: app [-h] -n N\n"
+    )
+
+
+def test_an_action_s_format_usage_is_the_help_s(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Switch(Argparse.Action):\n"
+        "    def format_usage(self):\n"
+        '        return "--x | --y"\n'
+        'p = Argparse.ArgumentParser(prog="app", add_help=False)\n'
+        'p.add_argument("--x", action=Switch, nargs=0)\n'
+        "p.format_usage().print(end='')\n"
+        'Argparse.Action(["-x"], "x").format_usage().print()\n'
+    )
+    assert _printed(source, capsys) == "usage: app [--x | --y]\n-x\n"
+
+
+@pytest.mark.parametrize(
+    ("body", "kind", "sentence"),
+    [
+        (
+            'Argparse.ArgumentError(self, "never").raise_()',
+            "Argparse.ArgumentError",
+            "argument x: never",
+        ),
+        ('ValueError.raise_("mine")', "ValueError", "mine"),
+    ],
+)
+def test_what_an_action_raises(
+    body: str, kind: str, sentence: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        "class A(Argparse.Action):\n"
+        "    def __call__(self, parser, namespace, values, option_string=None):\n"
+        f"        {body}\n"
+        "p = Argparse.ArgumentParser(exit_on_error=False)\n"
+        'p.add_argument("x", action=A)\n'
+        f'Try(lambda: p.parse_args(["1"])).except_({kind}, '
+        "lambda e: e.message().print()).run()\n"
+    )
+    assert _printed(source, capsys) == f"{sentence}\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "sentence"),
+    [
+        (
+            'Argparse.ArgumentParser().add_argument("x", action=5)',
+            "#add_argument's action must be a str, got an int",
+        ),
+        (
+            'Argparse.ArgumentParser().add_argument("x", action="store", sep=1)',
+            "#add_argument has no setting named sep",
+        ),
+        ('Argparse.Action("-x", 5)', "#Action's option_strings must be a list of strs"),
+        ('Argparse.Action(["-x"], 5)', "#Action's dest must be a str, got an int"),
+    ],
+)
+def test_an_action_s_refusals(
+    send: str, sentence: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _caught(send, capsys).startswith(sentence)
+
+
+def test_an_action_with_no_call_of_its_own(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "p = Argparse.ArgumentParser()\n"
+        'p.add_argument("x", action=Argparse.Action)\n'
+        'Try(lambda: p.parse_args(["1"])).except_(NotImplementedError, '
+        "lambda e: e.message().print()).run()\n"
+    )
+    assert _printed(source, capsys) == ".__call__() not defined\n"

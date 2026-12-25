@@ -2,7 +2,7 @@
 
 Built as `Statistics` is
 (`doc/adr/0143-argparse-is-an-injected-class-mirroring-the-argparse-module.md`):
-its classes, `ArgumentParser` and `Namespace`, its exceptions and its
+its classes, `ArgumentParser`, `Namespace` and `Action`, its exceptions and its
 constants are attributes of the class. A parser reads the arguments the
 program was started with, which `poop app.py a b` hands it.
 
@@ -250,84 +250,177 @@ _ARGUMENT_KEYWORDS: dict[str, Callable[[object], object]] = {
 def _argument(
     names: tuple[object, ...], given: dict[str, object]
 ) -> tuple[list[str], dict[str, object]]:
+    action = given.get("action")
+    own = isinstance(action, type) and issubclass(action, Action)
     natives: dict[str, object] = {}
     for name, value in given.items():
-        if name not in _ARGUMENT_KEYWORDS:
-            raise mirrors.TypeError(f"#add_argument has no setting named {name}")
-        if not _is_absent(value) or name in {"default", "const"}:
+        if own and name == "action":
+            natives[name] = _builder(action, given)
+        elif name not in _ARGUMENT_KEYWORDS:
+            if not own:
+                raise mirrors.TypeError(f"#add_argument has no setting named {name}")
+            # A program's action names keywords of its own, and `argparse`
+            # hands it every one it does not read itself.
+            natives[name] = value
+        elif not _is_absent(value) or name in {"default", "const"}:
             natives[name] = _ARGUMENT_KEYWORDS[name](value)
     return [_text(name, "add_argument", "name") for name in names], natives
 
 
-@final
+def _builder(
+    action: type[Action], given: dict[str, object]
+) -> Callable[..., argparse.Action]:
+    """`action` as `argparse` builds it: called with the settings it worked out.
+
+    A setting the program wrote is handed over as written. `dest` and
+    `option_strings` are `argparse`'s to work out.
+    """
+
+    def build(**settings: object) -> argparse.Action:
+        built = action(
+            **{
+                name: given[name] if name in given else to_poop(value)
+                for name, value in settings.items()
+            }
+        )
+        return built._native
+
+    return build
+
+
+def _setting(name: str, crossing: Callable[[object], object]) -> property:
+    """An action's setting, read and assigned as Python's is."""
+
+    def read(self: Action) -> object:
+        return to_poop(getattr(self._native, name))
+
+    def write(self: Action, value: object) -> None:
+        setattr(self._native, name, crossing(value))
+
+    return property(read, write)
+
+
+class _ActionShim(argparse.Action):
+    """The native action `argparse` runs, sent on to the program's own."""
+
+    _poop: Action
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: object,
+        option_string: str | None = None,
+    ) -> None:
+        self._poop(
+            cast("Any", parser)._poop,
+            Namespace._of(namespace),
+            to_poop(values),
+            to_poop(option_string),
+        )
+
+    def format_usage(self) -> str:
+        return _text(self._poop.format_usage(), "format_usage", "answer")
+
+
 class Action(Object, name="Action"):
-    """What `add_argument` answers: the argument's settings, as attributes."""
+    """An argument's settings, as attributes, and what it does when it is met.
+
+    `add_argument` answers one. A program subclasses it, writes `__call__` and
+    passes the class as `action=`
+    (`doc/adr/0323-a-program-s-action-is-the-one-argparse-runs.md`).
+    """
 
     __slots__ = ("_native",)
 
     _native: argparse.Action
 
-    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
-        raise mirrors.TypeError(
-            'Action has no constructor — a parser answers one, as in p.add_argument("--name")'
+    def __init__(  # noqa: PLR0913, PLR0917 — Python's signature
+        self,
+        option_strings: object,
+        dest: object,
+        nargs: object = None,
+        const: object = None,
+        default: object = None,
+        type: object = None,  # noqa: A002 — `argparse`'s name
+        choices: object = None,
+        required: object = False,
+        help: object = None,  # noqa: A002 — `argparse`'s name
+        metavar: object = None,
+        deprecated: object = False,
+    ) -> None:
+        native = _ActionShim(
+            _texts(option_strings, "Action", "option_strings"),
+            _text(dest, "Action", "dest"),
+            nargs=cast("Any", to_python(nargs)),
+            const=to_python(const),
+            default=to_python(default),
+            type=cast("Any", _optional_type(type)),
+            choices=cast("Any", to_python(choices)),
+            required=bool(required),
+            help=_optional_text(help, "Action", "help"),
+            metavar=cast("Any", to_python(metavar)),
+            deprecated=bool(deprecated),
         )
+        native._poop = self
+        self._native = native
 
     @classmethod
     def _of(cls, native: argparse.Action) -> Action:
+        if isinstance(native, _ActionShim):
+            return native._poop
         action = object.__new__(cls)
         action._native = native
         return action
 
-    @property
-    def option_strings(self) -> List:
-        return List(*(Str(text) for text in self._native.option_strings))
+    def __call__(
+        self,
+        parser: object,  # noqa: ARG002 — what an override is handed
+        namespace: object,  # noqa: ARG002
+        values: object,  # noqa: ARG002
+        option_string: object = none,  # noqa: ARG002
+    ) -> object:
+        raise mirrors.NotImplementedError(".__call__() not defined")
 
-    @property
-    def dest(self) -> Str:
-        return Str(self._native.dest)
+    def format_usage(self) -> Str:
+        return Str(argparse.Action.format_usage(self._native))
 
-    @property
-    def nargs(self) -> object:
-        return to_poop(self._native.nargs)
-
-    @property
-    def const(self) -> object:
-        return to_poop(self._native.const)
-
-    @property
-    def default(self) -> object:
-        return to_poop(self._native.default)
+    option_strings = _setting(
+        "option_strings", lambda value: _texts(value, "Action", "option_strings")
+    )
+    dest = _setting("dest", lambda value: _text(value, "Action", "dest"))
+    nargs = _setting("nargs", to_python)
+    const = _setting("const", to_python)
+    default = _setting("default", to_python)
+    choices = _setting("choices", to_python)
+    required = _setting("required", bool)
+    help = _setting("help", lambda value: _optional_text(value, "Action", "help"))
+    metavar = _setting("metavar", to_python)
+    deprecated = _setting("deprecated", bool)
 
     @property
     def type(self) -> object:
         native = self._native.type
         return none if native is None else getattr(native, "_poop", to_poop(native))
 
-    @property
-    def choices(self) -> object:
-        return to_poop(self._native.choices)
-
-    @property
-    def required(self) -> Boolean:
-        return to_boolean(self._native.required)
-
-    @property
-    def help(self) -> object:
-        return to_poop(self._native.help)
-
-    @property
-    def metavar(self) -> object:
-        return to_poop(self._native.metavar)
-
-    @property
-    def deprecated(self) -> Boolean:
-        return to_boolean(cast("Any", self._native).deprecated)
+    @type.setter
+    def type(self, value: object) -> None:
+        self._native.type = cast("Any", _optional_type(value))
 
     def __str__(self) -> str:
-        return f"Action(option_strings={self._native.option_strings!r}, dest={self._native.dest!r})"
+        native = self._native
+        # `type` alone is the attribute above here, never the builtin.
+        return (
+            f"{self.__class__.__name__}(option_strings={native.option_strings!r}, "
+            f"dest={native.dest!r})"
+        )
 
     def __repr__(self) -> str:
         return str(self)
+
+
+def _optional_type(value: object) -> object:
+    return None if _is_absent(value) else _native_type(value)
 
 
 class _Container(_Mixin, name="ActionsContainer"):
@@ -499,7 +592,7 @@ def _parents(value: object) -> list[argparse.ArgumentParser]:
     )
 
 
-def _setting(name: str) -> property:
+def _parser_setting(name: str) -> property:
     """A parser's text setting, read and assigned as Python's is."""
 
     def read(self: ArgumentParser) -> object:
@@ -638,6 +731,8 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
             suggest_on_error=_flag_value(suggest_on_error),
             color=_flag_value(color),
         )
+        # What an action the program wrote is handed.
+        self._native._poop = self
 
     def _python(self, name: str, *args: object) -> Any:  # noqa: ANN401 — the answer is the native's
         """`argparse`'s own `name`, which sends the program's overrides from there."""
@@ -766,10 +861,10 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
 
     # --- settings ---
 
-    prog = _setting("prog")
-    usage = _setting("usage")
-    description = _setting("description")
-    epilog = _setting("epilog")
+    prog = _parser_setting("prog")
+    usage = _parser_setting("usage")
+    description = _parser_setting("description")
+    epilog = _parser_setting("epilog")
     prefix_chars = property(lambda self: Str(self._native.prefix_chars))
     fromfile_prefix_chars = property(
         lambda self: to_poop(self._native.fromfile_prefix_chars)
@@ -909,6 +1004,7 @@ class Argparse(Object, name="Argparse"):
 
     ArgumentParser = ArgumentParser
     Namespace = Namespace
+    Action = Action
     ArgumentError = ArgumentError
     ArgumentTypeError = ArgumentTypeError
     BooleanOptionalAction = BooleanOptionalAction

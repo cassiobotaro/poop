@@ -4179,7 +4179,7 @@ Python's `argparse` module, as a class with no instances ([ADR 143](doc/adr/0143
 | Python | POOP | Notes |
 |---|---|---|
 | `argparse.ArgumentParser(prog, usage, description, epilog, parents, formatter_class, …, exit_on_error, *, suggest_on_error, color)` | `Argparse.ArgumentParser(…)` | `prog` defaults to the program's file name; `parents` is a list of parsers; `formatter_class` is one of the five on `Argparse` |
-| `p.add_argument(*names, action=, nargs=, const=, default=, type=, choices=, required=, help=, metavar=, dest=, version=, deprecated=)` | the same | answers an `Action` whose settings are attributes; `type` is a block or a class called with the `str`; `action` is a name or `Argparse.BooleanOptionalAction` |
+| `p.add_argument(*names, action=, nargs=, const=, default=, type=, choices=, required=, help=, metavar=, dest=, version=, deprecated=)` | the same | answers an `Action` whose settings are assignable attributes; `type` is a block or a class called with the `str`; `action` is a name, `Argparse.BooleanOptionalAction` or a subclass of `Argparse.Action` |
 | `p.parse_args(args=None, namespace=None)` | the same | a `Namespace`; with no `args`, the words after the program's file |
 | `p.parse_known_args`, `parse_intermixed_args`, `parse_known_intermixed_args` | the same | the known ones answer a `(namespace, rest)` tuple |
 | `p.add_argument_group`, `add_mutually_exclusive_group`, `add_subparsers` → `add_parser` | the same | `ArgumentGroup`, `MutuallyExclusiveGroup`, `SubParsersAction` |
@@ -4191,7 +4191,8 @@ Python's `argparse` module, as a class with no instances ([ADR 143](doc/adr/0143
 | `argparse.SUPPRESS`, `OPTIONAL`, `ZERO_OR_MORE`, `ONE_OR_MORE`, `PARSER`, `REMAINDER` | the same on `Argparse` | attributes |
 | `p.exit(status=0, message=None)`, `p.convert_arg_line_to_args(line)` | the same | prints the message and ends the program with the status; a `list` of `str`s |
 | `class P(argparse.ArgumentParser)` | `class P(Argparse.ArgumentParser)` | a parser that writes its own `error`, `exit`, `format_help`, `format_usage`, `print_help`, `print_usage`, `parse_known_args`, `parse_known_intermixed_args` or `convert_arg_line_to_args` uses it wherever Python's would, and so do its subcommands ([ADR 317](doc/adr/0317-what-a-mirror-s-object-sends-itself-reaches-the-override.md)) |
-| `argparse.Action` subclasses, `p.register` | none | a program's own action is left for a later change |
+| `class A(argparse.Action)` | `class A(Argparse.Action)` | its `__call__(self, parser, namespace, values, option_string=None)` runs when the argument is met; `setattr(namespace, self.dest, v)` is `namespace.set_attr(self.dest, v)` ([ADR 323](doc/adr/0323-a-program-s-action-is-the-one-argparse-runs.md)) |
+| `p.register` | none | pass the action's class as `action=` |
 | `argparse.FileType` | none | deprecated; take a `Path` as the `type` and open it |
 
 A usage error or `--help` ends the program as it ends a Python one: `argparse` prints the message, and the program stops with status 2 or 0, past any `Try` but one that catches `SystemExit`, as in Python. With `exit_on_error=False` a parse error is raised as `Argparse.ArgumentError` instead. A wrong kind of argument is refused in POOP's words: `add_argument("x", type=5)` answers `#add_argument's type must be a block or a class, got an int`.
