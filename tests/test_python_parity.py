@@ -1045,6 +1045,40 @@ t.server_close()
             mask=(r"\w+, \d+ \w+ \d+ [\d:]+ GMT",),
         ),
     ),
+    "a file read again after seek": Pair(
+        python="""
+import io
+f = io.StringIO("a\\nb\\n")
+print(len(list(f)), len(list(f)))
+f.seek(0)
+print(list(f))
+f.write("c\\n")
+f.seek(4)
+print(next(f), next(f, "end"))
+with open("log.txt", "w+") as g:
+    g.write("x\\ny\\n")
+    g.seek(0)
+    print(sum(1 for line in g))
+    g.seek(2)
+    print([line for line in g])
+""",
+        poop="""
+f = Io.StringIO("a\\nb\\n")
+(list(f).len(), list(f).len()).print()
+f.seek(0)
+list(f).print()
+f.write("c\\n")
+f.seek(4)
+(f.next(), f.next("end")).print()
+g = Path("log.txt").open("w+")
+g.write("x\\ny\\n")
+g.seek(0)
+g.map(lambda line: 1).sum().print()
+g.seek(2)
+list(g).print()
+g.close()
+""",
+    ),
 }
 
 

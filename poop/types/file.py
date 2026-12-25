@@ -23,7 +23,7 @@ from poop.types.string import Str
 
 if TYPE_CHECKING:
     import io
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
@@ -34,6 +34,28 @@ def _answer(fn: Callable[..., Any], *args: object) -> Any:  # noqa: ANN401 — t
     from poop.types.path_ import answer  # noqa: PLC0415
 
     return answer(fn, *args)
+
+
+class _Lines:
+    """A file's lines from where it stands, asked for one at a time.
+
+    Not a generator, which stays spent: a file at its end that is sent `seek`,
+    or that grew, has lines again, as Python's has.
+    """
+
+    __slots__ = ("_of",)
+
+    def __init__(self, of: File) -> None:
+        self._of = of
+
+    def __iter__(self) -> Self:
+        return self
+
+    def __next__(self) -> Str | Bytes:
+        line = _answer(self._of._file.readline)
+        if not line:
+            raise mirrors.StopIteration
+        return self._of._wrap(line)
 
 
 class File(_IteratorBase[Any], name="File"):
@@ -58,15 +80,8 @@ class File(_IteratorBase[Any], name="File"):
         file = object.__new__(cls)
         file._file = native
         file._binary = binary
-        _IteratorBase.__init__(file, file._lines())
+        _IteratorBase.__init__(file, _Lines(file))
         return file
-
-    def _lines(self) -> Iterator[Str | Bytes]:
-        while True:
-            line = _answer(self._file.readline)
-            if not line:
-                return
-            yield self._wrap(line)
 
     def _wrap(self, native: str | bytes) -> Str | Bytes:
         return Bytes(native) if isinstance(native, bytes) else Str(native)
@@ -128,6 +143,8 @@ class File(_IteratorBase[Any], name="File"):
     # --- position ---
 
     def seek(self, offset: Int, whence: Int | None = None) -> Int:
+        # A line `has_next` read ahead is of the place the file leaves.
+        self._buffered()
         return Int(
             _answer(
                 past(self._file).seek,

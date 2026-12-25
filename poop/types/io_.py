@@ -24,7 +24,7 @@ from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.exceptions import module_mirror
-from poop.types.file import File, _answer
+from poop.types.file import File, _answer, _Lines
 from poop.types.int import Int
 from poop.types.memory_view import MemoryView
 from poop.types.none import none
@@ -103,7 +103,7 @@ def _in_memory[F: File](cls: type[F], native: type[io.IOBase]) -> F:
     file = object.__new__(cls)
     file._file = hooked(native, file, _HOOKS)()
     file._binary = native is io.BytesIO
-    _IteratorBase.__init__(file, file._lines())
+    _IteratorBase.__init__(file, _Lines(file))
     return file
 
 

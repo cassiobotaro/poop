@@ -251,3 +251,17 @@ Try(lambda: s.read()).except_(ValueError, lambda e: e.message().print()).run()
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, sentence: str) -> None:
     assert sentence in _refusal(send)
+
+
+def test_seek_forgets_the_line_has_next_read_ahead(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+f = Io.StringIO("a\\nb\\n")
+f.has_next().print()
+f.seek(2)
+f.next().repr().print()
+f.has_next().print()
+"""
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "True\n'b\\n'\nFalse\n"
