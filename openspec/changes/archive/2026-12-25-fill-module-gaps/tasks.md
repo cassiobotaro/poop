@@ -22,5 +22,5 @@ Each group is one commit, with its tests, its ADR and its docs.
 
 ## 5. Integration
 
-- [ ] 5.1 Run every snippet added to `MIGRATION.md` and `doc/stdlib.md`. Verify: each prints what the doc shows.
-- [ ] 5.2 Run the gate, and `openspec validate fill-module-gaps --strict`. Verify: both exit 0.
+- [x] 5.1 Run every snippet added to `MIGRATION.md` and `doc/stdlib.md`. Verify: each prints what the doc shows.
+- [x] 5.2 Run the gate, and `openspec validate fill-module-gaps --strict`. Verify: both exit 0.
