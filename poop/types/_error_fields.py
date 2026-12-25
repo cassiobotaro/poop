@@ -28,6 +28,12 @@ def _fields(exc: BaseException) -> dict[str, object]:
     return vars(exc).get(_FIELDS, vars(exc))
 
 
+def _natives(exc: BaseException) -> tuple[object, ...]:
+    """`exc`'s arguments as it keeps them: a mirror answers `args` as POOP values."""
+    args: tuple[object, ...] = vars(BaseException)["args"].__get__(exc)
+    return args
+
+
 def field(name: str, stored: str | None = None) -> Any:  # noqa: ANN401 — a property, for `module_mirror`'s namespace
     """A field of the module's exception, read and assigned as a POOP value.
 
@@ -46,9 +52,13 @@ def field(name: str, stored: str | None = None) -> Any:  # noqa: ANN401 — a pr
 
 
 def filled(mirror: BaseException, native: BaseException) -> None:
-    """Give `mirror` what `native` carries: its arguments and its fields."""
-    mirror.args = native.args
-    vars(mirror)[_FIELDS] = dict(vars(native))
+    """Give `mirror` what `native` carries: its arguments and its fields.
+
+    `native` may be a mirror already, where one wrapper's call is made under
+    another's, as `ConfigParser.getfloat` makes `get`'s.
+    """
+    mirror.args = _natives(native)
+    vars(mirror)[_FIELDS] = dict(_fields(native))
 
 
 def copied(mirror: type[Mirror], exc: BaseException) -> BaseException:
@@ -57,15 +67,14 @@ def copied(mirror: type[Mirror], exc: BaseException) -> BaseException:
     Copied, not rebuilt: some classes word their arguments in `__init__`, and a
     second pass would word them twice.
     """
-    copy = cast("Any", mirror).__new__(mirror, *exc.args)
+    copy = cast("Any", mirror).__new__(mirror, *_natives(exc))
     filled(copy, exc)
     return copy
 
 
 def python_s[E: BaseException](native: type[E], exc: BaseException) -> E:
     """`exc`, a mirror, as the native exception Python's own code reads."""
-    # Off the descriptor: a mirror refuses `args` to a program.
-    args = vars(BaseException)["args"].__get__(exc)
+    args = _natives(exc)
     twin = native.__new__(native, *args)
     twin.args = args
     vars(twin).update(_fields(exc))
