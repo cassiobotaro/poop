@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from poop.executor import execute
 from poop.interpreter import Interpreter
-from poop.types._block_view import _BlockView
+from poop.types._guarded import guarded as guard
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -40,8 +40,8 @@ def _spellings() -> dict[str, Callable[[], None]]:
             block(item)
 
     def guarded() -> None:
-        call = _BlockView._call
-        deque((call(block, item) for item in xs._iter_items()), maxlen=0)
+        call = guard(block)
+        deque((call(item) for item in xs._iter_items()), maxlen=0)
 
     return {"drain": drain, "loop": loop, "guarded": guarded}
 
