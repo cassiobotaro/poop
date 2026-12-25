@@ -41,6 +41,7 @@ from poop.types._os_bridge import STRUCTS, DirEntry, Scandir, walked
 from poop.types._selectors import is_message
 from poop.types.abc_ import ABC, Abc
 from poop.types.argparse_ import (
+    Action,
     Argparse,
     ArgumentDefaultsHelpFormatter,
     ArgumentParser,
@@ -208,6 +209,7 @@ from poop.types.logging_ import (
     Filter,
     Handler,
     Logger,
+    LoggerAdapter,
     Logging,
     LogRecord,
     NullHandler,
@@ -1375,6 +1377,7 @@ def _receivers() -> dict[str, object]:
             "CompletedProcess": CompletedProcess(List(Str("true")), Int(0)),
             # What `Unittest.main(exit=False)` answers, and its result.
             "TestResult": UnittestTestResult(unittest.TestResult()),
+            "SubTest": UnittestTestCase().subTest(),
             "TestProgram": UnittestTestProgram(
                 UnittestTestResult(unittest.TestResult())
             ),
@@ -1455,6 +1458,7 @@ def _receivers() -> dict[str, object]:
             # `exit_on_error` is off.
             "ArgumentParser": _sample_parser(),
             "Action": _sample_parser().add_argument(Str("--x")),
+            "Action (built)": Action(List(Str("--x")), Str("x")),
             "ArgumentGroup": _sample_parser().add_argument_group(Str("g")),
             "MutuallyExclusiveGroup": _sample_parser().add_mutually_exclusive_group(),
             "SubParsersAction": _sample_parser().add_subparsers(),
@@ -1470,6 +1474,7 @@ def _receivers() -> dict[str, object]:
             # What `Logging` hands out. The logger is one of its own, so the
             # handlers the sweep adds to it reach no other test.
             "Logger": Logger(Str("sweep")),
+            "LoggerAdapter": LoggerAdapter(Logger(Str("sweep"))),
             "Handler": Handler(),
             "StreamHandler": StreamHandler(),
             "FileHandler": FileHandler(Str(str(_SWEEP_DIR / "sweep.log"))),
