@@ -19,6 +19,7 @@ generator there would refuse a second thread and end at the first failure
 
 import itertools
 import numbers
+import threading
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
@@ -30,6 +31,7 @@ from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
+from poop.types._steps import Steps
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.none import none
 from poop.types.object import Object
@@ -285,8 +287,12 @@ class Grouper(_Itertool, name="grouper"):
         raise mirrors.TypeError("grouper has no constructor — groupby answers one")
 
 
-def _run(key: object, group: Iterable[Object]) -> Tuple:
-    return Tuple(_one(key), Grouper._of(group))
+def _guarding(native: Iterator[Any], lock: threading.RLock) -> Iterator[Any]:
+    def step() -> object:
+        with lock:
+            return next(native)
+
+    return Steps(step)
 
 
 @final
@@ -299,7 +305,15 @@ class Groupby(_Itertool, name="groupby"):
             native = itertools.groupby(source)
         else:
             native = itertools.groupby(source, guarded(a_key(key, "groupby")))
-        super().__init__(itertools.starmap(_run, native))
+        # A `groupby` and its groups walk one source and share one state, which
+        # free-threaded CPython leaves unguarded: threads that shared one
+        # crashed the process.
+        lock = threading.RLock()
+
+        def run(key: object, group: Iterator[Object]) -> Tuple:
+            return Tuple(_one(key), Grouper._of(_guarding(group, lock)))
+
+        super().__init__(itertools.starmap(run, _guarding(native, lock)))
 
 
 def _a_bound(value: object, role: str, least: int) -> int | None:

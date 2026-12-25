@@ -25,6 +25,6 @@ ADR 23 made `Map` and `Filter` generators, and `Enumerate`, `Zip` and most of `I
 
 ## Consequences
 
-An iterator is shared by threads as Python's is. A program that handles a block's error and goes on asking gets the remaining elements.
+An iterator is shared by threads as Python's is. Free-threaded CPython still refuses a second thread inside one `re.finditer`, and so does POOP. It crashes on a shared `itertools.groupby`, so `Itertools.groupby` and its groups take turns under one lock. A program that handles a block's error and goes on asking gets the remaining elements.
 
 `has_next` parks an element in the view, and the park is not guarded by a lock: threads that share an iterator should ask `next(default)`.

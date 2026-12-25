@@ -610,7 +610,13 @@ go({iterator})
         "Itertools.pairwise(range(10000))",
         "Itertools.chain.from_iterable(range(10000).map(lambda n: [n]))",
         "Itertools.groupby(range(10000))",
-        "Re.finditer('a', 'a' * 10000)",
+        pytest.param(
+            "Re.finditer('a', 'a' * 10000)",
+            marks=pytest.mark.skipif(
+                not sys._is_gil_enabled(),
+                reason="CPython's own scanner refuses a second thread there",
+            ),
+        ),
         "Struct.iter_unpack('b', b'a' * 10000)",
     ],
 )
