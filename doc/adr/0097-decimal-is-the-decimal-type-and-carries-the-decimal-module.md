@@ -6,6 +6,8 @@ Date: 2026-12-07
 
 Accepted
 
+Amended by [320. isocalendar and as_tuple answer named tuples](0320-isocalendar-and-as-tuple-answer-named-tuples.md)
+
 ## Context
 
 A POOP program has no exact decimal arithmetic: `0.1 + 0.2` is a `float`, and `import decimal` is refused (ADR 9). ADR 94 mirrored `math` as an injected class with no instances. `decimal` is a different shape: most of it is one numeric type, `Decimal`, with about sixty methods of its own, and the rest is the state its operations read (contexts, with precision, rounding and traps) and the signals they raise.
