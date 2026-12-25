@@ -13,8 +13,11 @@ from poop.types.exceptions import (
     NATIVE_TO_POOP,
     PoopExcMeta,
     _refuse_python_attribute,
+    add_note,
+    arguments_of,
     poop_class_of,
     refused_on_instance,
+    set_arguments,
 )
 from poop.types.list import List
 from poop.types.meta import PoopMeta, class_side_named
@@ -25,6 +28,7 @@ from poop.types.string import Str
 if TYPE_CHECKING:
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
+    from poop.types.tuple import Tuple
 
 
 def _answered_by_the_class_side(kind: type, name: str) -> bool:
@@ -180,6 +184,23 @@ class Error(Object, name="object"):
         """
         raise self._exception
 
+    @property
+    def args(self) -> Tuple:
+        """What the exception was built from — Python's `e.args`."""
+        return arguments_of(self._exception)
+
+    @args.setter
+    def args(self, value: object) -> None:
+        set_arguments(self._exception, value)
+
+    def add_note(self, note: object) -> NoneClass:
+        """Attach a line to the exception, which the reports print under it.
+
+        Kept by the exception, not by this wrapper, so it is still there when
+        `raise_` signals it again.
+        """
+        return add_note(self._exception, note)
+
     def _state(self) -> dict[str, object]:
         """The public state a program's own exception class stored on the instance.
 
@@ -256,8 +277,7 @@ class Error(Object, name="object"):
         kind = self.kind()
         label = str(kind.name())
         # A `BaseException` native the class side already refuses by name —
-        # worded the same here: that refusal tells the reader "a caught error
-        # answers #message", so the error must not answer the generic sentence.
+        # worded the same here, not in the generic sentence.
         native = getattr(kind, "_native", None)
         if refused_on_instance(raw) and native is not None and hasattr(native, raw):
             _refuse_python_attribute(kind, raw, _PYTHON_ATTRIBUTES[raw])

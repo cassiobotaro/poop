@@ -13,6 +13,7 @@ from poop.types.exceptions import (
     chain_links,
     describe_chain,
     describe_uncaught,
+    with_notes,
 )
 from poop.types.quitter import exit as _exit
 from poop.types.quitter import quit as _quit
@@ -291,7 +292,8 @@ def execute(
         # Reworded here rather than in `describe`, which every failure passes
         # through: this one is about the *interpreter's* budget, not about
         # anything the program's own objects said.
-        raise _failure(f"RecursionError: {too_deep()}", exc, filename, ns) from exc
+        message = with_notes(f"RecursionError: {too_deep()}", exc)
+        raise _failure(message, exc, filename, ns) from exc
     except KeyboardInterrupt as exc:
         # Ctrl-C, reported as Python reports it, with the traceback, and
         # ending the program with an interrupt's status

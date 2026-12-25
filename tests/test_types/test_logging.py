@@ -171,6 +171,16 @@ def test_exc_info_takes_a_caught_error(capsys: pytest.CaptureFixture[str]) -> No
     )
 
 
+def test_a_logged_error_lists_its_notes(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        'Logging.basicConfig(format="%(message)s", force=True)\n'
+        'e = ValueError("x")\n'
+        'e.add_note("n")\n'
+        'Logging.error("no", exc_info=e)\n'
+    )
+    assert _logged(source, capsys).endswith("ValueError: x\nn\n")
+
+
 def test_a_programs_handler_overrides_emit(capsys: pytest.CaptureFixture[str]) -> None:
     source = (
         "class Shout(Logging.Handler):\n"

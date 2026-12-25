@@ -21,7 +21,7 @@ from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import Boolean
 from poop.types.error import Error
-from poop.types.exceptions import chain_links, describe
+from poop.types.exceptions import chain_links, describe, with_notes
 from poop.types.file import File
 from poop.types.list import List
 from poop.types.none import none
@@ -103,10 +103,10 @@ def _failure(
         return _limited(program_frames(link, namespace), limit)
 
     return ExecutionError(
-        describe(exc),
+        with_notes(describe(exc), exc),
         frames=frames(exc),
         links=tuple(
-            Link(caused, describe(link), frames(link))
+            Link(caused, with_notes(describe(link), link), frames(link))
             for caused, link in (chain_links(exc) if chain else [])
         ),
     )

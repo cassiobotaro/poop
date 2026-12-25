@@ -10,7 +10,7 @@ gave, so `get_ready` answers the very objects `add` was sent.
 
 import graphlib
 import re
-from typing import TYPE_CHECKING, Any, Never, cast, final
+from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection
@@ -20,7 +20,7 @@ from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
-from poop.types.exceptions import NATIVE_TO_POOP, PoopExcMeta
+from poop.types.exceptions import module_mirror
 from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
@@ -30,35 +30,32 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
     from poop.types.boolean import Boolean
-    from poop.types.exceptions import Mirror
     from poop.types.none import NoneClass
+
+
+_CYCLE_ARGUMENTS = 2
+
+
+def _cycle_text(self: BaseException) -> str:
+    # CPython's sentence is the tuple of its two arguments, `('nodes are in a
+    # cycle', ['a', 'b', 'a'])`; the message writes the cycle into one sentence.
+    args: tuple[object, ...] = vars(BaseException)["args"].__get__(self)
+    if len(args) != _CYCLE_ARGUMENTS:
+        return Exception.__str__(self)
+    text, nodes = args
+    return f"{text}: {nodes!r}"
 
 
 # `graphlib.CycleError` is a `ValueError`, so its mirror is built under
 # `ValueError`'s, as `Statistics.StatisticsError` is: `except_(ValueError, …)`
 # catches it, as `except ValueError` does. It is reached as
 # `Graphlib.CycleError`, never as a bare name, so it stays out of `MIRRORS`.
-CycleError = cast(
-    "type[Mirror]",
-    PoopExcMeta(
-        "CycleError",
-        (mirrors.ValueError, graphlib.CycleError),
-        {
-            "_native": graphlib.CycleError,
-            "__module__": "builtins",
-            "__slots__": (),
-        },
-    ),
-)
-NATIVE_TO_POOP[graphlib.CycleError] = CycleError
+CycleError = module_mirror(graphlib.CycleError, "ValueError", {"__str__": _cycle_text})
 
 
 def _cycle(exc: graphlib.CycleError) -> Exception:
-    # CPython's sentence is the tuple of its two arguments, `('nodes are in a
-    # cycle', ['a', 'b', 'a'])`, and a caught error answers `message`, not
-    # `args`, so the cycle is written into the one sentence a program reads.
     text, nodes = exc.args
-    return CycleError(f"{text}: {List(*nodes)!r}")
+    return CycleError(text, List(*nodes))
 
 
 _CALL = re.compile(r"\b([a-z_]+)\(\)")

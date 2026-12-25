@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [328. An exception answers args and add_note](0328-an-exception-answers-args-and-add-note.md)
+
 ## Context
 
 ADRs 94 to 112 made a set of Python's modules injected mirrors; every other module is its own decision. A POOP program that orders build steps, the tasks of a plan or the modules that import one another has to write a depth-first search by hand, and `import graphlib` is refused (ADR 9).

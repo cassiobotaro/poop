@@ -6,6 +6,8 @@ Date: 2026-04-23
 
 Accepted
 
+Amended by [328. An exception answers args and add_note](0328-an-exception-answers-args-and-add-note.md)
+
 ## Context
 
 A `Try.except_` handler is given the exception it caught, and that object has to be a POOP object that answers messages.

@@ -547,8 +547,9 @@ class _Pickler(pickle._Pickler):
             self._origins = {}
 
     def save(self, obj: object, save_persistent_id: bool = True) -> None:
-        # `pickle`'s writer adds a note to whatever fails beneath it, and a
-        # POOP error answers no `add_note`: what fails is carried past it.
+        # `pickle`'s writer adds a note to whatever fails beneath it, naming
+        # the twin it was writing, which no program wrote: what fails is
+        # carried past it.
         try:
             super().save(obj, save_persistent_id)  # ty: ignore[missing-attribute]
         except _Carried:
