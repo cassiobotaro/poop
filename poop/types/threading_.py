@@ -26,6 +26,7 @@ from poop.types._bridge import to_poop
 from poop.types._iterator_base import _IteratorBase
 from poop.types._mapping import _MappingMixin
 from poop.types._message import article
+from poop.types._program_threads import ProgramThread
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, as_flag
@@ -136,7 +137,7 @@ def _natively[R](fn: Callable[[], R]) -> R:
 # --- threads ---------------------------------------------------------------
 
 
-class _Running(threading.Thread):
+class _Running(ProgramThread):
     """The native thread a POOP `Thread` runs on: its `run` is the wrapper's.
 
     An error the wrapper's `run` raises is handed to `Threading.excepthook`
@@ -177,30 +178,6 @@ def _thread_of(native: threading.Thread) -> Thread:
             found = Thread._of(native)
             _FOREIGN[native] = found
         return found
-
-
-def wait_for_threads() -> None:
-    """Join every thread a program started that is not a daemon.
-
-    A Python program ends when its last thread that is not a daemon ends, and
-    the interpreter waits for them before it exits; the executor sends this
-    when a program's own code is done, so those threads run under the
-    program's recursion limit too. A thread may start another, so the list is
-    read again until none is left.
-    """
-    current = threading.current_thread()
-    while True:
-        pending = [
-            native
-            for native in threading.enumerate()
-            if isinstance(native, _Running)
-            and not native.daemon
-            and native is not current
-        ]
-        if not pending:
-            return
-        for native in pending:
-            native.join()
 
 
 class Thread(Object, name="Thread"):

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal, cast
 from poop.errors import ExecutionError, Frame, Interrupted, Link
 from poop.types._bridge import to_python
 from poop.types._message import too_deep
+from poop.types._program_threads import wait_for_threads
 from poop.types.exceptions import (
     chain_links,
     describe_chain,
@@ -17,10 +18,6 @@ from poop.types.exceptions import (
 )
 from poop.types.quitter import exit as _exit
 from poop.types.quitter import quit as _quit
-
-# circular: threading_ formats a thread's error through traceback_, which
-# imports this module. Read once a program's own code is done.
-lazy from poop.types.threading_ import wait_for_threads
 
 if TYPE_CHECKING:
     from collections.abc import Generator
