@@ -48,11 +48,12 @@ from poop.types.meta import PoopMeta, class_side, class_side_read_refusal
 from poop.types.object import MessageNotUnderstood, Object
 
 # circular: each module below imports exceptions
-lazy from poop.types._argument import a_text
-lazy from poop.types._bridge import to_python
+lazy from poop.types._argument import a_collection, a_text
+lazy from poop.types._bridge import to_poop, to_python
 lazy from poop.types._unwrap import _unwrap_bool
 lazy from poop.types.block import _count
 lazy from poop.types.error import Error
+lazy from poop.types.list import List
 lazy from poop.types.none import none
 lazy from poop.types.string import Str
 lazy from poop.types.tuple import Tuple
@@ -331,20 +332,17 @@ NATIVE_TO_POOP: dict[type[BaseException], type[Mirror]] = {}
 # `doc/adr/0033-dunder-access-is-banned-by-rule-at-runtime-too-init-only-on-a-super-receiver.md`).
 # These need it more: `dir` would list them, so `:methods ValueError` would
 # advertise them, and what they answer says they are not POOP's — `args` a raw
-# Python tuple, `with_traceback` a raw method descriptor, and `add_note` a
-# refusal naming `BaseException` and a `'str' object` no program mentioned. The
-# instance side refuses all of them too, so the class does not advertise names
-# the caught error will not answer.
+# attribute descriptor, `with_traceback` a raw method descriptor, and `add_note`
+# a refusal naming `BaseException` and a `'str' object` no program mentioned.
 #
 # Every one of them is an attribute of an exception *instance* in CPython, which
 # is why none means anything on the class — including `obj` and `value`, which
 # only two natives carry, and the five `OSError` adds, all of them installed only
-# where they exist. `value` and the five `OSError` adds are refused on the class
-# alone: a caught or built one answers each under its own name
-# (`_answered_by_instance`).
+# where they exist. A name that points at itself is refused on the class alone: a
+# caught or built one answers it (`refused_on_instance`).
 _PYTHON_ATTRIBUTES: dict[str, str | None] = {
-    "args": "message",
-    "add_note": None,
+    "args": "args",
+    "add_note": "add_note",
     "with_traceback": None,
     "obj": None,
     "value": "value",
@@ -429,14 +427,25 @@ def describe(exc: BaseException) -> str:
     return f"{name}: {message}" if message else name
 
 
+def with_notes(text: str, exc: BaseException) -> str:
+    """`text`, `exc`'s sentence, with its notes under it, as a traceback shows them.
+
+    A report's alone, as in CPython: `message()` and `print()` leave the notes
+    out, as `str(e)` does. `__notes__` is read off the exception's own state,
+    since a mirror answers no dunder to a lookup.
+    """
+    notes = vars(exc).get("__notes__", ())
+    return "\n".join([text, *(note for note in notes if isinstance(note, str))])
+
+
 def describe_uncaught(exc: BaseException) -> str:
-    """`describe`, with a group's members listed under it, as an uncaught report shows it.
+    """`describe`, its notes and a group's members under it, as an uncaught report shows it.
 
     CPython's traceback draws a group as a tree of its members; each member
     here is one indented line, a nested group indented again under it, so the
     report names every error the group carried and not only their count.
     """
-    lines = [describe(exc)]
+    lines = [with_notes(describe(exc), exc)]
     if isinstance(exc, BaseExceptionGroup):
         for member in _group_members_of(exc):
             lines.extend(f"  {line}" for line in describe_uncaught(member).splitlines())
@@ -483,10 +492,10 @@ def describe_chain(exc: BaseException) -> list[str]:
 # `ValueError("x")`, or an instance of its own `class Field(Exception)` — is a
 # POOP object by descent, and answers what a *caught* `Error` answers:
 # `message`, `kind`, and an instance-side `raise_()`, which is how a pre-built
-# exception is raised. `args`, `add_note` and `with_traceback` are refused here
-# too: they resolve through `BaseException`, and the refusals in
-# `_PYTHON_ATTRIBUTES` sit on the metaclass, which instance lookup never
-# consults (`doc/adr/0063-built-exceptions-have-a-poop-instance-side.md`).
+# exception is raised. `with_traceback` is refused here too: it resolves through
+# `BaseException`, and the refusals in `_PYTHON_ATTRIBUTES` sit on the
+# metaclass, which instance lookup never consults
+# (`doc/adr/0063-built-exceptions-have-a-poop-instance-side.md`).
 #
 # `__str__` is left to `Exception.__str__` on purpose: it is what
 # `poop_message` reads, what CPython's own traceback prints, and what a
@@ -542,6 +551,55 @@ def _raise_from(self: BaseException, *causes: object) -> Never:
     raise self from _cause_of(causes)
 
 
+def _argument(value: object) -> Object:
+    """One of an exception's arguments, as a POOP value.
+
+    An exception CPython raised answers no message, so it is handed over as the
+    caught `Error` that stands for it, in a group's list of members too.
+    """
+    if isinstance(value, BaseException):
+        if isinstance(type(value), PoopExcMeta):
+            return cast("Object", value)
+        return Error(value)
+    if isinstance(value, list):
+        return List(*map(_argument, value))
+    return cast("Object", to_poop(value))
+
+
+def arguments_of(exc: BaseException) -> Tuple:
+    """`e.args`: what `exc` was built from, as Python's `args` answers it.
+
+    CPython's own sentence, when it is the one argument, is answered in the
+    words `message()` has for it, so the two agree as `args[0]` and `str(e)`
+    do in Python.
+    """
+    # Off the descriptor: the mirror's own `args` is the property below.
+    args: tuple[object, ...] = vars(BaseException)["args"].__get__(exc)
+    if len(args) == 1 and isinstance(args[0], str) and args[0] == str(exc):
+        return Tuple(Str(poop_message(exc)))
+    return Tuple(*map(_argument, args))
+
+
+def set_arguments(exc: BaseException, value: object) -> None:
+    """`e.args = (…)`: any collection, kept as a tuple, as Python keeps it."""
+    vars(BaseException)["args"].__set__(exc, tuple(a_collection(value, "args")))
+
+
+def add_note(exc: BaseException, note: object) -> NoneClass:
+    """`e.add_note("…")`: a line the reports print under the exception's sentence."""
+    text = to_python(note)
+    if not isinstance(text, str):
+        raise MIRRORS["TypeError"](
+            f"#add_note's note must be a str, got {describe_operand(note)}"
+        )
+    BaseException.add_note(exc, text)
+    return none
+
+
+def _add_note(self: BaseException, note: object) -> NoneClass:
+    return add_note(self, note)
+
+
 def _print(
     self: BaseException,
     *,
@@ -590,7 +648,7 @@ def _getattr(self: BaseException, name: str) -> object:
 
 def _dir(self: BaseException) -> list[str]:
     # What `Object.dir` lists, minus the names the guard above refuses:
-    # a listing must not advertise `args` and then refuse it, on either side.
+    # a listing must not advertise a name and then refuse it, on either side.
     return [
         name
         for name in object.__dir__(self)
@@ -603,6 +661,7 @@ _INSTANCE_SIDE: dict[str, object] = {
     "kind": _kind,
     "raise_": _raise,
     "raise_from": _raise_from,
+    "add_note": _add_note,
     "print": _print,
     "__repr__": _repr,
     "__getattribute__": _getattribute,
@@ -636,7 +695,7 @@ def _instance_side() -> dict[str, object]:
         copy.__qualname__ = original.__qualname__
         copy.__doc__ = original.__doc__
         copies[key] = copy
-    return copies
+    return {**copies, "args": property(arguments_of, set_arguments)}
 
 
 # A mirror whose native has two parents in CPython's tree: `ExceptionGroup`

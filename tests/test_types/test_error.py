@@ -7,8 +7,10 @@ from poop.types.boolean import false, true
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS
 from poop.types.int import Int
+from poop.types.list import List
 from poop.types.object import MessageNotUnderstood, Object
 from poop.types.string import Str
+from poop.types.tuple import Tuple
 
 
 def test_message_returns_str_with_exception_message() -> None:
@@ -173,8 +175,7 @@ def test_raise_re_raises_the_very_exception_that_was_caught() -> None:
 
 def test_raise_keeps_the_notes_a_new_exception_would_drop() -> None:
     original = MIRRORS["ValueError"]("boom")
-    # Through `BaseException`: the instance side refuses `add_note` by name.
-    BaseException.add_note(original, "context worth keeping")
+    Error(original).add_note(Str("context worth keeping"))
     with pytest.raises(ValueError) as caught:
         Error(original).raise_()
     assert caught.value.__notes__ == ["context worth keeping"]
@@ -202,12 +203,12 @@ def test_an_unknown_name_keeps_the_generic_refusal() -> None:
 
 
 def test_a_refusing_class_side_descriptor_is_not_redirected() -> None:
-    # `args` is a `class_side_read_refusal`, so the class does not answer it
+    # `with_traceback` is a `class_side_read_refusal`, so the class does not answer it
     # either — pointing at `#kind()` would send the reader to another refusal;
-    # the error words it as the class does, naming the message that answers.
+    # the error words it as the class does.
     error = Error(MIRRORS["ValueError"]("m"))
-    with pytest.raises(MessageNotUnderstood, match="a caught error answers #message"):
-        error.args  # noqa: B018
+    with pytest.raises(MessageNotUnderstood, match="POOP does not offer it"):
+        error.with_traceback  # noqa: B018
 
 
 def _built(cls: type[BaseException]) -> BaseException:
@@ -272,11 +273,11 @@ def test_a_native_method_is_still_refused_on_a_caught_user_error() -> None:
     with pytest.raises(ExecutionError) as info:
         Interpreter().run_source(
             f"{_FIELD}Try(lambda: Field.raise_(code=7))"
-            ".except_(Field, lambda e: e.add_note).run()"
+            ".except_(Field, lambda e: e.with_traceback).run()"
         )
     assert info.value.message == (
-        "AttributeError: Field does not understand #add_note — "
-        "#add_note is Python's; POOP does not offer it"
+        "AttributeError: Field does not understand #with_traceback — "
+        "#with_traceback is Python's; POOP does not offer it"
     )
 
 
@@ -399,3 +400,98 @@ def test_raise_on_a_caught_error_refuses_an_argument_in_cpythons_shape() -> None
     assert info.value.message == (
         "TypeError: ValueError.raise_() takes 1 positional argument but 2 were given"
     )
+
+
+# `args` and `add_note`, Python's own two attributes of an exception.
+
+
+@pytest.mark.parametrize(
+    ("body", "kind", "expected"),
+    [
+        ('ValueError.raise_("x", 5)', "ValueError", "('x', 5)"),
+        ("ValueError.raise_()", "ValueError", "()"),
+        ('"é".encode("ascii")', "ValueError", "('ascii', 'é', 0, 1, "),
+        # CPython's sentence, in the words `message()` has for it.
+        ('"a" + 1', "TypeError", "('str does not understand #+ with an int',)"),
+        ("ExceptionGroup.raise_('m', [KeyError('k')])", "ExceptionGroup", "('m', ["),
+    ],
+    ids=["two", "none", "native", "reworded", "group"],
+)
+def test_a_caught_error_answers_its_args(
+    body: str, kind: str, expected: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(
+        f"Try(lambda: {body}).except_({kind}, lambda e: e.args.repr().print()).run()"
+    )
+    assert capsys.readouterr().out.startswith(expected)
+
+
+def test_a_native_exception_among_the_args_is_a_caught_error() -> None:
+    native = ExceptionGroup("m", [KeyError("k")])
+    member = Error(native).args.at(Int(1)).at(Int(0))
+    assert isinstance(member, Error)
+    assert member.kind() is MIRRORS["KeyError"]
+
+
+def test_args_are_assigned_through_a_caught_error() -> None:
+    original = MIRRORS["ValueError"]("old")
+    error = Error(original)
+    error.args = List(Str("new"))
+    assert error.message() == Str("new")
+    assert original.args == Tuple(Str("new"))
+
+
+_REPORTED = (
+    "class Field(Exception):\n"
+    "    pass\n"
+    "class Handler:\n"
+    "    def note(self, e):\n"
+    '        e.add_note("while reading\\nthe file").print()\n'
+    "        e.message().print()\n"
+    "        e.print()\n"
+    "        Traceback.format_exc().print()\n"
+    "        e.raise_()\n"
+)
+
+
+def test_a_note_is_reported_under_the_sentence_and_nowhere_else(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(ExecutionError) as info:
+        Interpreter().run_source(
+            f'{_REPORTED}Try(lambda: Field.raise_("m"))'
+            ".except_(Field, Handler().note).run()"
+        )
+    out = capsys.readouterr().out
+    assert out.startswith("None\nm\nField: m\nTraceback")
+    assert out.endswith("\nField: m\nwhile reading\nthe file\n\n")
+    assert info.value.message == "Field: m\nwhile reading\nthe file"
+
+
+def test_a_note_on_a_cause_is_reported_with_the_cause() -> None:
+    with pytest.raises(ExecutionError) as info:
+        Interpreter().run_source(
+            'c = KeyError("k")\nc.add_note("n")\nValueError("v").raise_from(c)'
+        )
+    assert [link.message for link in info.value.links] == ["KeyError: k\nn"]
+
+
+def test_a_note_on_a_recursion_error_is_reported() -> None:
+    with pytest.raises(ExecutionError) as info:
+        Interpreter().run_source(
+            "class Deep:\n"
+            "    def go(self):\n"
+            "        return self.go()\n"
+            "    def note(self, e):\n"
+            '        e.add_note("in Deep")\n'
+            "        e.raise_()\n"
+            "d = Deep()\n"
+            "Try(lambda: d.go()).except_(RecursionError, d.note).run()"
+        )
+    assert info.value.message.endswith("\nin Deep")
+
+
+def test_a_note_must_be_a_str() -> None:
+    with pytest.raises(TypeError) as info:
+        Error(MIRRORS["ValueError"]("m")).add_note(Int(5))
+    assert str(info.value) == "#add_note's note must be a str, got an int"

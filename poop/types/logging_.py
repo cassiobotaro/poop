@@ -34,6 +34,7 @@ from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
 from poop.types.error import Error
+from poop.types.exceptions import with_notes
 from poop.types.file import File
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
@@ -174,7 +175,7 @@ def _formatted_exception(ei: Any) -> str:  # noqa: ANN401 — `logging`'s exc_in
     lines.extend(traceback.format_list(frames))
     name = _exc_name(exc)
     message = poop_message(exc)
-    lines.append(f"{name}: {message}" if message else name)
+    lines.append(with_notes(f"{name}: {message}" if message else name, exc))
     return "".join(lines).rstrip("\n")
 
 

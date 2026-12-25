@@ -1559,11 +1559,11 @@ ts = Graphlib.TopologicalSorter({"test": ["build"]})
 ts.add("deploy", "test", "build")
 list(ts.static_order()).repr().print()
 Try(lambda: Graphlib.TopologicalSorter({"a": ["b"], "b": ["a"]}).prepare()).except_(
-    Graphlib.CycleError, lambda e: e.message().print()
+    Graphlib.CycleError, lambda e: e.args.at(1).repr().print()
 ).run()
 ```
 
-> `Graphlib` is in scope in every program, with no import. `TopologicalSorter` and `CycleError` are attributes of it, as in Python's module. A node is the POOP object the program gave. The cycle a `CycleError` reports is in its message, since a caught error answers `message` and not `args`. `import graphlib` is refused with `import is forbidden — graphlib is already in scope as Graphlib, as in Graphlib.TopologicalSorter({"b": ["a"]})`.
+> `Graphlib` is in scope in every program, with no import. `TopologicalSorter` and `CycleError` are attributes of it, as in Python's module. A node is the POOP object the program gave. A `CycleError`'s `args.at(1)` is the cycle, as in Python, and its message names it too. `import graphlib` is refused with `import is forbidden — graphlib is already in scope as Graphlib, as in Graphlib.TopologicalSorter({"b": ["a"]})`.
 
 ## The `pprint` module
 
@@ -3630,6 +3630,10 @@ A slice is immutable, hashable, comparable with `==`/`!=`, and reusable across c
 | `kind()` | returns the POOP exception class; `kind().name()` for the name as `Str` |
 | `cause()` | the error this one was raised from (`raise_from`), or `none` |
 | `context()` | the error being handled when this one was raised, or `none` when there was none or it was suppressed |
+| `args` | what the exception was built from, as a `Tuple`; assignable, as in Python. An error POOP words itself carries its sentence alone: `{}.at("b")` raises a `KeyError` whose `args` is `("dict has no key 'b'",)`, where Python's is `('b',)` |
+| `add_note(text)` | attaches a line that the uncaught report, `Traceback` and `Logging` print under the error; `message()` and `print()` leave it out |
+
+An exception a program built, `ValueError("x")`, answers `args` and `add_note` too. `with_traceback` is refused: POOP has no traceback object ([ADR 328](doc/adr/0328-an-exception-answers-args-and-add-note.md)).
 
 ### `Try`
 

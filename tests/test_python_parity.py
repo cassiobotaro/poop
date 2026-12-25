@@ -310,13 +310,6 @@ _RECIPES: dict[str, Recipe] = {
     "The `argparse` module": Recipe(argv=("ana", "-n", "3")),
     "The `logging` module": Recipe(errors=slice(None)),
     "The `tomllib` module": Recipe(files=(("app.toml", "debug = true\n"),)),
-    "The `graphlib` module": Recipe(
-        # `err.args` is refused, and `err.message()` answers the whole sentence.
-        differs=(
-            Differs(63, "['a', 'b', 'a']", "nodes are in a cycle: ['a', 'b', 'a']"),
-            Differs(63, "['a', 'b', 'a']", "\"nodes are in a cycle: ['a', 'b', 'a']\""),
-        )
-    ),
     "The `http` module": Recipe(differs=(Differs(103, "<HTTPMethod.GET>", "'GET'"),)),
     "The `http.client` and `http.cookies` modules": Recipe(
         server=lambda: LineServer(b"", _http),
@@ -1819,6 +1812,50 @@ F("/dev/null").print()
 class L(Logging.Logger): pass
 L("a").print()
 Array("d").print()
+""",
+    ),
+    "an exception's args and notes (ADR 328)": Pair(
+        python="""
+import traceback
+class Field(Exception):
+    def __init__(self, name, code):
+        self.name = name
+        super().__init__(name, code)
+def report(e):
+    print(e.args)
+    print(e.args[1])
+    e.add_note("while reading the form")
+    e.args = [*e.args, "again"]
+    print(str(e))
+    print(traceback.format_exception_only(e)[-1], end="")
+try:
+    raise Field("age", 7)
+except Field as e:
+    report(e)
+try:
+    "é".encode("ascii")
+except UnicodeEncodeError as e:
+    print(e.args)
+print(ValueError().args)
+""",
+        poop="""
+class Field(Exception):
+    def __init__(self, name, code):
+        self.name = name
+        super().__init__(name, code)
+class Reporter:
+    def report(self, e):
+        e.args.repr().print()
+        e.args.at(1).print()
+        e.add_note("while reading the form")
+        e.args = [*e.args, "again"]
+        e.message().print()
+        Traceback.format_exception(e).at(-1).print(end="")
+Try(lambda: Field.raise_("age", 7)).except_(Field, Reporter().report).run()
+Try(lambda: "é".encode("ascii")).except_(
+    UnicodeEncodeError, lambda e: e.args.repr().print()
+).run()
+ValueError().args.repr().print()
 """,
     ),
 }

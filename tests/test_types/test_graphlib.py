@@ -124,14 +124,15 @@ def test_a_cycle_is_a_cycle_error_naming_the_cycle(
     source = (
         'loop = Graphlib.TopologicalSorter({"a": ["b"], "b": ["a"]})\n'
         "Try(lambda: loop.prepare()).except_(\n"
-        "    Graphlib.CycleError, lambda e: e.message().print()\n"
+        "    Graphlib.CycleError,\n"
+        "    lambda e: [e.message().print(), e.args.at(1).print()],\n"
         ").run()\n"
         "Try(lambda: list(loop.static_order())).except_(\n"
         "    ValueError, lambda e: e.kind().name().print()\n"
         ").run()"
     )
     assert _printed(source, capsys) == (
-        "nodes are in a cycle: ['a', 'b', 'a']\nCycleError\n"
+        "nodes are in a cycle: ['a', 'b', 'a']\na b a\nCycleError\n"
     )
 
 
@@ -170,3 +171,9 @@ def test_a_cycle_is_a_cycle_error_naming_the_cycle(
 )
 def test_a_refusal_is_in_poop_s_words(source: str, refusal: str) -> None:
     assert refusal in _refusal(source)
+
+
+def test_a_cycle_error_a_program_builds_keeps_its_sentence(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert _printed('Graphlib.CycleError("x").print()', capsys) == "CycleError: x\n"

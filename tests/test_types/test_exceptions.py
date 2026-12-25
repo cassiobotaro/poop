@@ -390,8 +390,8 @@ def test_dir_does_not_advertise_a_refused_name(kind: MirrorName, name: str) -> N
     assert name not in dir(MIRRORS[kind])
 
 
-def test_args_names_the_message_a_caught_error_answers() -> None:
-    with pytest.raises(MessageNotUnderstood, match="a caught error answers #message"):
+def test_args_is_an_instance_s_to_answer() -> None:
+    with pytest.raises(MessageNotUnderstood, match="a caught error answers #args"):
         MIRRORS["ValueError"].args  # noqa: B018
 
 
@@ -410,15 +410,14 @@ def test_a_name_only_one_native_carries_is_refused_only_there() -> None:
         MIRRORS["ValueError"].value  # noqa: B018
 
 
-@pytest.mark.parametrize("name", ["args", "add_note", "with_traceback"])
-def test_the_class_and_the_caught_error_agree_on_a_python_attribute(name: str) -> None:
-    # The disagreement the item was: the instance side refused all three while
-    # the class advertised them. Both refuse now.
+def test_the_class_and_the_caught_error_agree_on_a_python_attribute() -> None:
+    # The disagreement the item was: the instance side refused it while the
+    # class advertised it. Both refuse now.
     error = Error(MIRRORS["ValueError"]("m"))
     with pytest.raises(MessageNotUnderstood):
-        getattr(error, name)
+        error.with_traceback  # noqa: B018
     with pytest.raises(MessageNotUnderstood):
-        getattr(MIRRORS["ValueError"], name)
+        MIRRORS["ValueError"].with_traceback  # noqa: B018
 
 
 def test_the_class_side_messages_still_answer() -> None:
@@ -495,22 +494,42 @@ def test_str_of_a_built_exception_stays_the_bare_message() -> None:
     assert str(MIRRORS["ValueError"]("x")) == "x"
 
 
-@pytest.mark.parametrize(
-    ("name", "tail"),
-    [
-        ("args", "a caught error answers #message"),
-        ("add_note", "POOP does not offer it"),
-        ("with_traceback", "POOP does not offer it"),
-    ],
-)
-def test_a_built_exception_refuses_the_baseexception_natives(
-    name: str, tail: str
-) -> None:
+def test_a_built_exception_refuses_with_traceback() -> None:
     with pytest.raises(MessageNotUnderstood) as exc_info:
-        getattr(MIRRORS["ValueError"]("x"), name)
+        MIRRORS["ValueError"]("x").with_traceback  # noqa: B018
     assert str(exc_info.value) == (
-        f"ValueError does not understand #{name} — #{name} is Python's; {tail}"
+        "ValueError does not understand #with_traceback — "
+        "#with_traceback is Python's; POOP does not offer it"
     )
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ('e = ValueError("x", 5)\ne.args.repr().print()', "('x', 5)"),
+        ('e = ValueError("x")\ne.args = [1, 2]\ne.args.repr().print()', "(1, 2)"),
+        ('ValueError("x").add_note("n").print()', "None"),
+        ('OSError(2, "gone").args.repr().print()', "(2, 'gone')"),
+        (
+            "class Field(Exception):\n"
+            "    def __init__(self, code):\n"
+            "        self.code = code\n"
+            "Field(7).args.repr().print()",
+            "(7,)",
+        ),
+        (
+            'Try(lambda: ValueError("x").set_attr("args", 5)).except_('
+            "TypeError, lambda e: e.message().print()).run()",
+            "#args expects a collection, got an int",
+        ),
+    ],
+    ids=["read", "assigned", "note", "natives", "never_sent_to_super", "refused"],
+)
+def test_a_built_exception_answers_args_and_add_note(
+    source: str, expected: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == f"{expected}\n"
 
 
 def test_a_name_only_one_native_carries_is_refused_only_there_on_instances() -> None:
@@ -522,8 +541,8 @@ def test_a_name_only_one_native_carries_is_refused_only_there_on_instances() -> 
 
 def test_a_built_exception_does_not_advertise_a_refused_name() -> None:
     listed = {str(name) for name in MIRRORS["ValueError"]("x").dir()}
-    assert {"message", "kind", "raise_", "print"} <= listed
-    assert not ({"args", "add_note", "with_traceback"} & listed)
+    assert {"message", "kind", "raise_", "print", "args", "add_note"} <= listed
+    assert "with_traceback" not in listed
 
 
 # `raise_from`: `raise X from Y`, sent to the built `X`
