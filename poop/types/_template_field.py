@@ -8,11 +8,16 @@ over, and its `__getitem__` handed a native key. That one crosses as a `Field`
 """
 
 import builtins
+import decimal
+import fractions
 import operator
 from functools import cache
 from typing import Any, cast
 
+from poop.types._conversion import slot_value
+from poop.types._sentinel import MISSING
 from poop.types._unequal import programs_own
+lazy from poop.types import mirrors
 lazy from poop.types._bridge import to_poop, to_python
 lazy from poop.types._lookup import Lookup, is_lookup
 lazy from poop.types._raw import _faithful
@@ -24,6 +29,18 @@ lazy from poop.types.list import List
 lazy from poop.types.object import Object
 lazy from poop.types.set import Set
 lazy from poop.types.tuple import Tuple
+
+# What a program's class can write that an engine asks for.
+_ASKED_BY_AN_ENGINE = (
+    "__str__",
+    "__repr__",
+    "__format__",
+    "__getitem__",
+    "__int__",
+    "__float__",
+    "__index__",
+    "__bytes__",
+)
 
 
 class _Whole:
@@ -54,9 +71,30 @@ class _Whole:
     # `%d`, `%x` and `%f` read a number.
 
     def __index__(self) -> int:
+        if not isinstance(self._native, int):
+            own = slot_value(self._value, "__index__")
+            if own is not MISSING:
+                return own
+        return operator.index(cast("Any", self._native))
+
+    def __int__(self) -> int:
+        # Python prints an `int` as it is and asks anything else.
+        if not isinstance(self._native, int):
+            own = slot_value(self._value, "__int__", "__index__")
+            if own is not MISSING:
+                return own
+            if isinstance(self._native, (float, decimal.Decimal, fractions.Fraction)):
+                return int(self._native)
         return operator.index(cast("Any", self._native))
 
     def __float__(self) -> float:
+        if not isinstance(self._native, float):
+            own = slot_value(self._value, "__float__", "__index__")
+            if own is not MISSING:
+                return float(own)
+        if isinstance(self._native, (str, bytes, bytearray)):
+            # `float` would parse the text, which `%f` refuses.
+            raise mirrors.TypeError("a text is not a number")
         return float(cast("Any", self._native))
 
 
@@ -71,14 +109,35 @@ class Field(_Whole):
         return as_field(cast("Any", self._value).at(to_poop(key)))
 
 
+def _bytes(whole: _Whole) -> bytes:
+    # Python copies what is bytes already and asks anything else.
+    if isinstance(whole._native, (bytes, bytearray)):
+        return bytes(whole._native)
+    return slot_value(whole._value, "__bytes__")
+
+
 @cache
-def _named(kind: type[_Whole], name: str) -> type[_Whole]:
-    """`kind` under the name of what it stands for, which CPython's refusals print."""
-    return type(name, (kind,), {"__slots__": (), "__module__": "builtins"})
+def _named(kind: type[_Whole], name: str, *, has_bytes: bool) -> type[_Whole]:
+    """`kind` under the name of what it stands for, which CPython's refusals print.
+
+    `%b` takes any object with a `__bytes__`, so only a class that stands for
+    one holds it.
+    """
+    body: dict[str, object] = {"__slots__": (), "__module__": "builtins"}
+    if has_bytes:
+        body["__bytes__"] = _bytes
+    return type(name, (kind,), body)
+
+
+def _standing_for(kind: type[_Whole], value: object, native: object) -> _Whole:
+    has_bytes = isinstance(native, (bytes, bytearray)) or programs_own(
+        type(value), "__bytes__"
+    )
+    return _named(kind, type(value).__name__, has_bytes=has_bytes)(value, native)
 
 
 def _field(value: object, native: object) -> _Whole:
-    return _named(Field, type(value).__name__)(value, native)
+    return _standing_for(Field, value, native)
 
 
 def as_field(value: object) -> object:
@@ -95,10 +154,7 @@ def as_field(value: object) -> object:
         # A program's subclass of a scalar crosses as itself; what it wraps
         # is what a spec formats.
         return _field(value, _faithful(value))
-    if any(
-        programs_own(type(value), slot)
-        for slot in ("__str__", "__repr__", "__format__", "__getitem__")
-    ):
+    if any(programs_own(type(value), slot) for slot in _ASKED_BY_AN_ENGINE):
         return _field(value, native)
     return native
 
@@ -111,8 +167,7 @@ def as_fields(values: object) -> object:
     if isinstance(field, Field) and not _indexed(field):
         # `%` takes a lone value it could index for a mapping, which a template
         # may leave unread; any other value has to be used.
-        whole = _named(_Whole, type(field._value).__name__)
-        return whole(field._value, field._native)
+        return _standing_for(_Whole, field._value, field._native)
     return field
 
 
