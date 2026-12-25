@@ -7,8 +7,9 @@ constructor binding, spreads included — and the converter factories.
 """
 
 import ast
+import operator
 from collections.abc import Callable, Iterable
-from typing import TYPE_CHECKING, ClassVar, cast
+from typing import TYPE_CHECKING, ClassVar, SupportsIndex, cast
 
 from poop.transformers._arity import by_slot, refuse_extra_arguments
 from poop.transformers.base import BuiltinRewriter, call_at
@@ -120,6 +121,13 @@ def make_iterable_from[T](
     return _from
 
 
+def _byte(item: object, name: str) -> int:
+    """The int an element of `bytes([...])` stands for, or POOP's refusal."""
+    if isinstance(item, SupportsIndex):
+        return operator.index(item)
+    raise mirrors.TypeError(f"{name} expects ints, got {article(type(item).__name__)}")
+
+
 def make_bytes_from[T: (Bytes, ByteArray)](
     poop_type: type[T],
     build: Callable[[bytes | bytearray | Iterable[int] | int], T],
@@ -166,10 +174,12 @@ def make_bytes_from[T: (Bytes, ByteArray)](
             return build(b"")
         if not copy and type(arg) is poop_type:
             return cast("T", arg)
-        if isinstance(arg, (Bytes, Int)):
+        if isinstance(arg, (Bytes, ByteArray, Int)):
             return build(arg._value)
+        if isinstance(arg, SupportsIndex):
+            return build(operator.index(arg))
         if isinstance(arg, Iterable):
-            return build(item._value for item in cast("Iterable[Int]", arg))
+            return build(_byte(item, name) for item in arg)
         raise mirrors.TypeError(f"cannot convert {type(arg).__qualname__} to {name}")
 
     return _from

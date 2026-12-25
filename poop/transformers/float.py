@@ -3,6 +3,8 @@ from poop.transformers.base import BaseTransformer, BuiltinRewriter
 from poop.types import mirrors
 from poop.types._alias import builtin_alias
 from poop.types.boolean import Boolean
+from poop.types.byte_array import ByteArray
+from poop.types.bytes import Bytes
 from poop.types.decimal_ import Decimal
 from poop.types.float import Float
 from poop.types.fraction import Fraction
@@ -32,7 +34,7 @@ def _poop_float_from(*args: object, **kwargs: object) -> Float:
             return Float(float(value._value))
         case Decimal() | Fraction():
             return Float(float(value))
-        case Str():
+        case Str() | Bytes() | ByteArray():
             try:
                 return Float(float(value._value))
             except ValueError:
