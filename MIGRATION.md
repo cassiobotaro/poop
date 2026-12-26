@@ -5078,7 +5078,7 @@ Python's `smtplib` module, as a class with no instances ([ADR 172](doc/adr/0172-
 | `smtplib.SMTP_SSL(..., *, context=None)` | `Smtplib.SMTP_SSL(...)`; `context` an `SSLContext` or none; none is the module's own default, which checks no certificate, as Python's does | a session over TLS |
 | `s.connect(host, port)`, `s.helo(name)`, `s.ehlo(name)`, `s.login(user, password)`, `s.starttls()` | the same | a `(code, bytes)` reply |
 | `s.auth(mechanism, authobject)` | `s.auth("PLAIN", lambda challenge=None: ...)` | the reply |
-| `s.sendmail(from_addr, to_addrs, msg, mail_options=(), rcpt_options=())`, `s.send_message(msg, ...)` | the same; `msg` a `str` or `bytes`, or a `Message` | a `dict` of refused recipients |
+| `s.sendmail(from_addr, to_addrs, msg, mail_options=(), rcpt_options=())`, `s.send_message(msg, ...)` | the same; `msg` a `str` or `bytes`, or a `Message`; `to_addrs` a `str` or a collection of them | a `dict` of refused recipients |
 | `s.verify(a)`, `s.expn(a)`, `s.mail(a)`, `s.rcpt(a)`, `s.data(msg)`, `s.docmd(cmd)`, `s.getreply()`, `s.rset()`, `s.noop()`, `s.quit()` | the same | a `(code, bytes)` reply |
 | `s.has_extn(name)`, `s.ehlo_or_helo_if_needed()`, `s.putcmd(cmd)`, `s.send(s)`, `s.close()`, `s.set_debuglevel(n)` | the same | a `bool`; `None` |
 | `s.local_hostname`, `s.does_esmtp`, `s.timeout`, `s.debuglevel`, `s.default_port`, `s.ehlo_msg` | the same | attributes, which may be assigned |

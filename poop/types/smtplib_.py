@@ -10,6 +10,7 @@ as in Python. `send_message` takes the `Message` `Email` builds (ADR 145).
 """
 
 import smtplib
+from collections.abc import Collection
 from typing import TYPE_CHECKING, Any, Never, Self, final
 
 from poop.types import mirrors
@@ -25,6 +26,7 @@ from poop.types._network import (
     answer,
     refuse_instances,
 )
+from poop.types._raw import _faithful
 from poop.types._session import (
     Setting,
     a_limit,
@@ -35,6 +37,7 @@ from poop.types._session import (
 )
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import false, to_boolean
+from poop.types.bytes import Bytes
 from poop.types.email_ import Message
 from poop.types.exceptions import module_mirror
 from poop.types.int import Int
@@ -107,22 +110,36 @@ _ERRORS: dict[type, object] = {
 }
 
 
+def _strs(value: object) -> list[str] | None:
+    """The strs a collection holds, `None` for any other value.
+
+    A generator is one: Python counts the addresses it was given, and refuses
+    one after it has told the server of them.
+    """
+    if not isinstance(value, Collection) or isinstance(value, (Str, Bytes)):
+        return None
+    items = [to_python(item) for item in value]
+    strs = [item for item in items if isinstance(item, str)]
+    return strs if len(strs) == len(items) else None
+
+
 def _addresses(value: object, selector: str, role: str) -> str | list[str]:
-    """One address as a `str`, or several as a `list` or `tuple` of them."""
-    native = to_python(value)
+    """One address as a `str`, or several as a collection of them."""
+    native = _faithful(value)
     if isinstance(native, str):
         return native
-    if isinstance(native, list | tuple) and all(isinstance(a, str) for a in native):
-        return list(native)
+    several = _strs(value)
+    if several is not None:
+        return several
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a str or a list of strs, got {_kind(value)}"
     )
 
 
 def _options(value: object, selector: str, role: str) -> list[str]:
-    native = to_python(value)
-    if isinstance(native, list | tuple) and all(isinstance(o, str) for o in native):
-        return list(native)
+    several = _strs(value)
+    if several is not None:
+        return several
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a list of strs, got {_kind(value)}"
     )

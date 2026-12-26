@@ -354,3 +354,12 @@ def test_a_session_refuses_a_wrong_kind(
     server: LineServer, send: str, message: str
 ) -> None:
     assert message in _refusal(_session(server) + send)
+
+
+def test_a_generator_of_recipients_is_refused_before_the_server_hears_of_it(
+    server: LineServer,
+) -> None:
+    """Python tells the server of them, then fails counting a generator."""
+    source = _session(server) + 'smtp.sendmail("a@x", ["b@x"].map(lambda a: a), "hi")'
+    assert "#sendmail's to_addrs must be a str or a list of strs" in _refusal(source)
+    assert not [line for line in server.lines if line.lower().startswith("mail")]

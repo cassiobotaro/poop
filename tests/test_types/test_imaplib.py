@@ -372,3 +372,13 @@ def test_imap4_stream_refuses_a_command_that_is_not_a_str() -> None:
     assert "#IMAP4_stream's command must be a str, got a list" in _refusal(
         'Imaplib.IMAP4_stream(["imapd"])'
     )
+
+
+def test_a_message_is_appended_from_a_bytearray(
+    server: LineServer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = _session(server) + (
+        'imap.login("ana", "secret")\n'
+        'imap.append("INBOX", None, None, bytearray(b"hi")).at(0).print()\n'
+    )
+    assert _printed(source, capsys) == "OK\n"

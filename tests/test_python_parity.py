@@ -734,6 +734,23 @@ s.debuglevel = 0
 (s.timeout, s.local_hostname, s.debuglevel, Smtplib.SMTP.default_port).print()
 """,
     ),
+    "the recipients a mail goes to": Pair(
+        python="""
+import smtplib
+
+s = smtplib.SMTP("127.0.0.1", {port}, "me")
+print(s.sendmail("me@x", {"you@x"}, "hi"))
+print(s.sendmail("me@x", {"you@x": 1, "nobody@x": 2}.keys(), "hi"))
+print(s.sendmail("me@x", ["you@x"], bytearray(b"hi")))
+""",
+        poop="""
+s = Smtplib.SMTP("127.0.0.1", {port}, "me")
+s.sendmail("me@x", {"you@x"}, "hi").print()
+s.sendmail("me@x", {"you@x": 1, "nobody@x": 2}.keys(), "hi").print()
+s.sendmail("me@x", ["you@x"], bytearray(b"hi")).print()
+""",
+        recipe=Recipe(server=lambda: LineServer(b"220 ready\r\n", _seen_smtp)),
+    ),
     "a class's conversions (ADR 331)": Pair(
         python="""
 import cmath

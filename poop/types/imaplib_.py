@@ -18,12 +18,12 @@ from poop.types._argument import a_block, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import past
 from poop.types._network import (
+    a_bytes,
     a_str,
     answer,
     refuse_instances,
 )
 from poop.types._raised import mirrored_value_error, reraise_programs_own
-from poop.types._raw import _faithful
 from poop.types._session import Setting, asking, opened
 from poop.types._unwrap import _is_absent
 from poop.types.bytes import Bytes
@@ -236,11 +236,7 @@ class IMAP4(Object, name="IMAP4"):
     def append(
         self, mailbox: object, flags: object, date_time: object, message: object
     ) -> Tuple:
-        raw = _faithful(message)
-        if not isinstance(raw, bytes):
-            raise mirrors.TypeError(
-                f"#append's message must be a bytes, got {_kind(message)}"
-            )
+        raw = a_bytes(message, "append", "message")
         moment = None if _is_absent(date_time) else _moment(date_time, "append")
         return self._send(
             "append",
@@ -288,10 +284,7 @@ class IMAP4(Object, name="IMAP4"):
         return self._send("readline")
 
     def send(self, data: Bytes) -> NoneClass:
-        raw = _faithful(data)
-        if not isinstance(raw, bytes):
-            raise mirrors.TypeError(f"#send's data must be a bytes, got {_kind(data)}")
-        self._send("send", raw)
+        self._send("send", a_bytes(data, "send", "data"))
         return none
 
     def shutdown(self) -> NoneClass:
@@ -357,13 +350,6 @@ class IMAP4_stream(IMAP4, name="IMAP4_stream"):  # noqa: N801 — Python's spell
         return f"<IMAP4_stream {self._native.command}>"
 
 
-def _bytes(value: object, selector: str, role: str) -> bytes:
-    raw = _faithful(value)
-    if isinstance(raw, bytes):
-        return raw
-    raise mirrors.TypeError(f"#{selector}'s {role} must be a bytes, got {_kind(value)}")
-
-
 @final
 class Imaplib(Object, name="Imaplib"):
     """Python's `imaplib`, as a class: `Imaplib.IMAP4("mail.example.com")`.
@@ -385,7 +371,7 @@ class Imaplib(Object, name="Imaplib"):
 
     @staticmethod
     def Internaldate2tuple(resp: Bytes) -> object:
-        native = imaplib.Internaldate2tuple(_bytes(resp, "Internaldate2tuple", "resp"))
+        native = imaplib.Internaldate2tuple(a_bytes(resp, "Internaldate2tuple", "resp"))
         return none if native is None else StructTime._of(native)
 
     @staticmethod
@@ -394,7 +380,7 @@ class Imaplib(Object, name="Imaplib"):
 
     @staticmethod
     def ParseFlags(resp: Bytes) -> Tuple:
-        return to_poop(imaplib.ParseFlags(_bytes(resp, "ParseFlags", "resp")))
+        return to_poop(imaplib.ParseFlags(a_bytes(resp, "ParseFlags", "resp")))
 
     @staticmethod
     def Time2Internaldate(date_time: object) -> Str:

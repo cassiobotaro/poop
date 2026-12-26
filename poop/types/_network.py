@@ -71,11 +71,20 @@ def an_optional_str(value: object, selector: str, role: str) -> str | None:
 
 def a_str_or_bytes(value: object, selector: str, role: str) -> str | bytes:
     raw = _faithful(value)
+    if isinstance(raw, bytearray):
+        return bytes(raw)
     if isinstance(raw, str | bytes):
         return raw
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a str or a bytes, got {_kind(value)}"
     )
+
+
+def a_bytes(value: object, selector: str, role: str) -> bytes:
+    raw = _faithful(value)
+    if isinstance(raw, bytes | bytearray):
+        return bytes(raw)
+    raise mirrors.TypeError(f"#{selector}'s {role} must be a bytes, got {_kind(value)}")
 
 
 def a_flag(value: object, selector: str, role: str) -> bool:
