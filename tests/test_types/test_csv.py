@@ -258,10 +258,6 @@ def test_written_rows_read_back(capsys: pytest.CaptureFixture[str]) -> None:
             "TypeError: #writer writes to an object that answers write, got an int",
         ),
         (
-            'Csv.writer(Sink()).writerow("ab")',
-            "TypeError: #writerow expects a row of fields, got a str",
-        ),
-        (
             "Csv.writer(Sink()).writerow(5)",
             "TypeError: #writerow expects a row of fields, got an int",
         ),
@@ -638,3 +634,21 @@ def test_a_file_opened_in_binary_mode_is_refused(tmp_path: pathlib.Path) -> None
     assert (
         "TypeError: #reader reads lines of str, got a bytes — open the file in text mode"
     ) in _refusal(source)
+
+
+def test_a_text_is_a_row_of_its_letters(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "out = Io.StringIO()\n"
+        "Csv.writer(out).writerow('ab')\n"
+        "Csv.writer(out).writerows(['cd'])\n"
+        "out.getvalue().repr().print()\n"
+    )
+    assert _printed(source, capsys) == "'a,b\\r\\nc,d\\r\\n'\n"
+
+
+def test_no_quotechar_quotes_nothing(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "Csv.reader(['a,\"b\"'], quotechar=None).do(lambda row: row.repr().print())\n"
+        "Csv.writer(Io.StringIO(), quotechar=None).dialect.quoting.print()\n"
+    )
+    assert _printed(source, capsys) == "['a', '\"b\"']\n3\n"

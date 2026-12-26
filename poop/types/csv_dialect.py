@@ -215,11 +215,12 @@ class unix_dialect(Dialect, name="unix_dialect"):  # noqa: N801 — Python's nam
 def native_dialect(value: object, selector: str) -> object:
     """The native dialect or dialect name behind `value`, or POOP's refusal.
 
-    Absent is `"excel"`, `csv`'s default. A dialect class (`Csv.excel`) stands
+    Absent is `None`, for which `csv` reads the keywords over its own defaults,
+    `excel`'s: `quotechar=None` with no dialect also quotes nothing. A dialect class (`Csv.excel`) stands
     for one with its defaults, as Python's does.
     """
     if _is_absent(value):
-        return "excel"
+        return None
     if isinstance(value, Dialect):
         return value._native
     if isinstance(value, type) and issubclass(value, Dialect):

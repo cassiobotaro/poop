@@ -87,9 +87,6 @@ class _Sink:
 
 
 def _fields(row: object, selector: str) -> list[object]:
-    if isinstance(row, Str) or isinstance(_faithful(row), str):
-        # `csv` would split a `str` into one field per character, silently.
-        raise mirrors.TypeError(f"#{selector} expects a row of fields, got a str")
     try:
         items = iter(row)  # ty: ignore[no-matching-overload]
     except TypeError as exc:
@@ -196,7 +193,7 @@ class DictReader(_IteratorBase[Dict], name="DictReader"):
             _names(fieldnames, "DictReader"),
             to_python(restkey),
             to_python(restval),
-            native_dialect(dialect, "DictReader"),
+            native_dialect(dialect, "DictReader") or "excel",
             **settings("DictReader", fmtparams),
         )
         super().__init__(_rows(self._native))
@@ -259,7 +256,7 @@ class DictWriter(Object, name="DictWriter"):
             names,
             "" if _is_absent(restval) else to_python(restval),
             "raise" if _is_absent(extrasaction) else to_python(extrasaction),
-            native_dialect(dialect, "DictWriter"),
+            native_dialect(dialect, "DictWriter") or "excel",
             **settings("DictWriter", fmtparams),
         )
 
