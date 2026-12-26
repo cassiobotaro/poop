@@ -29,6 +29,7 @@ from poop.types._os_bridge import (
     bridged,
     walked,
 )
+from poop.types._pathlike import pathed
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, as_flag
@@ -64,6 +65,7 @@ def _path(value: object, selector: str) -> str | bytes | pathlib.PurePath:
 
     A `bytes` path answers `bytes` names, as `os.listdir(b".")` does.
     """
+    value = pathed(value)
     if isinstance(_faithful(value), bytes):
         return cast("bytes", _faithful(value))
     if isinstance(value, PurePath) or isinstance(_faithful(value), str):
@@ -377,6 +379,7 @@ type Word = str | bytes | pathlib.PurePath
 
 
 def _word(value: object, selector: str, role: str) -> Word:
+    value = pathed(value)
     if isinstance(value, PurePath):
         return value._native
     raw = _faithful(value)
@@ -402,7 +405,8 @@ def _argv(value: object, selector: str) -> list[Word]:
 
 def _words(items: list[object], selector: str) -> list[Word]:
     words: list[Word] = []
-    for item in items:
+    for each in items:
+        item = pathed(each)
         if not isinstance(item, PurePath) and not isinstance(
             _faithful(item), str | bytes
         ):

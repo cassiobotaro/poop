@@ -18,6 +18,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._field import field
 from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
+from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, as_flag
@@ -80,6 +81,7 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
 
 def archive(value: object, selector: str) -> object:
     """What `zipfile` takes as an archive: a name, a native path, or a file."""
+    value = pathed(value)
     if isinstance(value, File):
         return value._file
     if isinstance(value, PurePath):
@@ -94,6 +96,7 @@ def archive(value: object, selector: str) -> object:
 
 
 def a_path(value: object, selector: str, role: str) -> str | pathlib.PurePath:
+    value = pathed(value)
     if isinstance(value, PurePath):
         return value._native
     raw = _faithful(value)

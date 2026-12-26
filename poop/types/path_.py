@@ -23,6 +23,7 @@ from poop.types._argument import a_block, a_text, an_int, bytes_like
 from poop.types._hooked import begun, crossing, past, read, stands_for
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._pathlike import pathed
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unequal import unequal
@@ -103,6 +104,7 @@ def _mirrored(exc: OSError) -> Mirror:
 
 def a_segment(value: object, selector: str) -> str | pathlib.PurePath:
     """The raw `str` or native path behind a path argument, or POOP's refusal."""
+    value = pathed(value)
     if isinstance(value, PurePath):
         return value._native
     raw = _faithful(value)
@@ -311,11 +313,13 @@ class PurePath(Object, name="PurePath"):
     # --- operators and slots ---
 
     def __truediv__(self, other: object) -> Any:  # noqa: ANN401 — the receiver's own class
+        other = pathed(other)
         if not isinstance(other, PurePath) and not isinstance(_faithful(other), str):
             return NotImplemented
         return self._again(self._native / a_segment(other, "/"))
 
     def __rtruediv__(self, other: object) -> Any:  # noqa: ANN401 — the receiver's own class
+        other = pathed(other)
         if not isinstance(_faithful(other), str):
             return NotImplemented
         return self._again(a_segment(other, "/") / self._native)

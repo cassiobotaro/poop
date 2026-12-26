@@ -15,6 +15,7 @@ from poop.types import mirrors
 from poop.types._bridge import to_poop
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, _unwrap_bool
@@ -58,6 +59,7 @@ def _pattern(value: object, selector: str) -> str | bytes:
 
 def _root(value: object, selector: str) -> object:
     """`root_dir` as `glob` takes it: absent, a `str`, a `bytes` or a path."""
+    value = pathed(value)
     if _is_absent(value):
         return None
     if isinstance(value, PurePath):

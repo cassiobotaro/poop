@@ -15,6 +15,7 @@ from poop.types import mirrors
 from poop.types._argument import a_text, an_int
 from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
+from poop.types._pathlike import pathed
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.bytes import Bytes
 from poop.types.file import File
@@ -41,6 +42,7 @@ def _text(value: object, selector: str, role: str) -> str | None:
 
 
 def _dir(value: object, selector: str) -> str | pathlib.PurePath | None:
+    value = pathed(value)
     if _is_absent(value):
         return None
     if isinstance(value, PurePath):

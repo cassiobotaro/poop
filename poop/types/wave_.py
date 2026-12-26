@@ -19,6 +19,7 @@ from poop.types._argument import a_collection, a_number, a_text, an_int, bytes_l
 from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._mixin import _Mixin
+from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.bytes import Bytes
@@ -70,6 +71,7 @@ def answer(fn: Callable[..., Any], *args: object) -> Any:  # noqa: ANN401 — wa
 
 def target(value: object, selector: str) -> object:
     """What `wave` takes as its file: a name, a path, or a file opened as bytes."""
+    value = pathed(value)
     if isinstance(value, File) and value._binary:
         return value._file
     if isinstance(value, PurePath):

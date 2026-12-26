@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Never, final
 from poop.types import mirrors
 from poop.types._bridge import to_poop
 from poop.types._message import article
+from poop.types._pathlike import pathed
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.base64_ import _flag
@@ -43,6 +44,7 @@ _Uname = namedtuple(
 
 
 def _executable(value: object, selector: str) -> str | pathlib.PurePath | None:
+    value = pathed(value)
     if _is_absent(value):
         return None
     if isinstance(value, PurePath):

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Self, final
 from poop.types import mirrors
 from poop.types._argument import a_collection
 from poop.types._message import article
+from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.datetime_ import _answer, _text, _Zone
@@ -54,6 +55,7 @@ def _key(value: object, selector: str) -> str:
 
 def _directory(value: object) -> str:
     """One entry of `reset_tzpath`'s `to`: a `str` or a `Path`."""
+    value = pathed(value)
     if isinstance(value, PurePath):
         return str(value._native)
     return _text(value, "reset_tzpath", "to's entries")

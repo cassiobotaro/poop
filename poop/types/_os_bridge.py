@@ -24,6 +24,7 @@ from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types.block import Block
 from poop.types.boolean import Boolean, to_boolean
@@ -45,6 +46,7 @@ _ARITY = re.compile(r"^(\w+)\(\) ((?:takes|missing|got) .*)$")
 
 def native(value: object) -> object:
     """The value a POOP argument stands for, as Python's `os` takes it."""
+    value = pathed(value)
     if isinstance(value, PurePath):
         return value._native
     if isinstance(value, (StructResult, DirEntry)):
@@ -245,6 +247,9 @@ class DirEntry(Object, name="DirEntry"):
         made = object.__new__(cls)
         made._native = value
         return made
+
+    def __fspath__(self) -> Any:  # noqa: ANN401 — a `str` or a `bytes`, as it was scanned
+        return self._native.path
 
     @property
     def name(self) -> object:

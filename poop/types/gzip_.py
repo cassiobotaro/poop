@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 from poop.types import mirrors
 from poop.types._argument import a_number, a_text, an_int, bytes_like
 from poop.types._message import article
+from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.bytes import Bytes
@@ -59,6 +60,7 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
 
 def _target(value: object) -> object:
     """What `gzip.open` takes as its file: a name, a native path, or a file."""
+    value = pathed(value)
     if isinstance(value, File):
         return value._file
     if isinstance(value, PurePath):

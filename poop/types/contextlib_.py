@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_block
 from poop.types._message import article, describe_operand
+from poop.types._pathlike import pathed
 from poop.types._unwrap import _is_absent
 from poop.types.async_generator import AsyncGenerator
 from poop.types.async_with import _slot
@@ -166,6 +167,7 @@ class chdir(AbstractContextManager, name="chdir"):  # noqa: N801 — contextlib'
     __slots__ = ()
 
     def __init__(self, path: object) -> None:
+        path = pathed(path)
         if isinstance(path, PurePath):
             native: object = path._native
         else:

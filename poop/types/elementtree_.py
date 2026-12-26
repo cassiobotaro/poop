@@ -26,6 +26,7 @@ from poop.types._hooked import begun, crossing, past
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unequal import unequal
@@ -140,6 +141,7 @@ def _namespaces(value: object, selector: str) -> dict | None:
 
 def _source(value: object, selector: str, role: str = "source") -> object:
     """A document to read: a file name, a path, or a `File` open for reading."""
+    value = pathed(value)
     if isinstance(value, PurePath):
         return value._native
     if isinstance(value, File):

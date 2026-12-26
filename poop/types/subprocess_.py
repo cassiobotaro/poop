@@ -21,6 +21,7 @@ from poop.types._error_fields import built, field
 from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._network import copied, mirror_of
+from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
@@ -129,6 +130,7 @@ type Word = str | bytes | pathlib.PurePath
 
 
 def _word(value: object) -> Word | None:
+    value = pathed(value)
     if isinstance(value, PurePath):
         return value._native
     raw = _faithful(value)

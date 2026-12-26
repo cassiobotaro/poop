@@ -18,6 +18,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import copied, field
 from poop.types._hooked import crossing, hooked, past
 from poop.types._network import a_flag, answer, mirror_of
+from poop.types._pathlike import pathed
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -176,6 +177,7 @@ def _purpose(value: object, selector: str) -> ssl.Purpose:
 
 
 def a_file(value: object, selector: str, role: str) -> str:
+    value = pathed(value)
     if isinstance(value, PurePath):
         return os.fspath(value._native)
     raw = _faithful(value)

@@ -17,6 +17,7 @@ from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, a_text, an_int
 from poop.types._bridge import to_poop
 from poop.types._message import article
+from poop.types._pathlike import pathed
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.exceptions import module_mirror
@@ -63,6 +64,7 @@ def _word(value: object, selector: str) -> str | bytes | pathlib.PurePath:
     `shutil.copy(b"a", b"b")` does; `make_archive` and `unpack_archive` take
     no `bytes`, as Python's do not.
     """
+    value = pathed(value)
     raw = _faithful(value)
     if isinstance(raw, bytes):
         return raw

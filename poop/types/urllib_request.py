@@ -28,6 +28,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import begun, crossing, hooked, past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._pathlike import pathed
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
@@ -561,6 +562,7 @@ def _target(url: object) -> str | urllib.request.Request:
 def _filename(value: object) -> str | None:
     if _is_absent(value):
         return None
+    value = pathed(value)
     raw = _faithful(value)
     if isinstance(raw, str):
         return raw

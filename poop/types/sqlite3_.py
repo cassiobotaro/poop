@@ -27,6 +27,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._pathlike import pathed
 from poop.types._raw import _faithful
 from poop.types._steps import Steps
 from poop.types._unequal import unequal
@@ -273,6 +274,7 @@ def _optional_block(
 
 
 def _database(value: object) -> str | bytes | object:
+    value = pathed(value)
     if isinstance(value, PurePath):
         return value._native
     raw = _faithful(value)

@@ -30,6 +30,7 @@ from poop.types._hooked import begun, crossing, past
 from poop.types._internal import internal
 from poop.types._message import article, poop_message
 from poop.types._mixin import _Mixin
+from poop.types._pathlike import pathed
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unequal import overrides
@@ -997,6 +998,7 @@ class StreamHandler(Handler, name="StreamHandler"):
 
 
 def _filename(value: object, selector: str) -> object:
+    value = pathed(value)
     if isinstance(value, PurePath):
         return value._native
     return _text(value, selector, "filename")
