@@ -13,12 +13,14 @@ raised as the mirror of the `OSError` CPython raised, worded without the
 `[Errno N]` prefix.
 """
 
+import functools
 import os
 import pathlib
-from typing import TYPE_CHECKING, Any, Never, final
+from typing import TYPE_CHECKING, Any, Never, Self, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block, a_text, an_int, bytes_like
+from poop.types._hooked import begun, crossing, past, read, stands_for
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
@@ -35,6 +37,7 @@ from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
 from poop.types.tuple import Tuple
+lazy from poop.types._bridge import to_poop, to_python
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
@@ -131,6 +134,41 @@ def _texts(natives: Iterable[str]) -> List:
     return List(*(Str(n) for n in natives))
 
 
+def _seen(native: object) -> object:
+    """What a path sends itself, as the program's override reads it."""
+    if not isinstance(native, pathlib.PurePath):
+        return to_poop(native)
+    if (own := stands_for(native)) is not None and own._native is native:
+        return own
+    return next(k for k in _FLAVOURS if isinstance(native, k._flavour))._of(native)
+
+
+def _sent(value: object) -> object:
+    """What the program's override answers, as `pathlib` takes it."""
+    if isinstance(value, (PurePath, StatResult, PathInfo)):
+        return value._native
+    if isinstance(value, File):
+        return value._file
+    if isinstance(value, _IteratorBase):
+        return map(_sent, value)
+    if isinstance(value, Tuple):
+        return tuple(map(_sent, value))
+    return to_python(value)
+
+
+# What a path asks itself for: every message and every part Python's own answers.
+_HOOKS = {
+    name: read(name, _sent)
+    if isinstance(getattr(pathlib.Path, name), property | functools.cached_property)
+    else crossing(name, _seen, _sent)
+    for name in dir(pathlib.Path)
+    if not name.startswith("_") and name not in {"parser", "with_segments"}
+} | {"__str__": str}
+
+# How `pathlib` makes another path, which has to be of the program's class.
+_OWN = {"with_segments": crossing("with_segments", _seen, _sent)}
+
+
 class PurePath(Object, name="PurePath"):
     """A path as text, which never touches the disk: `Path.PurePath("a/b.txt")`.
 
@@ -145,7 +183,12 @@ class PurePath(Object, name="PurePath"):
 
     def __init__(self, *segments: object) -> None:
         natives = [a_segment(s, type(self).__name__) for s in segments]
-        self._native = answer(self._flavour, *natives)
+        if type(self).__module__ == "__main__":
+            # The class `Path` answers with is the system's own.
+            kind = type(self._flavour())
+            answer(begun(self, kind, _HOOKS, _OWN), *natives)
+        else:
+            self._native = answer(self._flavour, *natives)
 
     @classmethod
     def _of(cls, native: pathlib.PurePath) -> Any:  # noqa: ANN401 — the receiver's own class
@@ -154,85 +197,96 @@ class PurePath(Object, name="PurePath"):
         return path
 
     def _again(self, native: pathlib.PurePath) -> Any:  # noqa: ANN401 — the receiver's own class
-        return type(self)._of(native)
+        if type(self).__module__ != "__main__":
+            return type(self)._of(native)
+        own = stands_for(native)
+        if own is not None and own._native is native:
+            return own
+        return self.with_segments(Str(str(native)))
+
+    def with_segments(self, *segments: object) -> Any:  # noqa: ANN401 — the receiver's own class
+        """Another path of its class, which every message that answers one makes."""
+        return type(self)(*segments)
 
     # --- Python's properties, as read-only attributes ---
 
     @property
     def name(self) -> Str:
-        return Str(self._native.name)
+        return Str(past(self._native).name)
 
     @property
     def suffix(self) -> Str:
-        return Str(self._native.suffix)
+        return Str(past(self._native).suffix)
 
     @property
     def suffixes(self) -> List:
-        return _texts(self._native.suffixes)
+        return _texts(past(self._native).suffixes)
 
     @property
     def stem(self) -> Str:
-        return Str(self._native.stem)
+        return Str(past(self._native).stem)
 
     @property
     def parent(self) -> Any:  # noqa: ANN401 — the receiver's own class
-        return self._again(self._native.parent)
+        return self._again(past(self._native).parent)
 
     @property
     def parents(self) -> Tuple:
-        return Tuple(*(self._again(p) for p in self._native.parents))
+        return Tuple(*(self._again(p) for p in past(self._native).parents))
 
     @property
     def parts(self) -> Tuple:
-        return Tuple(*(Str(p) for p in self._native.parts))
+        return Tuple(*(Str(p) for p in past(self._native).parts))
 
     @property
     def anchor(self) -> Str:
-        return Str(self._native.anchor)
+        return Str(past(self._native).anchor)
 
     @property
     def drive(self) -> Str:
-        return Str(self._native.drive)
+        return Str(past(self._native).drive)
 
     @property
     def root(self) -> Str:
-        return Str(self._native.root)
+        return Str(past(self._native).root)
 
     # --- the pure methods ---
 
     def joinpath(self, *segments: object) -> Any:  # noqa: ANN401 — the receiver's own class
         natives = [a_segment(s, "joinpath") for s in segments]
-        return self._again(answer(self._native.joinpath, *natives))
+        return self._again(answer(past(self._native).joinpath, *natives))
 
     def with_name(self, name: Str) -> Any:  # noqa: ANN401 — the receiver's own class
         raw = _a_str(name, "with_name", "name")
-        return self._again(answer(self._native.with_name, raw))
+        return self._again(answer(past(self._native).with_name, raw))
 
     def with_stem(self, stem: Str) -> Any:  # noqa: ANN401 — the receiver's own class
         raw = _a_str(stem, "with_stem", "stem")
-        return self._again(answer(self._native.with_stem, raw))
+        return self._again(answer(past(self._native).with_stem, raw))
 
     def with_suffix(self, suffix: Str) -> Any:  # noqa: ANN401 — the receiver's own class
         raw = _a_str(suffix, "with_suffix", "suffix")
-        return self._again(answer(self._native.with_suffix, raw))
+        return self._again(answer(past(self._native).with_suffix, raw))
 
     def relative_to(self, other: object, *, walk_up: Flag = None) -> Any:  # noqa: ANN401 — the receiver's own class
         native = a_segment(other, "relative_to")
         return self._again(
             answer(
-                self._native.relative_to, native, walk_up=_unwrap_bool(walk_up, False)
+                past(self._native).relative_to,
+                native,
+                walk_up=_unwrap_bool(walk_up, False),
             )
         )
 
     def is_relative_to(self, other: object) -> Boolean:
         native = a_segment(other, "is_relative_to")
-        return to_boolean(self._native.is_relative_to(native))
+        return to_boolean(past(self._native).is_relative_to(native))
 
     def full_match(self, pattern: object, *, case_sensitive: Flag = None) -> Boolean:
         native = a_segment(pattern, "full_match")
         return to_boolean(
             answer(
-                self._native.full_match,
+                past(self._native).full_match,
                 native,
                 case_sensitive=_optional_flag(case_sensitive),
             )
@@ -242,17 +296,17 @@ class PurePath(Object, name="PurePath"):
         native = a_segment(pattern, "match")
         return to_boolean(
             answer(
-                self._native.match,
+                past(self._native).match,
                 native,
                 case_sensitive=_optional_flag(case_sensitive),
             )
         )
 
     def as_posix(self) -> Str:
-        return Str(self._native.as_posix())
+        return Str(past(self._native).as_posix())
 
     def is_absolute(self) -> Boolean:
-        return to_boolean(self._native.is_absolute())
+        return to_boolean(past(self._native).is_absolute())
 
     # --- operators and slots ---
 
@@ -274,8 +328,9 @@ class PurePath(Object, name="PurePath"):
     def _ordered(
         self, other: object, op: Callable[[Any, Any], bool]
     ) -> Boolean | NotImplementedType:
-        if not isinstance(other, PurePath) or type(other._native) is not type(
-            self._native
+        if (
+            not isinstance(other, PurePath)
+            or other._native.parser is not self._native.parser
         ):
             return NotImplemented
         return to_boolean(op(self._native, other._native))
@@ -298,11 +353,14 @@ class PurePath(Object, name="PurePath"):
     def __fspath__(self) -> str:
         return str(self._native)
 
+    def __bytes__(self) -> bytes:
+        return bytes(self._native)
+
     def __str__(self) -> str:
-        return str(self._native)
+        return past(self._native).__str__()
 
     def __repr__(self) -> str:
-        return f"{type(self).__name__}({str(self._native)!r})"
+        return f"{type(self).__name__}({str(to_python(self.as_posix()))!r})"
 
 
 @final
@@ -483,54 +541,55 @@ class Path(PurePath, name="Path"):
 
     # --- the class side ---
 
-    @staticmethod
-    def cwd() -> Path:
-        return Path._of(answer(pathlib.Path.cwd))
+    @classmethod
+    def cwd(cls) -> Self:
+        return cls._of(answer(pathlib.Path.cwd))
 
-    @staticmethod
-    def home() -> Path:
-        return Path._of(answer(pathlib.Path.home))
+    @classmethod
+    def home(cls) -> Self:
+        return cls._of(answer(pathlib.Path.home))
 
-    @staticmethod
-    def from_uri(uri: Str) -> Path:
-        return Path._of(answer(pathlib.Path.from_uri, _a_str(uri, "from_uri", "uri")))
+    @classmethod
+    def from_uri(cls, uri: Str) -> Self:
+        return cls._of(answer(pathlib.Path.from_uri, _a_str(uri, "from_uri", "uri")))
 
     # --- names on the disk ---
 
     def as_uri(self) -> Str:
-        return Str(answer(self._native.as_uri))
+        return Str(answer(past(self._native).as_uri))
 
     def absolute(self) -> Path:
-        return Path._of(answer(self._native.absolute))
+        return self._again(answer(past(self._native).absolute))
 
     def resolve(self, strict: Flag = None) -> Path:
-        return Path._of(
-            answer(self._native.resolve, strict=_unwrap_bool(strict, False))
+        return self._again(
+            answer(past(self._native).resolve, strict=_unwrap_bool(strict, False))
         )
 
     def expanduser(self) -> Path:
-        return Path._of(answer(self._native.expanduser))
+        return self._again(answer(past(self._native).expanduser))
 
     def readlink(self) -> Path:
-        return Path._of(answer(self._native.readlink))
+        return self._again(answer(past(self._native).readlink))
 
     def samefile(self, other_path: object) -> Boolean:
         native = a_segment(other_path, "samefile")
-        return to_boolean(answer(self._native.samefile, native))
+        return to_boolean(answer(past(self._native).samefile, native))
 
     # --- questions about the file ---
 
     def exists(self, *, follow_symlinks: Flag = None) -> Boolean:
         return to_boolean(
             answer(
-                self._native.exists, follow_symlinks=_unwrap_bool(follow_symlinks, True)
+                past(self._native).exists,
+                follow_symlinks=_unwrap_bool(follow_symlinks, True),
             )
         )
 
     def is_file(self, *, follow_symlinks: Flag = None) -> Boolean:
         return to_boolean(
             answer(
-                self._native.is_file,
+                past(self._native).is_file,
                 follow_symlinks=_unwrap_bool(follow_symlinks, True),
             )
         )
@@ -538,55 +597,59 @@ class Path(PurePath, name="Path"):
     def is_dir(self, *, follow_symlinks: Flag = None) -> Boolean:
         return to_boolean(
             answer(
-                self._native.is_dir, follow_symlinks=_unwrap_bool(follow_symlinks, True)
+                past(self._native).is_dir,
+                follow_symlinks=_unwrap_bool(follow_symlinks, True),
             )
         )
 
     def is_symlink(self) -> Boolean:
-        return to_boolean(answer(self._native.is_symlink))
+        return to_boolean(answer(past(self._native).is_symlink))
 
     def is_junction(self) -> Boolean:
-        return to_boolean(answer(self._native.is_junction))
+        return to_boolean(answer(past(self._native).is_junction))
 
     def is_mount(self) -> Boolean:
-        return to_boolean(answer(self._native.is_mount))
+        return to_boolean(answer(past(self._native).is_mount))
 
     def is_socket(self) -> Boolean:
-        return to_boolean(answer(self._native.is_socket))
+        return to_boolean(answer(past(self._native).is_socket))
 
     def is_fifo(self) -> Boolean:
-        return to_boolean(answer(self._native.is_fifo))
+        return to_boolean(answer(past(self._native).is_fifo))
 
     def is_block_device(self) -> Boolean:
-        return to_boolean(answer(self._native.is_block_device))
+        return to_boolean(answer(past(self._native).is_block_device))
 
     def is_char_device(self) -> Boolean:
-        return to_boolean(answer(self._native.is_char_device))
+        return to_boolean(answer(past(self._native).is_char_device))
 
     def info(self) -> PathInfo:
-        return PathInfo._of(self._native.info)
+        return PathInfo._of(past(self._native).info)
 
     def stat(self, *, follow_symlinks: Flag = None) -> StatResult:
         return StatResult._of(
             answer(
-                self._native.stat, follow_symlinks=_unwrap_bool(follow_symlinks, True)
+                past(self._native).stat,
+                follow_symlinks=_unwrap_bool(follow_symlinks, True),
             )
         )
 
     def lstat(self) -> StatResult:
-        return StatResult._of(answer(self._native.lstat))
+        return StatResult._of(answer(past(self._native).lstat))
 
     def owner(self, *, follow_symlinks: Flag = None) -> Str:
         return Str(
             answer(
-                self._native.owner, follow_symlinks=_unwrap_bool(follow_symlinks, True)
+                past(self._native).owner,
+                follow_symlinks=_unwrap_bool(follow_symlinks, True),
             )
         )
 
     def group(self, *, follow_symlinks: Flag = None) -> Str:
         return Str(
             answer(
-                self._native.group, follow_symlinks=_unwrap_bool(follow_symlinks, True)
+                past(self._native).group,
+                follow_symlinks=_unwrap_bool(follow_symlinks, True),
             )
         )
 
@@ -597,7 +660,7 @@ class Path(PurePath, name="Path"):
     ) -> Str:
         return Str(
             answer(
-                self._native.read_text,
+                past(self._native).read_text,
                 encoding=_optional_text(encoding, "read_text", "encoding"),
                 errors=_optional_text(errors, "read_text", "errors"),
                 newline=_optional_text(newline, "read_text", "newline"),
@@ -605,7 +668,7 @@ class Path(PurePath, name="Path"):
         )
 
     def read_bytes(self) -> Bytes:
-        return Bytes(answer(self._native.read_bytes))
+        return Bytes(answer(past(self._native).read_bytes))
 
     def write_text(
         self,
@@ -617,7 +680,7 @@ class Path(PurePath, name="Path"):
         raw = _a_str(data, "write_text", "data")
         return Int(
             answer(
-                self._native.write_text,
+                past(self._native).write_text,
                 raw,
                 encoding=_optional_text(encoding, "write_text", "encoding"),
                 errors=_optional_text(errors, "write_text", "errors"),
@@ -627,7 +690,7 @@ class Path(PurePath, name="Path"):
 
     def write_bytes(self, data: object) -> Int:
         raw = bytes_like(data, "write_bytes")
-        return Int(answer(self._native.write_bytes, raw))
+        return Int(answer(past(self._native).write_bytes, raw))
 
     def open(
         self,
@@ -639,7 +702,7 @@ class Path(PurePath, name="Path"):
     ) -> File:
         raw_mode = a_text(mode, "open", "mode", "r")
         native = answer(
-            self._native.open,
+            past(self._native).open,
             raw_mode,
             an_int(buffering, "open", "buffering", -1),
             _optional_text(encoding, "open", "encoding"),
@@ -651,7 +714,7 @@ class Path(PurePath, name="Path"):
     # --- directories ---
 
     def iterdir(self) -> PathIterator:
-        return PathIterator(self._walking(answer(self._native.iterdir)))
+        return PathIterator(self._walking(answer(past(self._native).iterdir)))
 
     def glob(
         self,
@@ -662,7 +725,7 @@ class Path(PurePath, name="Path"):
     ) -> PathIterator:
         native = a_segment(pattern, "glob")
         found = answer(
-            self._native.glob,
+            past(self._native).glob,
             native,
             case_sensitive=_optional_flag(case_sensitive),
             recurse_symlinks=_unwrap_bool(recurse_symlinks, False),
@@ -678,7 +741,7 @@ class Path(PurePath, name="Path"):
     ) -> PathIterator:
         native = a_segment(pattern, "rglob")
         found = answer(
-            self._native.rglob,
+            past(self._native).rglob,
             native,
             case_sensitive=_optional_flag(case_sensitive),
             recurse_symlinks=_unwrap_bool(recurse_symlinks, False),
@@ -699,12 +762,12 @@ class Path(PurePath, name="Path"):
         """
         handler = None if _is_absent(on_error) else a_block(on_error, "walk")
         walked = answer(
-            self._native.walk,
+            past(self._native).walk,
             top_down=_unwrap_bool(top_down, True),
             on_error=None if handler is None else _on_error(handler),
             follow_symlinks=_unwrap_bool(follow_symlinks, False),
         )
-        return PathIterator(_walk(walked))
+        return PathIterator(_walk(walked, self._again))
 
     def _walking(self, natives: Iterator[pathlib.Path]) -> Iterator[Path]:
         while True:
@@ -714,13 +777,13 @@ class Path(PurePath, name="Path"):
                 return
             except StopIteration:
                 return
-            yield Path._of(native)
+            yield self._again(native)
 
     def mkdir(
         self, mode: Int | None = None, parents: Flag = None, exist_ok: Flag = None
     ) -> NoneClass:
         answer(
-            self._native.mkdir,
+            past(self._native).mkdir,
             an_int(mode, "mkdir", "mode", 0o777),
             parents=_unwrap_bool(parents, False),
             exist_ok=_unwrap_bool(exist_ok, False),
@@ -728,30 +791,34 @@ class Path(PurePath, name="Path"):
         return none
 
     def rmdir(self) -> NoneClass:
-        answer(self._native.rmdir)
+        answer(past(self._native).rmdir)
         return none
 
     # --- creating, moving and removing ---
 
     def touch(self, mode: Int | None = None, exist_ok: Flag = None) -> NoneClass:
         answer(
-            self._native.touch,
+            past(self._native).touch,
             an_int(mode, "touch", "mode", 0o666),
             exist_ok=_unwrap_bool(exist_ok, True),
         )
         return none
 
     def unlink(self, missing_ok: Flag = None) -> NoneClass:
-        answer(self._native.unlink, missing_ok=_unwrap_bool(missing_ok, False))
+        answer(past(self._native).unlink, missing_ok=_unwrap_bool(missing_ok, False))
         return none
+
+    def _moved(self, target: object, given: object, native: pathlib.Path) -> Any:  # noqa: ANN401 — the receiver's own class
+        """Where it went: the path the program handed over, or one of its own."""
+        return target if native is given else self._again(native)
 
     def rename(self, target: object) -> Path:
         native = a_segment(target, "rename")
-        return Path._of(answer(self._native.rename, native))
+        return self._moved(target, native, answer(past(self._native).rename, native))
 
     def replace(self, target: object) -> Path:
         native = a_segment(target, "replace")
-        return Path._of(answer(self._native.replace, native))
+        return self._moved(target, native, answer(past(self._native).replace, native))
 
     def copy(
         self,
@@ -761,9 +828,9 @@ class Path(PurePath, name="Path"):
         preserve_metadata: Flag = None,
     ) -> Path:
         native = a_segment(target, "copy")
-        return Path._of(
+        return self._again(
             answer(
-                self._native.copy,
+                past(self._native).copy,
                 native,
                 follow_symlinks=_unwrap_bool(follow_symlinks, True),
                 preserve_metadata=_unwrap_bool(preserve_metadata, False),
@@ -778,9 +845,9 @@ class Path(PurePath, name="Path"):
         preserve_metadata: Flag = None,
     ) -> Path:
         native = a_segment(target_dir, "copy_into")
-        return Path._of(
+        return self._again(
             answer(
-                self._native.copy_into,
+                past(self._native).copy_into,
                 native,
                 follow_symlinks=_unwrap_bool(follow_symlinks, True),
                 preserve_metadata=_unwrap_bool(preserve_metadata, False),
@@ -789,16 +856,16 @@ class Path(PurePath, name="Path"):
 
     def move(self, target: object) -> Path:
         native = a_segment(target, "move")
-        return Path._of(answer(self._native.move, native))
+        return self._again(answer(past(self._native).move, native))
 
     def move_into(self, target_dir: object) -> Path:
         native = a_segment(target_dir, "move_into")
-        return Path._of(answer(self._native.move_into, native))
+        return self._again(answer(past(self._native).move_into, native))
 
     def symlink_to(self, target: object, target_is_directory: Flag = None) -> NoneClass:
         native = a_segment(target, "symlink_to")
         answer(
-            self._native.symlink_to,
+            past(self._native).symlink_to,
             native,
             target_is_directory=_unwrap_bool(target_is_directory, False),
         )
@@ -806,20 +873,24 @@ class Path(PurePath, name="Path"):
 
     def hardlink_to(self, target: object) -> NoneClass:
         native = a_segment(target, "hardlink_to")
-        answer(self._native.hardlink_to, native)
+        answer(past(self._native).hardlink_to, native)
         return none
 
     def chmod(self, mode: Int, *, follow_symlinks: Flag = None) -> NoneClass:
         answer(
-            self._native.chmod,
+            past(self._native).chmod,
             an_int(mode, "chmod", "mode"),
             follow_symlinks=_unwrap_bool(follow_symlinks, True),
         )
         return none
 
     def lchmod(self, mode: Int) -> NoneClass:
-        answer(self._native.lchmod, an_int(mode, "lchmod", "mode"))
+        answer(past(self._native).lchmod, an_int(mode, "lchmod", "mode"))
         return none
+
+
+# Each native class's mirror, the narrowest first.
+_FLAVOURS = (Path, PurePosixPath, PureWindowsPath, PurePath)
 
 
 def _on_error(handler: Callable[..., object]) -> Callable[[OSError], None]:
@@ -833,6 +904,7 @@ def _on_error(handler: Callable[..., object]) -> Callable[[OSError], None]:
 
 def _walk(
     walked: Iterator[tuple[pathlib.Path, list[str], list[str]]],
+    again: Callable[[pathlib.Path], Object],
 ) -> Iterator[Tuple]:
     while True:
         try:
@@ -840,5 +912,5 @@ def _walk(
         except StopIteration:
             return
         held = _texts(dirnames)
-        yield Tuple(Path._of(dirpath), held, _texts(filenames))
+        yield Tuple(again(dirpath), held, _texts(filenames))
         dirnames[:] = _native_lines(held, "walk")

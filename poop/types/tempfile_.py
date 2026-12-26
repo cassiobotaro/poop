@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
+from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.bytes import Bytes
@@ -89,6 +90,10 @@ def _opened(  # noqa: PLR0913, PLR0917 — open's own parameters
     }
 
 
+# Leaving `With` cleans up.
+_HOOKS = {"cleanup": crossing("cleanup")}
+
+
 @final
 class TemporaryDirectory(Object, name="TemporaryDirectory"):
     """A directory removed with all it holds: `Tempfile.TemporaryDirectory()`.
@@ -98,6 +103,8 @@ class TemporaryDirectory(Object, name="TemporaryDirectory"):
     """
 
     __slots__ = ("_native",)
+
+    _native: tempfile.TemporaryDirectory[Any]
 
     def __init__(
         self,
@@ -109,8 +116,8 @@ class TemporaryDirectory(Object, name="TemporaryDirectory"):
         delete: Flag = True,
     ) -> None:
         selector = "TemporaryDirectory"
-        self._native = on_disk(
-            tempfile.TemporaryDirectory,
+        on_disk(
+            begun(self, tempfile.TemporaryDirectory, _HOOKS),
             **_place(selector, suffix, prefix, dir),
             ignore_cleanup_errors=_flag(
                 ignore_cleanup_errors, selector, "ignore_cleanup_errors"
@@ -123,7 +130,7 @@ class TemporaryDirectory(Object, name="TemporaryDirectory"):
         return Str(self._native.name)
 
     def cleanup(self) -> NoneClass:
-        on_disk(self._native.cleanup)
+        on_disk(past(self._native).cleanup)
         return none
 
     def __enter__(self) -> Str:
@@ -133,7 +140,7 @@ class TemporaryDirectory(Object, name="TemporaryDirectory"):
         on_disk(self._native.__exit__, None, None, None)
 
     def __str__(self) -> str:
-        return f"<TemporaryDirectory {self._native.name!r}>"
+        return f"<{type(self).__name__} {self._native.name!r}>"
 
 
 @final

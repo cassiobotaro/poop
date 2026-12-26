@@ -2313,6 +2313,14 @@ def _misnamed(receiver: object, name: str, text: str) -> str | None:
     found = _CALLEE.match(text)
     if found is None:
         return None
+    held = next(
+        (vars(k)[name] for k in type(receiver).__mro__ if name in vars(k)), None
+    )
+    if isinstance(held, property):
+        # An attribute that holds a class or another class's message, which
+        # `EmailPolicy.message_factory` and `Formatter.converter` are: CPython
+        # names what it holds.
+        return None
     named = found["cls"] or "(no class)"
     return None if named in _callees_cpython_would_name(receiver, name) else named
 

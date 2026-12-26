@@ -10,10 +10,11 @@ and the disk is reached with no sandbox (ADR 111).
 
 import filecmp
 import pathlib
-from typing import TYPE_CHECKING, Never, final
+from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection
+from poop.types._hooked import begun, crossing, past, stands_for
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, as_flag
@@ -70,6 +71,24 @@ def _side(native: str | os.PathLike[str]) -> Str | Path:
     return Str(native) if isinstance(native, str) else Path._of(pathlib.Path(native))
 
 
+def _another(  # noqa: PLR0913 — the program's object, and Python's five
+    poop: Any,  # noqa: ANN401 — a comparison of the program's
+    a: Any,  # noqa: ANN401 — a directory's path
+    b: Any,  # noqa: ANN401 — a directory's path
+    ignore: list[str],
+    hide: list[str],
+    *,
+    shallow: bool,
+) -> object:
+    """The comparison of a subdirectory, which Python makes of the same class."""
+    given = (_side(a), _side(b), _texts(ignore), _texts(hide))
+    return type(poop)(*given, shallow=to_boolean(shallow))._native
+
+
+# The two longer reports each make the plain one, of every directory.
+_HOOKS = {"report": crossing("report")}
+
+
 @final
 class dircmp(Object, name="dircmp"):  # noqa: N801 — filecmp's own name
     """Two directories compared: `Filecmp.dircmp("a", "b")`.
@@ -92,8 +111,8 @@ class dircmp(Object, name="dircmp"):  # noqa: N801 — filecmp's own name
         shallow: Flag = True,
     ) -> None:
         selector = "dircmp"
-        self._native = on_disk(
-            filecmp.dircmp,
+        on_disk(
+            begun(self, filecmp.dircmp, _HOOKS, {"__new__": _another}),
             a_segment(a, selector),
             a_segment(b, selector),
             _names(ignore, selector, "ignore"),
@@ -103,6 +122,8 @@ class dircmp(Object, name="dircmp"):  # noqa: N801 — filecmp's own name
 
     @classmethod
     def _of(cls, native: filecmp.dircmp[str]) -> dircmp:
+        if (own := stands_for(native)) is not None:
+            return own
         compared = object.__new__(cls)
         compared._native = native
         return compared
@@ -170,15 +191,15 @@ class dircmp(Object, name="dircmp"):  # noqa: N801 — filecmp's own name
         return found
 
     def report(self) -> NoneClass:
-        on_disk(self._native.report)
+        on_disk(past(self._native).report)
         return none
 
     def report_partial_closure(self) -> NoneClass:
-        on_disk(self._native.report_partial_closure)
+        on_disk(past(self._native).report_partial_closure)
         return none
 
     def report_full_closure(self) -> NoneClass:
-        on_disk(self._native.report_full_closure)
+        on_disk(past(self._native).report_full_closure)
         return none
 
     def __str__(self) -> str:

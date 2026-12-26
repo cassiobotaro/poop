@@ -27,7 +27,7 @@ def _refusal(source: str) -> str:
 # Python's names that are not messages here: `parser` is a module, and
 # `with_segments` is the hook a subclass overrides to build its siblings.
 # `as_uri` is on `Path` alone: 3.15 deprecates it on the pure paths.
-_NOT_MIRRORED = {"parser", "with_segments"}
+_NOT_MIRRORED = {"parser"}
 
 
 def _messages(cls: type) -> set[str]:

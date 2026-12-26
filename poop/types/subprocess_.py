@@ -18,6 +18,7 @@ from typing import IO, TYPE_CHECKING, Any, Never, Self, cast, final
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built, field
+from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._network import copied, mirror_of
 from poop.types._raised import reraise_programs_own
@@ -455,6 +456,11 @@ class CompletedProcess(Object, name="CompletedProcess"):
         return str(self)
 
 
+# What a running program asks itself for: `communicate` and leaving `With` wait
+# for it, and each way to stop it sends a signal, which polls first.
+_HOOKS = {name: crossing(name) for name in ("poll", "send_signal", "terminate", "wait")}
+
+
 @final
 class Popen(Object, name="Popen"):
     """A running program: `Subprocess.Popen(["cat"], stdin=Subprocess.PIPE)`.
@@ -466,10 +472,12 @@ class Popen(Object, name="Popen"):
 
     __slots__ = ("_args", "_native", "_stderr", "_stdin", "_stdout", "_text")
 
+    _native: subprocess.Popen[Any]
+
     def __init__(self, *popenargs: object, **kwargs: object) -> None:
         self._args, natives = _options("Popen", popenargs, kwargs)
         self._text = _text_mode(natives)
-        self._native: subprocess.Popen[Any] = _answer(subprocess.Popen, **natives)
+        _answer(begun(self, subprocess.Popen, _HOOKS), **natives)
         self._stdin = _pipe(self._native.stdin, self._text)
         self._stdout = _pipe(self._native.stdout, self._text)
         self._stderr = _pipe(self._native.stderr, self._text)
@@ -517,31 +525,31 @@ class Popen(Object, name="Popen"):
 
     def poll(self) -> Int | NoneClass:
         """The exit status if the program has ended, none if it still runs."""
-        _answer(self._native.poll)
+        _answer(past(self._native).poll)
         return self.returncode
 
     def wait(self, timeout: object = None) -> Int:
-        return Int(_answer(self._native.wait, _timeout(timeout, "wait")))
+        return Int(_answer(past(self._native).wait, _timeout(timeout, "wait")))
 
     def communicate(self, input: object = None, timeout: object = None) -> Tuple:  # noqa: A002 — Python's own name
         """Send `input`, read both pipes to their end, wait, and answer `(out, err)`."""
         out, err = _answer(
-            self._native.communicate,
+            past(self._native).communicate,
             _input(input, self._text, "communicate"),
             _timeout(timeout, "communicate"),
         )
         return Tuple(to_poop(out), to_poop(err))
 
     def send_signal(self, sig: object) -> NoneClass:
-        _answer(self._native.send_signal, _an_int(sig, "send_signal", "sig"))
+        _answer(past(self._native).send_signal, _an_int(sig, "send_signal", "sig"))
         return none
 
     def terminate(self) -> NoneClass:
-        _answer(self._native.terminate)
+        _answer(past(self._native).terminate)
         return none
 
     def kill(self) -> NoneClass:
-        _answer(self._native.kill)
+        _answer(past(self._native).kill)
         return none
 
     def __enter__(self) -> Self:
@@ -551,7 +559,7 @@ class Popen(Object, name="Popen"):
         _answer(self._native.__exit__, None, None, None)
 
     def __str__(self) -> str:
-        return f"<Popen: returncode: {self.returncode!r} args: {self._args!r}>"
+        return f"<{type(self).__name__}: returncode: {self.returncode!r} args: {self._args!r}>"
 
     def __repr__(self) -> str:
         return str(self)
