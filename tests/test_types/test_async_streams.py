@@ -1,12 +1,14 @@
 """`Async.open_connection`, `Async.start_server` and their streams (ADR 271)."""
 
 import socket
+from typing import Any, cast
 lazy from pathlib import Path
 
 import pytest
 
 from poop.errors import ExecutionError
 from poop.interpreter import Interpreter
+from tests._servers import TLS, LineServer, Reply, Session, server_context
 
 _MAIN = """
 class Main(Object):
@@ -343,3 +345,31 @@ def test_a_connection_s_streams_refuse_in_poop_s_words(
         "self.shut().await_()"
     )
     assert _printed(body, capsys) == refusal + "\n"
+
+
+def test_a_stream_turns_into_a_tls_one(capsys: pytest.CaptureFixture[str]) -> None:
+    def script(line: str, session: Session) -> Reply:
+        if line != "STARTTLS":
+            return line.encode() + b"\n"
+        handler = session.handler
+        handler.wfile.write(b"ready\n")
+        secure = server_context().wrap_socket(handler.request, server_side=True)
+        handler.rfile = secure.makefile("rb")
+        handler.wfile = cast("Any", secure.makefile("wb", 0))
+        return []
+
+    with LineServer(b"hi\n", script) as server:
+        body = (
+            f"pair = Async.open_connection('127.0.0.1', {server.port}).await_()\n"
+            "self.reader = pair.at(0)\n"
+            "self.writer = pair.at(1)\n"
+            "self.reader.readline().await_().print()\n"
+            "self.writer.write(b'STARTTLS\\n')\n"
+            "self.reader.readline().await_().print()\n"
+            f"context = Ssl.create_default_context(cafile='{TLS / 'ca.pem'}')\n"
+            "self.writer.start_tls(context, server_hostname='localhost').await_()\n"
+            "self.writer.write(b'secret\\n')\n"
+            "self.reader.readline().await_().print()\n"
+            "self.writer.close()\n"
+        )
+        assert _printed(body, capsys) == "b'hi\\n'\nb'ready\\n'\nb'secret\\n'\n"

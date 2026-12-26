@@ -11,7 +11,7 @@ from inspect import isawaitable
 from typing import TYPE_CHECKING, Any, Never, Self, final
 
 from poop.types import mirrors
-from poop.types._argument import an_int
+from poop.types._argument import a_text, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built
 from poop.types._message import describe_operand
@@ -31,6 +31,7 @@ from poop.types.object import Object
 from poop.types.path_ import _mirrored
 from poop.types.ssl_ import a_context
 from poop.types.string import Str
+from poop.types.threading_ import a_timeout
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
@@ -207,6 +208,29 @@ class StreamWriter(Object, name="StreamWriter"):
             )
         self._native.writelines([_data(line, "writelines") for line in handed])
         return none
+
+    def start_tls(
+        self,
+        sslcontext: object,
+        *,
+        server_hostname: object = None,
+        ssl_handshake_timeout: object = None,
+        ssl_shutdown_timeout: object = None,
+    ) -> Coroutine:
+        """Turns the connection into a TLS one, as after `STARTTLS`."""
+        name = "start_tls"
+        context = a_context(sslcontext, name, "sslcontext")
+        if context is None:
+            raise mirrors.TypeError("#start_tls needs an SSLContext, got None")
+        upgraded = self._native.start_tls(
+            context,
+            server_hostname=None
+            if _is_absent(server_hostname)
+            else a_text(server_hostname, name, "server_hostname", ""),
+            ssl_handshake_timeout=a_timeout(ssl_handshake_timeout, name, None),
+            ssl_shutdown_timeout=a_timeout(ssl_shutdown_timeout, name, None),
+        )
+        return Coroutine._of(_poop(upgraded, lambda _: none))
 
     def drain(self) -> Coroutine:
         return Coroutine._of(_poop(self._native.drain(), lambda _: none))
