@@ -761,3 +761,24 @@ def test_a_subtest_outside_a_run_lets_the_failure_through(
         '.except_(ZeroDivisionError, lambda e: "through".print()).run()\n'
     )
     assert _printed(source, capsys) == "through\n"
+
+
+def test_a_case_is_made_for_the_test_it_names(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Python's loader hands each case its test's name, and so does POOP's."""
+    source = """
+class T(Unittest.TestCase):
+    def __init__(self, methodName="runTest"):
+        super().__init__(methodName)
+        methodName.print()
+
+    def test_it(self):
+        "Holds."
+
+T("test_it").shortDescription().print()
+T("test_that")
+"""
+    _code, out, err = _run(source, capsys)
+    assert out == "test_it\nHolds.\n"
+    assert "ValueError: no such test method in T: test_that" in err

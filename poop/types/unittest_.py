@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._alias import unalias
-from poop.types._argument import a_class
+from poop.types._argument import a_class, a_text
 from poop.types._bridge import to_poop, to_python
 from poop.types._descriptor import message
 from poop.types._hooked import crossing, hooked, past
@@ -176,6 +176,13 @@ class TestCase(Object, name="TestCase"):
         case._running = None
         case._test = "runTest"
         return case
+
+    def __init__(self, methodName: object = "runTest") -> None:  # noqa: N803 — `unittest`'s name
+        self._test = a_text(methodName, "TestCase", "methodName", "runTest")
+        if self._test != "runTest" and _written(type(self), self._test) is None:
+            raise mirrors.ValueError(
+                f"no such test method in {type(self).__name__}: {self._test}"
+            )
 
     maxDiff: ClassVar[object] = Int(_MAX_DIFF)
     longMessage: ClassVar[object] = true
@@ -612,7 +619,7 @@ def _native_case(case: type[TestCase]) -> type[unittest.TestCase]:
 
     def init(self: _Sent, methodName: str = "runTest") -> None:  # noqa: N803 — `unittest`'s name
         unittest.TestCase.__init__(self, methodName)
-        self._poop = case()
+        self._poop = case(Str(methodName))
         self._poop._running = self
         self._poop._test = methodName
 

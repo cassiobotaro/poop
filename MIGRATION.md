@@ -5528,7 +5528,7 @@ Python's `unittest` module, as a class with no instances, in part ([ADR 196](doc
 
 | Python | POOP | Answers |
 |---|---|---|
-| `class T(unittest.TestCase)` | `class T(Unittest.TestCase)` | a test case; each method whose name begins with `test` is a test, one of a plain class among the bases too |
+| `class T(unittest.TestCase)`, `T(methodName="runTest")` | `class T(Unittest.TestCase)`, the same | a test case, made for the test it names; each method whose name begins with `test` is a test, one of a plain class among the bases too |
 | `setUp()`, `tearDown()` | the same | run around each test, on a fresh instance |
 | `id()`, `shortDescription()`, `countTestCases()`, `failureException` | the same, overridden in a subclass too | the verbose report shows `shortDescription`, by default the first line of the test's docstring; `failureException` is the class an assert raises |
 | `assertEqual(first, second, msg=None)` and the other asserts | the same | none, or `AssertionError` with CPython's sentence |
