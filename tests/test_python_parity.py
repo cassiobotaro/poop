@@ -3736,6 +3736,36 @@ f.format("").print()
 i.format().print()
 """,
     ),
+    "a matcher over a text and a list": Pair(
+        python="""
+import difflib
+
+m = difflib.SequenceMatcher(None, "abc", ["a", "b"])
+print(m.ratio())
+m.set_seq1(["b", "c"])
+print(m.get_opcodes()[0][0])
+m.set_seq2("bc")
+print(m.ratio())
+m.set_seq1("bc")
+print(m.ratio())
+print(difflib.SequenceMatcher(lambda c: c == " ", ["a", " "], "a b").bjunk)
+print(difflib.get_close_matches("ab", [["a", "b"], "abc", ("x",)]))
+print(difflib.get_close_matches("ab", ["ab", "abc", "x"]))
+""",
+        poop="""
+m = Difflib.SequenceMatcher(None, "abc", ["a", "b"])
+m.ratio().print()
+m.set_seq1(["b", "c"])
+m.get_opcodes().at(0).at(0).print()
+m.set_seq2("bc")
+m.ratio().print()
+m.set_seq1("bc")
+m.ratio().print()
+Difflib.SequenceMatcher(lambda c: c == " ", ["a", " "], "a b").bjunk.print()
+Difflib.get_close_matches("ab", [["a", "b"], "abc", ("x",)]).repr().print()
+Difflib.get_close_matches("ab", ["ab", "abc", "x"]).repr().print()
+""",
+    ),
 }
 
 

@@ -87,6 +87,18 @@ def _sequence(value: object, selector: str) -> str | list[Object] | tuple[Object
     )
 
 
+def _elements(value: Object, *, text: bool) -> object:
+    """`value` as `difflib` compares it: `text` when each side is a `str`.
+
+    Against a `list`, a `str`'s characters are POOP's, as the `list`'s elements
+    are, since a native `"a"` does not equal one.
+    """
+    native = _sequence(value, "SequenceMatcher")
+    if isinstance(native, str) and not text:
+        return [Str(each) for each in native]
+    return native
+
+
 def _text(value: object, selector: str, role: str, default: str) -> str:
     if _is_absent(value):
         return default
@@ -293,9 +305,7 @@ class SequenceMatcher(Object, name="SequenceMatcher"):
         self.set_seqs(self._a, self._b)
 
     def _filter(self, isjunk: object, selector: str) -> Callable[[object], bool]:
-        # `isjunk` reads the elements of `b`, so whether they arrive as POOP
-        # values depends on what `b` is.
-        return _filter(isjunk, selector, poop=not isinstance(self._b, Str))
+        return _filter(isjunk, selector, poop=not self._text)
 
     # --- Python's data attributes, read-only ---
 
@@ -352,17 +362,34 @@ class SequenceMatcher(Object, name="SequenceMatcher"):
         return none
 
     def set_seq1(self, a: Object) -> NoneClass:
-        self._native.set_seq1(_sequence(a, "set_seq1"))
+        _sequence(a, "set_seq1")
+        was_text = self._text
         self._a = a
+        self._native.set_seq1(self._compared(a))
+        if self._text != was_text and isinstance(self._b, Str):
+            self._look_for(self._b)
         return none
 
     def set_seq2(self, b: Object) -> NoneClass:
-        native = _sequence(b, "set_seq2")
+        _sequence(b, "set_seq2")
+        was_text = self._text
         self._b = b
+        self._look_for(b)
+        if self._text != was_text and isinstance(self._a, Str):
+            self._native.set_seq1(self._compared(self._a))
+        return none
+
+    @property
+    def _text(self) -> bool:
+        return isinstance(self._a, Str) and isinstance(self._b, Str)
+
+    def _compared(self, value: Object) -> object:
+        return _elements(value, text=self._text)
+
+    def _look_for(self, b: Object) -> None:
         if not _is_absent(self._isjunk):
             self._native.isjunk = self._filter(self._isjunk, "set_seq2")
-        self._native.set_seq2(native)
-        return none
+        self._native.set_seq2(self._compared(b))
 
     def find_longest_match(
         self,
@@ -568,17 +595,21 @@ class Difflib(Object, name="Difflib"):
     def get_close_matches(
         word: Object, possibilities: List, n: Number = 3, cutoff: object = 0.6
     ) -> List:
+        sought = _items(possibilities, "get_close_matches")
+        for each in (word, *sought):
+            _sequence(each, "get_close_matches")
+        text = all(isinstance(each, Str) for each in (word, *sought))
+        compared = [_elements(each, text=text) for each in sought]
         found = _answer(
             difflib.get_close_matches,
-            _sequence(word, "get_close_matches"),
-            [
-                _sequence(p, "get_close_matches")
-                for p in _items(possibilities, "get_close_matches")
-            ],
+            _elements(word, text=text),
+            compared,
             an_int(n, "get_close_matches", "n"),
             a_number(cutoff, "get_close_matches", real=True),
         )
-        return List(*(cast("Object", to_poop(match)) for match in found))
+        # The program's own value back, whatever it was compared as.
+        named = {id(each): own for each, own in zip(compared, sought, strict=True)}
+        return List(*(named[id(match)] for match in found))
 
     @staticmethod
     def ndiff(
