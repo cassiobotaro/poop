@@ -18,13 +18,8 @@ from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import past
 from poop.types._raw import _faithful
-from poop.types._session import (
-    Setting,
-    a_limit,
-    asking,
-    opened,
-    seconds,
-)
+from poop.types._session import a_limit, asking, seconds
+from poop.types._settings import Setting, opened
 from poop.types._unwrap import _is_absent
 from poop.types.http_errors import CLIENT_ERRORS, HTTPException
 from poop.types.http_message import HTTPMessage

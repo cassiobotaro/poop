@@ -51,6 +51,21 @@ def stores(cls: type) -> bool:
     return programs_own(cls, "at_put")
 
 
+def compared(mapping: _MappingMixin, entries: object) -> object:
+    """What Python's `Mapping` compares: the entries a program's `items` answers.
+
+    `ChainMap` and the weak dictionaries take their `==` from it; `dict` has
+    its own.
+    """
+    if not programs_own(type(mapping), "items"):
+        return entries
+    data: dict[Object, Object] = {}
+    for pair in mapping.items():
+        key, value = a_pair(pair, "items")
+        data[key] = value
+    return data
+
+
 def given(
     other: object, pairs: Mapping[str, Object], selector: str
 ) -> Iterator[tuple[Object, Object]]:
@@ -141,8 +156,12 @@ class _MappingMixin(_ValueEqMixin, _IterableMixin[Object], Object, name="dict"):
         # ``OrderedDict == OrderedDict``.
         other_data = _mapping_data(other)
         if other_data is not None:
-            return to_boolean(self._data == other_data)
+            return to_boolean(self._entries() == other_data)
         return super().__eq__(other)
+
+    def _entries(self) -> object:
+        """What an `==` compares, which a mapping's own `items` may answer."""
+        return self._data
 
     @classmethod
     def fromkeys(

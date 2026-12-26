@@ -14,13 +14,14 @@ import operator
 from functools import cache
 from typing import Any, cast
 
-from poop.types._conversion import slot_value
+from poop.types._conversion import asked_for_bytes, slot_value
 from poop.types._sentinel import MISSING
 from poop.types._unequal import programs_own
 lazy from poop.types import mirrors
 lazy from poop.types._bridge import to_poop, to_python
 lazy from poop.types._lookup import Lookup, is_lookup
 lazy from poop.types._raw import _faithful
+lazy from poop.types.datetime_ import _Temporal
 lazy from poop.types.deque import Deque
 lazy from poop.types.dict import Dict
 lazy from poop.types.frozen_dict import FrozenDict
@@ -113,7 +114,7 @@ def _bytes(whole: _Whole) -> bytes:
     # Python copies what is bytes already and asks anything else.
     if isinstance(whole._native, (bytes, bytearray)):
         return bytes(whole._native)
-    return slot_value(whole._value, "__bytes__")
+    return asked_for_bytes(whole._value)
 
 
 @cache
@@ -130,7 +131,7 @@ def _named(kind: type[_Whole], name: str, *, has_bytes: bool) -> type[_Whole]:
 
 
 def _standing_for(kind: type[_Whole], value: object, native: object) -> _Whole:
-    has_bytes = isinstance(native, (bytes, bytearray)) or programs_own(
+    has_bytes = isinstance(native, (bytes, bytearray)) or hasattr(
         type(value), "__bytes__"
     )
     return _named(kind, type(value).__name__, has_bytes=has_bytes)(value, native)
@@ -147,7 +148,7 @@ def as_field(value: object) -> object:
         # would lose its name, a `Date` in it would print as `datetime.date`,
         # and one that holds itself would never end.
         return _field(value, value)
-    native = to_python(value)
+    native = value._asking() if isinstance(value, _Temporal) else to_python(value)
     if not isinstance(value, Object):
         return native
     if native is value:

@@ -19,7 +19,8 @@ from poop.types._network import (
     answer,
     refuse_instances,
 )
-from poop.types._session import Setting, asking, opened
+from poop.types._session import asking
+from poop.types._settings import Setting, opened
 from poop.types.exceptions import module_mirror
 from poop.types.int import Int
 from poop.types.none import none

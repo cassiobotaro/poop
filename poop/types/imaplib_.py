@@ -24,7 +24,8 @@ from poop.types._network import (
     refuse_instances,
 )
 from poop.types._raised import mirrored_value_error, reraise_programs_own
-from poop.types._session import Setting, asking, opened
+from poop.types._session import asking
+from poop.types._settings import Setting, opened
 from poop.types._unwrap import _is_absent
 from poop.types.bytes import Bytes
 from poop.types.exceptions import module_mirror

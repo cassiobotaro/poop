@@ -22,14 +22,8 @@ from poop.types._network import (
     answer,
     refuse_instances,
 )
-from poop.types._session import (
-    Setting,
-    a_limit,
-    a_truth,
-    asking,
-    opened,
-    seconds,
-)
+from poop.types._session import a_limit, a_truth, asking, seconds
+from poop.types._settings import Setting, opened
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import false, true
 from poop.types.exceptions import MIRRORS, module_mirror
