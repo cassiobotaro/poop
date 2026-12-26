@@ -1151,6 +1151,9 @@ def module_mirror(
     the second parent of one that has two, as `calendar.IllegalMonthError`
     is an `IndexError` too.
     """
+    if issubclass(native, OSError) and native.__str__ is OSError.__str__:
+        # Handed down by hand, as the builtins of the family have it.
+        namespace = {"__str__": _os_error_str, **(namespace or {})}
     return _make(native, parent, namespace, () if also is None else (also,))
 
 

@@ -193,3 +193,12 @@ hidden.bind(b"\\0poop-test")
 hidden.getsockname().print()
 """
     assert _printed(source, capsys) == "2\nb'hi'\nTrue\nb'\\x00poop-test'\n"
+
+
+def test_an_error_built_from_a_number_reads_as_oserror_does(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        'str(Socket.gaierror(-2, "unknown")).print()\nstr(Socket.herror(1, "h")).print()'
+    )
+    assert capsys.readouterr().out == "[Errno -2] unknown\n[Errno 1] h\n"
