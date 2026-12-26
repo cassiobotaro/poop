@@ -17,13 +17,16 @@ import contextlib
 import logging
 import string
 import sys
+import time
 import traceback
 import weakref
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
+from poop.types._argument import a_block
 from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import begun, crossing, past
 from poop.types._internal import internal
 from poop.types._message import article, poop_message
 from poop.types._mixin import _Mixin
@@ -31,7 +34,9 @@ from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent, _unwrap_bool
+from poop.types.block import _MethodBlock
 from poop.types.boolean import false, to_boolean, true
+from poop.types.datetime_ import Time
 from poop.types.dict import Dict
 from poop.types.error import Error
 from poop.types.exceptions import with_notes
@@ -195,6 +200,22 @@ def _written(poop: object, name: str) -> bool:
 class _FormatterShim(logging.Formatter):
     _poop: Any
 
+    def _reading(self, seconds: float | None) -> Any:  # noqa: ANN401 — a `struct_time`
+        if self._poop is None:
+            return time.localtime(seconds)
+        written = next(
+            vars(k)["converter"]
+            for k in type(self._poop).__mro__
+            if "converter" in vars(k)
+        )
+        # A clock of `Time`'s in the class body binds no formatter, as Python's
+        # own functions bind none.
+        if not isinstance(written, _MethodBlock):
+            written = self._poop.converter
+        return to_python(written(to_poop(seconds)))
+
+    converter: Any = _reading
+
     def format(self, record: logging.LogRecord) -> str:
         if _written(self._poop, "format"):
             return _text_of(self._poop.format(LogRecord._of(record)), "format")
@@ -330,6 +351,24 @@ class _HandlerMixin:
             return
         _reported(record)
 
+    def createLock(self) -> None:
+        if _written(self._poop, "createLock"):
+            self._poop.createLock()
+            return
+        self._native_base().createLock()
+
+    def acquire(self) -> None:
+        if _written(self._poop, "acquire"):
+            self._poop.acquire()
+            return
+        self._native_base().acquire()
+
+    def release(self) -> None:
+        if _written(self._poop, "release"):
+            self._poop.release()
+            return
+        self._native_base().release()
+
     def flush(self) -> None:
         if _written(self._poop, "flush"):
             self._poop.flush()
@@ -341,6 +380,18 @@ class _HandlerMixin:
             self._poop.close()
             return
         self._native_base().close()
+
+
+def _shimmed(poop: Any, shim: type) -> Callable[..., None]:  # noqa: ANN401 — a mirror
+    """The constructor of `poop`'s native handler, which `poop` holds already.
+
+    Python's makes the lock through `createLock`, which a program overrides.
+    """
+    kind: Any = shim
+    native = kind.__new__(kind)
+    native._poop = poop
+    poop._native = native
+    return native.__init__
 
 
 class _HandlerShim(_HandlerMixin, logging.Handler):
@@ -387,6 +438,27 @@ class _LoggerShim(logging.Logger):
             answer = self._poop.getEffectiveLevel()
             return _an_int_level(answer, "getEffectiveLevel")
         return super().getEffectiveLevel()
+
+    def callHandlers(self, record: logging.LogRecord) -> None:
+        if _written(self._poop, "callHandlers"):
+            self._poop.callHandlers(LogRecord._of(record))
+            return
+        super().callHandlers(record)
+
+    def findCaller(self, stack_info: bool = False, stacklevel: int = 1) -> Any:  # noqa: ANN401 — four values
+        if _written(self._poop, "findCaller"):
+            return to_python(
+                self._poop.findCaller(to_boolean(stack_info), Int(stacklevel))
+            )
+        return super().findCaller(stack_info, stacklevel)
+
+    def makeRecord(self, *fields: Any, **more: Any) -> logging.LogRecord:  # noqa: ANN401 — its ten fields
+        if not _written(self._poop, "makeRecord"):
+            return super().makeRecord(*fields, **more)
+        *before, info = fields[:7]
+        caught = none if not info or info[1] is None else Error(info[1])
+        said = (*map(to_poop, before), caught, *map(to_poop, fields[7:]))
+        return _record(self._poop.makeRecord(*said, **more), "makeRecord")
 
 
 def _base(native: logging.Handler) -> Any:  # noqa: ANN401 — `logging`'s handler
@@ -474,6 +546,10 @@ def _field(name: str) -> property:
     return property(read, write)
 
 
+# A formatter asks a record for its message.
+_RECORD_HOOKS = {"getMessage": crossing("getMessage")}
+
+
 @final
 class LogRecord(Object, name="LogRecord"):
     """One event a logger hands its handlers: `record.getMessage()`."""
@@ -499,7 +575,7 @@ class LogRecord(Object, name="LogRecord"):
                 "LogRecord's exc_info must be None — a logger sets it from the "
                 "exception being handled"
             )
-        self._native = logging.LogRecord(
+        begun(self, logging.LogRecord, _RECORD_HOOKS)(
             _text(name, "LogRecord", "name"),
             _an_int_level(level, "LogRecord"),
             _text(pathname, "LogRecord", "pathname"),
@@ -510,15 +586,20 @@ class LogRecord(Object, name="LogRecord"):
             _optional_text(func, "LogRecord", "func"),
             _optional_text(sinfo, "LogRecord", "sinfo"),
         )
+        if type(self).__module__ == "__main__":
+            # The program's own record, which its handlers are handed again.
+            _TWINS[self._native] = self
 
     @classmethod
     def _of(cls, native: logging.LogRecord) -> LogRecord:
+        if (own := _TWINS.get(native)) is not None:
+            return cast("LogRecord", own)
         record = object.__new__(cls)
         record._native = native
         return record
 
     def getMessage(self) -> Str:
-        return Str(_answer(self._native.getMessage))
+        return Str(_answer(past(self._native).getMessage))
 
     @property
     def exc_info(self) -> object:
@@ -635,7 +716,7 @@ def _formatter_setting(name: str) -> property:
 class Formatter(Object, name="Formatter"):
     """How a record becomes text: `Logging.Formatter("%(levelname)s %(message)s")`."""
 
-    __slots__ = ("__weakref__", "_native")
+    __slots__ = ("__weakref__", "_converter", "_native")
 
     _native: _FormatterShim
 
@@ -713,6 +794,15 @@ class Formatter(Object, name="Formatter"):
     default_time_format = _formatter_setting("default_time_format")
     default_msec_format = _formatter_setting("default_msec_format")
 
+    @property
+    def converter(self) -> object:
+        """The clock's reading as a `struct_time`: `Time.localtime`, or the program's."""
+        return getattr(self, "_converter", cast("Any", Time).localtime)
+
+    @converter.setter
+    def converter(self, value: object) -> None:
+        self._converter = a_block(value, "Formatter", "a converter", param="seconds")
+
     def __str__(self) -> str:
         return f"<Formatter {self._native._fmt!r}>"
 
@@ -773,8 +863,7 @@ class Handler(_Filterer, Object, name="Handler"):
     _native: Any
 
     def __init__(self, level: object = None) -> None:
-        self._native = _HandlerShim(_level_or_notset(level, "Handler"))
-        self._native._poop = self
+        _shimmed(self, _HandlerShim)(_level_or_notset(level, "Handler"))
 
     @classmethod
     def _of(cls, native: logging.Handler) -> Handler:
@@ -820,6 +909,19 @@ class Handler(_Filterer, Object, name="Handler"):
             raise mirrors.TypeError(
                 f"#setFormatter expects a formatter, got {_kind(fmt)}"
             )
+        return none
+
+    def createLock(self) -> NoneClass:
+        """Make the lock `acquire` holds, one for each handler."""
+        _base(self._native).createLock()
+        return none
+
+    def acquire(self) -> NoneClass:
+        _base(self._native).acquire()
+        return none
+
+    def release(self) -> NoneClass:
+        _base(self._native).release()
         return none
 
     def flush(self) -> NoneClass:
@@ -880,8 +982,7 @@ class StreamHandler(Handler, name="StreamHandler"):
     __slots__ = ()
 
     def __init__(self, stream: object = None) -> None:
-        self._native = _StreamHandlerShim(_stream(stream, "StreamHandler"))
-        self._native._poop = self
+        _shimmed(self, _StreamHandlerShim)(_stream(stream, "StreamHandler"))
 
     terminator = _terminator()
 
@@ -914,15 +1015,14 @@ class FileHandler(StreamHandler, name="FileHandler"):
         delay: Boolean | None = None,
         errors: Str | None = None,
     ) -> None:
-        self._native = _answer(
-            _FileHandlerShim,
+        _answer(
+            _shimmed(self, _FileHandlerShim),
             _filename(filename, "FileHandler"),
             _optional_text(mode, "FileHandler", "mode") or "a",
             _optional_text(encoding, "FileHandler", "encoding"),
             _unwrap_bool(delay, False),
             _optional_text(errors, "FileHandler", "errors"),
         )
-        self._native._poop = self
 
     @property
     def baseFilename(self) -> Str:
@@ -954,9 +1054,8 @@ class NullHandler(Handler, name="NullHandler"):
 
     __slots__ = ()
 
-    def __init__(self) -> None:
-        self._native = _NullHandlerShim()
-        self._native._poop = self
+    def __init__(self, level: object = None) -> None:
+        _shimmed(self, _NullHandlerShim)(_level_or_notset(level, "NullHandler"))
 
 
 # --- Logger -------------------------------------------------------------------
@@ -1213,6 +1312,57 @@ class Logger(_Filterer, Object, name="Logger"):
     def filter(self, record: LogRecord) -> object:
         native = _record(record, "filter")
         return _passed(logging.Logger.filter(self._native, native))
+
+    def callHandlers(self, record: LogRecord) -> NoneClass:
+        """Hand the record to each handler on the logger's way to the root."""
+        native = _record(record, "callHandlers")
+        logging.Logger.callHandlers(self._native, native)
+        return none
+
+    def findCaller(
+        self, stack_info: Boolean = false, stacklevel: Int | None = None
+    ) -> Tuple:
+        """The file, the line, the name and the stack of who sent the message."""
+        found = logging.Logger.findCaller(
+            self._native,
+            _unwrap_bool(stack_info, False),
+            _stacklevel(
+                1
+                if _is_absent(stacklevel)
+                else _an_int(stacklevel, "findCaller", "stacklevel")
+            ),
+        )
+        return to_poop(found)
+
+    def makeRecord(  # noqa: PLR0913, PLR0917 — Python's own fields
+        self,
+        name: Str,
+        level: Int,
+        fn: Str,
+        lno: Int,
+        msg: object,
+        args: object,
+        exc_info: object,
+        func: Str | None = None,
+        extra: object = None,
+        sinfo: Str | None = None,
+    ) -> LogRecord:
+        """The record of one event: what a program overrides to make its own."""
+        native = _answer(
+            logging.Logger.makeRecord,
+            self._native,
+            _text(name, "makeRecord", "name"),
+            _an_int_level(level, "makeRecord"),
+            _text(fn, "makeRecord", "fn"),
+            _an_int(lno, "makeRecord", "lno"),
+            to_python(msg),
+            _args(args),
+            _exc_triple(_exc_info(exc_info, default=False)),
+            _optional_text(func, "makeRecord", "func"),
+            _extra(extra),
+            _optional_text(sinfo, "makeRecord", "sinfo"),
+        )
+        return LogRecord._of(native)
 
     def getChild(self, suffix: Str) -> Logger:
         return _twin(self._native.getChild(_text(suffix, "getChild", "suffix")))

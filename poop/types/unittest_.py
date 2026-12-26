@@ -24,15 +24,18 @@ from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 from poop.types import mirrors
 from poop.types._alias import unalias
 from poop.types._argument import a_class
-from poop.types._bridge import to_python
+from poop.types._bridge import to_poop, to_python
 from poop.types._descriptor import message
+from poop.types._hooked import crossing, hooked, past
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
+from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.block import Block
 from poop.types.boolean import to_boolean, true
 from poop.types.contextlib_ import AbstractContextManager
+from poop.types.dict import Dict
 from poop.types.error import Error
 from poop.types.exceptions import module_mirror
 from poop.types.int import Int
@@ -121,6 +124,34 @@ class _Asserter(unittest.TestCase):
         """Never run: it lets the case be built with no test method."""
 
 
+def _written(case: type, name: str) -> object:
+    """What the body of `case`, or of a class it extends, holds under `name`."""
+    return next((vars(k)[name] for k in case.__mro__ if name in vars(k)), None)
+
+
+# The classes `assertEqual`'s own checks name, as a program does.
+_KINDS: dict[object, type] = {dict: Dict, list: List, str: Str, tuple: Tuple}
+
+
+def _seen(value: object) -> object:
+    return _KINDS[value] if isinstance(value, type) else to_poop(value)
+
+
+# What a native case asks itself for: `assertEqual` of two lists is
+# `assertListEqual`, that is `assertSequenceEqual`, and most fail by `fail`.
+_HOOKS = {
+    name: crossing(name, _seen)
+    for name in dir(unittest.TestCase)
+    if name.startswith("assert") or name == "fail"
+}
+
+
+def _native_kind(value: object) -> object:
+    """The native class behind the one `assertSequenceEqual` is told to expect."""
+    kind = unalias(value)
+    return next((native for native, poop in _KINDS.items() if poop is kind), None)
+
+
 class TestCase(Object, name="TestCase"):
     """What a program subclasses to write tests: `def test_sum(self): ...`.
 
@@ -130,20 +161,25 @@ class TestCase(Object, name="TestCase"):
     print as Python's.
     """
 
-    __slots__ = ("_running",)
+    __slots__ = ("_running", "_test")
 
     # The native test this case runs as, which `subTest` reports through: none
     # for a case the runner did not build. Set here, since a program's
     # `__init__` need not send `super()` its own.
     _running: unittest.TestCase | None
 
+    # The test it runs, by name, which its text and its `id` give.
+    _test: str
+
     def __new__(cls, *_args: object, **_kwargs: object) -> Self:
         case = super().__new__(cls)
         case._running = None
+        case._test = "runTest"
         return case
 
     maxDiff: ClassVar[object] = Int(_MAX_DIFF)
     longMessage: ClassVar[object] = true
+    failureException: ClassVar[object] = mirrors.AssertionError
 
     # --- fixtures ---
 
@@ -167,16 +203,43 @@ class TestCase(Object, name="TestCase"):
         raise SkipTest(_faithful(reason))
 
     def fail(self, msg: object = None) -> Never:
-        raise mirrors.AssertionError(_msg(msg, "fail"))
+        raise self._failure(_msg(msg, "fail"))
 
     def subTest(self, msg: object = MISSING, **params: object) -> SubTest:
         """A manager that reports its body's failure alone and lets the test go on."""
         return SubTest(self, msg, params)
 
+    # --- what a report names it by ---
+
+    def id(self) -> Str:
+        return Str(f"{type(self).__name__}.{self._test}")
+
+    def shortDescription(self) -> Str | NoneClass:
+        """The first line of the test's docstring, which a report prints."""
+        entry = _written(type(self), self._test)
+        test = entry._fn if isinstance(entry, Block) else entry
+        doc = getattr(getattr(test, "__func__", test), "__doc__", None)
+        return none if not doc else Str(doc.strip().split("\n")[0].strip())
+
+    def countTestCases(self) -> Int:
+        return Int(1)
+
+    def __str__(self) -> str:
+        return f"{self._test} ({type(self).__name__}.{self._test})"
+
+    def __repr__(self) -> str:
+        return f"<{type(self).__name__} testMethod={self._test}>"
+
     # --- the native case ---
 
+    def _failure(self, text: str | None) -> BaseException:
+        """What a failed assert raises: `failureException`, a program's or not."""
+        return cast("Any", self.failureException)(to_poop(text))
+
     def _native(self) -> _Asserter:
-        native = _Asserter()
+        native = hooked(_Asserter, self, _HOOKS)()
+        if programs_own(type(self), "failureException"):
+            cast("Any", native).failureException = self._failure
         limit = to_python(self.maxDiff)
         native.maxDiff = limit if isinstance(limit, int) else None
         native.longMessage = bool(_unwrap_bool(self.longMessage, default=True))
@@ -185,7 +248,7 @@ class TestCase(Object, name="TestCase"):
     def _check(
         self, selector: str, *operands: object, msg: object, **options: object
     ) -> NoneClass:
-        check: Callable[..., object] = getattr(self._native(), selector)
+        check: Callable[..., object] = getattr(past(self._native()), selector)
         check(*operands, msg=_msg(msg, selector), **options)
         return none
 
@@ -318,7 +381,7 @@ class TestCase(Object, name="TestCase"):
             to_python(seq1),
             to_python(seq2),
             msg=msg,
-            seq_type=to_python(seq_type),
+            seq_type=_native_kind(seq_type),
         )
 
     def assertListEqual(
@@ -435,11 +498,9 @@ class TestCase(Object, name="TestCase"):
                 raise
             if regex is not None and not re.search(regex, str(exc)):
                 pattern = regex if isinstance(regex, str) else regex.pattern
-                raise mirrors.AssertionError(
-                    f'"{pattern}" does not match "{exc}"'
-                ) from None
+                raise self._failure(f'"{pattern}" does not match "{exc}"') from None
             return Error(exc)
-        raise mirrors.AssertionError(f"{_class_name(classes)} not raised")
+        raise self._failure(f"{_class_name(classes)} not raised")
 
 
 @final
@@ -553,13 +614,14 @@ def _native_case(case: type[TestCase]) -> type[unittest.TestCase]:
         unittest.TestCase.__init__(self, methodName)
         self._poop = case()
         self._poop._running = self
+        self._poop._test = methodName
 
     def send(name: str) -> Callable[[_Sent], None]:
         def test(self: _Sent) -> None:
             getattr(self._poop, name)()
 
         test.__name__ = name
-        entry = next((vars(k)[name] for k in case.__mro__ if name in vars(k)), None)
+        entry = _written(case, name)
         if isinstance(entry, _Marked):
             # The attributes Python's own decorators set, which its runner reads.
             if entry._why is not None:
@@ -569,26 +631,23 @@ def _native_case(case: type[TestCase]) -> type[unittest.TestCase]:
                 test.__unittest_expecting_failure__ = True  # ty: ignore[missing-attribute]
         return test
 
-    def describe(self: unittest.TestCase) -> str:
-        return f"{self._testMethodName} ({self.id()})"
-
-    def test_id(self: unittest.TestCase) -> str:
-        # The program's class alone: a POOP program is no module, so the
-        # `__main__.` CPython puts first would name nothing a reader wrote.
-        return f"{case.__name__}.{self._testMethodName}"
+    # The program's class alone: a POOP program is no module, so the `__main__.`
+    # CPython puts first would name nothing a reader wrote.
+    def asked(name: str) -> Callable[[_Sent], object]:
+        return lambda self: to_python(getattr(self._poop, name)())
 
     namespace: dict[str, object] = {
         # Where CPython's report places a class fixture's failure, as for a
         # script's: `setUpClass (__main__.TestSum)`.
         "__module__": "__main__",
         "__init__": init,
-        "__str__": describe,
-        "id": test_id,
+        "__str__": lambda self: str(self._poop),
+        "failureException": case.failureException,
+        **{name: asked(name) for name in ("countTestCases", "id", "shortDescription")},
         "setUp": send("setUp"),
         "tearDown": send("tearDown"),
         "setUpClass": classmethod(lambda _klass: case.setUpClass()),
         "tearDownClass": classmethod(lambda _klass: case.tearDownClass()),
-        "shortDescription": lambda _self: None,
         **{name: send(name) for name in _test_names(case)},
     }
     why = next((_SKIPPED[k] for k in case.__mro__ if k in _SKIPPED), None)
