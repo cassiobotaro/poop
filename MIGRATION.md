@@ -3726,7 +3726,7 @@ Python's `math` module, as a class with no instances ([ADR 94](doc/adr/0094-math
 
 A wrong kind of argument is refused in POOP's words: `Math.sqrt("2")` answers `#sqrt expects a real number, got a str`, `Math.factorial(5.0)` answers `#factorial's n must be an int, got a float`. A value outside a function's domain raises `math`'s own exception and sentence: `Math.sqrt(-1)` is `ValueError: expected a nonnegative input, got -1.0`, `Math.exp(1000)` is `OverflowError: math range error`. `isqrt`, `factorial`, `comb` and `perm` word a negative argument themselves, since CPython's sentence spells a call: `#isqrt needs a non-negative argument, got -1`.
 
-`Math.ceil(x)`, `Math.floor(x)`, `Math.trunc(x)` answer what `x.ceil()`, `x.floor()` and `x.trunc()` answer.
+`Math.ceil(x)`, `Math.floor(x)`, `Math.trunc(x)` answer what `x.ceil()`, `x.floor()` and `x.trunc()` answer, or what `x`'s own `__ceil__`, `__floor__` or `__trunc__` does where a program's class writes one.
 
 A number answers only what Python's own `int` or `float` answers. `int` has no `factorial` method and `float` no `isnan`, so these twelve are `Math`'s alone, and a number sent one names the line to write instead: `(5).factorial()` answers `int does not understand #factorial — it is a Math function: Math.factorial(5)`.
 

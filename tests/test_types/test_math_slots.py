@@ -73,3 +73,24 @@ def test_a_class_with_no_number_is_refused(expression: str, sentence: str) -> No
     with pytest.raises(ExecutionError) as caught:
         Interpreter().run_source(f"{_CLASSES}\n{expression}\n")
     assert sentence in str(caught.value)
+
+
+@pytest.mark.parametrize("base", ["object", "float", "int"])
+def test_a_class_rounds_its_own_way(
+    base: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f"""
+class R({base}):
+    def __floor__(self):
+        return "down"
+
+    def __ceil__(self):
+        return "up"
+
+    def __trunc__(self):
+        return "in"
+
+"{{}} {{}} {{}}".format(Math.floor(R()), Math.ceil(R()), Math.trunc(R())).print()
+"""
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "down up in\n"

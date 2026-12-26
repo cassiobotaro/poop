@@ -9,7 +9,7 @@ POOP value.
 """
 
 import math
-from typing import TYPE_CHECKING, Any, Never, final
+from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, a_real_or_exact, an_int
@@ -17,6 +17,7 @@ from poop.types._bridge import to_poop
 from poop.types._conversion import a_double
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
+from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.decimal_ import Decimal
@@ -41,6 +42,16 @@ def _real(value: object, selector: str) -> Any:  # noqa: ANN401 — a native rea
     # A `Decimal` or a `Fraction` too, as `math` takes any number with a
     # `__float__` (ADR 247), a program's among them (ADR 331).
     return a_double(value, selector)
+
+
+def _own_slot(value: object, slot: str) -> Callable[[], Any] | None:
+    """What a program's class writes for `floor`, `ceil` or `trunc`.
+
+    It is answered as it is: Python's `floor` is an `int` by custom alone.
+    """
+    if programs_own(type(value), slot):
+        return cast("Callable[[], Any]", getattr(value, slot))
+    return None
 
 
 def _whole_or_real(value: object, selector: str) -> Any:  # noqa: ANN401 — a native real
@@ -161,6 +172,9 @@ class Math(Object, name="Math"):
 
     @staticmethod
     def ceil(x: Real, /) -> Int:
+        own = _own_slot(x, "__ceil__")
+        if own is not None:
+            return own()
         return Int(_answer(math.ceil, _whole_or_real(x, "ceil")))
 
     @staticmethod
@@ -169,6 +183,9 @@ class Math(Object, name="Math"):
 
     @staticmethod
     def floor(x: Real, /) -> Int:
+        own = _own_slot(x, "__floor__")
+        if own is not None:
+            return own()
         return Int(_answer(math.floor, _whole_or_real(x, "floor")))
 
     @staticmethod
@@ -202,6 +219,9 @@ class Math(Object, name="Math"):
 
     @staticmethod
     def trunc(x: Real, /) -> Int:
+        own = _own_slot(x, "__trunc__")
+        if own is not None:
+            return own()
         return Int(_answer(math.trunc, a_real_or_exact(x, "trunc")))
 
     # Floating-point manipulation.
