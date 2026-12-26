@@ -2402,6 +2402,60 @@ Unittest.main()
             errors=slice(-3, None), mask=(r"in \d\.\d+s",), fails=False, status=1
         ),
     ),
+    "a class that extends a dataclass shows its own fields": Pair(
+        python="""
+from dataclasses import dataclass
+@dataclass
+class A: x:int
+@dataclass
+class B(A): y:int=2
+class C(A):
+    def __repr__(s): return 'mine'
+class D:
+    def __str__(s): return 'D!'
+@dataclass
+class E2(D): y:int=2
+@dataclass(repr=False)
+class F(B): z:int=1
+print(B(1));print(C(1));print(E2());print(F(1))
+""",
+        poop="""
+@dataclass
+class A(Object):
+    x: int
+
+
+@dataclass
+class B(A):
+    y: int = 2
+
+
+class C(A):
+    def __repr__(self):
+        return "mine"
+
+
+class D(Object):
+    def __str__(self):
+        return "D!"
+
+
+@dataclass
+class E2(D):
+    y: int = 2
+
+
+@dataclass(repr=False)
+class F(B):
+    z: int = 1
+
+
+B(1).print()
+C(1).print()
+E2().print()
+F(1).print()
+""",
+    ),
 }
 
 

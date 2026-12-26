@@ -16,8 +16,8 @@ and `make_dataclass`, are messages of `Dataclasses`, as `math`'s are of `Math`
 
 `dataclasses` writes the methods it generates after `PoopMeta` has built the
 class, so `PoopMeta` never sees them. `dataclass` adapts them here instead: a
-generated comparison answers a POOP `bool`, and a generated `__repr__` is also
-the class's `__str__`, since `Object.__str__` would otherwise answer `<Point>`
+generated comparison answers a POOP `bool`, and an instance's `__str__` is its
+`__repr__`, since `Object.__str__` would otherwise answer `<Point>`
 where Python falls back to the `repr`.
 """
 
@@ -144,6 +144,15 @@ def _replace(self: object, **changes: object) -> object:
     return Dataclasses.replace(self, **changes)
 
 
+def _shown(self: object) -> str:
+    """A dataclass's `__str__`: the `repr` of the class it is sent to.
+
+    What Python's `object.__str__` does, so a class that extends a dataclass
+    shows its own `repr`, with the fields it adds, and not its base's.
+    """
+    return repr(self)
+
+
 def _library_str(cls: type) -> bool:
     """Whether `str` of an instance would answer `Object`'s `<Point>`.
 
@@ -175,7 +184,7 @@ def _adapt(cls: type, before: dict[str, object]) -> type:
             _set(cls, name, _refusing_as_poop(method))
     repr_written = "__repr__" in own and before.get("__repr__") is not own["__repr__"]
     if repr_written and _library_str(cls):
-        _set(cls, "__str__", own["__repr__"])
+        _set(cls, "__str__", _shown)
     if "replace" not in own:
         _set(cls, "replace", message(cast("Any", _replace)))
     return cls
