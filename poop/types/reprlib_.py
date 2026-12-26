@@ -16,12 +16,13 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
-from poop.types._bridge import to_python
+from poop.types._bridge import to_poop, to_python
 from poop.types._field import field
-from poop.types._hooked import begun, crossing, past
+from poop.types._hooked import begun, past
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
+from poop.types.array_ import Array
 from poop.types.block import Block
 from poop.types.deque import Deque
 from poop.types.dict import Dict
@@ -39,61 +40,73 @@ if TYPE_CHECKING:
     from poop.types.none import NoneClass
 
 
-def _native(value: object, memo: dict[int, object] | None = None) -> object:
+def _native(value: object, memo: dict[int, tuple[object, object]]) -> object:
     """`value` as its Python twin, which `reprlib` knows how to shorten.
 
     Walked as `deepcopy` walks, with a memo, so a list that holds itself
-    becomes a Python list that holds itself, which `reprlib` shortens.
+    becomes a Python list that holds itself, which `reprlib` shortens. The memo
+    keeps each value beside its twin, both alive for as long as it is.
     """
-    memo = {} if memo is None else memo
     if id(value) in memo:
-        return memo[id(value)]
+        return memo[id(value)][1]
     if isinstance(value, (List, Deque)):
         native: list[object] | collections.deque[object] = (
             [] if isinstance(value, List) else collections.deque()
         )
-        memo[id(value)] = native
+        memo[id(value)] = value, native
         native.extend(_native(item, memo) for item in value)
         return native
     if isinstance(value, Dict):
         mapping: dict[object, object] = {}
-        memo[id(value)] = mapping
+        memo[id(value)] = value, mapping
         for key, item in value._data.items():
             mapping[to_python(key)] = _native(item, memo)
         return mapping
+    twin: object
     if isinstance(value, Tuple):
-        return tuple(_native(item, memo) for item in value)
-    return to_python(value)
-
-
-def _shortened(fn: Callable[..., str], value: object, *args: object) -> Str:
-    return Str(fn(_native(value), *args))
+        twin = tuple(_native(item, memo) for item in value)
+    elif isinstance(value, Array):
+        # It has no twin the bridge crosses to, and `repr_array` shortens it.
+        twin = value._value
+    else:
+        twin = to_python(value)
+    memo[id(value)] = value, twin
+    return twin
 
 
 def _of_a_type(name: str, kind: type = object) -> Callable[[Repr, object, Int], Str]:
     """`repr_list` and its siblings: a value of one type, shortened to `level`."""
 
     def shorten(self: Repr, x: object, level: Int) -> Str:
-        if not isinstance(_native(x), kind):
+        if not isinstance(_native(x, {}), kind):
             raise mirrors.TypeError(
                 f"#{name} expects {article(kind.__name__)}, "
                 f"got {article(type(x).__name__)}"
             )
-        fn = getattr(past(self._native), name)
-        return _shortened(fn, x, an_int(level, name, "level"))
+        return self._shortened(name, x, an_int(level, name, "level"))
 
     shorten.__name__ = name
     return shorten
 
 
+def _asked(name: str) -> Callable[..., object]:
+    """The hook of a message that shortens a value, handed the program's own."""
+
+    def send(poop: Repr, x: object, level: int) -> object:
+        own = poop._seen[id(x)] if id(x) in poop._seen else to_poop(x)
+        return to_python(getattr(poop, name)(own, Int(level)))
+
+    return send
+
+
 # `repr` shortens at the deepest level, by the type of each value it meets.
-_HOOKS = {"repr1": crossing("repr1")}
+_HOOKS = {"repr1": _asked("repr1")}
 
 
 def _written(kind: type) -> dict[str, Callable[..., object]]:
     """The `repr_` messages the program's class writes, for any type's name."""
     return {
-        name: crossing(name)
+        name: _asked(name)
         for klass in kind.__mro__
         if klass.__module__ == "__main__"
         for name in vars(klass)
@@ -109,11 +122,15 @@ class Repr(Object, name="Repr"):
     answers the shortened text, and `repr1` the same at a given depth.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = ("_native", "_seen")
 
     _native: reprlib.Repr
 
+    # The values being shortened, by the identity of their Python twins.
+    _seen: dict[int, object]
+
     def __init__(self, **limits: object) -> None:
+        self._seen = {}
         begun(self, reprlib.Repr, _HOOKS | _written(type(self)))()
         for name, value in limits.items():
             if name not in _LIMITS:
@@ -121,10 +138,20 @@ class Repr(Object, name="Repr"):
             setattr(self, name, value)
 
     def repr(self, x: object) -> Str:
-        return _shortened(past(self._native).repr, x)
+        return self._shortened("repr", x)
 
     def repr1(self, x: object, level: Int | int) -> Str:
-        return _shortened(past(self._native).repr1, x, an_int(level, "repr1", "level"))
+        return self._shortened("repr1", x, an_int(level, "repr1", "level"))
+
+    def _shortened(self, name: str, value: object, *args: object) -> Str:
+        memo: dict[int, tuple[object, object]] = {}
+        native = _native(value, memo)
+        outer = self._seen
+        self._seen = outer | {id(twin): own for own, twin in memo.values()}
+        try:
+            return Str(getattr(past(self._native), name)(native, *args))
+        finally:
+            self._seen = outer
 
     # How a value of each type is shortened, which a program overrides, beside a
     # `repr_` of a type of its own (`repr_Point`).
@@ -209,7 +236,7 @@ class _ReprlibMeta(PoopMeta):
 
     @class_side
     def repr(cls, x: object, /) -> Str:  # noqa: N805  # ty: ignore[incompatible-attribute-override] — takes the value, as `reprlib`'s does
-        return _shortened(reprlib.repr, x)
+        return Str(reprlib.repr(_native(x, {})))
 
 
 @final

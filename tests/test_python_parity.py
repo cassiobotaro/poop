@@ -3766,6 +3766,55 @@ Difflib.get_close_matches("ab", [["a", "b"], "abc", ("x",)]).repr().print()
 Difflib.get_close_matches("ab", ["ab", "abc", "x"]).repr().print()
 """,
     ),
+    "an array and a list that holds itself, shortened": Pair(
+        python="""
+import array
+import reprlib
+
+print(reprlib.repr(array.array("i", range(9))))
+print(reprlib.Repr(maxarray=2).repr([array.array("i", [1, 2, 3])]))
+
+
+class Bare(reprlib.Repr):
+    def repr_array(self, x, level):
+        return "array of {}".format(len(x))
+
+
+print(Bare().repr([array.array("d")]))
+
+
+class Own(reprlib.Repr):
+    def repr1(self, x, level):
+        return super().repr1(x, level)
+
+
+xs = [1]
+xs.append(xs)
+print(Own().repr(xs))
+""",
+        poop="""
+Reprlib.repr(Array("i", range(9))).print()
+Reprlib.Repr(maxarray=2).repr([Array("i", [1, 2, 3])]).print()
+
+
+class Bare(Reprlib.Repr):
+    def repr_array(self, x, level):
+        return "array of {}".format(x.len())
+
+
+Bare().repr([Array("d")]).print()
+
+
+class Own(Reprlib.Repr):
+    def repr1(self, x, level):
+        return super().repr1(x, level)
+
+
+xs = [1]
+xs.append(xs)
+Own().repr(xs).print()
+""",
+    ),
 }
 
 
