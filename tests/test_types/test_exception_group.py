@@ -54,12 +54,7 @@ def test_split_answers_the_match_and_the_rest(
         "g.split(OSError).print()\n"
         "g.split(Exception).at(1).print()\n"
     )
-    assert _out(source, capsys) == (
-        "KeyError: k\n"
-        "ValueError: a TypeError: b\n"
-        "None ExceptionGroup: boom (3 sub-exceptions)\n"
-        "None\n"
-    )
+    assert _out(source, capsys) == ("k\na b\nNone boom (3 sub-exceptions)\nNone\n")
 
 
 def test_subgroup_takes_a_class_a_tuple_or_a_block(
@@ -70,7 +65,7 @@ def test_subgroup_takes_a_class_a_tuple_or_a_block(
         'g.subgroup(lambda e: e.message() == "a").exceptions.print()\n'
         "g.subgroup(OSError).print()\n"
     )
-    assert _out(source, capsys) == "TypeError: b KeyError: k\nValueError: a\nNone\n"
+    assert _out(source, capsys) == "b k\na\nNone\n"
 
 
 def test_split_refuses_what_is_no_condition() -> None:
@@ -345,3 +340,12 @@ def test_a_caught_group_lists_what_it_answers(
         "list(e.dir().filter(lambda n: ['derive', 'exceptions', 'split', 'subgroup'].includes(n))).print()).run()\n"
     )
     assert _out(source, capsys) == "derive exceptions split subgroup\n"
+
+
+def test_a_part_of_a_built_group_reads_as_the_group_does(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = _GROUP + (
+        "str(g.subgroup(ValueError)).print()\nstr(g.split(KeyError).at(1)).print()\n"
+    )
+    assert _out(source, capsys) == "boom (1 sub-exception)\nboom (2 sub-exceptions)\n"

@@ -38,7 +38,7 @@ sweeps both packages for it.
 
 import builtins
 from importlib import import_module
-from types import FunctionType
+from types import FunctionType, MethodType
 from typing import TYPE_CHECKING, Literal, Never, cast, get_args
 
 from poop.types._cloak import cloak, cloak_callable
@@ -1017,21 +1017,44 @@ def _group_condition(
     return lambda member: isinstance(member, kind)
 
 
-def _wrapped(group: BaseExceptionGroup | None) -> Object:
+def _built(group: BaseExceptionGroup | None) -> Object:
+    """A part of a group a program built: a group too, or a native's `Error`."""
+    if group is None:
+        return none
+    own = isinstance(type(group), PoopExcMeta)
+    return cast("Object", group) if own else Error(group)
+
+
+def _caught(group: BaseExceptionGroup | None) -> Object:
     return none if group is None else Error(group)
 
 
-def _group_split(self: BaseExceptionGroup, condition: object) -> object:
-    """Python's `split`: the matching part and the rest, `none` for an empty one."""
-    match, rest = BaseExceptionGroup.split(self, _group_condition("split", condition))
-    return Tuple(_wrapped(match), _wrapped(rest))
+def _group_splitter(
+    part: Callable[[BaseExceptionGroup | None], Object],
+) -> Callable[[BaseExceptionGroup, object], object]:
+    def split(self: BaseExceptionGroup, condition: object) -> object:
+        """Python's `split`: the matching part and the rest, `none` for an empty one."""
+        matches = _group_condition("split", condition)
+        match, rest = BaseExceptionGroup.split(self, matches)
+        return Tuple(part(match), part(rest))
+
+    return split
 
 
-def _group_subgroup(self: BaseExceptionGroup, condition: object) -> object:
-    """Python's `subgroup`: the matching part, or `none`."""
-    return _wrapped(
-        BaseExceptionGroup.subgroup(self, _group_condition("subgroup", condition))
-    )
+def _bound(message: Callable[..., object]) -> Callable[[BaseExceptionGroup], object]:
+    """A message as a caught `Error` reads it: sent to the group it holds."""
+    return lambda group: MethodType(message, group)
+
+
+def _group_picker(
+    part: Callable[[BaseExceptionGroup | None], Object],
+) -> Callable[[BaseExceptionGroup, object], object]:
+    def subgroup(self: BaseExceptionGroup, condition: object) -> object:
+        """Python's `subgroup`: the matching part, or `none`."""
+        matches = _group_condition("subgroup", condition)
+        return part(BaseExceptionGroup.subgroup(self, matches))
+
+    return subgroup
 
 
 def _group_derive(self: BaseExceptionGroup, members: object) -> object:
@@ -1079,8 +1102,10 @@ _NAMESPACES: dict[str, dict[str, object]] = {
         "__str__": BaseExceptionGroup.__str__,
         "exceptions": property(_group_exceptions),
         "_caught_exceptions": _caught_group_exceptions,
-        "split": _group_split,
-        "subgroup": _group_subgroup,
+        "split": _group_splitter(_built),
+        "_caught_split": _bound(_group_splitter(_caught)),
+        "subgroup": _group_picker(_built),
+        "_caught_subgroup": _bound(_group_picker(_caught)),
         "derive": _group_derive,
     },
     "BlockingIOError": {
