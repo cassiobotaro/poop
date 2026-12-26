@@ -14,7 +14,7 @@ import warnings
 from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
-from poop.types._argument import a_collection, an_int
+from poop.types._argument import a_block, a_collection, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
@@ -129,6 +129,14 @@ def _formatted_value(value: object, selector: str) -> object:
     )
 
 
+# What `nl_langinfo` is asked for, which each system has its own of.
+_LANGINFO = {
+    name: Int(value)
+    for name, value in vars(locale).items()
+    if name.isupper() and isinstance(value, int) and name not in locale.__all__
+}
+
+
 @final
 class Locale(Object, name="Locale"):
     """Python's `locale`, as a class: `Locale.setlocale(Locale.LC_ALL, "")`.
@@ -229,6 +237,11 @@ class Locale(Object, name="Locale"):
     def localeconv() -> Dict:
         return to_poop(dict(locale.localeconv()))
 
+    @staticmethod
+    def nl_langinfo(key: Int | int) -> Str:
+        """One text of the locale: `Locale.nl_langinfo(Locale.DAY_1)`."""
+        return Str(_answer(locale.nl_langinfo, an_int(key, "nl_langinfo", "key")))
+
     # Text.
 
     @staticmethod
@@ -248,8 +261,27 @@ class Locale(Object, name="Locale"):
         return Str(locale.str(_number(val, "str")))  # ty: ignore[invalid-argument-type] — Python formats a Decimal as it formats a float
 
     @staticmethod
-    def atof(string: Str) -> Float:
-        return Float(_answer(locale.atof, _text(string, "atof", "string")))
+    def delocalize(string: Str) -> Str:
+        return Str(locale.delocalize(_text(string, "delocalize", "string")))
+
+    @staticmethod
+    def localize(string: Str, grouping: Flag = False, monetary: Flag = False) -> Str:
+        return Str(
+            _answer(
+                locale.localize,
+                _text(string, "localize", "string"),
+                _flag(grouping, "localize", "grouping"),
+                _flag(monetary, "localize", "monetary"),
+            )
+        )
+
+    @staticmethod
+    def atof(string: Str, func: object = None) -> object:
+        raw = _text(string, "atof", "string")
+        if _is_absent(func):
+            return Float(_answer(locale.atof, raw))
+        # A block, or a class such as `Decimal`, that reads the number's text.
+        return a_block(func, "atof", param="text")(Str(locale.delocalize(raw)))
 
     @staticmethod
     def atoi(string: Str) -> Int:
@@ -288,3 +320,7 @@ class Locale(Object, name="Locale"):
                 _flag(international, "currency", "international"),
             )
         )
+
+
+for _name, _value in _LANGINFO.items():
+    type.__setattr__(Locale, _name, _value)

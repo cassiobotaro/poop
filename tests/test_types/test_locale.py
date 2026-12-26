@@ -41,7 +41,12 @@ def _caught(kind: str, send: str, capsys: pytest.CaptureFixture[str]) -> str:
 
 def test_locale_mirrors_every_name_of_locale_s_all() -> None:
     mirrored = {name for name in vars(Locale) if is_message(name)}
-    assert mirrored == set(locale.__all__)
+    # Python documents these outside `__all__`, the texts `nl_langinfo` is
+    # asked for among them, which each system has its own of.
+    beside = {"localize", "delocalize", "nl_langinfo"} | {
+        name for name in vars(locale) if name.isupper() and name[0] != "_"
+    }
+    assert mirrored == set(locale.__all__) | beside
 
 
 def test_locale_is_named_locale(capsys: pytest.CaptureFixture[str]) -> None:
@@ -214,3 +219,16 @@ def test_values_that_do_not_fit_the_format_raise_mirrors(
         Interpreter().run_source(source)
     assert sentence in str(exc_info.value)
     assert isinstance(type(exc_info.value.__cause__), PoopExcMeta)
+
+
+def test_a_number_is_written_and_read_in_the_locale(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "Locale.localize('1234.5').print()\n"
+        "Locale.delocalize('1234.5').print()\n"
+        "Locale.atof('1.10', Decimal).repr().print()\n"
+        "Locale.atof('1.5', func=lambda text: text + '!').print()\n"
+        "Locale.nl_langinfo(Locale.RADIXCHAR).print()\n"
+    )
+    assert _printed(source, capsys) == "1234.5\n1234.5\nDecimal('1.10')\n1.5!\n.\n"
