@@ -43,7 +43,10 @@ def _caught(kind: str, send: str, capsys: pytest.CaptureFixture[str]) -> str:
 
 def test_tarfile_mirrors_every_name_of_tarfile_s_all() -> None:
     mirrored = {name for name in vars(Tarfile) if is_message(name)}
-    assert mirrored == set(tarfile.__all__)
+    # Documented with `TarInfo.type`, and not in `__all__`, unlike the types of
+    # the headers `tarfile` reads itself.
+    types = {n for n in vars(tarfile) if n.endswith("TYPE") and "X" not in n[-7:]}
+    assert mirrored == {*tarfile.__all__, *types, "GNUTYPE_SPARSE"}
 
 
 def test_tarfile_is_named_tarfile(capsys: pytest.CaptureFixture[str]) -> None:

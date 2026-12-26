@@ -9,18 +9,31 @@ answer the methods Python's have, Python's attributes being attributes
 read is a `File`. The disk is reached with no sandbox (ADR 111).
 """
 
+import io
 import os
 import tarfile
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
-from poop.types._argument import a_block, a_collection, a_text, an_int
-from poop.types._bridge import to_poop
+from poop.types._argument import (
+    a_block,
+    a_collection,
+    a_number,
+    a_text,
+    an_int,
+    bytes_like,
+)
+from poop.types._bridge import to_poop, to_python
+from poop.types._error_fields import python_s
 from poop.types._field import field
+from poop.types._hooked import begun, copied, crossing, past
+from poop.types._iterable_mixin import _IterableMixin
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._settings import Setting, opened
 from poop.types._unwrap import _is_absent
+from poop.types.block import Block
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.exceptions import module_mirror
@@ -34,7 +47,7 @@ from poop.types.string import Str
 from poop.types.zipfile_ import a_flag, a_path, archive
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
     from poop.types.dict import Dict
     from poop.types.none import NoneClass
@@ -189,6 +202,28 @@ _REPLACEABLE = frozenset(
 )
 
 
+def _headers(value: object, owner: str) -> dict[str, str]:
+    raw = to_python(value)
+    if isinstance(raw, dict) and all(
+        isinstance(part, str) for pair in raw.items() for part in pair
+    ):
+        return cast("dict[str, str]", raw)
+    raise mirrors.TypeError(
+        f"#{owner}'s pax_headers must be a dict of strs, "
+        f"got {article(type(value).__name__)}"
+    )
+
+
+_INFO_HOOKS = {
+    name: crossing(name)
+    for name in (
+        "get_info",
+        "tobuf",
+        *(n for n in vars(tarfile.TarInfo) if n[:2] == "is"),
+    )
+}
+
+
 @final
 class TarInfo(Object, name="TarInfo"):
     """What an archive knows of one member: `Tarfile.TarInfo("a.txt")`.
@@ -203,13 +238,27 @@ class TarInfo(Object, name="TarInfo"):
     _native: tarfile.TarInfo
 
     def __init__(self, name: Str | str = "") -> None:
-        self._native = tarfile.TarInfo(a_text(name, "TarInfo", "name", ""))
+        begun(self, tarfile.TarInfo, _INFO_HOOKS)(a_text(name, "TarInfo", "name", ""))
 
     @classmethod
     def _of(cls, native: tarfile.TarInfo) -> TarInfo:
         info = object.__new__(cls)
         info._native = native
         return info
+
+    @classmethod
+    def frombuf(
+        cls, buf: object, encoding: Str | str, errors: Str | str = "surrogateescape"
+    ) -> TarInfo:
+        """The member a header of 512 bytes describes, as `tobuf` writes it."""
+        return cls._of(
+            answer(
+                tarfile.TarInfo.frombuf,
+                bytes(bytes_like(buf, "frombuf")),
+                a_text(encoding, "frombuf", "encoding", ""),
+                a_text(errors, "frombuf", "errors", "surrogateescape"),
+            )
+        )
 
     def replace(self, **changes: object) -> TarInfo:
         natives = {
@@ -220,12 +269,11 @@ class TarInfo(Object, name="TarInfo"):
             raise mirrors.TypeError(
                 f"#replace has no field {unknown[0]!r} to change on a TarInfo"
             )
-        return TarInfo._of(
-            self._native.replace(**natives)  # ty: ignore[invalid-argument-type]
-        )
+        changed = past(self._native).replace(**natives)
+        return copied(self, changed, tarfile.TarInfo, _INFO_HOOKS)
 
     def get_info(self) -> Dict:
-        return cast("Dict", to_poop(self._native.get_info()))
+        return cast("Dict", to_poop(past(self._native).get_info()))
 
     def tobuf(
         self,
@@ -235,7 +283,7 @@ class TarInfo(Object, name="TarInfo"):
     ) -> Bytes:
         return Bytes(
             answer(
-                self._native.tobuf,
+                past(self._native).tobuf,
                 an_int(format, "tobuf", "format"),
                 a_text(encoding, "tobuf", "encoding", tarfile.ENCODING),
                 a_text(errors, "tobuf", "errors", "surrogateescape"),
@@ -243,34 +291,34 @@ class TarInfo(Object, name="TarInfo"):
         )
 
     def isfile(self) -> Boolean:
-        return to_boolean(self._native.isfile())
+        return to_boolean(past(self._native).isfile())
 
     def isreg(self) -> Boolean:
-        return to_boolean(self._native.isreg())
+        return to_boolean(past(self._native).isreg())
 
     def isdir(self) -> Boolean:
-        return to_boolean(self._native.isdir())
+        return to_boolean(past(self._native).isdir())
 
     def issym(self) -> Boolean:
-        return to_boolean(self._native.issym())
+        return to_boolean(past(self._native).issym())
 
     def islnk(self) -> Boolean:
-        return to_boolean(self._native.islnk())
+        return to_boolean(past(self._native).islnk())
 
     def ischr(self) -> Boolean:
-        return to_boolean(self._native.ischr())
+        return to_boolean(past(self._native).ischr())
 
     def isblk(self) -> Boolean:
-        return to_boolean(self._native.isblk())
+        return to_boolean(past(self._native).isblk())
 
     def isfifo(self) -> Boolean:
-        return to_boolean(self._native.isfifo())
+        return to_boolean(past(self._native).isfifo())
 
     def isdev(self) -> Boolean:
-        return to_boolean(self._native.isdev())
+        return to_boolean(past(self._native).isdev())
 
     def issparse(self) -> Boolean:
-        return to_boolean(self._native.issparse())
+        return to_boolean(past(self._native).issparse())
 
     name = field("TarInfo", "name", "str")
     path = field("TarInfo", "path", "str")
@@ -294,63 +342,129 @@ class TarInfo(Object, name="TarInfo"):
     def pax_headers(self) -> Dict:
         return to_poop(dict(self._native.pax_headers))
 
+    @pax_headers.setter
+    def pax_headers(self, value: object) -> None:
+        self._native.pax_headers = _headers(value, "TarInfo")
+
+    @property
+    def sparse(self) -> object:
+        """A sparse member's map, a `list` of `(offset, size)`, or `None`."""
+        return to_poop(self._native.sparse)
+
     def __str__(self) -> str:
         # Python's repr carries the record's address, which no program reads.
         return f"<TarInfo {self._native.name!r}>"
 
 
-def _open(
-    selector: str,
-    name: object,
-    mode: object,
-    fileobj: object,
-    bufsize: object = tarfile.RECORDSIZE,
-    **options: object,
-) -> tarfile.TarFile:
+def _source(
+    selector: str, name: object, fileobj: object, mode: object
+) -> tuple[Any, str, Any]:
+    """The archive a program names or hands over, and the mode to open it in."""
     if _is_absent(name) and _is_absent(fileobj):
         raise mirrors.TypeError(f"#{selector} expects a name or a fileobj, got neither")
-    kwargs: dict[str, object] = {}
-    for role, value in options.items():
-        if _is_absent(value):
-            continue
-        if role in {"encoding", "errors"}:
-            kwargs[role] = a_text(value, selector, role, "")
-        elif role in {"dereference", "ignore_zeros"}:
-            kwargs[role] = a_flag(value, selector, role)
-        else:
-            kwargs[role] = an_int(value, selector, role)
-    return answer(
-        tarfile.open,
+    return (
         None if _is_absent(name) else a_path(name, selector, "name"),
         a_text(mode, selector, "mode", "r"),
         None if _is_absent(fileobj) else archive(fileobj, selector),
-        an_int(bufsize, selector, "bufsize"),
-        **kwargs,
     )
 
 
+def _seen(native: object) -> object:
+    """What an archive sends itself, as the program's override reads it."""
+    if isinstance(native, tarfile.TarInfo):
+        return TarInfo._of(native)
+    if isinstance(native, io.IOBase):
+        return File._of(cast("Any", native), binary=True)
+    if callable(native):
+        # The filter `add` hands on to itself, for the files of a directory.
+        block = native
+        return Block(lambda info: _seen(block(_sent(info))))
+    return to_poop(native)
+
+
+def _sent(value: object) -> object:
+    """What the program's override answers, as `tarfile` takes it."""
+    if isinstance(value, List):
+        return [_sent(item) for item in value]
+    if isinstance(value, TarInfo):
+        return value._native
+    return value._file if isinstance(value, File) else to_python(value)
+
+
+_HOOKS = {
+    name: crossing(name, _seen, _sent)
+    for name in (
+        "add",
+        "addfile",
+        "close",
+        "getmember",
+        "getmembers",
+        "gettarinfo",
+        "next",
+    )
+}
+
+_OPTIONS: dict[str, Callable[[object, str, str], object]] = {
+    "format": an_int,
+    "dereference": a_flag,
+    "ignore_zeros": a_flag,
+    "encoding": lambda value, owner, name: a_text(value, owner, name, ""),
+    "errors": lambda value, owner, name: a_text(value, owner, name, ""),
+    "pax_headers": lambda value, owner, _name: _headers(value, owner),
+    "debug": an_int,
+    "errorlevel": an_int,
+    "copybufsize": an_int,
+    "stream": a_flag,
+    "mtime": lambda value, owner, name: a_number(
+        value, f"#{owner}'s {name}", real=True
+    ),
+    "compresslevel": an_int,
+    "preset": an_int,
+}
+
+
+def _options(given: dict[str, object], selector: str) -> dict[str, object]:
+    """The options a program passed, as `tarfile` takes them."""
+    unknown = sorted(set(given) - set(_OPTIONS))
+    if unknown:
+        raise mirrors.TypeError(f"#{selector} has no option {unknown[0]!r}")
+    return {
+        name: _OPTIONS[name](value, selector, name)
+        for name, value in given.items()
+        if not _is_absent(value)
+    }
+
+
+def _optional(name: str) -> Setting:
+    """An option a program reads and assigns, and may write in a class's body."""
+    default = getattr(tarfile.TarFile, name)
+
+    def crossed(value: object, name: str) -> object:
+        return None if _is_absent(value) else _OPTIONS[name](value, "TarFile", name)
+
+    return Setting(name, crossed, to_poop(default))
+
+
 @final
-class TarFile(Object, name="TarFile"):
+class TarFile(_IterableMixin[TarInfo], Object, name="TarFile"):
     """An archive opened to read or write: `Tarfile.open("a.tar.gz")`.
 
-    A context manager for `With`, which closes it. `name` is an attribute.
+    A context manager for `With`, which closes it, and a collection of its
+    members, walked by `do`. What Python keeps on the class, `dereference` and
+    `errorlevel` among them, a program may write in the body of its own.
     """
 
     __slots__ = ("_native",)
 
     _native: tarfile.TarFile
 
-    def __init__(  # noqa: PLR0913 — tarfile's own parameters
+    def __init__(
         self,
         name: object = None,
         mode: Str | str = "r",
         fileobj: object = None,
-        *,
         format: Number = None,  # noqa: A002 — tarfile's own name
-        dereference: Flag | NoneClass | None = None,
-        ignore_zeros: Flag | NoneClass | None = None,
-        encoding: Text = None,
-        errors: Text = None,
+        **options: object,
     ) -> None:
         raw_mode = a_text(mode, "TarFile", "mode", "r")
         if raw_mode not in {"r", "a", "w", "x"}:
@@ -358,16 +472,10 @@ class TarFile(Object, name="TarFile"):
                 "#TarFile's mode must be 'r', 'a', 'w' or 'x' — "
                 f"a compressed archive is opened by Tarfile.open, got {raw_mode!r}"
             )
-        self._native = _open(
-            "TarFile",
-            name,
-            f"{raw_mode}:",
-            fileobj,
-            format=format,
-            dereference=dereference,
-            ignore_zeros=ignore_zeros,
-            encoding=encoding,
-            errors=errors,
+        answer(
+            opened(self, tarfile.TarFile, _HOOKS),
+            *_source("TarFile", name, fileobj, raw_mode),
+            **_options({"format": format, **options}, "TarFile"),
         )
 
     @classmethod
@@ -376,63 +484,85 @@ class TarFile(Object, name="TarFile"):
         archive._native = native
         return archive
 
-    @staticmethod
-    def open(  # noqa: PLR0913 — tarfile's own parameters
+    @classmethod
+    def open(
+        cls,
         name: object = None,
         mode: Str | str = "r",
         fileobj: object = None,
         bufsize: Int | int = tarfile.RECORDSIZE,
-        *,
-        format: Number = None,  # noqa: A002 — tarfile's own name
-        dereference: Flag | NoneClass | None = None,
-        ignore_zeros: Flag | NoneClass | None = None,
-        encoding: Text = None,
-        errors: Text = None,
-        compresslevel: Number = None,
-        preset: Number = None,
+        **options: object,
     ) -> TarFile:
-        """`Tarfile.open`, as Python's `TarFile.open` is `tarfile.open`."""
-        return Tarfile.open(
-            name,
-            mode,
-            fileobj,
-            bufsize,
-            format=format,
-            dereference=dereference,
-            ignore_zeros=ignore_zeros,
-            encoding=encoding,
-            errors=errors,
-            compresslevel=compresslevel,
-            preset=preset,
+        """`Tarfile.open`, answering an archive of the class it is sent to."""
+        native: type[tarfile.TarFile] = tarfile.TarFile
+        made: list[TarFile] = []
+        if cls is not TarFile:
+
+            def build(
+                _class: type,
+                path: Any = None,  # noqa: ANN401 — a path `tarfile` hands on
+                mode: str = "r",
+                fileobj: Any = None,  # noqa: ANN401 — any file `tarfile` opened
+                **more: object,
+            ) -> tarfile.TarFile:
+                file = none if fileobj is None else File._of(fileobj, binary=True)
+                at = none if path is None else Str(os.fspath(path))
+                given = {key: to_poop(value) for key, value in more.items()}
+                try:
+                    made.append(cls(at, Str(mode), file, **given))
+                except TarError as exc:
+                    # `tarfile` tries one compression after another, and reads
+                    # why each did not open.
+                    reraise_programs_own(exc)
+                    raise python_s(cast("Any", type(exc))._native, exc) from None
+                return made[-1]._native
+
+            # What `tarfile` builds the archive with, once it has opened the
+            # compressed file under it.
+            native = type("TarFile", (tarfile.TarFile,), {"__new__": build})
+        path, raw_mode, source = _source("open", name, fileobj, mode)
+        archive = answer(
+            native.open,
+            path,
+            raw_mode,
+            source,
+            an_int(bufsize, "open", "bufsize"),
+            **_options(options, "open"),
         )
+        return made[-1] if made else TarFile._of(archive)
 
     # Reading.
 
+    def __iter__(self) -> Iterator[TarInfo]:
+        members = answer(iter, self._native)
+        while (member := answer(next, members, None)) is not None:
+            yield TarInfo._of(member)
+
     def getmember(self, name: Str) -> TarInfo:
         return TarInfo._of(
-            answer(self._native.getmember, a_text(name, "getmember", "name", ""))
+            answer(past(self._native).getmember, a_text(name, "getmember", "name", ""))
         )
 
     def getmembers(self) -> List:
-        return List(*(TarInfo._of(m) for m in answer(self._native.getmembers)))
+        return List(*(TarInfo._of(m) for m in answer(past(self._native).getmembers)))
 
     def getnames(self) -> List:
-        return List(*(Str(n) for n in answer(self._native.getnames)))
+        return List(*(Str(n) for n in answer(past(self._native).getnames)))
 
     def next(self) -> TarInfo | NoneClass:
-        member = answer(self._native.next)
+        member = answer(past(self._native).next)
         return none if member is None else TarInfo._of(member)
 
     def list(self, verbose: Flag = True, *, members: object = None) -> NoneClass:
         answer(
-            self._native.list,
+            past(self._native).list,
             a_flag(verbose, "list", "verbose"),
             members=_members(members, "list"),
         )
         return none
 
     def extractfile(self, member: object) -> File | NoneClass:
-        native = answer(self._native.extractfile, _member(member, "extractfile"))
+        native = answer(past(self._native).extractfile, _member(member, "extractfile"))
         return none if native is None else File._of(native, binary=True)
 
     def extract(
@@ -445,7 +575,7 @@ class TarFile(Object, name="TarFile"):
         filter: object = None,  # noqa: A002 — tarfile's own name
     ) -> NoneClass:
         answer(
-            self._native.extract,
+            past(self._native).extract,
             _member(member, "extract"),
             a_path(path, "extract", "path"),
             a_flag(set_attrs, "extract", "set_attrs"),
@@ -463,7 +593,7 @@ class TarFile(Object, name="TarFile"):
         filter: object = None,  # noqa: A002 — tarfile's own name
     ) -> NoneClass:
         answer(
-            self._native.extractall,
+            past(self._native).extractall,
             a_path(path, "extractall", "path"),
             _members(members, "extractall"),
             numeric_owner=a_flag(numeric_owner, "extractall", "numeric_owner"),
@@ -482,7 +612,7 @@ class TarFile(Object, name="TarFile"):
         filter: object = None,  # noqa: A002 — tarfile's own name
     ) -> NoneClass:
         answer(
-            self._native.add,
+            past(self._native).add,
             a_path(name, "add", "name"),
             None if _is_absent(arcname) else a_path(arcname, "add", "arcname"),
             a_flag(recursive, "add", "recursive"),
@@ -499,7 +629,7 @@ class TarFile(Object, name="TarFile"):
                     f"got {article(type(fileobj).__name__)}"
                 )
             source = fileobj._file
-        answer(self._native.addfile, _info(tarinfo, "addfile", "tarinfo"), source)
+        answer(past(self._native).addfile, _info(tarinfo, "addfile", "tarinfo"), source)
         return none
 
     def gettarinfo(
@@ -515,7 +645,7 @@ class TarFile(Object, name="TarFile"):
             source = fileobj._file
         return TarInfo._of(
             answer(
-                self._native.gettarinfo,
+                past(self._native).gettarinfo,
                 None if _is_absent(name) else a_path(name, "gettarinfo", "name"),
                 None
                 if _is_absent(arcname)
@@ -525,8 +655,25 @@ class TarFile(Object, name="TarFile"):
         )
 
     def close(self) -> NoneClass:
-        answer(self._native.close)
+        answer(past(self._native).close)
         return none
+
+    format = _optional("format")
+    dereference = _optional("dereference")
+    ignore_zeros = _optional("ignore_zeros")
+    encoding = _optional("encoding")
+    errors = _optional("errors")
+    debug = _optional("debug")
+    errorlevel = _optional("errorlevel")
+
+    @property
+    def mode(self) -> Str:
+        return Str(self._native.mode)
+
+    @property
+    def pax_headers(self) -> Dict:
+        """The headers the archive holds for all of its members."""
+        return to_poop(dict(self._native.pax_headers))
 
     @property
     def name(self) -> Str | NoneClass:
@@ -572,6 +719,18 @@ class Tarfile(Object, name="Tarfile"):
     PAX_FORMAT = Int(tarfile.PAX_FORMAT)
     DEFAULT_FORMAT = Int(tarfile.DEFAULT_FORMAT)
 
+    # The values of `TarInfo.type`.
+    REGTYPE = Bytes(tarfile.REGTYPE)
+    AREGTYPE = Bytes(tarfile.AREGTYPE)
+    LNKTYPE = Bytes(tarfile.LNKTYPE)
+    SYMTYPE = Bytes(tarfile.SYMTYPE)
+    CHRTYPE = Bytes(tarfile.CHRTYPE)
+    BLKTYPE = Bytes(tarfile.BLKTYPE)
+    DIRTYPE = Bytes(tarfile.DIRTYPE)
+    FIFOTYPE = Bytes(tarfile.FIFOTYPE)
+    CONTTYPE = Bytes(tarfile.CONTTYPE)
+    GNUTYPE_SPARSE = Bytes(tarfile.GNUTYPE_SPARSE)
+
     TarError = TarError
     ReadError = ReadError
     CompressionError = CompressionError
@@ -596,36 +755,14 @@ class Tarfile(Object, name="Tarfile"):
         )
 
     @staticmethod
-    def open(  # noqa: PLR0913 — tarfile's own parameters
+    def open(
         name: object = None,
         mode: Str | str = "r",
         fileobj: object = None,
         bufsize: Int | int = tarfile.RECORDSIZE,
-        *,
-        format: Number = None,  # noqa: A002 — tarfile's own name
-        dereference: Flag | NoneClass | None = None,
-        ignore_zeros: Flag | NoneClass | None = None,
-        encoding: Text = None,
-        errors: Text = None,
-        compresslevel: Number = None,
-        preset: Number = None,
+        **options: object,
     ) -> TarFile:
-        return TarFile._of(
-            _open(
-                "open",
-                name,
-                mode,
-                fileobj,
-                bufsize,
-                format=format,
-                dereference=dereference,
-                ignore_zeros=ignore_zeros,
-                encoding=encoding,
-                errors=errors,
-                compresslevel=compresslevel,
-                preset=preset,
-            )
-        )
+        return TarFile.open(name, mode, fileobj, bufsize, **options)
 
     @staticmethod
     def is_tarfile(name: object) -> Boolean:

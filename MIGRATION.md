@@ -4806,7 +4806,7 @@ Python's `zipfile` module, as a class with no instances ([ADR 155](doc/adr/0155-
 | `z.write(filename, arcname, compress_type, compresslevel)`, `z.writestr(zinfo_or_arcname, data, ...)`, `z.mkdir(name, mode)` | the same | `None` |
 | `z.extract(member, path, pwd)`, `z.extractall(path, members, pwd)` | the same | the path written, a `str`; `None` |
 | `z.testzip()`, `z.printdir()`, `z.setpassword(pwd)`, `z.close()` | the same | the first bad member's name or `None`; `None` |
-| `z.comment`, `z.filename` | the same; `comment` is assigned as Python's is | a `bytes`; a `str` |
+| `z.comment`, `z.filename`, `z.mode` | the same; `comment` is assigned as Python's is | a `bytes`; a `str` |
 | `zipfile.ZipInfo(filename, date_time)`, `ZipInfo.from_file(filename, arcname)` | `Zipfile.ZipInfo(...)`, `Zipfile.ZipInfo.from_file(...)` | a `ZipInfo`, whose `filename`, `date_time`, `file_size`, `compress_size`, `CRC`, `compress_type` and other fields are attributes, read and assigned as Python's are, and which answers `is_dir()` |
 | `zipfile.is_zipfile(filename)` | `Zipfile.is_zipfile(filename)` | a `bool` |
 | `zipfile.ZIP_STORED`, `ZIP_DEFLATED`, `ZIP_BZIP2`, `ZIP_LZMA`, `ZIP_ZSTANDARD` | `Zipfile.ZIP_STORED`, and so on | an `int` |
@@ -4826,8 +4826,9 @@ Python's `tarfile` module, as a class with no instances ([ADR 156](doc/adr/0156-
 | `t.extractfile(member)` | the same | a binary `File`, or `None` for a member that is not a file |
 | `t.extract(member, path, set_attrs, *, numeric_owner, filter)`, `t.extractall(path, members, *, numeric_owner, filter)` | the same; `filter` is a filter's name, such as `"data"`, or a block over a `TarInfo` and a path | `None` |
 | `t.add(name, arcname, recursive, *, filter)`, `t.addfile(tarinfo, fileobj)`, `t.gettarinfo(name, arcname, fileobj)` | the same; `filter` is a block over a `TarInfo` that answers it or `None` | `None`; `None`; a `TarInfo` |
-| `t.list(verbose, *, members)`, `t.close()`, `t.name` | the same | `None`; `None`; a `str` |
-| `tarfile.TarInfo(name)` | `Tarfile.TarInfo(name)` | a `TarInfo`, whose `name`, `size`, `mtime`, `mode`, `type`, `linkname`, `uid`, `gid`, `uname`, `gname` and other fields are read and assigned as Python's are; it answers `replace(...)`, `get_info()`, `tobuf(...)` and the `is*` messages |
+| `t.list(verbose, *, members)`, `t.close()`, `t.name`, `t.mode` | the same | `None`; `None`; a `str`; a `str` |
+| `t.format`, `t.encoding`, `t.errors`, `t.dereference`, `t.ignore_zeros`, `t.debug`, `t.errorlevel`, `t.extraction_filter`, `t.pax_headers` | the same, on the archive or in the body of a subclass | settings, read and assigned; `pax_headers` is a live `dict` |
+| `tarfile.TarInfo(name)` | `Tarfile.TarInfo(name)` | a `TarInfo`, whose `name`, `size`, `mtime`, `mode`, `type`, `linkname`, `uid`, `gid`, `uname`, `gname` and other fields are read and assigned as Python's are; it answers `replace(...)`, `get_info()`, `tobuf(...)` and the `is*` messages, and `TarInfo.frombuf(buf, encoding, errors)` reads one |
 | `tarfile.fully_trusted_filter`, `tar_filter`, `data_filter` | `Tarfile.data_filter(member, path)`, and so on | a `TarInfo` |
 | `tarfile.is_tarfile(name)` | `Tarfile.is_tarfile(name)` | a `bool` |
 | `tarfile.ENCODING`, `USTAR_FORMAT`, `GNU_FORMAT`, `PAX_FORMAT`, `DEFAULT_FORMAT` | `Tarfile.ENCODING`, and so on | a `str`; an `int` |

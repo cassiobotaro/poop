@@ -14,7 +14,9 @@ from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, a_text, an_int, bytes_like
+from poop.types._bridge import to_poop, to_python
 from poop.types._field import field
+from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
@@ -65,12 +67,12 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
     except KeyError as exc:
         reraise_programs_own(exc)
         raise mirrors.KeyError(exc.args[0] if exc.args else "") from None
-    except RuntimeError as exc:
-        reraise_programs_own(exc)
-        raise mirrors.RuntimeError(str(exc)) from None
     except NotImplementedError as exc:
         reraise_programs_own(exc)
         raise mirrors.NotImplementedError(str(exc)) from None
+    except RuntimeError as exc:
+        reraise_programs_own(exc)
+        raise mirrors.RuntimeError(str(exc)) from None
     except EOFError as exc:
         reraise_programs_own(exc)
         raise mirrors.EOFError(str(exc)) from None
@@ -147,6 +149,10 @@ def _data(value: object, selector: str) -> str | bytes | bytearray | memoryview:
     )
 
 
+# What an archive asks an entry as it writes it.
+_INFO_HOOKS = {"is_dir": crossing("is_dir")}
+
+
 @final
 class ZipInfo(Object, name="ZipInfo"):
     """What an archive knows of one member: `Zipfile.ZipInfo("a.txt")`.
@@ -164,13 +170,13 @@ class ZipInfo(Object, name="ZipInfo"):
     ) -> None:
         name = a_text(filename, "ZipInfo", "filename", "NoName")
         if _is_absent(date_time):
-            self._native = zipfile.ZipInfo(name)
+            begun(self, zipfile.ZipInfo, _INFO_HOOKS)(name)
             return
         stamp = tuple(
             an_int(part, "ZipInfo", "date_time")
             for part in a_collection(date_time, "ZipInfo")
         )
-        self._native = answer(zipfile.ZipInfo, name, stamp)
+        answer(begun(self, zipfile.ZipInfo, _INFO_HOOKS), name, stamp)
 
     @classmethod
     def _of(cls, native: zipfile.ZipInfo) -> ZipInfo:
@@ -196,7 +202,7 @@ class ZipInfo(Object, name="ZipInfo"):
         )
 
     def is_dir(self) -> Boolean:
-        return to_boolean(self._native.is_dir())
+        return to_boolean(past(self._native).is_dir())
 
     filename = field("ZipInfo", "filename", "str")
     orig_filename = field("ZipInfo", "orig_filename", "str")
@@ -223,6 +229,28 @@ class ZipInfo(Object, name="ZipInfo"):
         return repr(self._native)
 
 
+def _seen(native: object) -> object:
+    """What an archive sends itself, as the program's override reads it."""
+    return (
+        ZipInfo._of(native) if isinstance(native, zipfile.ZipInfo) else to_poop(native)
+    )
+
+
+def _sent(value: object) -> object:
+    """What the program's override answers, as `zipfile` takes it."""
+    if isinstance(value, List):
+        return [_sent(item) for item in value]
+    if isinstance(value, ZipInfo):
+        return value._native
+    return value._file if isinstance(value, File) else to_python(value)
+
+
+_HOOKS = {
+    name: crossing(name, _seen, _sent)
+    for name in ("close", "getinfo", "infolist", "mkdir", "namelist", "open")
+}
+
+
 @final
 class ZipFile(Object, name="ZipFile"):
     """An archive opened to read or write: `Zipfile.ZipFile("a.zip")`.
@@ -247,8 +275,8 @@ class ZipFile(Object, name="ZipFile"):
         metadata_encoding: Text = None,
     ) -> None:
         selector = "ZipFile"
-        self._native = answer(
-            zipfile.ZipFile,
+        answer(
+            begun(self, zipfile.ZipFile, _HOOKS),
             archive(file, selector),
             a_text(mode, selector, "mode", "r"),
             an_int(compression, selector, "compression"),
@@ -263,19 +291,21 @@ class ZipFile(Object, name="ZipFile"):
     # Reading.
 
     def namelist(self) -> List:
-        return List(*(Str(n) for n in answer(self._native.namelist)))
+        return List(*(Str(n) for n in answer(past(self._native).namelist)))
 
     def infolist(self) -> List:
-        return List(*(ZipInfo._of(i) for i in answer(self._native.infolist)))
+        return List(*(ZipInfo._of(i) for i in answer(past(self._native).infolist)))
 
     def getinfo(self, name: Str) -> ZipInfo:
         return ZipInfo._of(
-            answer(self._native.getinfo, a_text(name, "getinfo", "name", ""))
+            answer(past(self._native).getinfo, a_text(name, "getinfo", "name", ""))
         )
 
     def read(self, name: object, pwd: object = None) -> Bytes:
         return Bytes(
-            answer(self._native.read, _member(name, "read"), _password(pwd, "read"))
+            answer(
+                past(self._native).read, _member(name, "read"), _password(pwd, "read")
+            )
         )
 
     def open(
@@ -293,7 +323,7 @@ class ZipFile(Object, name="ZipFile"):
                 f'#open\'s mode must be "r" or "w", got {raw_mode!r}'
             )
         native = answer(
-            self._native.open,
+            past(self._native).open,
             _member(name, "open"),
             raw_mode,
             _password(pwd, "open"),
@@ -302,21 +332,21 @@ class ZipFile(Object, name="ZipFile"):
         return File._of(native, binary=True)
 
     def testzip(self) -> Str | NoneClass:
-        bad = answer(self._native.testzip)
+        bad = answer(past(self._native).testzip)
         return none if bad is None else Str(bad)
 
     def printdir(self) -> NoneClass:
-        answer(self._native.printdir)
+        answer(past(self._native).printdir)
         return none
 
     def setpassword(self, pwd: object) -> NoneClass:
-        answer(self._native.setpassword, _password(pwd, "setpassword"))
+        answer(past(self._native).setpassword, _password(pwd, "setpassword"))
         return none
 
     def extract(self, member: object, path: object = None, pwd: object = None) -> Str:
         return Str(
             answer(
-                self._native.extract,
+                past(self._native).extract,
                 _member(member, "extract"),
                 None if _is_absent(path) else a_path(path, "extract", "path"),
                 _password(pwd, "extract"),
@@ -327,7 +357,7 @@ class ZipFile(Object, name="ZipFile"):
         self, path: object = None, members: object = None, pwd: object = None
     ) -> NoneClass:
         answer(
-            self._native.extractall,
+            past(self._native).extractall,
             None if _is_absent(path) else a_path(path, "extractall", "path"),
             None
             if _is_absent(members)
@@ -348,7 +378,7 @@ class ZipFile(Object, name="ZipFile"):
         compresslevel: Number = None,
     ) -> NoneClass:
         answer(
-            self._native.write,
+            past(self._native).write,
             a_path(filename, "write", "filename"),
             None if _is_absent(arcname) else a_path(arcname, "write", "arcname"),
             _optional_int(compress_type, "write", "compress_type"),
@@ -364,7 +394,7 @@ class ZipFile(Object, name="ZipFile"):
         compresslevel: Number = None,
     ) -> NoneClass:
         answer(
-            self._native.writestr,
+            past(self._native).writestr,
             _member(zinfo_or_arcname, "writestr"),
             _data(data, "writestr"),
             _optional_int(compress_type, "writestr", "compress_type"),
@@ -376,17 +406,22 @@ class ZipFile(Object, name="ZipFile"):
         self, zinfo_or_directory_name: object, mode: Int | int = 0o777
     ) -> NoneClass:
         answer(
-            self._native.mkdir,
+            past(self._native).mkdir,
             _member(zinfo_or_directory_name, "mkdir"),
             an_int(mode, "mkdir", "mode"),
         )
         return none
 
     def close(self) -> NoneClass:
-        answer(self._native.close)
+        answer(past(self._native).close)
         return none
 
     comment = field("ZipFile", "comment", "bytes")
+    debug = field("ZipFile", "debug", "int")
+
+    @property
+    def mode(self) -> Str:
+        return Str(self._native.mode)
 
     @property
     def filename(self) -> Str | NoneClass:
