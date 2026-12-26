@@ -2763,7 +2763,9 @@ class Box(mailbox.mbox):
 
 
 with Box("inbox") as box:
-    box.add(m)
+    kept = mailbox.mboxMessage(m)
+    kept.set_from("ana Thu Jan  1 00:00:00 2026")
+    box.add(kept)
     print("{} {} {}".format(box[0]["Subject"], box.get(9), len(list(box))))
 """,
         poop="""
@@ -2803,7 +2805,9 @@ class Box(Mailbox.mbox):
 
 class Reading:
     def read(self, box):
-        box.add(m)
+        kept = Mailbox.mboxMessage(m)
+        kept.set_from("ana Thu Jan  1 00:00:00 2026")
+        box.add(kept)
         "{} {} {}".format(
             box.at(0).at("Subject"), box.get(9), list(box).len()
         ).print()
