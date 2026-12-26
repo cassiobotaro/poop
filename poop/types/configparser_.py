@@ -10,20 +10,23 @@ name, a `Path` or an open `File`, with no sandbox (ADR 111).
 """
 
 import configparser
+import io
 import re
+from collections.abc import Iterable, Mapping
 from functools import partial
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, a_text
-from poop.types._at import no_key
+from poop.types._at import no_key, nothing_to_remove
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built, copied
+from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
-from poop.types._unequal import programs_own
+from poop.types._unequal import programs_own, unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.dict import Dict
@@ -164,9 +167,11 @@ def _texts(value: object, selector: str, role: str) -> tuple[str, ...]:
     )
 
 
-def _mapping(value: object, selector: str, role: str) -> dict[Any, Any] | None:
+def _mapping(value: object, selector: str, role: str) -> Any:  # noqa: ANN401 — a dict, or a native parser or section
     if _is_absent(value):
         return None
+    if isinstance(value, (RawConfigParser, SectionProxy)):
+        return value._native
     if not isinstance(value, Dict):
         raise mirrors.TypeError(
             f"#{selector}'s {role} must be a dict, got {article(type(value).__name__)}"
@@ -181,6 +186,102 @@ def _option(value: object, selector: str) -> str:
     raise mirrors.TypeError(
         f"#{selector}'s option must be a str, got {article(type(value).__name__)}"
     )
+
+
+def _seen(native: object) -> object:
+    """What a parser sends itself, as the program's override reads it."""
+    if native is configparser.UNNAMED_SECTION:
+        return UNNAMED_SECTION
+    if isinstance(native, Mapping):
+        return Dict._wrapping(
+            {
+                cast("Object", _seen(key)): cast("Object", _seen(value))
+                for key, value in native.items()
+            }
+        )
+    if isinstance(native, io.TextIOBase):
+        return File._of(cast("Any", native), binary=False)
+    return to_poop(native)
+
+
+def _sent(value: object) -> object:
+    """What the program's override answers, as `configparser` takes it."""
+    if value is UNNAMED_SECTION:
+        return configparser.UNNAMED_SECTION
+    if isinstance(value, (List, Tuple)):
+        return type(to_python(value))(_sent(item) for item in value)
+    if isinstance(value, (RawConfigParser, SectionProxy)):
+        return value._native
+    return to_python(value)
+
+
+def _get_hook(poop: Any, section: object, option: str, **more: object) -> object:  # noqa: ANN401 — the program's parser
+    # A getter with no fallback says so with a marker of its own.
+    if more.get("fallback") is getattr(configparser, "_UNSET", None):
+        more.pop("fallback", None)
+    return _sent(
+        poop.get(
+            _seen(section),
+            Str(option),
+            **{name: _seen(value) for name, value in more.items()},
+        )
+    )
+
+
+_HOOKS = {
+    "optionxform": lambda poop, name: a_text(
+        poop.optionxform(Str(name)), "optionxform", "answer", ""
+    ),
+    "get": _get_hook,
+    **{
+        name: crossing(name, _seen, _sent)
+        for name in (
+            "add_section",
+            "has_option",
+            "has_section",
+            "items",
+            "options",
+            "popitem",
+            "read_dict",
+            "read_file",
+            "remove_option",
+            "remove_section",
+            "sections",
+            "set",
+        )
+    },
+}
+
+
+def _of_pairs(value: object) -> bool:
+    """Whether `value` is what `update` reads: a mapping, or pairs."""
+    if isinstance(value, Mapping):
+        return True
+    return isinstance(value, Iterable) and all(
+        isinstance(pair, Iterable) and len(list(pair)) == 2 for pair in list(value)
+    )
+
+
+def _changes(
+    selector: str, others: tuple[object, ...], named: dict[str, object]
+) -> tuple[list[Any], dict[str, object]]:
+    """The arguments of `update`: a mapping or pairs, and keywords."""
+    if len(others) > 1:
+        raise mirrors.TypeError(
+            f"#{selector} takes one mapping or list of pairs, got {len(others)}"
+        )
+    taken = [
+        other._native
+        if isinstance(other, (RawConfigParser, SectionProxy))
+        else to_python(other)
+        for other in others
+    ]
+    if taken and not _of_pairs(taken[0]):
+        raise mirrors.TypeError(
+            f"#{selector} expects a mapping or a list of pairs, "
+            f"got {article(type(others[0]).__name__)}"
+        )
+    return taken, {name: to_python(value) for name, value in named.items()}
 
 
 def _answered[V](got: V, fallback: object, wrap: Callable[[V], Object]) -> object:
@@ -306,13 +407,19 @@ class SectionProxy(Object, name="SectionProxy"):
 
     def at(self, key: Str) -> object:
         option = a_text(key, "at", "key", "")
-        if option not in self._native:
-            raise no_key(self, option)
-        return _value(answer(self._native.__getitem__, option))
+        try:
+            return _value(answer(self._native.__getitem__, option))
+        except KeyError as exc:
+            reraise_programs_own(exc)
+            raise no_key(self, option) from None
 
     def at_put(self, key: Str, value: object) -> object:
         option = a_text(key, "at_put", "key", "")
-        self._parser._put(self._native.name, option, value, "at_put")
+        answer(
+            self._native.__setitem__,
+            option,
+            self._parser._storable(value, "at_put"),
+        )
         return value
 
     def get(
@@ -379,6 +486,38 @@ class SectionProxy(Object, name="SectionProxy"):
             fallback=fallback,
         )
 
+    def pop(self, key: Str, default: object = MISSING) -> object:
+        option = a_text(key, "pop", "key", "")
+        if option not in self._native:
+            if default is MISSING:
+                raise no_key(self, option)
+            return default
+        return _value(answer(self._native.pop, option))
+
+    def popitem(self) -> Tuple:
+        try:
+            key, value = answer(self._native.popitem)
+        except KeyError as exc:
+            reraise_programs_own(exc)
+            raise nothing_to_remove(self) from None
+        return Tuple(Str(key), _value(value))
+
+    def setdefault(self, key: Str, default: object = None) -> object:
+        option = a_text(key, "setdefault", "key", "")
+        if option in self._native:
+            return self.at(key)
+        self.at_put(key, default)
+        return default
+
+    def update(self, *others: object, **options: object) -> NoneClass:
+        taken, named = _changes("update", others, options)
+        answer(self._native.update, *taken, **named)
+        return none
+
+    def clear(self) -> NoneClass:
+        answer(self._native.clear)
+        return none
+
     def includes(self, key: Str) -> Boolean:
         return to_boolean(a_text(key, "includes", "key", "") in self._native)
 
@@ -401,8 +540,22 @@ class SectionProxy(Object, name="SectionProxy"):
     def len(self) -> Int:
         return Int(len(self._native))
 
+    def __eq__(self, other: object) -> Boolean:
+        return _equal(self, other)
+
+    def __hash__(self) -> int:
+        raise mirrors.TypeError("unhashable type: 'SectionProxy'")
+
     def __str__(self) -> str:
         return f"<Section: {self._native.name}>"
+
+
+def _equal(mine: Any, other: object) -> Boolean:  # noqa: ANN401 — a parser or a section
+    """A parser or a section, compared with a mapping by what each holds."""
+    if not isinstance(other, (RawConfigParser, SectionProxy, Dict)):
+        return unequal(other)
+    theirs = to_python(other) if isinstance(other, Dict) else other._native
+    return to_boolean(answer(lambda: mine._native == theirs))
 
 
 def _boolean_states(value: object) -> dict[Any, Any]:
@@ -465,33 +618,16 @@ class RawConfigParser(Object, name="RawConfigParser"):
             options["interpolation"] = _interpolation(interpolation, name)
         else:
             options["interpolation"] = None
-        self._native = answer(
-            self._engine(), _mapping(defaults, name, "defaults"), **options
-        )
-
-    def _engine(self) -> type[configparser.RawConfigParser]:
-        """`configparser`'s class, with the settings this one writes in its body.
-
-        A class rather than attributes of the parser: `configparser` reads the
-        `defaults` through `optionxform` as it is made.
-        """
         kind = type(self)
-        written: dict[str, object] = {}
-        if programs_own(kind, "optionxform"):
-
-            def transform(native: configparser.RawConfigParser, optionstr: str) -> str:
-                # The `defaults` are folded while the parser is being made,
-                # and an override's `super()` asks for it already.
-                self._native = native
-                answered = self.optionxform(Str(optionstr))
-                return a_text(answered, "optionxform", "answer", "")
-
-            written["optionxform"] = transform
+        engine = kind._native_class
         if programs_own(kind, "BOOLEAN_STATES"):
-            written["BOOLEAN_STATES"] = _boolean_states(self.BOOLEAN_STATES)
-        if not written:
-            return kind._native_class
-        return type(kind.__name__, (kind._native_class,), written)
+            states = _boolean_states(self.BOOLEAN_STATES)
+            engine = type(kind.__name__, (engine,), {"BOOLEAN_STATES": states})
+        answer(
+            begun(self, engine, _HOOKS),
+            _mapping(defaults, name, "defaults"),
+            **options,
+        )
 
     # The settings.
 
@@ -504,6 +640,16 @@ class RawConfigParser(Object, name="RawConfigParser"):
         states = _boolean_states(value)
         # An instance attribute shadows the class's table, as in Python.
         self._native.BOOLEAN_STATES = states  # ty: ignore[invalid-attribute-access]
+
+    @property
+    def default_section(self) -> Str:
+        return Str(self._native.default_section)
+
+    @default_section.setter
+    def default_section(self, value: object) -> None:
+        self._native.default_section = a_text(
+            value, type(self).__name__, "default_section", ""
+        )
 
     @property
     def optionxform(self) -> Callable[[object], Str]:
@@ -538,42 +684,46 @@ class RawConfigParser(Object, name="RawConfigParser"):
     # Sections and options.
 
     def defaults(self) -> Dict:
-        return to_poop(dict(self._native.defaults()))
+        return to_poop(dict(past(self._native).defaults()))
 
     def sections(self) -> List:
-        return List(*(_poop_section(s) for s in self._native.sections()))
+        return List(*(_poop_section(s) for s in past(self._native).sections()))
 
     def add_section(self, section: object) -> NoneClass:
-        answer(self._native.add_section, _section(section, "add_section"))
+        answer(past(self._native).add_section, _section(section, "add_section"))
         return none
 
     def has_section(self, section: object) -> Boolean:
-        return to_boolean(self._native.has_section(_section(section, "has_section")))
+        return to_boolean(
+            past(self._native).has_section(_section(section, "has_section"))
+        )
 
     def options(self, section: object) -> List:
         return List(
             *(
                 Str(o)
-                for o in answer(self._native.options, _section(section, "options"))
+                for o in answer(
+                    past(self._native).options, _section(section, "options")
+                )
             )
         )
 
     def has_option(self, section: object, option: Str) -> Boolean:
         return to_boolean(
-            self._native.has_option(
+            past(self._native).has_option(
                 _section(section, "has_option"), _option(option, "has_option")
             )
         )
 
     def remove_section(self, section: object) -> Boolean:
         return to_boolean(
-            self._native.remove_section(_section(section, "remove_section"))
+            past(self._native).remove_section(_section(section, "remove_section"))
         )
 
     def remove_option(self, section: object, option: Str) -> Boolean:
         return to_boolean(
             answer(
-                self._native.remove_option,
+                past(self._native).remove_option,
                 _section(section, "remove_option"),
                 _option(option, "remove_option"),
             )
@@ -586,7 +736,7 @@ class RawConfigParser(Object, name="RawConfigParser"):
         names = list(filenames) if isinstance(filenames, (List, Tuple)) else [filenames]
         paths = [a_path(n, "read", "filenames") for n in names]
         read = answer(
-            self._native.read,
+            past(self._native).read,
             paths,
             None if _is_absent(encoding) else a_text(encoding, "read", "encoding", ""),
         )
@@ -594,7 +744,7 @@ class RawConfigParser(Object, name="RawConfigParser"):
 
     def read_file(self, f: object, source: Text = None) -> NoneClass:
         answer(
-            self._native.read_file,
+            past(self._native).read_file,
             _text_file(f, "read_file", "f"),
             None if _is_absent(source) else a_text(source, "read_file", "source", ""),
         )
@@ -602,7 +752,7 @@ class RawConfigParser(Object, name="RawConfigParser"):
 
     def read_string(self, string: Str, source: Str | str = "<string>") -> NoneClass:
         answer(
-            self._native.read_string,
+            past(self._native).read_string,
             a_text(string, "read_string", "string", ""),
             a_text(source, "read_string", "source", "<string>"),
         )
@@ -610,7 +760,7 @@ class RawConfigParser(Object, name="RawConfigParser"):
 
     def read_dict(self, dictionary: object, source: Str | str = "<dict>") -> NoneClass:
         answer(
-            self._native.read_dict,
+            past(self._native).read_dict,
             _mapping(dictionary, "read_dict", "dictionary") or {},
             a_text(source, "read_dict", "source", "<dict>"),
         )
@@ -647,7 +797,9 @@ class RawConfigParser(Object, name="RawConfigParser"):
         vars: object = None,  # noqa: A002 — configparser's own name
         fallback: object = MISSING,
     ) -> object:
-        got = self._get("get", self._native.get, section, option, raw, vars, fallback)
+        got = self._get(
+            "get", past(self._native).get, section, option, raw, vars, fallback
+        )
         return _answered(got, fallback, _value)
 
     def getint(
@@ -661,7 +813,13 @@ class RawConfigParser(Object, name="RawConfigParser"):
     ) -> object:
         got = _number(
             lambda: self._get(
-                "getint", self._native.getint, section, option, raw, vars, fallback
+                "getint",
+                past(self._native).getint,
+                section,
+                option,
+                raw,
+                vars,
+                fallback,
             ),
             "getint",
             "int",
@@ -679,7 +837,13 @@ class RawConfigParser(Object, name="RawConfigParser"):
     ) -> object:
         got = _number(
             lambda: self._get(
-                "getfloat", self._native.getfloat, section, option, raw, vars, fallback
+                "getfloat",
+                past(self._native).getfloat,
+                section,
+                option,
+                raw,
+                vars,
+                fallback,
             ),
             "getfloat",
             "float",
@@ -696,7 +860,13 @@ class RawConfigParser(Object, name="RawConfigParser"):
         fallback: object = MISSING,
     ) -> object:
         got = self._get(
-            "getboolean", self._native.getboolean, section, option, raw, vars, fallback
+            "getboolean",
+            past(self._native).getboolean,
+            section,
+            option,
+            raw,
+            vars,
+            fallback,
         )
         return _answered(got, fallback, lambda b: to_boolean(cast("bool", b)))
 
@@ -710,11 +880,11 @@ class RawConfigParser(Object, name="RawConfigParser"):
             return List(
                 *(
                     Tuple(_poop_section(name), SectionProxy._of(proxy, self))
-                    for name, proxy in self._native.items()
+                    for name, proxy in past(self._native).items()
                 )
             )
         pairs = answer(
-            self._native.items,
+            past(self._native).items,
             _section(section, "items"),
             raw=a_flag(raw, "items", "raw"),
             vars=_mapping(vars, "items", "vars"),
@@ -723,7 +893,7 @@ class RawConfigParser(Object, name="RawConfigParser"):
 
     # Writing.
 
-    def _put(self, section: object, option: str, value: object, selector: str) -> None:
+    def _storable(self, value: object, selector: str) -> Any:  # noqa: ANN401 — a raw parser holds any value
         native = None if _is_absent(value) else _faithful(value)
         # A value of `None` stands for an option with no value, which a parser
         # built with `allow_no_value` holds.
@@ -734,17 +904,22 @@ class RawConfigParser(Object, name="RawConfigParser"):
             raise mirrors.TypeError(
                 f"#{selector}'s value must be a str, got {article(type(value).__name__)}"
             )
-        answer(self._native.set, section, option, to_python(native))
+        return to_python(native)
 
     def set(self, section: object, option: Str, value: object = None) -> NoneClass:
-        self._put(_section(section, "set"), _option(option, "set"), value, "set")
+        answer(
+            past(self._native).set,
+            _section(section, "set"),
+            _option(option, "set"),
+            self._storable(value, "set"),
+        )
         return none
 
     def write(
         self, fileobject: object, space_around_delimiters: Flag = True
     ) -> NoneClass:
         answer(
-            self._native.write,
+            past(self._native).write,
             _text_file(fileobject, "write", "fileobject"),
             a_flag(space_around_delimiters, "write", "space_around_delimiters"),
         )
@@ -766,6 +941,43 @@ class RawConfigParser(Object, name="RawConfigParser"):
             _mapping(value, "at_put", "value") or {},
         )
         return value
+
+    def pop(self, key: object, default: object = MISSING) -> object:
+        section = _section(key, "pop", "key")
+        if section not in self._native:
+            if default is MISSING:
+                raise no_key(self, section)
+            return default
+        return SectionProxy._of(answer(self._native.pop, section), self)
+
+    def popitem(self) -> Tuple:
+        try:
+            name, section = answer(self._native.popitem)
+        except KeyError as exc:
+            reraise_programs_own(exc)
+            raise nothing_to_remove(self) from None
+        return Tuple(_poop_section(name), SectionProxy._of(section, self))
+
+    def setdefault(self, key: object, default: object = None) -> object:
+        if self.includes(key):
+            return self.at(key)
+        self.at_put(key, default)
+        return default
+
+    def update(self, *others: object, **sections: object) -> NoneClass:
+        taken, named = _changes("update", others, sections)
+        answer(self._native.update, *taken, **named)
+        return none
+
+    def clear(self) -> NoneClass:
+        answer(self._native.clear)
+        return none
+
+    def __eq__(self, other: object) -> Boolean:
+        return _equal(self, other)
+
+    def __hash__(self) -> int:
+        raise mirrors.TypeError(f"unhashable type: '{type(self).__name__}'")
 
     def includes(self, key: object) -> Boolean:
         return to_boolean(_section(key, "includes", "key") in self._native)
