@@ -13,7 +13,7 @@ import zlib
 from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
-from poop.types._argument import a_text, an_int, bytes_like
+from poop.types._argument import a_number, a_text, an_int, bytes_like
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
@@ -28,6 +28,7 @@ from poop.types.zlib_ import error as zlib_error
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from poop.types.float import Float
     from poop.types.int import Int
     from poop.types.none import NoneClass
     from poop.types.string import Str
@@ -99,14 +100,16 @@ class Gzip(Object, name="Gzip"):
         data: object,
         compresslevel: Int | int = 6,
         *,
-        mtime: Int | NoneClass | int | None = 0,
+        mtime: Int | Float | NoneClass | int | None = 0,
     ) -> Bytes:
         return Bytes(
             answer(
                 gzip.compress,
                 bytes_like(data, "compress"),
                 an_int(compresslevel, "compress", "compresslevel"),
-                mtime=an_int(mtime, "compress", "mtime", None),
+                mtime=None
+                if _is_absent(mtime)
+                else a_number(mtime, "compress", real=True),
             )
         )
 

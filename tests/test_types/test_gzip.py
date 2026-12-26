@@ -169,7 +169,7 @@ def test_bad_gzip_file_is_an_os_error(capsys: pytest.CaptureFixture[str]) -> Non
         ),
         (
             'Gzip.compress(b"x", mtime="0")',
-            "#compress's mtime must be an int, got a str",
+            "#compress expects a real number, got a str",
         ),
         ("Gzip.open(1)", "#open expects a str, a path or a file, got an int"),
         ('Gzip.open("x.gz", 1)', "#open's mode must be a str, got an int"),
@@ -179,3 +179,14 @@ def test_a_wrong_kind_is_refused_in_poop_s_words(
     send: str, sentence: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert _caught("TypeError", send, capsys) == f"{sentence}\n"
+
+
+def test_a_time_with_a_fraction_is_written_in_seconds(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # `Time.time()` is a float, and `gzip` keeps its whole seconds.
+    Interpreter().run_source(
+        'Gzip.compress(b"a", mtime=7.9).print()\nGzip.compress(b"a", mtime=7).print()'
+    )
+    one, other = capsys.readouterr().out.splitlines()
+    assert one == other
