@@ -14,6 +14,7 @@ import hmac
 from typing import TYPE_CHECKING, Never, Self, final
 
 from poop.types import mirrors
+from poop.types._hooked import begun, copied, crossing, past
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.block import Block
@@ -97,6 +98,10 @@ def _digestmod(value: object, selector: str, role: str) -> str:
     )
 
 
+# Making one with a message updates it.
+_HOOKS = {"update": crossing("update")}
+
+
 @final
 class HMAC(Object, name="HMAC"):
     """Python's `hmac.HMAC`: `Hmac.HMAC(b"key", b"msg", "sha256")`.
@@ -115,8 +120,8 @@ class HMAC(Object, name="HMAC"):
         msg: Data | NoneClass | None = None,
         digestmod: Digestmod | NoneClass | None = None,
     ) -> None:
-        self._native = _answer(
-            hmac.HMAC,
+        _answer(
+            begun(self, hmac.HMAC, _HOOKS),
             _key(key, "HMAC"),
             _message(msg, "HMAC", "msg"),
             _digestmod(digestmod, "HMAC", "digestmod"),
@@ -145,11 +150,11 @@ class HMAC(Object, name="HMAC"):
         return Int(self._native.blocksize)  # ty: ignore[missing-attribute] — a legacy class attribute the stubs omit
 
     def update(self, msg: Data) -> NoneClass:
-        self._native.update(_data(msg, "update", "msg"))
+        past(self._native).update(_data(msg, "update", "msg"))
         return none
 
     def copy(self) -> Self:
-        return self._of(self._native.copy())
+        return copied(self, self._native.copy(), hmac.HMAC, _HOOKS)
 
     def digest(self) -> Bytes:
         return Bytes(self._native.digest())

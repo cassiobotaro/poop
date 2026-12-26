@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, a_number, an_int
 from poop.types._bridge import to_poop
+from poop.types._hooked import begun, crossing, past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._mapping import _MappingMixin
 from poop.types._message import article
@@ -335,7 +336,7 @@ class Timer(Thread, name="Timer"):
         return none
 
     def run(self) -> NoneClass:
-        finished = self._finished._raw
+        finished = self._finished._native
         finished.wait(a_number(self._interval, "Timer", real=True))
         if not finished.is_set():
             self._function(*self._args, **self._kwargs)
@@ -452,9 +453,9 @@ class _Acquirable(Object, name="object"):
     binds `True`; leaving releases.
     """
 
-    __slots__ = ("_raw",)
+    __slots__ = ("_native",)
 
-    _raw: Any
+    _native: Any
 
     # Python's default for `acquire`'s `timeout`: -1, wait forever, for a
     # lock; none for a semaphore.
@@ -463,18 +464,19 @@ class _Acquirable(Object, name="object"):
     def acquire(self, blocking: object = True, timeout: object = None) -> Boolean:
         flag = a_flag(blocking, "acquire", "blocking")
         seconds = a_timeout(timeout, "acquire", self._forever)
-        return to_boolean(_natively(lambda: self._raw.acquire(flag, seconds)))
+        return to_boolean(_natively(lambda: self._native.acquire(flag, seconds)))
 
     def release(self) -> NoneClass:
-        _natively(self._raw.release)
+        _natively(self._native.release)
         return none
 
+    # Python's own acquire and release, past a subclass's.
     def __enter__(self) -> Boolean:
-        self.acquire()
+        _natively(self._native.acquire)
         return true
 
     def __exit__(self, kind: object, error: object, traceback: object) -> None:
-        self.release()
+        _natively(self._native.release)
 
 
 @final
@@ -484,10 +486,10 @@ class Lock(_Acquirable, name="lock"):
     __slots__ = ()
 
     def __init__(self) -> None:
-        self._raw = threading.Lock()
+        self._native = threading.Lock()
 
     def locked(self) -> Boolean:
-        return to_boolean(self._raw.locked())
+        return to_boolean(self._native.locked())
 
 
 @final
@@ -497,10 +499,14 @@ class RLock(_Acquirable, name="RLock"):
     __slots__ = ()
 
     def __init__(self) -> None:
-        self._raw = threading.RLock()
+        self._native = threading.RLock()
 
     def locked(self) -> Boolean:
-        return to_boolean(self._raw.locked())
+        return to_boolean(self._native.locked())
+
+
+# `wait_for` waits again and again, and `notify_all` notifies as many as wait.
+_HOOKS = {name: crossing(name) for name in ("notify", "notify_all", "wait")}
 
 
 @final
@@ -511,9 +517,9 @@ class Condition(_Acquirable, name="Condition"):
 
     def __init__(self, lock: object = None) -> None:
         if _is_absent(lock):
-            self._raw = threading.Condition()
+            begun(self, threading.Condition, _HOOKS)()
         elif isinstance(lock, (Lock, RLock)):
-            self._raw = threading.Condition(lock._raw)
+            begun(self, threading.Condition, _HOOKS)(lock._native)
         else:
             raise mirrors.TypeError(
                 "#Condition's lock must be a Lock, an RLock or none, "
@@ -522,22 +528,26 @@ class Condition(_Acquirable, name="Condition"):
 
     def wait(self, timeout: object = None) -> Boolean:
         seconds = a_timeout(timeout, "wait", None)
-        return to_boolean(_natively(lambda: self._raw.wait(seconds)))
+        return to_boolean(_natively(lambda: past(self._native).wait(seconds)))
 
     def wait_for(self, predicate: object = MISSING, timeout: object = None) -> object:
         """Wait until the block answers true, and answer what it last answered."""
         block = a_block(predicate, "wait_for", param="")
         seconds = a_timeout(timeout, "wait_for", None)
-        return _natively(lambda: self._raw.wait_for(block, seconds))
+        return _natively(lambda: past(self._native).wait_for(block, seconds))
 
     def notify(self, n: object = MISSING) -> NoneClass:
         count = 1 if n is MISSING else an_int(n, "notify", "n")
-        _natively(lambda: self._raw.notify(count))
+        _natively(lambda: past(self._native).notify(count))
         return none
 
     def notify_all(self) -> NoneClass:
-        _natively(self._raw.notify_all)
+        _natively(past(self._native).notify_all)
         return none
+
+
+# Leaving a block releases.
+_RELEASED = {"release": crossing("release")}
 
 
 class Semaphore(_Acquirable, name="Semaphore"):
@@ -546,16 +556,20 @@ class Semaphore(_Acquirable, name="Semaphore"):
     __slots__ = ()
 
     _forever = None
-    _native: type[threading.Semaphore] = threading.Semaphore
+    _NATIVE: type[threading.Semaphore] = threading.Semaphore
 
     def __init__(self, value: object = MISSING) -> None:
         count = 1 if value is MISSING else an_int(value, type(self).__name__, "value")
-        self._raw = _natively(lambda: self._native(count))
+        _natively(lambda: begun(self, self._NATIVE, _RELEASED)(count))
 
     def release(self, n: object = MISSING) -> NoneClass:
         count = 1 if n is MISSING else an_int(n, "release", "n")
-        _natively(lambda: self._raw.release(count))
+        _natively(lambda: past(self._native).release(count))
         return none
+
+    def __exit__(self, kind: object, error: object, traceback: object) -> None:
+        # Python's leaves through `release`, an override's included.
+        self.release()
 
 
 @final
@@ -564,32 +578,35 @@ class BoundedSemaphore(Semaphore, name="BoundedSemaphore"):
 
     __slots__ = ()
 
-    _native = threading.BoundedSemaphore
+    _NATIVE = threading.BoundedSemaphore
+
+
+_EVENT = {"is_set": crossing("is_set")}
 
 
 @final
 class Event(Object, name="Event"):
     """`threading.Event`: a flag threads wait on until another sets it."""
 
-    __slots__ = ("_raw",)
+    __slots__ = ("_native",)
 
     def __init__(self) -> None:
-        self._raw = threading.Event()
+        begun(self, threading.Event, _EVENT)()
 
     def is_set(self) -> Boolean:
-        return to_boolean(self._raw.is_set())
+        return to_boolean(past(self._native).is_set())
 
     def set(self) -> NoneClass:
-        self._raw.set()
+        self._native.set()
         return none
 
     def clear(self) -> NoneClass:
-        self._raw.clear()
+        self._native.clear()
         return none
 
     def wait(self, timeout: object = None) -> Boolean:
         seconds = a_timeout(timeout, "wait", None)
-        return to_boolean(_natively(lambda: self._raw.wait(seconds)))
+        return to_boolean(_natively(lambda: self._native.wait(seconds)))
 
 
 @final
@@ -599,7 +616,7 @@ class Barrier(Object, name="Barrier"):
     `action`, when given, is a block one of them calls before all go on.
     """
 
-    __slots__ = ("_raw",)
+    __slots__ = ("_native",)
 
     def __init__(
         self, parties: object = MISSING, action: object = None, timeout: object = None
@@ -609,7 +626,7 @@ class Barrier(Object, name="Barrier"):
         count = an_int(parties, "Barrier", "parties")
         block = None if _is_absent(action) else a_block(action, "Barrier", param="")
         seconds = a_timeout(timeout, "Barrier", None)
-        self._raw = _natively(
+        self._native = _natively(
             lambda: threading.Barrier(
                 count, cast("Callable[[], None] | None", block), seconds
             )
@@ -617,27 +634,27 @@ class Barrier(Object, name="Barrier"):
 
     def wait(self, timeout: object = None) -> Int:
         seconds = a_timeout(timeout, "wait", None)
-        return to_poop(_natively(lambda: self._raw.wait(seconds)))
+        return to_poop(_natively(lambda: self._native.wait(seconds)))
 
     def reset(self) -> NoneClass:
-        _natively(self._raw.reset)
+        _natively(self._native.reset)
         return none
 
     def abort(self) -> NoneClass:
-        _natively(self._raw.abort)
+        _natively(self._native.abort)
         return none
 
     @property
     def parties(self) -> Int:
-        return to_poop(self._raw.parties)
+        return to_poop(self._native.parties)
 
     @property
     def n_waiting(self) -> Int:
-        return to_poop(self._raw.n_waiting)
+        return to_poop(self._native.n_waiting)
 
     @property
     def broken(self) -> Boolean:
-        return to_boolean(self._raw.broken)
+        return to_boolean(self._native.broken)
 
 
 class Local(Object, threading.local, name="local"):

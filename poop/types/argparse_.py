@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built, copied
-from poop.types._hooked import hooked
+from poop.types._hooked import begun, past
 from poop.types._message import article
 from poop.types._mixin import _Mixin
 from poop.types._raised import mirrored_value_error
@@ -434,7 +434,7 @@ class _Container(_Mixin, name="ActionsContainer"):
 
     def add_argument(self, *name_or_flags: object, **kwargs: object) -> Action:
         names, natives = _argument(name_or_flags, kwargs)
-        return Action._of(_answer(self._native.add_argument, *names, **natives))
+        return Action._of(_answer(past(self._native).add_argument, *names, **natives))
 
     def add_mutually_exclusive_group(
         self, *, required: object = None
@@ -500,7 +500,7 @@ class MutuallyExclusiveGroup(Object, name="MutuallyExclusiveGroup"):
 
     def add_argument(self, *name_or_flags: object, **kwargs: object) -> Action:
         names, natives = _argument(name_or_flags, kwargs)
-        return Action._of(_answer(self._native.add_argument, *names, **natives))
+        return Action._of(_answer(past(self._native).add_argument, *names, **natives))
 
     @property
     def required(self) -> Boolean:
@@ -680,7 +680,20 @@ def _parser(name: str) -> Callable[..., object]:
     return parse
 
 
+def _add_argument(parser: ArgumentParser, *names: str, **settings: object) -> object:
+    """`--help`, which making a parser adds."""
+    given = {name: to_poop(value) for name, value in settings.items()}
+    return parser.add_argument(*map(Str, names), **given)._native
+
+
+def _add_argument_group(parser: ArgumentParser, *headed: object) -> object:
+    """The two groups every parser is made with."""
+    return cast("Any", parser).add_argument_group(*map(to_poop, headed))._native
+
+
 _HOOKS: dict[str, Callable[..., object]] = {
+    "add_argument": _add_argument,
+    "add_argument_group": _add_argument_group,
     "error": _error,
     "exit": _exit,
     "format_help": _format_help,
@@ -719,8 +732,8 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
         suggest_on_error: object = None,
         color: object = None,
     ) -> None:
-        self._native = _answer(
-            hooked(argparse.ArgumentParser, self, _HOOKS),
+        _answer(
+            begun(self, argparse.ArgumentParser, _HOOKS),
             prog=_optional_text(prog, "ArgumentParser", "prog"),
             usage=_optional_text(usage, "ArgumentParser", "usage"),
             description=_optional_text(description, "ArgumentParser", "description"),
@@ -744,7 +757,7 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
             color=_flag_value(color),
         )
         # What an action the program wrote is handed.
-        self._native._poop = self
+        cast("Any", self._native)._poop = self
 
     def _python(self, name: str, *args: object) -> Any:  # noqa: ANN401 — the answer is the native's
         """`argparse`'s own `name`, which sends the program's overrides from there."""
@@ -756,7 +769,7 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
         self, title: Str | None = None, description: Str | None = None
     ) -> ArgumentGroup:
         return ArgumentGroup._of(
-            self._native.add_argument_group(
+            past(self._native).add_argument_group(
                 _optional_text(title, "add_argument_group", "title"),
                 _optional_text(description, "add_argument_group", "description"),
             )

@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection
+from poop.types._hooked import begun, crossing, past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._mapping import _MappingMixin
 from poop.types._message import article
@@ -98,14 +99,28 @@ class StaticOrder(_IteratorBase[Object], name="static_order"):
     __slots__ = ()
 
 
+def _node(value: object) -> object:
+    return value
+
+
+# What a sorter asks itself for: making one adds each node of its graph, and
+# `static_order` walks it by the four others. A node is the program's own value.
+_HOOKS = {name: crossing(name, _node, _node) for name in ("add", "done", "prepare")} | {
+    "get_ready": crossing("get_ready", _node, tuple),
+    "is_active": crossing("is_active"),
+}
+
+
 @final
 class TopologicalSorter(Object, name="TopologicalSorter"):
     """A graph to sort: `Graphlib.TopologicalSorter({"b": ["a"]})`."""
 
-    __slots__ = ("_sorter",)
+    __slots__ = ("_native",)
+
+    _native: graphlib.TopologicalSorter[Any]
 
     def __init__(self, graph: object = None) -> None:
-        self._sorter: graphlib.TopologicalSorter[Any] = graphlib.TopologicalSorter()
+        begun(self, graphlib.TopologicalSorter, _HOOKS)()
         if _is_absent(graph):
             return
         if not isinstance(graph, _MappingMixin):
@@ -114,28 +129,28 @@ class TopologicalSorter(Object, name="TopologicalSorter"):
                 f"got {article(type(graph).__name__)}"
             )
         for node, predecessors in graph._data.items():
-            _answer(self._sorter.add, node, *_predecessors(predecessors))
+            _answer(self._native.add, node, *_predecessors(predecessors))
 
     def add(self, node: object, *predecessors: object) -> NoneClass:
-        _answer(self._sorter.add, node, *predecessors)
+        _answer(past(self._native).add, node, *predecessors)
         return none
 
     def prepare(self) -> NoneClass:
-        _answer(self._sorter.prepare)
+        _answer(past(self._native).prepare)
         return none
 
     def is_active(self) -> Boolean:
-        return to_boolean(_answer(self._sorter.is_active))
+        return to_boolean(_answer(past(self._native).is_active))
 
     def done(self, *nodes: object) -> NoneClass:
-        _answer(self._sorter.done, *nodes)
+        _answer(past(self._native).done, *nodes)
         return none
 
     def get_ready(self) -> Tuple:
-        return Tuple(*_answer(self._sorter.get_ready))
+        return Tuple(*_answer(past(self._native).get_ready))
 
     def static_order(self) -> StaticOrder:
-        native = self._sorter.static_order()
+        native = past(self._native).static_order()
 
         def walk() -> Iterator[Object]:
             # CPython's generator prepares the graph on its first step, so a

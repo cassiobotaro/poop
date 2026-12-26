@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, ClassVar, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
+from poop.types._hooked import hooked, past
 from poop.types._message import article
 from poop.types._ordered import _OrderedMixin
 from poop.types._raw import _faithful
@@ -132,6 +133,10 @@ _SAFETY = {
 }
 
 
+# The text a program's class writes, which `urn` holds.
+_HOOKS = {"__str__": str}
+
+
 @final
 class UUID(_OrderedMixin, _ValueEqMixin, Object, name="UUID"):
     """Python's `uuid.UUID`: `Uuid.UUID("12345678-1234-5678-1234-567812345678")`.
@@ -157,7 +162,7 @@ class UUID(_OrderedMixin, _ValueEqMixin, Object, name="UUID"):
         version: Count | Absent = None,
     ) -> None:
         self._value = _answer(
-            uuid.UUID,
+            hooked(uuid.UUID, self, _HOOKS),
             None if _is_absent(hex) else _text(hex, "UUID", "hex"),
             None if _is_absent(bytes) else _sixteen(bytes, "UUID", "bytes"),
             None if _is_absent(bytes_le) else _sixteen(bytes_le, "UUID", "bytes_le"),
@@ -249,10 +254,10 @@ class UUID(_OrderedMixin, _ValueEqMixin, Object, name="UUID"):
         return self._value.int
 
     def __str__(self) -> str:
-        return str(self._value)
+        return past(self._value).__str__()
 
     def __repr__(self) -> str:
-        return f"{type(self).__name__}({str(self._value)!r})"
+        return f"{type(self).__name__}({str(self)!r})"
 
 
 @final

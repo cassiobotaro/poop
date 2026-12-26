@@ -176,6 +176,8 @@ _HOOKS = (
     "getrandbits",
     "normalvariate",
     "gammavariate",
+    "getstate",
+    "setstate",
 )
 
 

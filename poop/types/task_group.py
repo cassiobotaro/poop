@@ -20,12 +20,12 @@ class TaskGroup(Object, name="TaskGroup"):
     together as an `ExceptionGroup`, which `Try.except_star` takes apart.
     """
 
-    __slots__ = ("_raw",)
+    __slots__ = ("_native",)
 
-    _raw: asyncio.TaskGroup
+    _native: asyncio.TaskGroup
 
     def __init__(self) -> None:
-        self._raw = asyncio.TaskGroup()
+        self._native = asyncio.TaskGroup()
 
     def create_task(
         self, coro: object, *, name: object = none, eager_start: object = none
@@ -33,7 +33,9 @@ class TaskGroup(Object, name="TaskGroup"):
         return cast(
             "Task",
             wrap(
-                new_task(coro, "create_task", name, eager_start, self._raw.create_task)
+                new_task(
+                    coro, "create_task", name, eager_start, self._native.create_task
+                )
             ),
         )
 
@@ -41,14 +43,14 @@ class TaskGroup(Object, name="TaskGroup"):
         return "<TaskGroup>"
 
     async def __aenter__(self) -> Self:
-        await self._raw.__aenter__()
+        await self._native.__aenter__()
         return self
 
     async def __aexit__(self, kind: object, error: object, traceback: object) -> None:
         # As `Timeout`'s: `asyncio` needs the native exception back, to tell
         # a cancellation of its own from the body's failure.
         exception = error._exception if isinstance(error, Error) else None
-        await self._raw.__aexit__(
+        await self._native.__aexit__(
             type(exception) if exception is not None else None,
             exception,
             exception.__traceback__ if exception is not None else None,

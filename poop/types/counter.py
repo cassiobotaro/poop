@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Never, Self, cast, override
 from poop.types import mirrors
 from poop.types._argument import a_collection, an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import crossing, hooked, past
 from poop.types._mapping import stores
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -48,6 +49,21 @@ def _counts(data: Mapping[Object, Object]) -> _Native:
     return collections.Counter({k: to_python(v) for k, v in data.items()})
 
 
+def _pairs(answered: object) -> list[tuple[Object, object]]:
+    """What the program's `items` or `most_common` answers, each count native."""
+    pairs = (tuple(pair) for pair in cast("Iterable[Iterable[Object]]", answered))
+    return [(key, to_python(count)) for key, count in pairs]
+
+
+# What a counter asks itself for: its total is of its `values`, its text of
+# what is `most_common`, and the rest of its `items`.
+_HOOKS = {
+    "items": crossing("items", sent=_pairs),
+    "most_common": crossing("most_common", sent=_pairs),
+    "values": crossing("values", sent=lambda counts: [to_python(n) for n in counts]),
+}
+
+
 class Counter(Dict, name="Counter"):
     __slots__ = ()
 
@@ -64,7 +80,8 @@ class Counter(Dict, name="Counter"):
         return counter
 
     def _native(self) -> _Native:
-        return _counts(self._data)
+        kind = hooked(collections.Counter, self, _HOOKS)
+        return kind({k: to_python(v) for k, v in self._data.items()})
 
     def _load(self, native: Mapping[Object, object]) -> None:
         # In place, so a view or an alias of this counter sees the change.
@@ -88,7 +105,7 @@ class Counter(Dict, name="Counter"):
         if pairs:
             sources.append(_counts({Str(k): v for k, v in pairs.items()}))
         with _COUNTING:
-            native = self._native()
+            native = _counts(self._data)
             for source in sources:
                 apply(native, source)
             # In place, key by key: a count only grows or shrinks here, so
@@ -146,16 +163,16 @@ class Counter(Dict, name="Counter"):
         return to_poop(0)
 
     def total(self) -> Object:
-        return to_poop(self._native().total())
+        return to_poop(past(self._native()).total())
 
     def most_common(self, n: Int | NoneClass | None = None) -> List:
         count = an_int(n, "most_common", "n", None)
         return List(
-            *(Tuple(k, to_poop(v)) for k, v in self._native().most_common(count))
+            *(Tuple(k, to_poop(v)) for k, v in past(self._native()).most_common(count))
         )
 
     def elements(self) -> ListIterator:
-        return ListIterator(list(self._native().elements()))
+        return ListIterator(list(past(self._native()).elements()))
 
     @classmethod
     def fromkeys(cls, keys: object, value: object = None) -> Never:  # noqa: ARG003 — refuses whatever it is handed
@@ -164,7 +181,7 @@ class Counter(Dict, name="Counter"):
         )
 
     def copy(self) -> Self:
-        return type(self)._of(self._native())
+        return type(self)._of(_counts(self._data))
 
     # The multiset operators: each answers a new Counter of positive counts.
 
@@ -254,6 +271,6 @@ class Counter(Dict, name="Counter"):
     def __str__(self) -> str:
         if not self._data:
             return f"{type(self).__name__}()"
-        order = [k for k, _ in self._native().most_common()]
-        body = ", ".join(f"{k!r}: {self._data[k]!r}" for k in order)
+        shown = {k: to_poop(v) for k, v in self._native().most_common()}
+        body = ", ".join(f"{k!r}: {v!r}" for k, v in shown.items())
         return f"{type(self).__name__}({{{body}}})"

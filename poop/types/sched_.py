@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, an_int
 from poop.types._bridge import to_poop
+from poop.types._hooked import begun, crossing, past
 from poop.types._mapping import _MappingMixin
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
@@ -167,6 +168,18 @@ class Event(Tuple, name="Event"):
         return str(self)
 
 
+def _native_event(event: object) -> sched.Event:
+    if isinstance(event, Event):
+        return event._native
+    raise mirrors.TypeError(
+        f"#enterabs must answer an event, got {article(type(event).__name__)}"
+    )
+
+
+# `enter` is `enterabs` after a delay, counted from now.
+_HOOKS = {"enterabs": crossing("enterabs", sent=_native_event)}
+
+
 @final
 class Scheduler(Object, name="scheduler"):
     """A queue of calls, run in time order: `Sched.scheduler()`.
@@ -189,7 +202,7 @@ class Scheduler(Object, name="scheduler"):
             if _is_absent(delayfunc)
             else a_block(delayfunc, "scheduler", "a delay", param="seconds")
         )
-        self._native = sched.scheduler(self._now, self._wait)
+        begun(self, sched.scheduler, _HOOKS)(self._now, self._wait)
 
     def _now(self) -> int | float:
         return _number(self._timefunc(), "scheduler", "clock")
@@ -213,7 +226,7 @@ class Scheduler(Object, name="scheduler"):
         argument: object = (),
         kwargs: object = None,
     ) -> Event:
-        native = self._native.enterabs(
+        native = past(self._native).enterabs(
             _number(time, "enterabs", "time"),
             _number(priority, "enterabs", "priority"),
             a_block(action, "enterabs", spelt="lambda: …"),
@@ -230,7 +243,7 @@ class Scheduler(Object, name="scheduler"):
         argument: object = (),
         kwargs: object = None,
     ) -> Event:
-        native = self._native.enter(
+        native = past(self._native).enter(
             _number(delay, "enter", "delay"),
             _number(priority, "enter", "priority"),
             a_block(action, "enter", spelt="lambda: …"),

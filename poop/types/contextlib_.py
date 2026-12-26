@@ -13,7 +13,7 @@ import contextlib
 import os
 from functools import wraps
 from inspect import isasyncgen, isawaitable, isgenerator
-from typing import TYPE_CHECKING, Any, Never, cast, final
+from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block
@@ -278,8 +278,11 @@ class ExitStack(Object, name="ExitStack"):
         self._native.callback(block, *args, **kwds)
         return callback
 
-    def pop_all(self) -> ExitStack:
-        return ExitStack._of(self._native.pop_all())
+    def pop_all(self) -> Self:
+        # Python makes one of the class it is sent to, `__init__` and all.
+        made = type(self)()
+        made._native = self._native.pop_all()
+        return made
 
     def close(self) -> NoneClass:
         self._native.close()
@@ -411,8 +414,10 @@ class AsyncExitStack(Object, name="AsyncExitStack"):
         self._native.push_async_callback(unwound)
         return callback
 
-    def pop_all(self) -> AsyncExitStack:
-        return AsyncExitStack._of(self._native.pop_all())
+    def pop_all(self) -> Self:
+        made = type(self)()
+        made._native = self._native.pop_all()
+        return made
 
     def aclose(self) -> Coroutine:
         return Coroutine._of(_closed(self._native))

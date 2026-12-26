@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop
+from poop.types._hooked import crossing, hooked, past, read, stands_for
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
@@ -77,7 +78,9 @@ def _poop(native: object) -> object:
     return to_poop(native)
 
 
-def _walk(natives: Iterable[object]) -> Iterator[object]:
+def _walk(
+    natives: Iterable[object], wrapped: Callable[[Any], object] = _poop
+) -> Iterator[object]:
     # `subnets` and `address_exclude` are generators that refuse a wrong
     # argument at the first step, not at the call, so each step is guarded.
     walker = iter(natives)
@@ -89,7 +92,7 @@ def _walk(natives: Iterable[object]) -> Iterator[object]:
         except (ValueError, TypeError) as exc:
             reraise_programs_own(exc)
             raise poop_class_of(exc)(str(exc)) from None
-        yield _poop(native)
+        yield wrapped(native)
 
 
 def _address(value: object, selector: str, role: str = "address") -> object:
@@ -141,10 +144,23 @@ def _read(name: str) -> property:
     """A read-only attribute answering what Python's attribute `name` does."""
 
     def get(self: _IP) -> object:
-        return _poop(_answer(getattr, self._value, name))
+        return _poop(_answer(getattr, past(self._value), name))
 
     get.__name__ = name
     return property(get)
+
+
+# What `ipaddress` asks an address, a network or an interface for: its text,
+# which `compressed` and `repr` give, what it is, and `subnets`.
+_HOOKS = {
+    name: read(name)
+    for kind in (ipaddress.IPv4Interface, ipaddress.IPv6Interface)
+    for name in dir(kind)
+    if name.startswith(("is_", "with_")) or name in {"compressed", "exploded"}
+} | {
+    "__str__": str,
+    "subnets": crossing("subnets", sent=lambda parts: [part._value for part in parts]),
+}
 
 
 class _IP(Object, name="object"):
@@ -157,13 +173,27 @@ class _IP(Object, name="object"):
 
     def __init__(self, address: object) -> None:
         selector = type(self).__name__
-        self._value = _answer(self._native, _address(address, selector))
+        self._value = _answer(
+            hooked(self._native, self, _HOOKS), _address(address, selector)
+        )
 
     @classmethod
     def _of(cls, native: _Native) -> Self:
         made = object.__new__(cls)
         made._value = native
         return made
+
+    def _same(self, native: _Native) -> object:
+        """One more of its kind, which Python makes of the program's class."""
+        if type(self).__module__ != "__main__":
+            return _poop(native)
+        if (own := stands_for(native)) is not None and own._value is native:
+            return own
+        kind = type(self)
+        if isinstance(self, _Network):
+            start = Int(int(native.network_address))
+            return kind(Tuple(start, Int(native.prefixlen)))
+        return kind(Int(int(native)))
 
     version = _read("version")
     max_prefixlen = _read("max_prefixlen")
@@ -206,10 +236,10 @@ class _IP(Object, name="object"):
         return self._order(other, operator.ge)
 
     def __str__(self) -> str:
-        return str(self._value)
+        return past(self._value).__str__()
 
     def __repr__(self) -> str:
-        return repr(self._value)
+        return f"{type(self).__name__}({str(self)!r})"
 
 
 class _Address(_IP, name="object"):
@@ -232,7 +262,7 @@ class _Address(_IP, name="object"):
         raw = _faithful(other)
         if not isinstance(raw, int) or isinstance(raw, bool):
             return NotImplemented
-        return _poop(_answer(op, self._value, raw))
+        return self._same(_answer(op, self._value, raw))
 
     def __add__(self, other: object) -> object | NotImplementedType:
         return self._shift(other, operator.add)
@@ -331,7 +361,7 @@ class _Network(_IterableMixin[Any], _IP, name="object"):
     def __init__(self, address: object, strict: Flag = None) -> None:
         selector = type(self).__name__
         self._value = _answer(
-            self._native,
+            hooked(self._native, self, _HOOKS),
             _address(address, selector),
             strict=_flag(strict, selector, "strict", default=True),
         )
@@ -370,7 +400,7 @@ class _Network(_IterableMixin[Any], _IP, name="object"):
 
     def address_exclude(self, other: object) -> AddressIterator:
         native = _ip(other, "address_exclude", "other")
-        return AddressIterator(_walk(self._value.address_exclude(native)))
+        return AddressIterator(_walk(self._value.address_exclude(native), self._same))
 
     def compare_networks(self, other: object) -> Int:
         native = _ip(other, "compare_networks", "other")
@@ -386,7 +416,10 @@ class _Network(_IterableMixin[Any], _IP, name="object"):
         )
         prefix = _optional_count(new_prefix, "subnets", "new_prefix")
         return AddressIterator(
-            _walk(self._value.subnets(prefixlen_diff=diff, new_prefix=prefix))
+            _walk(
+                past(self._value).subnets(prefixlen_diff=diff, new_prefix=prefix),
+                self._same,
+            )
         )
 
     def supernet(
@@ -398,7 +431,7 @@ class _Network(_IterableMixin[Any], _IP, name="object"):
             else _count(prefixlen_diff, "supernet", "prefixlen_diff")
         )
         prefix = _optional_count(new_prefix, "supernet", "new_prefix")
-        return _poop(
+        return self._same(
             _answer(self._value.supernet, prefixlen_diff=diff, new_prefix=prefix)
         )
 

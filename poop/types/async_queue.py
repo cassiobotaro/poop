@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import begun, crossing, past
 from poop.types._sentinel import MISSING
 from poop.types.async_future import later
 from poop.types.boolean import to_boolean
@@ -26,57 +27,69 @@ if TYPE_CHECKING:
     from poop.types.none import NoneClass
 
 
+def _as_it_is(item: object) -> object:
+    return item
+
+
+# `put` and `get` wait while the queue is full or empty and then send the ones
+# that do not wait. An item crosses as the program's own.
+_HOOKS = {
+    name: crossing(name, sent=_as_it_is) for name in ("get_nowait", "put_nowait")
+} | {name: crossing(name) for name in ("empty", "full", "qsize")}
+
+
 class Queue(Object, name="Queue"):
     """`asyncio.Queue`: first in, first out."""
 
-    __slots__ = ("_raw",)
+    __slots__ = ("_native",)
 
-    _native: type[asyncio.Queue[object]] = asyncio.Queue
+    _NATIVE: type[asyncio.Queue[object]] = asyncio.Queue
+    _native: asyncio.Queue[object]
 
     def __init__(self, maxsize: object = MISSING) -> None:
         size = (
             0 if maxsize is MISSING else an_int(maxsize, type(self).__name__, "maxsize")
         )
-        self._raw = self._native(size)
+        begun(self, self._NATIVE, _HOOKS)(size)
 
     def put(self, item: object) -> Coroutine:
-        return later(lambda: self._raw.put(item), f"{type(self).__name__}.put")
+        return later(lambda: past(self._native).put(item), f"{type(self).__name__}.put")
 
     def get(self) -> Coroutine:
-        return later(self._raw.get, f"{type(self).__name__}.get")
+        return later(past(self._native).get, f"{type(self).__name__}.get")
 
     def join(self) -> Coroutine:
-        return later(self._raw.join, f"{type(self).__name__}.join")
+        return later(self._native.join, f"{type(self).__name__}.join")
 
     def put_nowait(self, item: object) -> NoneClass:
-        self._raw.put_nowait(item)
+        past(self._native).put_nowait(item)
         return none
 
     def get_nowait(self) -> object:
-        return self._raw.get_nowait()
+        return past(self._native).get_nowait()
 
     def task_done(self) -> NoneClass:
-        self._raw.task_done()
+        self._native.task_done()
         return none
 
     def qsize(self) -> Int:
-        return to_poop(self._raw.qsize())
+        return to_poop(past(self._native).qsize())
 
     def empty(self) -> Boolean:
-        return to_boolean(self._raw.empty())
+        return to_boolean(past(self._native).empty())
 
     def full(self) -> Boolean:
-        return to_boolean(self._raw.full())
+        return to_boolean(past(self._native).full())
 
     def shutdown(self, immediate: object = MISSING) -> NoneClass:
-        self._raw.shutdown(
+        self._native.shutdown(
             False if immediate is MISSING else bool(to_python(immediate))
         )
         return none
 
     @property
     def maxsize(self) -> Int:
-        return to_poop(self._raw.maxsize)
+        return to_poop(self._native.maxsize)
 
 
 class LifoQueue(Queue, name="LifoQueue"):
@@ -84,7 +97,7 @@ class LifoQueue(Queue, name="LifoQueue"):
 
     __slots__ = ()
 
-    _native = asyncio.LifoQueue
+    _NATIVE = asyncio.LifoQueue
 
 
 class PriorityQueue(Queue, name="PriorityQueue"):
@@ -92,4 +105,4 @@ class PriorityQueue(Queue, name="PriorityQueue"):
 
     __slots__ = ()
 
-    _native = asyncio.PriorityQueue
+    _NATIVE = asyncio.PriorityQueue

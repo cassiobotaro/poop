@@ -20,6 +20,7 @@ from types import MethodType
 from typing import TYPE_CHECKING, Any, ClassVar, Self, cast, final
 
 from poop.types import mirrors
+from poop.types._hooked import crossing, hooked, past
 from poop.types._message import answered, article
 from poop.types._mixin import _Mixin
 from poop.types._numeric_compare import _num_value
@@ -194,6 +195,11 @@ def _fields(native: object) -> tuple[list[Any], dict[str, Any]]:
     return arguments, {"fold": Int(1)} if native.fold else {}
 
 
+# What Python's own `str` and `strftime` ask of a date, a time or a moment. A
+# spec in a template asks for `strftime`.
+_HOOKS = {name: crossing(name) for name in ("isoformat", "strftime", "timetuple")}
+
+
 class _Temporal(_Mixin):
     """What the five share: a native payload, its text, and its hash.
 
@@ -220,8 +226,16 @@ class _Temporal(_Mixin):
         object.__setattr__(value, "_value", native)
         return value
 
+    def _asking(self) -> Any:  # noqa: ANN401 — a native of `_native`'s class
+        """The native, asking `self` for what Python's own asks of its object."""
+        kind = hooked(self._native, self, _HOOKS)
+        if kind is self._native:
+            return self._value
+        _, state = self._value.__reduce_ex__(4)
+        return kind(*state)
+
     def __str__(self) -> str:
-        return str(self._value)
+        return str(self._asking())
 
     def __repr__(self) -> str:
         shown = _poop_repr(self._value)
@@ -371,7 +385,9 @@ class _Calendar(_Temporal):
         return Str(self._value.ctime())
 
     def strftime(self, format: Str) -> Str:  # noqa: A002 — Python's parameter name
-        return Str(_answer(self._value.strftime, _text(format, "strftime", "format")))
+        return Str(
+            _answer(past(self._asking()).strftime, _text(format, "strftime", "format"))
+        )
 
     @classmethod
     def today(cls) -> Self:
@@ -616,7 +632,9 @@ class Time(_Clock, Object, name="Time"):
         return Str(_answer(self._value.isoformat, _timespec(timespec)))
 
     def _strftime(self, format: Str) -> Str:  # noqa: A002 — Python's parameter name
-        return Str(_answer(self._value.strftime, _text(format, "strftime", "format")))
+        return Str(
+            _answer(past(self._asking()).strftime, _text(format, "strftime", "format"))
+        )
 
     # The `time` module, carried on the class side (ADR 141).
     strftime = _two_sided(_module_strftime, _strftime)

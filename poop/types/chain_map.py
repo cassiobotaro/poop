@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Self, cast, override
 
 from poop.types import mirrors
 from poop.types._at import no_key
-from poop.types._mapping import _MappingMixin, given
+from poop.types._mapping import _MappingMixin, compared, given
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
@@ -188,6 +188,10 @@ class ChainMap(_MappingMixin, name="ChainMap"):
             return NotImplemented
         self._writable().update(cast("Object", other))
         return self
+
+    @override
+    def _entries(self) -> object:
+        return compared(self, super()._entries())
 
     @recursive_repr(fillvalue="...")
     def __str__(self) -> str:

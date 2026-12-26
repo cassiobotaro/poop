@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 from poop.types import mirrors
 from poop.types._argument import a_block, an_int
 from poop.types._bridge import to_poop
+from poop.types._hooked import awaiting, begun, crossing, past
 from poop.types._message import describe_operand
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
@@ -48,30 +49,45 @@ def _value_error(exc: ValueError) -> Exception:
     return mirrored_value_error(exc)
 
 
+# What a lock and a semaphore ask themselves for, entering and leaving a block,
+# and what a condition and a barrier do: `wait_for` waits again and again, and
+# `notify_all` notifies as many as there are.
+_HOOKS = {
+    "acquire": awaiting("acquire"),
+    "locked": crossing("locked"),
+    "release": crossing("release"),
+}
+_WAITING = {"notify": crossing("notify"), "wait": awaiting("wait")}
+
+
 class _Acquirable(Object, name="object"):
     """What `Lock`, `Condition` and the semaphores share: `acquire`, `release`,
     `locked`, and the asynchronous context manager protocol."""
 
-    __slots__ = ("_raw",)
+    __slots__ = ("_native",)
 
-    _raw: Any
+    _native: Any
+
+    @property
+    def _own(self) -> Any:  # noqa: ANN401 — the native object, as `super()` sees it
+        return past(self._native)
 
     def acquire(self) -> Coroutine:
-        return _coroutine(self, self._raw.acquire, "acquire")
+        return _coroutine(self, self._own.acquire, "acquire")
 
     def release(self) -> NoneClass:
         try:
-            self._raw.release()
+            self._own.release()
         except ValueError as exc:
             reraise_programs_own(exc)
             raise _value_error(exc) from None
         return none
 
     def locked(self) -> Boolean:
-        return to_boolean(self._raw.locked())
+        return to_boolean(self._own.locked())
 
     async def __aenter__(self) -> NoneClass:
-        await self._raw.acquire()
+        await self._native.acquire()
         return none
 
     async def __aexit__(self, kind: object, error: object, traceback: object) -> None:
@@ -84,7 +100,7 @@ class Lock(_Acquirable, name="Lock"):
     __slots__ = ()
 
     def __init__(self) -> None:
-        self._raw = asyncio.Lock()
+        begun(self, asyncio.Lock, _HOOKS)()
 
 
 class Semaphore(_Acquirable, name="Semaphore"):
@@ -92,12 +108,12 @@ class Semaphore(_Acquirable, name="Semaphore"):
 
     __slots__ = ()
 
-    _native: type[asyncio.Semaphore] = asyncio.Semaphore
+    _NATIVE: type[asyncio.Semaphore] = asyncio.Semaphore
 
     def __init__(self, value: object = MISSING) -> None:
         count = 1 if value is MISSING else an_int(value, type(self).__name__, "value")
         try:
-            self._raw = self._native(count)
+            begun(self, self._NATIVE, _HOOKS)(count)
         except ValueError as exc:
             reraise_programs_own(exc)
             raise _value_error(exc) from None
@@ -109,7 +125,7 @@ class BoundedSemaphore(Semaphore, name="BoundedSemaphore"):
 
     __slots__ = ()
 
-    _native = asyncio.BoundedSemaphore
+    _NATIVE = asyncio.BoundedSemaphore
 
 
 class Condition(_Acquirable, name="Condition"):
@@ -119,78 +135,85 @@ class Condition(_Acquirable, name="Condition"):
 
     def __init__(self, lock: object = none) -> None:
         if _is_absent(lock):
-            self._raw = asyncio.Condition()
+            begun(self, asyncio.Condition, _WAITING)()
         elif isinstance(lock, Lock):
-            self._raw = asyncio.Condition(lock._raw)
+            begun(self, asyncio.Condition, _WAITING)(lock._native)
         else:
             raise mirrors.TypeError(
                 f"#Condition's lock must be a Lock or none, got {describe_operand(lock)}"
             )
 
+    @property
+    def _own(self) -> Any:  # noqa: ANN401 — the native object
+        # Python's holds the lock's own `acquire`, `release` and `locked`.
+        return self._native
+
     def wait(self) -> Coroutine:
-        return _coroutine(self, self._raw.wait, "wait")
+        return _coroutine(self, past(self._native).wait, "wait")
 
     def wait_for(self, predicate: object = MISSING) -> Coroutine:
         block = a_block(predicate, "wait_for", param="")
-        return _coroutine(self, lambda: self._raw.wait_for(block), "wait_for")
+        return _coroutine(self, lambda: past(self._native).wait_for(block), "wait_for")
 
     def notify(self, n: object = MISSING) -> NoneClass:
-        self._raw.notify(1 if n is MISSING else an_int(n, "notify", "n"))
+        past(self._native).notify(1 if n is MISSING else an_int(n, "notify", "n"))
         return none
 
     def notify_all(self) -> NoneClass:
-        self._raw.notify_all()
+        past(self._native).notify_all()
         return none
 
 
 class Event(Object, name="Event"):
     """`asyncio.Event`: a flag that tasks wait on until it is set."""
 
-    __slots__ = ("_raw",)
+    __slots__ = ("_native",)
 
     def __init__(self) -> None:
-        self._raw = asyncio.Event()
+        self._native = asyncio.Event()
 
     def wait(self) -> Coroutine:
-        return _coroutine(self, self._raw.wait, "wait")
+        return _coroutine(self, self._native.wait, "wait")
 
     def set(self) -> NoneClass:
-        self._raw.set()
+        self._native.set()
         return none
 
     def clear(self) -> NoneClass:
-        self._raw.clear()
+        self._native.clear()
         return none
 
     def is_set(self) -> Boolean:
-        return to_boolean(self._raw.is_set())
+        return to_boolean(self._native.is_set())
 
 
 class Barrier(Object, name="Barrier"):
     """`asyncio.Barrier`: tasks wait until `parties` of them have arrived."""
 
-    __slots__ = ("_raw",)
+    __slots__ = ("_native",)
 
     def __init__(self, parties: object = MISSING) -> None:
         if parties is MISSING:
             raise mirrors.TypeError("#Barrier expects parties, got nothing")
         try:
-            self._raw = asyncio.Barrier(an_int(parties, "Barrier", "parties"))
+            begun(self, asyncio.Barrier, _WAITING)(
+                an_int(parties, "Barrier", "parties")
+            )
         except ValueError as exc:
             reraise_programs_own(exc)
             raise _value_error(exc) from None
 
     def wait(self) -> Coroutine:
-        return _coroutine(self, self._raw.wait, "wait")
+        return _coroutine(self, past(self._native).wait, "wait")
 
     def reset(self) -> Coroutine:
-        return _coroutine(self, self._raw.reset, "reset")
+        return _coroutine(self, past(self._native).reset, "reset")
 
     def abort(self) -> Coroutine:
-        return _coroutine(self, self._raw.abort, "abort")
+        return _coroutine(self, past(self._native).abort, "abort")
 
     async def __aenter__(self) -> Int:
-        return to_poop(await self._raw.wait())
+        return to_poop(await self._native.wait())
 
     async def __aexit__(self, kind: object, error: object, traceback: object) -> None:
         return None
@@ -199,12 +222,12 @@ class Barrier(Object, name="Barrier"):
 
     @property
     def parties(self) -> Int:
-        return to_poop(self._raw.parties)
+        return to_poop(self._native.parties)
 
     @property
     def n_waiting(self) -> Int:
-        return to_poop(self._raw.n_waiting)
+        return to_poop(self._native.n_waiting)
 
     @property
     def broken(self) -> Boolean:
-        return to_boolean(self._raw.broken)
+        return to_boolean(self._native.broken)

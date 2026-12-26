@@ -9,10 +9,11 @@ a string would be `exec`, which POOP bans.
 """
 
 import timeit
-from typing import TYPE_CHECKING, Never, final
+from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block, an_int
+from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
@@ -61,6 +62,10 @@ _NUMBER = 1_000_000
 _REPEAT = 5
 
 
+# `repeat` and `autorange` time by what `timeit` answers.
+_HOOKS = {"timeit": crossing("timeit")}
+
+
 @final
 class Timer(Object, name="Timer"):
     """A block and the clock that times it: `Timeit.Timer(lambda: …)`.
@@ -70,6 +75,9 @@ class Timer(Object, name="Timer"):
     """
 
     __slots__ = ("_native", "_timer")
+
+    # `timeit` names the message in this class.
+    _native: Any
 
     def __init__(
         self,
@@ -109,7 +117,7 @@ class Timer(Object, name="Timer"):
             if _is_absent(timer)
             else a_block(timer, selector, "a clock as its timer", spelt="lambda: …")
         )
-        self._native = timeit.Timer(
+        begun(self, timeit.Timer, _HOOKS)(
             _code(stmt, selector, "stmt"), _code(setup, selector, "setup"), self._now
         )
 
@@ -124,14 +132,14 @@ class Timer(Object, name="Timer"):
 
     def timeit(self, number: object = _NUMBER) -> Float:
         count = an_int(number, "timeit", "number")
-        return Float(float(self._native.timeit(count)))
+        return Float(float(past(self._native).timeit(count)))
 
     def repeat(
         self,
         repeat: object = _REPEAT,
         number: object = _NUMBER,
     ) -> List:
-        times = self._native.repeat(
+        times = past(self._native).repeat(
             an_int(repeat, "repeat", "repeat"), an_int(number, "repeat", "number")
         )
         return List(*(Float(float(t)) for t in times))
@@ -149,7 +157,7 @@ class Timer(Object, name="Timer"):
             if report is not None:
                 report(Int(count), Float(float(taken)))
 
-        count, taken = self._native.autorange(
+        count, taken = past(self._native).autorange(
             _callback, _number(target_time, "autorange", "target_time")
         )
         return Tuple(Int(count), Float(float(taken)))

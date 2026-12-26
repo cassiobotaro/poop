@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Never, final
 from poop.types import mirrors
 from poop.types._argument import a_number, an_int
 from poop.types._bridge import to_poop
+from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
@@ -89,40 +90,53 @@ def _taken[R](fn: Callable[[], R]) -> R:
         ) from None
 
 
+def _as_it_is(item: object) -> object:
+    return item
+
+
+# `put_nowait` and `get_nowait` are Python's `put` and `get` without waiting,
+# and an item crosses as the program's own.
+_HOOKS = {
+    "get": crossing("get", sent=_as_it_is),
+    "put": crossing("put", sent=_as_it_is),
+}
+
+
 class Queue(Object, name="Queue"):
     """`queue.Queue`: first in, first out, bounded by `maxsize` when it is positive."""
 
-    __slots__ = ("_raw",)
+    __slots__ = ("_native",)
 
-    _native: type[queue.Queue[object]] = queue.Queue
+    _NATIVE: type[queue.Queue[object]] = queue.Queue
+    _native: queue.Queue[object]
 
     def __init__(self, maxsize: object = MISSING) -> None:
         size = (
             0 if maxsize is MISSING else an_int(maxsize, type(self).__name__, "maxsize")
         )
-        self._raw = self._native(size)
+        begun(self, self._NATIVE, _HOOKS)(size)
 
     def put(
         self, item: object, block: object = True, timeout: object = None
     ) -> NoneClass:
         flag, seconds = _wait("put", block, timeout)
-        _taken(lambda: self._raw.put(item, flag, seconds))
+        _taken(lambda: past(self._native).put(item, flag, seconds))
         return none
 
     def put_nowait(self, item: object) -> NoneClass:
-        _taken(lambda: self._raw.put_nowait(item))
+        _taken(lambda: past(self._native).put_nowait(item))
         return none
 
     def get(self, block: object = True, timeout: object = None) -> object:
         flag, seconds = _wait("get", block, timeout)
-        return _taken(lambda: self._raw.get(flag, seconds))
+        return _taken(lambda: past(self._native).get(flag, seconds))
 
     def get_nowait(self) -> object:
-        return _taken(self._raw.get_nowait)
+        return _taken(past(self._native).get_nowait)
 
     def task_done(self) -> NoneClass:
         try:
-            self._raw.task_done()
+            self._native.task_done()
         except ValueError as exc:
             reraise_programs_own(exc)
             raise mirrors.ValueError(
@@ -131,25 +145,25 @@ class Queue(Object, name="Queue"):
         return none
 
     def join(self) -> NoneClass:
-        self._raw.join()
+        self._native.join()
         return none
 
     def qsize(self) -> Int:
-        return to_poop(self._raw.qsize())
+        return to_poop(self._native.qsize())
 
     def empty(self) -> Boolean:
-        return to_boolean(self._raw.empty())
+        return to_boolean(self._native.empty())
 
     def full(self) -> Boolean:
-        return to_boolean(self._raw.full())
+        return to_boolean(self._native.full())
 
     def shutdown(self, immediate: object = None) -> NoneClass:
-        self._raw.shutdown(_flag(immediate, "shutdown", "immediate", False))
+        self._native.shutdown(_flag(immediate, "shutdown", "immediate", False))
         return none
 
     @property
     def maxsize(self) -> Int:
-        return to_poop(self._raw.maxsize)
+        return to_poop(self._native.maxsize)
 
 
 class LifoQueue(Queue, name="LifoQueue"):
@@ -157,7 +171,7 @@ class LifoQueue(Queue, name="LifoQueue"):
 
     __slots__ = ()
 
-    _native = queue.LifoQueue
+    _NATIVE = queue.LifoQueue
 
 
 class PriorityQueue(Queue, name="PriorityQueue"):
@@ -165,42 +179,42 @@ class PriorityQueue(Queue, name="PriorityQueue"):
 
     __slots__ = ()
 
-    _native = queue.PriorityQueue
+    _NATIVE = queue.PriorityQueue
 
 
 @final
 class SimpleQueue(Object, name="SimpleQueue"):
     """`queue.SimpleQueue`: first in, first out, unbounded, with no task count."""
 
-    __slots__ = ("_raw",)
+    __slots__ = ("_native",)
 
     def __init__(self) -> None:
-        self._raw: queue.SimpleQueue[object] = queue.SimpleQueue()
+        self._native: queue.SimpleQueue[object] = queue.SimpleQueue()
 
     def put(
         self, item: object, block: object = True, timeout: object = None
     ) -> NoneClass:
         # Python's never waits: an unbounded queue is never full.
         _wait("put", block, timeout)
-        self._raw.put(item)
+        self._native.put(item)
         return none
 
     def put_nowait(self, item: object) -> NoneClass:
-        self._raw.put_nowait(item)
+        self._native.put_nowait(item)
         return none
 
     def get(self, block: object = True, timeout: object = None) -> object:
         flag, seconds = _wait("get", block, timeout)
-        return _taken(lambda: self._raw.get(flag, seconds))
+        return _taken(lambda: self._native.get(flag, seconds))
 
     def get_nowait(self) -> object:
-        return _taken(self._raw.get_nowait)
+        return _taken(self._native.get_nowait)
 
     def qsize(self) -> Int:
-        return to_poop(self._raw.qsize())
+        return to_poop(self._native.qsize())
 
     def empty(self) -> Boolean:
-        return to_boolean(self._raw.empty())
+        return to_boolean(self._native.empty())
 
 
 @final

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, a_number, a_text, an_int, bytes_like
+from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._mixin import _Mixin
 from poop.types._raised import reraise_programs_own
@@ -118,6 +119,16 @@ def _params(native: wave.Wave_read | wave.Wave_write) -> object:
     )
 
 
+# What a wave file asks itself for: `getparams` each parameter, `setparams` the
+# message that sets each, `writeframes` to write them, and `With` to close.
+_HOOKS = {
+    name: crossing(name)
+    for kind in (wave.Wave_read, wave.Wave_write)
+    for name in vars(kind)
+    if name.startswith(("get", "set")) or name in {"close", "writeframesraw"}
+}
+
+
 class _WaveMixin(_Mixin):
     """What `Wave_read` and `Wave_write` both answer."""
 
@@ -126,34 +137,34 @@ class _WaveMixin(_Mixin):
     _native: Any
 
     def getnchannels(self) -> Int:
-        return Int(answer(self._native.getnchannels))
+        return Int(answer(past(self._native).getnchannels))
 
     def getsampwidth(self) -> Int:
-        return Int(answer(self._native.getsampwidth))
+        return Int(answer(past(self._native).getsampwidth))
 
     def getframerate(self) -> Int:
-        return Int(answer(self._native.getframerate))
+        return Int(answer(past(self._native).getframerate))
 
     def getnframes(self) -> Int:
-        return Int(answer(self._native.getnframes))
+        return Int(answer(past(self._native).getnframes))
 
     def getcomptype(self) -> Str:
-        return Str(answer(self._native.getcomptype))
+        return Str(answer(past(self._native).getcomptype))
 
     def getcompname(self) -> Str:
-        return Str(answer(self._native.getcompname))
+        return Str(answer(past(self._native).getcompname))
 
     def getformat(self) -> Int:
-        return Int(answer(self._native.getformat))
+        return Int(answer(past(self._native).getformat))
 
     def getparams(self) -> object:
-        return _params(self._native)
+        return _params(past(self._native))
 
     def tell(self) -> Int:
-        return Int(answer(self._native.tell))
+        return Int(answer(past(self._native).tell))
 
     def close(self) -> NoneClass:
-        answer(self._native.close)
+        answer(past(self._native).close)
         return none
 
     def __enter__(self) -> Self:
@@ -174,7 +185,8 @@ class Wave_read(_WaveMixin, Object, name="Wave_read"):  # noqa: N801 — wave's 
     __slots__ = ("_native",)
 
     def __init__(self, f: object) -> None:
-        self._native = answer(wave.Wave_read, target(f, "Wave_read"))
+        file = target(f, "Wave_read")
+        answer(begun(self, wave.Wave_read, _HOOKS), file)
 
     @classmethod
     def _of(cls, native: wave.Wave_read) -> Wave_read:
@@ -184,15 +196,17 @@ class Wave_read(_WaveMixin, Object, name="Wave_read"):  # noqa: N801 — wave's 
 
     def readframes(self, nframes: Int | int) -> Bytes:
         return Bytes(
-            answer(self._native.readframes, an_int(nframes, "readframes", "nframes"))
+            answer(
+                past(self._native).readframes, an_int(nframes, "readframes", "nframes")
+            )
         )
 
     def rewind(self) -> NoneClass:
-        answer(self._native.rewind)
+        answer(past(self._native).rewind)
         return none
 
     def setpos(self, pos: Int | int) -> NoneClass:
-        answer(self._native.setpos, an_int(pos, "setpos", "pos"))
+        answer(past(self._native).setpos, an_int(pos, "setpos", "pos"))
         return none
 
     def __str__(self) -> str:
@@ -211,7 +225,8 @@ class Wave_write(_WaveMixin, Object, name="Wave_write"):  # noqa: N801 — wave'
     __slots__ = ("_native",)
 
     def __init__(self, f: object) -> None:
-        self._native = answer(_Writer, target(f, "Wave_write"))
+        file = target(f, "Wave_write")
+        answer(begun(self, _Writer, _HOOKS), file)
 
     @classmethod
     def _of(cls, native: wave.Wave_write) -> Wave_write:
@@ -221,36 +236,39 @@ class Wave_write(_WaveMixin, Object, name="Wave_write"):  # noqa: N801 — wave'
 
     def setnchannels(self, nchannels: Int | int) -> NoneClass:
         answer(
-            self._native.setnchannels, an_int(nchannels, "setnchannels", "nchannels")
+            past(self._native).setnchannels,
+            an_int(nchannels, "setnchannels", "nchannels"),
         )
         return none
 
     def setsampwidth(self, sampwidth: Int | int) -> NoneClass:
         answer(
-            self._native.setsampwidth, an_int(sampwidth, "setsampwidth", "sampwidth")
+            past(self._native).setsampwidth,
+            an_int(sampwidth, "setsampwidth", "sampwidth"),
         )
         return none
 
     def setframerate(self, framerate: object) -> NoneClass:
         answer(
-            self._native.setframerate, a_number(framerate, "setframerate", real=True)
+            past(self._native).setframerate,
+            a_number(framerate, "setframerate", real=True),
         )
         return none
 
     def setnframes(self, nframes: Int | int) -> NoneClass:
-        answer(self._native.setnframes, an_int(nframes, "setnframes", "nframes"))
+        answer(past(self._native).setnframes, an_int(nframes, "setnframes", "nframes"))
         return none
 
     def setcomptype(self, comptype: Str | str, compname: Str | str) -> NoneClass:
         answer(
-            self._native.setcomptype,
+            past(self._native).setcomptype,
             a_text(comptype, "setcomptype", "comptype", "NONE"),
             a_text(compname, "setcomptype", "compname", "not compressed"),
         )
         return none
 
     def setformat(self, format: Int | int) -> NoneClass:  # noqa: A002 — wave's own name
-        answer(self._native.setformat, an_int(format, "setformat", "format"))
+        answer(past(self._native).setformat, an_int(format, "setformat", "format"))
         return none
 
     def setparams(self, params: object) -> NoneClass:
@@ -269,15 +287,15 @@ class Wave_write(_WaveMixin, Object, name="Wave_write"):  # noqa: N801 — wave'
         ]
         if len(values) == 7:  # the seventh is the format
             native.append(an_int(values[6], "setparams", "format"))
-        answer(self._native.setparams, tuple(native))
+        answer(past(self._native).setparams, tuple(native))
         return none
 
     def writeframesraw(self, data: object) -> NoneClass:
-        answer(self._native.writeframesraw, bytes_like(data, "writeframesraw"))
+        answer(past(self._native).writeframesraw, bytes_like(data, "writeframesraw"))
         return none
 
     def writeframes(self, data: object) -> NoneClass:
-        answer(self._native.writeframes, bytes_like(data, "writeframes"))
+        answer(past(self._native).writeframes, bytes_like(data, "writeframes"))
         return none
 
     def __str__(self) -> str:

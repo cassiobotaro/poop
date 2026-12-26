@@ -19,12 +19,12 @@ from typing import TYPE_CHECKING, Any, ClassVar, Self, cast
 
 from poop.types import mirrors
 from poop.types._iterable_mixin import _IterableMixin
-from poop.types._mapping import _MappingMixin
+from poop.types._mapping import _MappingMixin, compared
 from poop.types._message import article
 from poop.types._network import refuse_instances
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
-from poop.types._unequal import unequal
+from poop.types._unequal import programs_own, unequal
 from poop.types._unwrap import _is_absent
 from poop.types.block import Block, _as_block
 from poop.types.boolean import to_boolean
@@ -34,10 +34,11 @@ from poop.types.list import List
 from poop.types.mapping_proxy import _mapping_data
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, MutableMapping
+    from collections.abc import Callable, Iterator, Mapping, MutableMapping
 
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
@@ -176,32 +177,47 @@ class _WeakMapping(_MappingMixin, name="WeakMapping"):
         return made
 
     def at_put(self, key: Object, val: Object) -> Self:
-        _weakly(lambda: self._data.__setitem__(key, val))
+        self._store(key, val)
         return self
+
+    def _store(self, key: object, val: object) -> None:
+        """Keep an entry as Python's `update` and `setdefault` do, past `at_put`."""
+        _weakly(lambda: cast("Any", self._data).__setitem__(key, val))
+
+    def _names(self, pairs: Mapping[str, object]) -> None:  # noqa: ARG002 — the other kind stores them
+        """`update`'s keywords, which only a mapping with weak values can hold."""
+        raise mirrors.TypeError(
+            f"{type(self).__name__}#update takes no keywords: a weak "
+            "mapping's keys are objects, not names"
+        )
 
     def update(self, other: object = None, /, **pairs: object) -> NoneClass:
         data = _mapping_data(other)
         if data is not None:
             for key, value in dict(data).items():
-                self.at_put(key, value)
+                self._store(key, value)
         elif not _is_absent(other):
             for pair in _elements(other, f"{type(self).__name__}#update"):
-                key, value = _a_pair(pair, type(self).__name__)
-                self.at_put(key, value)
+                self._store(*_a_pair(pair, type(self).__name__))
         if pairs:
-            raise mirrors.TypeError(
-                f"{type(self).__name__}#update takes no keywords: a weak "
-                "mapping's keys are objects, not names"
-            )
+            self._names(pairs)
         return none
 
     def clear(self) -> NoneClass:
+        if programs_own(type(self), "popitem"):
+            # Python's takes the entries out one at a time.
+            while True:
+                try:
+                    self.popitem()
+                except KeyError:
+                    break
         self._data.clear()
         return none
 
-    def copy(self) -> Self:
-        made = type(self)()
-        made._data = self._data.copy()  # ty: ignore[missing-attribute]
+    def copy(self) -> _WeakMapping:
+        # Plain, as Python's is, whatever class the program extends it with.
+        made = next(k for k in type(self).__mro__ if k.__module__ == "builtins")()
+        made._data = cast("Any", self._data).copy()
         return made
 
     def pop(self, key: Object, default: object = MISSING) -> object:
@@ -224,17 +240,20 @@ class _WeakMapping(_MappingMixin, name="WeakMapping"):
     def setdefault(self, key: Object, default: Object = none) -> Object:
         if key in self._data:
             return self._data[key]
-        self.at_put(key, default)
+        self._store(key, default)
         return default
 
     def __ior__(self, other: object) -> Self:
         self.update(other)
         return self
 
-    def __or__(self, other: object) -> Self:
+    def __or__(self, other: object) -> _WeakMapping:
         made = self.copy()
         made.update(other)
         return made
+
+    def _entries(self) -> object:
+        return compared(self, super()._entries())
 
     def __str__(self) -> str:
         return f"<{type(self).__name__} at {id(self):#x}>"
@@ -257,6 +276,10 @@ class WeakValueDictionary(_WeakMapping, name="WeakValueDictionary"):
     __slots__ = ()
     _native_class = weakref.WeakValueDictionary
 
+    def _names(self, pairs: Mapping[str, object]) -> None:
+        for name, value in pairs.items():
+            self._store(Str(name), value)
+
     def valuerefs(self) -> List:
         data: Any = self._data
         return List(*(ReferenceType._of(ref) for ref in data.valuerefs()))
@@ -273,12 +296,6 @@ class WeakSet(_IterableMixin[Object], Object, name="WeakSet"):
         self._data = weakref.WeakSet()
         if not _is_absent(items):
             self.update(items)
-
-    @classmethod
-    def _over(cls, native: weakref.WeakSet[Any]) -> Self:
-        made = cls()
-        made._data = native
-        return made
 
     def add(self, item: object) -> NoneClass:
         _weakly(lambda: self._data.add(item))
@@ -312,7 +329,7 @@ class WeakSet(_IterableMixin[Object], Object, name="WeakSet"):
         return none
 
     def copy(self) -> Self:
-        return type(self)._over(self._data.copy())
+        return type(self)(self)
 
     def len(self) -> Int:
         return Int(len(self._data))
@@ -330,21 +347,23 @@ class WeakSet(_IterableMixin[Object], Object, name="WeakSet"):
     def includes(self, item: object) -> Boolean:
         return to_boolean(item in self)
 
-    def _with(self, name: str, other: object) -> Self:
-        native = weakref.WeakSet(_elements(other))
-        return type(self)._over(getattr(self._data, name)(native))
+    def _without(self, name: str, other: object) -> Self:
+        # Python changes a copy, whose elements came through `add`.
+        made = self.copy()
+        getattr(made._data, name)(weakref.WeakSet(_elements(other)))
+        return made
 
     def union(self, other: object) -> Self:
-        return self._with("union", other)
+        return type(self)(_all(*self, *_elements(other)))
 
     def intersection(self, other: object) -> Self:
-        return self._with("intersection", other)
+        return type(self)(_all(*(item for item in _elements(other) if item in self)))
 
     def difference(self, other: object) -> Self:
-        return self._with("difference", other)
+        return self._without("difference_update", other)
 
     def symmetric_difference(self, other: object) -> Self:
-        return self._with("symmetric_difference", other)
+        return self._without("symmetric_difference_update", other)
 
     def issubset(self, other: object) -> Boolean:
         return to_boolean(self._data.issubset(weakref.WeakSet(_elements(other))))
@@ -386,6 +405,10 @@ class WeakSet(_IterableMixin[Object], Object, name="WeakSet"):
 
     def __str__(self) -> str:
         return f"<WeakSet at {id(self):#x}>"
+
+
+def _all(*elements: Any) -> List:  # noqa: ANN401 — whatever the set holds
+    return List(*elements)
 
 
 def _elements(other: object, who: str = "a WeakSet") -> Iterable[object]:
