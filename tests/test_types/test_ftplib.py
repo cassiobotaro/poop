@@ -334,7 +334,7 @@ def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, message: str) -> Non
         ),
         ("ftp.nlst(1)", "#nlst's arguments must be a str, got an int"),
         ('ftp.mlsd("", 1)', "#mlsd's facts must be a list of strs, got an int"),
-        ("ftp.cwd(1)", "#cwd's pathname must be a str, got an int"),
+        ("ftp.cwd(1)", "#cwd's dirname must be a str, got an int"),
         ("ftp.sendcmd(1)", "#sendcmd's cmd must be a str, got an int"),
         ('ftp.set_debuglevel("x")', "#set_debuglevel's level must be an int"),
     ],

@@ -109,8 +109,8 @@ class Abc(Object, name="Abc"):
         refuse_instances("Abc", "class Shape(Abc.ABC)")
 
     @staticmethod
-    def abstractmethod(function: object, /) -> object:
-        return _abstractmethod(function)
+    def abstractmethod(funcobj: object) -> object:
+        return _abstractmethod(funcobj)
 
     @staticmethod
     def update_abstractmethods(klass: object, /) -> object:

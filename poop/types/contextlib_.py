@@ -603,14 +603,14 @@ class Contextlib(Object, name="Contextlib"):
     aclosing = aclosing
 
     @staticmethod
-    def contextmanager(function: object, /) -> Block[..., GeneratorContextManager]:
-        return _contextmanager(function)
+    def contextmanager(func: object) -> Block[..., GeneratorContextManager]:
+        return _contextmanager(func)
 
     @staticmethod
     def asynccontextmanager(
-        function: object, /
+        func: object,
     ) -> Block[..., AsyncGeneratorContextManager]:
-        return _asynccontextmanager(function)
+        return _asynccontextmanager(func)
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(

@@ -378,14 +378,14 @@ class FTP(Object, name="FTP"):
     def delete(self, filename: Str) -> Str:
         return Str(self._send("delete", a_str(filename, "delete", "filename")))
 
-    def cwd(self, pathname: Str) -> Str:
-        return Str(self._send("cwd", a_str(pathname, "cwd", "pathname")))
+    def cwd(self, dirname: Str) -> Str:
+        return Str(self._send("cwd", a_str(dirname, "cwd", "dirname")))
 
     def size(self, filename: Str) -> object:
         return to_poop(self._send("size", a_str(filename, "size", "filename")))
 
-    def mkd(self, pathname: Str) -> Str:
-        return Str(self._send("mkd", a_str(pathname, "mkd", "pathname")))
+    def mkd(self, dirname: Str) -> Str:
+        return Str(self._send("mkd", a_str(dirname, "mkd", "dirname")))
 
     def rmd(self, dirname: Str) -> Str:
         return Str(self._send("rmd", a_str(dirname, "rmd", "dirname")))

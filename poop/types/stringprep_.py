@@ -39,6 +39,11 @@ def _map_table(name: str) -> staticmethod[[object], Str]:
     def lookup(code: object) -> Str:
         return Str(native(_char(code, name)))
 
+    if name == "map_table_b2":
+        # Python names this one's parameter `a`, alone of them all.
+        def lookup(a: object) -> Str:
+            return Str(native(_char(a, name)))
+
     lookup.__name__ = lookup.__qualname__ = name
     return staticmethod(lookup)
 

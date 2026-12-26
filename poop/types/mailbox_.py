@@ -688,6 +688,12 @@ class Maildir(_Folders, name="Maildir"):
     _NATIVE: Any = mailbox.Maildir
     _KEY: type = str
 
+    # Python names this one's folder `dirname`, and the others' `path`.
+    def __init__(
+        self, dirname: object = None, factory: object = None, create: object = True
+    ) -> None:
+        super().__init__(dirname, factory, create)
+
     def _poop_key(self, key: object) -> Object:
         return Str(cast("str", key))
 
