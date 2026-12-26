@@ -2537,6 +2537,1147 @@ E2().print()
 F(1).print()
 """,
     ),
+    "an archive's and a wrapper's overrides (ADR 334)": Pair(
+        python="""
+import io
+import tarfile
+import textwrap
+import zipfile
+
+
+class Zip(zipfile.ZipFile):
+    def open(self, name, mode="r", pwd=None, *, force_zip64=False):
+        print("{} {}".format("opening", mode))
+        return super().open(name, mode, pwd, force_zip64=force_zip64)
+
+
+class Tar(tarfile.TarFile):
+    def addfile(self, tarinfo, fileobj=None):
+        print("{} {}".format("adding", tarinfo.name))
+        super().addfile(tarinfo, fileobj)
+
+
+z = Zip("a.zip", "w")
+z.writestr("b.txt", "hi")
+z.close()
+z = Zip("a.zip")
+print(z.read("b.txt"))
+z.close()
+with open("c.txt", "w") as f:
+    f.write("c")
+t = Tar.open("a.tar", "w")
+print(type(t).__name__)
+t.add("c.txt")
+t.close()
+for info in tarfile.open("a.tar"):
+    print(info.name)
+
+
+class Marked(textwrap.TextWrapper):
+    def wrap(self, text):
+        return ["> " + line for line in super().wrap(text)]
+
+
+print(Marked(width=5).fill("one two"))
+""",
+        poop="""
+class Zip(Zipfile.ZipFile):
+    def open(self, name, mode="r", pwd=None, *, force_zip64=False):
+        "opening {}".format(mode).print()
+        return super().open(name, mode, pwd, force_zip64=force_zip64)
+
+
+class Tar(Tarfile.TarFile):
+    def addfile(self, tarinfo, fileobj=None):
+        "adding {}".format(tarinfo.name).print()
+        super().addfile(tarinfo, fileobj)
+
+
+z = Zip("a.zip", "w")
+z.writestr("b.txt", "hi")
+z.close()
+z = Zip("a.zip")
+z.read("b.txt").print()
+z.close()
+Path("c.txt").write_text("c")
+t = Tar.open("a.tar", "w")
+t.class_name().print()
+t.add("c.txt")
+t.close()
+Tarfile.open("a.tar").do(lambda info: info.name.print())
+
+
+class Marked(Textwrap.TextWrapper):
+    def wrap(self, text):
+        return list(super().wrap(text).map(lambda line: "> " + line))
+
+
+Marked(width=5).fill("one two").print()
+""",
+    ),
+    "a parser's, a translation's and a matcher's overrides (ADR 334)": Pair(
+        python="""
+import configparser
+import csv
+import difflib
+import gettext
+import io
+
+
+class Upper(configparser.ConfigParser):
+    def optionxform(self, optionstr):
+        return optionstr.upper()
+
+    def get(self, section, option, **kwargs):
+        print("{} {} {}".format("get", section, option))
+        return super().get(section, option, **kwargs)
+
+
+p = Upper()
+p.read_string("[a]\\nx = 1\\n")
+print("{} {}".format(p.getint("a", "x"), p["a"]["x"]))
+p.update({"b": {"y": "2"}})
+print("{} {}".format(p.sections(), p.options("b")))
+
+
+class Shout(gettext.NullTranslations):
+    def gettext(self, message):
+        return message.upper()
+
+
+plain = gettext.NullTranslations()
+plain.add_fallback(Shout())
+print(plain.gettext("hello"))
+
+
+class Rows(csv.DictWriter):
+    def writerow(self, rowdict):
+        print("{} {}".format("row", rowdict))
+        return super().writerow(rowdict)
+
+
+out = io.StringIO()
+w = Rows(out, ["a"])
+w.writeheader()
+w.writerows([{"a": 1}])
+print(repr(out.getvalue()))
+
+
+class Blocks(difflib.SequenceMatcher):
+    def get_matching_blocks(self):
+        print("blocks")
+        return super().get_matching_blocks()
+
+
+print(Blocks(None, "abcd", "bcde").ratio())
+""",
+        poop="""
+class Upper(Configparser.ConfigParser):
+    def optionxform(self, optionstr):
+        return optionstr.upper()
+
+    def get(self, section, option, **kwargs):
+        "get {} {}".format(section, option).print()
+        return super().get(section, option, **kwargs)
+
+
+p = Upper()
+p.read_string("[a]\\nx = 1\\n")
+"{} {}".format(p.getint("a", "x"), p.at("a").at("x")).print()
+p.update({"b": {"y": "2"}})
+"{} {}".format(p.sections(), p.options("b")).print()
+
+
+class Shout(Gettext.NullTranslations):
+    def gettext(self, message):
+        return message.upper()
+
+
+plain = Gettext.NullTranslations()
+plain.add_fallback(Shout())
+plain.gettext("hello").print()
+
+
+class Rows(Csv.DictWriter):
+    def writerow(self, rowdict):
+        "row {}".format(rowdict).print()
+        return super().writerow(rowdict)
+
+
+out = Io.StringIO()
+w = Rows(out, ["a"])
+w.writeheader()
+w.writerows([{"a": 1}])
+out.getvalue().repr().print()
+
+
+class Blocks(Difflib.SequenceMatcher):
+    def get_matching_blocks(self):
+        "blocks".print()
+        return super().get_matching_blocks()
+
+
+Blocks(None, "abcd", "bcde").ratio().print()
+""",
+    ),
+    "a message's, a policy's and a mailbox's overrides (ADR 334)": Pair(
+        python="""
+import email.message
+import email.parser
+import email.policy
+import mailbox
+
+
+class Tagged(email.message.EmailMessage):
+    def get_content_maintype(self):
+        return "text"
+
+    def as_string(self, unixfrom=False, maxheaderlen=None, policy=None):
+        print("as_string")
+        return super().as_string(unixfrom, maxheaderlen, policy)
+
+
+class Loud(email.policy.EmailPolicy):
+    def header_store_parse(self, name, value):
+        return super().header_store_parse(name, value.upper())
+
+
+m = Tagged()
+m["Subject"] = "hi"
+m.set_content("body")
+print(str(m).splitlines()[0])
+print("{} {}".format(bytes(m).startswith(b"Subject: hi"), m.get_body() is m))
+loud = email.message.EmailMessage(policy=Loud())
+loud["Subject"] = "hi"
+print(loud["Subject"])
+
+
+class Box(mailbox.mbox):
+    def get_message(self, key):
+        print("{} {}".format("get", key))
+        return super().get_message(key)
+
+    def close(self):
+        print("closing")
+        super().close()
+
+
+with Box("inbox") as box:
+    box.add(m)
+    print("{} {} {}".format(box[0]["Subject"], box.get(9), len(list(box))))
+""",
+        poop="""
+class Tagged(Email.message.EmailMessage):
+    def get_content_maintype(self):
+        return "text"
+
+    def as_string(self, unixfrom=False, maxheaderlen=None, policy=None):
+        "as_string".print()
+        return super().as_string(unixfrom, maxheaderlen, policy)
+
+
+class Loud(Email.policy.EmailPolicy):
+    def header_store_parse(self, name, value):
+        return super().header_store_parse(name, value.upper())
+
+
+m = Tagged()
+m.at_put("Subject", "hi")
+m.set_content("body")
+str(m).splitlines().at(0).print()
+"{} {}".format(bytes(m).startswith(b"Subject: hi"), m.get_body().is_identical(m)).print()
+loud = Email.message.EmailMessage(policy=Loud())
+loud.at_put("Subject", "hi")
+loud.at("Subject").print()
+
+
+class Box(Mailbox.mbox):
+    def get_message(self, key):
+        "get {}".format(key).print()
+        return super().get_message(key)
+
+    def close(self):
+        "closing".print()
+        super().close()
+
+
+class Reading:
+    def read(self, box):
+        box.add(m)
+        "{} {} {}".format(
+            box.at(0).at("Subject"), box.get(9), list(box).len()
+        ).print()
+
+
+With(lambda: Box("inbox")).do(lambda box: Reading().read(box))
+""",
+    ),
+    "a queue's, a process's and a lock's overrides (ADR 334)": Pair(
+        python="""
+import queue
+import sched
+import subprocess
+import tempfile
+import threading
+import timeit
+
+
+class Jobs(queue.Queue):
+    def put(self, item, block=True, timeout=None):
+        print("{} {} {}".format("put", item, block))
+        super().put(item, block, timeout)
+
+
+Jobs().put_nowait("a")
+
+
+class Agenda(sched.scheduler):
+    def enterabs(self, time, priority, action, argument=(), kwargs={}):
+        print("{} {}".format("at", time))
+        return super().enterabs(time, priority, action, argument, kwargs)
+
+
+agenda = Agenda(lambda: 10, lambda seconds: None)
+print(agenda.enter(5, 1, print).time)
+
+
+class Program(subprocess.Popen):
+    def wait(self, timeout=None):
+        print("waiting")
+        return super().wait(timeout)
+
+
+with Program(["true"]) as program:
+    pass
+print(program.returncode)
+
+
+class Room(tempfile.TemporaryDirectory):
+    def cleanup(self):
+        print("cleaning")
+        super().cleanup()
+
+
+with Room() as name:
+    print("in")
+
+
+class Bell(threading.Condition):
+    def wait(self, timeout=None):
+        print("wait")
+        return super().wait(timeout)
+
+    def notify(self, n=1):
+        print("{} {}".format("notify", n))
+        super().notify(n)
+
+
+bell = Bell()
+with bell:
+    bell.notify_all()
+    print(bell.wait_for(lambda: False, 0.01))
+
+
+class Gate(threading.Semaphore):
+    def release(self, n=1):
+        print("{} {}".format("release", n))
+        super().release(n)
+
+
+with Gate():
+    print("through")
+
+
+class Fixed(timeit.Timer):
+    def timeit(self, number=1):
+        return 0.5
+
+
+print(sum(Fixed(lambda: None).repeat(2, 1)))
+""",
+        poop="""
+class Jobs(Queue.Queue):
+    def put(self, item, block=True, timeout=None):
+        "put {} {}".format(item, block).print()
+        super().put(item, block, timeout)
+
+
+Jobs().put_nowait("a")
+
+
+class Agenda(Sched.scheduler):
+    def enterabs(self, time, priority, action, argument=(), kwargs={}):
+        "at {}".format(time).print()
+        return super().enterabs(time, priority, action, argument, kwargs)
+
+
+agenda = Agenda(lambda: 10, lambda seconds: None)
+agenda.enter(5, 1, lambda: None).time.print()
+
+
+class Program(Subprocess.Popen):
+    def wait(self, timeout=None):
+        "waiting".print()
+        return super().wait(timeout)
+
+
+program = Program(["true"])
+With(lambda: program).do(lambda _: None)
+program.returncode.print()
+
+
+class Room(Tempfile.TemporaryDirectory):
+    def cleanup(self):
+        "cleaning".print()
+        super().cleanup()
+
+
+With(lambda: Room()).do(lambda name: "in".print())
+
+
+class Bell(Threading.Condition):
+    def wait(self, timeout=None):
+        "wait".print()
+        return super().wait(timeout)
+
+    def notify(self, n=1):
+        "notify {}".format(n).print()
+        super().notify(n)
+
+    def ring(self):
+        self.notify_all()
+        self.wait_for(lambda: False, 0.01).print()
+
+
+bell = Bell()
+With(lambda: bell).do(lambda _: bell.ring())
+
+
+class Gate(Threading.Semaphore):
+    def release(self, n=1):
+        "release {}".format(n).print()
+        super().release(n)
+
+
+With(lambda: Gate()).do(lambda _: "through".print())
+
+
+class Fixed(Timeit.Timer):
+    def timeit(self, number=1):
+        return 0.5
+
+
+Fixed(lambda: None).repeat(2, 1).sum().print()
+""",
+    ),
+    "a collection's, a date's and a path's overrides (ADR 334)": Pair(
+        python="""
+import collections
+import datetime
+import graphlib
+import ipaddress
+import json
+import pathlib
+import pprint
+import reprlib
+import statistics
+import uuid
+import weakref
+
+
+class Doubled(collections.Counter):
+    def items(self):
+        return [(key, count * 2) for key, count in super().items()]
+
+
+print("{} {}".format(Doubled("aab").most_common(1), Doubled("ab")))
+
+
+class Layers(collections.ChainMap):
+    def items(self):
+        return [("shown", 1)]
+
+
+print(Layers({"a": 1}) == {"shown": 1})
+
+
+class Kept(weakref.WeakSet):
+    def add(self, item):
+        print("add")
+        super().add(item)
+
+
+class Thing:
+    pass
+
+
+thing = Thing()
+print(len(Kept([thing]) | [thing]))
+
+
+class Curve(statistics.NormalDist):
+    def inv_cdf(self, p):
+        return p
+
+
+print("{} {}".format(Curve(1, 2).quantiles(4), Curve(1, 2)))
+
+
+class Order(graphlib.TopologicalSorter):
+    def get_ready(self):
+        ready = super().get_ready()
+        print("{} {}".format("ready", ready))
+        return ready
+
+
+print(list(Order({"b": ["a"]}).static_order()))
+
+
+class Day(datetime.date):
+    def isoformat(self):
+        return "day " + super().isoformat()
+
+    def strftime(self, format):
+        return "as " + super().strftime(format)
+
+
+day = Day(2026, 1, 2)
+print("{} {} {} {}".format(day, f"{day}", f"{day:%Y}", day.ctime()))
+
+
+class Named(uuid.UUID):
+    def __str__(self):
+        return "named"
+
+
+print("{} {}".format(Named(int=1).urn, repr(Named(int=1))))
+
+
+class Net(ipaddress.IPv4Network):
+    def subnets(self, prefixlen_diff=1, new_prefix=None):
+        print("subnets")
+        return super().subnets(prefixlen_diff, new_prefix)
+
+
+print(list(Net("10.0.0.0/31").address_exclude(ipaddress.ip_network("10.0.0.0/32"))))
+
+
+class Short(reprlib.Repr):
+    def repr_Thing(self, obj, level):
+        return "<thing>"
+
+    def repr_str(self, obj, level):
+        return super().repr_str(obj, level).upper()
+
+
+print(Short().repr([thing, "a"]))
+
+
+class Hexed(pprint.PrettyPrinter):
+    def format(self, object, context, maxlevels, level):
+        if isinstance(object, int):
+            return hex(object), True, False
+        return super().format(object, context, maxlevels, level)
+
+
+Hexed().pprint([10, "a"])
+
+
+class Nine(list):
+    def __iter__(self):
+        return iter([9])
+
+
+print(json.dumps(Nine([1])))
+
+
+class Noted(pathlib.Path):
+    def open(self, mode="r", buffering=-1, encoding=None, errors=None, newline=None):
+        print("{} {}".format("open", mode))
+        return super().open(mode, buffering, encoding, errors, newline)
+
+    def with_segments(self, *segments):
+        print("made {}".format(" ".join(map(str, segments))))
+        return super().with_segments(*segments)
+
+
+note = Noted("note.txt")
+note.write_text("hi")
+print("{} {}".format(note.with_suffix(".md"), type(note.parent).__name__))
+""",
+        poop="""
+class Doubled(Counter):
+    def items(self):
+        return super().items().map(lambda key, count: (key, count * 2))
+
+
+"{} {}".format(Doubled("aab").most_common(1), Doubled("ab")).print()
+
+
+class Layers(ChainMap):
+    def items(self):
+        return [("shown", 1)]
+
+
+(Layers({"a": 1}) == {"shown": 1}).print()
+
+
+class Kept(Weakref.WeakSet):
+    def add(self, item):
+        "add".print()
+        super().add(item)
+
+
+class Thing:
+    pass
+
+
+thing = Thing()
+(Kept([thing]) | [thing]).len().print()
+
+
+class Curve(Statistics.NormalDist):
+    def inv_cdf(self, p):
+        return p
+
+
+"{} {}".format(Curve(1, 2).quantiles(4), Curve(1, 2)).print()
+
+
+class Order(Graphlib.TopologicalSorter):
+    def get_ready(self):
+        ready = super().get_ready()
+        "ready {}".format(ready).print()
+        return ready
+
+
+list(Order({"b": ["a"]}).static_order()).repr().print()
+
+
+class Day(Date):
+    def isoformat(self):
+        return "day " + super().isoformat()
+
+    def strftime(self, format):
+        return "as " + super().strftime(format)
+
+
+day = Day(2026, 1, 2)
+"{} {} {} {}".format(day, f"{day}", f"{day:%Y}", day.ctime()).print()
+
+
+class Named(Uuid.UUID):
+    def __str__(self):
+        return "named"
+
+
+"{} {}".format(Named(int=1).urn, Named(int=1).repr()).print()
+
+
+class Net(Ipaddress.IPv4Network):
+    def subnets(self, prefixlen_diff=1, new_prefix=None):
+        "subnets".print()
+        return super().subnets(prefixlen_diff, new_prefix)
+
+
+list(Net("10.0.0.0/31").address_exclude(Ipaddress.ip_network("10.0.0.0/32"))).repr().print()
+
+
+class Short(Reprlib.Repr):
+    def repr_Thing(self, obj, level):
+        return "<thing>"
+
+    def repr_str(self, obj, level):
+        return super().repr_str(obj, level).upper()
+
+
+Short().repr([thing, "a"]).print()
+
+
+class Hexed(Pprint.PrettyPrinter):
+    def format(self, value, context, maxlevels, level):
+        plain = super().format(value, context, maxlevels, level)
+        return value.is_instance(int).if_true_if_false(
+            lambda: (value.hex(), True, False), lambda: plain
+        )
+
+
+Hexed().pprint([10, "a"])
+
+
+class Nine(list):
+    def __iter__(self):
+        return [9].iter()
+
+
+Json.dumps(Nine([1])).print()
+
+
+class Noted(Path):
+    def open(self, mode="r", buffering=-1, encoding=None, errors=None, newline=None):
+        "open {}".format(mode).print()
+        return super().open(mode, buffering, encoding, errors, newline)
+
+    def with_segments(self, *segments):
+        "made {}".format(" ".join(segments.map(str))).print()
+        return super().with_segments(*segments)
+
+
+note = Noted("note.txt")
+note.write_text("hi")
+"{} {}".format(note.with_suffix(".md"), note.parent.class_name()).print()
+""",
+    ),
+    "a server's, a cookie's and a test's overrides (ADR 334)": Pair(
+        python="""
+import http.cookies
+import http.server
+import logging
+import random
+import socketserver
+import threading
+import unittest
+import urllib.request
+
+
+class Greeting(socketserver.TCPServer):
+    def verify_request(self, request, client_address):
+        print("verify")
+        return True
+
+    def service_actions(self):
+        pass
+
+    def shutdown_request(self, request):
+        print("shutdown")
+        super().shutdown_request(request)
+
+
+class Page(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("X-Page", "1")
+        self.end_headers()
+        self.wfile.write(b"page")
+
+    def send_header(self, keyword, value):
+        if keyword == "X-Page":
+            print("{} {}".format("header", value))
+        super().send_header(keyword, value)
+
+    def version_string(self):
+        return "mine"
+
+    def log_message(self, format, *args):
+        print("{} {}".format("log", args[1]))
+
+
+server = Greeting(("127.0.0.1", 0), Page)
+worker = threading.Thread(target=server.handle_request)
+worker.start()
+with urllib.request.urlopen(f"http://127.0.0.1:{server.server_address[1]}/") as page:
+    body = page.read()
+    name = page.headers["Server"]
+worker.join()
+server.server_close()
+print("{} {}".format(body, name))
+
+
+class Jar(http.cookies.SimpleCookie):
+    def value_encode(self, val):
+        return val, "<" + val + ">"
+
+
+jar = Jar()
+jar["a"] = "b"
+print(jar.output())
+
+
+class Counted(logging.Handler):
+    def emit(self, record):
+        print("{} {}".format("emit", self.format(record)))
+
+    def format(self, record):
+        return "formatted " + super().format(record)
+
+
+log = logging.getLogger("poop.parity")
+log.propagate = False
+log.addHandler(Counted())
+log.warning("careful")
+
+
+class Dice(random.Random):
+    def random(self):
+        return 0.25
+
+
+print("{} {}".format(Dice().uniform(0, 4), Dice().choice("abcd")))
+
+
+class Kept(unittest.TestCase):
+    def shortDescription(self):
+        return "described"
+
+    def assertEqual(self, first, second, msg=None):
+        print("{} {} {}".format("equal?", first, second))
+        super().assertEqual(first, second, msg)
+
+    def runTest(self):
+        self.assertEqual(1, 1)
+
+
+Kept().runTest()
+print(Kept().shortDescription())
+""",
+        poop="""
+class Greeting(Socketserver.TCPServer):
+    def verify_request(self, request, client_address):
+        "verify".print()
+        return True
+
+    def service_actions(self):
+        pass
+
+    def shutdown_request(self, request):
+        "shutdown".print()
+        super().shutdown_request(request)
+
+
+class Page(Http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("X-Page", "1")
+        self.end_headers()
+        self.wfile.write(b"page")
+
+    def send_header(self, keyword, value):
+        (keyword == "X-Page").if_true(lambda: "header {}".format(value).print())
+        super().send_header(keyword, value)
+
+    def version_string(self):
+        return "mine"
+
+    def log_message(self, format, *args):
+        "log {}".format(args.at(1)).print()
+
+
+server = Greeting(("127.0.0.1", 0), Page)
+worker = Threading.Thread(target=server.handle_request)
+worker.start()
+With(
+    lambda: Urllib.request.urlopen(
+        "http://127.0.0.1:{}/".format(server.server_address.at(1))
+    )
+).do(lambda page: "{} {}".format(page.read(), page.headers.at("Server")).print())
+worker.join()
+server.server_close()
+
+
+class Jar(Http.cookies.SimpleCookie):
+    def value_encode(self, val):
+        return (val, "<" + val + ">")
+
+
+jar = Jar()
+jar.at_put("a", "b")
+jar.output().print()
+
+
+class Counted(Logging.Handler):
+    def emit(self, record):
+        "emit {}".format(self.format(record)).print()
+
+    def format(self, record):
+        return "formatted " + super().format(record)
+
+
+log = Logging.getLogger("poop.parity")
+log.propagate = False
+log.addHandler(Counted())
+log.warning("careful")
+
+
+class Dice(Random.Random):
+    def random(self):
+        return 0.25
+
+
+"{} {}".format(Dice().uniform(0, 4), Dice().choice("abcd")).print()
+
+
+class Kept(Unittest.TestCase):
+    def shortDescription(self):
+        return "described"
+
+    def assertEqual(self, first, second, msg=None):
+        "equal? {} {}".format(first, second).print()
+        super().assertEqual(first, second, msg)
+
+    def runTest(self):
+        self.assertEqual(1, 1)
+
+
+Kept().runTest()
+Kept().shortDescription().print()
+""",
+    ),
+    "a coroutine lock's and a formatter's overrides (ADR 334)": Pair(
+        python="""
+import asyncio
+import contextlib
+import string
+
+
+class Line(asyncio.Queue):
+    def put_nowait(self, item):
+        print("{} {}".format("put", item))
+        super().put_nowait(item)
+
+
+class Door(asyncio.Lock):
+    async def acquire(self):
+        print("acquire")
+        return await super().acquire()
+
+    def release(self):
+        print("release")
+        super().release()
+
+
+async def main():
+    line = Line()
+    await line.put(1)
+    async with Door():
+        print("{} {}".format("inside", line.qsize()))
+
+
+asyncio.run(main())
+
+
+class Stack(contextlib.ExitStack):
+    pass
+
+
+print(type(Stack().pop_all()).__name__)
+
+
+class Upper(string.Formatter):
+    def format_field(self, value, format_spec):
+        return super().format_field(value, format_spec).upper()
+
+
+print(Upper().format("{} {:>3}", "a", "b"))
+""",
+        poop="""
+class Line(Async.Queue):
+    def put_nowait(self, item):
+        "put {}".format(item).print()
+        super().put_nowait(item)
+
+
+class Door(Async.Lock):
+    async def acquire(self):
+        "acquire".print()
+        return super().acquire().await_()
+
+    def release(self):
+        "release".print()
+        super().release()
+
+
+class Program:
+    async def enter(self, line):
+        "inside {}".format(line.qsize()).print()
+
+    async def main(self):
+        line = Line()
+        line.put(1).await_()
+        AsyncWith(lambda: Door()).do(lambda _: self.enter(line)).await_()
+
+
+Async.run(Program().main())
+
+
+class Stack(Contextlib.ExitStack):
+    pass
+
+
+Stack().pop_all().class_name().print()
+
+
+class Upper(String.Formatter):
+    def format_field(self, value, format_spec):
+        return super().format_field(value, format_spec).upper()
+
+
+Upper().format("{} {:>3}", "a", "b").print()
+""",
+    ),
+    "the messages an override can send to super (ADR 334)": Pair(
+        python="""
+import cmd
+import configparser
+import email.message
+import email.policy
+import http.cookies
+import io
+import logging
+import tarfile
+import unittest
+import xmlrpc.client
+import zipfile
+
+c = configparser.ConfigParser()
+c.read_string("[a]\\nx = 1\\ny = 2\\n")
+print("{} {} {}".format(c["a"].pop("x"), c["a"].popitem(), c["a"].setdefault("z", "3")))
+print("{} {} {} {}".format(c.pop("a").name, c.sections(), c.default_section, c == configparser.ConfigParser()))
+
+jar = http.cookies.SimpleCookie("a=1; b=2")
+m = jar.pop("a")
+print("{} {} {} {}".format(m.value, m.setdefault("path", "/"), m.setdefault("path", "/x"), len(jar)))
+jar.clear()
+print("{} {}".format(len(jar), jar.pop("a", None)))
+
+
+class Quiet(tarfile.TarFile):
+    errorlevel = 0
+
+
+with Quiet("a.tar", "w") as t:
+    info = tarfile.TarInfo("b")
+    info.pax_headers = {"comment": "hi"}
+    t.addfile(info, io.BytesIO(b""))
+    print("{} {} {} {} {}".format(t.mode, t.errorlevel, t.debug, t.dereference, t.pax_headers))
+with tarfile.open("a.tar") as t:
+    print("{} {}".format(t.getmember("b").pax_headers, t.mode))
+print(tarfile.TarInfo.frombuf(info.tobuf(tarfile.USTAR_FORMAT), "utf-8", "strict").name)
+print(zipfile.ZipFile("a.zip", "w").mode)
+
+one = xmlrpc.client.DateTime("20260101T10:00:00")
+print("{} {} {}".format(one < "20260102T10:00:00", one == "20260101T10:00:00", one > xmlrpc.client.DateTime("20250101T10:00:00")))
+
+shell = cmd.Cmd(stdin=io.StringIO("EOF\\n"), stdout=io.StringIO())
+shell.cmdqueue = ["help"]
+print("{} {}".format(shell.cmdqueue, shell.completenames("he")))
+
+
+class Loud(logging.Logger):
+    def callHandlers(self, record):
+        print("{} {}".format("calling", record.getMessage()))
+
+    def isEnabledFor(self, level):
+        return True
+
+
+Loud("loud").debug("quiet %s", 1)
+
+
+class Broken(Exception):
+    pass
+
+
+class Checks(unittest.TestCase):
+    failureException = Broken
+
+    def test_one(self):
+        "One is one."
+        self.assertTrue(False)
+
+
+case = Checks("test_one")
+print("{} {}".format(case.countTestCases(), case.shortDescription()))
+try:
+    case.test_one()
+except Broken as e:
+    print("{} {}".format("Broken", e))
+
+p = email.policy.default
+print("{} {}".format(p.header_max_count("To"), p.header_store_parse("To", "a@b.c")))
+""",
+        poop="""
+c = Configparser.ConfigParser()
+c.read_string("[a]\\nx = 1\\ny = 2\\n")
+a = c.at("a")
+"{} {} {}".format(a.pop("x"), a.popitem(), a.setdefault("z", "3")).print()
+"{} {} {} {}".format(
+    c.pop("a").name, c.sections(), c.default_section, c == Configparser.ConfigParser()
+).print()
+
+jar = Http.cookies.SimpleCookie("a=1; b=2")
+m = jar.pop("a")
+"{} {} {} {}".format(
+    m.value, m.setdefault("path", "/"), m.setdefault("path", "/x"), jar.len()
+).print()
+jar.clear()
+"{} {}".format(jar.len(), jar.pop("a", None)).print()
+
+
+class Quiet(Tarfile.TarFile):
+    errorlevel = 0
+
+
+info = Tarfile.TarInfo("b")
+info.pax_headers = {"comment": "hi"}
+t = Quiet("a.tar", "w")
+t.addfile(info, Io.BytesIO(b""))
+"{} {} {} {} {}".format(
+    t.mode, t.errorlevel, t.debug, t.dereference, t.pax_headers
+).print()
+t.close()
+t = Tarfile.open("a.tar")
+"{} {}".format(t.getmember("b").pax_headers, t.mode).print()
+t.close()
+Tarfile.TarInfo.frombuf(
+    info.tobuf(Tarfile.USTAR_FORMAT), "utf-8", "strict"
+).name.print()
+Zipfile.ZipFile("a.zip", "w").mode.print()
+
+one = Xmlrpc.client.DateTime("20260101T10:00:00")
+"{} {} {}".format(
+    one < "20260102T10:00:00",
+    one == "20260101T10:00:00",
+    one > Xmlrpc.client.DateTime("20250101T10:00:00"),
+).print()
+
+shell = Cmd.Cmd(stdin=Io.StringIO("EOF\\n"), stdout=Io.StringIO())
+shell.cmdqueue = ["help"]
+"{} {}".format(shell.cmdqueue, shell.completenames("he")).print()
+
+
+class Loud(Logging.Logger):
+    def callHandlers(self, record):
+        "calling {}".format(record.getMessage()).print()
+
+    def isEnabledFor(self, level):
+        return True
+
+
+Loud("loud").debug("quiet %s", 1)
+
+
+class Broken(Exception):
+    pass
+
+
+class Checks(Unittest.TestCase):
+    failureException = Broken
+
+    def test_one(self):
+        "One is one."
+        self.assertTrue(False)
+
+
+case = Checks("test_one")
+"{} {}".format(case.countTestCases(), case.shortDescription()).print()
+Try(lambda: case.test_one()).except_(
+    Broken, lambda e: "Broken {}".format(e.args.at(0)).print()
+).run()
+
+p = Email.policy.default
+"{} {}".format(p.header_max_count("To"), p.header_store_parse("To", "a@b.c")).print()
+""",
+    ),
 }
 
 
