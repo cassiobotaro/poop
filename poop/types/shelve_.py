@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
 from poop.types._at import no_key, nothing_to_remove
+from poop.types._keyed import _KeyedMixin
 from poop.types._mapping import given
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
@@ -61,7 +62,7 @@ def _flag(value: object, selector: str, role: str) -> bool:
 
 
 @final
-class Shelf(Object, name="Shelf"):
+class Shelf(_KeyedMixin, Object, name="Shelf"):
     """An open shelf: `Shelve.open("cache")`.
 
     A context manager for `With`, which closes it.

@@ -381,6 +381,9 @@ class Message(_IterableMixin[Object], Object, name="Message"):
 
     # --- the headers, as a collection ---
 
+    def __len__(self) -> int:
+        return len(self._native)
+
     def len(self) -> Int:
         return Int(len(self._native))
 

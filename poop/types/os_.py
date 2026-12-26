@@ -39,6 +39,7 @@ from poop.types.dict import Dict
 from poop.types.file import File
 from poop.types.int import Int
 from poop.types.list import List
+from poop.types.meta import PoopMeta, class_side_attribute
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath, a_segment
@@ -523,7 +524,30 @@ def _walker(name: str) -> staticmethod[..., Walk]:
 
 
 @final
-class Os(Object, name="Os"):
+class _SystemName(Str, name="str"):
+    """`Os.name`, a `str` in Python, that answers `Os.name()` too."""
+
+    __slots__ = ()
+
+    def __call__(self) -> Str:
+        return Str("Os")
+
+
+class _OsMeta(PoopMeta):
+    """The class side of `Os`, where `name` is Python's attribute.
+
+    Every POOP class answers `name()` with its own name, through a class-side
+    descriptor that wins over anything the class defines, and `os.name` is
+    `"posix"` or `"nt"`: a value that answers both.
+    """
+
+    @class_side_attribute
+    def name(cls) -> Str:  # noqa: N805  # ty: ignore[incompatible-attribute-override] — see the docstring
+        return _SystemName(os.name)
+
+
+@final
+class Os(Object, metaclass=_OsMeta, name="Os"):
     """Python's `os`, as a class: `Os.getcwd()`.
 
     The working directory, a directory's entries, `mkdir`, `remove` and

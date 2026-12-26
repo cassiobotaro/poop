@@ -199,6 +199,9 @@ class UID(_ValueEqMixin, Object, name="UID"):
     def __hash__(self) -> int:
         return hash(self._native)
 
+    def __index__(self) -> int:
+        return self._native.data
+
     def __str__(self) -> str:
         return f"UID({self._native.data})"
 

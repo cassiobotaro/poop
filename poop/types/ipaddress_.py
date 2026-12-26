@@ -15,6 +15,7 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
+from poop.types._argument import counted_as
 from poop.types._bridge import to_poop
 from poop.types._hooked import crossing, hooked, past, read, stands_for
 from poop.types._iterable_mixin import _IterableMixin
@@ -336,6 +337,10 @@ class IPv6Interface(_V6, _Interface, name="IPv6Interface"):
 
     __slots__ = ()
     _native = ipaddress.IPv6Interface
+
+
+counted_as(IPv4Address, IPv4Interface)
+counted_as(IPv6Address, IPv6Interface)
 
 
 @final

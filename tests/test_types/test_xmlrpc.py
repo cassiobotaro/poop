@@ -217,12 +217,12 @@ def test_binary_and_date_time_cross_as_poop_types(
         '    Xmlrpc.client.DateTime("20260101T10:00:00").timetuple().tm_year.print(),\n'
         '    (Xmlrpc.client.Binary(b"a") == Xmlrpc.client.Binary(b"a")).print(),\n'
         '    (Xmlrpc.client.DateTime("20260101T10:00:00") == Xmlrpc.client.DateTime("20260101T10:00:00")).print(),\n'
-        '    set([Xmlrpc.client.Binary(b"a"), Xmlrpc.client.DateTime(0)]).len().print(),\n'
+        '    Try(lambda: Xmlrpc.client.Binary(b"a").hash()).except_(TypeError, lambda e: "changes".print()).run(),\n'
         "])\n"
     )
     assert _printed(source, capsys) == (
         "b'\\x00\\x01'\n<Binary b'ab'>\n20260101T10:00:00\n20260101T10:00:00\n"
-        "2026\nTrue\nTrue\n2\n"
+        "2026\nTrue\nTrue\nchanges\n"
     )
 
 

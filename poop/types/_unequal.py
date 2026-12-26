@@ -62,6 +62,6 @@ def unequal(other: object) -> Boolean:
     Never `NotImplemented` for an operand with none: Python would then fall
     back to a raw `bool`, which answers no message.
     """
-    if written_by_program(other, "__eq__"):
+    if written_by_program(other, "__eq__") or getattr(type(other), "_compares", False):
         return cast("Boolean", NotImplemented)
     return false

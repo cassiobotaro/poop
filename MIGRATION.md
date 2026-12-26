@@ -4633,6 +4633,7 @@ Python's `http` package, as a class with no instances whose modules and enums ar
 | `http.client.responses`, `HTTP_PORT`, `HTTPS_PORT` | `Http.client.responses`, ... | a `dict` from code to phrase, `80`, `443` |
 | `except http.client.HTTPException` and its thirteen subclasses | `.except_(Http.client.HTTPException, ...)` | the mirrors, in Python's tree; `IncompleteRead` has `partial` and `expected`, `BadStatusLine` `line`. `RemoteDisconnected` is a `BadStatusLine` only: a mirror has one parent |
 | `SimpleCookie(input)`, `BaseCookie(input)` | `Http.cookies.SimpleCookie(input)`, ... | a jar; `input` is a header `str` or a `dict` |
+| `jar1 == jar2`, `jar \| {...}`, `bool(jar)`, `isinstance(jar, dict)` | the same, and `jar.is_instance(dict)` | as a `dict` answers; `\|` answers a plain `dict` ([ADR 337](doc/adr/0337-what-python-counts-as-a-dict-a-path-or-a-base-counts-as-one.md)) |
 | `jar[key]`, `jar[key] = value`, `key in jar` | `jar.at(key)`, `jar.at_put(key, value)`, `jar.includes(key)` | a `Morsel`; `value` is a `str` or a `Morsel` |
 | `jar.load`, `output`, `value_decode`, `value_encode`, `keys`, `values`, `items`, `get`, `pop`, `popitem`, `setdefault`, `update`, `clear`, `copy`, `len(jar)` | the same, and `jar.len()` | as in Python |
 | `Morsel()`, `m.key`, `m.value`, `m.coded_value` | `Http.cookies.Morsel()`, the same | attributes |
@@ -4764,7 +4765,7 @@ Python's `tempfile` module, as a class with no instances ([ADR 153](doc/adr/0153
 |---|---|---|
 | `tempfile.TemporaryFile(mode="w+b", buffering, encoding, newline, suffix, prefix, dir, *, errors)` | `Tempfile.TemporaryFile(...)`, with the same parameters | a `File`, removed when closed |
 | `tempfile.NamedTemporaryFile(..., delete=True, *, errors, delete_on_close=True)` | `Tempfile.NamedTemporaryFile(...)` | a `File` whose `name` is a path on the disk |
-| `tempfile.SpooledTemporaryFile(max_size=0, ...)` | `Tempfile.SpooledTemporaryFile(...)` | a `File` kept in memory until it grows past `max_size` |
+| `tempfile.SpooledTemporaryFile(max_size=0, ...)` | `Tempfile.SpooledTemporaryFile(...)` | a `File` kept in memory until it grows past `max_size` or is sent `rollover` |
 | `tempfile.TemporaryDirectory(suffix, prefix, dir, ignore_cleanup_errors, *, delete)` | `Tempfile.TemporaryDirectory(...)` | a `TemporaryDirectory`, with the attribute `name` and the message `cleanup()`; `With` hands its body the name and removes the directory |
 | `tempfile.mkstemp(suffix, prefix, dir, text=False)` | `Tempfile.mkstemp(...)` | a `tuple` of the new file's open descriptor, an `int`, and its path, a `str` |
 | `tempfile.mkdtemp(suffix, prefix, dir)` | `Tempfile.mkdtemp(...)` | a `str`, the name of a new directory the program removes itself |
@@ -4788,7 +4789,7 @@ Python's `shutil` module, as a class with no instances ([ADR 154](doc/adr/0154-s
 | `shutil.move(src, dst, copy_function=copy2)` | `Shutil.move(...)` | the destination |
 | `shutil.rmtree(path, ignore_errors=False)` | `Shutil.rmtree(path, ignore_errors=False)` | `None` |
 | `shutil.make_archive(base_name, format, root_dir, base_dir, verbose, dry_run, owner, group)` | `Shutil.make_archive(...)` | a `str`, the archive's name |
-| `shutil.unpack_archive(filename, extract_dir, format, *, filter)` | `Shutil.unpack_archive(...)` | `None` |
+| `shutil.unpack_archive(filename, extract_dir, format, *, filter)` | `Shutil.unpack_archive(...)` | `None`; `Shutil.ReadError` for what is no archive |
 | `shutil.get_archive_formats()`, `get_unpack_formats()` | the same, on `Shutil` | a `list` of `tuple`s |
 | `shutil.which(cmd, mode, path)` | `Shutil.which(...)` | a `str`, or `None` |
 | `shutil.chown(path, user, group, *, follow_symlinks=True)` | `Shutil.chown(...)` | `None` |
@@ -5525,6 +5526,7 @@ Python's `os` module, as a class with no instances ([ADR 195](doc/adr/0195-os-is
 | `os.scandir(path=".")` | `Os.scandir(...)`, closed by `close` or `With` | an iterator of `DirEntry`s, which answer `name`, `path`, `inode`, `is_dir`, `is_file`, `is_symlink`, `is_junction` and `stat`, and go wherever a path goes |
 | `os.walk(top, topdown=True, onerror=None, followlinks=False)`, `os.fwalk(...)` | `Os.walk(...)`, `Os.fwalk(...)` | an iterator of `(dirpath, dirnames, filenames)` tuples; what the program removes from `dirnames` is not walked |
 | `os.environb`, `os.error`, `os.sep`, `os.linesep`, `os.devnull`, `os.SEEK_SET` and every other constant of `os.__all__` | `Os.environb`, `Os.error`, `Os.sep`, and so on | Python's values; `environb` is the environment with `bytes` keys and values; `error` is `OSError` |
+| `os.name` | `Os.name` | `"posix"` or `"nt"`; `Os.name()` answers `"Os"`, as every class answers its name |
 
 A path is a `str`, a `bytes` or a `Path`, and a `bytes` path answers `bytes`, as `Os.listdir(b".")` answers `[b'a.txt']` ([ADR 253](doc/adr/0253-os-and-shutil-take-a-bytes-path.md)). A failure is `OSError`'s mirror, as in `No such file or directory: 'notes.txt'`, and a missing variable is `KeyError`, as in `Os.environ has no key 'HOME'`. The environment's keys and values are `str`s: `Os.environ.at_put("X", 1)` answers `#at_put's value must be a str, got an int`. A program, its arguments and its environment are `str`s or `Path`s: `Os.execv("/bin/true", "true")` answers `#execv's args must be a list of strs, got a str`. POOP flushes what the program printed before `Os.fork`, `Os.system`, `Os.popen` or an `exec*` or `spawn*` call, so it is printed once and before the child's output. A function from the last rows takes what Python's takes and refuses another kind in POOP's words, naming the message and the kinds it was sent: `Os.chmod(".", "x")` answers `#chmod cannot take a str and a str`. A block it is handed, such as `walk`'s `onerror`, receives POOP's values. `os._exit` and `os._clearenv` are `_private` names, which no program sends; a forked child that must not run the rest of the program replaces itself with an `exec*` call. `os.path`'s `sameopenfile`, `samestat` and the deprecated `commonprefix`, `realpath`'s `ALLOW_MISSING` and `ALL_BUT_LAST`, and `dir_fd` on the functions of the first rows are not mirrored.
 
@@ -5799,7 +5801,7 @@ Python's `multiprocessing` module, as a class with no instances that holds its p
 | `multiprocessing.current_process()`, `parent_process()`, `active_children()`, `cpu_count()`, `freeze_support()` | the same | a `Process`, a `Process` or none, a `list`, an `int`, none |
 | `multiprocessing.Pool(processes=None, initializer=None, initargs=(), maxtasksperchild=None, context=None)`, `ctx.Pool(...)` | the same; `initializer` a block | a `Pool`, whose workers are forked for each call; `With` terminates it |
 | `multiprocessing.Value(typecode, *args, lock=True)`, `Array(typecode, size_or_initializer, lock=True)`, `RawValue(...)`, `RawArray(...)`, `ctx.Value(...)` and so on | the same; `typecode` a `str`, `a[i]` is `a.at(i)`, and `a[1:3]` is `a.slice(1, 3)` | a `Synchronized`, `SynchronizedArray` or `SynchronizedString` with `value` or `at`, `at_put` and `len`, `get_lock` and `get_obj`; or the raw `c_int`, `c_double_Array_4` and so on |
-| `multiprocessing.Manager()`, `ctx.Manager()` | the same | a started `SyncManager`, whose `list`, `dict`, `Namespace`, `Value`, `Array`, `Lock`, `RLock`, `Semaphore`, `BoundedSemaphore`, `Condition`, `Event`, `Barrier`, `Queue` and `JoinableQueue` answer proxies; `With` shuts it down |
+| `multiprocessing.Manager()`, `ctx.Manager()` | the same | a started `SyncManager`, whose `list`, `dict`, `set`, `Namespace`, `Value`, `Array`, `Lock`, `RLock`, `Semaphore`, `BoundedSemaphore`, `Condition`, `Event`, `Barrier`, `Queue` and `JoinableQueue` answer proxies; `With` shuts it down |
 | `pool.map(func, iterable, chunksize=None)`, `starmap`, `apply(func, args=(), kwds={})`, `imap(func, iterable, chunksize=1)`, `imap_unordered` | the same; `func` a block | a `list`, a `list`, the answer, an iterator in order, an iterator as the answers come |
 | `pool.map_async(func, iterable, chunksize=None, callback=None, error_callback=None)`, `starmap_async`, `apply_async` | the same | a `MapResult` or `ApplyResult`, whose `get(timeout=None)`, `wait`, `ready` and `successful` answer as Python's |
 | `pool.close()`, `pool.terminate()`, `pool.join()` | the same | none |

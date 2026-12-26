@@ -50,7 +50,8 @@ def _caught(kind: str, send: str, capsys: pytest.CaptureFixture[str]) -> str:
 
 def test_shutil_mirrors_every_name_of_shutil_s_all() -> None:
     mirrored = {name for name in vars(Shutil) if is_message(name)}
-    assert mirrored == set(shutil.__all__) - _LEFT_OUT
+    # `ReadError` is in no `__all__`, though `unpack_archive` raises it.
+    assert mirrored == (set(shutil.__all__) - _LEFT_OUT) | {"ReadError"}
 
 
 def test_shutil_is_named_shutil(capsys: pytest.CaptureFixture[str]) -> None:

@@ -191,6 +191,19 @@ def _own_entry(cls: type, name: str) -> object | None:
     return None
 
 
+class class_side_attribute[C, R](class_side[C, [], R]):  # noqa: N801 — as `class_side`
+    """A class-side name whose *read* answers, as a module's attribute does."""
+
+    __slots__ = ()
+
+    @overload
+    def __get__(self, cls: None, metacls: type) -> Self: ...
+    @overload
+    def __get__(self, cls: C, metacls: type) -> R: ...
+    def __get__(self, cls: C | None, metacls: type) -> Self | R:
+        return self if cls is None else self._fn(cls)
+
+
 def class_side_named(metacls: type, name: str) -> class_side | None:
     """The `class_side` descriptor answering `name` down the metaclass MRO.
 

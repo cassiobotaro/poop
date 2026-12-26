@@ -96,8 +96,8 @@ class Binary(Object, name="Binary"):
             return unequal(other)
         return to_boolean(self._native == other._native)
 
-    def __hash__(self) -> int:
-        return hash(self._native.data)
+    # Unhashable, as Python's.
+    __hash__ = None
 
     def __str__(self) -> str:
         return f"<Binary {self._native.data!r}>"
@@ -168,8 +168,8 @@ class DateTime(Object, name="DateTime"):
     def __ge__(self, other: object) -> Boolean | NotImplementedType:
         return self._order(other, operator.ge)
 
-    def __hash__(self) -> int:
-        return hash(self._native.value)
+    # Unhashable, as Python's.
+    __hash__ = None
 
     def __str__(self) -> str:
         return self._native.value

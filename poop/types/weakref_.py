@@ -353,6 +353,39 @@ class WeakSet(_IterableMixin[Object], Object, name="WeakSet"):
         getattr(made._data, name)(weakref.WeakSet(_elements(other)))
         return made
 
+    # What Python's change in place.
+
+    def difference_update(self, other: object) -> NoneClass:
+        for item in _elements(other):
+            self._data.discard(item)
+        return none
+
+    def intersection_update(self, other: object) -> NoneClass:
+        kept = [item for item in _elements(other) if item in self]
+        self._data.intersection_update(kept)
+        return none
+
+    def symmetric_difference_update(self, other: object) -> NoneClass:
+        items = _elements(other)
+        _weakly(lambda: self._data.symmetric_difference_update(items))
+        return none
+
+    def __ior__(self, other: object) -> Self:
+        self.update(other)
+        return self
+
+    def __iand__(self, other: object) -> Self:
+        self.intersection_update(other)
+        return self
+
+    def __isub__(self, other: object) -> Self:
+        self.difference_update(other)
+        return self
+
+    def __ixor__(self, other: object) -> Self:
+        self.symmetric_difference_update(other)
+        return self
+
     def union(self, other: object) -> Self:
         return type(self)(_all(*self, *_elements(other)))
 

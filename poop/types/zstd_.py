@@ -221,6 +221,12 @@ class ZstdDict(Object, name="ZstdDict"):
         made._native = native
         return made
 
+    def len(self) -> Int:
+        return Int(len(self))
+
+    def __len__(self) -> int:
+        return len(self._native)
+
     @property
     def dict_content(self) -> Bytes:
         return Bytes(self._native.dict_content)

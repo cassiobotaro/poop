@@ -19,6 +19,7 @@ from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
+from poop.types._unequal import unequal
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.int import Int
 from poop.types.list import List
@@ -222,6 +223,14 @@ class Context(Object, name="Context"):
 
     def copy(self) -> Context:
         return Context._of(self._native.copy())
+
+    # Two are equal when each variable has the same value in both.
+    __hash__ = None
+
+    def __eq__(self, other: object) -> Boolean:
+        if not isinstance(other, Context):
+            return unequal(other)
+        return to_boolean(self._native == other._native)
 
     def at(self, var: object) -> object:
         native = _a_var(var, "at")._native

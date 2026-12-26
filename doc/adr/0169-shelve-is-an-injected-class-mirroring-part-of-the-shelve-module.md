@@ -8,6 +8,8 @@ Accepted
 
 Amended by [217. Pickle loads any global Python's pickle loads](0217-pickle-loads-any-global-python-s-pickle-loads.md)
 
+Amended by [337. What Python counts as a dict, a path or a base counts as one](0337-what-python-counts-as-a-dict-a-path-or-a-base-counts-as-one.md)
+
 ## Context
 
 A POOP program that keeps a dictionary of objects on disk has `Dbm` (ADR 164), whose keys and values are bytes, so every value is encoded by hand. `import shelve` is refused (ADR 9).

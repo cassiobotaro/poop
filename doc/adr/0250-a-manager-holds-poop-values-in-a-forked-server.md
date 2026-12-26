@@ -10,6 +10,8 @@ Amends [229. Multiprocessing runs a block in a forked process](0229-multiprocess
 
 Amended by [333. A field or an argument is the program's under any name](0333-a-field-or-an-argument-is-the-program-s-under-any-name.md)
 
+Amended by [337. What Python counts as a dict, a path or a base counts as one](0337-what-python-counts-as-a-dict-a-path-or-a-base-counts-as-one.md)
+
 ## Context
 
 ADR 229 left `multiprocessing.Manager` out, because Python's manager sends every value to its server, and every answer back, with CPython's own pickler, which refuses a POOP value. A program that shares a list, a dict or a counter between processes through a manager had no POOP form.

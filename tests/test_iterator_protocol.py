@@ -13,7 +13,8 @@ import io
 import os
 import pathlib
 import pkgutil
-from typing import Any
+import tempfile
+from typing import Any, cast
 
 import pytest
 
@@ -61,6 +62,7 @@ from poop.types.set import Set
 from poop.types.sqlite3_ import Sqlite3
 from poop.types.string import Str
 from poop.types.struct_ import Struct
+from poop.types.tempfile_ import SpooledFile
 from poop.types.threading_ import ThreadingModule
 from poop.types.tuple import Tuple
 from poop.types.unicodedata_ import Unicodedata
@@ -207,6 +209,10 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Io.StringIO", StringIO(Str("a\n"))),
     ("Io.BytesIO", BytesIO(Bytes(b"a\n"))),
     # What `Os.popen` answers, over a file in memory so no command runs.
+    (
+        "Tempfile.SpooledTemporaryFile",
+        SpooledFile._of(cast("Any", tempfile.SpooledTemporaryFile()), binary=True),  # noqa: SIM115 — closed as it is collected
+    ),
     ("Os.popen", PipeFile._of(io.StringIO("a\n"), binary=False)),
     ("Pool.imap", IMapIterator(iter([Int(1), Int(2)]))),
     ("Os.scandir", Scandir._of(os.scandir(pathlib.Path(__file__).parent))),

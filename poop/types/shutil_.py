@@ -46,6 +46,9 @@ if TYPE_CHECKING:
 Error = module_mirror(shutil.Error, "OSError")
 SameFileError = module_mirror(shutil.SameFileError, Error)
 SpecialFileError = module_mirror(shutil.SpecialFileError, "OSError")
+# What `unpack_archive` raises for a file that is no archive of its kind, or of
+# none it knows.
+ReadError = module_mirror(shutil.ReadError, "OSError")
 
 # What `get_terminal_size` and `disk_usage` answer: named tuples, as
 # `os.terminal_size` and `shutil._ntuple_diskusage` are in Python.
@@ -177,6 +180,7 @@ class Shutil(Object, name="Shutil"):
     Error = Error
     SameFileError = SameFileError
     SpecialFileError = SpecialFileError
+    ReadError = ReadError
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(

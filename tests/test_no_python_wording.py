@@ -265,6 +265,7 @@ from poop.types.multiprocessing_manager import (
     EventProxy,
     ListProxy,
     NamespaceProxy,
+    SetProxy,
     SyncManager,
     ValueProxy,
 )
@@ -357,7 +358,7 @@ from poop.types.subprocess_ import CompletedProcess, Popen, Subprocess
 from poop.types.sys_ import Sys
 from poop.types.tarfile_ import TarFile, Tarfile, TarInfo
 from poop.types.task_group import TaskGroup
-from poop.types.tempfile_ import Tempfile, TemporaryDirectory
+from poop.types.tempfile_ import SpooledFile, Tempfile, TemporaryDirectory
 from poop.types.template import Template
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
@@ -1593,6 +1594,10 @@ def _receivers() -> dict[str, object]:
             # What `Tempfile.TemporaryDirectory` answers, removed when the
             # sweep's process ends.
             "TemporaryDirectory": TemporaryDirectory(),
+            "SpooledFile": SpooledFile._of(
+                cast("Any", tempfile.SpooledTemporaryFile()),  # noqa: SIM115 — in memory
+                binary=True,
+            ),
             # What `Zipfile` answers, over an archive in memory.
             "ZipFile": _sample_zip(),
             "ZipInfo": ZipInfo(Str("a.txt")),
@@ -1993,6 +1998,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Cell,
         BaseProxy,
         ListProxy,
+        SetProxy,
         DictProxy,
         ArrayProxy,
         ValueProxy,

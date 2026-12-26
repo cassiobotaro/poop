@@ -215,7 +215,7 @@ class excel(Dialect, name="excel"):  # noqa: N801 — Python's name
     _base = csv.excel
 
 
-class excel_tab(Dialect, name="excel_tab"):  # noqa: N801 — Python's name
+class excel_tab(excel, name="excel_tab"):  # noqa: N801 — Python's name
     """Excel's tab-separated dialect."""
 
     __slots__ = ()

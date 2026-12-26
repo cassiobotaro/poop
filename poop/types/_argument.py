@@ -78,6 +78,22 @@ def a_class(value: object, selector: str) -> type | tuple[type, ...]:
     )
 
 
+# The classes that Python builds on another and a mirror does not, under the
+# one they count as: a jar of cookies is a `dict` that holds none of a `Dict`.
+_KIN: dict[type, tuple[type, ...]] = {}
+
+
+def counted_as(kind: type, *classes: type) -> None:
+    """Have `is_instance` and `is_subclass` find `classes` under `kind`."""
+    _KIN[kind] = (*_KIN.get(kind, ()), *classes)
+
+
+def with_kin(kind: type | tuple[type, ...]) -> tuple[type, ...]:
+    """`kind`, or each of them, and what counts as one."""
+    kinds = kind if isinstance(kind, tuple) else (kind,)
+    return tuple(each for one in kinds for each in (one, *_KIN.get(one, ())))
+
+
 def fits(
     kinds: object, selector: str, asked: Callable[[type | tuple[type, ...]], bool]
 ) -> bool:
@@ -90,7 +106,7 @@ def fits(
     """
     if isinstance(kinds, Tuple):
         return any(fits(kind, selector, asked) for kind in kinds._items)
-    return asked(a_class(unalias(kinds), selector))
+    return asked(with_kin(a_class(unalias(kinds), selector)))
 
 
 def a_bound(value: object, selector: str, role: str) -> int | None:

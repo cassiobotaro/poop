@@ -19,6 +19,7 @@ cannot pickle.
 import multiprocessing
 import multiprocessing.managers
 import multiprocessing.process
+import operator
 import threading
 import time
 from typing import TYPE_CHECKING, Any, Never, Self, cast
@@ -70,16 +71,22 @@ class _Held:
             if op == "__build__":
                 self.obj = self.build(*values, **named)
                 return True, dumped(none)
-            if op == "__snapshot__":
-                return True, dumped(self.obj)
-            if op == "__str__":
-                return True, dumped(Str(str(self.obj)))
+            if op in {"__snapshot__", "__str__"}:
+                whole = op == "__snapshot__"
+                return True, dumped(self.obj if whole else Str(str(self.obj)))
             answer = getattr(self.obj, op)(*values, **named)
             if answer is self.obj:
                 return True, None
+            if answer is NotImplemented:
+                return True, _DECLINED
             return True, _written(answer)
         except Exception as exc:  # noqa: BLE001 — every error goes back to the proxy
             return False, _carried(exc)
+
+
+# What goes back for an operator the held value does not take: no pickle is
+# empty.
+_DECLINED = b""
 
 
 def _written(answer: object) -> bytes:
@@ -133,11 +140,13 @@ def _builders() -> dict[str, Callable[..., object]]:
     """Each typeid Python's `SyncManager` registers, to the POOP value it holds."""
     from poop.transformers.dict import _poop_dict_from  # noqa: PLC0415 — circular
     from poop.transformers.list import _poop_list_from  # noqa: PLC0415 — circular
+    from poop.transformers.set import _poop_set_from  # noqa: PLC0415 — circular
     from poop.types import queue_, threading_  # noqa: PLC0415 — circular
 
     return {
         "list": lambda sequence=(): _poop_list_from(sequence),
         "dict": _poop_dict_from,
+        "set": lambda sequence=(): _poop_set_from(sequence),
         "Namespace": _namespace,
         "Value": _cell,
         "Array": _array,
@@ -277,6 +286,8 @@ class BaseProxy(Object, name="BaseProxy"):
         ok, data = _across(lambda: self._wire.send(op, args, kw))
         if not ok:
             raise _raised(cast("bytes", data))
+        if data == _DECLINED:
+            return NotImplemented
         return self if data is None else loaded(data)
 
     def _sent(self, op: str, args: tuple[object, ...], kw: dict[str, object]) -> object:
@@ -341,11 +352,42 @@ class BaseProxy(Object, name="BaseProxy"):
         return iter(self._snapshot())
 
 
+def _operator(slot: str) -> Any:  # noqa: ANN401 — a method of a proxy's
+    """An operator, asked of the held value: `a += b` changes it in place."""
+
+    def ask(self: BaseProxy, other: object) -> object:
+        return self._call(slot, (_operand(other),), {})
+
+    ask.__name__ = slot
+    return ask
+
+
+def _reflected(op: Callable[[Any, Any], object]) -> Any:  # noqa: ANN401 — a method of a proxy's
+    """An operator another value was asked first, handed a copy of the held one."""
+
+    def ask(self: BaseProxy, other: object) -> object:
+        return op(other, self._snapshot())
+
+    return ask
+
+
+def _operand(other: object) -> tuple[str, Any]:
+    if isinstance(other, BaseProxy):
+        other = other._snapshot()
+    return _packed(other, building=False)
+
+
 class ListProxy(BaseProxy, name="ListProxy"):
     """A managed `list`."""
 
     __slots__ = ()
     _DATA = True
+
+    __add__ = _operator("__add__")
+    __iadd__ = _operator("__iadd__")
+    __mul__ = _operator("__mul__")
+    __rmul__ = _reflected(operator.mul)
+    __imul__ = _operator("__imul__")
 
 
 class DictProxy(BaseProxy, name="DictProxy"):
@@ -353,6 +395,38 @@ class DictProxy(BaseProxy, name="DictProxy"):
 
     __slots__ = ()
     _DATA = True
+
+    __or__ = _operator("__or__")
+    __ror__ = _reflected(operator.or_)
+    __ior__ = _operator("__ior__")
+
+    def _entries(self) -> dict[Object, Object]:
+        """What `dict(proxy)` and `{**proxy}` read."""
+        return self._snapshot()._data
+
+
+class SetProxy(BaseProxy, name="SetProxy"):
+    """A managed `set`."""
+
+    __slots__ = ()
+    _DATA = True
+
+    __and__ = _operator("__and__")
+    __rand__ = _reflected(operator.and_)
+    __iand__ = _operator("__iand__")
+    __or__ = _operator("__or__")
+    __ror__ = _reflected(operator.or_)
+    __ior__ = _operator("__ior__")
+    __sub__ = _operator("__sub__")
+    __rsub__ = _reflected(operator.sub)
+    __isub__ = _operator("__isub__")
+    __xor__ = _operator("__xor__")
+    __rxor__ = _reflected(operator.xor)
+    __ixor__ = _operator("__ixor__")
+    __ge__ = _operator("__ge__")
+    __gt__ = _operator("__gt__")
+    __le__ = _operator("__le__")
+    __lt__ = _operator("__lt__")
 
 
 class ArrayProxy(BaseProxy, name="ArrayProxy"):
@@ -496,10 +570,12 @@ def _proxies() -> dict[str, tuple[type[BaseProxy], type]]:
     from poop.types.array_ import Array  # noqa: PLC0415 — circular
     from poop.types.dict import Dict  # noqa: PLC0415 — circular
     from poop.types.list import List  # noqa: PLC0415 — circular
+    from poop.types.set import Set  # noqa: PLC0415 — circular
 
     return {
         "list": (ListProxy, List),
         "dict": (DictProxy, Dict),
+        "set": (SetProxy, Set),
         "Namespace": (NamespaceProxy, Dict),
         "Value": (ValueProxy, Cell),
         "Array": (ArrayProxy, Array),
@@ -589,6 +665,9 @@ class SyncManager(Object, name="SyncManager"):
 
     def dict(self, *args: object, **kw: object) -> BaseProxy:
         return self._made("dict", args, kw)
+
+    def set(self, *args: object) -> BaseProxy:
+        return self._made("set", args, {})
 
     def Namespace(self, **kw: object) -> BaseProxy:
         return self._made("Namespace", (), kw)

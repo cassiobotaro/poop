@@ -57,7 +57,7 @@ def test_a_class_answers_every_method_of_python_s(
             'Http.cookies.SimpleCookie("a=1; b=2").output(header="Cookie:", sep="; ")',
             "Cookie: a=1; Cookie: b=2",
         ),
-        ('Http.cookies.SimpleCookie("a=1").repr()', "Set-Cookie: a=1"),
+        ('Http.cookies.SimpleCookie("a=1").repr()', "<SimpleCookie: a='1'>"),
         (
             'Http.cookies.SimpleCookie().value_encode("a b").repr()',
             "('a b', '\"a b\"')",

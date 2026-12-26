@@ -10,6 +10,8 @@ Amends [195. Os is an injected class mirroring files, directories and the enviro
 
 Amends [223. Os starts, replaces, signals and waits for processes](0223-os-starts-replaces-signals-and-waits-for-processes.md)
 
+Amended by [337. What Python counts as a dict, a path or a base counts as one](0337-what-python-counts-as-a-dict-a-path-or-a-base-counts-as-one.md)
+
 ## Context
 
 ADRs 195 and 223 mirrored about seventy of the names in Python's `os.__all__`, each written by hand with its own refusals. The other three hundred were missing: `getenv`, `putenv`, `makedirs`, `rmdir`, `stat`, `walk`, `scandir`, `chmod`, `symlink`, `uname`, `urandom`, the uid and gid calls, the `sched_*` calls, `os.environb`, the `SEEK_*`, `F_*` and `ST_*` constants and the result classes `stat_result`, `uname_result` and `terminal_size`. A program Python runs could not run in POOP without rewriting.

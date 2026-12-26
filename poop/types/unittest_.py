@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._alias import unalias
-from poop.types._argument import a_class, a_text
+from poop.types._argument import a_class, a_text, with_kin
 from poop.types._attr_guard import _checked_name
 from poop.types._bridge import to_poop, to_python
 from poop.types._descriptor import message
@@ -31,7 +31,7 @@ from poop.types._hooked import crossing, hooked, past
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
-from poop.types._unequal import programs_own
+from poop.types._unequal import programs_own, unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.block import Block
 from poop.types.boolean import to_boolean, true
@@ -109,6 +109,14 @@ def _a_class(value: object, selector: str) -> type | tuple[type, ...]:
             tuple(a_class(unalias(each), selector) for each in value),
         )
     return a_class(unalias(value), selector)
+
+
+def _kinds(value: object, selector: str) -> type | tuple[type, ...]:
+    """A class to check against, with what counts as one."""
+    named = _a_class(value, selector)
+    each = named if isinstance(named, tuple) else (named,)
+    kinds = with_kin(each)
+    return named if len(kinds) == len(each) else kinds
 
 
 def _class_name(classes: tuple[type[BaseException], ...]) -> str:
@@ -232,6 +240,16 @@ class TestCase(Object, name="TestCase"):
     def countTestCases(self) -> Int:
         return Int(1)
 
+    # Python's own two: the same test of the same class.
+
+    def __eq__(self, other: object) -> Boolean:
+        if type(self) is not type(other):
+            return unequal(other)
+        return to_boolean(self._test == other._test)
+
+    def __hash__(self) -> int:
+        return hash((type(self), self._test))
+
     def __str__(self) -> str:
         return f"{self._test} ({type(self).__name__}.{self._test})"
 
@@ -351,7 +369,7 @@ class TestCase(Object, name="TestCase"):
         self, obj: object, cls: object, msg: object = None
     ) -> NoneClass:
         return self._check(
-            "assertIsInstance", obj, _a_class(cls, "assertIsInstance"), msg=msg
+            "assertIsInstance", obj, _kinds(cls, "assertIsInstance"), msg=msg
         )
 
     def assertNotIsInstance(
@@ -360,20 +378,20 @@ class TestCase(Object, name="TestCase"):
         return self._check(
             "assertNotIsInstance",
             obj,
-            _a_class(cls, "assertNotIsInstance"),
+            _kinds(cls, "assertNotIsInstance"),
             msg=msg,
         )
 
     def assertIsSubclass(
         self, cls: object, superclass: object, msg: object = None
     ) -> NoneClass:
-        parents = _a_class(superclass, "assertIsSubclass")
+        parents = _kinds(superclass, "assertIsSubclass")
         return self._check("assertIsSubclass", unalias(cls), parents, msg=msg)
 
     def assertNotIsSubclass(
         self, cls: object, superclass: object, msg: object = None
     ) -> NoneClass:
-        parents = _a_class(superclass, "assertNotIsSubclass")
+        parents = _kinds(superclass, "assertNotIsSubclass")
         return self._check("assertNotIsSubclass", unalias(cls), parents, msg=msg)
 
     # What the object answers `has_attr` for.

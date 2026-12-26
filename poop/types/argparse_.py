@@ -23,6 +23,7 @@ from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
+from poop.types._argument import counted_as
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built, copied
 from poop.types._hooked import begun, past
@@ -129,7 +130,7 @@ def _file(value: object, selector: str) -> object:
 # --- the classes a program names but never builds -----------------------------
 
 
-def _marker(name: str, native: type, doc: str) -> type:
+def _marker(name: str, native: type, doc: str, base: type = Object) -> type:
     """A class a program passes to `argparse` by name and never builds."""
 
     def __new__(_cls: type, *_args: object, **_kwargs: object) -> Never:  # noqa: N807 — the constructor it refuses
@@ -140,7 +141,7 @@ def _marker(name: str, native: type, doc: str) -> type:
 
     cls: type = type(Object)(
         name,
-        (Object,),
+        (base,),
         {"__slots__": (), "__new__": __new__, "__doc__": doc, "_native": native},
         name=name,
     )
@@ -167,21 +168,25 @@ RawDescriptionHelpFormatter = _marker(
     "RawDescriptionHelpFormatter",
     argparse.RawDescriptionHelpFormatter,
     "Help that keeps the description's and epilog's own line breaks.",
+    HelpFormatter,
 )
 RawTextHelpFormatter = _marker(
     "RawTextHelpFormatter",
     argparse.RawTextHelpFormatter,
     "Help that keeps every text's own line breaks.",
+    RawDescriptionHelpFormatter,
 )
 ArgumentDefaultsHelpFormatter = _marker(
     "ArgumentDefaultsHelpFormatter",
     argparse.ArgumentDefaultsHelpFormatter,
     "Help that shows each argument's default.",
+    HelpFormatter,
 )
 MetavarTypeHelpFormatter = _marker(
     "MetavarTypeHelpFormatter",
     argparse.MetavarTypeHelpFormatter,
     "Help that names each argument by its type.",
+    HelpFormatter,
 )
 
 
@@ -419,6 +424,9 @@ class Action(Object, name="Action"):
 
     def __repr__(self) -> str:
         return str(self)
+
+
+counted_as(Action, BooleanOptionalAction)
 
 
 def _optional_type(value: object) -> object:

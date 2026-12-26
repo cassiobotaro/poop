@@ -14,9 +14,11 @@ import http.cookies
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
+from poop.types._argument import counted_as
 from poop.types._at import no_key, nothing_to_remove
 from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import begun, crossing, past, stands_for
+from poop.types._keyed import _DictMixin
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
@@ -77,7 +79,7 @@ _MORSEL_HOOKS = {name: crossing(name) for name in ("OutputString", "items", "upd
 
 
 @final
-class Morsel(Object, name="Morsel"):
+class Morsel(_DictMixin, Object, name="Morsel"):
     """One cookie: its key, its value, and attributes such as `path` and `expires`."""
 
     __slots__ = ("_native",)
@@ -254,7 +256,7 @@ _HOOKS = {name: _coded(name) for name in ("value_decode", "value_encode")} | {
 }
 
 
-class BaseCookie(Object, name="BaseCookie"):
+class BaseCookie(_DictMixin, Object, name="BaseCookie"):
     """A jar of cookies, read from a header or built one key at a time."""
 
     __slots__ = ("_native",)
@@ -383,6 +385,9 @@ class BaseCookie(Object, name="BaseCookie"):
     def __str__(self) -> str:
         return str(self._native)
 
+    def __repr__(self) -> str:
+        return repr(self._native)
+
 
 @final
 class SimpleCookie(BaseCookie, name="SimpleCookie"):
@@ -391,6 +396,9 @@ class SimpleCookie(BaseCookie, name="SimpleCookie"):
     __slots__ = ()
 
     _native_class = http.cookies.SimpleCookie
+
+
+counted_as(Dict, BaseCookie, Morsel)
 
 
 @final

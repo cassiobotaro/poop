@@ -9,7 +9,7 @@ up. The disk is reached with no sandbox, as `Path` reaches it (ADR 111).
 """
 
 import tempfile
-from typing import TYPE_CHECKING, Any, Never, final
+from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
@@ -145,6 +145,17 @@ class TemporaryDirectory(Object, name="TemporaryDirectory"):
         return f"<{type(self).__name__} {self._native.name!r}>"
 
 
+class SpooledFile(File, name="SpooledTemporaryFile"):
+    """A temporary file kept in memory until it grows, or is told to move."""
+
+    __slots__ = ()
+
+    def rollover(self) -> NoneClass:
+        """Moves what is in memory to a file on the disk."""
+        on_disk(cast("Any", self._file).rollover)
+        return none
+
+
 @final
 class Tempfile(Object, name="Tempfile"):
     """Python's `tempfile`, as a class: `Tempfile.TemporaryFile()`.
@@ -232,7 +243,7 @@ class Tempfile(Object, name="Tempfile"):
             **opened,
             **_place(selector, suffix, prefix, dir),
         )
-        return File._of(native, binary="b" in raw_mode)
+        return SpooledFile._of(native, binary="b" in raw_mode)
 
     @staticmethod
     def mkstemp(

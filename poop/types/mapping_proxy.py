@@ -52,6 +52,9 @@ def entries_of(value: object) -> dict[Object, Object] | None:
     `keys` and is read at each: a program's class, a `Sqlite3.Row`,
     `Os.environ`.
     """
+    if (held_elsewhere := getattr(type(value), "_entries", None)) is not None:
+        # A managed `dict`, whose entries its manager's server holds.
+        return held_elsewhere(value)
     data = _mapping_data(value)
     if data is not None or not isinstance(value, Object):
         return data

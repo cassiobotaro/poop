@@ -598,40 +598,44 @@ class TCPServer(BaseServer, name="TCPServer"):
     _native_class = socketserver.TCPServer
 
 
-class UDPServer(BaseServer, name="UDPServer"):
+class UDPServer(TCPServer, name="UDPServer"):
     __slots__ = ()
     _native_class = socketserver.UDPServer
 
 
-class ThreadingTCPServer(Threaded, name="ThreadingTCPServer"):
+class ThreadingTCPServer(Threaded, TCPServer, name="ThreadingTCPServer"):
     __slots__ = ()
     _native_class = socketserver.ThreadingTCPServer
 
 
-class ThreadingUDPServer(Threaded, name="ThreadingUDPServer"):
+class ThreadingUDPServer(Threaded, UDPServer, name="ThreadingUDPServer"):
     __slots__ = ()
     _native_class = socketserver.ThreadingUDPServer
 
 
-class UnixStreamServer(BaseServer, name="UnixStreamServer"):
+class UnixStreamServer(TCPServer, name="UnixStreamServer"):
     __slots__ = ()
     _native_class = socketserver.UnixStreamServer
     _unix = True
 
 
-class UnixDatagramServer(BaseServer, name="UnixDatagramServer"):
+class UnixDatagramServer(UDPServer, name="UnixDatagramServer"):
     __slots__ = ()
     _native_class = socketserver.UnixDatagramServer
     _unix = True
 
 
-class ThreadingUnixStreamServer(Threaded, name="ThreadingUnixStreamServer"):
+class ThreadingUnixStreamServer(
+    Threaded, UnixStreamServer, name="ThreadingUnixStreamServer"
+):
     __slots__ = ()
     _native_class = socketserver.ThreadingUnixStreamServer
     _unix = True
 
 
-class ThreadingUnixDatagramServer(Threaded, name="ThreadingUnixDatagramServer"):
+class ThreadingUnixDatagramServer(
+    Threaded, UnixDatagramServer, name="ThreadingUnixDatagramServer"
+):
     __slots__ = ()
     _native_class = socketserver.ThreadingUnixDatagramServer
     _unix = True
