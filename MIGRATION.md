@@ -3314,7 +3314,7 @@ This table lists every construct a validator refuses and what to write instead. 
 | `isinstance(x, T)` | `x.is_instance(T)` | `no_isinstance` |
 | `repr(x)` | `x.repr()` | `no_repr` |
 | `ascii(x)` | `x.ascii()` | `no_ascii` |
-| `issubclass(A, B)` | `A.is_subclass(B)` | `no_issubclass` |
+| `issubclass(A, B)`, `issubclass(A, (B, C))` | `A.is_subclass(B)`, `A.is_subclass((B, C))` | `no_issubclass` |
 | `callable(x)` | `x.callable()` | `no_callable` |
 | `id(x)` | `a.is_identical(b)` | `no_id` |
 | `all(col)` | `col.all(block)` | `no_all` |

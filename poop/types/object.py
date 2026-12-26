@@ -29,6 +29,7 @@ lazy from poop.types.int import Int
 lazy from poop.types.list import List
 lazy from poop.types.none import none
 lazy from poop.types.string import Str, _template_refusal
+lazy from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -240,7 +241,11 @@ class Object(metaclass=PoopMeta):
         return to_boolean(isinstance(self, a_class(unalias(type_), "is_instance")))
 
     @classmethod
-    def is_subclass(cls, other: type) -> Boolean:
+    def is_subclass(cls, other: type | Tuple) -> Boolean:
+        # A tuple asks for any of its classes, nested ones too, as in Python.
+        if isinstance(other, Tuple):
+            kinds = cast("tuple[type | Tuple, ...]", other._items)
+            return to_boolean(any(cls.is_subclass(kind) for kind in kinds))
         return to_boolean(issubclass(cls, a_class(unalias(other), "is_subclass")))
 
     def repr(self) -> Str:

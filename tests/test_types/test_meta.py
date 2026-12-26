@@ -289,6 +289,28 @@ def test_a_class_answers_is_instance() -> None:
     assert _Dog.is_subclass(Object) is true
 
 
+@pytest.mark.parametrize(
+    ("kinds", "answer"),
+    [
+        ("(str, LookupError)", "True"),
+        ("(str, int)", "False"),
+        ("()", "False"),
+        ("(str, (int, LookupError))", "True"),
+    ],
+)
+def test_is_subclass_takes_a_tuple_of_classes(
+    kinds: str, answer: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(f"KeyError.is_subclass({kinds}).print()")
+    assert capsys.readouterr().out == f"{answer}\n"
+
+
+def test_is_subclass_refuses_what_is_no_class_in_a_tuple() -> None:
+    sentence = "#is_subclass expects a class, got an int"
+    with pytest.raises(ExecutionError, match=sentence):
+        Interpreter().run_source("KeyError.is_subclass((str, 5))")
+
+
 def test_a_class_answers_the_none_protocol_as_never_none() -> None:
     assert _Dog.if_none(lambda: 0) is _Dog
     assert _Dog.if_not_none(lambda c: c.name()) == Str("_Dog")
