@@ -20,6 +20,9 @@ from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 
+# circular: _alias -> object -> _argument
+lazy from poop.types._alias import unalias
+
 # circular: _bridge, _mapping and mapping_proxy all import _argument
 lazy from poop.types._bridge import to_python
 lazy from poop.types._lookup import Lookup, is_lookup
@@ -73,6 +76,21 @@ def a_class(value: object, selector: str) -> type | tuple[type, ...]:
     raise mirrors.TypeError(
         f"#{selector} expects a class, got {article(type(value).__name__)}"
     )
+
+
+def fits(
+    kinds: object, selector: str, asked: Callable[[type | tuple[type, ...]], bool]
+) -> bool:
+    """Whether `asked` holds for a class, or for any class of a tuple.
+
+    `isinstance` and `issubclass` take a tuple, of tuples too, and stop at the
+    first class that answers yes. `unalias` because a bare `int` resolves to
+    the alias that makes a *call* mean conversion, and an `Int` is not an
+    instance of it.
+    """
+    if isinstance(kinds, Tuple):
+        return any(fits(kind, selector, asked) for kind in kinds._items)
+    return asked(a_class(unalias(kinds), selector))
 
 
 def a_bound(value: object, selector: str, role: str) -> int | None:

@@ -311,6 +311,33 @@ def test_is_subclass_refuses_what_is_no_class_in_a_tuple() -> None:
         Interpreter().run_source("KeyError.is_subclass((str, 5))")
 
 
+@pytest.mark.parametrize(
+    ("question", "answer"),
+    [
+        ("(1).is_instance((str, int))", "True"),
+        ("(1).is_instance((str, list))", "False"),
+        ("(1).is_instance(())", "False"),
+        ("(1).is_instance((str, (list, int)))", "True"),
+        ("A().is_instance((str, ValueError))", "True"),
+        ("ValueError('x').is_instance((str, Exception))", "True"),
+        ("A.is_instance((str, ValueError))", "False"),
+    ],
+)
+def test_is_instance_takes_a_tuple_of_classes(
+    question: str, answer: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f"class A(ValueError):\n    pass\n\n{question}.print()"
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == f"{answer}\n"
+
+
+@pytest.mark.parametrize("asked", ["(1)", "int"])
+def test_is_instance_refuses_what_is_no_class_in_a_tuple(asked: str) -> None:
+    sentence = "#is_instance expects a class, got an int"
+    with pytest.raises(ExecutionError, match=sentence):
+        Interpreter().run_source(f"{asked}.is_instance((str, 5))")
+
+
 def test_a_class_answers_the_none_protocol_as_never_none() -> None:
     assert _Dog.if_none(lambda: 0) is _Dog
     assert _Dog.if_not_none(lambda c: c.name()) == Str("_Dog")

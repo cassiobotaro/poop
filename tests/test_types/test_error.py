@@ -143,6 +143,18 @@ def test_is_instance_sees_a_user_defined_subclass() -> None:
     assert e.is_instance(MIRRORS["ValueError"]) is true
 
 
+def test_is_instance_takes_a_tuple_of_kinds(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        "Try(lambda: 1 / 0).except_(Exception, lambda e: [\n"
+        "    e.is_instance((KeyError, ArithmeticError)),\n"
+        "    e.is_instance((KeyError, TypeError)),\n"
+        "].repr().print()).run()"
+    )
+    assert capsys.readouterr().out == "[True, False]\n"
+
+
 def test_is_instance_refuses_a_non_class() -> None:
     e = Error(ValueError("m"))
     with pytest.raises(TypeError, match="#is_instance expects a class"):

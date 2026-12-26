@@ -18,8 +18,7 @@ from poop.types.meta import PoopMeta, _own_entry
 # eagerly here. A lazy import resolves on first use, inside a method body,
 # when both sides exist; after that the name is a plain global.
 lazy from poop.types import mirrors
-lazy from poop.types._alias import unalias
-lazy from poop.types._argument import a_block, a_class, a_text, text_like
+lazy from poop.types._argument import a_block, a_text, fits, text_like
 lazy from poop.types._template_field import as_field
 lazy from poop.types._unwrap import _is_absent, _unwrap_bool
 lazy from poop.types.block import _as_block
@@ -29,13 +28,13 @@ lazy from poop.types.int import Int
 lazy from poop.types.list import List
 lazy from poop.types.none import none
 lazy from poop.types.string import Str, _template_refusal
-lazy from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
+    from poop.types.tuple import Tuple
 
 
 class MessageNotUnderstood(AttributeError):
@@ -235,18 +234,16 @@ class Object(metaclass=PoopMeta):
     def callable(self) -> Boolean:
         return to_boolean(builtins.callable(self))
 
-    def is_instance(self, type_: type) -> Boolean:
-        # `unalias` because a bare `int` resolves to the alias that makes a
-        # *call* mean conversion, and an `Int` is not an instance of it.
-        return to_boolean(isinstance(self, a_class(unalias(type_), "is_instance")))
+    def is_instance(self, type_: type | Tuple) -> Boolean:
+        return to_boolean(
+            fits(type_, "is_instance", lambda kind: isinstance(self, kind))
+        )
 
     @classmethod
     def is_subclass(cls, other: type | Tuple) -> Boolean:
-        # A tuple asks for any of its classes, nested ones too, as in Python.
-        if isinstance(other, Tuple):
-            kinds = cast("tuple[type | Tuple, ...]", other._items)
-            return to_boolean(any(cls.is_subclass(kind) for kind in kinds))
-        return to_boolean(issubclass(cls, a_class(unalias(other), "is_subclass")))
+        return to_boolean(
+            fits(other, "is_subclass", lambda kind: issubclass(cls, kind))
+        )
 
     def repr(self) -> Str:
         return Str(builtins.repr(self))

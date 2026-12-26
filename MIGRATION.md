@@ -3311,7 +3311,7 @@ This table lists every construct a validator refuses and what to write instead. 
 | `len(x)` | `x.len()` | `no_len` |
 | `abs(x)` | `x.abs()` | `no_abs` |
 | `hash(x)` | `x.hash()` | `no_hash` |
-| `isinstance(x, T)` | `x.is_instance(T)` | `no_isinstance` |
+| `isinstance(x, T)`, `isinstance(x, (T, U))` | `x.is_instance(T)`, `x.is_instance((T, U))` | `no_isinstance` |
 | `repr(x)` | `x.repr()` | `no_repr` |
 | `ascii(x)` | `x.ascii()` | `no_ascii` |
 | `issubclass(A, B)`, `issubclass(A, (B, C))` | `A.is_subclass(B)`, `A.is_subclass((B, C))` | `no_issubclass` |

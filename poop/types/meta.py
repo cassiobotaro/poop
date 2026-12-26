@@ -30,7 +30,7 @@ from poop.types._unequal import unequal
 # imported eagerly here; each resolves on first use, inside a method body.
 lazy from poop.types import mirrors
 lazy from poop.types._alias import unalias
-lazy from poop.types._argument import a_block, a_class, a_text, text_like
+lazy from poop.types._argument import a_block, a_text, fits, text_like
 lazy from poop.types._bridge import to_python
 lazy from poop.types._message import describe_operand
 lazy from poop.types._unwrap import _is_absent, _unwrap_bool
@@ -52,6 +52,7 @@ if TYPE_CHECKING:
 
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
+    from poop.types.tuple import Tuple
 
 
 class _Message[C, **P, R](Protocol):
@@ -1419,12 +1420,13 @@ class PoopMeta(type):
         return to_boolean(cls is not other)
 
     @class_side
-    def is_instance(cls, type_: type) -> Boolean:
+    def is_instance(cls, type_: type | Tuple) -> Boolean:
         # A class is an instance of its metaclass, not of its own bases, so
         # `Foo.is_instance(Object)` is `false` — `Foo.is_subclass(Object)` is
-        # the "descends from" question. `unalias` for the reason
-        # `Object.is_instance` gives.
-        return to_boolean(isinstance(cls, a_class(unalias(type_), "is_instance")))
+        # the "descends from" question.
+        return to_boolean(
+            fits(type_, "is_instance", lambda kind: isinstance(cls, kind))
+        )
 
     @class_side
     def if_none(cls, block: Callable[[], object]) -> PoopMeta:

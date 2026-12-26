@@ -1,8 +1,7 @@
 import builtins
 from typing import TYPE_CHECKING, Never, final
 
-from poop.types._alias import unalias
-from poop.types._argument import a_class
+from poop.types._argument import fits
 from poop.types._message import poop_message
 from poop.types._selectors import explain, is_message, not_understood
 from poop.types._unequal import unequal
@@ -128,7 +127,7 @@ class Error(Object, name="object"):
         """
         return self.kind()
 
-    def is_instance(self, type_: type) -> Boolean:
+    def is_instance(self, type_: type | Tuple) -> Boolean:
         """Transparent identity, like `class_` — ask the exception, not the wrapper.
 
         `Object.is_instance` asks about `self`, and `self` is the `Error`, so it
@@ -141,11 +140,11 @@ class Error(Object, name="object"):
         dispatching inside on `e.is_instance(...)` is how POOP spells several
         `except` clauses.
 
-        `unalias` is applied here rather than delegated to `Object.is_instance`
-        because the check runs against `kind()`, not against `self`.
+        Asked here rather than delegated to `Object.is_instance` because the
+        check runs against `kind()`, not against `self`.
         """
         return to_boolean(
-            issubclass(self.kind(), a_class(unalias(type_), "is_instance"))
+            fits(type_, "is_instance", lambda kind: issubclass(self.kind(), kind))
         )
 
     def cause(self) -> Error | NoneClass:
