@@ -259,6 +259,11 @@ def class_side_answer(cls: type, name: str) -> object:
     return found.__get__(cls, type(cls))
 
 
+def class_side_answers(cls: type, name: str) -> bool:
+    """Whether `cls.name` is a class-side message and no value of the program's."""
+    return class_side_answer(cls, name) is not _NOT_CLASS_SIDE
+
+
 def class_side_refusal[C, **P, R](fn: _Message[C, P, R]) -> class_side[C, P, R]:
     """A class-side descriptor that only ever refuses.
 

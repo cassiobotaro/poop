@@ -536,12 +536,18 @@ class Namespace(Object, name="Namespace"):
         object.__setattr__(namespace, "_native", native)
         return namespace
 
+    def __getattribute__(self, name: str) -> object:
+        # An argument is the program's under any name: `--format` and `--dir`
+        # stand in front of the messages every object answers.
+        if not name.startswith("_"):
+            values = vars(object.__getattribute__(self, "_native"))
+            if name in values:
+                return to_poop(values[name])
+        return object.__getattribute__(self, name)
+
     def __getattr__(self, name: str) -> object:
         if name.startswith("_"):
             raise AttributeError(name)
-        values = vars(object.__getattribute__(self, "_native"))
-        if name in values:
-            return to_poop(values[name])
         raise mirrors.AttributeError(f"Namespace has no argument named {name}")
 
     def __setattr__(self, name: str, value: object) -> None:
@@ -550,6 +556,10 @@ class Namespace(Object, name="Namespace"):
                 f"Namespace cannot hold {name} — an argument's name starts with a letter"
             )
         setattr(self._native, name, to_python(value))
+
+    def includes(self, key: object) -> Boolean:
+        """Whether an argument has the name: `"format" in args`."""
+        return to_boolean(to_python(key) in vars(self._native))
 
     def __eq__(self, other: object) -> Boolean:
         if not isinstance(other, Namespace):

@@ -388,6 +388,17 @@ class NamespaceProxy(BaseProxy, name="NamespaceProxy"):
 
     __slots__ = ()
 
+    def __getattribute__(self, name: str) -> object:
+        # A field is the program's under any name: `format` and `dir` stand in
+        # front of the messages every object answers.
+        answer = object.__getattribute__(self, name)
+        if name.startswith("_") or name == "does_not_understand":
+            return answer
+        try:
+            return self._call("at", (_packed(Str(name), building=False),), {})
+        except mirrors.Exception:
+            return answer
+
     def does_not_understand(self, name: Str) -> object:
         raw = str(name)
         if raw.startswith("_"):

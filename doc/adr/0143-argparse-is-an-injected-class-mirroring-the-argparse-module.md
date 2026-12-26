@@ -12,6 +12,8 @@ Amended by [317. What a mirror's object sends itself reaches the override](0317-
 
 Amended by [323. A program's action is the one argparse runs](0323-a-program-s-action-is-the-one-argparse-runs.md)
 
+Amended by [333. A field or an argument is the program's under any name](0333-a-field-or-an-argument-is-the-program-s-under-any-name.md)
+
 ## Context
 
 A POOP program cannot read its command line. `import argparse` and `import sys` are refused (ADR 9), and `poop app.py a b` refused the extra words: typer answered `Got unexpected extra argument(s) (a b)`. A program that takes a file name or a flag has no way to be told one.

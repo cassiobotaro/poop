@@ -21,6 +21,7 @@ generated comparison answers a POOP `bool`, and an instance's `__str__` is its
 where Python falls back to the `repr`.
 """
 
+import annotationlib
 import dataclasses
 from functools import wraps
 from types import FunctionType
@@ -40,6 +41,7 @@ from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
 from poop.types.exceptions import module_mirror
 from poop.types.list import List
+from poop.types.meta import class_side_answers
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -190,9 +192,25 @@ def _adapt(cls: type, before: dict[str, object]) -> type:
     return cls
 
 
+def _spell_out(cls: type) -> None:
+    """Give each field named as a class-side message the `field()` it stands for.
+
+    `dataclasses` reads a field's default off the class, where `name`, `hash`
+    and the rest answer the class side: `name: str` with no default took that
+    block for one. A bare `field()` says there is none, and `dataclasses` takes
+    it off the class again.
+    """
+    for name in annotationlib.get_annotations(
+        cls, format=annotationlib.Format.FORWARDREF
+    ):
+        if class_side_answers(cls, name):
+            _set(cls, name, dataclasses.field())
+
+
 def _decorate(cls: object, options: dict[str, object]) -> type:
     if not isinstance(cls, type) or not issubclass(cls, Object):
         raise mirrors.TypeError(f"@dataclass decorates a class, got {_kind(cls)}")
+    _spell_out(cls)
     before = dict(vars(cls))
     flags = {name: _flag(value) for name, value in options.items()}
     try:

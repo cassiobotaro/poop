@@ -2402,6 +2402,87 @@ Unittest.main()
             errors=slice(-3, None), mask=(r"in \d\.\d+s",), fails=False, status=1
         ),
     ),
+    "a dataclass's required field named as a class's message (ADR 333)": Pair(
+        python="""
+from dataclasses import dataclass, field, make_dataclass
+@dataclass
+class Person:
+    name: str
+    age: int
+@dataclass(frozen=True, slots=True)
+class Entry:
+    size: int
+    hash: str
+@dataclass
+class Child(Person):
+    name: int
+    superclass: str = "none"
+print(Person("Ana", 3), Entry(1, "ab"), Child(1, 2), Entry(1, "ab").hash)
+for build in (lambda: Person(3), lambda: Entry(3), lambda: make_dataclass("M", ["name"])()):
+    try:
+        build()
+    except TypeError:
+        print("refused")
+print(make_dataclass("M", ["name", ("hash", int, field(default=3))])(2))
+""",
+        poop="""
+@dataclass
+class Person(Object):
+    name: str
+    age: int
+@dataclass(frozen=True, slots=True)
+class Entry(Object):
+    size: int
+    hash: str
+@dataclass
+class Child(Person):
+    name: int
+    superclass: str = "none"
+(Person("Ana", 3), Entry(1, "ab"), Child(1, 2), Entry(1, "ab").hash).print()
+(lambda: Person(3), lambda: Entry(3), lambda: Dataclasses.make_dataclass("M", ["name"])()).do(
+    lambda build: Try(build).except_(TypeError, lambda _: "refused".print()).run()
+)
+Dataclasses.make_dataclass("M", ["name", ("hash", int, field(default=3))])(2).print()
+""",
+    ),
+    "an argument named as an object's message (ADR 333)": Pair(
+        python="""
+import argparse
+import multiprocessing
+parser = argparse.ArgumentParser(prog="app")
+parser.add_argument("--format", default="json")
+parser.add_argument("--dir")
+parser.add_argument("--hash", action="store_true")
+args = parser.parse_args(["--dir", "out"])
+print(args.format, args.dir, args.hash)
+args.format = "text"
+print(args.format, args, "format" in args, "print" in args)
+print(argparse.Namespace(repr=1).repr)
+with multiprocessing.get_context("fork").Manager() as manager:
+    shared = manager.Namespace()
+    shared.format = "json"
+    shared.size = 2
+    print(shared.format, shared.size, str(shared))
+""",
+        poop="""
+parser = Argparse.ArgumentParser(prog="app")
+parser.add_argument("--format", default="json")
+parser.add_argument("--dir")
+parser.add_argument("--hash", action="store_true")
+args = parser.parse_args(["--dir", "out"])
+(args.format, args.dir, args.hash).print()
+args.format = "text"
+(args.format, args, args.includes("format"), args.includes("print")).print()
+Argparse.Namespace(repr=1).repr.print()
+class App(Object):
+    def run(self, manager):
+        shared = manager.Namespace()
+        shared.format = "json"
+        shared.size = 2
+        (shared.format, shared.size, str(shared)).print()
+With(lambda: Multiprocessing.get_context("fork").Manager()).do(lambda manager: App().run(manager))
+""",
+    ),
     "a class that extends a dataclass shows its own fields": Pair(
         python="""
 from dataclasses import dataclass

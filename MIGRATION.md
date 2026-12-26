@@ -4170,7 +4170,7 @@ Python's `dataclasses` module ([ADR 125](doc/adr/0125-dataclass-is-the-one-decor
 | `make_dataclass("P", ["x", ("y", int)])` | `Dataclasses.make_dataclass("P", ["x", ("y", int)])` | a class built on `Object` |
 | `FrozenInstanceError`, `MISSING`, `Field` | `Dataclasses.FrozenInstanceError`, `Dataclasses.MISSING`, `Dataclasses.Field` | `f.repr` and `f.hash` are a `Field`'s attributes, as in Python, so its text is `str(f)` |
 
-A generated comparison answers a POOP `bool`, and a dataclass prints as its `repr` unless the class defines `__str__`, as in Python. Assigning to a field of a frozen instance raises `Dataclasses.FrozenInstanceError`, an `AttributeError`, with `dataclasses`' sentence: `cannot assign to field 'x'`. `InitVar[int]` is refused by `no_subscript`; write `InitVar` bare, as Python also accepts.
+A field may have any name, `name` and `hash` included, though every class answers a message of that name ([ADR 333](doc/adr/0333-a-field-or-an-argument-is-the-program-s-under-any-name.md)). A generated comparison answers a POOP `bool`, and a dataclass prints as its `repr` unless the class defines `__str__`, as in Python. Assigning to a field of a frozen instance raises `Dataclasses.FrozenInstanceError`, an `AttributeError`, with `dataclasses`' sentence: `cannot assign to field 'x'`. `InitVar[int]` is refused by `no_subscript`; write `InitVar` bare, as Python also accepts.
 
 ### `Argparse`
 
@@ -4186,7 +4186,7 @@ Python's `argparse` module, as a class with no instances ([ADR 143](doc/adr/0143
 | `p.set_defaults(**kw)`, `p.get_default(dest)` | the same | |
 | `p.format_usage()`, `format_help()`, `print_usage(file)`, `print_help(file)` | the same | `file` is a `File`, or standard output |
 | `p.error(message)` | the same | prints the usage and ends the program with status 2 |
-| `args.name` | the same | an attribute, assignable; `Argparse.Namespace(**kw)` builds one |
+| `args.name`, `"name" in args` | `args.name`, `args.includes("name")` | an attribute, assignable, under any name: `args.format` is the value of `--format` ([ADR 333](doc/adr/0333-a-field-or-an-argument-is-the-program-s-under-any-name.md)); a `bool`; `Argparse.Namespace(**kw)` builds one |
 | `argparse.ArgumentError`, `ArgumentTypeError` | `Argparse.ArgumentError`, `Argparse.ArgumentTypeError` | under `Exception`; a `type` raises the second to word its refusal |
 | `argparse.SUPPRESS`, `OPTIONAL`, `ZERO_OR_MORE`, `ONE_OR_MORE`, `PARSER`, `REMAINDER` | the same on `Argparse` | attributes |
 | `p.exit(status=0, message=None)`, `p.convert_arg_line_to_args(line)` | the same | prints the message and ends the program with the status; a `list` of `str`s |
