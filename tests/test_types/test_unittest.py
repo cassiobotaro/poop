@@ -92,8 +92,14 @@ def test_unittest_mirrors_part_of_unittest_s_all() -> None:
 
 def test_every_assert_is_one_of_unittest_s() -> None:
     asserts = {name for name in vars(Unittest.TestCase) if name.startswith("assert")}
-    assert asserts <= set(dir(unittest.TestCase))
-    assert {"assertEqual", "assertRaises", "assertTrue", "assertIn"} <= asserts
+    pythons = {name for name in dir(unittest.TestCase) if name.startswith("assert")}
+    # ADR 196 leaves these out: they watch `warnings` and `logging`.
+    assert asserts == pythons - {
+        "assertLogs",
+        "assertNoLogs",
+        "assertWarns",
+        "assertWarnsRegex",
+    }
 
 
 def test_unittest_is_named_unittest(capsys: pytest.CaptureFixture[str]) -> None:
@@ -426,6 +432,12 @@ _PASSING = (
     'self.assertNotEndsWith("abc", "b")',
     "self.assertIs(None, None)",
     "self.assertIsNot([], [])",
+    "self.assertIsSubclass(KeyError, LookupError)",
+    "self.assertIsSubclass(KeyError, (str, LookupError))",
+    "self.assertNotIsSubclass(str, int)",
+    'self.assertHasAttr("a", "upper")',
+    'self.assertHasAttr(self, "test_it")',
+    'self.assertNotHasAttr("a", "nope")',
 )
 
 
@@ -455,6 +467,32 @@ _FAILING = (
     (
         'self.assertIsInstance("a", int)',
         "AssertionError: 'a' is not an instance of <class 'int'>",
+    ),
+    (
+        "self.assertIsSubclass(str, int)",
+        "AssertionError: <class 'str'> is not a subclass of <class 'int'>",
+    ),
+    (
+        "self.assertIsSubclass(str, (int, bytes))",
+        "AssertionError: <class 'str'> is not a subclass of any of "
+        "(<class 'int'>, <class 'bytes'>)",
+    ),
+    ("self.assertIsSubclass(1, int)", "AssertionError: 1 is not a class"),
+    (
+        "self.assertNotIsSubclass(KeyError, (str, LookupError))",
+        "AssertionError: <class 'KeyError'> is a subclass of <class 'LookupError'>",
+    ),
+    (
+        'self.assertHasAttr("a", "nope")',
+        "AssertionError: 'str' object has no attribute 'nope'",
+    ),
+    (
+        'self.assertHasAttr(T, "nope")',
+        "AssertionError: type object 'T' has no attribute 'nope'",
+    ),
+    (
+        'self.assertNotHasAttr("a", "upper")',
+        "AssertionError: 'str' object has unexpected attribute 'upper'",
     ),
     ("self.assertGreater(1, 2)", "AssertionError: 1 not greater than 2"),
     ("self.assertAlmostEqual(1.0, 1.1)", "AssertionError: 1.0 != 1.1 within 7 places"),

@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 from poop.types import mirrors
 from poop.types._alias import unalias
 from poop.types._argument import a_class, a_text
+from poop.types._attr_guard import _checked_name
 from poop.types._bridge import to_poop, to_python
 from poop.types._descriptor import message
 from poop.types._hooked import crossing, hooked, past
@@ -362,6 +363,27 @@ class TestCase(Object, name="TestCase"):
             _a_class(cls, "assertNotIsInstance"),
             msg=msg,
         )
+
+    def assertIsSubclass(
+        self, cls: object, superclass: object, msg: object = None
+    ) -> NoneClass:
+        parents = _a_class(superclass, "assertIsSubclass")
+        return self._check("assertIsSubclass", unalias(cls), parents, msg=msg)
+
+    def assertNotIsSubclass(
+        self, cls: object, superclass: object, msg: object = None
+    ) -> NoneClass:
+        parents = _a_class(superclass, "assertNotIsSubclass")
+        return self._check("assertNotIsSubclass", unalias(cls), parents, msg=msg)
+
+    # What the object answers `has_attr` for.
+    def assertHasAttr(self, obj: object, name: object, msg: object = None) -> NoneClass:
+        return self._check("assertHasAttr", obj, _checked_name(name), msg=msg)
+
+    def assertNotHasAttr(
+        self, obj: object, name: object, msg: object = None
+    ) -> NoneClass:
+        return self._check("assertNotHasAttr", obj, _checked_name(name), msg=msg)
 
     # --- containers and text ---
 
