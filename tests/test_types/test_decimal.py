@@ -583,3 +583,13 @@ def test_a_signal_raised_without_a_condition_list_keeps_its_own_class() -> None:
     with pytest.raises(mirror_of(decimal.DivisionByZero)) as exc_info:
         native_answer(divide)
     assert str(exc_info.value) == "division by zero"
+
+
+@pytest.mark.parametrize(
+    "comparison",
+    ['Decimal("NaN") < 1', '1 < Decimal("NaN")', 'Decimal("sNaN") == Decimal(1)'],
+)
+def test_a_nan_compared_is_refused_in_poop_s_words(comparison: str) -> None:
+    sentence = "InvalidOperation: the operation is invalid for these operands"
+    with pytest.raises(ExecutionError, match=sentence):
+        Interpreter().run_source(comparison)

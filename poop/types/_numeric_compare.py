@@ -21,6 +21,9 @@ globals after that.
 import operator
 from typing import TYPE_CHECKING
 
+# startup: read only once a comparison is refused
+lazy import decimal
+
 from poop.types._mixin import _Mixin
 from poop.types._sentinel import NOT_NUMERIC
 from poop.types._unequal import unequal
@@ -28,6 +31,7 @@ from poop.types._unequal import unequal
 # circular: boolean inherits this module's mixin, complex imports boolean
 lazy from poop.types.boolean import to_boolean
 lazy from poop.types.complex import Complex
+lazy from poop.types.decimal_signals import native_answer
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -63,13 +67,18 @@ class _NumericCompareMixin(_Mixin):  # noqa: PLW1641 — the numeric rungs hash 
         """The raw Python number behind ``self``. Supplied by each rung."""
         raise NotImplementedError
 
+    # A `Decimal` NaN is refused by `decimal` in every order, and asked again
+    # through `native_answer`, which raises the refusal as its mirror.
     def _order(
         self, other: object, op: Callable[[int | float, int | float], bool]
     ) -> Boolean:
         v = _num_value(other)
         if v is NOT_NUMERIC:
             return NotImplemented
-        return to_boolean(op(self._order_value(), v))
+        try:
+            return to_boolean(op(self._order_value(), v))
+        except decimal.DecimalException:
+            return to_boolean(native_answer(op, self._order_value(), v))
 
     def __lt__(self, other: object) -> Boolean:
         return self._order(other, operator.lt)
@@ -91,4 +100,7 @@ class _NumericCompareMixin(_Mixin):  # noqa: PLW1641 — the numeric rungs hash 
             if isinstance(other, Complex):
                 return to_boolean(self._order_value() == other._value)
             return unequal(other)
-        return to_boolean(self._order_value() == v)
+        try:
+            return to_boolean(self._order_value() == v)
+        except decimal.DecimalException:
+            return to_boolean(native_answer(operator.eq, self._order_value(), v))
