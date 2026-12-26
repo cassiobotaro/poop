@@ -63,8 +63,12 @@ class _Whole:
         if programs_own(type(self._value), "__format__") or self._native is self._value:
             return builtins.format(self._value, spec)
         # Python's own `__format__` prints the object for an empty spec, so a
-        # `__str__` written below it is read; a spec formats the value.
-        return builtins.format(self._native, spec) if spec else str(self._value)
+        # `__str__` written below it is read; a spec formats the value. A
+        # `Decimal`'s and a `Fraction`'s format the number for any spec.
+        numbers = (decimal.Decimal, fractions.Fraction)
+        if spec or isinstance(self._native, numbers):
+            return builtins.format(self._native, spec)
+        return str(self._value)
 
     def __getattr__(self, name: str) -> object:
         return as_field(builtins.getattr(self._value, name))

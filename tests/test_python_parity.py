@@ -3678,6 +3678,64 @@ p = Email.policy.default
 "{} {}".format(p.header_max_count("To"), p.header_store_parse("To", "a@b.c")).print()
 """,
     ),
+    "a number's own text in a template": Pair(
+        python="""
+import decimal
+import fractions
+
+
+class D(decimal.Decimal):
+    def __str__(self):
+        return "D!"
+
+
+class F(fractions.Fraction):
+    def __str__(self):
+        return "F!"
+
+
+class I(int):
+    def __str__(self):
+        return "I!"
+
+
+d, f, i = D("1.5"), F(1, 2), I(3)
+print(f"{d} {f} {i}")
+print(f"{d!s} {f!s} {i!s}")
+print(f"{d:.2f} {f:.2f} {i:02}")
+print("%s %s %s" % (d, f, i))
+print(format(d))
+print(format(f, ""))
+print(format(i))
+""",
+        poop="""
+class D(Decimal):
+    def __str__(self):
+        return "D!"
+
+
+class F(Fraction):
+    def __str__(self):
+        return "F!"
+
+
+class I(int):
+    def __str__(self):
+        return "I!"
+
+
+d = D("1.5")
+f = F(1, 2)
+i = I(3)
+f"{d} {f} {i}".print()
+f"{d!s} {f!s} {i!s}".print()
+f"{d:.2f} {f:.2f} {i:02}".print()
+("%s %s %s" % (d, f, i)).print()
+d.format().print()
+f.format("").print()
+i.format().print()
+""",
+    ),
 }
 
 

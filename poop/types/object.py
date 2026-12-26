@@ -20,6 +20,7 @@ from poop.types.meta import PoopMeta, _own_entry
 lazy from poop.types import mirrors
 lazy from poop.types._alias import unalias
 lazy from poop.types._argument import a_block, a_class, a_text, text_like
+lazy from poop.types._template_field import as_field
 lazy from poop.types._unwrap import _is_absent, _unwrap_bool
 lazy from poop.types.block import _as_block
 lazy from poop.types.boolean import false, to_boolean, true
@@ -263,7 +264,9 @@ class Object(metaclass=PoopMeta):
         spec_value = (
             "" if _is_absent(spec) else text_like(spec, "format", "a str", (str,))
         )
-        target = _faithful(self)
+        # What a template makes of the same value, a program's `__str__` and
+        # `__format__` included.
+        target = as_field(self)
         try:
             return Str(builtins.format(target, spec_value))
         except ValueError as exc:
