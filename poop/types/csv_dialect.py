@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
+from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
@@ -242,13 +243,19 @@ def _each(value: object) -> list[object]:
         ) from None
 
 
+# `has_header` sniffs the sample first.
+_SNIFFER_HOOKS = {
+    "sniff": crossing("sniff", sent=lambda found: native_dialect(found, "has_header"))
+}
+
+
 class Sniffer(Object, name="Sniffer"):
     """Guesses a sample's dialect: `Csv.Sniffer().sniff("a;b\\n1;2\\n")`."""
 
     __slots__ = ("_native",)
 
     def __init__(self) -> None:
-        self._native = csv.Sniffer()
+        begun(self, csv.Sniffer, _SNIFFER_HOOKS)()
 
     def sniff(self, sample: Str, delimiters: Str | NoneClass | None = None) -> Dialect:
         text = a_text(sample, "sniff", "sample", "")
@@ -257,11 +264,11 @@ class Sniffer(Object, name="Sniffer"):
             if _is_absent(delimiters)
             else a_text(delimiters, "sniff", "delimiters", "")
         )
-        return Dialect._of(answer(self._native.sniff, text, chars))
+        return Dialect._of(answer(past(self._native).sniff, text, chars))
 
     def has_header(self, sample: Str) -> Boolean:
         text = a_text(sample, "has_header", "sample", "")
-        return to_boolean(answer(self._native.has_header, text))
+        return to_boolean(answer(past(self._native).has_header, text))
 
     @property
     def preferred(self) -> List:

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, final
 from poop.types import mirrors
 from poop.types._argument import a_text
 from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import begun, crossing, past, read
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
@@ -140,7 +141,7 @@ class Writer(Object, name="writer"):
 
     def writerows(self, rows: object) -> NoneClass:
         for row in lines_of(rows, "writerows"):
-            self.writerow(row)
+            answer(self._native.writerow, _fields(row, "writerow"))
         return none
 
     @property
@@ -169,6 +170,11 @@ def _names(value: object, selector: str) -> list[object] | None:
     return [to_python(name) for name in lines_of(value, selector)]
 
 
+# What Python's own code asks a reader and a writer of dictionaries for.
+_READER_HOOKS = {"fieldnames": read("fieldnames"), "line_num": read("line_num")}
+_WRITER_HOOKS = {"writerow": crossing("writerow")}
+
+
 @final
 class DictReader(_IteratorBase[Dict], name="DictReader"):
     """Each row a `dict` keyed by the header: `Csv.DictReader(lines)`."""
@@ -184,8 +190,8 @@ class DictReader(_IteratorBase[Dict], name="DictReader"):
         dialect: object = None,
         **fmtparams: object,
     ) -> None:
-        self._native = answer(
-            csv.DictReader,
+        answer(
+            begun(self, csv.DictReader, _READER_HOOKS),
             lines(f, "DictReader"),
             _names(fieldnames, "DictReader"),
             to_python(restkey),
@@ -197,7 +203,7 @@ class DictReader(_IteratorBase[Dict], name="DictReader"):
 
     @property
     def fieldnames(self) -> List | NoneClass:
-        names = answer(lambda: self._native.fieldnames)
+        names = answer(lambda: past(self._native).fieldnames)
         return none if names is None else List(*(to_poop(n) for n in names))
 
     @fieldnames.setter
@@ -247,8 +253,8 @@ class DictWriter(Object, name="DictWriter"):
         names = _names(fieldnames, "DictWriter")
         if names is None:
             raise mirrors.TypeError("#DictWriter's fieldnames must be a list, got None")
-        self._native = answer(
-            csv.DictWriter,
+        answer(
+            begun(self, csv.DictWriter, _WRITER_HOOKS),
             _Sink(f, "DictWriter"),
             names,
             "" if _is_absent(restval) else to_python(restval),
@@ -258,14 +264,16 @@ class DictWriter(Object, name="DictWriter"):
         )
 
     def writeheader(self) -> object:
-        return _optional(answer(self._native.writeheader))
+        return _optional(answer(past(self._native).writeheader))
 
     def writerow(self, rowdict: object) -> object:
-        return _optional(answer(self._native.writerow, _record(rowdict)))
+        return _optional(answer(past(self._native).writerow, _record(rowdict)))
 
     def writerows(self, rowdicts: object) -> NoneClass:
         for row in lines_of(rowdicts, "writerows"):
-            self.writerow(row)
+            # Python's writes each row itself: only `writeheader` asks for
+            # `writerow`.
+            answer(past(self._native).writerow, _record(row))
         return none
 
     @property

@@ -13,6 +13,7 @@ past its amplification limit (the "billion laughs") and never fetches an
 external entity, so a document from elsewhere is parsed as Python parses it.
 """
 
+import io
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator, MutableMapping
 from typing import TYPE_CHECKING, Any, Never, cast, final
@@ -21,6 +22,7 @@ from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._at import indexing
 from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import begun, crossing, past
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
@@ -470,6 +472,24 @@ def _target(value: object, selector: str) -> object:
     return _source(value, selector, "file")
 
 
+def _read_from(native: Any) -> object:  # noqa: ANN401 — a name, a path or a file
+    """`_source` the other way: the document a tree is made with."""
+    if isinstance(native, io.IOBase):
+        return File._of(native, binary=not isinstance(native, io.TextIOBase))
+    return to_poop(native)
+
+
+def _parsed(root: object) -> object:
+    return root._native if isinstance(root, Element) else to_python(root)
+
+
+# Making a tree with a file parses it.
+_HOOKS = {
+    "parse": crossing("parse", _read_from, _parsed),
+    "write": crossing("write", _read_from),
+}
+
+
 @final
 class Tree(Object, name="ElementTree"):
     """Python's `ElementTree.ElementTree`: a whole document, around its root.
@@ -485,7 +505,7 @@ class Tree(Object, name="ElementTree"):
     def __init__(self, element: object = None, file: object = None) -> None:
         root = None if _is_absent(element) else _an_element(element, "ElementTree")
         source = None if _is_absent(file) else _source(file, "ElementTree", "file")
-        self._native = _answer(_ET.ElementTree, root, source)
+        _answer(begun(self, _ET.ElementTree, _HOOKS), root, source)
 
     @classmethod
     def _of(cls, native: ET.ElementTree) -> Tree:
@@ -494,15 +514,19 @@ class Tree(Object, name="ElementTree"):
         return tree
 
     def getroot(self) -> Element | NoneClass:
-        root = self._native.getroot()
+        root = past(self._native).getroot()
         return none if root is None else Element._of(root)
 
-    def parse(self, source: object) -> Element:
-        return Element._of(_answer(self._native.parse, _source(source, "parse")))
+    def parse(self, source: object, parser: object = None) -> Element:
+        if not _is_absent(parser):
+            raise mirrors.TypeError(
+                "#parse's parser must be none: ElementTree holds no parser class"
+            )
+        return Element._of(_answer(past(self._native).parse, _source(source, "parse")))
 
     def find(self, path: Str, namespaces: object = None) -> Element | NoneClass:
         found = _answer(
-            self._native.find,
+            past(self._native).find,
             _a_str(path, "find", "path"),
             _namespaces(namespaces, "find"),
         )
@@ -511,7 +535,7 @@ class Tree(Object, name="ElementTree"):
     def findall(self, path: Str, namespaces: object = None) -> List:
         return _texts(
             _answer(
-                self._native.findall,
+                past(self._native).findall,
                 _a_str(path, "findall", "path"),
                 _namespaces(namespaces, "findall"),
             )
@@ -521,7 +545,7 @@ class Tree(Object, name="ElementTree"):
         self, path: Str, default: object = None, namespaces: object = None
     ) -> object:
         found = _answer(
-            self._native.findtext,
+            past(self._native).findtext,
             _a_str(path, "findtext", "path"),
             None,
             _namespaces(namespaces, "findtext"),
@@ -531,12 +555,12 @@ class Tree(Object, name="ElementTree"):
         return _poop(found)
 
     def iter(self, tag: object = None) -> ElementIterator:
-        natives = _answer(self._native.iter, _optional_str(tag, "iter", "tag"))
+        natives = _answer(past(self._native).iter, _optional_str(tag, "iter", "tag"))
         return ElementIterator(map(Element._of, natives))
 
     def iterfind(self, path: Str, namespaces: object = None) -> ElementIterator:
         natives = _answer(
-            self._native.iterfind,
+            past(self._native).iterfind,
             _a_str(path, "iterfind", "path"),
             _namespaces(namespaces, "iterfind"),
         )
@@ -553,7 +577,7 @@ class Tree(Object, name="ElementTree"):
         short_empty_elements: Flag = None,
     ) -> NoneClass:
         _answer(
-            self._native.write,
+            past(self._native).write,
             _target(file, "write"),
             _optional_str(encoding, "write", "encoding"),
             None

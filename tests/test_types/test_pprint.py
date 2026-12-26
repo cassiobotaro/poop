@@ -38,10 +38,9 @@ def test_pprint_mirrors_every_name_of_the_pprint_module() -> None:
     assert mirrored == set(pprint.__all__)
 
 
-def test_the_printer_answers_python_s_methods_but_format() -> None:
-    # `format` is `object`'s substitute for the builtin on every POOP value.
+def test_the_printer_answers_python_s_methods() -> None:
     native = {n for n in vars(pprint.PrettyPrinter) if not n.startswith("_")}
-    assert {n for n in vars(PrettyPrinter) if is_message(n)} == native - {"format"}
+    assert {n for n in vars(PrettyPrinter) if is_message(n)} == native
 
 
 def test_pprint_is_named_pprint(capsys: pytest.CaptureFixture[str]) -> None:

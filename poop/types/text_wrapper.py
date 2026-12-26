@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, cast
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int, text_like
 from poop.types._bridge import to_poop
+from poop.types._hooked import begun, crossing, past
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.list import List
@@ -43,6 +44,9 @@ _DEFAULTS: dict[str, object] = {
     "max_lines": None,
     "placeholder": " [...]",
 }
+
+# What a wrapper asks itself for: `fill` joins what `wrap` answers.
+_HOOKS = {"wrap": crossing("wrap")}
 
 _TEXTS = frozenset({"initial_indent", "subsequent_indent", "placeholder"})
 _INTS = frozenset({"width", "tabsize", "max_lines"})
@@ -104,10 +108,10 @@ def _setting(name: str) -> property:
     """One setting as an attribute, read and assigned as Python's is."""
 
     def read(self: TextWrapper) -> object:
-        return to_poop(getattr(self._wrapper, name))
+        return to_poop(getattr(self._native, name))
 
     def write(self: TextWrapper, value: object) -> None:
-        setattr(self._wrapper, name, _native_setting(name, value))
+        setattr(self._native, name, _native_setting(name, value))
 
     return property(read, write)
 
@@ -115,7 +119,9 @@ def _setting(name: str) -> property:
 class TextWrapper(Object, name="TextWrapper"):
     """A text wrapper: `Textwrap.TextWrapper(width=40).fill(text)`."""
 
-    __slots__ = ("_wrapper",)
+    __slots__ = ("_native",)
+
+    _native: textwrap.TextWrapper
 
     def __init__(  # noqa: PLR0913, PLR0917 — Python's signature, setting for setting
         self,
@@ -150,14 +156,14 @@ class TextWrapper(Object, name="TextWrapper"):
                 "placeholder": placeholder,
             },
         )
-        self._wrapper = textwrap.TextWrapper(**settings)  # ty: ignore[invalid-argument-type]
+        begun(self, textwrap.TextWrapper, _HOOKS)(**settings)
 
     def wrap(self, text: Str) -> List:
-        lines = answer(self._wrapper.wrap, a_str(text, "wrap"))
+        lines = answer(past(self._native).wrap, a_str(text, "wrap"))
         return List(*(Str(line) for line in lines))
 
     def fill(self, text: Str) -> Str:
-        return Str(answer(self._wrapper.fill, a_str(text, "fill")))
+        return Str(answer(past(self._native).fill, a_str(text, "fill")))
 
     # The settings, as `textwrap.TextWrapper`'s attributes name them, read and
     # assigned as in Python.
@@ -176,9 +182,9 @@ class TextWrapper(Object, name="TextWrapper"):
 
     def __str__(self) -> str:
         # The settings that differ from Python's defaults, width always.
-        shown = [f"width={self._wrapper.width!r}"]
+        shown = [f"width={self._native.width!r}"]
         for name, default in _DEFAULTS.items():
-            value = getattr(self._wrapper, name)
+            value = getattr(self._native, name)
             if name != "width" and value != default:
                 shown.append(f"{name}={value!r}")
         return f"TextWrapper({', '.join(shown)})"

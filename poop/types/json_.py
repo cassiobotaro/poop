@@ -20,6 +20,7 @@ from poop.types._error_fields import built
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
+from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean
 from poop.types.byte_array import ByteArray
@@ -113,10 +114,12 @@ def _contents(
 ) -> object:
     """A container's elements as natives, in the container's own shape."""
     if isinstance(value, (Dict, FrozenDict)):
-        return {
-            _encodable(k, inside): _encodable(v, inside) for k, v in value._data.items()
-        }
-    items = [_encodable(item, inside) for item in value._items]
+        # Python asks a subclass for its `items`, and iterates a list's.
+        pairs = value.items() if programs_own(type(value), "items") else None
+        entries = value._data.items() if pairs is None else map(tuple, pairs)
+        return {_encodable(k, inside): _encodable(v, inside) for k, v in entries}
+    own = programs_own(type(value), "__iter__")
+    items = [_encodable(item, inside) for item in (value if own else value._items)]
     return items if isinstance(value, List) else tuple(items)
 
 

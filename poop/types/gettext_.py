@@ -15,6 +15,8 @@ from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, an_int
+from poop.types._bridge import to_poop
+from poop.types._hooked import begun, crossing, past, stands_for
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
@@ -94,9 +96,24 @@ def _count(value: object, selector: str) -> int:
 
 
 def _translations(native: _gettext.NullTranslations) -> NullTranslations:
+    if (own := stands_for(native)) is not None:
+        return own
     if isinstance(native, _gettext.GNUTranslations):
         return GNUTranslations._of(native)
     return NullTranslations._of(native)
+
+
+def _seen(native: object) -> object:
+    if isinstance(native, _gettext.NullTranslations):
+        return _translations(native)
+    return to_poop(native)
+
+
+# What a catalog asks the ones behind it, and itself, for.
+_HOOKS = {
+    name: crossing(name, _seen)
+    for name in ("add_fallback", "gettext", "ngettext", "npgettext", "pgettext")
+}
 
 
 class NullTranslations(Object, name="NullTranslations"):
@@ -111,8 +128,9 @@ class NullTranslations(Object, name="NullTranslations"):
     _native: _gettext.NullTranslations
 
     def __init__(self, fp: object = None) -> None:
-        self._native = _answer(
-            _gettext.NullTranslations, _file(fp, type(self).__name__)
+        _answer(
+            begun(self, _gettext.NullTranslations, _HOOKS),
+            _file(fp, type(self).__name__),
         )
 
     @classmethod
@@ -122,11 +140,11 @@ class NullTranslations(Object, name="NullTranslations"):
         return catalog
 
     def gettext(self, message: Str) -> Str:
-        return Str(self._native.gettext(_text(message, "gettext", "message")))
+        return Str(past(self._native).gettext(_text(message, "gettext", "message")))
 
     def ngettext(self, singular: Str, plural: Str, n: Int | int) -> Str:
         return Str(
-            self._native.ngettext(
+            past(self._native).ngettext(
                 _text(singular, "ngettext", "singular"),
                 _text(plural, "ngettext", "plural"),
                 _count(n, "ngettext"),
@@ -135,7 +153,7 @@ class NullTranslations(Object, name="NullTranslations"):
 
     def pgettext(self, context: Str, message: Str) -> Str:
         return Str(
-            self._native.pgettext(
+            past(self._native).pgettext(
                 _text(context, "pgettext", "context"),
                 _text(message, "pgettext", "message"),
             )
@@ -143,7 +161,7 @@ class NullTranslations(Object, name="NullTranslations"):
 
     def npgettext(self, context: Str, singular: Str, plural: Str, n: Int | int) -> Str:
         return Str(
-            self._native.npgettext(
+            past(self._native).npgettext(
                 _text(context, "npgettext", "context"),
                 _text(singular, "npgettext", "singular"),
                 _text(plural, "npgettext", "plural"),
@@ -157,7 +175,7 @@ class NullTranslations(Object, name="NullTranslations"):
                 "#add_fallback expects translations, "
                 f"got {article(type(fallback).__name__)}"
             )
-        self._native.add_fallback(fallback._native)
+        past(self._native).add_fallback(fallback._native)
         return none
 
     def info(self) -> Dict:
@@ -185,7 +203,9 @@ class GNUTranslations(NullTranslations, name="GNUTranslations"):
             raise mirrors.TypeError(
                 "#GNUTranslations expects a file opened as bytes, got nothing"
             )
-        self._native = _answer(_gettext.GNUTranslations, _file(fp, "GNUTranslations"))
+        _answer(
+            begun(self, _gettext.GNUTranslations, _HOOKS), _file(fp, "GNUTranslations")
+        )
 
 
 def _file(value: object, selector: str) -> object:

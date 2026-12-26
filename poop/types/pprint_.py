@@ -20,6 +20,8 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
+from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import hooked, past
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent, as_flag
@@ -136,6 +138,7 @@ def _stream(value: object, selector: str) -> None:
 
 
 def _printer(  # noqa: PLR0913 — PrettyPrinter's own settings
+    kind: type[pprint.PrettyPrinter],
     selector: str,
     indent: object,
     width: object,
@@ -152,7 +155,7 @@ def _printer(  # noqa: PLR0913 — PrettyPrinter's own settings
     message, so it is prefixed with the one the program sent.
     """
     try:
-        return pprint.PrettyPrinter(
+        return kind(
             indent=an_int(indent, selector, "indent"),
             width=an_int(width, selector, "width"),
             depth=an_int(depth, selector, "depth", None),
@@ -168,18 +171,28 @@ def _printer(  # noqa: PLR0913 — PrettyPrinter's own settings
         raise mirrors.ValueError(f"#{selector}'s {exc}") from None
 
 
+def _format(poop: Any, value: object, context: Any, *levels: object) -> object:  # noqa: ANN401 — a printer, and `pprint`'s own mapping
+    """The hook of `format`, whose `context` is the mapping `pprint` marks in."""
+    marks = Dict._wrapping(context)
+    return to_python(poop.format(to_poop(value), marks, *map(to_poop, levels)))
+
+
+# `pprint` asks for the text of each object, and `format` is what it asks.
+_HOOKS = {"format": _format}
+
+
 @final
 class PrettyPrinter(Object, name="PrettyPrinter"):
     """A printer with its settings fixed: `Pprint.PrettyPrinter(width=40)`.
 
-    `pformat`, `pprint`, `isreadable` and `isrecursive` are its messages.
-    `format`, the hook a Python subclass overrides to change how one object
-    is shown, is left out: `format` is `object`'s substitute for the builtin
-    on every POOP value, and a POOP class cannot hand `pprint` a native
-    override.
+    `pformat`, `pprint`, `isreadable` and `isrecursive` are its messages, and
+    `format` the one a subclass overrides to change how each object is shown.
     """
 
-    __slots__ = ("_printer",)
+    __slots__ = ("_native",)
+
+    # `pprint` names the message in this class.
+    _native: Any
 
     def __init__(  # noqa: PLR0913 — PrettyPrinter's own parameters
         self,
@@ -194,7 +207,8 @@ class PrettyPrinter(Object, name="PrettyPrinter"):
         underscore_numbers: Flag = False,
     ) -> None:
         _stream(stream, "PrettyPrinter")
-        self._printer = _printer(
+        self._native = _printer(
+            hooked(pprint.PrettyPrinter, self, _HOOKS),
             "PrettyPrinter",
             indent,
             width,
@@ -206,19 +220,35 @@ class PrettyPrinter(Object, name="PrettyPrinter"):
         )
 
     def pformat(self, object: object) -> Str:  # noqa: A002 — pprint's name
-        return _shown(self._printer.pformat(_crossed(object)))
+        return _shown(past(self._native).pformat(_crossed(object)))
 
     def pprint(self, object: object) -> NoneClass:  # noqa: A002 — pprint's name
         # The native printer keeps the `sys.stdout` it was built with; the
         # console of the call is the one a program prints to.
-        print(_shown(self._printer.pformat(_crossed(object))))  # noqa: T201
+        print(_shown(past(self._native).pformat(_crossed(object))))  # noqa: T201
         return none
 
+    def format(
+        self,
+        object: object,  # noqa: A002 — pprint's name
+        context: Dict,
+        maxlevels: Int | NoneClass,
+        level: Int,
+    ) -> Tuple:
+        """The text of one object, whether it reads back, and whether it recurs."""
+        text, readable, recursive = past(self._native).format(
+            _crossed(object),
+            cast("dict[int, int]", context._data),
+            an_int(maxlevels, "format", "maxlevels", None),
+            an_int(level, "format", "level"),
+        )
+        return Tuple(_shown(text), to_boolean(readable), to_boolean(recursive))
+
     def isreadable(self, object: object) -> Boolean:  # noqa: A002 — pprint's name
-        return to_boolean(self._printer.isreadable(_crossed(object)))
+        return to_boolean(past(self._native).isreadable(_crossed(object)))
 
     def isrecursive(self, object: object) -> Boolean:  # noqa: A002 — pprint's name
-        return to_boolean(self._printer.isrecursive(_crossed(object)))
+        return to_boolean(past(self._native).isrecursive(_crossed(object)))
 
 
 @final
@@ -255,6 +285,7 @@ class Pprint(Object, name="Pprint"):
     ) -> NoneClass:
         _stream(stream, "pprint")
         printer = _printer(
+            pprint.PrettyPrinter,
             "pprint",
             indent,
             width,
@@ -280,6 +311,7 @@ class Pprint(Object, name="Pprint"):
         underscore_numbers: Flag = False,
     ) -> Str:
         printer = _printer(
+            pprint.PrettyPrinter,
             "pformat",
             indent,
             width,

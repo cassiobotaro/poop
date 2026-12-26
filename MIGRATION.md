@@ -4442,8 +4442,8 @@ Python's `pprint` module, as a class with no instances ([ADR 135](doc/adr/0135-p
 | `pprint.pformat(obj, …)` | `Pprint.pformat(obj, …)` | the `str` `pprint` would print |
 | `pprint.saferepr(obj)` | `Pprint.saferepr(obj)` | a `str` on one line |
 | `pprint.isreadable(obj)`, `pprint.isrecursive(obj)` | `Pprint.isreadable(obj)`, `Pprint.isrecursive(obj)` | a `bool` |
-| `pprint.PrettyPrinter(indent=4, width=40)` | `Pprint.PrettyPrinter(indent=4, width=40)` | a `PrettyPrinter`, answering `pprint`, `pformat`, `isreadable` and `isrecursive` |
-| `pprint.pprint(obj, stream=f)`, `printer.format(…)` | none | POOP prints to the console only; `format` is `object`'s message |
+| `pprint.PrettyPrinter(indent=4, width=40)` | `Pprint.PrettyPrinter(indent=4, width=40)` | a `PrettyPrinter`, answering `pprint`, `pformat`, `isreadable`, `isrecursive` and `format(object, context, maxlevels, level)`, which a subclass overrides to show a value its own way |
+| `pprint.pprint(obj, stream=f)` | none | POOP prints to the console only |
 
 A wrong kind of setting is refused in POOP's words: `Pprint.pformat(1, width="x")` answers `#pformat's width must be an int, got a str`, and `Pprint.pprint(1, compact="yes")` answers `#pprint's compact must be a bool, got a str`. A wrong value keeps `pprint`'s sentence with the message in front: `Pprint.pformat(1, indent=-1)` is `ValueError: #pformat's indent must be >= 0`.
 
@@ -4934,6 +4934,7 @@ Python's `reprlib` module, as a class with no instances ([ADR 162](doc/adr/0162-
 | `reprlib.repr(x)` | `Reprlib.repr(x)` | a `str`, shortened as Python shortens `x`'s twin |
 | `reprlib.Repr(*, maxlevel, maxtuple, maxlist, maxarray, maxdict, maxset, maxfrozenset, maxdeque, maxstring, maxlong, maxother, fillvalue, indent)` | `Reprlib.Repr(...)`, with the same keywords | a `Repr` |
 | `r.repr(x)`, `r.repr1(x, level)` | the same | a `str` |
+| `r.repr_str(x, level)`, `repr_list`, `repr_int`, `repr_instance` and the rest | the same; a subclass overrides one, or adds `repr_Money(self, x, level)` for a class of its own | a `str` |
 | `r.maxlist`, `r.maxlist = 3`, and every other limit, `r.fillvalue`, `r.indent` | the same | an `int`; a `str`; `None`, an `int` or a `str` |
 
 A `list` or a `Dict` that holds itself is shortened as Python's is, `[1, [1, [...]]]`. `Reprlib.repr` answers about its argument, where every other class answers `repr()` with its own name, as `Operator.not_` does. A wrong kind is refused in POOP's words: `Reprlib.Repr(maxlist="a")` answers `#Repr's maxlist must be an int, got a str`. `Reprlib.recursive_repr(fillvalue="...")` answers a block: sent a method, it answers a block that answers `fillvalue` when the method is called again on the same object while it runs ([ADR 208](doc/adr/0208-a-decorator-a-mirror-holds-answers-a-block-a-program-sends-the-target.md)). A class keeps it under a name of its own and sends that name from `repr`. The `repr_TYPE` methods a Python subclass of `Repr` adds have no POOP form.
@@ -5551,11 +5552,11 @@ Python's `cmd` module, as a class with no instances that holds `Cmd.Cmd` ([ADR 1
 | `shell.cmdloop(intro=None)` | `shell.cmdloop(...)` | none, once a command answers a true value |
 | `shell.onecmd(line)`, `parseline(line)`, `columnize(list, displaywidth=80)` | the same | what the command answered, a `(command, arg, line)` tuple, none |
 | `do_*`, `help_*`, `complete_*` | the program's own methods | the rest of the line reaches `do_*` as a `str` |
-| `default`, `emptyline`, `precmd`, `postcmd`, `preloop`, `postloop`, `completedefault`, `do_help` | overridden in the subclass; `super()` reaches Python's | |
+| `default`, `emptyline`, `precmd`, `postcmd`, `preloop`, `postloop`, `completedefault`, `completenames`, `complete_help`, `get_names`, `print_topics`, `do_help` | overridden in the subclass; `super()` reaches Python's | |
 | `prompt`, `identchars`, `ruler`, `intro`, `doc_leader`, `doc_header`, `misc_header`, `undoc_header`, `nohelp`, `use_rawinput` | class or instance attributes | |
-| `lastcmd`, `cmdqueue`, `completekey`, `stdin`, `stdout` | attributes of a shell | `cmdqueue` is a `list` of lines read before the input |
+| `lastcmd`, `cmdqueue`, `completekey`, `stdin`, `stdout` | attributes of a shell | `cmdqueue` is a `list` of lines read before the input, and may be assigned |
 
-`cmd.PROMPT` and `cmd.IDENTCHARS`, outside `cmd.__all__`, and `complete`, `completenames` and `get_names`, which readline calls, are not mirrored. A wrong kind is refused in POOP's words: `Cmd.Cmd(stdin=1)` answers `#Cmd's stdin must be a file opened as text or none, got an int`.
+`cmd.PROMPT` and `cmd.IDENTCHARS`, outside `cmd.__all__`, and `complete`, which readline calls, are not mirrored. A wrong kind is refused in POOP's words: `Cmd.Cmd(stdin=1)` answers `#Cmd's stdin must be a file opened as text or none, got an int`.
 
 ### `Stringprep`
 

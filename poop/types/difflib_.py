@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_block, a_number, an_int, bytes_like, text_like
 from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import begun, crossing, past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
@@ -238,6 +239,25 @@ def _opcodes(natives: Iterable[tuple[str, int, int, int, int]]) -> List:
     )
 
 
+def _native_block(block: object) -> difflib.Match:
+    a, b, size = cast("tuple[int, int, int]", to_python(block))
+    return difflib.Match(a, b, size)
+
+
+def _native_blocks(blocks: Any) -> list[difflib.Match]:  # noqa: ANN401 — what the program answered
+    return [_native_block(block) for block in blocks]
+
+
+# What a matcher asks itself for: `ratio` the matching blocks, those the longest
+# match, and the grouped opcodes the opcodes. The sequences it is made with go
+# through `set_seqs`, which the mirror sends.
+_MATCHER_HOOKS = {
+    "find_longest_match": crossing("find_longest_match", sent=_native_block),
+    "get_matching_blocks": crossing("get_matching_blocks", sent=_native_blocks),
+    "get_opcodes": crossing("get_opcodes"),
+}
+
+
 @final
 class SequenceMatcher(Object, name="SequenceMatcher"):
     """`difflib.SequenceMatcher`: compares two sequences of hashable elements.
@@ -264,14 +284,13 @@ class SequenceMatcher(Object, name="SequenceMatcher"):
         self._isjunk: object = none if _is_absent(isjunk) else isjunk
         self._a: Object = Str("") if a is None else a
         self._b: Object = Str("") if b is None else b
-        native_a = _sequence(self._a, "SequenceMatcher")
-        native_b = _sequence(self._b, "SequenceMatcher")
-        self._native = difflib.SequenceMatcher(
+        _sequence(self._a, "SequenceMatcher")
+        _sequence(self._b, "SequenceMatcher")
+        begun(self, difflib.SequenceMatcher, _MATCHER_HOOKS)(
             None if _is_absent(isjunk) else self._filter(isjunk, "SequenceMatcher"),
-            native_a,
-            native_b,
-            _unwrap_bool(autojunk, True),
+            autojunk=_unwrap_bool(autojunk, True),
         )
+        self.set_seqs(self._a, self._b)
 
     def _filter(self, isjunk: object, selector: str) -> Callable[[object], bool]:
         # `isjunk` reads the elements of `b`, so whether they arrive as POOP
@@ -353,7 +372,7 @@ class SequenceMatcher(Object, name="SequenceMatcher"):
         bhi: Number | NoneClass | None = None,
     ) -> Match:
         return Match._of(
-            self._native.find_longest_match(
+            past(self._native).find_longest_match(
                 an_int(alo, "find_longest_match", "alo"),
                 an_int(ahi, "find_longest_match", "ahi", None),
                 an_int(blo, "find_longest_match", "blo"),
@@ -362,23 +381,27 @@ class SequenceMatcher(Object, name="SequenceMatcher"):
         )
 
     def get_matching_blocks(self) -> List:
-        return List(*(Match._of(block) for block in self._native.get_matching_blocks()))
+        return List(
+            *(Match._of(block) for block in past(self._native).get_matching_blocks())
+        )
 
     def get_opcodes(self) -> List:
-        return _opcodes(self._native.get_opcodes())
+        return _opcodes(past(self._native).get_opcodes())
 
     def get_grouped_opcodes(self, n: Number = 3) -> GroupedOpcodes:
-        groups = self._native.get_grouped_opcodes(an_int(n, "get_grouped_opcodes", "n"))
+        groups = past(self._native).get_grouped_opcodes(
+            an_int(n, "get_grouped_opcodes", "n")
+        )
         return GroupedOpcodes(_opcodes(group) for group in groups)
 
     def ratio(self) -> Float:
-        return Float(self._native.ratio())
+        return Float(past(self._native).ratio())
 
     def quick_ratio(self) -> Float:
-        return Float(self._native.quick_ratio())
+        return Float(past(self._native).quick_ratio())
 
     def real_quick_ratio(self) -> Float:
-        return Float(self._native.real_quick_ratio())
+        return Float(past(self._native).real_quick_ratio())
 
 
 @final
@@ -425,6 +448,10 @@ class Differ(Object, name="Differ"):
         )
 
 
+# A page holds the table `make_table` answers.
+_HTML_HOOKS = {"make_table": crossing("make_table")}
+
+
 @final
 class HtmlDiff(Object, name="HtmlDiff"):
     """`difflib.HtmlDiff`: a side-by-side comparison as an HTML table or page.
@@ -441,7 +468,7 @@ class HtmlDiff(Object, name="HtmlDiff"):
         linejunk: Junk = None,
         charjunk: object = MISSING,
     ) -> None:
-        self._native = difflib.HtmlDiff(
+        begun(self, difflib.HtmlDiff, _HTML_HOOKS)(
             an_int(tabsize, "HtmlDiff", "tabsize"),
             an_int(wrapcolumn, "HtmlDiff", "wrapcolumn", None),
             _junk(MISSING if linejunk is None else linejunk, "HtmlDiff"),
@@ -460,7 +487,7 @@ class HtmlDiff(Object, name="HtmlDiff"):
         charset: Str | None = None,
     ) -> Str:
         return Str(
-            self._native.make_file(
+            past(self._native).make_file(
                 *_table_args(
                     "make_file", fromlines, tolines, fromdesc, todesc, context, numlines
                 ),
@@ -478,7 +505,7 @@ class HtmlDiff(Object, name="HtmlDiff"):
         numlines: Number = 5,
     ) -> Str:
         return Str(
-            self._native.make_table(
+            past(self._native).make_table(
                 *_table_args(
                     "make_table",
                     fromlines,

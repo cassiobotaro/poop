@@ -14,9 +14,10 @@ instance in place of Python's.
 """
 
 import cmd
-from typing import IO, TYPE_CHECKING, Any, ClassVar, Never, final
+from typing import IO, TYPE_CHECKING, Any, ClassVar, Never, cast, final
 
 from poop.types import mirrors
+from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._raw import _faithful
 from poop.types.boolean import to_boolean
@@ -160,6 +161,8 @@ class _NativeCmd(cmd.Cmd):
         raise AttributeError(name)
 
     def get_names(self) -> list[str]:
+        if _overrides(self._poop, "get_names"):
+            return cast("list[str]", to_python(self._poop.get_names()))
         return _names(self._poop)
 
     @property
@@ -222,6 +225,11 @@ _HOOKS = (
     "postloop",
     "completedefault",
     "do_help",
+    "parseline",
+    "columnize",
+    "print_topics",
+    "completenames",
+    "complete_help",
 )
 
 for _name in _HOOKS:
@@ -301,6 +309,14 @@ class Cmd(Object, name="Cmd"):
     def cmdqueue(self) -> List:
         return self._cmdqueue
 
+    @cmdqueue.setter
+    def cmdqueue(self, value: object) -> None:
+        if not isinstance(value, List):
+            raise mirrors.TypeError(
+                f"cmdqueue must be a list of the lines to run, got {_kind(value)}"
+            )
+        self._cmdqueue = value
+
     @property
     def completekey(self) -> object:
         return to_poop(self._native.completekey)
@@ -361,8 +377,38 @@ class Cmd(Object, name="Cmd"):
             raise mirrors.TypeError(
                 f"#columnize's displaywidth must be an int, got {_kind(displaywidth)}"
             )
-        self._native.columnize(_a_list_of_str(list, "columnize", "list"), width)
+        cmd.Cmd.columnize(
+            self._native, _a_list_of_str(list, "columnize", "list"), width
+        )
         return none
+
+    def print_topics(
+        self, header: object, cmds: object, cmdlen: object, maxcol: object
+    ) -> NoneClass:
+        """One heading of `help`, and the commands under it."""
+        cmd.Cmd.print_topics(
+            self._native,
+            _text(header, "print_topics", "header"),
+            _a_list_of_str(cmds, "print_topics", "cmds"),
+            an_int(cmdlen, "print_topics", "cmdlen"),
+            an_int(maxcol, "print_topics", "maxcol"),
+        )
+        return none
+
+    def get_names(self) -> List:
+        """The names `help` and the completion look for commands among."""
+        return to_poop(_names(self))
+
+    def completenames(self, text: object, *_ignored: object) -> List:
+        """The commands that begin with `text`."""
+        word = _text(text, "completenames", "text")
+        return to_poop(cmd.Cmd.completenames(self._native, word))
+
+    def complete_help(self, *args: object) -> List:
+        """What `help` completes to: a command, or a topic."""
+        words = [_text(arg, "complete_help", "text") for arg in args[:1]]
+        more = [cast("Any", to_python(arg)) for arg in args[1:]]
+        return to_poop(cmd.Cmd.complete_help(self._native, *words, *more))
 
     def __str__(self) -> str:
         return f"<{type(self).__name__}>"
