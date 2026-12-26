@@ -265,3 +265,33 @@ f.has_next().print()
 """
     Interpreter().run_source(source)
     assert capsys.readouterr().out == "True\n'b\\n'\nFalse\n"
+
+
+def test_readinto_fills_a_bytearray(
+    capsys: pytest.CaptureFixture[str], tmp_path: pathlib.Path
+) -> None:
+    (tmp_path / "f").write_bytes(b"abcdef")
+    Interpreter().run_source(f"""
+buffer = bytearray(4)
+memory = Io.BytesIO(b"hello")
+"{{}} {{}}".format(memory.readinto(buffer), buffer).print()
+"{{}} {{}}".format(memory.readinto1(memoryview(buffer)), buffer).print()
+f = Path({str(tmp_path / "f")!r}).open("rb")
+"{{}} {{}}".format(f.readinto(buffer), buffer).print()
+f.close()
+""")
+    assert capsys.readouterr().out == (
+        "4 bytearray(b'hell')\n1 bytearray(b'oell')\n4 bytearray(b'abcd')\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("source", "refusal"),
+    [
+        ('Io.StringIO("a").readinto(bytearray(1))', "open the file in binary mode"),
+        ('Io.BytesIO(b"a").readinto(b"x")', "#readinto writes to a bytearray"),
+    ],
+)
+def test_readinto_refuses_what_it_cannot_fill(source: str, refusal: str) -> None:
+    with pytest.raises(ExecutionError, match=refusal):
+        Interpreter().run_source(source)

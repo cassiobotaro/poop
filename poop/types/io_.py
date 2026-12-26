@@ -32,6 +32,7 @@ from poop.types.object import Object
 from poop.types.string import Str
 
 if TYPE_CHECKING:
+    from poop.types.byte_array import ByteArray
     from poop.types.none import NoneClass
 
     type Text = Str | NoneClass | None
@@ -176,6 +177,9 @@ class BytesIO(File, name="BytesIO"):
 
     def read1(self, size: Int | None = None) -> Bytes:
         return Bytes(_answer(past(self._file).read1, an_int(size, "read1", "size", -1)))
+
+    def readinto1(self, b: ByteArray | MemoryView) -> Int | NoneClass:
+        return self._filled("readinto1", b)
 
     def __str__(self) -> str:
         return "<BytesIO>"

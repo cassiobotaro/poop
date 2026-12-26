@@ -4894,6 +4894,7 @@ Python's `io` module, as a class with no instances ([ADR 159](doc/adr/0159-io-is
 | `io.BytesIO(initial_bytes)` | `Io.BytesIO(...)` | a `File` of bytes kept in memory |
 | `s.getvalue()`, `s.newlines`, `s.line_buffering` | the same | a `str`; `None`, a `str` or a `tuple`; a `bool` |
 | `b.getvalue()`, `b.getbuffer()`, `b.read1(size)` | the same | a `bytes`, a `memoryview`, a `bytes` |
+| `f.readinto(buffer)`, on any binary file, and `b.readinto1(buffer)` | the same; `buffer` a `bytearray` or a `memoryview` of one | how many bytes it wrote there |
 | `io.TextIOWrapper(buffer, encoding, errors, newline, line_buffering, write_through)` | `Io.TextIOWrapper(...)`, `buffer` a `File` opened as bytes | a `File` opened as text |
 | `io.text_encoding(encoding, stacklevel)` | `Io.text_encoding(...)` | a `str` |
 | `io.SEEK_SET`, `SEEK_CUR`, `SEEK_END`, `DEFAULT_BUFFER_SIZE` | `Io.SEEK_SET`, and so on | an `int` |

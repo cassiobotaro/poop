@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from poop.types.boolean import Boolean
+    from poop.types.byte_array import ByteArray
+    from poop.types.memory_view import MemoryView
     from poop.types.none import NoneClass
 
 
@@ -115,6 +117,25 @@ class File(_IteratorBase[Any], name="File"):
             past(self._file).readlines, an_int(hint, "readlines", "hint", -1)
         )
         return List(*(self._wrap(line) for line in lines))
+
+    def readinto(self, b: ByteArray | MemoryView) -> Int | NoneClass:
+        """Fills a `bytearray` with what the file holds next: how many bytes."""
+        return self._filled("readinto", b)
+
+    def _filled(self, name: str, b: object) -> Int | NoneClass:
+        if not self._binary:
+            raise mirrors.TypeError(
+                f"#{name} reads bytes — open the file in binary mode"
+            )
+        buffer = bytes_like(b, name)
+        if memoryview(buffer).readonly:
+            raise mirrors.TypeError(
+                f"#{name} writes to a bytearray or to a memoryview of one, "
+                f"got {article(type(b).__name__)}"
+            )
+        count = _answer(getattr(past(self._file), name), buffer)
+        # A stream that would block has read nothing, as Python says it.
+        return none if count is None else Int(count)
 
     # --- writing ---
 
