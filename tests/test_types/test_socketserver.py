@@ -658,12 +658,12 @@ class Local(Socketserver.TCPServer):
     address_family = Socket.AF_UNIX
     request_queue_size = 2
 s = Local("sock", H)
-"{} {} {}".format(s.server_address, s.address_family, s.request_queue_size).print()
+"{} {} {}".format(s.server_address, s.address_family.repr(), s.request_queue_size).print()
 s.server_close()
 t = Socketserver.ThreadingTCPServer(("127.0.0.1", 0), H)
 t.daemon_threads.print()
 t.daemon_threads = True
-"{} {}".format(t.daemon_threads, t.socket_type).print()
+"{} {}".format(t.daemon_threads, t.socket_type.repr()).print()
 t.server_close()
 Socketserver.UDPServer.max_packet_size.print()
 """
