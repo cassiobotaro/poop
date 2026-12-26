@@ -140,6 +140,14 @@ class dircmp(Object, name="dircmp"):  # noqa: N801 — filecmp's own name
         return _side(self._native.right)
 
     @property
+    def ignore(self) -> List:
+        return _texts(self._native.ignore)
+
+    @property
+    def hide(self) -> List:
+        return _texts(self._native.hide)
+
+    @property
     def left_list(self) -> List:
         return self._list("left_list")
 

@@ -4910,7 +4910,7 @@ Python's `filecmp` module, as a class with no instances ([ADR 160](doc/adr/0160-
 | `filecmp.cmp(f1, f2, shallow)` | `Filecmp.cmp(...)`; `f1` and `f2` are a `str` or a `Path` | a `bool` |
 | `filecmp.cmpfiles(a, b, common, shallow)` | `Filecmp.cmpfiles(...)`; `common` a collection of `str`s | a `tuple` of three `list`s: match, mismatch, errors |
 | `filecmp.dircmp(a, b, ignore, hide, *, shallow)` | `Filecmp.dircmp(...)` | a `dircmp` |
-| `d.left`, `d.right`, `d.left_list`, `d.right_list`, `d.common`, `d.left_only`, `d.right_only`, `d.common_dirs`, `d.common_files`, `d.common_funny`, `d.same_files`, `d.diff_files`, `d.funny_files`, `d.subdirs` | the same, as attributes | a side as given; `list`s of `str`s; a `Dict` of names to `dircmp`s |
+| `d.left`, `d.right`, `d.ignore`, `d.hide`, `d.left_list`, `d.right_list`, `d.common`, `d.left_only`, `d.right_only`, `d.common_dirs`, `d.common_files`, `d.common_funny`, `d.same_files`, `d.diff_files`, `d.funny_files`, `d.subdirs` | the same, as attributes | a side as given; `list`s of `str`s; a `Dict` of names to `dircmp`s |
 | `d.report()`, `d.report_partial_closure()`, `d.report_full_closure()` | the same | `None`, after printing |
 | `filecmp.clear_cache()`, `filecmp.DEFAULT_IGNORES` | `Filecmp.clear_cache()`, `Filecmp.DEFAULT_IGNORES` | `None`; a `list` of `str`s |
 

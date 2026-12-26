@@ -159,3 +159,13 @@ Try(lambda: Filecmp.cmp("nope", "a/x.txt")).except_(FileNotFoundError, lambda e:
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, sentence: str) -> None:
     assert sentence in _refusal(send)
+
+
+def test_a_comparison_answers_what_it_leaves_out(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        "d = Filecmp.dircmp('a', 'b', ignore=['x'])\n"
+        "d.ignore.repr().print()\nd.hide.repr().print()"
+    )
+    assert capsys.readouterr().out == "['x']\n['.', '..']\n"
