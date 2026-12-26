@@ -2,6 +2,7 @@ from functools import partial
 
 import pytest
 
+from poop.interpreter import Interpreter
 from poop.transformers.int import IntTransformer, _poop_int_from
 from poop.types.boolean import false, true
 from poop.types.complex import Complex
@@ -83,6 +84,15 @@ def test_int_from_str_with_base() -> None:
     result = _poop_int_from(Str("ff"), Int(16))
     assert isinstance(result, Int)
     assert result._value == 255
+
+
+def test_a_base_is_any_index(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        "class Octal:\n    def __index__(self):\n        return 8\n\n"
+        'int("12", Octal()).print()'
+    )
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "10\n"
 
 
 def test_int_from_str_with_non_int_base_raises() -> None:

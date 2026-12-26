@@ -1,4 +1,5 @@
-from typing import cast
+import operator
+from typing import SupportsIndex, cast
 
 from poop.transformers._arity import by_slot
 from poop.transformers.base import BaseTransformer, BuiltinRewriter
@@ -6,6 +7,7 @@ from poop.types import mirrors
 from poop.types._alias import builtin_alias
 from poop.types._conversion import slot_value
 from poop.types._message import past_the_digit_limit
+from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 from poop.types.boolean import Boolean
 from poop.types.byte_array import ByteArray
@@ -81,6 +83,14 @@ def _from_wrapper(value: object, base: int | None) -> Int:
             raise mirrors.TypeError(f"cannot convert {type(value).__qualname__} to int")
 
 
+def _radix(base: object) -> int:
+    """Any value that stands for an index, a program's own among them."""
+    raw = _faithful(base)
+    if not isinstance(raw, SupportsIndex):
+        raise mirrors.TypeError(f"base must be int, got {type(base).__qualname__}")
+    return operator.index(raw)
+
+
 def _poop_int_from(*args: object, **kwargs: object) -> Int:
     given = by_slot(
         "int",
@@ -96,8 +106,7 @@ def _poop_int_from(*args: object, **kwargs: object) -> Int:
         # int(10, 2) / int(3.5, 2) / int(True, 2) all raise TypeError there;
         # silently dropping the base would diverge from the language.
         raise mirrors.TypeError("a base applies only to text")
-    if base is not None and not isinstance(base, Int):
-        raise mirrors.TypeError(f"base must be int, got {type(base).__qualname__}")
+    radix = None if base is None else _radix(base)
     kind = type(value)
     # Spelled out for speed: a class's `__module__`, which `slot_value` reads,
     # costs a fifth of a whole conversion.
@@ -107,7 +116,7 @@ def _poop_int_from(*args: object, **kwargs: object) -> Int:
         own = slot_value(value, "__int__", "__index__")
         if own is not MISSING:
             return Int(own)
-    return _from_wrapper(value, None if base is None else base._value)
+    return _from_wrapper(value, radix)
 
 
 class _IntRewriter(BuiltinRewriter):
