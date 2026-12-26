@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
-from poop.types._at import indexing
+from poop.types._at import indexing, nothing_to_remove
 from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import begun, crossing, past
 from poop.types._iterable_mixin import _IterableMixin
@@ -372,6 +372,22 @@ class Element(_IterableMixin["Element"], Object, name="Element"):
                 "#remove's subelement is not a child of this element"
             ) from None
         return none
+
+    def pop(self, index: object = None) -> Element:
+        """The child at `index`, the last by default, taken out.
+
+        `ElementTree.Element` writes this as `del e[i]`, which POOP spells
+        `pop` on every sequence.
+        """
+        children = self._native
+        if _is_absent(index):
+            if not len(children):
+                raise nothing_to_remove(self, "IndexError")
+            index = Int(-1)
+        with indexing(self, children, index, "pop"):
+            child = children[an_int(index, "pop", "index")]
+            del children[an_int(index, "pop", "index")]
+        return Element._of(child)
 
     def clear(self) -> NoneClass:
         self._native.clear()

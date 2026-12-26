@@ -495,3 +495,24 @@ def test_a_wrong_value_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
     assert _caught(
         "ElementTree.iterparse('inv.xml', ['nope'])", "ValueError", capsys
     ).startswith("unknown event")
+
+
+def test_pop_takes_a_child_out(capsys: pytest.CaptureFixture[str]) -> None:
+    out = _printed(
+        "e = ElementTree.fromstring('<a><b/><c/><d/></a>')\n"
+        "e.pop(0).tag.print()\n"
+        "e.pop().tag.print()\n"
+        "ElementTree.tostring(e).print()\n",
+        capsys,
+    )
+    assert out == "b\nd\nb'<a><c /></a>'\n"
+
+
+@pytest.mark.parametrize(
+    ("index", "refusal"),
+    [("", "it is empty"), ("3", "Element has no element at 3")],
+)
+def test_pop_refuses_a_child_that_is_not_there(index: str, refusal: str) -> None:
+    source = f"ElementTree.Element('a').pop({index})"
+    with pytest.raises(ExecutionError, match=refusal):
+        Interpreter().run_source(source, "prog.poop")
