@@ -1313,6 +1313,10 @@ class PoopMeta(type):
             ):
                 raise _rebound(name)
             _reject_builtin(cls)
+            # A setting a native session keeps stays one, with a new default.
+            held = _own_entry(cls, name)
+            if hasattr(type(held), "assigned"):
+                value = cast("Any", held).assigned(value)
         super().__setattr__(name, value)
 
     def __dir__(cls) -> list[str]:

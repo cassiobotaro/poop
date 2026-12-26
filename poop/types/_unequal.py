@@ -47,6 +47,15 @@ def programs_own(cls: type, name: str) -> bool:
     return holder is not None and holder.__module__ == "__main__"
 
 
+def overrides(value: object, name: str) -> bool:
+    """Whether `value` answers `name` in the program's words, right now.
+
+    What a program sets on the object stands in front of its class, as in
+    Python: `parser.error = lambda message: …`.
+    """
+    return name in getattr(value, "__dict__", ()) or programs_own(type(value), name)
+
+
 def unequal(other: object) -> Boolean:
     """`false`, or `NotImplemented` where `other` wrote an `__eq__` to ask.
 

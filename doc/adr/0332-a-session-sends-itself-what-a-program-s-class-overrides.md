@@ -20,6 +20,8 @@ Amends [317. What a mirror's object sends itself reaches the override](0317-what
 
 Amended by [334. Every mirror's object sends itself what a program overrides](0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)
 
+Amended by [336. An override may be set on the object](0336-an-override-may-be-set-on-the-object.md)
+
 ## Context
 
 ADR 317 made the objects of five modules send a program's class the messages it overrides, and said nothing of the network clients. A session of `smtplib`, `ftplib`, `imaplib`, `poplib` or `http.client` is a class that works by sending messages to itself, and its mirror handed the work to a native object that sent them to itself too. A program's override was accepted and never ran:

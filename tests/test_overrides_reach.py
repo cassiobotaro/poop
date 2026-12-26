@@ -257,7 +257,7 @@ def _listening(path: str) -> LineServer | None:
     return LineServer(greeting, script[module], context)
 
 
-def _made(path: str, names: frozenset[str], port: int = 0) -> Any:
+def _made(path: str, names: frozenset[str] = frozenset(), port: int = 0) -> Any:
     overrides = "".join(
         f"    def {name}(self, *args, **kwargs):\n"
         f"        return super().{name}(*args, **kwargs)\n\n"
@@ -300,18 +300,145 @@ def _files(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
         made.setframerate(8000)
 
 
-@pytest.mark.usefixtures("_files")
-@pytest.mark.parametrize("path", sorted(ASKED.keys() - _NEVER_MADE - _ITS_OWN))
-def test_what_a_python_class_sends_itself_reaches_the_override(path: str) -> None:
+def _missed(path: str, *, in_the_class: bool) -> set[str]:
+    """What the native object behind `path` still sends to Python's own method."""
     mirror, twin, asked = ASKED[path]
     answered = {n for n in asked if any(n in vars(k) for k in mirror.__mro__)}
+    written = frozenset(answered if in_the_class else ())
     if (server := _listening(path)) is None:
-        kind = _kind(_made(path, frozenset(answered)))
+        kind = _kind(_made(path, written))
     else:
         with server:
-            kind = _kind(_made(path, frozenset(answered), server.port))
-    missed = {n for n in answered if getattr(kind, n) is getattr(twin, n)}
+            kind = _kind(_made(path, written, server.port))
+    return {n for n in answered if getattr(kind, n) is getattr(twin, n)}
+
+
+_REACHED = pytest.mark.parametrize(
+    "path", sorted(ASKED.keys() - _NEVER_MADE - _ITS_OWN)
+)
+
+
+@pytest.mark.usefixtures("_files")
+@_REACHED
+def test_what_a_python_class_sends_itself_reaches_the_override(path: str) -> None:
+    missed = _missed(path, in_the_class=True)
     assert missed == _SENT_BY_THE_MIRROR.get(path, set())
+
+
+@pytest.mark.usefixtures("_files")
+@_REACHED
+def test_it_reaches_an_override_set_on_the_object(path: str) -> None:
+    # The class writes nothing, and the native object asks all the same: what
+    # a program sets once it is made stands in front of its class (ADR 336).
+    missed = _missed(path, in_the_class=False)
+    # A policy refuses to be written to, in Python too: `clone` makes another.
+    policy = {"header_factory"} if path == "Email.policy.EmailPolicy" else set()
+    assert missed == _SENT_BY_THE_MIRROR.get(path, set()) | policy
+
+
+# A class, what is set on its object or on the class afterwards, and a message
+# that makes Python's own code send it.
+_SET_LATER = [
+    ("Argparse.ArgumentParser", "error", 'o.parse_args(["--zz"])'),
+    ("Cmd.Cmd", "default", 'o.onecmd("foo bar")'),
+    ("Cmd.Cmd", "do_foo", 'o.onecmd("foo bar")'),
+    ("Random.Random", "random", "o.uniform(0, 10)"),
+    ("Textwrap.TextWrapper", "wrap", 'o.fill("a b")'),
+    ("Logging.Handler", "emit", "o.handle(Logging.makeLogRecord({}))"),
+    (
+        "Logging.Formatter",
+        "formatTime",
+        'o.format(Logging.makeLogRecord({"msg": "m"}))',
+    ),
+    ("Reprlib.Repr", "repr_list", "o.repr([1])"),
+    ("Reprlib.Repr", "repr_K", "o.repr(K())"),
+    ("Configparser.ConfigParser", "optionxform", 'o.read_string("[a]\\nb=1")'),
+    ("Json.JSONEncoder", "default", "o.encode(K())"),
+    ("Csv.DictWriter", "writerow", "o.writeheader()"),
+    ("Threading.Thread", "run", "(o.start(), o.join())"),
+    ("Unittest.TestCase", "fail", "o.assertIsNone(1)"),
+    ("Calendar.TextCalendar", "formatweekday", "o.formatmonth(2026, 1)"),
+]
+
+
+@pytest.mark.parametrize(("path", "name", "sends"), _SET_LATER)
+@pytest.mark.parametrize("holder", ["o", "C"])
+def test_an_override_set_later_is_sent(
+    path: str, name: str, sends: str, holder: str
+) -> None:
+    making = _MADE.get(path, "C('%(asctime)s')" if "Formatter" in path else "C()")
+    poop = Interpreter()
+    namespace: dict[str, Any] = poop.new_namespace()
+    poop.run_source_repl(
+        "class K:\n    pass\n\n"
+        f"class C({path}):\n    pass\n\n"
+        f"o = {making}\nseen = []\n"
+        f"{holder}.{name} = lambda *sent: seen.append(1)\n"
+        f"Try(lambda: {sends}).except_(BaseException, lambda e: None).run()",
+        namespace,
+    )
+    assert list(namespace["seen"])
+
+
+def test_what_is_set_on_one_object_is_not_sent_to_another() -> None:
+    poop = Interpreter()
+    namespace: dict[str, Any] = poop.new_namespace()
+    poop.run_source_repl(
+        """
+class C(Textwrap.TextWrapper):
+    pass
+
+one = C()
+two = C()
+one.wrap = lambda text: ["mine"]
+filled = [one.fill("a b"), two.fill("a b")]
+""",
+        namespace,
+    )
+    assert [str(text) for text in namespace["filled"]] == ["mine", "a b"]
+
+
+@pytest.mark.usefixtures("_files")
+@_REACHED
+def test_a_plain_value_of_a_native_class_stays_one(path: str) -> None:
+    # `Maildir.colon` is a `str` that `mailbox` reads, and no message.
+    twin = ASKED[path][1]
+    if (server := _listening(path)) is None:
+        kind = _kind(_made(path))
+    else:
+        with server:
+            kind = _kind(_made(path, port=server.port))
+    plain = {
+        name
+        for name in dir(twin)
+        if is_message(name) and isinstance(getattr(twin, name), str | int | None)
+    }
+    # A `Cmd`'s are read off the program's object, by a property.
+    held = {n: getattr(kind, n) for n in plain}
+    assert not [n for n, value in held.items() if callable(value)]
+
+
+def test_a_setting_assigned_to_the_class_reaches_an_open_session() -> None:
+    poop = Interpreter()
+    namespace: dict[str, Any] = poop.new_namespace()
+    poop.run_source_repl(
+        """
+class F(Ftplib.FTP):
+    pass
+
+f = F()
+read = [f.passiveserver]
+F.passiveserver = False
+read.append(f.passiveserver)
+f.passiveserver = True
+read.append(f.passiveserver)
+read.append(F().passiveserver)
+""",
+        namespace,
+    )
+    assert [bool(value) for value in namespace["read"]] == [True, False, True, False]
+    assert namespace["f"]._native.passiveserver
+    assert not namespace["F"]()._native.passiveserver
 
 
 def test_the_tables_name_classes_python_has() -> None:

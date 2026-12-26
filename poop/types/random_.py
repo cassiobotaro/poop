@@ -18,7 +18,7 @@ from poop.types._argument import a_collection, a_number, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
-from poop.types._unequal import programs_own
+from poop.types._unequal import overrides
 from poop.types._unwrap import _is_absent, _searched
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
@@ -185,6 +185,7 @@ class _Hooked(NativeRandom):
     """A native generator that sends what a program's class overrides to it."""
 
     owner: RandomGenerator | None = None
+    _kind: ClassVar[type[NativeRandom]] = NativeRandom
 
 
 def _hook(name: str) -> Callable[..., object]:
@@ -193,6 +194,8 @@ def _hook(name: str) -> Callable[..., object]:
             # `random` seeds a generator as it makes it; the program's `seed`
             # is sent by `__init__`, once there is an object to send it to.
             return None
+        if not overrides(self.owner, name):
+            return getattr(self._kind, name)(self, *args)
         message = getattr(self.owner, name)
         return to_python(message(*(to_poop(arg) for arg in args)))
 
@@ -206,10 +209,7 @@ def _engine_for(cls: type[RandomGenerator]) -> type[NativeRandom]:
     `getrandbits` and `random`, and reads its own classes to tell; the
     program's are read here for it.
     """
-    hooks: dict[str, object] = {
-        name: _hook(name) for name in _HOOKS if programs_own(cls, name)
-    }
-    if not hooks:
+    if cls.__module__ != "__main__":
         return cls._kind
     drawn = next(
         name
@@ -217,6 +217,9 @@ def _engine_for(cls: type[RandomGenerator]) -> type[NativeRandom]:
         for name in ("getrandbits", "random")
         if name in vars(klass)
     )
+    # Every one is a hook, for a program may set it on the generator it made.
+    hooks: dict[str, object] = {name: _hook(name) for name in _HOOKS}
+    hooks["_kind"] = cls._kind
     hooks["_randbelow"] = (
         NativeRandom._randbelow_with_getrandbits  # ty: ignore[missing-attribute]
         if drawn == "getrandbits"

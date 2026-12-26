@@ -6,7 +6,7 @@ assigns one, or writes it in the body of a class of its own
 (`doc/adr/0332-a-session-sends-itself-what-a-program-s-class-overrides.md`).
 """
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop
@@ -50,6 +50,16 @@ class Setting(property):
         self.on_the_class = default is not MISSING
         self.read = read
 
+    def assigned(self, value: object) -> Setting:
+        """This setting, once a program assigns its class another default.
+
+        `PoopMeta` asks as the class is written to: a plain value would stand
+        in front of what the session itself holds.
+        """
+        if isinstance(value, property | message):
+            return cast("Setting", value)
+        return Setting(self.name, self.crossing, value, self.read)
+
     def __get__(self, instance: object, owner: type | None = None) -> Any:  # noqa: ANN401 — a value of any kind
         if instance is not None:
             return super().__get__(instance, owner)
@@ -70,10 +80,28 @@ def _settings_of(cls: type) -> dict[str, Setting]:
             if isinstance(entry, Setting):
                 found[name] = entry
             elif name in found and not isinstance(entry, property | message):
-                known = found[name]
-                found[name] = Setting(name, known.crossing, entry, known.read)
+                found[name] = found[name].assigned(entry)
                 type.__setattr__(klass, name, found[name])
     return found
+
+
+class _Default:
+    """What a native object reads for a setting it does not hold itself.
+
+    Python reads it off the class each time, so a default the program assigns
+    to its class reaches the sessions already open.
+    """
+
+    def __init__(self, cls: type, name: str, native_class: type) -> None:
+        self.cls = cls
+        self.name = name
+        self.native_class = native_class
+
+    def __get__(self, _native: object, _owner: type | None = None) -> object:
+        body = written(self.cls)
+        if self.name in body:
+            return body[self.name]
+        return getattr(self.native_class, self.name)
 
 
 def written(cls: type) -> dict[str, object]:
@@ -95,9 +123,17 @@ def opened(
     Python's constructor connects and may log in, so an override runs before it
     ends, and what it sends `super()` needs the native one.
     """
-    body = written(type(poop))
     # Under the hooks, which `past` looks beyond.
-    settled: Any = (
-        type(native_class.__name__, (native_class,), body) if body else native_class
-    )
+    kind = type(poop)
+    settled: Any = native_class
+    if kind.__module__ == "__main__":
+        settled = type(
+            native_class.__name__,
+            (native_class,),
+            {
+                name: _Default(kind, name, native_class)
+                for name, setting in _settings_of(kind).items()
+                if name in written(kind) or hasattr(native_class, name)
+            },
+        )
     return begun(poop, settled, hooks)

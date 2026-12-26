@@ -26,7 +26,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import crossing
 from poop.types._network import a_str_or_bytes, an_address
 from poop.types._settings import Setting, written
-from poop.types._unequal import programs_own
+from poop.types._unequal import overrides
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.file import File
@@ -306,6 +306,21 @@ def _hook(name: str, kinds: tuple[str, ...]) -> Callable[..., object]:
     return call
 
 
+def _asking(native_class: type, name: str, hook: Any) -> Callable[..., object]:  # noqa: ANN401 — a method
+    """`hook` where the program overrides `name`, and Python's own elsewhere.
+
+    Asked as the message is sent: a program may set the override on the object.
+    """
+    own: Any = getattr(native_class, name)
+
+    def call(self: Any, *args: object, **kwargs: object) -> object:  # noqa: ANN401 — Python's object
+        written = overrides(vars(self).get("_poop"), name)
+        return (hook if written else own)(self, *args, **kwargs)
+
+    call.__name__ = name
+    return call
+
+
 def _crossed(hook: Callable[..., object]) -> Callable[..., object]:
     """A hook of `_hooked`'s, on a native server."""
 
@@ -373,22 +388,21 @@ class BaseServer(Object, name="BaseServer"):
             if (mixin := vars(k).get("_native_mixin")) is not None
             and not issubclass(native_class, mixin)
         )
-        hooks = {
-            name: _hook(name, kinds)
-            for name, kinds in _HOOKS.items()
-            if programs_own(klass, name)
-        } | {
-            name: _crossed(hook)
-            for name, hook in klass._asked.items()
-            if programs_own(klass, name)
-        }
         # Always a class of the server's own, so a mirror's hook sends the
         # native one past it, as `super()` does, never back to the override.
-        native_class = type(
+        reporting: type = type(
             f"_Native{klass.__name__}",
             (Reporting, *mixins, native_class),
-            {**written(klass), **hooks},
+            written(klass),
         )
+        if klass.__module__ == "__main__":
+            hooks = {name: _hook(name, kinds) for name, kinds in _HOOKS.items()} | {
+                name: _crossed(hook) for name, hook in klass._asked.items()
+            }
+            for name, hook in hooks.items():
+                if hasattr(reporting, name):
+                    setattr(reporting, name, _asking(reporting, name, hook))
+        native_class = reporting
         # Bound and activated once the native knows its program's server, so
         # an override of `server_bind` or `server_activate` is the one called,
         # as Python's own `__init__` does it.

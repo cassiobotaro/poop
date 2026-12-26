@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Never, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
-from poop.types._unequal import programs_own
+from poop.types._unequal import overrides
 from poop.types._unwrap import _is_absent
 from poop.types.file import File
 from poop.types.http_message import HTTPMessage
@@ -153,6 +153,8 @@ class BaseHTTPRequestHandler(StreamRequestHandler, name="BaseHTTPRequestHandler"
         def sent(name: str) -> Callable[..., object]:
             def send(self: Any, *args: object) -> object:  # noqa: ANN401 — Python's handler
                 handler = vars(self)["_poop"]
+                if name in cls._sent and not overrides(handler, name):
+                    return getattr(cls._native_base, name)(self, *args)
                 return _answered(getattr(handler, name)(*map(_seen, args)))
 
             return send
@@ -160,8 +162,8 @@ class BaseHTTPRequestHandler(StreamRequestHandler, name="BaseHTTPRequestHandler"
         # Python looks `do_GET` up on the handler, and answers 501 when absent:
         # each `do_*` the program's class answers is sent to its instance.
         commands = {n for k in cls.__mro__ for n in vars(k) if n.startswith("do_")}
-        written = {name for name in cls._sent if programs_own(cls, name)}
-        return {name: sent(name) for name in commands | written}
+        asked = cls._sent if cls.__module__ == "__main__" else ()
+        return {name: sent(name) for name in commands.union(asked)}
 
     def _python(self, name: str, *args: object) -> Any:  # noqa: ANN401 — the answer is the native's
         """Python's own `name`, which sends the program's overrides from there."""

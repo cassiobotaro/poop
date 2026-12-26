@@ -8,7 +8,8 @@ instead (`doc/adr/0317-what-a-mirror-s-object-sends-itself-reaches-the-override.
 import copy
 from typing import TYPE_CHECKING, Any, cast
 
-from poop.types._unequal import programs_own
+from poop.types._selectors import is_message
+from poop.types._unequal import overrides, programs_own
 
 # circular: _bridge imports the types this module's users are among
 lazy from poop.types._bridge import to_poop, to_python
@@ -25,26 +26,45 @@ def hooked[T](
     hooks: Mapping[str, Hook],
     own: Mapping[str, Hook] | None = None,
 ) -> type[T]:
-    """`native_class`, sending `poop` the messages its class overrides.
+    """`native_class`, sending `poop` the messages the program overrides.
 
     Each hook is handed `poop` and what the native object sent, and answers what
-    the native one takes. A class that overrides none is left as it is. `own`
-    are the hooks any class of the program's has, overriding or not: how the
-    native object makes another of its kind, which has to be `poop`'s kind.
+    the native one takes. A mirror that is no class of the program's holds no
+    state (ADR 11), so it overrides none and is left as it is. `own` are the
+    hooks any class of the program's has, overriding or not: how the native
+    object makes another of its kind, which has to be `poop`'s kind.
     """
+    kind = type(poop)
+    if kind.__module__ != "__main__":
+        return native_class
+    built: Any
 
-    def sent(hook: Hook) -> Hook:
+    def sent(name: str, hook: Hook) -> Hook:
         if isinstance(hook, property):
             read = cast("Callable[[object], object]", hook.fget)
             return property(lambda _native: read(poop), hook.fset)
-        return lambda _native, *args, **kwargs: hook(poop, *args, **kwargs)
 
-    kind = type(poop)
-    asked = {name: hook for name, hook in hooks.items() if programs_own(kind, name)} | (
-        dict(own) if own and kind.__module__ == "__main__" else {}
-    )
-    if not asked:
-        return native_class
+        def send(native: object, *args: object, **kwargs: object) -> object:
+            # Asked as the message is sent: a program may set the override on
+            # the object, or on its class, once the native one is made.
+            if overrides(poop, name):
+                return hook(poop, *args, **kwargs)
+            return getattr(super(built, native), name)(*args, **kwargs)
+
+        return send
+
+    asked = {
+        name: hook
+        for name, hook in hooks.items()
+        if programs_own(kind, name)
+        # Python reads a dunder off the class alone, and what a native class
+        # does not answer, or holds as a plain value, it does not send.
+        or (
+            is_message(name)
+            and not isinstance(hook, property)
+            and callable(getattr(native_class, name, None))
+        )
+    }
 
     def deeply(native: Any, memo: dict[int, object]) -> object:  # noqa: ANN401 — the native object
         # Copied for a copy of `poop`, which `copy` has made already, the new
@@ -56,16 +76,36 @@ def hooked[T](
             object.__setattr__(twin, "__class__", theirs)
         return twin
 
-    built: Any = type(
-        kind.__name__,
-        (native_class,),
-        {
-            "__deepcopy__": deeply,
-            **{name: sent(hook) for name, hook in asked.items()},
-            "_hooked": poop,
-        },
+    built = cast(
+        "Any",
+        type(
+            kind.__name__,
+            (native_class,),
+            {
+                "__deepcopy__": deeply,
+                **{name: sent(name, hook) for name, hook in asked.items()},
+                **{name: _always(poop, hook) for name, hook in (own or {}).items()},
+                "_hooked": poop,
+                "_rehook": lambda twin: hooked(native_class, twin, hooks, own),
+            },
+        ),
     )
     return built
+
+
+def rehooked(native: Any, poop: object, twin: object) -> None:  # noqa: ANN401 — a copy of a native object
+    """Have `native`, a copy of what `poop` holds, ask `twin` instead of `poop`."""
+    kind = type(native)
+    if vars(kind).get("_hooked") is poop:
+        object.__setattr__(native, "__class__", kind._rehook(twin))
+    for name, value in list(getattr(native, "__dict__", {}).items()):
+        if value is poop:
+            vars(native)[name] = twin
+
+
+def _always(poop: object, hook: Hook) -> Hook:
+    send = cast("Callable[..., object]", hook)
+    return lambda _native, *args, **kwargs: send(poop, *args, **kwargs)
 
 
 def stands_for(native: object) -> Any:  # noqa: ANN401 — the program's object, of any class

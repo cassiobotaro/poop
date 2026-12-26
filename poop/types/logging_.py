@@ -32,7 +32,7 @@ from poop.types._message import article, poop_message
 from poop.types._mixin import _Mixin
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
-from poop.types._unequal import programs_own
+from poop.types._unequal import overrides
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.block import _MethodBlock
 from poop.types.boolean import false, to_boolean, true
@@ -190,11 +190,11 @@ def _exc_name(exc: BaseException) -> str:
 
 
 def _written(poop: object, name: str) -> bool:
-    """Whether the program's class writes `name`, for the shim to send it there.
+    """Whether the program writes `name`, for the shim to send it there.
 
     A shim that `basicConfig` built has no POOP twin until a program asks for it.
     """
-    return poop is not None and programs_own(type(poop), name)
+    return poop is not None and overrides(poop, name)
 
 
 class _FormatterShim(logging.Formatter):

@@ -25,6 +25,9 @@ _EXEMPT: dict[str, str] = {
     # and friends — never read by a program, and reached while `exceptions` is
     # still importing, so the table it would consult may not hold the name yet.
     "__getattr__": "attribute protocol, not a diagnostic",
+    # The same protocol, for a `repr_` method `reprlib` looks up by a type's name
+    # and takes as absent.
+    "_of_a_new_type": "attribute protocol, not a diagnostic",
     # Import-time wiring check — it fires before any program runs.
     "_merge_bindings": "import-time duplicate-binding guard",
 }

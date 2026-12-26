@@ -20,6 +20,7 @@ from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._raw import _faithful
+from poop.types._unequal import overrides
 from poop.types.boolean import to_boolean
 from poop.types.file import File
 from poop.types.list import List
@@ -51,16 +52,6 @@ _SETTINGS = (
 _COMMANDS = ("do_", "help_", "complete_")
 
 _MISSING = object()
-
-
-def _overrides(poop: object, name: str) -> bool:
-    """Whether the program's class defines its own `name`, above `Cmd`'s.
-
-    Read off the classes' dicts: the class side refuses an instance message
-    (ADR 37), so `getattr` on a class cannot be asked.
-    """
-    mro = type(poop).__mro__
-    return any(name in vars(klass) for klass in mro[: mro.index(Cmd)])
 
 
 def _names(poop: object) -> list[str]:
@@ -117,7 +108,8 @@ def _sent(poop: object, name: str) -> Callable[..., object]:
     def send(*args: object) -> object:
         return to_python(method(*map(to_poop, args)))
 
-    defined = next(vars(k)[name] for k in type(poop).__mro__ if name in vars(k))
+    held = (getattr(poop, "__dict__", {}), *map(vars, type(poop).__mro__))
+    defined = next(names[name] for names in held if name in names)
     send.__doc__ = getattr(getattr(defined, "__func__", defined), "__doc__", None)
     return send
 
@@ -156,12 +148,14 @@ class _NativeCmd(cmd.Cmd):
     def __getattr__(self, name: str) -> object:
         # Python asks `getattr(self, "do_" + word)` and reads AttributeError
         # as "no such command".
-        if name.startswith(_COMMANDS) and name in _names(self._poop):
+        if name.startswith(_COMMANDS) and (
+            name in _names(self._poop) or overrides(self._poop, name)
+        ):
             return _sent(self._poop, name)
         raise AttributeError(name)
 
     def get_names(self) -> list[str]:
-        if _overrides(self._poop, "get_names"):
+        if overrides(self._poop, "get_names"):
             return cast("list[str]", to_python(self._poop.get_names()))
         return _names(self._poop)
 
@@ -206,7 +200,7 @@ def _hook(name: str) -> Callable[..., object]:
     native = getattr(cmd.Cmd, name)
 
     def call(self: _NativeCmd, *args: object) -> object:
-        if _overrides(self._poop, name):
+        if overrides(self._poop, name):
             return to_python(getattr(self._poop, name)(*map(to_poop, args)))
         return native(self, *args)
 

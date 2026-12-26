@@ -32,6 +32,8 @@ Amends [317. What a mirror's object sends itself reaches the override](0317-what
 
 Amends [332. A session sends itself what a program's class overrides](0332-a-session-sends-itself-what-a-program-s-class-overrides.md)
 
+Amended by [336. An override may be set on the object](0336-an-override-may-be-set-on-the-object.md)
+
 ## Context
 
 Many classes of the standard library work by sending messages to themselves: `ZipFile.write` sends `open`, `ConfigParser.getint` sends `get`, `TextWrapper.fill` sends `wrap`, `scheduler.enter` sends `enterabs`. In Python a subclass that overrides one of these changes what the others do. A mirror holds a native object that does the work, and the native object sends its messages to itself, so a program's override was accepted and never ran.

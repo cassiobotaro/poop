@@ -12,6 +12,7 @@ prints. `recursive_repr` is sent the method a class answers `repr` with, as
 import array
 import collections
 import reprlib
+from functools import partial
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
@@ -21,6 +22,7 @@ from poop.types._field import field
 from poop.types._hooked import begun, past
 from poop.types._message import article
 from poop.types._raw import _faithful
+from poop.types._unequal import overrides
 from poop.types._unwrap import _is_absent
 from poop.types.array_ import Array
 from poop.types.block import Block
@@ -100,7 +102,20 @@ def _asked(name: str) -> Callable[..., object]:
 
 
 # `repr` shortens at the deepest level, by the type of each value it meets.
-_HOOKS = {"repr1": _asked("repr1")}
+_HOOKS = {"repr1": _asked("repr1")} | {
+    name: _asked(name) for name in vars(reprlib.Repr) if name.startswith("repr_")
+}
+
+
+def _of_a_new_type(poop: Repr, name: str) -> object:
+    """A `repr_` message the program set on `poop` for a type of its own.
+
+    Python looks each up by the name of the value's type, and shortens the
+    value itself where there is none.
+    """
+    if name.startswith("repr_") and overrides(poop, name):
+        return partial(_asked(name), poop)
+    raise AttributeError(name)
 
 
 def _written(kind: type) -> dict[str, Callable[..., object]]:
@@ -131,7 +146,12 @@ class Repr(Object, name="Repr"):
 
     def __init__(self, **limits: object) -> None:
         self._seen = {}
-        begun(self, reprlib.Repr, _HOOKS | _written(type(self)))()
+        begun(
+            self,
+            reprlib.Repr,
+            _HOOKS | _written(type(self)),
+            {"__getattr__": _of_a_new_type},
+        )()
         for name, value in limits.items():
             if name not in _LIMITS:
                 raise mirrors.TypeError(f"#Repr has no limit named {name!r}")
