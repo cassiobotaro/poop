@@ -22,6 +22,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.named_tuple import _NamedTuple, namedtuple
 from poop.types.object import Object
@@ -86,6 +87,8 @@ def _answer(fn: Callable[..., object], *args: object, **kwargs: object) -> objec
 
 
 def _components(value: object, selector: str) -> tuple[object, ...]:
+    if isinstance(value, _ResultMixin):
+        return value._native()
     native = to_python(value)
     if isinstance(native, tuple | list):
         return tuple(native)
@@ -100,11 +103,17 @@ class _ResultMixin:
 
     __slots__ = ()
     _native_type: type
+    # Whether the URL was split with `missing_as_none`, which `geturl` and
+    # `urlunsplit` read. Unset on one a program built, as in Python.
+    _keep_empty: bool
 
     def _native(self) -> Any:  # noqa: ANN401 — one of six named tuples
-        return self._native_type(
+        native: Any = self._native_type(
             *(to_python(i) for i in cast("_NamedTuple", self)._items)
         )
+        if hasattr(self, "_keep_empty"):
+            native._keep_empty = self._keep_empty
+        return native
 
 
 class _NetlocMixin(_ResultMixin):
@@ -175,6 +184,19 @@ def _geturl(cls_name: str) -> Callable[..., object]:
     return geturl
 
 
+def _replacer(cls_name: str) -> Callable[..., object]:
+    base: Any = vars(_NamedTuple)["replace"]
+
+    def replace(self: _ResultMixin, **changes: Object) -> object:
+        made: Any = base.__get__(self, type(self))(**changes)
+        if hasattr(self, "_keep_empty"):
+            made._keep_empty = self._keep_empty
+        return made
+
+    replace.__qualname__ = f"{cls_name}.replace"
+    return replace
+
+
 def _result_class(name: str, fields: str, mixin: type, native: type) -> type:
     base = namedtuple(Str(name), Str(fields))
     # A `str` result encodes to its `bytes` twin and a `bytes` one decodes
@@ -185,10 +207,11 @@ def _result_class(name: str, fields: str, mixin: type, native: type) -> type:
         name,
         (mixin, base),
         {
-            "__slots__": (),
+            "__slots__": ("_keep_empty",),
             "_native_type": native,
             selector: coder,
             "geturl": _geturl(name),
+            "replace": _replacer(name),
         },
         name=name,
     )
@@ -239,7 +262,15 @@ def _result(native: object) -> object:
     cls = _RESULTS.get(type(native))
     if cls is None:
         return to_poop(native)
-    return cls(*(to_poop(item) for item in cast("tuple[object, ...]", native)))
+    made: Any = cls(*(to_poop(item) for item in cast("tuple[object, ...]", native)))
+    if hasattr(native, "_keep_empty"):
+        made._keep_empty = native._keep_empty
+    return made
+
+
+def _empties(value: object, name: str) -> dict[str, object]:
+    """`missing_as_none` or `keep_empty`, when a program gives it."""
+    return {} if value is MISSING else {name: bool(to_python(value))}
 
 
 def _quote_via(value: object) -> Callable[..., object]:
@@ -287,33 +318,51 @@ class Parse(Object, name="Urllib.parse"):
 
     @staticmethod
     def urlparse(
-        url: Str | Bytes, scheme: object = "", allow_fragments: object = True
+        url: Str | Bytes,
+        scheme: object = None,
+        allow_fragments: object = True,
+        *,
+        missing_as_none: object = MISSING,
     ) -> object:
         return _answer(
             _parse.urlparse,
             _text(url, "urlparse", "url"),
-            _text(scheme, "urlparse", "scheme"),
+            None if _is_absent(scheme) else _text(scheme, "urlparse", "scheme"),
             bool(to_python(allow_fragments)),
+            **_empties(missing_as_none, "missing_as_none"),
         )
 
     @staticmethod
     def urlsplit(
-        url: Str | Bytes, scheme: object = "", allow_fragments: object = True
+        url: Str | Bytes,
+        scheme: object = None,
+        allow_fragments: object = True,
+        *,
+        missing_as_none: object = MISSING,
     ) -> object:
         return _answer(
             _parse.urlsplit,
             _text(url, "urlsplit", "url"),
-            _text(scheme, "urlsplit", "scheme"),
+            None if _is_absent(scheme) else _text(scheme, "urlsplit", "scheme"),
             bool(to_python(allow_fragments)),
+            **_empties(missing_as_none, "missing_as_none"),
         )
 
     @staticmethod
-    def urlunparse(components: Object) -> object:
-        return _answer(_parse.urlunparse, _components(components, "urlunparse"))
+    def urlunparse(components: Object, *, keep_empty: object = MISSING) -> object:
+        return _answer(
+            _parse.urlunparse,
+            _components(components, "urlunparse"),
+            **_empties(keep_empty, "keep_empty"),
+        )
 
     @staticmethod
-    def urlunsplit(components: Object) -> object:
-        return _answer(_parse.urlunsplit, _components(components, "urlunsplit"))
+    def urlunsplit(components: Object, *, keep_empty: object = MISSING) -> object:
+        return _answer(
+            _parse.urlunsplit,
+            _components(components, "urlunsplit"),
+            **_empties(keep_empty, "keep_empty"),
+        )
 
     @staticmethod
     def urljoin(
@@ -327,8 +376,12 @@ class Parse(Object, name="Urllib.parse"):
         )
 
     @staticmethod
-    def urldefrag(url: Str | Bytes) -> object:
-        return _answer(_parse.urldefrag, _text(url, "urldefrag", "url"))
+    def urldefrag(url: Str | Bytes, *, missing_as_none: object = MISSING) -> object:
+        return _answer(
+            _parse.urldefrag,
+            _text(url, "urldefrag", "url"),
+            **_empties(missing_as_none, "missing_as_none"),
+        )
 
     @staticmethod
     def urlencode(  # noqa: PLR0913, PLR0917 — Python's own six parameters

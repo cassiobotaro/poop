@@ -4545,10 +4545,10 @@ Python's `urllib` package, as a class with no instances whose modules are attrib
 
 | Python | POOP | Answers |
 |---|---|---|
-| `urllib.parse.urlparse(url, scheme, allow_fragments)`, `urlsplit(...)` | `Urllib.parse.urlparse(...)`, `Urllib.parse.urlsplit(...)` | a `ParseResult` or `SplitResult`, a named tuple; from a `bytes` URL, the `...Bytes` twin |
+| `urllib.parse.urlparse(url, scheme, allow_fragments, *, missing_as_none)`, `urlsplit(...)` | `Urllib.parse.urlparse(...)`, `Urllib.parse.urlsplit(...)` | a `ParseResult` or `SplitResult`, a named tuple; from a `bytes` URL, the `...Bytes` twin |
 | `r.scheme`, `r.netloc`, `r.path`, `r.query`, ..., `r.username`, `r.password`, `r.hostname`, `r.port` | the same | attributes; `port` raises `ValueError: Port out of range 0-65535` as in Python |
 | `r.geturl()`, `r.encode()`, `r.decode()`, `r._replace(...)` | `r.geturl()`, `r.encode()`, `r.decode()`, `r.replace(...)` | the URL again, the `bytes` or `str` twin, a changed copy |
-| `urlunparse(parts)`, `urlunsplit(parts)`, `urljoin(base, url)`, `urldefrag(url)` | the same, on `Urllib.parse` | a `str` or `bytes` URL; `urldefrag` a `DefragResult` |
+| `urlunparse(parts, *, keep_empty)`, `urlunsplit(parts, *, keep_empty)`, `urljoin(base, url)`, `urldefrag(url, *, missing_as_none)` | the same, on `Urllib.parse`; a URL split with `missing_as_none=True` is put back with its empty `?` and `#` | a `str` or `bytes` URL; `urldefrag` a `DefragResult` |
 | `urlencode(query, doseq, safe, encoding, errors, quote_via)` | the same | a `str`; `query` is a `dict` or a collection of pairs, `quote_via` a block of four arguments |
 | `parse_qs(qs, ...)`, `parse_qsl(qs, ...)` | the same | a `dict` of `list`s, a `list` of pairs |
 | `quote`, `quote_plus`, `quote_from_bytes`, `unquote`, `unquote_plus`, `unquote_to_bytes` | the same | a `str`, or a `bytes` from `unquote_to_bytes` |

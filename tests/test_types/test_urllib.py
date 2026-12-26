@@ -322,3 +322,33 @@ def test_an_http_error_is_built_from_a_response_s_headers() -> None:
 def test_an_http_error_built_from_too_little_is_refused() -> None:
     with pytest.raises(ExecutionError, match="TypeError: .*missing"):
         Interpreter().run_source('Urllib.error.HTTPError("http://a/")')
+
+
+def test_an_empty_part_of_a_url_is_kept_when_asked(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source("""
+P = Urllib.parse
+kept = P.urlsplit("http://a/b?", missing_as_none=True)
+kept.repr().print()
+kept.geturl().print()
+kept.replace(path="/c").geturl().print()
+P.urlunsplit(kept).print()
+P.urlunsplit(kept, keep_empty=False).print()
+P.urlunsplit(P.urlsplit("http://a/b?")).print()
+P.urlunparse(("http", "a", "/b", None, "", None), keep_empty=True).print()
+P.urldefrag("a#", missing_as_none=True).geturl().print()
+""")
+    assert capsys.readouterr().out == (
+        "SplitResult(scheme='http', netloc='a', path='/b', query='', fragment=None)\n"
+        "http://a/b?\nhttp://a/c?\nhttp://a/b?\nhttp://a/b\nhttp://a/b\n"
+        "http://a/b?\na#\n"
+    )
+
+
+def test_a_url_split_without_its_empty_parts_cannot_keep_them() -> None:
+    source = (
+        "P = Urllib.parse\nP.urlunsplit(P.urlsplit('http://a/b?'), keep_empty=True)"
+    )
+    with pytest.raises(ExecutionError, match="ValueError: Cannot distinguish"):
+        Interpreter().run_source(source)
