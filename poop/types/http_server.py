@@ -31,7 +31,12 @@ from poop.types.http_message import HTTPMessage
 from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
-from poop.types.socketserver_ import StreamRequestHandler, TCPServer, _static
+from poop.types.socketserver_ import (
+    StreamRequestHandler,
+    TCPServer,
+    Threaded,
+    _static,
+)
 from poop.types.ssl_ import a_file, a_list_of_str, a_password, an_optional_file
 from poop.types.string import Str
 from poop.types.urllib_request import _a_str, _kind
@@ -394,7 +399,7 @@ class HTTPServer(TCPServer, name="HTTPServer"):
 
 
 @final
-class ThreadingHTTPServer(HTTPServer, name="ThreadingHTTPServer"):
+class ThreadingHTTPServer(Threaded, HTTPServer, name="ThreadingHTTPServer"):
     """A server that answers each request in a thread of its own."""
 
     __slots__ = ()
@@ -446,7 +451,7 @@ class HTTPSServer(HTTPServer, name="HTTPSServer"):
 
 
 @final
-class ThreadingHTTPSServer(HTTPSServer, name="ThreadingHTTPSServer"):
+class ThreadingHTTPSServer(Threaded, HTTPSServer, name="ThreadingHTTPSServer"):
     """An `HTTPSServer` that answers each request in a thread of its own."""
 
     __slots__ = ()

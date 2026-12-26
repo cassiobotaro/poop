@@ -13,13 +13,14 @@ capsule C extensions read, stays out with the interpreter's other internals.
 """
 
 import socket
-from typing import TYPE_CHECKING, Any, Never, Self, final
+from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 lazy import enum
 lazy import io
 
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import crossing, hooked, past
 from poop.types._message import article
 from poop.types._network import an_address, refuse_instances
 from poop.types._os_bridge import native as bridged_native
@@ -146,7 +147,7 @@ def _method(name: str) -> Callable[..., object]:
     """`socket#<name>`, the native socket's own method through the bridge."""
 
     def send(self: SocketObject, *args: object, **kwargs: Any) -> object:  # noqa: ANN401 — handed to the native
-        return bridge_sent(name, getattr(self._native, name), *args, **kwargs)
+        return bridge_sent(name, getattr(past(self._native), name), *args, **kwargs)
 
     send.__name__ = name
     send.__qualname__ = f"socket.{name}"
@@ -213,6 +214,21 @@ _METHODS = (
 )
 
 
+# What a socket asks itself for: `sendfile` sends piece by piece and reads its
+# timeout, and its text names the addresses.
+_HOOKS = {
+    name: crossing(name, _answered, bridge_native)
+    for name in (
+        "close",
+        "fileno",
+        "getpeername",
+        "getsockname",
+        "gettimeout",
+        "send",
+    )
+}
+
+
 @final
 class SocketObject(Object, name="socket"):
     """Python's `socket.socket`: `Socket.socket()`, or the connection a handler answers.
@@ -227,7 +243,10 @@ class SocketObject(Object, name="socket"):
     _native: socket.socket
 
     def __new__(cls, *args: object, **kwargs: Any) -> Self:  # noqa: ANN401 — handed to the native
-        return cls._of(_raw_socket(*args, **kwargs))
+        sock = object.__new__(cls)
+        kind = hooked(socket.socket, sock, _HOOKS)
+        sock._native = bridge_sent("socket", kind, *args, raw=True, **kwargs)
+        return sock
 
     @classmethod
     def _of(cls, native: socket.socket) -> Self:
@@ -237,30 +256,32 @@ class SocketObject(Object, name="socket"):
 
     def recv(self, bufsize: Int, flags: object = 0) -> Bytes:
         size = an_int(bufsize, "recv", "bufsize")
-        return Bytes(answer(self._native.recv, size, an_int(flags, "recv", "flags")))
+        return Bytes(
+            answer(past(self._native).recv, size, an_int(flags, "recv", "flags"))
+        )
 
     def send(self, data_: Bytes, flags: object = 0) -> Int:
         sent = answer(
-            self._native.send, data(data_, "send"), an_int(flags, "send", "flags")
+            past(self._native).send, data(data_, "send"), an_int(flags, "send", "flags")
         )
         return Int(sent)
 
     def sendall(self, data_: Bytes, flags: object = 0) -> NoneClass:
         flag = an_int(flags, "sendall", "flags")
-        answer(self._native.sendall, data(data_, "sendall"), flag)
+        answer(past(self._native).sendall, data(data_, "sendall"), flag)
         return none
 
     def sendto(self, data_: Bytes, address_: object) -> Int:
         native = to_python(address_)
         if not isinstance(native, str):
             native = an_address(address_, "sendto", "address")
-        return Int(answer(self._native.sendto, data(data_, "sendto"), native))
+        return Int(answer(past(self._native).sendto, data(data_, "sendto"), native))
 
     def getpeername(self) -> object:
-        return address(answer(self._native.getpeername))
+        return address(answer(past(self._native).getpeername))
 
     def getsockname(self) -> object:
-        return address(answer(self._native.getsockname))
+        return address(answer(past(self._native).getsockname))
 
     def makefile(self, mode: object = "r", *args: object, **kwargs: object) -> File:
         """Python's `socket.makefile`: a `File` reading and writing the connection."""
@@ -271,7 +292,7 @@ class SocketObject(Object, name="socket"):
             )
         natives = [bridge_native(arg) for arg in args]
         keywords = {key: bridge_native(value) for key, value in kwargs.items()}
-        made: io.IOBase = answer(self._native.makefile, raw, *natives, **keywords)
+        made: io.IOBase = answer(past(self._native).makefile, raw, *natives, **keywords)
         return File._of(made, binary="b" in raw)
 
     family = _field("family")
@@ -287,7 +308,8 @@ class SocketObject(Object, name="socket"):
         return self
 
     def __exit__(self, *_exc: object) -> None:
-        self._native.close()
+        # Python's leaves through `close`, an override's included.
+        cast("Any", self).close()
 
     def __str__(self) -> str:
         return repr(self._native)

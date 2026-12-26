@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import crossing
 from poop.types._network import a_str_or_bytes, an_address
 from poop.types._unequal import programs_own
 from poop.types.boolean import Boolean, to_boolean
@@ -37,7 +38,7 @@ from poop.types.urllib_request import _kind, answer
 
 if TYPE_CHECKING:
     import socket
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from poop.types.none import NoneClass
 
@@ -239,6 +240,7 @@ _SERVER_SETTINGS = (
 # nothing (ADR 240).
 _HOOKS: dict[str, tuple[str, ...]] = {
     "server_bind": (),
+    "server_close": (),
     "server_activate": (),
     "verify_request": ("request", "address"),
     "process_request": ("request", "address"),
@@ -248,6 +250,8 @@ _HOOKS: dict[str, tuple[str, ...]] = {
     "close_request": ("request",),
     "handle_timeout": (),
     "service_actions": (),
+    "get_request": (),
+    "process_request_thread": ("request", "address"),
 }
 
 
@@ -263,9 +267,21 @@ def _hook(name: str, kinds: tuple[str, ...]) -> Callable[..., object]:
             for kind, arg in zip(kinds, args, strict=True)
         ]
         answered = getattr(vars(self)["_poop"], name)(*values)
+        if name == "get_request":
+            request, client = cast("tuple[object, object]", answered)
+            return _native_request(request, name), to_python(client)
         return bool(to_python(answered)) if name == "verify_request" else None
 
     call.__name__ = name
+    return call
+
+
+def _crossed(hook: Callable[..., object]) -> Callable[..., object]:
+    """A hook of `_hooked`'s, on a native server."""
+
+    def call(self: Any, *args: object, **kwargs: object) -> object:  # noqa: ANN401 — Python's server
+        return hook(vars(self)["_poop"], *args, **kwargs)
+
     return call
 
 
@@ -288,6 +304,8 @@ class BaseServer(Object, name="BaseServer"):
 
     _native: Any
     _native_class: ClassVar[type | None] = None
+    # What a kind of server is asked beside `_HOOKS`, crossing as it is.
+    _asked: ClassVar[Mapping[str, Callable[..., object]]] = {}
     _unix: ClassVar[bool] = False
 
     def __init__(
@@ -323,6 +341,10 @@ class BaseServer(Object, name="BaseServer"):
             name: _hook(name, kinds)
             for name, kinds in _HOOKS.items()
             if programs_own(klass, name)
+        } | {
+            name: _crossed(hook)
+            for name, hook in klass._asked.items()
+            if programs_own(klass, name)
         }
         # Always a class of the server's own, so a mirror's hook sends the
         # native one past it, as `super()` does, never back to the override.
@@ -334,11 +356,10 @@ class BaseServer(Object, name="BaseServer"):
         # Bound and activated once the native knows its program's server, so
         # an override of `server_bind` or `server_activate` is the one called,
         # as Python's own `__init__` does it.
-        self._native = answer(
+        self._native = self._made(
             native_class,
             self._address(server_address, selector),
-            _handler_class(handler, selector),
-            False,
+            self._handler(handler, selector),
             **options,
         )
         vars(self._native)["_poop"] = self
@@ -349,6 +370,15 @@ class BaseServer(Object, name="BaseServer"):
             except BaseException:
                 self.server_close()
                 raise
+
+    def _handler(self, value: object, selector: str) -> type:
+        return _handler_class(value, selector)
+
+    def _made(
+        self, native_class: type, where: object, handler: type, **options: object
+    ) -> Any:  # noqa: ANN401 — Python's server
+        """The native server, not bound yet: `_build` binds it, for the overrides."""
+        return answer(native_class, where, handler, False, **options)
 
     def _base(self) -> Any:  # noqa: ANN401 — Python's server
         """The native server seen past the program's overrides, as `super()` sees it."""
@@ -399,7 +429,7 @@ class BaseServer(Object, name="BaseServer"):
         return none
 
     def server_close(self) -> NoneClass:
-        self._native.server_close()
+        self._base().server_close()
         return none
 
     def server_bind(self) -> NoneClass:
@@ -457,6 +487,11 @@ class BaseServer(Object, name="BaseServer"):
         self._base().service_actions()
         return none
 
+    def get_request(self) -> Tuple:
+        """The next connection, or datagram, and where it came from."""
+        request, client = answer(self._base().get_request)
+        return Tuple(cast("Object", _request(request)), cast("Object", address(client)))
+
     def fileno(self) -> Int:
         return Int(self._native.fileno())
 
@@ -470,6 +505,22 @@ class BaseServer(Object, name="BaseServer"):
         address = self._native.server_address
         where = f"{address[0]}:{address[1]}" if isinstance(address, tuple) else address
         return f"<{next(k.__name__ for k in type(self).__mro__ if '_native_class' in vars(k))} {where}>"
+
+
+class Threaded(BaseServer, name="BaseServer"):
+    """What a server that handles each request in a thread also answers."""
+
+    __slots__ = ()
+
+    def process_request_thread(
+        self, request: object, client_address: object
+    ) -> NoneClass:
+        """What the thread of one request runs."""
+        self._base().process_request_thread(
+            _native_request(request, "process_request_thread"),
+            to_python(client_address),
+        )
+        return none
 
 
 class ForkingMixIn(Object, name="ForkingMixIn"):
@@ -486,6 +537,15 @@ class ForkingMixIn(Object, name="ForkingMixIn"):
     __slots__ = ()
 
     _native_mixin: ClassVar[type] = socketserver.ForkingMixIn
+    _asked: ClassVar[Mapping[str, Callable[..., object]]] = {
+        "collect_children": crossing("collect_children")
+    }
+
+    def collect_children(self, *, blocking: object = False) -> NoneClass:
+        """Wait for the children that have ended, or for every one."""
+        server = cast("Any", self)._base()
+        server.collect_children(blocking=bool(to_python(blocking)))
+        return none
 
 
 class TCPServer(BaseServer, name="TCPServer"):
@@ -498,12 +558,12 @@ class UDPServer(BaseServer, name="UDPServer"):
     _native_class = socketserver.UDPServer
 
 
-class ThreadingTCPServer(BaseServer, name="ThreadingTCPServer"):
+class ThreadingTCPServer(Threaded, name="ThreadingTCPServer"):
     __slots__ = ()
     _native_class = socketserver.ThreadingTCPServer
 
 
-class ThreadingUDPServer(BaseServer, name="ThreadingUDPServer"):
+class ThreadingUDPServer(Threaded, name="ThreadingUDPServer"):
     __slots__ = ()
     _native_class = socketserver.ThreadingUDPServer
 
@@ -520,13 +580,13 @@ class UnixDatagramServer(BaseServer, name="UnixDatagramServer"):
     _unix = True
 
 
-class ThreadingUnixStreamServer(BaseServer, name="ThreadingUnixStreamServer"):
+class ThreadingUnixStreamServer(Threaded, name="ThreadingUnixStreamServer"):
     __slots__ = ()
     _native_class = socketserver.ThreadingUnixStreamServer
     _unix = True
 
 
-class ThreadingUnixDatagramServer(BaseServer, name="ThreadingUnixDatagramServer"):
+class ThreadingUnixDatagramServer(Threaded, name="ThreadingUnixDatagramServer"):
     __slots__ = ()
     _native_class = socketserver.ThreadingUnixDatagramServer
     _unix = True

@@ -14,17 +14,20 @@ import http.cookies
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
-from poop.types._at import no_key
+from poop.types._at import no_key, nothing_to_remove
 from poop.types._bridge import to_poop, to_python
-from poop.types._hooked import hooked, past
+from poop.types._hooked import begun, crossing, past, stands_for
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._sentinel import MISSING
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
+from poop.types.dict import Dict
 from poop.types.http_errors import CookieError
 from poop.types.int import Int
 from poop.types.list import List
+from poop.types.mapping_proxy import entries_of
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -32,7 +35,7 @@ from poop.types.tuple import Tuple
 from poop.types.urllib_request import _a_str, _kind
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
 
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
@@ -68,6 +71,11 @@ def _attribute_value(value: object) -> object:
     )
 
 
+# What a morsel asks itself for: `output` puts the header before `OutputString`,
+# which reads its attributes off `items`.
+_MORSEL_HOOKS = {name: crossing(name) for name in ("OutputString", "items", "update")}
+
+
 @final
 class Morsel(Object, name="Morsel"):
     """One cookie: its key, its value, and attributes such as `path` and `expires`."""
@@ -77,7 +85,7 @@ class Morsel(Object, name="Morsel"):
     _native: http.cookies.Morsel[Any]
 
     def __init__(self) -> None:
-        self._native = http.cookies.Morsel()
+        begun(self, http.cookies.Morsel, _MORSEL_HOOKS)()
 
     @classmethod
     def _of(cls, native: http.cookies.Morsel[Any]) -> Morsel:
@@ -137,7 +145,7 @@ class Morsel(Object, name="Morsel"):
         return List(*(to_poop(v) for v in self._native.values()))
 
     def items(self) -> List:
-        return List(*(Tuple(Str(k), to_poop(v)) for k, v in self._native.items()))
+        return List(*(Tuple(Str(k), to_poop(v)) for k, v in past(self._native).items()))
 
     def len(self) -> Int:
         return Int(len(self._native))
@@ -148,7 +156,30 @@ class Morsel(Object, name="Morsel"):
             raise mirrors.TypeError(
                 f"#update's values must be a dict, got {_kind(values)}"
             )
-        _cookie_answer(self._native.update, native)
+        _cookie_answer(past(self._native).update, native)
+        return none
+
+    def setdefault(self, key: Str, val: object = None) -> object:
+        name = _a_str(key, "setdefault", "key")
+        value = None if _is_absent(val) else _attribute_value(val)
+        return to_poop(_cookie_answer(self._native.setdefault, name, value))
+
+    def pop(self, key: Str, default: object = MISSING) -> object:
+        name = _a_str(key, "pop", "key")
+        if name in self._native:
+            return to_poop(self._native.pop(name))
+        if default is MISSING:
+            raise no_key(self, name)
+        return default
+
+    def popitem(self) -> Tuple:
+        if not self._native:
+            raise nothing_to_remove(self)
+        key, value = self._native.popitem()
+        return Tuple(Str(key), to_poop(value))
+
+    def clear(self) -> NoneClass:
+        self._native.clear()
         return none
 
     def copy(self) -> Morsel:
@@ -156,7 +187,7 @@ class Morsel(Object, name="Morsel"):
 
     def output(self, attrs: object = None, header: object = None) -> Str:
         return Str(
-            self._native.output(
+            past(self._native).output(
                 _attrs(attrs, "output"),
                 "Set-Cookie:"
                 if _is_absent(header)
@@ -165,7 +196,7 @@ class Morsel(Object, name="Morsel"):
         )
 
     def OutputString(self, attrs: object = None) -> Str:
-        return Str(self._native.OutputString(_attrs(attrs, "OutputString")))
+        return Str(past(self._native).OutputString(_attrs(attrs, "OutputString")))
 
     def __eq__(self, other: object) -> Boolean:
         if not isinstance(other, Morsel):
@@ -193,7 +224,31 @@ def _coded(name: str) -> Callable[..., object]:
     return send
 
 
-_HOOKS = {name: _coded(name) for name in ("value_decode", "value_encode")}
+def _morsel(native: object) -> Any:  # noqa: ANN401 — a morsel, or a plain value
+    """What a jar holds: a morsel, the program's own, or what `update` left."""
+    if (own := stands_for(native)) is not None:
+        return own
+    if isinstance(native, http.cookies.Morsel):
+        return Morsel._of(native)
+    return to_poop(native)
+
+
+def _native_morsel(value: object) -> Any:  # noqa: ANN401 — a morsel, or a plain value
+    return value._native if isinstance(value, Morsel) else to_python(value)
+
+
+def _native_morsels(pairs: object) -> list[tuple[object, object]]:
+    items = (tuple(pair) for pair in cast("Iterable[Iterable[object]]", pairs))
+    return [(to_python(key), _native_morsel(value)) for key, value in items]
+
+
+# What a jar asks itself for: reading a header looks each cookie up and decodes
+# it, a jar made with one loads it, and `output` goes through its `items`.
+_HOOKS = {name: _coded(name) for name in ("value_decode", "value_encode")} | {
+    "get": crossing("get", _morsel, _native_morsel),
+    "items": crossing("items", sent=_native_morsels),
+    "load": crossing("load"),
+}
 
 
 class BaseCookie(Object, name="BaseCookie"):
@@ -205,7 +260,7 @@ class BaseCookie(Object, name="BaseCookie"):
     _native_class: type[http.cookies.BaseCookie[Any]] = http.cookies.BaseCookie
 
     def __init__(self, input: object = None) -> None:  # noqa: A002 — Python's name
-        self._native = hooked(type(self)._native_class, self, _HOOKS)()
+        begun(self, type(self)._native_class, _HOOKS)()
         if not _is_absent(input):
             self.load(input)
 
@@ -215,14 +270,14 @@ class BaseCookie(Object, name="BaseCookie"):
             raise mirrors.TypeError(
                 f"#load's rawdata must be a str or a dict, got {_kind(rawdata)}"
             )
-        _cookie_answer(self._native.load, native)
+        _cookie_answer(past(self._native).load, native)
         return none
 
-    def at(self, key: Str) -> Morsel:
+    def at(self, key: Str) -> object:
         name = _a_str(key, "at", "key")
         if name not in self._native:
             raise no_key(self, name)
-        return Morsel._of(self._native[name])
+        return _morsel(self._native[name])
 
     def at_put(self, key: Str, value: object) -> object:
         name = _a_str(key, "at_put", "key")
@@ -234,11 +289,54 @@ class BaseCookie(Object, name="BaseCookie"):
         _cookie_answer(self._native.__setitem__, name, native)
         return value
 
+    def update(self, other: object = None, /, **pairs: object) -> NoneClass:
+        """Keep each value as it is, as `dict`'s does: `load` reads a dict's."""
+        entries = entries_of(other)
+        if entries is None and not _is_absent(other):
+            raise mirrors.TypeError(
+                f"#update expects a dict or a cookie jar, got {_kind(other)}"
+            )
+        given = {
+            cast("str", to_python(k)): v for k, v in (entries or {}).items()
+        } | pairs
+        natives = {k: _native_morsel(v) for k, v in given.items()}
+        self._native.update(natives)
+        return none
+
+    def setdefault(self, key: Str, default: object = None) -> object:
+        name = _a_str(key, "setdefault", "key")
+        return _morsel(self._native.setdefault(name, _native_morsel(default)))
+
+    def pop(self, key: Str, default: object = MISSING) -> object:
+        name = _a_str(key, "pop", "key")
+        if name in self._native:
+            return _morsel(self._native.pop(name))
+        if default is MISSING:
+            raise no_key(self, name)
+        return default
+
+    def popitem(self) -> Tuple:
+        if not self._native:
+            raise nothing_to_remove(self)
+        key, value = self._native.popitem()
+        return Tuple(Str(key), cast("Object", _morsel(value)))
+
+    def clear(self) -> NoneClass:
+        self._native.clear()
+        return none
+
+    def copy(self) -> Dict:
+        """A `dict` of the same morsels, as Python's answers."""
+        found = Dict()
+        for key, value in past(self._native).items():
+            found.at_put(Str(key), cast("Object", _morsel(value)))
+        return found
+
     def get(self, key: Str, default: object = None) -> object:
         name = _a_str(key, "get", "key")
         if name not in self._native:
             return none if _is_absent(default) else default
-        return Morsel._of(self._native[name])
+        return _morsel(self._native[name])
 
     def includes(self, key: Str) -> Boolean:
         return to_boolean(_a_str(key, "includes", "key") in self._native)
@@ -247,10 +345,10 @@ class BaseCookie(Object, name="BaseCookie"):
         return List(*(Str(k) for k in self._native))
 
     def values(self) -> List:
-        return List(*(Morsel._of(m) for m in self._native.values()))
+        return List(*(_morsel(m) for m in self._native.values()))
 
     def items(self) -> List:
-        return List(*(Tuple(Str(k), Morsel._of(m)) for k, m in self._native.items()))
+        return List(*(Tuple(Str(k), _morsel(m)) for k, m in past(self._native).items()))
 
     def len(self) -> Int:
         return Int(len(self._native))
@@ -270,7 +368,7 @@ class BaseCookie(Object, name="BaseCookie"):
         self, attrs: object = None, header: object = None, sep: object = None
     ) -> Str:
         return Str(
-            self._native.output(
+            past(self._native).output(
                 _attrs(attrs, "output"),
                 "Set-Cookie:"
                 if _is_absent(header)

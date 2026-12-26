@@ -4630,10 +4630,10 @@ Python's `http` package, as a class with no instances whose modules and enums ar
 | `except http.client.HTTPException` and its thirteen subclasses | `.except_(Http.client.HTTPException, ...)` | the mirrors, in Python's tree; `IncompleteRead` has `partial` and `expected`, `BadStatusLine` `line`. `RemoteDisconnected` is a `BadStatusLine` only: a mirror has one parent |
 | `SimpleCookie(input)`, `BaseCookie(input)` | `Http.cookies.SimpleCookie(input)`, ... | a jar; `input` is a header `str` or a `dict` |
 | `jar[key]`, `jar[key] = value`, `key in jar` | `jar.at(key)`, `jar.at_put(key, value)`, `jar.includes(key)` | a `Morsel`; `value` is a `str` or a `Morsel` |
-| `jar.load`, `output`, `value_decode`, `value_encode`, `keys`, `values`, `items`, `get`, `len(jar)` | the same, and `jar.len()` | as in Python |
+| `jar.load`, `output`, `value_decode`, `value_encode`, `keys`, `values`, `items`, `get`, `pop`, `popitem`, `setdefault`, `update`, `clear`, `copy`, `len(jar)` | the same, and `jar.len()` | as in Python |
 | `Morsel()`, `m.key`, `m.value`, `m.coded_value` | `Http.cookies.Morsel()`, the same | attributes |
 | `m["path"] = "/"`, `m["path"]` | `m.at_put("path", "/")`, `m.at("path")` | the attribute; a flag such as `secure` takes `True` |
-| `m.set`, `isReservedKey`, `output`, `OutputString`, `update`, `copy`, `keys`, `values`, `items`, `get` | the same | as in Python |
+| `m.set`, `isReservedKey`, `output`, `OutputString`, `update`, `copy`, `keys`, `values`, `items`, `get`, `pop`, `popitem`, `setdefault`, `clear` | the same | as in Python |
 | `js_output` | none | deprecated in Python 3.15, for removal in 3.19 |
 | `except CookieError` | `.except_(Http.cookies.CookieError, ...)` | under `Exception`: `Illegal key 'a b'` |
 
@@ -5150,7 +5150,7 @@ Python's `socketserver` module, as a class with no instances ([ADR 175](doc/adr/
 | `class S(TCPServer): allow_reuse_address = True` | the same; also `allow_reuse_port`, `request_queue_size`, `timeout`, `max_packet_size`, `daemon_threads`, `block_on_close`, `max_children` | a server class |
 | `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `server_bind()`, `server_activate()`, `fileno()` | the same; `With` closes it; `shutdown` waits until a `serve_forever` running on a `Threading.Thread` stops, as in Python (ADR 231) | `None`; an `int` |
 | `server.server_address`, `server.timeout` | the same | attributes |
-| `class S(TCPServer): def verify_request(self, request, client_address): ...`, and `process_request`, `finish_request`, `handle_error`, `shutdown_request`, `close_request`, `handle_timeout`, `service_actions`, `server_bind`, `server_activate` | the same; `super()` reaches Python's ([ADR 240](doc/adr/0240-a-server-s-hooks-reach-the-program-s-overrides.md)) | called by the server, as in Python |
+| `class S(TCPServer): def verify_request(self, request, client_address): ...`, and `process_request`, `finish_request`, `handle_error`, `shutdown_request`, `close_request`, `handle_timeout`, `service_actions`, `get_request`, `process_request_thread`, `server_bind`, `server_activate`, `server_close` | the same; `super()` reaches Python's ([ADR 240](doc/adr/0240-a-server-s-hooks-reach-the-program-s-overrides.md)) | called by the server, as in Python |
 | `class H(BaseRequestHandler): def handle(self): ...`, and `setup`, `finish` | the same, with `StreamRequestHandler` and `DatagramRequestHandler` | a handler class |
 | `self.request`, `self.client_address`, `self.server` | the same | a `socket`, or a `(bytes, socket)` tuple for a datagram; the address; the server |
 | `self.rfile`, `self.wfile`, `self.connection`, `self.packet`, `self.socket` | the same | binary `File`s; a `socket`; a `bytes` |
@@ -5198,7 +5198,7 @@ Python's `xmlrpc` package, as a class with no instances holding `client` and `se
 | `proxy.add(2, 3)`, `proxy.system.listMethods()` | the same | the result, as a POOP value |
 | `proxy("close")()`, `with proxy:` | `proxy("close")()`, `With` | `None` |
 | `xmlrpc.client.MultiCall(proxy)`; `calls.add(1, 2)`; `calls()` | the same | a `list` of the results |
-| `xmlrpc.client.DateTime(value)`, `Binary(data)` | `Xmlrpc.client.DateTime("20260101T10:00:00")`, `Xmlrpc.client.Binary(b"...")` | `value`, `timetuple()`; `data` |
+| `xmlrpc.client.DateTime(value)`, `Binary(data)` | `Xmlrpc.client.DateTime("20260101T10:00:00")`, `Xmlrpc.client.Binary(b"...")` | `value`, `timetuple()`; `data`. A `DateTime` is ordered against another, a `str` or a `datetime` |
 | `Fault`, `ProtocolError`, `ResponseError`, `Error` | `Xmlrpc.client.Fault`, and so on | `Fault(402, "text")` answers `faultCode` and `faultString`, and one raised by a server's method reaches the client; `ProtocolError` answers `url`, `errcode`, `errmsg` and `headers` |
 | `dumps(params, methodname=None, methodresponse=None, encoding=None, allow_none=False)`, `loads(data)` | the same; `params` a `tuple` | a `str`; a `(params, methodname)` tuple |
 | `xmlrpc.server.SimpleXMLRPCServer(addr, requestHandler=None, logRequests=True, allow_none=False, encoding=None, bind_and_activate=True, use_builtin_types=False)`, `DocXMLRPCServer` | `Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))`, and so on | a server, listening |
@@ -5206,7 +5206,8 @@ Python's `xmlrpc` package, as a class with no instances holding `client` and `se
 | `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `fileno()` | the same; `With` closes it; `shutdown` waits until a `serve_forever` running on a `Threading.Thread` stops, as in Python (ADR 231) | `None`; an `int` |
 | `server.server_address`, `server.timeout` | the same | attributes |
 | `set_server_title(t)`, `set_server_name(n)`, `set_server_documentation(d)` | the same, on a `DocXMLRPCServer` | `None` |
-| `class H(SimpleXMLRPCRequestHandler): rpc_paths = ("/api",)` | the same, with `DocXMLRPCRequestHandler` too | a handler class |
+| `class H(SimpleXMLRPCRequestHandler): rpc_paths = ("/api",)` | the same, with `DocXMLRPCRequestHandler` too | a handler class, under `Http.server.BaseHTTPRequestHandler`; it overrides `do_POST`, `decode_request_content`, `is_rpc_path_valid`, `report_404`, `accept_encodings` and every message of its parent |
+| `class S(SimpleXMLRPCServer): ...` | the same | a server class, under `Socketserver.TCPServer`, with its hooks and settings; `system_listMethods`, `system_methodHelp`, `system_methodSignature` and `system_multicall` are its messages |
 
 A registered object answers only the public methods its class defines, never a name starting with `_` and never a message POOP gives every object. `Transport`, `SafeTransport`, the parser and marshaller classes, the CGI handlers, `MultiPathXMLRPCServer`, `SimpleXMLRPCDispatcher` and the documentation generator classes have no POOP form.
 

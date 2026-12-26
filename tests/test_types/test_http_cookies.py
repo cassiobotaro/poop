@@ -25,7 +25,7 @@ def test_cookies_mirrors_every_name_of_http_cookies() -> None:
     ("cls", "native", "left_out"),
     [
         (BaseCookie, http.cookies.BaseCookie, {"js_output"}),
-        (Morsel, http.cookies.Morsel, {"js_output", "setdefault"}),
+        (Morsel, http.cookies.Morsel, {"js_output"}),
     ],
 )
 def test_a_class_answers_every_method_of_python_s(

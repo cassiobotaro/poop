@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
-from poop.types._hooked import crossing, hooked, past
+from poop.types._hooked import begun, crossing, hooked, past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
@@ -694,6 +694,13 @@ class ErrorModule(Object, name="Urllib.error"):
 RequestRate = namedtuple(Str("RequestRate"), Str("requests seconds"))
 
 
+# What the parser asks itself for: making one sets its address, `read` parses
+# what it read, `parse` marks when, and each question asks whether it was.
+_ROBOT_HOOKS = {
+    name: crossing(name) for name in ("modified", "mtime", "parse", "set_url")
+}
+
+
 @final
 class RobotFileParser(Object, name="RobotFileParser"):
     """A `robots.txt`: `RobotFileParser(url)`, then `read()` and `can_fetch`."""
@@ -703,20 +710,19 @@ class RobotFileParser(Object, name="RobotFileParser"):
     _native: urllib.robotparser.RobotFileParser
 
     def __init__(self, url: object = "") -> None:
-        self._native = urllib.robotparser.RobotFileParser(
-            "" if _is_absent(url) else _a_str(url, "RobotFileParser", "url")
-        )
+        address = "" if _is_absent(url) else _a_str(url, "RobotFileParser", "url")
+        begun(self, urllib.robotparser.RobotFileParser, _ROBOT_HOOKS)(address)
 
     @property
     def url(self) -> Str:
         return Str(cast("Any", self._native).url)
 
     def set_url(self, url: Str) -> NoneClass:
-        self._native.set_url(_a_str(url, "set_url", "url"))
+        past(self._native).set_url(_a_str(url, "set_url", "url"))
         return none
 
     def read(self) -> NoneClass:
-        answer(self._native.read)
+        answer(past(self._native).read)
         return none
 
     def parse(self, lines: object) -> NoneClass:
@@ -729,37 +735,41 @@ class RobotFileParser(Object, name="RobotFileParser"):
             raise mirrors.TypeError(
                 f"#parse expects a str or a list of strs, got {_kind(lines)}"
             )
-        self._native.parse(list(native))
+        past(self._native).parse(list(native))
         return none
 
     def can_fetch(self, useragent: Str, url: Str) -> Boolean:
         return to_boolean(
-            self._native.can_fetch(
+            past(self._native).can_fetch(
                 _a_str(useragent, "can_fetch", "useragent"),
                 _a_str(url, "can_fetch", "url"),
             )
         )
 
     def mtime(self) -> Float | Int:
-        return cast("Float | Int", to_poop(self._native.mtime()))
+        return cast("Float | Int", to_poop(past(self._native).mtime()))
 
     def modified(self) -> NoneClass:
-        self._native.modified()
+        past(self._native).modified()
         return none
 
     def crawl_delay(self, useragent: Str) -> object:
         return to_poop(
-            self._native.crawl_delay(_a_str(useragent, "crawl_delay", "useragent"))
+            past(self._native).crawl_delay(
+                _a_str(useragent, "crawl_delay", "useragent")
+            )
         )
 
     def request_rate(self, useragent: Str) -> object:
-        rate = self._native.request_rate(_a_str(useragent, "request_rate", "useragent"))
+        rate = past(self._native).request_rate(
+            _a_str(useragent, "request_rate", "useragent")
+        )
         if rate is None:
             return none
         return RequestRate(Int(rate.requests), Int(rate.seconds))
 
     def site_maps(self) -> object:
-        maps = self._native.site_maps()
+        maps = past(self._native).site_maps()
         return none if maps is None else List(*(Str(m) for m in maps))
 
     def __str__(self) -> str:

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import copied, field
+from poop.types._hooked import crossing, hooked, past
 from poop.types._network import a_flag, answer, mirror_of
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
@@ -226,6 +227,13 @@ def _version(value: object, role: str) -> ssl.TLSVersion:
     return ssl.TLSVersion(int(member._value_))
 
 
+# How `load_default_certs` loads them.
+_HOOKS = {
+    name: crossing(name)
+    for name in ("load_verify_locations", "set_default_verify_paths")
+}
+
+
 @final
 class SSLContext(Object, name="SSLContext"):
     """Python's `ssl.SSLContext`: `Ssl.SSLContext(Ssl.PROTOCOL_TLS_CLIENT)`.
@@ -241,14 +249,15 @@ class SSLContext(Object, name="SSLContext"):
     def __init__(self, protocol: object = None) -> None:
         if _is_absent(protocol):
             # Python's default, `PROTOCOL_TLS`, with its `DeprecationWarning`.
-            self._native = _call(ssl.SSLContext)
+            self._native = _call(hooked(ssl.SSLContext, self, _HOOKS))
             return
         if not isinstance(protocol, SSLMethod):
             raise mirrors.TypeError(
                 "#SSLContext's protocol must be one of the Ssl.PROTOCOL_ constants, "
                 f"got {_kind(protocol)} — as in Ssl.SSLContext(Ssl.PROTOCOL_TLS_CLIENT)"
             )
-        self._native = _call(ssl.SSLContext, ssl._SSLMethod(int(protocol._value_)))
+        kind = hooked(ssl.SSLContext, self, _HOOKS)
+        self._native = _call(kind, ssl._SSLMethod(int(protocol._value_)))
 
     @classmethod
     def _of(cls, native: ssl.SSLContext) -> Self:
@@ -317,7 +326,7 @@ class SSLContext(Object, name="SSLContext"):
                 "#load_verify_locations needs a cafile, a capath or a cadata, "
                 'as in context.load_verify_locations("ca.pem")'
             )
-        _call(self._native.load_verify_locations, *files)
+        _call(past(self._native).load_verify_locations, *files)
         return none
 
     def load_cert_chain(
@@ -337,7 +346,7 @@ class SSLContext(Object, name="SSLContext"):
         return none
 
     def set_default_verify_paths(self) -> NoneClass:
-        _call(self._native.set_default_verify_paths)
+        _call(past(self._native).set_default_verify_paths)
         return none
 
     def set_ciphers(self, ciphers: Str) -> NoneClass:

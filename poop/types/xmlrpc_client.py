@@ -10,12 +10,14 @@ POOP value; XML-RPC's own `DateTime` and `Binary` are POOP types.
 """
 
 import datetime
+import operator
 import xmlrpc.client
 from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built, python_s
+from poop.types._hooked import begun, crossing, past
 from poop.types._network import a_flag, a_str, answer
 from poop.types._raw import _faithful
 from poop.types._selectors import explain
@@ -35,6 +37,9 @@ from poop.types.tuple import Tuple
 from poop.types.urllib_request import _kind
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from types import NotImplementedType
+
     from poop.types.none import NoneClass
 
 Error = module_mirror(xmlrpc.client.Error, "Exception", built(xmlrpc.client.Error))
@@ -98,6 +103,10 @@ class Binary(Object, name="Binary"):
         return f"<Binary {self._native.data!r}>"
 
 
+# What Python compares a moment with another object's by.
+_MOMENT_HOOKS = {"timetuple": crossing("timetuple")}
+
+
 @final
 class DateTime(Object, name="DateTime"):
     """XML-RPC's moment: `Xmlrpc.client.DateTime("20260101T10:00:00")`, as text in `value`."""
@@ -115,7 +124,7 @@ class DateTime(Object, name="DateTime"):
                 f"#DateTime's value must be a str, a number or a DateTime, "
                 f"got {_kind(value)}"
             )
-        self._native = xmlrpc.client.DateTime(cast("Any", native))
+        begun(self, xmlrpc.client.DateTime, _MOMENT_HOOKS)(cast("Any", native))
 
     @classmethod
     def _of(cls, native: xmlrpc.client.DateTime) -> DateTime:
@@ -130,12 +139,34 @@ class DateTime(Object, name="DateTime"):
     def timetuple(self) -> object:
         from poop.types.time_ import StructTime  # noqa: PLC0415 — `time_` is heavy
 
-        return StructTime._of(self._native.timetuple())
+        return StructTime._of(past(self._native).timetuple())
 
     def __eq__(self, other: object) -> Boolean:
-        if not isinstance(other, DateTime):
+        # Python's compares with a `datetime` and with the text too.
+        native = other._native if isinstance(other, DateTime) else to_python(other)
+        if not isinstance(native, xmlrpc.client.DateTime | datetime.datetime | str):
             return unequal(other)
-        return to_boolean(self._native == other._native)
+        return to_boolean(self._native == native)
+
+    def _order(
+        self, other: object, op: Callable[[Any, Any], bool]
+    ) -> Boolean | NotImplementedType:
+        native = other._native if isinstance(other, DateTime) else to_python(other)
+        if not isinstance(native, xmlrpc.client.DateTime | datetime.datetime | str):
+            return NotImplemented
+        return to_boolean(op(self._native, native))
+
+    def __lt__(self, other: object) -> Boolean | NotImplementedType:
+        return self._order(other, operator.lt)
+
+    def __le__(self, other: object) -> Boolean | NotImplementedType:
+        return self._order(other, operator.le)
+
+    def __gt__(self, other: object) -> Boolean | NotImplementedType:
+        return self._order(other, operator.gt)
+
+    def __ge__(self, other: object) -> Boolean | NotImplementedType:
+        return self._order(other, operator.ge)
 
     def __hash__(self) -> int:
         return hash(self._native.value)
