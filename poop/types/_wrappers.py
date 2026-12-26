@@ -1,5 +1,5 @@
 import weakref
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, ClassVar
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -16,7 +16,12 @@ class Wrappers[W]:
 
     __slots__ = ("_held",)
 
+    # Every table, for a copy to stand for its native object where the object
+    # copied stands for its own.
+    _tables: ClassVar[list[Wrappers[Any]]] = []
+
     def __init__(self) -> None:
+        self._tables.append(self)
         self._held: weakref.WeakValueDictionary[int, W] = weakref.WeakValueDictionary()
 
     def of(self, native: object, build: Callable[[], W]) -> W:
@@ -25,6 +30,13 @@ class Wrappers[W]:
         return (
             self._held.setdefault(id(native), build()) if wrapper is None else wrapper
         )
+
+    @classmethod
+    def copied(cls, wrapper: object, native: object, twin: object) -> None:
+        """Let `twin` stand for `native`, copied from what `wrapper` stands for."""
+        for table in cls._tables:
+            if any(held is wrapper for held in table._held.values()):
+                table.keep(native, twin)
 
     def keep(self, native: object, wrapper: W) -> None:
         self._held[id(native)] = wrapper

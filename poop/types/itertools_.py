@@ -96,6 +96,10 @@ class _Itertool(_IteratorBase[Object], name="object"):
     def __init_subclass__(cls, *, name: str | None = None, **kwargs: object) -> None:
         super().__init_subclass__(name=name, iterating="the collection", **kwargs)
 
+    def __reduce_ex__(self, _protocol: object) -> Never:
+        # Since Python 3.14 none of `itertools`'s is copied.
+        raise mirrors.TypeError(f"cannot pickle {type(self).__name__!r} object")
+
     @classmethod
     def _of(cls, answers: Iterable[Object]) -> Self:
         made = object.__new__(cls)

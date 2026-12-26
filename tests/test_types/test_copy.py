@@ -143,7 +143,7 @@ def test_replace_answers_a_copy_with_fields_changed(
             "Copy.replace(Point(1, 2), z=1)",
             "#replace has no field 'z' to change on a Point",
         ),
-        ('Copy.copy(Re.compile("a"))', "#copy cannot copy a Pattern"),
+        ("Copy.copy(Itertools.count(1))", "#copy cannot copy a count"),
         ("Copy.deepcopy(Itertools.count(1))", "#deepcopy cannot copy a count"),
         ("Copy.replace(TimeDelta(days=1), days=3)", "#replace cannot copy a TimeDelta"),
     ],

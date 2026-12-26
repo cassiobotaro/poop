@@ -10,8 +10,9 @@ read-only attributes, as on the dialect `csv` validates: fixed when it is made.
 """
 
 import _csv
+import copy
 import csv
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
@@ -134,6 +135,22 @@ class Dialect(Object, name="Dialect"):
             setattr(self, name, given[name])
         native_class = type(type(self).__name__, (self._base,), natives)
         self._native = _csv.Dialect(answer(native_class))
+
+    # `_csv` copies no dialect of its own, and none changes once it is made: a
+    # copy holds the same one.
+
+    def __copy__(self) -> Self:
+        return self._twin(lambda state: state)
+
+    def __deepcopy__(self, memo: dict[int, Any]) -> Self:
+        return self._twin(lambda state: copy.deepcopy(state, memo))
+
+    def _twin(self, copied: Callable[[Any], Any]) -> Self:
+        twin = object.__new__(type(self))
+        twin._native = self._native
+        if hasattr(self, "__dict__"):
+            vars(twin).update(copied(vars(self)))
+        return twin
 
     @classmethod
     def _of(cls, native: object) -> Dialect:

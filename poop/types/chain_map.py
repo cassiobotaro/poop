@@ -61,6 +61,11 @@ class ChainMap(_MappingMixin, name="ChainMap"):
     def __init__(self, *maps: Object) -> None:
         self._maps = List(*(_a_mapping(m) for m in maps)) if maps else List(Dict())
 
+    def __copy__(self) -> Self:
+        # The first mapping is what a chain writes to; the rest stay shared.
+        first, *rest = self._maps._items
+        return type(self)(_a_mapping(first).copy(), *rest)
+
     @property
     def maps(self) -> List:
         """An attribute, as Python's is: `cm.maps`, the live list."""
@@ -144,8 +149,7 @@ class ChainMap(_MappingMixin, name="ChainMap"):
         return none
 
     def copy(self) -> Self:
-        first, *rest = self._maps._items
-        return type(self)(_a_mapping(first).copy(), *rest)
+        return ChainMap.__copy__(self)
 
     def new_child(self, m: Object | NoneClass | None = None, **pairs: Object) -> Self:
         # Python's own order: the keywords become the child, or update the

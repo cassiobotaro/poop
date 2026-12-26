@@ -10,6 +10,8 @@ Amends [168. Pickle is an injected class mirroring part of the pickle module](01
 
 Amends [295. Random.Random and SystemRandom are generators a program holds](0295-random-random-and-systemrandom-are-generators-a-program-holds.md)
 
+Amended by [335. A copy holds a storage of its own](0335-a-copy-holds-a-storage-of-its-own.md)
+
 ## Context
 
 `Pickle.dumps` wrote an instance as its class and its attributes. A class that defines `__reduce__`, `__reduce_ex__` or `__getstate__` says something else is to be written, and Python writes that. POOP passed over the three without a word: a cache left out of the state was written, and an object made again with other arguments came back as it was.

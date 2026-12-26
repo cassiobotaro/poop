@@ -4686,12 +4686,12 @@ Python's `copy` module, as a class with no instances ([ADR 147](doc/adr/0147-cop
 
 | Python | POOP | Answers |
 |---|---|---|
-| `copy.copy(x)` | `Copy.copy(x)` | a new object of `x`'s class sharing what `x` holds |
+| `copy.copy(x)` | `Copy.copy(x)` | a new object of `x`'s class, with a storage of its own over the same items and attributes ([ADR 335](doc/adr/0335-a-copy-holds-a-storage-of-its-own.md)); a value that cannot change, a `tuple` or a block, answers itself |
 | `copy.deepcopy(x)` | `Copy.deepcopy(x)` | a new object of `x`'s class holding copies of what `x` holds |
 | `copy.replace(obj, **changes)` | `Copy.replace(obj, **changes)` | a copy of a dataclass instance, a named tuple, a `Date`, a `Time` or a `DateTime` with the fields named changed |
 | `copy.Error` | `Copy.Error` | the class of `copy`'s own failures |
 
-`Copy.deepcopy(x, memo)` takes the memo a `__deepcopy__` was handed, a `dict`, and passes it on. `__copy__`, `__deepcopy__`, `__getstate__`, `__setstate__`, `__reduce__` and `__reduce_ex__` are called as Python calls them and handed POOP values ([ADR 307](doc/adr/0307-a-program-s-copy-and-template-hooks-are-handed-poop-values.md)). What `copy` cannot rebuild, a `File`, a compiled `Pattern`, an iterator, is refused in POOP's words: `Copy.copy(f)` answers `#copy cannot copy a File`. `Copy.replace(5)` answers `#replace cannot copy an int`, and a field a dataclass does not have, `#replace has no field 'z' to change on a Point`.
+`Copy.deepcopy(x, memo)` takes the memo a `__deepcopy__` was handed, a `dict`, and passes it on. `__copy__`, `__deepcopy__`, `__getstate__`, `__setstate__`, `__reduce__` and `__reduce_ex__` are called as Python calls them and handed POOP values ([ADR 307](doc/adr/0307-a-program-s-copy-and-template-hooks-are-handed-poop-values.md)). What `copy` cannot rebuild, a `File` on the disk, a lock, one of `Itertools`'s, is refused in POOP's words: `Copy.copy(f)` answers `#copy cannot copy a File`. `Copy.replace(5)` answers `#replace cannot copy an int`, and a field a dataclass does not have, `#replace has no field 'z' to change on a Point`.
 
 ### `Binascii`
 

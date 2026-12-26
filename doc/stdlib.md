@@ -1659,7 +1659,7 @@ True
 
 ## Copy
 
-Python's `copy` module is `Copy`, in scope with no import. `copy` answers a new object that shares what the original holds, `deepcopy` one that copies it too, and `replace` a copy of a dataclass, a named tuple or a date with some fields changed:
+Python's `copy` module is `Copy`, in scope with no import. `copy` answers a new object with the items the original holds, `deepcopy` one that copies it too, and `replace` a copy of a dataclass, a named tuple or a date with some fields changed:
 
 ```python
 board = [["x", "o"], ["o", "x"]]
@@ -3567,7 +3567,7 @@ $ poop alarm.py
 got SIGALRM
 Alarm clock
 Traceback (most recent call last):
-  File "alarm.py", line 5, in <module>
+  File "alarm.py", line 7, in <module>
     Signal.signal(Signal.SIGUSR1, 5)
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
 TypeError: #signal's handler must be Signal.SIG_IGN, Signal.SIG_DFL or a block taking the signal number and the frame, got an int

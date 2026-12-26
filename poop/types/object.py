@@ -19,6 +19,7 @@ from poop.types.meta import PoopMeta, _own_entry
 # when both sides exist; after that the name is a plain global.
 lazy from poop.types import mirrors
 lazy from poop.types._argument import a_block, a_text, fits, text_like
+lazy from poop.types._copying import deep
 lazy from poop.types._template_field import as_field
 lazy from poop.types._unwrap import _is_absent, _unwrap_bool
 lazy from poop.types.block import _as_block
@@ -117,6 +118,9 @@ class Object(metaclass=PoopMeta):
         super().__init_subclass__(**kwargs)
         if name is not None:
             cloak(cls, name)
+
+    def __deepcopy__(self, memo: dict[int, Any]) -> object:
+        return deep(self, memo)
 
     def class_(self) -> type[Self]:
         """Smalltalk's `x class` — the class object itself, not its name."""

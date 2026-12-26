@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop
-from poop.types._copying import native_memo
+from poop.types._copying import native_memo, shallow
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unwrap import _is_absent
@@ -101,7 +101,7 @@ class Copy(Object, name="Copy"):
 
     @staticmethod
     def copy(x: object, /) -> object:
-        return _answer(copy.copy, "copy", x)
+        return _answer(shallow, "copy", x)
 
     @staticmethod
     def deepcopy(x: object, memo: object = None, /) -> object:
