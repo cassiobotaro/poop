@@ -15,8 +15,9 @@ from `result`, as in Python.
 import multiprocessing
 import os
 import pickle
+import threading
 from concurrent import futures
-from typing import TYPE_CHECKING, Any, Never, Self, final
+from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
 # `logging_` for its effect: `concurrent.futures` reports a callback that failed through
 # `logging`, whose handler of last resort is POOP's once that module is loaded.
@@ -42,6 +43,8 @@ from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
+    from multiprocessing.connection import Connection
+    from multiprocessing.process import BaseProcess
 
     from poop.types.none import NoneClass
 
@@ -340,46 +343,92 @@ class ThreadPoolExecutor(_Pooled, name="ThreadPoolExecutor"):
         pass
 
 
+def _broken() -> futures.process.BrokenProcessPool:
+    return futures.process.BrokenProcessPool(
+        "A process in the process pool was terminated abruptly while the "
+        "future was running or pending."
+    )
+
+
+class _Children:
+    """The processes an executor has running, which it may stop at once."""
+
+    def __init__(
+        self,
+        initializer: Callable[..., object] | None,
+        initargs: tuple[object, ...],
+    ) -> None:
+        self._initializer = initializer
+        self._initargs = initargs
+        self._lock = threading.Lock()
+        self._running: set[BaseProcess] = set()
+        self._stopped = False
+
+    def prepare(self) -> None:
+        """What each child does before its call."""
+        if self._initializer is not None:
+            self._initializer(*self._initargs)
+
+    def start(
+        self, child: Callable[[Connection, Connection], None]
+    ) -> tuple[BaseProcess, Connection]:
+        """`child` in a process of its own, and the end of the pipe it answers on.
+
+        One at a time: a process forked beside this one would hold the pipe's
+        other end open, and hide that this one died.
+        """
+        context = multiprocessing.get_context("fork")
+        with self._lock:
+            if self._stopped:
+                raise _broken()
+            reader, writer = context.Pipe(duplex=False)
+            process = context.Process(target=child, args=(reader, writer), daemon=True)
+            process.start()
+            writer.close()
+            self._running.add(process)
+        return process, reader
+
+    def ended(self, process: BaseProcess) -> None:
+        with self._lock:
+            self._running.discard(process)
+
+    def stop(self, how: Callable[[BaseProcess], None]) -> None:
+        with self._lock:
+            self._stopped = True
+            for process in self._running:
+                how(process)
+
+
 def _in_child(
     fn: Callable[..., object],
     args: tuple[object, ...],
     kwargs: dict[str, object],
-    initializer: Callable[..., object] | None,
-    initargs: tuple[object, ...],
+    children: _Children,
 ) -> object:
     """`fn` called in a process forked for it; its answer or its error, back here."""
     from poop.types.multiprocessing_pool import _carried, _raised  # noqa: PLC0415 — circular
     from poop.types.pickle_ import dumped, loaded  # noqa: PLC0415 — circular
 
-    context = multiprocessing.get_context("fork")
-    reader, writer = context.Pipe(duplex=False)
-
-    def child() -> None:
+    def child(reader: Connection, writer: Connection) -> None:
         reader.close()
         try:
-            if initializer is not None:
-                initializer(*initargs)
+            children.prepare()
             sent = (True, dumped(fn(*args, **kwargs)))
         except BaseException as exc:  # noqa: BLE001 — carried to the parent, as Python's worker carries it
             sent = (False, _carried(exc))
         writer.send_bytes(pickle.dumps(sent))
         writer.close()
 
-    process = context.Process(target=child, daemon=True)
-    process.start()
-    writer.close()
+    process, reader = children.start(child)
     try:
         data = reader.recv_bytes()
     except EOFError as exc:
         reraise_programs_own(exc)
-        process.join()
-        raise futures.process.BrokenProcessPool(
-            "A process in the process pool was terminated abruptly while the "
-            "future was running or pending."
-        ) from None
+        raise _broken() from None
     finally:
         reader.close()
-    process.join()
+        process.join()
+        children.ended(process)
     ok, payload = pickle.loads(data)  # noqa: S301 — written by this process's own fork
     if ok:
         return loaded(payload)
@@ -399,18 +448,20 @@ class _ForkExecutor(futures.Executor):
             max_workers or os.process_cpu_count() or 1,
             thread_name_prefix="ForkProcessPoolWorker",
         )
-        self._initializer = initializer
-        self._initargs = initargs
+        self._children = _Children(initializer, initargs)
 
     def submit(
         self, fn: Callable[..., object], /, *args: object, **kwargs: object
     ) -> futures.Future[object]:
-        return self._threads.submit(
-            _in_child, fn, args, kwargs, self._initializer, self._initargs
-        )
+        return self._threads.submit(_in_child, fn, args, kwargs, self._children)
 
     def shutdown(self, wait: bool = True, *, cancel_futures: bool = False) -> None:
         self._threads.shutdown(wait, cancel_futures=cancel_futures)
+
+    def stop(self, how: Callable[[BaseProcess], None]) -> None:
+        """Ends every child and takes no more, as Python's executor does."""
+        self.shutdown(wait=False, cancel_futures=True)
+        self._children.stop(how)
 
 
 @final
@@ -455,6 +506,16 @@ class ProcessPoolExecutor(_Pooled, name="ProcessPoolExecutor"):
 
     def __init__(self, *_args: object, **_kwargs: object) -> None:
         pass
+
+    def terminate_workers(self) -> NoneClass:
+        """Stops the processes that are running, and takes no more calls."""
+        cast("_ForkExecutor", self._native).stop(lambda child: child.terminate())
+        return none
+
+    def kill_workers(self) -> NoneClass:
+        """`terminate_workers`, with a signal no process can catch."""
+        cast("_ForkExecutor", self._native).stop(lambda child: child.kill())
+        return none
 
 
 # --- the module --------------------------------------------------------------

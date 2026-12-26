@@ -8,6 +8,7 @@ from poop.types.object import Object
 
 if TYPE_CHECKING:
     from poop.types.async_future import Task
+    from poop.types.none import NoneClass
 
 
 @final
@@ -39,6 +40,11 @@ class TaskGroup(Object, name="TaskGroup"):
             ),
         )
 
+    def cancel(self) -> NoneClass:
+        """Ends the group: its tasks and its body are cancelled, and it leaves."""
+        self._native.cancel()
+        return none
+
     def __str__(self) -> str:
         return "<TaskGroup>"
 
@@ -46,12 +52,14 @@ class TaskGroup(Object, name="TaskGroup"):
         await self._native.__aenter__()
         return self
 
-    async def __aexit__(self, kind: object, error: object, traceback: object) -> None:
+    async def __aexit__(self, kind: object, error: object, traceback: object) -> bool:
         # As `Timeout`'s: `asyncio` needs the native exception back, to tell
         # a cancellation of its own from the body's failure.
         exception = error._exception if isinstance(error, Error) else None
-        await self._native.__aexit__(
+        # True once a group sent `cancel` has ended, so nothing is raised.
+        leaves = await self._native.__aexit__(
             type(exception) if exception is not None else None,
             exception,
             exception.__traceback__ if exception is not None else None,
         )
+        return bool(leaves)

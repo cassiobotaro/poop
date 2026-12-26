@@ -3815,6 +3815,101 @@ xs.append(xs)
 Own().repr(xs).print()
 """,
     ),
+    "a group of tasks and a pool of processes stopped": Pair(
+        python="""
+import asyncio
+import concurrent.futures
+import multiprocessing
+import signal
+import time
+
+
+class Main:
+    async def step(self):
+        await asyncio.sleep(0)
+        print("never")
+
+    async def main(self):
+        async with asyncio.TaskGroup() as group:
+            task = group.create_task(asyncio.sleep(30))
+            group.cancel()
+            await self.step()
+        print(task.cancelled())
+        idle = asyncio.TaskGroup()
+        idle.cancel()
+        async with idle:
+            await self.step()
+        print("left")
+
+
+asyncio.run(Main().main())
+
+if __name__ == "__main__":
+    context = multiprocessing.get_context("fork")
+    process = context.Process(target=time.sleep, args=(30,))
+    process.start()
+    process.kill()
+    process.join()
+    print(process.exitcode)
+    pool = concurrent.futures.ProcessPoolExecutor(1, mp_context=context)
+    call = pool.submit(time.sleep, 30)
+    time.sleep(0.3)
+    pool.kill_workers()
+    print(type(call.exception()).__name__)
+    try:
+        pool.submit(time.sleep, 1)
+    except RuntimeError as e:
+        print("refused")
+    idle = concurrent.futures.ProcessPoolExecutor(1, mp_context=context)
+    idle.terminate_workers()
+    idle.shutdown()
+    print("done")
+""",
+        poop="""
+class Main:
+    async def step(self):
+        Async.sleep(0).await_()
+        "never".print()
+
+    async def main(self):
+        holder = []
+        AsyncWith(lambda: Async.TaskGroup()).do(
+            lambda group: self.cancelled(group, holder)
+        ).await_()
+        holder.at(0).cancelled().print()
+        idle = Async.TaskGroup()
+        idle.cancel()
+        AsyncWith(lambda: idle).do(lambda _: self.step()).await_()
+        "left".print()
+
+    async def cancelled(self, group, holder):
+        holder.append(group.create_task(Async.sleep(30)))
+        group.cancel()
+        self.step().await_()
+
+
+Async.run(Main().main())
+
+context = Multiprocessing.get_context("fork")
+process = context.Process(target=Time.sleep, args=(30,))
+process.start()
+process.kill()
+process.join()
+process.exitcode.print()
+pool = Concurrent.futures.ProcessPoolExecutor(1, mp_context=context)
+call = pool.submit(Time.sleep, 30)
+Time.sleep(0.3)
+pool.kill_workers()
+call.exception().class_name().print()
+Try(lambda: pool.submit(Time.sleep, 1)).except_(
+    RuntimeError, lambda e: "refused".print()
+).run()
+idle = Concurrent.futures.ProcessPoolExecutor(1, mp_context=context)
+idle.terminate_workers()
+idle.shutdown()
+"done".print()
+""",
+    ),
 }
 
 
