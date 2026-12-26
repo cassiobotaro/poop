@@ -1,6 +1,7 @@
 import asyncio
 from typing import TYPE_CHECKING, Self, cast, final
 
+from poop.types._hooked import begun, crossing, past
 from poop.types.async_future import new_task, wrap
 from poop.types.error import Error
 from poop.types.none import none
@@ -9,6 +10,10 @@ from poop.types.object import Object
 if TYPE_CHECKING:
     from poop.types.async_future import Task
     from poop.types.none import NoneClass
+
+
+# What a group cancelled before it is entered asks itself as it is.
+_HOOKS = {"cancel": crossing("cancel")}
 
 
 @final
@@ -26,7 +31,7 @@ class TaskGroup(Object, name="TaskGroup"):
     _native: asyncio.TaskGroup
 
     def __init__(self) -> None:
-        self._native = asyncio.TaskGroup()
+        begun(self, asyncio.TaskGroup, _HOOKS)()
 
     def create_task(
         self, coro: object, *, name: object = none, eager_start: object = none
@@ -42,7 +47,7 @@ class TaskGroup(Object, name="TaskGroup"):
 
     def cancel(self) -> NoneClass:
         """Ends the group: its tasks and its body are cancelled, and it leaves."""
-        self._native.cancel()
+        past(self._native).cancel()
         return none
 
     def __str__(self) -> str:
