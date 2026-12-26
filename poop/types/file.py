@@ -9,7 +9,7 @@ file is its own iterator.
 from typing import TYPE_CHECKING, Any, Never, Self
 
 from poop.types import mirrors
-from poop.types._argument import an_int, bytes_like
+from poop.types._argument import a_collection, an_int, bytes_like
 from poop.types._hooked import past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
@@ -143,11 +143,10 @@ class File(_IteratorBase[Any], name="File"):
         return Int(_answer(past(self._file).write, self._data(data, "write")))
 
     def writelines(self, lines: object) -> NoneClass:
-        if not isinstance(lines, List):
-            raise mirrors.TypeError(
-                f"#writelines expects a list, got {article(type(lines).__name__)}"
-            )
-        natives = [self._data(line, "writelines") for line in lines]
+        # Each is written as it is met, as Python writes them.
+        natives = (
+            self._data(line, "writelines") for line in a_collection(lines, "writelines")
+        )
         _answer(past(self._file).writelines, natives)
         return none
 

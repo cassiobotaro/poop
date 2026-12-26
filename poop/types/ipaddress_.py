@@ -268,9 +268,6 @@ class _Address(_IP, name="object"):
     def __add__(self, other: object) -> object | NotImplementedType:
         return self._shift(other, operator.add)
 
-    def __radd__(self, other: object) -> object | NotImplementedType:
-        return self._shift(other, operator.add)
-
     def __sub__(self, other: object) -> object | NotImplementedType:
         return self._shift(other, operator.sub)
 

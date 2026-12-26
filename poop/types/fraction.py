@@ -291,6 +291,9 @@ class Fraction(_NumericCompareMixin, Object, name="Fraction"):
         return self._arith(other, operator.pow)
 
     def __rpow__(self, other: object) -> object:
+        if isinstance(other, Decimal) and self._value.denominator == 1:
+            # A power with no fraction to it is taken as the `int` it is.
+            return other ** to_poop(self._value.numerator)
         return self._arith(other, operator.pow, reflected=True)
 
     def __divmod__(self, other: object) -> Tuple | NotImplementedType:

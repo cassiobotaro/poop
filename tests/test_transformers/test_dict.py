@@ -161,7 +161,7 @@ def test_dict_from_tuple_of_tuples() -> None:
 
 
 def test_dict_from_entry_wrong_size_raises() -> None:
-    with pytest.raises(TypeError):
+    with pytest.raises(ValueError, match="exactly 2"):
         _poop_dict_from(List(Tuple(Str("a"), Int(1), Int(2))))
 
 
@@ -174,7 +174,7 @@ def test_dict_from_list_of_lists() -> None:
 
 
 def test_dict_from_list_of_lists_wrong_size_raises() -> None:
-    with pytest.raises(TypeError):
+    with pytest.raises(ValueError, match="exactly 2"):
         _poop_dict_from(List(List(Str("a"), Int(1), Int(2))))
 
 

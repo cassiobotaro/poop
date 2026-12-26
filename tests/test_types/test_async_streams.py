@@ -307,7 +307,7 @@ def test_streams_refuse_in_poop_s_words(body: str, refusal: str) -> None:
         ),
         (
             "self.writer.writelines(b'x')",
-            "TypeError: #writelines takes a list of bytes, got a bytes",
+            "TypeError: #writelines takes a bytes, a bytearray or a memoryview, got an int",
         ),
         (
             "self.writer.get_extra_info(5)",

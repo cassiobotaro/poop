@@ -8,15 +8,18 @@ count. The keys never cross; they are hashed and compared as they are.
 """
 
 import collections
+import operator
 import threading
 from reprlib import recursive_repr
-from typing import TYPE_CHECKING, Never, Self, cast, override
+from typing import TYPE_CHECKING, Any, Never, Self, cast, override
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, an_int
+from poop.types._at import no_key
 from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import crossing, hooked, past
 from poop.types._mapping import stores
+from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
@@ -215,28 +218,38 @@ class Counter(Dict, name="Counter"):
         # `+c` keeps the positive counts, as Python's does.
         return Counter._of(+self._native())
 
-    def _in_place(
-        self, other: object, op: Callable[[_Native, _Native], _Native]
-    ) -> Self:
-        if not isinstance(other, Counter):
+    def _in_place(self, other: object, op: Callable[[_Native, Any], _Native]) -> Self:
+        # Any mapping of counts, where `+` takes a `Counter` alone.
+        entries = _mapping_data(other)
+        if entries is None:
             return NotImplemented
-        self._load(op(self._native(), other._native()))
+        counts = (
+            other._native()
+            if isinstance(other, Counter)
+            else {key: to_python(count) for key, count in entries.items()}
+        )
+        try:
+            self._load(op(self._native(), counts))
+        except KeyError as exc:
+            # A plain `dict` has no count for what it does not hold.
+            reraise_programs_own(exc)
+            raise no_key(other, exc.args[0]) from None
         return self
 
     def __iadd__(self, other: object) -> Self:
-        return self._in_place(other, collections.Counter.__add__)
+        return self._in_place(other, operator.iadd)
 
     def __isub__(self, other: object) -> Self:
-        return self._in_place(other, collections.Counter.__sub__)
+        return self._in_place(other, operator.isub)
 
     def __ior__(self, other: object) -> Self:
-        return self._in_place(other, collections.Counter.__or__)
+        return self._in_place(other, operator.ior)
 
     def __iand__(self, other: object) -> Self:
-        return self._in_place(other, collections.Counter.__and__)
+        return self._in_place(other, operator.iand)
 
     def __ixor__(self, other: object) -> Self:
-        return self._in_place(other, collections.Counter.__xor__)
+        return self._in_place(other, operator.ixor)
 
     # Equality and inclusion treat a missing count as zero, as Python's do;
     # against any other mapping, equality is the dict's.

@@ -1,3 +1,4 @@
+from collections.abc import Buffer
 from typing import TYPE_CHECKING, ClassVar
 
 from poop.types._bytes_like import _BytesLikeMixin, _from_hex
@@ -50,7 +51,7 @@ class Bytes(
         # Every byte-like passes: CPython concatenates `bytes + bytearray` and
         # answers bytes. Anything else -> faithful TypeError, not #_value.
         raw = _faithful(other)
-        if not isinstance(raw, (bytes, bytearray, memoryview)):
+        if not isinstance(raw, Buffer):
             return NotImplemented
         return Bytes(self._value + raw)
 

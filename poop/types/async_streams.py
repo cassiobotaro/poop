@@ -11,7 +11,7 @@ from inspect import isawaitable
 from typing import TYPE_CHECKING, Any, Never, Self, final
 
 from poop.types import mirrors
-from poop.types._argument import a_text, an_int
+from poop.types._argument import a_collection, a_text, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built
 from poop.types._message import describe_operand
@@ -201,11 +201,7 @@ class StreamWriter(Object, name="StreamWriter"):
         return none
 
     def writelines(self, lines: object) -> NoneClass:
-        handed = to_python(lines)
-        if not isinstance(handed, list | tuple):
-            raise mirrors.TypeError(
-                f"#writelines takes a list of bytes, got {describe_operand(lines)}"
-            )
+        handed = a_collection(lines, "writelines")
         self._native.writelines([_data(line, "writelines") for line in handed])
         return none
 

@@ -95,13 +95,18 @@ def _expected(typecode: str) -> str:
     return "a str of one character"
 
 
+def _converts(raw: object, *slots: str) -> bool:
+    return any(hasattr(type(raw), slot) for slot in slots)
+
+
 def _fits(typecode: str, raw: object) -> bool:
+    # A number converts itself, a `Decimal`, a `Fraction` or a program's own.
     if typecode in _INTEGERS:
-        return isinstance(raw, int)
+        return _converts(raw, "__index__")
     if typecode in _REALS:
-        return isinstance(raw, (int, float))
+        return _converts(raw, "__float__", "__index__")
     if typecode in _COMPLEXES:
-        return isinstance(raw, (int, float, complex))
+        return _converts(raw, "__complex__", "__float__", "__index__")
     return isinstance(raw, str) and len(raw) == 1
 
 

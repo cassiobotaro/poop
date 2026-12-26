@@ -5329,7 +5329,7 @@ Python's `ipaddress` module, as a class with no instances ([ADR 178](doc/adr/017
 | `ipaddress.ip_address(a)`, `ip_network(a, strict=True)`, `ip_interface(a)` | `Ipaddress.ip_address(a)`, and so on; `a` a `str`, an `int`, a `bytes` or a `tuple` | an address, a network or an interface |
 | `IPv4Address(a)`, `IPv6Address(a)`, `IPv4Network(a, strict=True)`, `IPv6Network`, `IPv4Interface(a)`, `IPv6Interface` | `Ipaddress.IPv4Address(a)`, and so on | the same |
 | `addr.version`, `addr.packed`, `addr.is_private`, `addr.exploded`, `addr.reverse_pointer`, `addr.ipv4_mapped`, ... | the same | attributes |
-| `addr + 1`, `addr - 1`, `int(addr)`, `a < b`, `a == b`, `format(addr, "b")` | the same; `addr.format("b")` | an address; an `int`; a `bool`; a `str` |
+| `addr + 1`, `addr - 1` (not `1 + addr`, as in Python), `int(addr)`, `a < b`, `a == b`, `format(addr, "b")` | the same; `addr.format("b")` | an address; an `int`; a `bool`; a `str` |
 | `net.network_address`, `broadcast_address`, `netmask`, `hostmask`, `prefixlen`, `num_addresses`, `with_prefixlen`, ... | the same | attributes |
 | `for a in net`, `a in net`, `net[i]` | `net.do(lambda a: ...)`, `net.includes(a)`, `net.at(i)` | `None`; a `bool`; an address |
 | `net.hosts()`, `net.subnets(prefixlen_diff=1, new_prefix=None)`, `net.address_exclude(other)` | the same | an iterator |

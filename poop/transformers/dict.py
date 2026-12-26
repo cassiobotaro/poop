@@ -9,10 +9,8 @@ from poop.types._alias import builtin_alias
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types.dict import Dict
-from poop.types.list import List
 from poop.types.mapping_proxy import entries_of
 from poop.types.string import Str
-from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     import ast
@@ -95,16 +93,16 @@ def _entries(arg: object, kind: str, kwargs: dict[str, Object]) -> dict[Object, 
     elif isinstance(arg, Iterable):
         data = {}
         for item in cast("Iterable[Object]", arg):
-            if isinstance(item, (Tuple, List)):
-                if len(item._items) != 2:
-                    raise mirrors.TypeError(
-                        f"{kind} entry must have exactly 2 elements, got {len(item._items)}"
-                    )
-                data[item._items[0]] = item._items[1]
-            else:
+            if not isinstance(item, Iterable):
                 raise mirrors.TypeError(
                     f"cannot use {type(item).__qualname__} as {kind} entry"
                 )
+            pair = list(item)
+            if len(pair) != 2:
+                raise mirrors.ValueError(
+                    f"{kind} entry must have exactly 2 elements, got {len(pair)}"
+                )
+            data[pair[0]] = pair[1]
     else:
         raise mirrors.TypeError(f"cannot convert {type(arg).__qualname__} to {kind}")
     # dict(a=1, b=2) / dict(mapping, a=1): keyword names become Str keys.

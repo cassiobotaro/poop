@@ -506,8 +506,9 @@ class SectionProxy(Object, name="SectionProxy"):
         option = a_text(key, "setdefault", "key", "")
         if option in self._native:
             return self.at(key)
-        self.at_put(key, default)
-        return default
+        value = none if _is_absent(default) else default
+        self.at_put(key, value)
+        return value
 
     def update(self, *others: object, **options: object) -> NoneClass:
         taken, named = _changes("update", others, options)
@@ -961,8 +962,9 @@ class RawConfigParser(Object, name="RawConfigParser"):
     def setdefault(self, key: object, default: object = None) -> object:
         if self.includes(key):
             return self.at(key)
-        self.at_put(key, default)
-        return default
+        value = none if _is_absent(default) else default
+        self.at_put(key, value)
+        return value
 
     def update(self, *others: object, **sections: object) -> NoneClass:
         taken, named = _changes("update", others, sections)

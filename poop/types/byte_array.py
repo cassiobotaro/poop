@@ -1,4 +1,5 @@
-from typing import TYPE_CHECKING, ClassVar, Self
+from collections.abc import Buffer
+from typing import TYPE_CHECKING, Any, ClassVar, Self, cast
 lazy from collections.abc import Iterable
 
 from poop.types._argument import a_collection, an_int
@@ -96,7 +97,7 @@ class ByteArray(
         # Every byte-like passes: CPython concatenates `bytearray + bytes` and
         # answers bytearray. Anything else -> faithful TypeError, not #_value.
         raw = _faithful(other)
-        if not isinstance(raw, (bytes, bytearray, memoryview)):
+        if not isinstance(raw, Buffer):
             return NotImplemented
         return ByteArray(self._value + raw)
 
@@ -108,9 +109,9 @@ class ByteArray(
         if answer is not NotImplemented:
             return answer
         raw = _faithful(other)
-        if not isinstance(raw, (bytes, bytearray, memoryview)):
+        if not isinstance(raw, Buffer):
             return NotImplemented
-        self._value.extend(raw)
+        self._value.extend(cast("Any", raw))
         return self
 
     def __imul__(self, other: object) -> Self:
@@ -168,8 +169,8 @@ class ByteArray(
         # Bytes are already bytes; anything else is a collection whose every
         # element must be one, checked in `extend`'s name — CPython answers for
         # the first that is not with `expected iterable of integers; got: 'str'`.
-        if isinstance(raw, (bytes, bytearray, memoryview)):
-            self._value.extend(raw)
+        if isinstance(raw, Buffer):
+            self._value.extend(cast("Any", raw))
         else:
             self._value.extend(an_int(byte, "extend", "byte") for byte in source)
         return none

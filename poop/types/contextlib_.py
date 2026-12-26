@@ -159,6 +159,14 @@ class nullcontext(AbstractContextManager, name="nullcontext"):  # noqa: N801 —
         del value
         return self._result
 
+    # Python's is both kinds of manager, so `AsyncWith` enters it too.
+
+    async def __aenter__(self) -> object:
+        return self._result
+
+    async def __aexit__(self, *_raised: object) -> NoneClass:
+        return none
+
 
 @final
 class chdir(AbstractContextManager, name="chdir"):  # noqa: N801 — contextlib's own name
