@@ -254,7 +254,7 @@ def test_a_factory_picks_the_message_type(
         "list(box.map(lambda m: m.class_().name())).print()\n"
         "box.at(0).class_().name().print()\n"
     )
-    assert _printed(source, capsys) == "MaildirMessage\nmboxMessage\n"
+    assert _printed(source, capsys) == "MaildirMessage\nMaildirMessage\n"
 
 
 # --- refusals --------------------------------------------------------------------

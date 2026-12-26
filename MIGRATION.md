@@ -5350,7 +5350,7 @@ Python's `mailbox` module, as a class with no instances holding its types ([ADR 
 
 | Python | POOP | Answers |
 |---|---|---|
-| `mailbox.mbox(path, factory=None, create=True)`, `Maildir`, `MH`, `MMDF` | `Mailbox.mbox("inbox")`, and so on; `path` a `str` or a `Path`, `factory` one of `Mailbox`'s message types | a mailbox |
+| `mailbox.mbox(path, factory=None, create=True)`, `Maildir`, `MH`, `MMDF` | `Mailbox.mbox("inbox")`, and so on; `path` a `str` or a `Path`, `factory` one of `Mailbox`'s message types or a subclass of one | a mailbox; `With` closes it |
 | `box.add(message)`, `box[key] = message`, `box.remove(key)`, `box.discard(key)` | `box.add(message)`, `box.at_put(key, message)`, the same; `message` an `Email` message, a `str` or a `bytes` | the key; the message; `None` |
 | `box[key]`, `box.get_message(key)`, `box.get_string(key)`, `box.get_bytes(key)` | `box.at(key)`, the same; `from_=True` on `mbox` and `MMDF` | a message; a `str`; a `bytes` |
 | `key in box`, `len(box)`, `box.get(key, default)`, `box.pop(key, default)`, `box.popitem()` | `box.includes(key)`, `box.len()`, the same | a `bool`; an `int`; a message or the default; a `(key, message)` tuple |

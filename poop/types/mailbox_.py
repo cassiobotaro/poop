@@ -8,12 +8,14 @@ built from a path and read and written with `Dict`'s spelling, `at`, `at_put`,
 of `Email`'s `Message` (ADR 145) that adds its format's flags or sequences. The disk is reached with no sandbox (ADR 111).
 """
 
+import email.message
 import mailbox
-from typing import TYPE_CHECKING, Any, Never, cast, final
+from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._at import no_key, nothing_to_remove
-from poop.types._bridge import to_poop
+from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import begun, crossing, past, stands_for
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
@@ -23,6 +25,7 @@ from poop.types._unwrap import _is_absent, _unwrap_bool, as_flag
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.dict import Dict
+from poop.types.email_ import _HOOKS as _HOOKS_OF_EMAIL
 from poop.types.email_ import Message
 from poop.types.exceptions import PoopExcMeta, module_mirror
 from poop.types.float import Float
@@ -35,7 +38,7 @@ from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Iterator, Mapping
 
     from poop.types.none import NoneClass
 
@@ -122,6 +125,15 @@ def _strs(value: object, selector: str, role: str) -> list[str]:
 # --- messages ------------------------------------------------------------------
 
 
+# What a format's message is asked beyond what every message is.
+_MESSAGE_HOOKS = _HOOKS_OF_EMAIL | {
+    name: crossing(name)
+    for kind in (mailbox.MaildirMessage, mailbox.mboxMessage, mailbox.MHMessage)
+    for name in dir(kind)
+    if not name.startswith("_") and not hasattr(email.message.Message, name)
+}
+
+
 class MailboxMessage(Message, name="Message"):
     """Python's `mailbox.Message`: `Mailbox.Message(text)`.
 
@@ -134,12 +146,13 @@ class MailboxMessage(Message, name="Message"):
     __slots__ = ()
 
     _NATIVE: Any = mailbox.Message
+    _ASKED: ClassVar[Mapping[str, Callable[..., object]]] = _MESSAGE_HOOKS
 
     def __init__(self, message: object = None) -> None:
         native = (
             None if _is_absent(message) else _a_message(message, type(self).__name__)
         )
-        self._native = _answer(self._NATIVE, native)
+        self._begin(native)
 
 
 class _FlagsMixin(MailboxMessage, name="Message"):
@@ -149,18 +162,18 @@ class _FlagsMixin(MailboxMessage, name="Message"):
     __slots__ = ()
 
     def get_flags(self) -> Str:
-        return Str(self._native.get_flags())
+        return Str(past(self._native).get_flags())
 
     def set_flags(self, flags: Str) -> NoneClass:
-        self._native.set_flags(_a_str(flags, "set_flags", "flags"))
+        past(self._native).set_flags(_a_str(flags, "set_flags", "flags"))
         return none
 
     def add_flag(self, flag: Str) -> NoneClass:
-        self._native.add_flag(_a_str(flag, "add_flag", "flag"))
+        past(self._native).add_flag(_a_str(flag, "add_flag", "flag"))
         return none
 
     def remove_flag(self, flag: Str) -> NoneClass:
-        self._native.remove_flag(_a_str(flag, "remove_flag", "flag"))
+        past(self._native).remove_flag(_a_str(flag, "remove_flag", "flag"))
         return none
 
 
@@ -173,24 +186,24 @@ class MaildirMessage(_FlagsMixin, name="MaildirMessage"):
     _NATIVE: Any = mailbox.MaildirMessage
 
     def get_subdir(self) -> Str:
-        return Str(self._native.get_subdir())
+        return Str(past(self._native).get_subdir())
 
     def set_subdir(self, subdir: Str) -> NoneClass:
-        _answer(self._native.set_subdir, _a_str(subdir, "set_subdir", "subdir"))
+        _answer(past(self._native).set_subdir, _a_str(subdir, "set_subdir", "subdir"))
         return none
 
     def get_date(self) -> Float:
-        return Float(float(self._native.get_date()))
+        return Float(float(past(self._native).get_date()))
 
     def set_date(self, date: object) -> NoneClass:
-        self._native.set_date(_a_number(date, "set_date", "date"))
+        past(self._native).set_date(_a_number(date, "set_date", "date"))
         return none
 
     def get_info(self) -> Str:
-        return Str(self._native.get_info())
+        return Str(past(self._native).get_info())
 
     def set_info(self, info: Str) -> NoneClass:
-        _answer(self._native.set_info, _a_str(info, "set_info", "info"))
+        _answer(past(self._native).set_info, _a_str(info, "set_info", "info"))
         return none
 
 
@@ -212,11 +225,13 @@ class _MboxMMDFMessage(_FlagsMixin, name="Message"):
     __slots__ = ()
 
     def get_from(self) -> Str:
-        return Str(self._native.get_from())
+        return Str(past(self._native).get_from())
 
     def set_from(self, from_: Str, time_: object = None) -> NoneClass:
         _answer(
-            self._native.set_from, _a_str(from_, "set_from", "from_"), _a_time(time_)
+            past(self._native).set_from,
+            _a_str(from_, "set_from", "from_"),
+            _a_time(time_),
         )
         return none
 
@@ -248,18 +263,20 @@ class MHMessage(MailboxMessage, name="MHMessage"):
     _NATIVE: Any = mailbox.MHMessage
 
     def get_sequences(self) -> List:
-        return List(*(Str(s) for s in self._native.get_sequences()))
+        return List(*(Str(s) for s in past(self._native).get_sequences()))
 
     def set_sequences(self, sequences: object) -> NoneClass:
-        self._native.set_sequences(_strs(sequences, "set_sequences", "sequences"))
+        past(self._native).set_sequences(_strs(sequences, "set_sequences", "sequences"))
         return none
 
     def add_sequence(self, sequence: Str) -> NoneClass:
-        self._native.add_sequence(_a_str(sequence, "add_sequence", "sequence"))
+        past(self._native).add_sequence(_a_str(sequence, "add_sequence", "sequence"))
         return none
 
     def remove_sequence(self, sequence: Str) -> NoneClass:
-        self._native.remove_sequence(_a_str(sequence, "remove_sequence", "sequence"))
+        past(self._native).remove_sequence(
+            _a_str(sequence, "remove_sequence", "sequence")
+        )
         return none
 
 
@@ -275,12 +292,45 @@ _MESSAGES: tuple[tuple[type, type[MailboxMessage]], ...] = (
 
 def _message(native: Any) -> Message:  # noqa: ANN401 — any native message
     """A message `mailbox` answered, as the POOP type of its format."""
+    if (own := stands_for(native)) is not None:
+        return own
     for kind, cls in _MESSAGES:
         if isinstance(native, kind):
             message = object.__new__(cls)
             message._native = native
             return message
-    return Message._of(native)  # pragma: no cover — mailbox's own kinds only
+    return Message._of(native)
+
+
+def _seen(native: object) -> object:
+    """What a mailbox sends itself, as the program's override reads it."""
+    if isinstance(native, email.message.Message):
+        return _message(native)
+    return Str(native) if isinstance(native, str) else to_poop(native)
+
+
+def _sent(value: object) -> object:
+    """What the program's override answers, as `mailbox` takes it."""
+    if isinstance(value, Message):
+        return value._native
+    if isinstance(value, (List, Tuple)):
+        return type(to_python(value))(_sent(item) for item in value)
+    return to_python(value)
+
+
+def _walking(name: str) -> Callable[..., object]:
+    def send(poop: object) -> object:
+        return map(_sent, getattr(poop, name)())
+
+    return send
+
+
+# What a mailbox asks itself for: every message Python's formats answer.
+_HOOKS = {
+    name: _walking(name) if name.startswith("iter") else crossing(name, _seen, _sent)
+    for name in {*dir(mailbox.Maildir), *dir(mailbox.MH), *dir(mailbox.mbox)}
+    if not name.startswith("_")
+}
 
 
 # --- mailboxes -----------------------------------------------------------------
@@ -298,7 +348,10 @@ def _factory(value: object, selector: str) -> Any:  # noqa: ANN401 — a native 
     if _is_absent(value):
         return None
     if isinstance(value, type) and issubclass(value, MailboxMessage):
-        return value._NATIVE
+        if value.__module__ == "builtins":
+            return value._NATIVE
+        # The program's own class, made of the file `mailbox` opens.
+        return lambda file: value(Bytes(file.read()))._native
     raise mirrors.TypeError(
         f"#{selector}'s factory must be one of Mailbox's message types, "
         f"as Mailbox.mboxMessage, got {_kind(value)}"
@@ -310,6 +363,10 @@ def _create(value: object, selector: str) -> bool:
     if flag is not None:
         return flag
     raise mirrors.TypeError(f"#{selector}'s create must be a bool, got {_kind(value)}")
+
+
+# What a native iterator that is done answers.
+_END = object()
 
 
 class BaseMailbox(_IterableMixin[Object], Object, name="Mailbox"):
@@ -337,8 +394,8 @@ class BaseMailbox(_IterableMixin[Object], Object, name="Mailbox"):
                 "Mailbox.Mailbox has no constructor — open one of its formats, "
                 'as in Mailbox.mbox("inbox")'
             )
-        self._native = _answer(
-            self._NATIVE,
+        _answer(
+            begun(self, self._NATIVE, _HOOKS),
             a_segment(path, name),
             _factory(factory, name),
             _create(create, name),
@@ -362,25 +419,33 @@ class BaseMailbox(_IterableMixin[Object], Object, name="Mailbox"):
     def _poop_key(self, key: object) -> Object:
         return cast("Object", to_poop(key))
 
+    def _each(self, walk: Any, seen: Callable[[Any], object]) -> Iterator[Any]:  # noqa: ANN401 — a native iterator's maker
+        """What `mailbox` walks, a step at a time, as Python's generators do."""
+        items = _answer(walk)
+        while (item := _answer(next, items, _END)) is not _END:
+            yield seen(item)
+
     def __iter__(self) -> Iterator[Object]:
-        return (_message(m) for m in _answer(lambda: list(self._native.itervalues())))
+        return self._each(self._native.itervalues, _message)
 
     # --- adding and removing ---
 
     def add(self, message: object) -> Object:
-        return self._poop_key(_answer(self._native.add, _a_message(message, "add")))
+        return self._poop_key(
+            _answer(past(self._native).add, _a_message(message, "add"))
+        )
 
     def remove(self, key: object) -> NoneClass:
         native = self._key(key, "remove")
         try:
-            _answer(self._native.remove, native)
+            _answer(past(self._native).remove, native)
         except KeyError as exc:
             reraise_programs_own(exc)
             raise no_key(self, native) from None
         return none
 
     def discard(self, key: object) -> NoneClass:
-        _answer(self._native.discard, self._key(key, "discard"))
+        _answer(past(self._native).discard, self._key(key, "discard"))
         return none
 
     def at_put(self, key: object, message: object) -> object:
@@ -403,22 +468,23 @@ class BaseMailbox(_IterableMixin[Object], Object, name="Mailbox"):
             raise no_key(self, native) from None
 
     def at(self, key: object) -> Message:
-        return _message(self._read(self._native.get_message, key, "at"))
+        return _message(self._read(self._native.__getitem__, key, "at"))
 
     def get_message(self, key: object) -> Message:
-        return _message(self._read(self._native.get_message, key, "get_message"))
+        return _message(self._read(past(self._native).get_message, key, "get_message"))
 
     def get_string(self, key: object) -> Str:
-        return Str(self._read(self._native.get_string, key, "get_string"))
+        return Str(self._read(past(self._native).get_string, key, "get_string"))
 
     def get_bytes(self, key: object) -> Bytes:
-        return Bytes(self._read(self._native.get_bytes, key, "get_bytes"))
+        return Bytes(self._read(past(self._native).get_bytes, key, "get_bytes"))
 
     def get(self, key: object, default: object = None) -> object:
         native = self._key(key, "get")
-        if not _answer(self._native.__contains__, native):
+        found = _answer(past(self._native).get, native)
+        if found is None:
             return none if _is_absent(default) else default
-        return self.at(key)
+        return _message(found)
 
     def includes(self, key: object) -> Boolean:
         raw = _faithful(key)
@@ -430,47 +496,52 @@ class BaseMailbox(_IterableMixin[Object], Object, name="Mailbox"):
         return Int(_answer(len, self._native))
 
     def keys(self) -> List:
-        return List(*(self._poop_key(k) for k in _answer(self._native.keys)))
+        return List(*(self._poop_key(k) for k in _answer(past(self._native).keys)))
 
     def values(self) -> List:
-        return List(*self)
+        return List(*(_message(m) for m in _answer(past(self._native).values)))
 
     def items(self) -> List:
         return List(
             *(
                 Tuple(self._poop_key(k), _message(m))
-                for k, m in _answer(self._native.items)
+                for k, m in _answer(past(self._native).items)
             )
         )
 
     def iterkeys(self) -> MailboxIterator:
-        return MailboxIterator(iter(self.keys()))
+        return MailboxIterator(self._each(past(self._native).iterkeys, self._poop_key))
 
     def itervalues(self) -> MailboxIterator:
-        return MailboxIterator(iter(self))
+        return MailboxIterator(self._each(past(self._native).itervalues, _message))
 
     def iteritems(self) -> MailboxIterator:
-        return MailboxIterator(iter(self.items()))
+        return MailboxIterator(
+            self._each(
+                past(self._native).iteritems,
+                lambda pair: Tuple(self._poop_key(pair[0]), _message(pair[1])),
+            )
+        )
 
     # --- whole-mailbox changes ---
 
     def pop(self, key: object, default: object = None) -> object:
         native = self._key(key, "pop")
-        if not _answer(self._native.__contains__, native):
+        found = _answer(past(self._native).pop, native)
+        if found is None:
             return none if _is_absent(default) else default
-        message = self.at(key)
-        _answer(self._native.discard, native)
-        return message
+        return _message(found)
 
     def popitem(self) -> Tuple:
-        keys = _answer(self._native.keys)
-        if not keys:
-            raise nothing_to_remove(self)
-        key = self._poop_key(keys[0])
-        return Tuple(key, cast("Object", self.pop(key)))
+        try:
+            key, message = _answer(past(self._native).popitem)
+        except KeyError as exc:
+            reraise_programs_own(exc)
+            raise nothing_to_remove(self) from None
+        return Tuple(self._poop_key(key), _message(message))
 
     def clear(self) -> NoneClass:
-        _answer(self._native.clear)
+        _answer(past(self._native).clear)
         return none
 
     def update(self, arg: object) -> NoneClass:
@@ -495,20 +566,28 @@ class BaseMailbox(_IterableMixin[Object], Object, name="Mailbox"):
         return none
 
     def flush(self) -> NoneClass:
-        _answer(self._native.flush)
+        _answer(past(self._native).flush)
         return none
 
     def lock(self) -> NoneClass:
-        _answer(self._native.lock)
+        _answer(past(self._native).lock)
         return none
 
     def unlock(self) -> NoneClass:
-        _answer(self._native.unlock)
+        _answer(past(self._native).unlock)
         return none
 
     def close(self) -> NoneClass:
-        _answer(self._native.close)
+        _answer(past(self._native).close)
         return none
+
+    def __enter__(self) -> Self:
+        # Locked while the block runs, as Python's is from 3.15 on.
+        _answer(self._native.lock)
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        _answer(self._native.close)
 
     def __str__(self) -> str:
         return f"<{type(self).__name__} {self._native._path!r}>"
@@ -523,7 +602,9 @@ class _SingleFile(BaseMailbox, name="Mailbox"):
         native = self._key(key, "get_string")
         try:
             return Str(
-                _answer(self._native.get_string, native, _unwrap_bool(from_, False))
+                _answer(
+                    past(self._native).get_string, native, _unwrap_bool(from_, False)
+                )
             )
         except KeyError as exc:
             reraise_programs_own(exc)
@@ -533,7 +614,9 @@ class _SingleFile(BaseMailbox, name="Mailbox"):
         native = self._key(key, "get_bytes")
         try:
             return Bytes(
-                _answer(self._native.get_bytes, native, _unwrap_bool(from_, False))
+                _answer(
+                    past(self._native).get_bytes, native, _unwrap_bool(from_, False)
+                )
             )
         except KeyError as exc:
             reraise_programs_own(exc)
@@ -563,21 +646,32 @@ class _Folders(BaseMailbox, name="Mailbox"):
 
     __slots__ = ()
 
+    def _folder(self, native: Any) -> BaseMailbox:  # noqa: ANN401 — a native mailbox
+        """A folder, a plain mailbox of the format: Python makes no subclass's."""
+        format_ = next(k for k in type(self).__mro__ if k.__module__ == "builtins")
+        return cast("type[BaseMailbox]", format_)._of(native)
+
     def list_folders(self) -> List:
-        return List(*(Str(f) for f in _answer(self._native.list_folders)))
+        return List(*(Str(f) for f in _answer(past(self._native).list_folders)))
 
     def get_folder(self, folder: Str) -> BaseMailbox:
-        return type(self)._of(
-            _answer(self._native.get_folder, _a_str(folder, "get_folder", "folder"))
+        return self._folder(
+            _answer(
+                past(self._native).get_folder, _a_str(folder, "get_folder", "folder")
+            )
         )
 
     def add_folder(self, folder: Str) -> BaseMailbox:
-        return type(self)._of(
-            _answer(self._native.add_folder, _a_str(folder, "add_folder", "folder"))
+        return self._folder(
+            _answer(
+                past(self._native).add_folder, _a_str(folder, "add_folder", "folder")
+            )
         )
 
     def remove_folder(self, folder: Str) -> NoneClass:
-        _answer(self._native.remove_folder, _a_str(folder, "remove_folder", "folder"))
+        _answer(
+            past(self._native).remove_folder, _a_str(folder, "remove_folder", "folder")
+        )
         return none
 
 
@@ -598,14 +692,14 @@ class Maildir(_Folders, name="Maildir"):
         return Str(cast("str", key))
 
     def clean(self) -> NoneClass:
-        _answer(self._native.clean)
+        _answer(past(self._native).clean)
         return none
 
     def get_flags(self, key: object) -> Str:
-        return Str(self._read(self._native.get_flags, key, "get_flags"))
+        return Str(self._read(past(self._native).get_flags, key, "get_flags"))
 
     def get_info(self, key: object) -> Str:
-        return Str(self._read(self._native.get_info, key, "get_info"))
+        return Str(self._read(past(self._native).get_info, key, "get_info"))
 
     def _change(
         self, selector: str, key: object, value: object, role: str
@@ -613,7 +707,7 @@ class Maildir(_Folders, name="Maildir"):
         native = self._key(key, selector)
         text = _a_str(value, selector, role)
         try:
-            _answer(getattr(self._native, selector), native, text)
+            _answer(getattr(past(self._native), selector), native, text)
         except KeyError as exc:
             reraise_programs_own(exc)
             raise no_key(self, native) from None
@@ -642,7 +736,7 @@ class MH(_Folders, name="MH"):
 
     def get_sequences(self) -> Dict:
         return to_poop(
-            {k: list(v) for k, v in _answer(self._native.get_sequences).items()}
+            {k: list(v) for k, v in _answer(past(self._native).get_sequences).items()}
         )
 
     def set_sequences(self, sequences: object) -> NoneClass:
@@ -659,11 +753,11 @@ class MH(_Folders, name="MH"):
                     + _kind(keys)
                 )
             native[label] = [self._key(k, "set_sequences") for k in keys]
-        _answer(self._native.set_sequences, native)
+        _answer(past(self._native).set_sequences, native)
         return none
 
     def pack(self) -> NoneClass:
-        _answer(self._native.pack)
+        _answer(past(self._native).pack)
         return none
 
 
