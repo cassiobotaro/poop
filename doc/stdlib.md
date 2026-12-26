@@ -2,6 +2,24 @@
 
 Each section below is one part of Python's standard library that POOP puts in scope with no import, shown with a program and what it prints. [`README.md`](../README.md#batteries-included) groups them by area, and [`MIGRATION.md`](../MIGRATION.md) gives the Python → POOP recipe for each.
 
+A program may subclass any class these modules hold, as in Python. An override is the one Python's own methods use, and `super()` reaches theirs ([ADR 334](adr/0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)):
+
+```python
+class Quoted(Textwrap.TextWrapper):
+    def wrap(self, text):
+        return list(super().wrap(text).map(lambda line: "> " + line))
+
+
+Quoted(width=20).fill("fill is written with wrap, so it quotes too").print()
+```
+
+```console
+$ poop quoted.py
+> fill is written with
+> wrap, so it quotes
+> too
+```
+
 ## Async
 
 An `async def` in a class body is a method, `x.await_()` awaits, and `Async` runs the coroutine:
