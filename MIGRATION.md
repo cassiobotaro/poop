@@ -3856,7 +3856,7 @@ Python's `string` module, as a class with no instances ([ADR 102](doc/adr/0102-s
 |---|---|---|
 | `string.ascii_letters`, `digits`, `punctuation`, `whitespace`, … | `String.ascii_letters`, `String.digits`, … | the nine constants, attributes holding Python's `str` |
 | `string.capwords(s, sep=None)` | `String.capwords(s, sep=None)` | a `str` |
-| `t = string.Template(s)`, `t.template` | `t = String.Template(s)`, `t.template` | a `Template` |
+| `t = string.Template(s)`, `t.template` | `t = String.Template(s)`, `t.template` | a `Template`, whose text may be assigned |
 | `t.substitute(mapping, **kws)`, `t.safe_substitute(mapping, **kws)` | the same, on the `Template` | a `str`; a placeholder no value names is `KeyError: the template asks for 'what', which no argument named: who` |
 | `t.is_valid()`, `t.get_identifiers()` | the same | a `bool`, a `list` of `str` |
 | `class P(string.Template): delimiter = "%"` | `class P(String.Template): delimiter = "%"` | `delimiter`, `idpattern`, `braceidpattern`, `flags` and `pattern` are class attributes, changed in a subclass's body as in Python; `pattern` is a compiled `Re.Pattern`, written in a body as a `str` or a `Pattern`, and `flags` an `int`, as `Re`'s flags are |

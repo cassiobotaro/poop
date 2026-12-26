@@ -169,3 +169,10 @@ def test_a_subclass_attribute_of_the_wrong_kind_is_refused(
 )
 def test_template_refusals(send: str, refusal: str) -> None:
     assert refusal in _refusal(f"{_T}{send}")
+
+
+def test_a_template_s_text_may_be_assigned(capsys: pytest.CaptureFixture[str]) -> None:
+    Interpreter().run_source(
+        't = String.Template("$a")\nt.template = "$b"\nt.substitute(b=1).print()'
+    )
+    assert capsys.readouterr().out == "1\n"

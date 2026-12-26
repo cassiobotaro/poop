@@ -117,6 +117,10 @@ class Template(Object, name="Template"):
     def template(self) -> Str:
         return Str(self._template.template)
 
+    @template.setter
+    def template(self, value: Str) -> None:
+        self._template.template = text_like(value, "template", "a str", (str,))
+
     def substitute(self, mapping: Object | MISSING = MISSING, /, **kws: Object) -> Str:
         return self._fill(self._template.substitute, "substitute", mapping, kws)
 
