@@ -734,6 +734,23 @@ s.debuglevel = 0
 (s.timeout, s.local_hostname, s.debuglevel, Smtplib.SMTP.default_port).print()
 """,
     ),
+    "an imap command's named arguments": Pair(
+        python="""
+import imaplib
+
+imap = imaplib.IMAP4("127.0.0.1", {port})
+imap.login(user="ana", password="secret")
+print(imap.select("INBOX", readonly=True))
+print(imap.search(None, "ALL"))
+""",
+        poop="""
+imap = Imaplib.IMAP4("127.0.0.1", {port})
+imap.login(user="ana", password="secret")
+imap.select("INBOX", readonly=True).print()
+imap.search(None, "ALL").print()
+""",
+        recipe=Recipe(server=lambda: LineServer(b"* OK ready\r\n", _imap)),
+    ),
     "what a failure of ssl says": Pair(
         python="""
 import ssl

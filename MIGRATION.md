@@ -5097,7 +5097,7 @@ Python's `imaplib` module, as a class with no instances ([ADR 173](doc/adr/0173-
 | `imaplib.IMAP4(host="", port=143, timeout=None)` | `Imaplib.IMAP4(...)`; `With` logs out at the end | a session, connected |
 | `imaplib.IMAP4_SSL(host="", port=993, *, ssl_context=None, timeout=None)` | `Imaplib.IMAP4_SSL(...)`; `ssl_context` an `SSLContext` or none; none is the module's own default, which checks no certificate, as Python's does | a session over TLS |
 | `imaplib.IMAP4_stream(command)` | `Imaplib.IMAP4_stream(command)`; `command` a `str` the shell runs | a session over the command's standard input and output, with `command` as an attribute |
-| `imap.login(user, password)`, `imap.select(mailbox, readonly)`, `imap.search(charset, *criteria)`, `imap.fetch(set, parts)`, `imap.store(set, command, flags)`, `imap.list()`, `imap.status(mailbox, names)`, `imap.logout()`, and the other commands | the same | a `(typ, data)` tuple |
+| `imap.login(user, password)`, `imap.select(mailbox, readonly)`, `imap.search(charset, *criteria)`, `imap.fetch(set, parts)`, `imap.store(set, command, flags)`, `imap.list()`, `imap.status(mailbox, names)`, `imap.logout()`, and the other commands | the same, with the same names for the arguments: `imap.select("INBOX", readonly=True)` | a `(typ, data)` tuple |
 | `imap.append(mailbox, flags, date_time, message)` | the same; `message` a `bytes` | a `(typ, data)` tuple |
 | `imap.authenticate(mechanism, authobject)` | `imap.authenticate("PLAIN", lambda challenge: ...)` | a `(typ, data)` tuple |
 | `imap.uid(command, *args)`, `imap.response(code)`, `imap.starttls()` | the same | a `(typ, data)` tuple |

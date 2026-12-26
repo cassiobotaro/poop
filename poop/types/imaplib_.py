@@ -141,8 +141,9 @@ def _moment(value: object, selector: str) -> Any:  # noqa: ANN401 — what Time2
 
 
 def _command(name: str) -> Callable[..., object]:
-    def send(self: IMAP4, *args: object) -> object:
-        return self._send(name, *(_argument(a, name) for a in args))
+    def send(self: IMAP4, *args: object, **kwargs: object) -> object:
+        named = {key: _argument(value, name) for key, value in kwargs.items()}
+        return self._send(name, *(_argument(a, name) for a in args), **named)
 
     send.__name__ = name
     send.__qualname__ = f"IMAP4.{name}"
@@ -194,9 +195,9 @@ class IMAP4(Object, name="IMAP4"):
             None if _is_absent(timeout) else _timeout(timeout, "IMAP4"),
         )
 
-    def _send(self, name: str, *args: object) -> Any:  # noqa: ANN401 — imaplib answers many kinds
+    def _send(self, name: str, /, *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — imaplib answers many kinds
         send = getattr(past(self._native), name)
-        return to_poop(answer(_ERRORS, send, *args))
+        return to_poop(answer(_ERRORS, send, *args, **kwargs))
 
     # --- attributes ---
 

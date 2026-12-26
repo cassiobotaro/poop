@@ -374,6 +374,11 @@ def test_imap4_stream_refuses_a_command_that_is_not_a_str() -> None:
     )
 
 
+def test_a_command_refuses_an_argument_it_has_not(server: LineServer) -> None:
+    refusal = _refusal(_session(server) + 'imap.select("INBOX", writable=True)')
+    assert "IMAP4.select() got an unexpected keyword argument 'writable'" in refusal
+
+
 def test_a_message_is_appended_from_a_bytearray(
     server: LineServer, capsys: pytest.CaptureFixture[str]
 ) -> None:
