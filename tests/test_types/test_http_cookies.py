@@ -178,3 +178,10 @@ Http.cookies.CookieError.superclass().is_identical(Exception).print()
 def test_a_wrong_argument_is_refused_in_poop_s_words(source: str, refusal: str) -> None:
     with pytest.raises(ExecutionError, match=re.escape(refusal)):
         Interpreter().run_source(source)
+
+
+def test_a_cookie_in_a_collection_is_shown_as_python_shows_it(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source('Http.cookies.SimpleCookie("a=1").copy().print()')
+    assert capsys.readouterr().out == "{'a': <Morsel: a=1>}\n"

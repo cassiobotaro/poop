@@ -206,6 +206,9 @@ class Morsel(Object, name="Morsel"):
     # Unhashable, as Python's: a morsel changes after it is made.
     __hash__ = None
 
+    def __repr__(self) -> str:
+        return f"<{type(self).__name__}: {self._native.OutputString()}>"
+
     def __str__(self) -> str:
         return str(self._native)
 
