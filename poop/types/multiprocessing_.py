@@ -272,6 +272,11 @@ class Process(Object, name="Process"):
         _answer(self._native("terminate").terminate)
         return none
 
+    def interrupt(self) -> NoneClass:
+        """Sends the process a `SIGINT`, the signal Ctrl+C sends."""
+        _answer(self._native("interrupt").interrupt)
+        return none
+
     def kill(self) -> NoneClass:
         _answer(self._native("kill").kill)
         return none

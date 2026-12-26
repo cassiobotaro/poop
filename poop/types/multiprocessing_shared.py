@@ -18,6 +18,7 @@ from poop.types.boolean import Boolean, to_boolean
 from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.slice import _resolve_py_slice
 from poop.types.string import Str
 from poop.types.threading_ import a_flag, a_timeout
 
@@ -168,6 +169,18 @@ class RawArray(Object, name="c_array"):
     def at(self, i: object) -> object:
         return to_poop(self._native[self._index(i, "at")])
 
+    def slice(
+        self,
+        start_or_slice: object,
+        stop: object = None,
+        step: object = None,
+    ) -> object:
+        """A copy of some values: a `list`, or a text of a `c` or `u` array's."""
+        wanted = _resolve_py_slice(
+            cast("Any", start_or_slice), cast("Any", stop), cast("Any", step)
+        )
+        return to_poop(self._native[wanted])
+
     def at_put(self, i: object, value: object) -> NoneClass:
         index = self._index(i, "at_put")
         _stored(
@@ -316,6 +329,12 @@ class SynchronizedArray(_Guarded, name="SynchronizedArray"):
     def at(self, i: object) -> object:
         with self._native:
             return self._raw().at(i)
+
+    def slice(
+        self, start_or_slice: object, stop: object = None, step: object = None
+    ) -> object:
+        with self._native:
+            return self._raw().slice(start_or_slice, stop, step)
 
     def at_put(self, i: object, value: object) -> NoneClass:
         with self._native:

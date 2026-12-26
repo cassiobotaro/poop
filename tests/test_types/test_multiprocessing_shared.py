@@ -168,3 +168,12 @@ def test_python_s_len_and_a_write_in_the_parent() -> None:
     assert len(raw) == 2  # ty: ignore[invalid-argument-type]
     assert raw.at(Int(-1)) == Int(5)
     assert len(array(Str("i"), Int(4), True)) == 4  # ty: ignore[invalid-argument-type]
+
+
+def test_a_shared_array_answers_a_slice(capsys: pytest.CaptureFixture[str]) -> None:
+    Interpreter().run_source(
+        'Multiprocessing.Array("i", [1, 2, 3]).slice(1).repr().print()\n'
+        'Multiprocessing.RawArray("i", [1, 2, 3]).slice(0, 3, 2).repr().print()\n'
+        'Multiprocessing.Array("c", b"abc").slice(0, 2).print()\n'
+    )
+    assert capsys.readouterr().out == "[2, 3]\n[1, 3]\nb'ab'\n"

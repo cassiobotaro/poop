@@ -601,3 +601,24 @@ def test_importing_multiprocessing_names_multiprocessing() -> None:
 
 def test_mirrors_are_mirrors() -> None:
     assert issubclass(ProcessError, mirrors.Exception)
+
+
+def test_interrupt_stops_a_process_as_ctrl_c_does(
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source("""
+class Waiting:
+    def run(self, ready):
+        ready.set()
+        Time.sleep(30)
+
+fork = Multiprocessing.get_context("fork")
+ready = fork.Event()
+p = fork.Process(target=lambda: Waiting().run(ready))
+p.start()
+ready.wait()
+p.interrupt()
+p.join()
+(p.exitcode == 0).print()
+""")
+    assert capfd.readouterr().out == "False\n"
