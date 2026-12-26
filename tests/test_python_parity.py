@@ -497,11 +497,243 @@ def _recipes() -> dict[str, Pair]:
 
 # --- Programs of this file's own --------------------------------------------
 
+
 # The bugs of the review of 2026-12-17, each found by comparing the languages
 # while the suite passed. Two were a refusal's sentence, which has no Python
 # side: ADR 291's is here as the program its sentence suggests, and ADR 292's,
 # about an import, is `test_no_import.py`'s.
+def _seen_smtp(line: str, session: Session) -> bytes:
+    """`_smtp`, refusing `nobody`."""
+    command = line.split(maxsplit=1)[0].upper()
+    if command == "RCPT" and "nobody" in line:
+        return b"550 no such user\r\n"
+    return _smtp(line, session)
+
+
+def _ftp(line: str, _session: Session) -> bytes:
+    command, _, argument = line.partition(" ")
+    if command == "CDUP" or argument == "missing":
+        return b"500 no\r\n" if command == "CDUP" else b"550 no such place\r\n"
+    return {"PASS": b"230 in\r\n", "USER": b"331 password\r\n"}.get(
+        command, b"250 ok\r\n"
+    )
+
+
 _PROGRAMS: dict[str, Pair] = {
+    "a mail session's overrides (ADR 332)": Pair(
+        python="""
+import smtplib
+from email.message import EmailMessage
+
+class Dry(smtplib.SMTP):
+    default_port = {port}
+    def connect(self, host="localhost", port=0, source_address=None):
+        print("to", host)
+        return super().connect(host, port)
+    def sendmail(self, from_addr, to_addrs, msg, mail_options=(), rcpt_options=()):
+        print("not sent", from_addr, to_addrs)
+        return {}
+
+class Fenced(smtplib.SMTP):
+    def rcpt(self, recip, options=()):
+        print("fenced", recip)
+        return (550, b"fenced")
+    def auth(self, mechanism, authobject, *, initial_response_ok=True):
+        print(mechanism, authobject().split("\\0"))
+        return super().auth(mechanism, authobject)
+
+m = EmailMessage()
+m["From"] = "me@x"
+m["To"] = "you@x"
+m.set_content("hi")
+dry = Dry("127.0.0.1", local_hostname="me")
+print(dry.send_message(m), dry.default_port == Dry.default_port)
+fenced = Fenced("127.0.0.1", {port}, "me")
+print(fenced.login("ana", "secret"))
+try:
+    fenced.sendmail("me@x", ["you@x"], "hi")
+except smtplib.SMTPRecipientsRefused as e:
+    print(e.recipients)
+""",
+        poop="""
+class Dry(Smtplib.SMTP):
+    default_port = {port}
+    def connect(self, host="localhost", port=0, source_address=None):
+        ("to", host).print()
+        return super().connect(host, port)
+    def sendmail(self, from_addr, to_addrs, msg, mail_options=(), rcpt_options=()):
+        ("not sent", from_addr, to_addrs).print()
+        return {}
+
+class Fenced(Smtplib.SMTP):
+    def rcpt(self, recip, options=()):
+        ("fenced", recip).print()
+        return (550, b"fenced")
+    def auth(self, mechanism, authobject, *, initial_response_ok=True):
+        (mechanism, authobject().split("\\0")).print()
+        return super().auth(mechanism, authobject)
+
+m = Email.message.EmailMessage()
+m.at_put("From", "me@x")
+m.at_put("To", "you@x")
+m.set_content("hi")
+dry = Dry("127.0.0.1", local_hostname="me")
+(dry.send_message(m), dry.default_port == Dry.default_port).print()
+fenced = Fenced("127.0.0.1", {port}, "me")
+fenced.login("ana", "secret").print()
+Try(lambda: fenced.sendmail("me@x", ["you@x"], "hi")).except_(
+    Smtplib.SMTPRecipientsRefused, lambda e: e.recipients.print()
+).run()
+""",
+        recipe=Recipe(server=lambda: LineServer(b"220 ready\r\n", _seen_smtp)),
+    ),
+    "a file session's overrides (ADR 332)": Pair(
+        python="""
+import ftplib
+
+class Loud(ftplib.FTP):
+    port = {port}
+    def login(self, user="", passwd="", acct=""):
+        print("login", user)
+        return super().login(user, passwd, acct)
+    def voidcmd(self, cmd):
+        print("send", cmd)
+        return super().voidcmd(cmd)
+
+f = Loud("127.0.0.1", "ana", "secret")
+print(f.port == Loud.port)
+print(f.cwd(".."))
+try:
+    f.cwd("missing")
+except ftplib.error_perm as e:
+    print(e)
+""",
+        poop="""
+class Loud(Ftplib.FTP):
+    port = {port}
+    def login(self, user="", passwd="", acct=""):
+        ("login", user).print()
+        return super().login(user, passwd, acct)
+    def voidcmd(self, cmd):
+        ("send", cmd).print()
+        return super().voidcmd(cmd)
+
+f = Loud("127.0.0.1", "ana", "secret")
+(f.port == Loud.port).print()
+f.cwd("..").print()
+Try(lambda: f.cwd("missing")).except_(
+    Ftplib.error_perm, lambda e: e.message().print()
+).run()
+""",
+        recipe=Recipe(server=lambda: LineServer(b"220 ready\r\n", _ftp)),
+    ),
+    "a mailbox session's overrides (ADR 332)": Pair(
+        python="""
+import imaplib
+
+class Loud(imaplib.IMAP4):
+    def send(self, data):
+        print(data.split(b" ", 1)[1])
+        super().send(data)
+    def logout(self):
+        print("leaving")
+        return super().logout()
+
+with Loud("127.0.0.1", {port}) as imap:
+    imap.login("ana", "secret")
+""",
+        poop="""
+class Loud(Imaplib.IMAP4):
+    def send(self, data):
+        data.split(b" ", 1).at(1).print()
+        super().send(data)
+    def logout(self):
+        "leaving".print()
+        return super().logout()
+
+With(lambda: Loud("127.0.0.1", {port})).do(
+    lambda imap: imap.login("ana", "secret")
+)
+""",
+        recipe=Recipe(server=lambda: LineServer(b"* OK ready\r\n", _imap)),
+    ),
+    "a pop session's overrides (ADR 332)": Pair(
+        python="""
+import poplib
+
+class Loud(poplib.POP3):
+    def close(self):
+        print("closing")
+        super().close()
+
+print(Loud("127.0.0.1", {port}).quit())
+""",
+        poop="""
+class Loud(Poplib.POP3):
+    def close(self):
+        "closing".print()
+        super().close()
+
+Loud("127.0.0.1", {port}).quit().print()
+""",
+        recipe=Recipe(server=lambda: LineServer(b"+OK ready\r\n", _pop3)),
+    ),
+    "a connection's overrides (ADR 332)": Pair(
+        python="""
+from http.client import HTTPConnection
+
+class Loud(HTTPConnection):
+    default_port = {port}
+    def putheader(self, header, *values):
+        print("header", header)
+        super().putheader(header, *values)
+
+h = Loud("127.0.0.1")
+h.request("GET", "/", headers={"X": "y"})
+print(h.getresponse().read())
+""",
+        poop="""
+class Loud(Http.client.HTTPConnection):
+    default_port = {port}
+    def putheader(self, header, *values):
+        ("header", header).print()
+        super().putheader(header, *values)
+
+h = Loud("127.0.0.1")
+h.request("GET", "/", headers={"X": "y"})
+h.getresponse().read().print()
+""",
+        recipe=Recipe(server=lambda: LineServer(b"", _http)),
+    ),
+    "a session's attributes assigned (ADR 332)": Pair(
+        python="""
+import ftplib
+import smtplib
+
+f = ftplib.FTP()
+f.encoding = "latin-1"
+f.passiveserver = False
+f.timeout = 3
+print(f.encoding, f.passiveserver, f.timeout, ftplib.FTP.passiveserver)
+s = smtplib.SMTP()
+s.timeout = None
+s.local_hostname = "me"
+s.debuglevel = 0
+print(s.timeout, s.local_hostname, s.debuglevel, smtplib.SMTP.default_port)
+""",
+        poop="""
+f = Ftplib.FTP()
+f.encoding = "latin-1"
+f.passiveserver = False
+f.timeout = 3
+(f.encoding, f.passiveserver, f.timeout, Ftplib.FTP.passiveserver).print()
+s = Smtplib.SMTP()
+s.timeout = None
+s.local_hostname = "me"
+s.debuglevel = 0
+(s.timeout, s.local_hostname, s.debuglevel, Smtplib.SMTP.default_port).print()
+""",
+    ),
     "a class's conversions (ADR 331)": Pair(
         python="""
 import cmath

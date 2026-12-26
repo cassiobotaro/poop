@@ -15,13 +15,23 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_block, an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import past
 from poop.types._network import (
     a_source,
     a_str,
     answer,
     refuse_instances,
 )
+from poop.types._session import (
+    Setting,
+    a_limit,
+    a_truth,
+    asking,
+    opened,
+    seconds,
+)
 from poop.types._unwrap import _is_absent
+from poop.types.boolean import false, true
 from poop.types.exceptions import MIRRORS, module_mirror
 from poop.types.file import File
 from poop.types.int import Int
@@ -89,6 +99,58 @@ def _strs(values: tuple[object, ...], selector: str) -> list[str]:
     return [a_str(v, selector, "arguments") for v in values]
 
 
+def _a_number(value: object, name: str) -> int:
+    return an_int(value, name, "value")
+
+
+def _a_text(value: object, name: str) -> str:
+    return a_str(value, name, "value")
+
+
+# What a native session sends itself, which a program's class may override.
+_HOOKS = asking(
+    (
+        "connect",
+        "getwelcome",
+        "set_debuglevel",
+        "debug",
+        "set_pasv",
+        "sanitize",
+        "putline",
+        "putcmd",
+        "getline",
+        "getmultiline",
+        "getresp",
+        "voidresp",
+        "abort",
+        "sendcmd",
+        "voidcmd",
+        "login",
+        "retrbinary",
+        "retrlines",
+        "storbinary",
+        "storlines",
+        "acct",
+        "nlst",
+        "dir",
+        "rename",
+        "delete",
+        "cwd",
+        "size",
+        "mkd",
+        "rmd",
+        "pwd",
+        "quit",
+        "close",
+    ),
+    read=(ftplib.Error,),
+)
+_TLS_HOOKS = {
+    **_HOOKS,
+    **asking(("auth", "prot_p", "prot_c", "ccc"), read=(ftplib.Error,)),
+}
+
+
 class FTP(Object, name="FTP"):
     """A session with a file server: `Ftplib.FTP("ftp.example.com")`.
 
@@ -110,9 +172,9 @@ class FTP(Object, name="FTP"):
         *,
         encoding: object = "utf-8",
     ) -> None:
-        self._native = answer(
+        answer(
             _ERRORS,
-            ftplib.FTP,
+            opened(self, ftplib.FTP, _HOOKS),
             a_str(host, "FTP", "host"),
             a_str(user, "FTP", "user"),
             a_str(passwd, "FTP", "passwd"),
@@ -123,29 +185,24 @@ class FTP(Object, name="FTP"):
         )
 
     def _send(self, name: str, *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — ftplib answers many kinds
-        return answer(_ERRORS, getattr(self._native, name), *args, **kwargs)
+        return answer(_ERRORS, getattr(past(self._native), name), *args, **kwargs)
 
     # --- attributes ---
 
-    @property
-    def host(self) -> Str:
-        return Str(self._native.host)
-
-    @property
-    def port(self) -> Int:
-        return Int(self._native.port)
+    host = Setting("host", _a_text, Str(""))
+    port = Setting("port", _a_number, Int(ftplib.FTP_PORT))
+    timeout = Setting("timeout", a_limit, read=seconds)
+    encoding = Setting("encoding", _a_text)
+    debugging = Setting("debugging", _a_number, Int(0))
+    maxline = Setting("maxline", _a_number, Int(ftplib.FTP.maxline))
+    passiveserver = Setting("passiveserver", a_truth, true, lambda v: to_poop(bool(v)))
+    trust_server_pasv_ipv4_address = Setting(
+        "trust_server_pasv_ipv4_address", a_truth, false
+    )
 
     @property
     def welcome(self) -> object:
         return to_poop(self._native.welcome)
-
-    @property
-    def encoding(self) -> Str:
-        return Str(self._native.encoding)
-
-    @property
-    def passiveserver(self) -> object:
-        return to_poop(bool(self._native.passiveserver))
 
     # --- the session ---
 
@@ -167,14 +224,14 @@ class FTP(Object, name="FTP"):
         )
 
     def getwelcome(self) -> object:
-        return to_poop(self._native.getwelcome())
+        return to_poop(past(self._native).getwelcome())
 
     def set_debuglevel(self, level: object) -> NoneClass:
-        self._native.set_debuglevel(an_int(level, "set_debuglevel", "level"))
+        past(self._native).set_debuglevel(an_int(level, "set_debuglevel", "level"))
         return none
 
     def set_pasv(self, val: object) -> NoneClass:
-        self._native.set_pasv(bool(to_python(val)))
+        past(self._native).set_pasv(bool(to_python(val)))
         return none
 
     def login(self, user: object = "", passwd: object = "", acct: object = "") -> Str:
@@ -316,14 +373,14 @@ class FTP(Object, name="FTP"):
         return Str(self._send("quit"))
 
     def close(self) -> NoneClass:
-        self._native.close()
+        past(self._native).close()
         return none
 
     def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_exc: object) -> None:
-        answer(_ERRORS, self._native.__exit__)
+        answer(_ERRORS, past(self._native).__exit__)
 
     def __str__(self) -> str:
         return f"<{type(self).__name__}>"
@@ -347,9 +404,9 @@ class FTP_TLS(FTP, name="FTP_TLS"):  # noqa: N801 — Python's spelling
         source_address: object = None,
         encoding: object = "utf-8",
     ) -> None:
-        self._native = answer(
+        answer(
             _ERRORS,
-            ftplib.FTP_TLS,
+            opened(self, ftplib.FTP_TLS, _TLS_HOOKS),
             a_str(host, "FTP_TLS", "host"),
             a_str(user, "FTP_TLS", "user"),
             a_str(passwd, "FTP_TLS", "passwd"),

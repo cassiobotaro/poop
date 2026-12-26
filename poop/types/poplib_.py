@@ -13,11 +13,13 @@ from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop
+from poop.types._hooked import past
 from poop.types._network import (
     a_str,
     answer,
     refuse_instances,
 )
+from poop.types._session import Setting, asking, opened
 from poop.types.exceptions import module_mirror
 from poop.types.int import Int
 from poop.types.none import none
@@ -40,6 +42,32 @@ def _which(value: object, selector: str) -> int | None:
     return an_int(value, selector, "which", None)
 
 
+# What a native session sends itself, which a program's class may override.
+_HOOKS = asking(
+    (
+        "getwelcome",
+        "set_debuglevel",
+        "user",
+        "pass_",
+        "stat",
+        "list",
+        "retr",
+        "dele",
+        "noop",
+        "rset",
+        "quit",
+        "close",
+        "rpop",
+        "apop",
+        "top",
+        "uidl",
+        "utf8",
+        "capa",
+        "stls",
+    )
+)
+
+
 class POP3(Object, name="POP3"):
     """A session with a mail server: `Poplib.POP3("mail.example.com")`."""
 
@@ -47,17 +75,22 @@ class POP3(Object, name="POP3"):
 
     _native: Any
 
+    # What a command is coded in, which a program may set.
+    encoding = Setting(
+        "encoding", lambda value, name: a_str(value, name, "value"), Str("UTF-8")
+    )
+
     def __init__(self, host: Str, port: object = None, timeout: object = None) -> None:
-        self._native = answer(
+        answer(
             _ERRORS,
-            poplib.POP3,
+            opened(self, poplib.POP3, _HOOKS),
             a_str(host, "POP3", "host"),
             an_int(port, "POP3", "port", poplib.POP3_PORT),
             _timeout(timeout, "POP3"),
         )
 
     def _send(self, name: str, *args: object) -> Any:  # noqa: ANN401 — poplib answers many kinds
-        return answer(_ERRORS, getattr(self._native, name), *args)
+        return answer(_ERRORS, getattr(past(self._native), name), *args)
 
     @property
     def host(self) -> Str:
@@ -72,10 +105,10 @@ class POP3(Object, name="POP3"):
         return to_poop(self._native.welcome)
 
     def getwelcome(self) -> Bytes:
-        return to_poop(self._native.getwelcome())
+        return to_poop(past(self._native).getwelcome())
 
     def set_debuglevel(self, level: object) -> NoneClass:
-        self._native.set_debuglevel(an_int(level, "set_debuglevel", "level"))
+        past(self._native).set_debuglevel(an_int(level, "set_debuglevel", "level"))
         return none
 
     def user(self, user: Str) -> Bytes:
@@ -139,7 +172,7 @@ class POP3(Object, name="POP3"):
         return to_poop(self._send("quit"))
 
     def close(self) -> NoneClass:
-        self._native.close()
+        past(self._native).close()
         return none
 
     def __str__(self) -> str:
@@ -160,9 +193,9 @@ class POP3_SSL(POP3, name="POP3_SSL"):  # noqa: N801 — Python's spelling
         timeout: object = None,
         context: object = None,
     ) -> None:
-        self._native = answer(
+        answer(
             _ERRORS,
-            poplib.POP3_SSL,
+            opened(self, poplib.POP3_SSL, _HOOKS),
             a_str(host, "POP3_SSL", "host"),
             an_int(port, "POP3_SSL", "port", poplib.POP3_SSL_PORT),
             timeout=_timeout(timeout, "POP3_SSL"),

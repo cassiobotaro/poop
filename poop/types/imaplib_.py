@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_block, an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import past
 from poop.types._network import (
     a_str,
     answer,
@@ -23,6 +24,7 @@ from poop.types._network import (
 )
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._session import Setting, asking, opened
 from poop.types._unwrap import _is_absent
 from poop.types.bytes import Bytes
 from poop.types.exceptions import module_mirror
@@ -147,6 +149,22 @@ def _command(name: str) -> Callable[..., object]:
     return send
 
 
+_WRITTEN_OUT = ("append", "authenticate", "starttls", "uid")
+
+# What a native session sends itself, which a program's class may override.
+_HOOKS = asking(
+    (
+        *_COMMANDS,
+        *_WRITTEN_OUT,
+        "response",
+        "read",
+        "readline",
+        "send",
+        "shutdown",
+    )
+)
+
+
 class IMAP4(Object, name="IMAP4"):
     """A session with a mail server: `Imaplib.IMAP4("mail.example.com")`.
 
@@ -168,18 +186,22 @@ class IMAP4(Object, name="IMAP4"):
     def __init__(
         self, host: object = "", port: object = None, timeout: object = None
     ) -> None:
-        self._native = answer(
+        answer(
             _ERRORS,
-            imaplib.IMAP4,
+            opened(self, imaplib.IMAP4, _HOOKS),
             a_str(host, "IMAP4", "host"),
             an_int(port, "IMAP4", "port", _PORT),
             None if _is_absent(timeout) else _timeout(timeout, "IMAP4"),
         )
 
     def _send(self, name: str, *args: object) -> Any:  # noqa: ANN401 — imaplib answers many kinds
-        return to_poop(answer(_ERRORS, getattr(self._native, name), *args))
+        send = getattr(past(self._native), name)
+        return to_poop(answer(_ERRORS, send, *args))
 
     # --- attributes ---
+
+    # How much of the conversation is printed, `Debug` in Python's module.
+    debug = Setting("debug", lambda value, name: an_int(value, name, "value"))
 
     @property
     def host(self) -> Str:
@@ -273,14 +295,14 @@ class IMAP4(Object, name="IMAP4"):
         return none
 
     def shutdown(self) -> NoneClass:
-        self._native.shutdown()
+        past(self._native).shutdown()
         return none
 
     def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_exc: object) -> None:
-        answer(_ERRORS, self._native.__exit__)
+        answer(_ERRORS, past(self._native).__exit__)
 
     def __str__(self) -> str:
         return f"<{type(self).__name__} {self._native.host}:{self._native.port}>"
@@ -300,9 +322,9 @@ class IMAP4_SSL(IMAP4, name="IMAP4_SSL"):  # noqa: N801 — Python's spelling
         ssl_context: object = None,
         timeout: object = None,
     ) -> None:
-        self._native = answer(
+        answer(
             _ERRORS,
-            imaplib.IMAP4_SSL,
+            opened(self, imaplib.IMAP4_SSL, _HOOKS),
             a_str(host, "IMAP4_SSL", "host"),
             an_int(port, "IMAP4_SSL", "port", _SSL_PORT),
             ssl_context=a_context(ssl_context, "IMAP4_SSL", "ssl_context"),
@@ -321,8 +343,10 @@ class IMAP4_stream(IMAP4, name="IMAP4_stream"):  # noqa: N801 — Python's spell
     __slots__ = ()
 
     def __init__(self, command: object) -> None:
-        self._native = answer(
-            _ERRORS, imaplib.IMAP4_stream, a_str(command, "IMAP4_stream", "command")
+        answer(
+            _ERRORS,
+            opened(self, imaplib.IMAP4_stream, _HOOKS),
+            a_str(command, "IMAP4_stream", "command"),
         )
 
     @property

@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [332. A session sends itself what a program's class overrides](0332-a-session-sends-itself-what-a-program-s-class-overrides.md)
+
 ## Context
 
 A POOP program that sends mail has `Email` to build a message (ADR 145) and no way to send it: `import smtplib` is refused (ADR 9). ADR 139 opened the network with no restriction, as the project owner chose; ADR 171 brought `poplib` in on the same terms.

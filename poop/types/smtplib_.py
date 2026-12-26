@@ -16,6 +16,7 @@ from poop.types import mirrors
 from poop.types._argument import a_block, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built
+from poop.types._hooked import past
 from poop.types._network import (
     a_source,
     a_str,
@@ -24,8 +25,16 @@ from poop.types._network import (
     answer,
     refuse_instances,
 )
+from poop.types._session import (
+    Setting,
+    a_limit,
+    a_truth,
+    asking,
+    opened,
+    seconds,
+)
 from poop.types._unwrap import _is_absent
-from poop.types.boolean import to_boolean
+from poop.types.boolean import false, to_boolean
 from poop.types.email_ import Message
 from poop.types.exceptions import module_mirror
 from poop.types.int import Int
@@ -127,6 +136,50 @@ def _message(value: object, selector: str) -> Any:  # noqa: ANN401 — an email 
     )
 
 
+def _a_number(value: object, name: str) -> int:
+    return an_int(value, name, "value")
+
+
+def _a_text(value: object, name: str) -> str:
+    return a_str(value, name, "value")
+
+
+# What a native session sends itself, which a program's class may override.
+_HOOKS = asking(
+    (
+        "set_debuglevel",
+        "connect",
+        "helo",
+        "ehlo",
+        "ehlo_or_helo_if_needed",
+        "has_extn",
+        "help",
+        "verify",
+        "vrfy",
+        "login",
+        "auth",
+        "auth_cram_md5",
+        "auth_plain",
+        "auth_login",
+        "starttls",
+        "sendmail",
+        "send_message",
+        "docmd",
+        "putcmd",
+        "getreply",
+        "send",
+        "mail",
+        "rcpt",
+        "data",
+        "expn",
+        "rset",
+        "noop",
+        "quit",
+        "close",
+    )
+)
+
+
 class SMTP(Object, name="SMTP"):
     """A session with a mail server: `Smtplib.SMTP("mail.example.com")`.
 
@@ -145,9 +198,9 @@ class SMTP(Object, name="SMTP"):
         timeout: object = None,
         source_address: object = None,
     ) -> None:
-        self._native = answer(
+        answer(
             _ERRORS,
-            smtplib.SMTP,
+            opened(self, smtplib.SMTP, _HOOKS),
             a_str(host, "SMTP", "host"),
             an_int(port, "SMTP", "port"),
             an_optional_str(local_hostname, "SMTP", "local_hostname"),
@@ -156,17 +209,18 @@ class SMTP(Object, name="SMTP"):
         )
 
     def _send(self, name: str, *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — smtplib answers many kinds
-        return to_poop(answer(_ERRORS, getattr(self._native, name), *args, **kwargs))
+        return to_poop(
+            answer(_ERRORS, getattr(past(self._native), name), *args, **kwargs)
+        )
 
     # --- attributes ---
 
-    @property
-    def local_hostname(self) -> Str:
-        return Str(self._native.local_hostname)
-
-    @property
-    def does_esmtp(self) -> Boolean:
-        return to_boolean(bool(self._native.does_esmtp))
+    debuglevel = Setting("debuglevel", _a_number, Int(0))
+    default_port = Setting("default_port", _a_number, Int(smtplib.SMTP_PORT))
+    ehlo_msg = Setting("ehlo_msg", _a_text, Str("ehlo"))
+    does_esmtp = Setting("does_esmtp", a_truth, false, lambda v: to_boolean(bool(v)))
+    local_hostname = Setting("local_hostname", _a_text)
+    timeout = Setting("timeout", a_limit, read=seconds)
 
     @property
     def esmtp_features(self) -> Dict:
@@ -180,15 +234,12 @@ class SMTP(Object, name="SMTP"):
     def helo_resp(self) -> object:
         return to_poop(self._native.helo_resp)
 
-    @property
-    def timeout(self) -> object:
-        timeout = self._native.timeout
-        return to_poop(timeout if isinstance(timeout, int | float) else None)
-
     # --- the session ---
 
     def set_debuglevel(self, debuglevel: object) -> NoneClass:
-        self._native.set_debuglevel(an_int(debuglevel, "set_debuglevel", "debuglevel"))
+        past(self._native).set_debuglevel(
+            an_int(debuglevel, "set_debuglevel", "debuglevel")
+        )
         return none
 
     def connect(
@@ -215,7 +266,7 @@ class SMTP(Object, name="SMTP"):
         return none
 
     def has_extn(self, opt: Str) -> Boolean:
-        return to_boolean(self._native.has_extn(a_str(opt, "has_extn", "opt")))
+        return to_boolean(past(self._native).has_extn(a_str(opt, "has_extn", "opt")))
 
     def verify(self, address: Str) -> Tuple:
         return self._send("verify", a_str(address, "verify", "address"))
@@ -338,14 +389,14 @@ class SMTP(Object, name="SMTP"):
         return self._send("quit")
 
     def close(self) -> NoneClass:
-        self._native.close()
+        past(self._native).close()
         return none
 
     def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_exc: object) -> None:
-        answer(_ERRORS, self._native.__exit__, None, None, None)
+        answer(_ERRORS, past(self._native).__exit__, None, None, None)
 
     def __str__(self) -> str:
         return f"<{type(self).__name__}>"
@@ -357,6 +408,8 @@ class SMTP_SSL(SMTP, name="SMTP_SSL"):  # noqa: N801 — Python's spelling
 
     __slots__ = ()
 
+    default_port = Setting("default_port", _a_number, Int(smtplib.SMTP_SSL_PORT))
+
     def __init__(  # noqa: PLR0913 — Python's own parameters
         self,
         host: object = "",
@@ -367,9 +420,9 @@ class SMTP_SSL(SMTP, name="SMTP_SSL"):  # noqa: N801 — Python's spelling
         source_address: object = None,
         context: object = None,
     ) -> None:
-        self._native = answer(
+        answer(
             _ERRORS,
-            smtplib.SMTP_SSL,
+            opened(self, smtplib.SMTP_SSL, _HOOKS),
             a_str(host, "SMTP_SSL", "host"),
             an_int(port, "SMTP_SSL", "port"),
             an_optional_str(local_hostname, "SMTP_SSL", "local_hostname"),

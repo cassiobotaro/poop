@@ -104,4 +104,7 @@ def instance_only(entry: object) -> bool:
     """
     if isinstance(entry, message):
         entry = entry._entry
-    return type(entry) is FunctionType or type(entry) is property
+    if isinstance(entry, property):
+        # A `Setting` whose default Python keeps on the class answers there too.
+        return not getattr(entry, "on_the_class", False)
+    return type(entry) is FunctionType

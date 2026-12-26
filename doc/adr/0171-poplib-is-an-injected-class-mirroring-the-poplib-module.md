@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [332. A session sends itself what a program's class overrides](0332-a-session-sends-itself-what-a-program-s-class-overrides.md)
+
 ## Context
 
 A POOP program that reads a mailbox over POP3 has no client: `import poplib` is refused (ADR 9). ADR 139 opened the network with no restriction, as the project owner chose, and ADR 140 brought `http.client` in on the same terms.

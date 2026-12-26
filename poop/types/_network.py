@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, Never, cast
 
 from poop.types import mirrors
 from poop.types._bridge import to_python
-from poop.types._error_fields import copied
+from poop.types._error_fields import RAISED, copied
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, as_flag
@@ -49,6 +49,9 @@ def answer[R](
         return fn(*args, **kwargs)
     except caught as exc:
         reraise_programs_own(exc)
+        raised = vars(exc).get(RAISED)
+        if raised is not None:
+            raise raised from raised.__cause__
         mirror = mirror_of(errors, exc)
         if mirror is None:
             raise _mirrored(exc) from None

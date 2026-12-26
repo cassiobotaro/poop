@@ -343,3 +343,74 @@ def test_a_session_refuses_a_wrong_kind(
     server: LineServer, send: str, message: str
 ) -> None:
     assert message in _refusal(_session(server) + send)
+
+
+# --- what a program's class overrides, and what it sets (ADR 332) ---
+
+
+def test_an_error_an_override_raises_arrives_as_it_is(
+    server: LineServer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`cwd` reads the refusal's `args`, and the program still catches its own."""
+    source = (
+        "class Fenced(Ftplib.error_perm):\n"
+        '    note = "kept"\n'
+        "class F(Ftplib.FTP):\n"
+        "    def voidcmd(self, cmd):\n"
+        '        Fenced("550 fenced").raise_()\n'
+        "f = F()\n"
+        f'f.connect("127.0.0.1", {server.port})\n'
+        'Try(lambda: f.cwd("..")).except_(\n'
+        "    Fenced, lambda e: [e.message(), e.kind().note].print()\n"
+        ").run()\n"
+    )
+    assert _printed(source, capsys) == "550 fenced kept\n"
+
+
+def test_an_override_receives_a_callback_it_can_hand_on(
+    server: LineServer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        "class F(Ftplib.FTP):\n"
+        "    def retrlines(self, cmd, callback=None):\n"
+        '        callback("first")\n'
+        "        return super().retrlines(cmd, callback)\n"
+        "f = F()\n"
+        f'f.connect("127.0.0.1", {server.port})\n'
+        "f.nlst().print()\n"
+    )
+    assert _printed(source, capsys) == "first a.txt b.bin\n"
+
+
+def test_a_setting_is_the_class_s_and_the_session_s(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class F(Ftplib.FTP):\n"
+        "    passiveserver = False\n"
+        "f = F()\n"
+        "f.passiveserver.print()\n"
+        "f.passiveserver = True\n"
+        "[f.passiveserver, F.passiveserver, Ftplib.FTP.passiveserver].print()\n"
+        "F.port = 2121\n"
+        "[F().port, F.port, Ftplib.FTP().port].print()\n"
+    )
+    assert _printed(source, capsys) == "False\nTrue False True\n2121 2121 21\n"
+
+
+def test_a_setting_only_a_session_has_is_refused_on_the_class() -> None:
+    assert "#encoding asks an instance; send it to one" in _refusal(
+        "Ftplib.FTP.encoding"
+    )
+
+
+@pytest.mark.parametrize(
+    ("assignment", "refusal"),
+    [
+        ('f.port = "x"', "#port's value must be an int, got a str"),
+        ("f.encoding = 1", "#encoding's value must be a str, got an int"),
+        ('f.timeout = "x"', "#timeout's timeout must be an int, a float or none"),
+    ],
+)
+def test_a_setting_refuses_a_wrong_kind(assignment: str, refusal: str) -> None:
+    assert refusal in _refusal(f"f = Ftplib.FTP()\n{assignment}")

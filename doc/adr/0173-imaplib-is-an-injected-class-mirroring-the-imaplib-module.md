@@ -10,6 +10,8 @@ Amended by [225. Imaplib speaks to a command through IMAP4_stream](0225-imaplib-
 
 Amended by [285. A time for IMAP given as a str must already be quoted](0285-a-time-for-imap-given-as-a-str-must-already-be-quoted.md)
 
+Amended by [332. A session sends itself what a program's class overrides](0332-a-session-sends-itself-what-a-program-s-class-overrides.md)
+
 ## Context
 
 A POOP program that reads a mailbox over IMAP has no client: `import imaplib` is refused (ADR 9). ADRs 171 and 172 brought `poplib` and `smtplib` in, with the network reached as in Python (ADR 139).

@@ -16,7 +16,15 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._hooked import past
 from poop.types._raw import _faithful
+from poop.types._session import (
+    Setting,
+    a_limit,
+    asking,
+    opened,
+    seconds,
+)
 from poop.types._unwrap import _is_absent
 from poop.types.http_errors import CLIENT_ERRORS, HTTPException
 from poop.types.http_message import HTTPMessage
@@ -85,6 +93,28 @@ def _flag(value: object) -> bool:
     return bool(to_python(value))
 
 
+def _a_number(value: object, name: str) -> int:
+    return an_int(value, name, "value")
+
+
+# What a native connection sends itself, which a program's class may override.
+_HOOKS = asking(
+    (
+        "request",
+        "getresponse",
+        "set_debuglevel",
+        "set_tunnel",
+        "get_proxy_response_headers",
+        "connect",
+        "close",
+        "putrequest",
+        "putheader",
+        "endheaders",
+        "send",
+    )
+)
+
+
 class HTTPConnection(Object, name="HTTPConnection"):
     """A connection to one host: `Http.client.HTTPConnection("example.com")`."""
 
@@ -102,8 +132,8 @@ class HTTPConnection(Object, name="HTTPConnection"):
         *,
         max_response_headers: object = None,
     ) -> None:
-        self._native = answer(
-            http.client.HTTPConnection,
+        answer(
+            opened(self, http.client.HTTPConnection, _HOOKS),
             _a_str(host, "HTTPConnection", "host"),
             _port(port, "HTTPConnection"),
             _timeout(timeout, "HTTPConnection"),
@@ -122,18 +152,9 @@ class HTTPConnection(Object, name="HTTPConnection"):
     def port(self) -> Int:
         return Int(self._native.port)
 
-    @property
-    def timeout(self) -> object:
-        timeout = self._native.timeout
-        return to_poop(timeout if isinstance(timeout, int | float) else None)
-
-    @property
-    def debuglevel(self) -> Int:
-        return Int(self._native.debuglevel)
-
-    @property
-    def default_port(self) -> Int:
-        return Int(self._native.default_port)
+    timeout = Setting("timeout", a_limit, read=seconds)
+    debuglevel = Setting("debuglevel", _a_number, Int(0))
+    default_port = Setting("default_port", _a_number, Int(http.client.HTTP_PORT))
 
     def request(
         self,
@@ -145,7 +166,7 @@ class HTTPConnection(Object, name="HTTPConnection"):
         encode_chunked: object = False,
     ) -> NoneClass:
         answer(
-            self._native.request,
+            past(self._native).request,
             _a_str(method, "request", "method"),
             _a_str(url, "request", "url"),
             _body(body, "request", "body"),
@@ -155,17 +176,19 @@ class HTTPConnection(Object, name="HTTPConnection"):
         return none
 
     def getresponse(self) -> HTTPResponse:
-        return cast("HTTPResponse", HTTPResponse._of(answer(self._native.getresponse)))
+        return cast(
+            "HTTPResponse", HTTPResponse._of(answer(past(self._native).getresponse))
+        )
 
     def set_debuglevel(self, level: object) -> NoneClass:
-        self._native.set_debuglevel(an_int(level, "set_debuglevel", "level"))
+        past(self._native).set_debuglevel(an_int(level, "set_debuglevel", "level"))
         return none
 
     def set_tunnel(
         self, host: Str, port: object = None, headers: object = None
     ) -> NoneClass:
         answer(
-            self._native.set_tunnel,
+            past(self._native).set_tunnel,
             _a_str(host, "set_tunnel", "host"),
             _port(port, "set_tunnel"),
             _headers(headers, "set_tunnel") or None,
@@ -173,15 +196,15 @@ class HTTPConnection(Object, name="HTTPConnection"):
         return none
 
     def get_proxy_response_headers(self) -> object:
-        headers = self._native.get_proxy_response_headers()
+        headers = past(self._native).get_proxy_response_headers()
         return none if headers is None else HTTPMessage._of(headers)
 
     def connect(self) -> NoneClass:
-        answer(self._native.connect)
+        answer(past(self._native).connect)
         return none
 
     def close(self) -> NoneClass:
-        self._native.close()
+        past(self._native).close()
         return none
 
     def putrequest(
@@ -192,7 +215,7 @@ class HTTPConnection(Object, name="HTTPConnection"):
         skip_accept_encoding: object = False,
     ) -> NoneClass:
         answer(
-            self._native.putrequest,
+            past(self._native).putrequest,
             _a_str(method, "putrequest", "method"),
             _a_str(url, "putrequest", "url"),
             _flag(skip_host),
@@ -202,7 +225,7 @@ class HTTPConnection(Object, name="HTTPConnection"):
 
     def putheader(self, header: Str, *values: object) -> NoneClass:
         answer(
-            self._native.putheader,
+            past(self._native).putheader,
             _a_str(header, "putheader", "header"),
             *(_body(v, "putheader", "value") for v in values),
         )
@@ -212,7 +235,7 @@ class HTTPConnection(Object, name="HTTPConnection"):
         self, message_body: object = None, *, encode_chunked: object = False
     ) -> NoneClass:
         answer(
-            self._native.endheaders,
+            past(self._native).endheaders,
             None
             if _is_absent(message_body)
             else _bytes(message_body, "endheaders", "message_body"),
@@ -221,7 +244,7 @@ class HTTPConnection(Object, name="HTTPConnection"):
         return none
 
     def send(self, data: Bytes) -> NoneClass:
-        answer(self._native.send, _bytes(data, "send", "data"))
+        answer(past(self._native).send, _bytes(data, "send", "data"))
         return none
 
     def __str__(self) -> str:
@@ -234,6 +257,8 @@ class HTTPSConnection(HTTPConnection, name="HTTPSConnection"):
 
     __slots__ = ()
 
+    default_port = Setting("default_port", _a_number, Int(http.client.HTTPS_PORT))
+
     def __init__(  # noqa: PLR0913 — Python's own parameters
         self,
         host: Str,
@@ -245,8 +270,8 @@ class HTTPSConnection(HTTPConnection, name="HTTPSConnection"):
         blocksize: object = None,
         max_response_headers: object = None,
     ) -> None:
-        self._native = answer(
-            http.client.HTTPSConnection,
+        answer(
+            opened(self, http.client.HTTPSConnection, _HOOKS),
             _a_str(host, "HTTPSConnection", "host"),
             _port(port, "HTTPSConnection"),
             timeout=_timeout(timeout, "HTTPSConnection"),

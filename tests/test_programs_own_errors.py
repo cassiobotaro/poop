@@ -41,6 +41,10 @@ _EXEMPT: dict[str, str] = {
     "poop/types/xmlrpc_server.py:call": (
         "hands the program's Fault to Python's server, which sends it to the client"
     ),
+    "poop/types/_session.py:send": (
+        "lets Python's session read a refusal, and _network.answer raises the "
+        "program's again"
+    ),
 }
 
 # What a handler calls, or tests, to let the program's error through.

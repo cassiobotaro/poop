@@ -23,6 +23,10 @@ if TYPE_CHECKING:
 _FIELDS = "_fields"
 
 
+# Where a native one that stands for an exception of POOP's keeps it.
+RAISED = "_raised"
+
+
 def _fields(exc: BaseException) -> dict[str, object]:
     """`exc`'s native fields, `exc` a mirror or an exception Python raised."""
     return vars(exc).get(_FIELDS, vars(exc))

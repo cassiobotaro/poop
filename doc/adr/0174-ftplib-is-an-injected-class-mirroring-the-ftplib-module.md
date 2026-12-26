@@ -8,6 +8,8 @@ Accepted
 
 Amended by [206. A refusal spells none, a file opened as text or bytes, and a list of strs](0206-a-refusal-spells-none-a-file-opened-as-text-or-bytes-and-a-list-of-strs.md)
 
+Amended by [332. A session sends itself what a program's class overrides](0332-a-session-sends-itself-what-a-program-s-class-overrides.md)
+
 ## Context
 
 A POOP program that moves files over FTP has no client: `import ftplib` is refused (ADR 9). ADRs 171, 172 and 173 brought the mail clients in, with the network reached as in Python (ADR 139).

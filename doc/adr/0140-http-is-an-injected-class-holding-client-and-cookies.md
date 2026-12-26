@@ -12,6 +12,8 @@ Amended by [146. Http.server serves requests through a program's handler class](
 
 Amended by [193. Ssl is an injected class mirroring the verifying part of ssl](0193-ssl-is-an-injected-class-mirroring-the-verifying-part-of-ssl.md)
 
+Amended by [332. A session sends itself what a program's class overrides](0332-a-session-sends-itself-what-a-program-s-class-overrides.md)
+
 ## Context
 
 ADR 137 brought Python's `http` package into POOP as the two enums a program imports from it, `HTTPStatus` and `HTTPMethod`, and left its modules out. ADR 139 opened the network to `Urllib.request`, with no restriction, as the project owner chose. The owner then asked for the modules not yet requested, and `http.client` and `http.cookies` are the rest of `http` a program sends requests and reads cookies with. `http.server` serves requests: a program subclasses its handler and overrides `do_GET`, a different question, left to a decision of its own.

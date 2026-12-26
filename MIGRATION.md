@@ -4617,7 +4617,7 @@ Python's `http` package, as a class with no instances whose modules and enums ar
 
 | Python | POOP | Answers |
 |---|---|---|
-| `HTTPConnection(host, port, timeout, source_address, blocksize)` | `Http.client.HTTPConnection(...)` | a connection; nothing is sent until the first request. `host`, `port`, `timeout`, `debuglevel` and `default_port` are attributes |
+| `HTTPConnection(host, port, timeout, source_address, blocksize)` | `Http.client.HTTPConnection(...)` | a connection; nothing is sent until the first request. `host`, `port`, `timeout`, `debuglevel` and `default_port` are attributes, the last three of which may be assigned. A program's subclass overrides what the connection sends itself, as in Python ([ADR 332](doc/adr/0332-a-session-sends-itself-what-a-program-s-class-overrides.md)) |
 | `HTTPSConnection(host, port, *, timeout, source_address, context, blocksize)` | `Http.client.HTTPSConnection(...)` | the same over TLS; `context` an `SSLContext` or none; none verifies the host with the system's certificates, as Python's does |
 | `conn.request(method, url, body, headers)` | the same | none; `body` is a `str` or a `bytes`, `headers` a `dict` of `str` |
 | `conn.getresponse()` | the same | the `HTTPResponse` `Urllib.request.urlopen` answers |
@@ -5066,7 +5066,7 @@ Python's `poplib` module, as a class with no instances ([ADR 171](doc/adr/0171-p
 | `pop.set_debuglevel(level)`, `pop.close()` | the same | `None` |
 | `poplib.error_proto`, `POP3_PORT`, `POP3_SSL_PORT` | `Poplib.error_proto`, `Poplib.POP3_PORT`, `Poplib.POP3_SSL_PORT` | the exception; `110`; `995` |
 
-A reply that starts with `-ERR` is raised as `Poplib.error_proto`, its message the reply; a failure of the connection is an `OSError`, as `Urllib.request` raises it. A wrong kind is refused in POOP's words: `pop.retr("x")` answers `#retr's which must be an int, got a str`.
+A reply that starts with `-ERR` is raised as `Poplib.error_proto`, its message the reply; a failure of the connection is an `OSError`, as `Urllib.request` raises it. A wrong kind is refused in POOP's words: `pop.retr("x")` answers `#retr's which must be an int, got a str`. `pop.encoding`, what a command is coded in, may be assigned. A program's subclass overrides what the session sends itself, as in Python ([ADR 332](doc/adr/0332-a-session-sends-itself-what-a-program-s-class-overrides.md)).
 
 ### `Smtplib`
 
@@ -5081,11 +5081,12 @@ Python's `smtplib` module, as a class with no instances ([ADR 172](doc/adr/0172-
 | `s.sendmail(from_addr, to_addrs, msg, mail_options=(), rcpt_options=())`, `s.send_message(msg, ...)` | the same; `msg` a `str` or `bytes`, or a `Message` | a `dict` of refused recipients |
 | `s.verify(a)`, `s.expn(a)`, `s.mail(a)`, `s.rcpt(a)`, `s.data(msg)`, `s.docmd(cmd)`, `s.getreply()`, `s.rset()`, `s.noop()`, `s.quit()` | the same | a `(code, bytes)` reply |
 | `s.has_extn(name)`, `s.ehlo_or_helo_if_needed()`, `s.putcmd(cmd)`, `s.send(s)`, `s.close()`, `s.set_debuglevel(n)` | the same | a `bool`; `None` |
-| `s.local_hostname`, `s.does_esmtp`, `s.esmtp_features`, `s.ehlo_resp`, `s.helo_resp`, `s.timeout` | the same | attributes |
+| `s.local_hostname`, `s.does_esmtp`, `s.timeout`, `s.debuglevel`, `s.default_port`, `s.ehlo_msg` | the same | attributes, which may be assigned |
+| `s.esmtp_features`, `s.ehlo_resp`, `s.helo_resp` | the same | attributes |
 | `smtplib.quoteaddr(a)`, `smtplib.quotedata(d)` | `Smtplib.quoteaddr(a)`, `Smtplib.quotedata(d)` | a `str` |
 | `smtplib.SMTPException` and its nine subclasses, `SMTP_PORT`, `SMTP_SSL_PORT` | `Smtplib.SMTPException`, and so on | the exceptions; `25`; `465` |
 
-`SMTPException` is an `OSError`, as in Python, and its subclasses keep their fields as attributes: `smtp_code` and `smtp_error`, `sender`, `recipients`. A wrong kind is refused in POOP's words: `smtp.sendmail("a", "b", 1)` answers `#sendmail's msg must be a str or a bytes, got an int`.
+`SMTPException` is an `OSError`, as in Python, and its subclasses keep their fields as attributes: `smtp_code` and `smtp_error`, `sender`, `recipients`. A wrong kind is refused in POOP's words: `smtp.sendmail("a", "b", 1)` answers `#sendmail's msg must be a str or a bytes, got an int`. A program's subclass overrides what the session sends itself, as in Python ([ADR 332](doc/adr/0332-a-session-sends-itself-what-a-program-s-class-overrides.md)): with a `sendmail` that sends nothing, `send_message` sends nothing.
 
 ### `Imaplib`
 
@@ -5102,10 +5103,11 @@ Python's `imaplib` module, as a class with no instances ([ADR 173](doc/adr/0173-
 | `imap.uid(command, *args)`, `imap.response(code)`, `imap.starttls()` | the same | a `(typ, data)` tuple |
 | `imap.read(size)`, `imap.readline()`, `imap.send(data)`, `imap.shutdown()` | the same | a `bytes`; `None` |
 | `imap.host`, `imap.port`, `imap.state`, `imap.welcome`, `imap.capabilities`, `imap.PROTOCOL_VERSION`, `imap.utf8_enabled` | the same | attributes |
+| `imap.debug` | the same | an attribute, which may be assigned |
 | `IMAP4.error`, `IMAP4.abort`, `IMAP4.readonly` | `Imaplib.IMAP4.error`, and so on | the exceptions |
 | `Internaldate2tuple(resp)`, `Int2AP(num)`, `ParseFlags(resp)`, `Time2Internaldate(date_time)` | `Imaplib.Internaldate2tuple(...)`, and so on | a `struct_time` or `None`; a `bytes`; a `tuple` of `bytes`; a `str` |
 
-A `NO` or `BAD` reply is raised as `Imaplib.IMAP4.error`, and a lost connection as `IMAP4.abort`. A wrong kind is refused in POOP's words: `imap.append("INBOX", None, None, "x")` answers `#append's message must be a bytes, got a str`. A `str` date is taken as the server writes it, double quotes included, as in Python: `Imaplib.Time2Internaldate("01-Jan-2026 10:00:00 +0000")` answers `#Time2Internaldate's date_time str must already be quoted, as in '"01-Jan-2026 10:00:00 +0000"', got '01-Jan-2026 10:00:00 +0000'`, where Python says `date_time not of a known type`. `idle`, `open`, `socket`, `file` and `print_log` have no POOP form.
+A `NO` or `BAD` reply is raised as `Imaplib.IMAP4.error`, and a lost connection as `IMAP4.abort`. A wrong kind is refused in POOP's words: `imap.append("INBOX", None, None, "x")` answers `#append's message must be a bytes, got a str`. A `str` date is taken as the server writes it, double quotes included, as in Python: `Imaplib.Time2Internaldate("01-Jan-2026 10:00:00 +0000")` answers `#Time2Internaldate's date_time str must already be quoted, as in '"01-Jan-2026 10:00:00 +0000"', got '01-Jan-2026 10:00:00 +0000'`, where Python says `date_time not of a known type`. `idle`, `open`, `socket`, `file` and `print_log` have no POOP form. A program's subclass overrides what the session sends itself, as in Python ([ADR 332](doc/adr/0332-a-session-sends-itself-what-a-program-s-class-overrides.md)).
 
 ### `Ftplib`
 
@@ -5121,10 +5123,11 @@ Python's `ftplib` module, as a class with no instances ([ADR 174](doc/adr/0174-f
 | `ftp.nlst(*args)`, `ftp.dir(*args, callback)`, `ftp.mlsd(path="", facts=[])` | the same | a `list` of `str`; `None`; a `list` of `(name, facts)` tuples |
 | `ftp.rename(a, b)`, `ftp.delete(f)`, `ftp.cwd(p)`, `ftp.mkd(p)`, `ftp.rmd(p)`, `ftp.pwd()`, `ftp.size(f)`, `ftp.quit()` | the same | the reply, a path or an `int` |
 | `ftp.getwelcome()`, `ftp.set_debuglevel(n)`, `ftp.set_pasv(b)`, `ftp.close()` | the same | the greeting; `None` |
-| `ftp.host`, `ftp.port`, `ftp.welcome`, `ftp.encoding`, `ftp.passiveserver` | the same | attributes |
+| `ftp.host`, `ftp.port`, `ftp.encoding`, `ftp.passiveserver`, `ftp.timeout`, `ftp.debugging`, `ftp.maxline`, `ftp.trust_server_pasv_ipv4_address` | the same | attributes, which may be assigned |
+| `ftp.welcome` | the same | an attribute |
 | `ftplib.Error`, `error_reply`, `error_temp`, `error_perm`, `error_proto`, `all_errors`, `FTP_PORT` | `Ftplib.Error`, and so on | the exceptions; a `tuple` of classes; `21` |
 
-A `4xx` reply is `error_temp`, a `5xx` one `error_perm`, as in Python. A wrong kind is refused in POOP's words: `ftp.storbinary("STOR a", "x")` answers `#storbinary's fp must be a file opened as bytes, got a str`.
+A `4xx` reply is `error_temp`, a `5xx` one `error_perm`, as in Python. A wrong kind is refused in POOP's words: `ftp.storbinary("STOR a", "x")` answers `#storbinary's fp must be a file opened as bytes, got a str`. A program's subclass overrides what the session sends itself, as in Python ([ADR 332](doc/adr/0332-a-session-sends-itself-what-a-program-s-class-overrides.md)), and a `port` in its body is the one it connects to.
 
 ### `Socketserver`
 
