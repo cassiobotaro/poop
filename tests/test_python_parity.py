@@ -751,6 +751,21 @@ imap.search(None, "ALL").print()
 """,
         recipe=Recipe(server=lambda: LineServer(b"* OK ready\r\n", _imap)),
     ),
+    "a secure file session's plain login": Pair(
+        python="""
+import ftplib
+
+f = ftplib.FTP_TLS()
+f.connect("127.0.0.1", {port})
+print(f.login("ana", "secret", secure=False))
+""",
+        poop="""
+f = Ftplib.FTP_TLS()
+f.connect("127.0.0.1", {port})
+f.login("ana", "secret", secure=False).print()
+""",
+        recipe=Recipe(server=lambda: LineServer(b"220 ready\r\n", _ftp)),
+    ),
     "what a failure of ssl says": Pair(
         python="""
 import ssl

@@ -417,6 +417,24 @@ class FTP_TLS(FTP, name="FTP_TLS"):  # noqa: N801 — Python's spelling
             encoding=a_str(encoding, "FTP_TLS", "encoding"),
         )
 
+    def login(
+        self,
+        user: object = "",
+        passwd: object = "",
+        acct: object = "",
+        secure: object = True,
+    ) -> Str:
+        """Secures the control line first, unless `secure` is false."""
+        return Str(
+            self._send(
+                "login",
+                a_str(user, "login", "user"),
+                a_str(passwd, "login", "passwd"),
+                a_str(acct, "login", "acct"),
+                a_truth(secure, "login"),
+            )
+        )
+
     def auth(self) -> Str:
         return Str(self._send("auth"))
 

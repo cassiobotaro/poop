@@ -5116,7 +5116,7 @@ Python's `ftplib` module, as a class with no instances ([ADR 174](doc/adr/0174-f
 | Python | POOP | Answers |
 |---|---|---|
 | `ftplib.FTP(host="", user="", passwd="", acct="", timeout=..., source_address=None, *, encoding="utf-8")` | `Ftplib.FTP(...)`; `With` sends `QUIT` at the end | a session |
-| `ftplib.FTP_TLS(..., *, context=None, ...)`, `ftp.auth()`, `ftp.prot_p()`, `ftp.prot_c()`, `ftp.ccc()` | the same; `context` an `SSLContext` or none; none is the module's own default, which checks no certificate, as Python's does | a session over TLS; the reply |
+| `ftplib.FTP_TLS(..., *, context=None, ...)`, `ftp.auth()`, `ftp.prot_p()`, `ftp.prot_c()`, `ftp.ccc()`, `ftp.login(user, passwd, acct, secure=True)` | the same; `secure=False` logs in without securing the control line first; `context` an `SSLContext` or none; none is the module's own default, which checks no certificate, as Python's does | a session over TLS; the reply |
 | `ftp.connect(host, port)`, `ftp.login(user, passwd, acct)`, `ftp.acct(p)`, `ftp.sendcmd(cmd)`, `ftp.voidcmd(cmd)`, `ftp.abort()` | the same | the reply, a `str` |
 | `ftp.retrbinary(cmd, callback, blocksize=8192, rest=None)`, `ftp.retrlines(cmd, callback=None)` | the same; `callback` a block over `bytes` or a `str` | the reply |
 | `ftp.storbinary(cmd, fp, blocksize=8192, callback=None, rest=None)`, `ftp.storlines(cmd, fp, callback=None)` | the same; `fp` a `File` opened as binary | the reply |
