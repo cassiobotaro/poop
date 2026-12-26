@@ -304,3 +304,18 @@ def test_shelve_error_descends_from_exception(
         _printed("Shelve.ShelveError.superclass().name().print()", capsys)
         == "Exception\n"
     )
+
+
+def test_a_shelf_takes_many_entries_and_gives_back_its_disk(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    Interpreter().run_source(f"""
+db = Shelve.open({str(tmp_path / "db")!r})
+db.update({{"a": 1}})
+db.update([("b", 2)], c=3)
+db.pop("a")
+db.reorganize()
+db.items().sorted().repr().print()
+db.close()
+""")
+    assert capsys.readouterr().out == "[('b', 2), ('c', 3)]\n"

@@ -5057,6 +5057,7 @@ Python's `shelve` module, as a class with no instances, written and read by `Pic
 | `db[key]`, `db[key] = value`, `key in db`, `del db[key]` | `db.at(key)`, `db.at_put(key, value)`, `db.includes(key)`, `db.pop(key)` | the value; the value; a `bool`; the value |
 | `db.get(key, default)`, `db.setdefault(key, default)`, `db.pop(key, default)`, `db.popitem()` | the same | the value; a `(key, value)` tuple |
 | `db.keys()`, `db.values()`, `db.items()`, `len(db)`, `db.clear()` | the same; `db.len()` | a `list`; an `int`; `None` |
+| `db.update(other, **pairs)`, `db.reorganize()` | the same | `None` |
 | `db.sync()`, `db.close()`, `with shelve.open(...) as db:` | the same; `With(lambda: Shelve.open(...)).do(lambda db: ...)` | `None` |
 | `shelve.ShelveError` | `Shelve.ShelveError` | the exception |
 

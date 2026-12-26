@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
 from poop.types._at import no_key, nothing_to_remove
+from poop.types._mapping import given
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
@@ -127,6 +128,12 @@ class Shelf(Object, name="Shelf"):
             raise nothing_to_remove(self)
         return Tuple(Str(keys[0]), cast("Object", self.pop(Str(keys[0]))))
 
+    def update(self, other: object = None, /, **pairs: object) -> NoneClass:
+        """Stores each entry of a mapping, of pairs or of the keywords."""
+        for key, value in given(other, cast("Any", pairs), "update"):
+            self.at_put(key, value)
+        return none
+
     def keys(self) -> List:
         return List(*(Str(k) for k in answer(list, self._native)))
 
@@ -146,6 +153,11 @@ class Shelf(Object, name="Shelf"):
 
     def sync(self) -> NoneClass:
         answer(self._native.sync)
+        return none
+
+    def reorganize(self) -> NoneClass:
+        """Gives back the disk that removed entries left behind."""
+        answer(self._native.reorganize)
         return none
 
     def close(self) -> NoneClass:
