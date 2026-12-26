@@ -645,3 +645,41 @@ server.server_close()
     captured = capsys.readouterr()
     assert captured.out == "b'hi'\n"
     assert "ZeroDivisionError" in captured.err
+
+
+def test_a_server_s_settings_are_read_and_written_as_python_s(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    source = """
+class H(Socketserver.BaseRequestHandler):
+    pass
+class Local(Socketserver.TCPServer):
+    address_family = Socket.AF_UNIX
+    request_queue_size = 2
+s = Local("sock", H)
+"{} {} {}".format(s.server_address, s.address_family, s.request_queue_size).print()
+s.server_close()
+t = Socketserver.ThreadingTCPServer(("127.0.0.1", 0), H)
+t.daemon_threads.print()
+t.daemon_threads = True
+"{} {}".format(t.daemon_threads, t.socket_type).print()
+t.server_close()
+Socketserver.UDPServer.max_packet_size.print()
+"""
+    Interpreter().run_source(source)
+    out = capsys.readouterr().out
+    assert out == (
+        "sock AddressFamily.AF_UNIX 2\nFalse\nTrue SocketKind.SOCK_STREAM\n8192\n"
+    )
+
+
+def test_a_setting_of_a_wrong_kind_is_refused() -> None:
+    source = (
+        "class H(Socketserver.BaseRequestHandler):\n    pass\n"
+        "class S(Socketserver.TCPServer):\n    request_queue_size = 'x'\n"
+        "S(('127.0.0.1', 0), H)"
+    )
+    sentence = "#request_queue_size must be an int or a bool, got a str"
+    with pytest.raises(ExecutionError, match=sentence):
+        Interpreter().run_source(source)

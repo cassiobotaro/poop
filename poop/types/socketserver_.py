@@ -15,14 +15,17 @@ program's subclass when there is one, as Python reads them off the class.
 datagram, as in Python; a `socket` answers the messages a handler sends one.
 """
 
+import socket
 import socketserver
 import sys
 from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
+from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import crossing
 from poop.types._network import a_str_or_bytes, an_address
+from poop.types._settings import Setting, written
 from poop.types._unequal import programs_own
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
@@ -31,13 +34,12 @@ from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath
-from poop.types.socket_ import SocketObject, address, data
+from poop.types.socket_ import SocketObject, address, answered, data
 from poop.types.traceback_ import report
 from poop.types.tuple import Tuple
 from poop.types.urllib_request import _kind, answer
 
 if TYPE_CHECKING:
-    import socket
     from collections.abc import Callable, Mapping
 
     from poop.types.none import NoneClass
@@ -223,7 +225,10 @@ def _handler_class(value: object, selector: str) -> type:
 
 # --- servers -------------------------------------------------------------
 
+# What Python keeps on a server's class, and reads off the server.
 _SERVER_SETTINGS = (
+    "address_family",
+    "socket_type",
     "allow_reuse_address",
     "allow_reuse_port",
     "request_queue_size",
@@ -233,6 +238,31 @@ _SERVER_SETTINGS = (
     "block_on_close",
     "max_children",
 )
+
+
+_KINDS = {"address_family": socket.AddressFamily, "socket_type": socket.SocketKind}
+
+
+def _crossing(value: object, name: str) -> object:
+    raw = to_python(value)
+    if name == "timeout":
+        wanted = "an int, a float or none"
+        # A `bool` is an `int` to Python, and no number of seconds.
+        fits = isinstance(raw, int | float | None) and not isinstance(raw, bool)
+    else:
+        fits, wanted = isinstance(raw, int), "an int or a bool"
+    if not fits:
+        raise mirrors.TypeError(f"#{name} must be {wanted}, got {_kind(value)}")
+    kind: Any = _KINDS.get(name)
+    return kind(raw) if kind and raw in kind else raw
+
+
+def _settle(cls: type, native_class: type) -> None:
+    """Gives `cls` the settings `native_class` has, with Python's defaults."""
+    for name in _SERVER_SETTINGS:
+        if hasattr(native_class, name):
+            default = answered(getattr(native_class, name))
+            type.__setattr__(cls, name, Setting(name, _crossing, default, answered))
 
 
 # What a native server calls on itself that a program's subclass overrides,
@@ -308,6 +338,12 @@ class BaseServer(Object, name="BaseServer"):
     _asked: ClassVar[Mapping[str, Callable[..., object]]] = {}
     _unix: ClassVar[bool] = False
 
+    def __init_subclass__(cls, **kwargs: Any) -> None:  # noqa: ANN401 — passed through to Object's
+        super().__init_subclass__(**kwargs)
+        native_class = vars(cls).get("_native_class")
+        if native_class is not None:
+            _settle(cls, native_class)
+
     def __init__(
         self,
         server_address: object,
@@ -351,7 +387,7 @@ class BaseServer(Object, name="BaseServer"):
         native_class = type(
             f"_Native{klass.__name__}",
             (Reporting, *mixins, native_class),
-            {**_settings(klass, _SERVER_SETTINGS), **hooks},
+            {**written(klass), **hooks},
         )
         # Bound and activated once the native knows its program's server, so
         # an override of `server_bind` or `server_activate` is the one called,
@@ -385,7 +421,13 @@ class BaseServer(Object, name="BaseServer"):
         return super(type(self._native), self._native)
 
     def _address(self, value: object, selector: str) -> object:
-        if not type(self)._unix:
+        family = written(type(self)).get("address_family")
+        if not type(self)._unix and family != socket.AF_UNIX:
+            if family == socket.AF_INET6 and isinstance(value, Tuple):
+                # Its flow and scope, which may follow the host and the port.
+                host = an_address(Tuple(*value._items[:2]), selector, "server_address")
+                rest = (an_int(each, selector, "scope") for each in value._items[2:])
+                return (*host, *rest)
             return an_address(value, selector, "server_address")
         if isinstance(value, PurePath):
             return str(value)
@@ -394,21 +436,6 @@ class BaseServer(Object, name="BaseServer"):
     @property
     def server_address(self) -> object:
         return address(self._native.server_address)
-
-    @property
-    def timeout(self) -> object:
-        return to_poop(self._native.timeout)
-
-    @timeout.setter
-    def timeout(self, value: object) -> None:
-        raw = to_python(value)
-        if raw is not None and (
-            not isinstance(raw, int | float) or isinstance(raw, bool)
-        ):
-            raise mirrors.TypeError(
-                f"#timeout must be an int, a float or none, got {_kind(value)}"
-            )
-        self._native.timeout = raw
 
     def serve_forever(self, poll_interval: object = 0.5) -> NoneClass:
         raw = to_python(poll_interval)
@@ -546,6 +573,10 @@ class ForkingMixIn(Object, name="ForkingMixIn"):
         server = cast("Any", self)._base()
         server.collect_children(blocking=bool(to_python(blocking)))
         return none
+
+
+_settle(BaseServer, socketserver.BaseServer)
+_settle(ForkingMixIn, socketserver.ForkingMixIn)
 
 
 class TCPServer(BaseServer, name="TCPServer"):

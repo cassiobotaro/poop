@@ -90,7 +90,7 @@ def bridge_native(value: object) -> object:
     return bridged_native(value)
 
 
-def _answered(value: object) -> Any:  # noqa: ANN401 — one case per kind of answer; a POOP value of any class
+def answered(value: object) -> Any:  # noqa: ANN401 — one case per kind of answer; a POOP value of any class
     """The POOP value for what a native `socket` call answers."""
     if value is None:
         return none
@@ -99,9 +99,9 @@ def _answered(value: object) -> Any:  # noqa: ANN401 — one case per kind of an
     if isinstance(value, enum.IntEnum | enum.IntFlag):
         return _ENUMS[type(value)](Int(int(value)))
     if isinstance(value, list):
-        return List(*(_answered(v) for v in value))
+        return List(*(answered(v) for v in value))
     if isinstance(value, tuple):
-        return Tuple(*(_answered(v) for v in value))
+        return Tuple(*(answered(v) for v in value))
     return to_poop(value)
 
 
@@ -127,7 +127,7 @@ def bridge_sent(
         raise mirrors.TypeError(
             reworded(name, exc, args, kwargs, owner=owner)
         ) from None
-    return native if raw else _answered(native)
+    return native if raw else answered(native)
 
 
 def _function(name: str) -> staticmethod[..., object]:
@@ -157,7 +157,7 @@ def _method(name: str) -> Callable[..., object]:
 
 def _field(name: str) -> property:
     def read(self: SocketObject) -> object:
-        return _answered(getattr(self._native, name))
+        return answered(getattr(self._native, name))
 
     read.__name__ = name
     return property(read)
@@ -169,7 +169,7 @@ def _field(name: str) -> property:
 def address(native: object) -> object:
     """An address as a program reads it: `(host, port)`, or a Unix socket's path."""
     if isinstance(native, tuple):
-        return Tuple(*(_answered(part) for part in native))
+        return Tuple(*(answered(part) for part in native))
     if isinstance(native, bytes):
         return Bytes(native)
     return Str(str(native))
@@ -217,7 +217,7 @@ _METHODS = (
 # What a socket asks itself for: `sendfile` sends piece by piece and reads its
 # timeout, and its text names the addresses.
 _HOOKS = {
-    name: crossing(name, _answered, bridge_native)
+    name: crossing(name, answered, bridge_native)
     for name in (
         "close",
         "fileno",

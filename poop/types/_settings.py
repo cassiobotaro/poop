@@ -76,6 +76,15 @@ def _settings_of(cls: type) -> dict[str, Setting]:
     return found
 
 
+def written(cls: type) -> dict[str, object]:
+    """The settings the program's class writes in its body, as Python's values."""
+    return {
+        name: setting.crossing(setting.default, name)
+        for name, setting in _settings_of(cls).items()
+        if programs_own(cls, name) and setting.default is not MISSING
+    }
+
+
 def opened(
     poop: Any,  # noqa: ANN401 — a mirror of any module
     native_class: type,
@@ -86,16 +95,9 @@ def opened(
     Python's constructor connects and may log in, so an override runs before it
     ends, and what it sends `super()` needs the native one.
     """
-    cls = type(poop)
-    written = {
-        name: setting.crossing(setting.default, name)
-        for name, setting in _settings_of(cls).items()
-        if programs_own(cls, name) and setting.default is not MISSING
-    }
+    body = written(type(poop))
     # Under the hooks, which `past` looks beyond.
     settled: Any = (
-        type(native_class.__name__, (native_class,), written)
-        if written
-        else native_class
+        type(native_class.__name__, (native_class,), body) if body else native_class
     )
     return begun(poop, settled, hooks)
