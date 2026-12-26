@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, ClassVar, SupportsIndex, cast
 from poop.transformers._arity import by_slot, refuse_extra_arguments
 from poop.transformers.base import BuiltinRewriter, call_at
 from poop.types import mirrors
-from poop.types._conversion import slot_value
+from poop.types._conversion import asked_for_bytes
 from poop.types._message import article
 from poop.types._sentinel import MISSING
 from poop.types.byte_array import ByteArray
@@ -181,7 +181,7 @@ def make_bytes_from[T: (Bytes, ByteArray)](
         codec = [cast("Str", given[slot]) for slot in (1, 2) if slot in given]
         # `bytearray` never asks, in Python either.
         if not copy and not codec:
-            own = slot_value(arg, "__bytes__")
+            own = asked_for_bytes(arg)
             if own is not MISSING:
                 return build(own)
         if isinstance(arg, Str):

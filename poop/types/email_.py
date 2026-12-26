@@ -15,19 +15,24 @@ import email.message
 import email.parser
 import email.policy
 import email.utils
-from typing import TYPE_CHECKING, Any, Never, cast, final
+import io
+from typing import TYPE_CHECKING, Any, ClassVar, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._error_fields import RAISED
+from poop.types._hooked import begun, copied, crossing, past, stands_for
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
-from poop.types._unequal import unequal
+from poop.types._sentinel import MISSING
+from poop.types._unequal import programs_own, unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types._wrappers import Wrappers
+from poop.types.block import Block
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
 from poop.types.datetime_ import DateTime
@@ -41,7 +46,7 @@ from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Iterator, Mapping
 
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
@@ -95,7 +100,8 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
     try:
         return fn(*args, **kwargs)
     except Exception as exc:
-        if isinstance(type(exc), PoopExcMeta):
+        # A `UnicodeError` is caught by its own name, as one of `encode`'s is.
+        if isinstance(type(exc), PoopExcMeta) or isinstance(exc, UnicodeError):
             raise
         for native, mirror in _NATIVE_ERRORS:
             if isinstance(exc, native):
@@ -125,12 +131,12 @@ def _native(value: object) -> Any:  # noqa: ANN401 — whatever `email` takes
     """The Python value behind a POOP argument: a message, a policy, a value."""
     if _is_absent(value):
         return None
-    if isinstance(value, Message):
+    if isinstance(value, (Message, Policy)):
         return value._native
-    if isinstance(value, Policy):
-        return value._native
-    if isinstance(value, DateTime):
-        return value._value
+    if isinstance(value, File):
+        return value._file
+    if isinstance(value, BaseException):
+        return vars(value).get(RAISED, value)
     if isinstance(value, (List, Tuple)):
         return type(to_python(value))(_native(v) for v in value)
     return to_python(value)
@@ -138,17 +144,36 @@ def _native(value: object) -> Any:  # noqa: ANN401 — whatever `email` takes
 
 def _poop(value: object) -> Any:  # noqa: ANN401 — whatever `email` answered
     """A value `email` answered, as POOP's."""
-    if isinstance(value, email.message.Message):
-        return Message._of(value)
-    if isinstance(value, email.policy.Policy):
-        return Policy._of(value)
+    of = next((of for kind, of in _KINDS if isinstance(value, kind)), None)
+    if of is not None:
+        return of(value)
     if isinstance(value, str):
-        # A header object is a `str` with extra attributes; its text is kept.
-        return Str(str(value))
+        # A header object is a `str` with extra attributes, kept for `email`,
+        # which reads them off what a program's override hands back.
+        return Str(value)
     if isinstance(value, list | tuple):
         items = [_poop(v) for v in value]
         return List(*items) if isinstance(value, list) else Tuple(*items)
     return to_poop(value)
+
+
+def _defect(native: Any) -> object:  # noqa: ANN401 — one of `email.errors`' defects
+    defect = MessageDefect(str(native) or type(native).__name__)
+    vars(defect)[RAISED] = native
+    return defect
+
+
+def _file(native: Any) -> File:  # noqa: ANN401 — any open file
+    return File._of(native, binary=not isinstance(native, io.TextIOBase))
+
+
+# `email`'s own objects, each with what makes POOP's of it.
+_KINDS: tuple[tuple[type, Callable[[Any], object]], ...] = (
+    (email.message.Message, lambda native: Message._of(native)),  # noqa: PLW0108 — defined below
+    (email.policy.Policy, lambda native: Policy._of(native)),  # noqa: PLW0108 — as above
+    (email.errors.MessageDefect, _defect),
+    (io.IOBase, _file),
+)
 
 
 def _policy(value: object, selector: str) -> Any:  # noqa: ANN401 — a native policy
@@ -248,6 +273,32 @@ class MessageIterator(_IteratorBase[Any], name="message_iterator"):
 
 _MESSAGES: Wrappers[Message] = Wrappers()
 
+# The messages that answer an iterator of messages.
+_WALKS = ("iter_attachments", "iter_parts", "walk")
+
+
+def _walking(name: str) -> Callable[..., object]:
+    def send(poop: object, *args: object) -> object:
+        return map(_native, getattr(poop, name)(*map(_poop, args)))
+
+    return send
+
+
+# What `email` asks a message for, as it reads one, writes one or changes one.
+_HOOKS = {
+    name: _walking(name) if name in _WALKS else crossing(name, _poop, _native)
+    for name in dir(email.message.EmailMessage)
+    if not name.startswith("_")
+}
+
+
+def _another(poop: Any, **more: object) -> object:  # noqa: ANN401 — a message of the program's
+    """A part of a multipart message, which `email` makes of the message's class."""
+    if not more:
+        # `copy`, which fills in what it makes.
+        return object.__new__(type(poop._native))
+    return type(poop)(**{name: _poop(value) for name, value in more.items()})._native
+
 
 class Message(_IterableMixin[Object], Object, name="Message"):
     """Python's `email.message.Message`: what a `compat32` parser answers.
@@ -262,13 +313,23 @@ class Message(_IterableMixin[Object], Object, name="Message"):
     _native: Any
 
     _NATIVE: Any = email.message.Message
+    # What a message of this class is asked, and a program may override.
+    _ASKED: ClassVar[Mapping[str, Callable[..., object]]] = _HOOKS
 
     def __init__(self, policy: object = None) -> None:
-        if _is_absent(policy):
-            self._native = self._NATIVE()
-        else:
-            self._native = self._NATIVE(policy=_policy(policy, type(self).__name__))
+        self._begin(
+            **(
+                {}
+                if _is_absent(policy)
+                else {"policy": _policy(policy, type(self).__name__)}
+            )
+        )
+
+    def _begin(self, *args: object, **options: object) -> None:
+        """Make the native message this one stands for."""
+        start = begun(self, self._NATIVE, self._ASKED, {"__new__": _another})
         _MESSAGES.keep(self._native, self)
+        _answer(start, *args, **options)
 
     @staticmethod
     def _of(native: Any) -> Message:  # noqa: ANN401 — any native message
@@ -353,32 +414,34 @@ class Message(_IterableMixin[Object], Object, name="Message"):
     # --- Python's methods ---
 
     def keys(self) -> List:
-        return _poop(self._native.keys())
+        return _poop(past(self._native).keys())
 
     def values(self) -> List:
-        return _poop(self._native.values())
+        return _poop(past(self._native).values())
 
     def items(self) -> List:
-        return _poop(self._native.items())
+        return _poop(past(self._native).items())
 
     def raw_items(self) -> List:
-        return List(*(Tuple(Str(k), _poop(v)) for k, v in self._native.raw_items()))
+        return List(
+            *(Tuple(Str(k), _poop(v)) for k, v in past(self._native).raw_items())
+        )
 
     def get(self, name: Str, failobj: object = None) -> object:
-        found = self._native.get(_a_str(name, "get", "name"))
+        found = past(self._native).get(_a_str(name, "get", "name"))
         if found is None:
             return none if _is_absent(failobj) else failobj
         return _poop(found)
 
     def get_all(self, name: Str, failobj: object = None) -> object:
-        found = self._native.get_all(_a_str(name, "get_all", "name"))
+        found = past(self._native).get_all(_a_str(name, "get_all", "name"))
         if found is None:
             return none if _is_absent(failobj) else failobj
         return _poop(found)
 
     def add_header(self, _name: Str, _value: object, **_params: object) -> NoneClass:
         _answer(
-            self._native.add_header,
+            past(self._native).add_header,
             _a_str(_name, "add_header", "name"),
             _native(_value),
             **_natives(_params),
@@ -387,32 +450,32 @@ class Message(_IterableMixin[Object], Object, name="Message"):
 
     def replace_header(self, _name: Str, _value: object) -> NoneClass:
         _answer(
-            self._native.replace_header,
+            past(self._native).replace_header,
             _a_str(_name, "replace_header", "name"),
             _native(_value),
         )
         return none
 
     def get_content_type(self) -> Str:
-        return Str(self._native.get_content_type())
+        return Str(past(self._native).get_content_type())
 
     def get_content_maintype(self) -> Str:
-        return Str(self._native.get_content_maintype())
+        return Str(past(self._native).get_content_maintype())
 
     def get_content_subtype(self) -> Str:
-        return Str(self._native.get_content_subtype())
+        return Str(past(self._native).get_content_subtype())
 
     def get_default_type(self) -> Str:
-        return Str(self._native.get_default_type())
+        return Str(past(self._native).get_default_type())
 
     def set_default_type(self, ctype: Str) -> NoneClass:
-        self._native.set_default_type(_a_str(ctype, "set_default_type", "ctype"))
+        past(self._native).set_default_type(_a_str(ctype, "set_default_type", "ctype"))
         return none
 
     def get_params(
         self, failobj: object = None, header: object = None, unquote: Flag = None
     ) -> object:
-        found = self._native.get_params(
+        found = past(self._native).get_params(
             None,
             "content-type"
             if _is_absent(header)
@@ -430,7 +493,7 @@ class Message(_IterableMixin[Object], Object, name="Message"):
         header: object = None,
         unquote: Flag = None,
     ) -> object:
-        found = self._native.get_param(
+        found = past(self._native).get_param(
             _a_str(param, "get_param", "param"),
             None,
             "content-type"
@@ -444,7 +507,7 @@ class Message(_IterableMixin[Object], Object, name="Message"):
 
     def set_param(self, param: Str, value: object, **kwargs: object) -> NoneClass:
         _answer(
-            self._native.set_param,
+            past(self._native).set_param,
             _a_str(param, "set_param", "param"),
             _native(value),
             **_natives(kwargs),
@@ -453,7 +516,7 @@ class Message(_IterableMixin[Object], Object, name="Message"):
 
     def del_param(self, param: Str, **kwargs: object) -> NoneClass:
         _answer(
-            self._native.del_param,
+            past(self._native).del_param,
             _a_str(param, "del_param", "param"),
             **_natives(kwargs),
         )
@@ -461,7 +524,9 @@ class Message(_IterableMixin[Object], Object, name="Message"):
 
     def set_type(self, type: Str, **kwargs: object) -> NoneClass:  # noqa: A002 — Python's name
         _answer(
-            self._native.set_type, _a_str(type, "set_type", "type"), **_natives(kwargs)
+            past(self._native).set_type,
+            _a_str(type, "set_type", "type"),
+            **_natives(kwargs),
         )
         return none
 
@@ -471,40 +536,43 @@ class Message(_IterableMixin[Object], Object, name="Message"):
         return _poop(found)
 
     def get_filename(self, failobj: object = None) -> object:
-        return self._fallback(self._native.get_filename(), failobj)
+        return self._fallback(past(self._native).get_filename(), failobj)
 
     def get_boundary(self, failobj: object = None) -> object:
-        return self._fallback(self._native.get_boundary(), failobj)
+        return self._fallback(past(self._native).get_boundary(), failobj)
 
     def set_boundary(self, boundary: Str) -> NoneClass:
-        _answer(self._native.set_boundary, _a_str(boundary, "set_boundary", "boundary"))
+        _answer(
+            past(self._native).set_boundary,
+            _a_str(boundary, "set_boundary", "boundary"),
+        )
         return none
 
     def get_content_charset(self, failobj: object = None) -> object:
-        return self._fallback(self._native.get_content_charset(), failobj)
+        return self._fallback(past(self._native).get_content_charset(), failobj)
 
     def get_charsets(self, failobj: object = None) -> List:
         fill = cast("Object", none if _is_absent(failobj) else failobj)
         return List(
-            *(fill if c is None else Str(c) for c in self._native.get_charsets())
+            *(fill if c is None else Str(c) for c in past(self._native).get_charsets())
         )
 
     def get_content_disposition(self) -> Str | NoneClass:
-        return _poop(self._native.get_content_disposition())
+        return _poop(past(self._native).get_content_disposition())
 
     def is_multipart(self) -> Boolean:
-        return to_boolean(self._native.is_multipart())
+        return to_boolean(past(self._native).is_multipart())
 
     def walk(self) -> MessageIterator:
-        return MessageIterator(Message._of(part) for part in self._native.walk())
+        return MessageIterator(Message._of(part) for part in past(self._native).walk())
 
     def get_payload(self, i: object = None, decode: Flag = None) -> object:
         index = None if _is_absent(i) else an_int(i, "get_payload", "i")
         try:
-            payload = self._native.get_payload(index, _unwrap_bool(decode, False))
+            payload = past(self._native).get_payload(index, _unwrap_bool(decode, False))
         except IndexError as caught:
             reraise_programs_own(caught)
-            parts = len(self._native.get_payload())
+            parts = len(past(self._native).get_payload())
             raise mirrors.IndexError(
                 f"#get_payload's i is {index}, but the message has {parts} parts"
             ) from None
@@ -514,7 +582,7 @@ class Message(_IterableMixin[Object], Object, name="Message"):
         return _poop(payload)
 
     def set_payload(self, payload: object, charset: object = None) -> NoneClass:
-        _answer(self._native.set_payload, _native(payload), _native(charset))
+        _answer(past(self._native).set_payload, _native(payload), _native(charset))
         return none
 
     def attach(self, payload: object) -> NoneClass:
@@ -522,14 +590,14 @@ class Message(_IterableMixin[Object], Object, name="Message"):
             raise mirrors.TypeError(
                 f"#attach's payload must be a message, got {_kind(payload)}"
             )
-        _answer(self._native.attach, payload._native)
+        _answer(past(self._native).attach, payload._native)
         return none
 
     def get_unixfrom(self) -> Str | NoneClass:
-        return _poop(self._native.get_unixfrom())
+        return _poop(past(self._native).get_unixfrom())
 
     def set_unixfrom(self, unixfrom: object) -> NoneClass:
-        self._native.set_unixfrom(_native(unixfrom))
+        past(self._native).set_unixfrom(_native(unixfrom))
         return none
 
     def as_string(
@@ -543,12 +611,12 @@ class Message(_IterableMixin[Object], Object, name="Message"):
             kwargs["maxheaderlen"] = _native(maxheaderlen)
         if not _is_absent(policy):
             kwargs["policy"] = _policy(policy, "as_string")
-        return Str(_answer(self._native.as_string, **kwargs))
+        return Str(_answer(past(self._native).as_string, **kwargs))
 
     def as_bytes(self, unixfrom: Flag = None, policy: object = None) -> Bytes:
         return Bytes(
             _answer(
-                self._native.as_bytes,
+                past(self._native).as_bytes,
                 unixfrom=_unwrap_bool(unixfrom, False),
                 policy=None if _is_absent(policy) else _policy(policy, "as_bytes"),
             )
@@ -564,6 +632,9 @@ class Message(_IterableMixin[Object], Object, name="Message"):
 
     def __str__(self) -> str:
         return str(_answer(self._native.as_string))
+
+    def __bytes__(self) -> bytes:
+        return bytes(_answer(self._native.as_bytes))
 
 
 class MIMEPart(Message, name="MIMEPart"):
@@ -587,62 +658,64 @@ class MIMEPart(Message, name="MIMEPart"):
                     + _kind(preferencelist)
                 )
             prefs = tuple(_a_str(p, "get_body", "preference") for p in preferencelist)
-        return _poop(_answer(self._native.get_body, prefs))
+        return _poop(_answer(past(self._native).get_body, prefs))
 
     def iter_attachments(self) -> MessageIterator:
         return MessageIterator(
-            Message._of(p) for p in _answer(self._native.iter_attachments)
+            Message._of(p) for p in _answer(past(self._native).iter_attachments)
         )
 
     def iter_parts(self) -> MessageIterator:
-        return MessageIterator(Message._of(p) for p in _answer(self._native.iter_parts))
+        return MessageIterator(
+            Message._of(p) for p in _answer(past(self._native).iter_parts)
+        )
 
     def get_content(self, *args: object, **kwargs: object) -> object:
         natives, options = self._content(args, kwargs)
-        return _poop(_answer(self._native.get_content, *natives, **options))
+        return _poop(_answer(past(self._native).get_content, *natives, **options))
 
     def set_content(self, *args: object, **kwargs: object) -> NoneClass:
         natives, options = self._content(args, kwargs)
-        _answer(self._native.set_content, *natives, **options)
+        _answer(past(self._native).set_content, *natives, **options)
         return none
 
     def make_related(self, boundary: object = None) -> NoneClass:
-        _answer(self._native.make_related, _native(boundary))
+        _answer(past(self._native).make_related, _native(boundary))
         return none
 
     def make_alternative(self, boundary: object = None) -> NoneClass:
-        _answer(self._native.make_alternative, _native(boundary))
+        _answer(past(self._native).make_alternative, _native(boundary))
         return none
 
     def make_mixed(self, boundary: object = None) -> NoneClass:
-        _answer(self._native.make_mixed, _native(boundary))
+        _answer(past(self._native).make_mixed, _native(boundary))
         return none
 
     def add_related(self, *args: object, **kwargs: object) -> NoneClass:
         natives, options = self._content(args, kwargs)
-        _answer(self._native.add_related, *natives, **options)
+        _answer(past(self._native).add_related, *natives, **options)
         return none
 
     def add_alternative(self, *args: object, **kwargs: object) -> NoneClass:
         natives, options = self._content(args, kwargs)
-        _answer(self._native.add_alternative, *natives, **options)
+        _answer(past(self._native).add_alternative, *natives, **options)
         return none
 
     def add_attachment(self, *args: object, **kwargs: object) -> NoneClass:
         natives, options = self._content(args, kwargs)
-        _answer(self._native.add_attachment, *natives, **options)
+        _answer(past(self._native).add_attachment, *natives, **options)
         return none
 
     def clear(self) -> NoneClass:
-        self._native.clear()
+        past(self._native).clear()
         return none
 
     def clear_content(self) -> NoneClass:
-        self._native.clear_content()
+        past(self._native).clear_content()
         return none
 
     def is_attachment(self) -> Boolean:
-        return to_boolean(self._native.is_attachment())
+        return to_boolean(past(self._native).is_attachment())
 
 
 @final
@@ -671,12 +744,51 @@ _SETTINGS = (
     "refold_source",
 )
 
+# What a policy holds that `email` calls back on.
+_FACTORIES = ("content_manager", "header_factory", "message_factory")
+
+
+def _factory(policy: Policy, name: str) -> object:
+    """The program's own factory or manager, or what stands for `email`'s."""
+    value = getattr(policy._native, name, MISSING)
+    if isinstance(value, _Adapted):
+        return value._wrapped
+    if name == "message_factory" and value is not MISSING:
+        return EmailMessage if value is email.message.EmailMessage else none
+    if name == "header_factory" and callable(value):
+        make = value
+        return Block(lambda header, text: _poop(make(_native(header), _native(text))))
+    # Python's own content manager is of a module that is not mirrored.
+    raise mirrors.AttributeError(f"{type(policy).__name__} does not understand #{name}")
+
 
 def _setting(name: str) -> property:
     def read(self: Policy) -> object:
+        if name in _FACTORIES:
+            return _factory(self, name)
         return _poop(getattr(self._native, name))
 
     return property(read)
+
+
+def _cloned(poop: Policy, **changes: object) -> object:
+    return poop.clone(**{name: _poop(value) for name, value in changes.items()})._native
+
+
+# What `email` asks a policy for, as it reads or writes a message.
+_POLICY_HOOKS = {
+    name: crossing(name, _poop, _native)
+    for name in (
+        "fold",
+        "fold_binary",
+        "handle_defect",
+        "header_fetch_parse",
+        "header_max_count",
+        "header_source_parse",
+        "header_store_parse",
+        "register_defect",
+    )
+}
 
 
 class Policy(Object, name="Policy"):
@@ -698,10 +810,25 @@ class Policy(Object, name="Policy"):
                 "Policy has no instances — clone one, as in "
                 "Email.policy.default.clone(max_line_length=100)"
             )
-        self._native = _answer(self._NATIVE, **_natives(kwargs))
+        start = begun(self, self._written(), _POLICY_HOOKS, {"clone": _cloned})
+        _answer(start, **_natives(kwargs))
+
+    def _written(self) -> type:
+        """The native class, with the settings a program's class writes in its body."""
+        cls = type(self)
+        settings = {
+            name: getattr(self, name)
+            for name in (*_SETTINGS, *_FACTORIES)
+            if programs_own(cls, name)
+        }
+        if not settings:
+            return self._NATIVE
+        return type(cls.__name__, (self._NATIVE,), _natives(settings))
 
     @staticmethod
     def _of(native: Any) -> Policy:  # noqa: ANN401 — a native policy
+        if (own := stands_for(native)) is not None:
+            return own
         cls: type[Policy] = Policy
         if isinstance(native, email.policy.EmailPolicy):
             cls = EmailPolicy
@@ -713,12 +840,81 @@ class Policy(Object, name="Policy"):
         policy._native = native
         return policy
 
-    for _name in _SETTINGS:
+    for _name in (*_SETTINGS, *_FACTORIES):
         locals()[_name] = _setting(_name)
     del _name
 
     def clone(self, **kwargs: object) -> Policy:
-        return Policy._of(_answer(self._native.clone, **_natives(kwargs)))
+        native = _answer(past(self._native).clone, **_natives(kwargs))
+        if stands_for(native) is None:
+            return Policy._of(native)
+        return copied(self, native, self._written(), _POLICY_HOOKS, {"clone": _cloned})
+
+    def __add__(self, other: object) -> Policy:
+        if not isinstance(other, Policy):
+            return NotImplemented
+        return Policy._of(_answer(lambda: self._native + other._native))
+
+    # --- what `email` asks of a policy, for a program's to override ---
+
+    def handle_defect(self, obj: object, defect: object) -> NoneClass:
+        _answer(past(self._native).handle_defect, _native(obj), _native(defect))
+        return none
+
+    def register_defect(self, obj: object, defect: object) -> NoneClass:
+        _answer(past(self._native).register_defect, _native(obj), _native(defect))
+        return none
+
+    def header_max_count(self, name: Str) -> object:
+        count = past(self._native).header_max_count(
+            _a_str(name, "header_max_count", "name")
+        )
+        return _poop(count)
+
+    def header_source_parse(self, sourcelines: object) -> Tuple:
+        lines = _native(sourcelines)
+        if not isinstance(lines, list | tuple) or not all(
+            isinstance(line, str) for line in lines
+        ):
+            raise mirrors.TypeError(
+                "#header_source_parse expects a list of strs, "
+                f"got {article(type(sourcelines).__name__)}"
+            )
+        return _poop(_answer(past(self._native).header_source_parse, lines))
+
+    def header_store_parse(self, name: Str, value: object) -> Tuple:
+        return _poop(
+            _answer(
+                past(self._native).header_store_parse,
+                _a_str(name, "header_store_parse", "name"),
+                _native(value),
+            )
+        )
+
+    def header_fetch_parse(self, name: Str, value: object) -> object:
+        return _poop(
+            _answer(
+                past(self._native).header_fetch_parse,
+                _a_str(name, "header_fetch_parse", "name"),
+                _native(value),
+            )
+        )
+
+    def fold(self, name: Str, value: object) -> Str:
+        return _poop(
+            _answer(
+                past(self._native).fold, _a_str(name, "fold", "name"), _native(value)
+            )
+        )
+
+    def fold_binary(self, name: Str, value: object) -> Bytes:
+        return _poop(
+            _answer(
+                past(self._native).fold_binary,
+                _a_str(name, "fold_binary", "name"),
+                _native(value),
+            )
+        )
 
     def __eq__(self, other: object) -> Boolean:
         if not isinstance(other, Policy):
@@ -753,6 +949,9 @@ class Compat32(Policy, name="Compat32"):
 # --- parsers -------------------------------------------------------------------
 
 
+_PARSER_HOOKS = {"parse": crossing("parse", _poop, _native)}
+
+
 class Parser(Object, name="Parser"):
     """Python's `email.parser.Parser`: `Email.parser.Parser(policy=…)`.
 
@@ -767,12 +966,13 @@ class Parser(Object, name="Parser"):
     _NATIVE: Any = email.parser.Parser
 
     def __init__(self, *, policy: object = None) -> None:
-        self._native = self._NATIVE(**_policy_kw(policy, type(self).__name__))
+        start = begun(self, self._NATIVE, _PARSER_HOOKS)
+        start(**_policy_kw(policy, type(self).__name__))
 
     def parse(self, fp: File, headersonly: Flag = None) -> Message:
         return Message._of(
             _answer(
-                self._native.parse,
+                past(self._native).parse,
                 _a_file(fp, "parse"),
                 _unwrap_bool(headersonly, False),
             )
@@ -781,7 +981,7 @@ class Parser(Object, name="Parser"):
     def parsestr(self, text: Str, headersonly: Flag = None) -> Message:
         return Message._of(
             _answer(
-                self._native.parsestr,
+                past(self._native).parsestr,
                 _a_str(text, "parsestr", "text"),
                 _unwrap_bool(headersonly, False),
             )
@@ -807,12 +1007,13 @@ class BytesParser(Object, name="BytesParser"):
     _NATIVE: Any = email.parser.BytesParser
 
     def __init__(self, *, policy: object = None) -> None:
-        self._native = self._NATIVE(**_policy_kw(policy, type(self).__name__))
+        start = begun(self, self._NATIVE, _PARSER_HOOKS)
+        start(**_policy_kw(policy, type(self).__name__))
 
     def parse(self, fp: File, headersonly: Flag = None) -> Message:
         return Message._of(
             _answer(
-                self._native.parse,
+                past(self._native).parse,
                 _a_file(fp, "parse"),
                 _unwrap_bool(headersonly, False),
             )
@@ -821,7 +1022,7 @@ class BytesParser(Object, name="BytesParser"):
     def parsebytes(self, text: Bytes, headersonly: Flag = None) -> Message:
         return Message._of(
             _answer(
-                self._native.parsebytes,
+                past(self._native).parsebytes,
                 _a_bytes(text, "parsebytes", "text"),
                 _unwrap_bool(headersonly, False),
             )
@@ -1007,6 +1208,10 @@ class UtilsModule(_Submodule, name="email.utils"):
     @staticmethod
     def make_msgid(idstring: object = None, domain: object = None) -> Str:
         return Str(_answer(_utils.make_msgid, _native(idstring), _native(domain)))
+
+    @staticmethod
+    def quote(str: Str) -> Str:  # noqa: A002 — Python's name
+        return Str(_utils.quote(_a_str(str, "quote", "str")))
 
     @staticmethod
     def unquote(str: Str) -> Str:  # noqa: A002 — Python's name

@@ -6,7 +6,7 @@
 """
 
 import operator
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from poop.types._argument import a_real_or_exact
 from poop.types._sentinel import MISSING
@@ -22,7 +22,6 @@ _ASKED: dict[str, Callable[[Any], Any]] = {
     "__int__": int,
     "__float__": float,
     "__complex__": complex,
-    "__bytes__": bytes,
     "__index__": operator.index,
 }
 
@@ -42,6 +41,15 @@ def slot_value(value: object, *slots: str) -> Any:  # noqa: ANN401 — a native 
         if holder is not None:
             return _ASKED[slot](value) if holder.__module__ == "__main__" else MISSING
     return MISSING
+
+
+def asked_for_bytes(value: object) -> Any:  # noqa: ANN401 — `bytes`, or `MISSING`
+    """The bytes an object says it stands for, or `MISSING` for one that does not.
+
+    A program's class with a `__bytes__`, or a mirror whose Python twin has one:
+    a message of `email` is its text, and a path its name.
+    """
+    return bytes(cast("Any", value)) if hasattr(type(value), "__bytes__") else MISSING
 
 
 def a_double(value: object, selector: str) -> Any:  # noqa: ANN401 — a native real

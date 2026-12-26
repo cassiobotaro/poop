@@ -86,7 +86,7 @@ def test_each_submodule_holds_pythons_names() -> None:
     assert set(email.parser.__all__) - left_out <= set(vars(ParserModule))
     assert not left_out & set(vars(ParserModule))
     assert set(email.policy.__all__) <= set(vars(PolicyModule))
-    assert _messages(UtilsModule) == set(email.utils.__all__) | {"localtime"}
+    assert _messages(UtilsModule) == set(email.utils.__all__) | {"localtime", "quote"}
 
 
 def test_an_email_message_answers_pythons_methods() -> None:
