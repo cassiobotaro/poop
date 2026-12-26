@@ -8,6 +8,8 @@ Accepted
 
 Amends [175. Socketserver serves through a program's handler class](0175-socketserver-serves-through-a-program-s-handler-class.md)
 
+Amended by [334. Every mirror's object sends itself what a program overrides](0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)
+
 ## Context
 
 ADR 175 left out a server's overridable hooks, `verify_request`, `process_request`, `handle_error`, `handle_timeout` and `service_actions`, because Python calls them on the native server. A POOP program could still define them in its subclass of a server, and nothing refused the definition: the native server called its own hook, and the program's was never run. A `verify_request` that returned `False` let every client through, and a `handle_error` never saw an error.

@@ -12,6 +12,8 @@ Amended by [239. Unittest runs class and module fixtures](0239-unittest-runs-cla
 
 Amended by [324. subTest answers a manager With enters](0324-subtest-answers-a-manager-with-enters.md)
 
+Amended by [334. Every mirror's object sends itself what a program overrides](0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)
+
 ## Context
 
 A POOP program cannot test itself the way a Python program does: `import unittest` is refused (ADR 9), and `obj.assert_()` stops the program at the first failure, with no report of the rest.

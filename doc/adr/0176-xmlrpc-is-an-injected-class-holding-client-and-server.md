@@ -12,6 +12,8 @@ Amended by [211. Shutdown is refused where it would wait forever](0211-shutdown-
 
 Amended by [318. An exception Python builds from its parts is built from them](0318-an-exception-python-builds-from-its-parts-is-built-from-them.md)
 
+Amended by [334. Every mirror's object sends itself what a program overrides](0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)
+
 ## Context
 
 A Python program calls a remote procedure over XML-RPC with `xmlrpc.client.ServerProxy`, and serves one with `xmlrpc.server.SimpleXMLRPCServer`. `import xmlrpc` is refused (ADR 9). The project owner chose network access as in Python (ADR 139), and asked for more modules.

@@ -12,6 +12,8 @@ Amended by [261. del removes a name or an attribute, as in Python](0261-del-remo
 
 Amended by [282. An email message answers pop](0282-an-email-message-answers-pop.md)
 
+Amended by [334. Every mirror's object sends itself what a program overrides](0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)
+
 ## Context
 
 A POOP program cannot build or read an e-mail message. `import email` is refused (ADR 9). ADR 94 made `Math` an injected class mirroring Python's `math` module, and later ADRs did the same for other modules; every other module is its own decision. ADR 111 gave POOP the disk through `Path`, and ADR 114 made what is an attribute in Python an attribute in POOP.

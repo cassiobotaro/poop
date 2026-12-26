@@ -22,6 +22,8 @@ Amended by [323. A program's action is the one argparse runs](0323-a-program-s-a
 
 Amended by [332. A session sends itself what a program's class overrides](0332-a-session-sends-itself-what-a-program-s-class-overrides.md)
 
+Amended by [334. Every mirror's object sends itself what a program overrides](0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)
+
 ## Context
 
 ADR 303 made a generator, a parser of options and a dialect use what a program's subclass overrides. Comparing the two languages over the other mirrors found five more that did not. Each hands the work to a native object, which sent the message to itself, so the program's method was accepted and never ran:

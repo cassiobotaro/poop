@@ -3406,6 +3406,10 @@ This table lists every construct a validator refuses and what to write instead. 
 
 These tables list what each type answers, message by message. The reasoning behind each choice is in [`doc/adr/`](doc/adr/).
 
+### A subclass of a class of the standard library
+
+`class Loud(Zipfile.ZipFile)` overrides the messages Python's `zipfile.ZipFile` answers, under their names and with their parameters, and `super()` reaches Python's. Python's class sends itself its own messages, and a program's override is the one that runs: an `open` written by `Loud` is what `write` and `read` use, as in Python. That holds for every class of an injected module ([ADR 334](doc/adr/0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)). An override is handed POOP values and answers one, and what it raises reaches the program as raised.
+
 ### The class side (`PoopMeta`)
 
 | Smalltalk message | Method | Behavior |

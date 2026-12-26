@@ -12,6 +12,8 @@ Amended by [317. What a mirror's object sends itself reaches the override](0317-
 
 Amended by [322. Logging answers LoggerAdapter](0322-logging-answers-loggeradapter.md)
 
+Amended by [334. Every mirror's object sends itself what a program overrides](0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)
+
 ## Context
 
 A POOP program can print, but it cannot log: `import logging` is refused (ADR 9), so it has no levels, no named loggers, and no handler that sends a message to a file or to standard error. ADR 94 mirrored `math` as an injected class, and ADR 96 put `statistics`'s classes on its mirror as attributes. ADR 114 made what is an attribute in Python an attribute in POOP.

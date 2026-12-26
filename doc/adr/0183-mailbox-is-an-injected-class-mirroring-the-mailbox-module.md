@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [334. Every mirror's object sends itself what a program overrides](0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)
+
 ## Context
 
 A POOP program that reads or files mail kept on disk, an mbox file or a Maildir, has `Email` (ADR 145) to parse one message and nothing to hold many. `import mailbox` is refused (ADR 9).

@@ -6,6 +6,8 @@ Date: 2026-12-09
 
 Accepted
 
+Amended by [334. Every mirror's object sends itself what a program overrides](0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)
+
 ## Context
 
 A Python program that reads commands from a prompt, one per line, subclasses `cmd.Cmd`: each command is a method named `do_` and the command's word, its help is the method's docstring or a `help_` method, and `cmdloop` reads, dispatches and repeats until a command answers a true value. `import cmd` is refused (ADR 9). The project owner asked for `cmd` to be mirrored.
