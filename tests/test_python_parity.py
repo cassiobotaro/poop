@@ -734,6 +734,22 @@ s.debuglevel = 0
 (s.timeout, s.local_hostname, s.debuglevel, Smtplib.SMTP.default_port).print()
 """,
     ),
+    "what a failure of ssl says": Pair(
+        python="""
+import ssl
+
+print(str(ssl.SSLError(1, "wrong")))
+print(str(ssl.SSLCertVerificationError(1, "not trusted")))
+print(str(ssl.SSLEOFError(8, "ended")))
+print(str(ssl.SSLZeroReturnError(6, "closed")))
+""",
+        poop="""
+Ssl.SSLError(1, "wrong").message().print()
+Ssl.SSLCertVerificationError(1, "not trusted").message().print()
+Ssl.SSLEOFError(8, "ended").message().print()
+Ssl.SSLZeroReturnError(6, "closed").message().print()
+""",
+    ),
     "the recipients a mail goes to": Pair(
         python="""
 import smtplib

@@ -54,16 +54,22 @@ _REASON: dict[str, object] = {
     "__str__": _sentence,
 }
 SSLError = module_mirror(ssl.SSLError, "OSError", _REASON)
-SSLZeroReturnError = module_mirror(ssl.SSLZeroReturnError, SSLError)
-SSLWantReadError = module_mirror(ssl.SSLWantReadError, SSLError)
-SSLWantWriteError = module_mirror(ssl.SSLWantWriteError, SSLError)
-SSLSyscallError = module_mirror(ssl.SSLSyscallError, SSLError)
-SSLEOFError = module_mirror(ssl.SSLEOFError, SSLError)
+# Every mirror is given a `__str__`, so each is told its own.
+_WORDED: dict[str, object] = {"__str__": _sentence}
+SSLZeroReturnError = module_mirror(ssl.SSLZeroReturnError, SSLError, _WORDED)
+SSLWantReadError = module_mirror(ssl.SSLWantReadError, SSLError, _WORDED)
+SSLWantWriteError = module_mirror(ssl.SSLWantWriteError, SSLError, _WORDED)
+SSLSyscallError = module_mirror(ssl.SSLSyscallError, SSLError, _WORDED)
+SSLEOFError = module_mirror(ssl.SSLEOFError, SSLError, _WORDED)
 # Python's is also a `ValueError`; a POOP mirror has one parent (ADR 140).
 SSLCertVerificationError = module_mirror(
     ssl.SSLCertVerificationError,
     SSLError,
-    {"verify_code": field("verify_code"), "verify_message": field("verify_message")},
+    {
+        "verify_code": field("verify_code"),
+        "verify_message": field("verify_message"),
+        **_WORDED,
+    },
 )
 
 # Most derived first: `mirror_of` walks the raised class's MRO.
