@@ -5081,7 +5081,9 @@ Python's `smtplib` module, as a class with no instances ([ADR 172](doc/adr/0172-
 | `s.sendmail(from_addr, to_addrs, msg, mail_options=(), rcpt_options=())`, `s.send_message(msg, ...)` | the same; `msg` a `str` or `bytes`, or a `Message`; `to_addrs` a `str` or a collection of them | a `dict` of refused recipients |
 | `s.verify(a)`, `s.expn(a)`, `s.mail(a)`, `s.rcpt(a)`, `s.data(msg)`, `s.docmd(cmd)`, `s.getreply()`, `s.rset()`, `s.noop()`, `s.quit()` | the same | a `(code, bytes)` reply |
 | `s.has_extn(name)`, `s.ehlo_or_helo_if_needed()`, `s.putcmd(cmd)`, `s.send(s)`, `s.close()`, `s.set_debuglevel(n)` | the same | a `bool`; `None` |
-| `s.local_hostname`, `s.does_esmtp`, `s.timeout`, `s.debuglevel`, `s.default_port`, `s.ehlo_msg` | the same | attributes, which may be assigned |
+| `s.auth_plain(challenge=None)`, `s.auth_login(challenge=None)`, `s.auth_cram_md5(challenge=None)` | the same; `s.auth("PLAIN", s.auth_plain)`, once `s.user` and `s.password` are set | a `str`, or `None` |
+| `s.vrfy(a)`, `s.help(args="")` | the same | the reply; its text, a `bytes` |
+| `s.local_hostname`, `s.does_esmtp`, `s.timeout`, `s.debuglevel`, `s.default_port`, `s.ehlo_msg`, `s.user`, `s.password` | the same | attributes, which may be assigned |
 | `s.esmtp_features`, `s.ehlo_resp`, `s.helo_resp` | the same | attributes |
 | `smtplib.quoteaddr(a)`, `smtplib.quotedata(d)` | `Smtplib.quoteaddr(a)`, `Smtplib.quotedata(d)` | a `str` |
 | `smtplib.SMTPException` and its nine subclasses, `SMTP_PORT`, `SMTP_SSL_PORT` | `Smtplib.SMTPException`, and so on | the exceptions; `25`; `465` |
@@ -5097,7 +5099,7 @@ Python's `imaplib` module, as a class with no instances ([ADR 173](doc/adr/0173-
 | `imaplib.IMAP4(host="", port=143, timeout=None)` | `Imaplib.IMAP4(...)`; `With` logs out at the end | a session, connected |
 | `imaplib.IMAP4_SSL(host="", port=993, *, ssl_context=None, timeout=None)` | `Imaplib.IMAP4_SSL(...)`; `ssl_context` an `SSLContext` or none; none is the module's own default, which checks no certificate, as Python's does | a session over TLS |
 | `imaplib.IMAP4_stream(command)` | `Imaplib.IMAP4_stream(command)`; `command` a `str` the shell runs | a session over the command's standard input and output, with `command` as an attribute |
-| `imap.login(user, password)`, `imap.select(mailbox, readonly)`, `imap.search(charset, *criteria)`, `imap.fetch(set, parts)`, `imap.store(set, command, flags)`, `imap.list()`, `imap.status(mailbox, names)`, `imap.logout()`, and the other commands | the same, with the same names for the arguments: `imap.select("INBOX", readonly=True)` | a `(typ, data)` tuple |
+| `imap.login(user, password)`, `imap.select(mailbox, readonly)`, `imap.search(charset, *criteria)`, `imap.fetch(set, parts)`, `imap.store(set, command, flags)`, `imap.list()`, `imap.status(mailbox, names)`, `imap.logout()`, and the other commands | the same, with the same names for the arguments: `imap.select("INBOX", readonly=True)`; those IMAP defines in capitals too, `imap.SELECT(...)` | a `(typ, data)` tuple |
 | `imap.append(mailbox, flags, date_time, message)` | the same; `message` a `bytes` | a `(typ, data)` tuple |
 | `imap.authenticate(mechanism, authobject)` | `imap.authenticate("PLAIN", lambda challenge: ...)` | a `(typ, data)` tuple |
 | `imap.uid(command, *args)`, `imap.response(code)`, `imap.starttls()` | the same | a `(typ, data)` tuple |
@@ -5123,6 +5125,7 @@ Python's `ftplib` module, as a class with no instances ([ADR 174](doc/adr/0174-f
 | `ftp.nlst(*args)`, `ftp.dir(*args, callback)`, `ftp.mlsd(path="", facts=[])` | the same | a `list` of `str`; `None`; a `list` of `(name, facts)` tuples |
 | `ftp.rename(a, b)`, `ftp.delete(f)`, `ftp.cwd(p)`, `ftp.mkd(p)`, `ftp.rmd(p)`, `ftp.pwd()`, `ftp.size(f)`, `ftp.quit()` | the same | the reply, a path or an `int` |
 | `ftp.getwelcome()`, `ftp.set_debuglevel(n)`, `ftp.set_pasv(b)`, `ftp.close()` | the same | the greeting; `None` |
+| `ftp.putcmd(line)`, `ftp.putline(line)`, `ftp.getresp()`, `ftp.voidresp()`, `ftp.getline()`, `ftp.getmultiline()`, `ftp.sanitize(s)`, `ftp.debug(n)` | the same | `None`; the reply |
 | `ftp.host`, `ftp.port`, `ftp.encoding`, `ftp.passiveserver`, `ftp.timeout`, `ftp.debugging`, `ftp.maxline`, `ftp.trust_server_pasv_ipv4_address` | the same | attributes, which may be assigned |
 | `ftp.welcome` | the same | an attribute |
 | `ftplib.Error`, `error_reply`, `error_temp`, `error_perm`, `error_proto`, `all_errors`, `FTP_PORT` | `Ftplib.Error`, and so on | the exceptions; a `tuple` of classes; `21` |

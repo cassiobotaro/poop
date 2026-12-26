@@ -145,6 +145,17 @@ def _options(value: object, selector: str, role: str) -> list[str]:
     )
 
 
+def _challenge(value: object, selector: str) -> bytes | None:
+    if _is_absent(value):
+        return None
+    raw = _faithful(value)
+    if isinstance(raw, bytes):
+        return raw
+    raise mirrors.TypeError(
+        f"#{selector}'s challenge must be a bytes or none, got {_kind(value)}"
+    )
+
+
 def _message(value: object, selector: str) -> Any:  # noqa: ANN401 — an email message
     if isinstance(value, Message):
         return value._native
@@ -238,6 +249,9 @@ class SMTP(Object, name="SMTP"):
     does_esmtp = Setting("does_esmtp", a_truth, false, lambda v: to_boolean(bool(v)))
     local_hostname = Setting("local_hostname", _a_text)
     timeout = Setting("timeout", a_limit, read=seconds)
+    # What `login` keeps, and the `auth_` messages answer with.
+    user = Setting("user", _a_text)
+    password = Setting("password", _a_text)
 
     @property
     def esmtp_features(self) -> Dict:
@@ -288,6 +302,13 @@ class SMTP(Object, name="SMTP"):
     def verify(self, address: Str) -> Tuple:
         return self._send("verify", a_str(address, "verify", "address"))
 
+    # Python's other name for it.
+    def vrfy(self, address: Str) -> Tuple:
+        return self._send("vrfy", a_str(address, "vrfy", "address"))
+
+    def help(self, args: object = "") -> Bytes:
+        return self._send("help", a_str(args, "help", "args"))
+
     def login(
         self, user: Str, password: Str, *, initial_response_ok: object = True
     ) -> Tuple:
@@ -320,6 +341,15 @@ class SMTP(Object, name="SMTP"):
             respond,
             initial_response_ok=bool(to_python(initial_response_ok)),
         )
+
+    def auth_plain(self, challenge: object = None) -> Str:
+        return self._send("auth_plain", _challenge(challenge, "auth_plain"))
+
+    def auth_login(self, challenge: object = None) -> object:
+        return self._send("auth_login", _challenge(challenge, "auth_login"))
+
+    def auth_cram_md5(self, challenge: object = None) -> object:
+        return self._send("auth_cram_md5", _challenge(challenge, "auth_cram_md5"))
 
     def starttls(self, *, context: object = None) -> Tuple:
         return self._send("starttls", context=a_context(context, "starttls"))

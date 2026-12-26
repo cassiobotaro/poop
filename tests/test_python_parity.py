@@ -503,11 +503,13 @@ def _recipes() -> dict[str, Pair]:
 # side: ADR 291's is here as the program its sentence suggests, and ADR 292's,
 # about an import, is `test_no_import.py`'s.
 def _seen_smtp(line: str, session: Session) -> bytes:
-    """`_smtp`, refusing `nobody`."""
+    """`_smtp`, refusing `nobody` and answering `VRFY` and `HELP` apart."""
     command = line.split(maxsplit=1)[0].upper()
     if command == "RCPT" and "nobody" in line:
         return b"550 no such user\r\n"
-    return _smtp(line, session)
+    return {"VRFY": b"252 maybe\r\n", "HELP": b"214 ask\r\n"}.get(
+        command, b""
+    ) or _smtp(line, session)
 
 
 def _ftp(line: str, _session: Session) -> bytes:
@@ -599,6 +601,10 @@ class Loud(ftplib.FTP):
     def voidcmd(self, cmd):
         print("send", cmd)
         return super().voidcmd(cmd)
+    def getline(self):
+        line = super().getline()
+        print("got", line)
+        return line
 
 f = Loud("127.0.0.1", "ana", "secret")
 print(f.port == Loud.port)
@@ -617,6 +623,10 @@ class Loud(Ftplib.FTP):
     def voidcmd(self, cmd):
         ("send", cmd).print()
         return super().voidcmd(cmd)
+    def getline(self):
+        line = super().getline()
+        ("got", line).print()
+        return line
 
 f = Loud("127.0.0.1", "ana", "secret")
 (f.port == Loud.port).print()
@@ -798,6 +808,74 @@ s.sendmail("me@x", {"you@x": 1, "nobody@x": 2}.keys(), "hi").print()
 s.sendmail("me@x", ["you@x"], bytearray(b"hi")).print()
 """,
         recipe=Recipe(server=lambda: LineServer(b"220 ready\r\n", _seen_smtp)),
+    ),
+    "a session's other messages": Pair(
+        python="""
+import imaplib
+import smtplib
+
+s = smtplib.SMTP("127.0.0.1", {port}, "me")
+print(s.vrfy("ana"), s.help(), s.help("NOOP"))
+s.ehlo()
+s.user = "ana"
+s.password = "secret"
+print(s.auth_plain().split("\\0"), s.auth("PLAIN", s.auth_plain))
+print(s.auth_login(), s.auth_cram_md5(b"<1@x>"))
+""",
+        poop="""
+s = Smtplib.SMTP("127.0.0.1", {port}, "me")
+(s.vrfy("ana"), s.help(), s.help("NOOP")).print()
+s.ehlo()
+s.user = "ana"
+s.password = "secret"
+(s.auth_plain().split("\\0"), s.auth("PLAIN", s.auth_plain)).print()
+(s.auth_login(), s.auth_cram_md5(b"<1@x>")).print()
+""",
+        recipe=Recipe(server=lambda: LineServer(b"220 ready\r\n", _seen_smtp)),
+    ),
+    "an ftp session's control line": Pair(
+        python="""
+import ftplib
+
+f = ftplib.FTP()
+f.connect("127.0.0.1", {port})
+f.putcmd("NOOP")
+print(f.getresp())
+f.putline("NOOP")
+print(f.voidresp())
+f.putcmd("NOOP")
+print(f.getmultiline(), f.sanitize("PASS abc"))
+""",
+        poop="""
+f = Ftplib.FTP()
+f.connect("127.0.0.1", {port})
+f.putcmd("NOOP")
+f.getresp().print()
+f.putline("NOOP")
+f.voidresp().print()
+f.putcmd("NOOP")
+(f.getmultiline(), f.sanitize("PASS abc")).print()
+""",
+        recipe=Recipe(server=lambda: LineServer(b"220 ready\r\n", _ftp)),
+    ),
+    "an imap command in capitals": Pair(
+        python="""
+import imaplib
+
+imap = imaplib.IMAP4("127.0.0.1", {port})
+print(imap.LOGIN("ana", "secret"))
+print(imap.SELECT("INBOX", readonly=True))
+imap.debug = 0
+print(imap.debug)
+""",
+        poop="""
+imap = Imaplib.IMAP4("127.0.0.1", {port})
+imap.LOGIN("ana", "secret").print()
+imap.SELECT("INBOX", readonly=True).print()
+imap.debug = 0
+imap.debug.print()
+""",
+        recipe=Recipe(server=lambda: LineServer(b"* OK ready\r\n", _imap)),
     ),
     "a class's conversions (ADR 331)": Pair(
         python="""

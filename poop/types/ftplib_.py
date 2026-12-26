@@ -230,6 +230,11 @@ class FTP(Object, name="FTP"):
         past(self._native).set_debuglevel(an_int(level, "set_debuglevel", "level"))
         return none
 
+    # Python's other name for it.
+    def debug(self, level: object) -> NoneClass:
+        past(self._native).debug(an_int(level, "debug", "level"))
+        return none
+
     def set_pasv(self, val: object) -> NoneClass:
         past(self._native).set_pasv(bool(to_python(val)))
         return none
@@ -255,6 +260,31 @@ class FTP(Object, name="FTP"):
 
     def voidcmd(self, cmd: Str) -> Str:
         return Str(self._send("voidcmd", a_str(cmd, "voidcmd", "cmd")))
+
+    # --- the control line ---
+
+    def sanitize(self, s: Str) -> Str:
+        return Str(past(self._native).sanitize(a_str(s, "sanitize", "s")))
+
+    def putline(self, line: Str) -> NoneClass:
+        self._send("putline", a_str(line, "putline", "line"))
+        return none
+
+    def putcmd(self, line: Str) -> NoneClass:
+        self._send("putcmd", a_str(line, "putcmd", "line"))
+        return none
+
+    def getline(self) -> Str:
+        return Str(self._send("getline"))
+
+    def getmultiline(self) -> Str:
+        return Str(self._send("getmultiline"))
+
+    def getresp(self) -> Str:
+        return Str(self._send("getresp"))
+
+    def voidresp(self) -> Str:
+        return Str(self._send("voidresp"))
 
     # --- transfers ---
 

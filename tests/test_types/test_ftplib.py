@@ -414,3 +414,8 @@ def test_a_setting_only_a_session_has_is_refused_on_the_class() -> None:
 )
 def test_a_setting_refuses_a_wrong_kind(assignment: str, refusal: str) -> None:
     assert refusal in _refusal(f"f = Ftplib.FTP()\n{assignment}")
+
+
+def test_debug_is_set_debuglevel(capsys: pytest.CaptureFixture[str]) -> None:
+    source = "f = Ftplib.FTP()\nf.debug(2)\nf.debugging.print()\n"
+    assert _printed(source, capsys) == "2\n"

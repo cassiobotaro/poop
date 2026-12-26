@@ -283,7 +283,11 @@ def explain(obj: object, name: str, label: str | None = None) -> str:
     # Only Python's own machinery asks for a private name: `enum` probes every
     # member for `_value_` as `poop` is imported, and a program cannot spell
     # one. There is no typo to guess, and guessing scans every message.
-    known = [n for n in dir(obj) if is_message(n)] if is_message(name) else []
+    # `name` itself is there when it is an attribute not set yet, as an `SMTP`'s
+    # `user` is before `login`.
+    known = (
+        [n for n in dir(obj) if is_message(n) and n != name] if is_message(name) else []
+    )
     # 0.7, not difflib's default 0.6. With the tables above carrying the
     # Smalltalk and the foreign vocabularies, all that is left here is typos,
     # and those score high: measured over six real ones and four nonsense

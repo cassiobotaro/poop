@@ -356,6 +356,18 @@ def test_a_session_refuses_a_wrong_kind(
     assert message in _refusal(_session(server) + send)
 
 
+def test_a_name_login_sets_is_not_understood_before_it() -> None:
+    refusal = _refusal("Smtplib.SMTP().user")
+    assert "SMTP does not understand #user" in refusal
+    assert "did you mean #user?" not in refusal
+
+
+def test_a_challenge_is_a_bytes() -> None:
+    assert "#auth_login's challenge must be a bytes or none, got a str" in _refusal(
+        'Smtplib.SMTP().auth_login("x")'
+    )
+
+
 def test_a_generator_of_recipients_is_refused_before_the_server_hears_of_it(
     server: LineServer,
 ) -> None:

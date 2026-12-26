@@ -46,6 +46,9 @@ if TYPE_CHECKING:
 _PORT: int = cast("Any", imaplib).IMAP4_PORT
 _SSL_PORT: int = cast("Any", imaplib).IMAP4_SSL_PORT
 
+# The commands IMAP defines, by name, which its stubs do not list either.
+_DEFINED: dict[str, object] = cast("Any", imaplib).Commands
+
 error = module_mirror(imaplib.IMAP4.error, "Exception")
 abort = module_mirror(imaplib.IMAP4.abort, error)
 readonly = module_mirror(imaplib.IMAP4.readonly, abort)
@@ -150,6 +153,17 @@ def _command(name: str) -> Callable[..., object]:
     return send
 
 
+def _in_capitals(name: str) -> Callable[..., object]:
+    """`imap.SELECT(...)`, which Python answers as `imap.select(...)`."""
+
+    def send(self: IMAP4, *args: object, **kwargs: object) -> object:
+        return getattr(self, name)(*args, **kwargs)
+
+    send.__name__ = name.upper()
+    send.__qualname__ = f"IMAP4.{name.upper()}"
+    return send
+
+
 _WRITTEN_OUT = ("append", "authenticate", "starttls", "uid")
 
 # What a native session sends itself, which a program's class may override.
@@ -183,6 +197,14 @@ class IMAP4(Object, name="IMAP4"):
     # One message per command, written into the class body so the class is
     # built with them, as a POOP builtin's messages cannot be added later.
     locals().update({name: _command(name) for name in _COMMANDS})
+    # The ones IMAP defines are answered in capitals too, as Python's are.
+    locals().update(
+        {
+            name.upper(): _in_capitals(name)
+            for name in (*_COMMANDS, *_WRITTEN_OUT)
+            if name.upper() in _DEFINED
+        }
+    )
 
     def __init__(
         self, host: object = "", port: object = None, timeout: object = None
