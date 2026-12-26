@@ -779,6 +779,6 @@ class T(Unittest.TestCase):
 T("test_it").shortDescription().print()
 T("test_that")
 """
-    _code, out, err = _run(source, capsys)
-    assert out == "test_it\nHolds.\n"
-    assert "ValueError: no such test method in T: test_that" in err
+    with pytest.raises(ExecutionError, match="no such test method in T: test_that"):
+        Interpreter().run_source(source, "test_stack.py")
+    assert capsys.readouterr().out == "test_it\nHolds.\n"
