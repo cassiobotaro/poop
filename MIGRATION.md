@@ -3550,6 +3550,7 @@ A `StopIteration` raised by a block is never read as the end of the collection. 
 | `MemoryView` | `tobytes` | `tobytes(order=Str("C"))` | `order` ∈ `{"C", "F", "A"}` |
 | `MemoryView` | `hex` | `hex(sep=none, bytes_per_sep=Int(1))` | mirrors `Bytes.hex`; the one message that shows the contents |
 | `MemoryView` | `tolist` | `tolist()` | a `List` of `Int`, one per byte; takes no argument, as `memoryview.tolist` does |
+| `MemoryView` | `at_put` | `at_put(index, byte)` | writes through to the `bytearray` behind the view, and answers the view; a view of `bytes` refuses |
 | `MemoryView` | `readonly` | `readonly` | a `Boolean`: `true` over `bytes`, `false` over `bytearray`; an attribute, as in CPython |
 | `Set`, `FrozenSet` | `union`, `intersection`, `difference` | `(*others)` | each operand may be **any iterable** (`List`/`Tuple`/…), not only another set |
 | `Set`, `FrozenSet` | `symmetric_difference`, `isdisjoint`, `issubset`, `issuperset` | `(other)` | operand may be any iterable |

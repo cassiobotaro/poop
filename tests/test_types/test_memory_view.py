@@ -357,3 +357,25 @@ def test_a_boolean_needle_is_found(
 ) -> None:
     Interpreter().run_source(source)
     assert capsys.readouterr().out.strip() == expected
+
+
+def test_at_put_writes_through_to_the_bytearray() -> None:
+    data = ByteArray(bytearray(b"abc"))
+    view = MemoryView(memoryview(data._value))
+    assert view.at_put(Int(-1), Int(122)) is view
+    assert data == ByteArray(bytearray(b"abz"))
+
+
+@pytest.mark.parametrize(
+    ("data", "index", "byte", "refusal"),
+    [
+        (b"abc", 0, 1, "cannot be written through"),
+        (bytearray(b"abc"), 9, 1, "memoryview has no element at 9"),
+        (bytearray(b"abc"), 0, 256, r"^byte must be in range\(0, 256\)$"),
+    ],
+)
+def test_at_put_refuses_what_a_view_cannot_hold(
+    data: bytes | bytearray, index: int, byte: int, refusal: str
+) -> None:
+    with pytest.raises((IndexError, TypeError, ValueError), match=refusal):
+        MemoryView(memoryview(data)).at_put(Int(index), Int(byte))

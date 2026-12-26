@@ -1,8 +1,8 @@
 from typing import TYPE_CHECKING, ClassVar, Literal, cast
 
 from poop.types import mirrors
-from poop.types._argument import _opt_stop, a_bound, text_like
-from poop.types._at import at_index, no_element_equal_to
+from poop.types._argument import _opt_stop, a_bound, an_int, text_like
+from poop.types._at import at_index, indexing, no_element_equal_to
 from poop.types._bytes_like import hex_of
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._raised import reraise_programs_own
@@ -73,6 +73,20 @@ class MemoryView(_ValueEqMixin, _IterableMixin[Int], Object, name="memoryview"):
 
     def at(self, index: Index) -> Int:
         return Int(at_index(self._value, index, self))
+
+    def at_put(self, index: Index, byte: Int) -> MemoryView:
+        """Writes through to the `bytearray` behind the view."""
+        raw = an_int(byte, "at_put", "byte")
+        if self._value.readonly:
+            raise mirrors.TypeError(
+                "this memoryview cannot be written through — "
+                "the bytes behind it cannot change"
+            )
+        if not 0 <= raw < 256:
+            raise mirrors.ValueError("byte must be in range(0, 256)")
+        with indexing(self, self._value, index, "at_put"):
+            self._value[index] = raw
+        return self
 
     def slice(
         self,
