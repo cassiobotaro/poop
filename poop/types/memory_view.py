@@ -15,9 +15,10 @@ from poop.types.list import List
 from poop.types.memory_view_iterator import MemoryViewIterator
 from poop.types.object import Object
 from poop.types.slice import _resolve_py_slice
-
-# circular: _bridge imports what this module does
 lazy from poop.types._bridge import to_poop, to_python
+
+# circular: both import what this module does
+lazy from poop.types.array_ import Array
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -43,6 +44,9 @@ class MemoryView(_ValueEqMixin, _IterableMixin[Int], Object, name="memoryview"):
 
     def __init__(self, value: memoryview | MemoryView) -> None:
         self._value = value._value if isinstance(value, MemoryView) else value
+
+    def _eq_comparable(self, other: object) -> bool:
+        return super()._eq_comparable(other) or isinstance(other, Array)
 
     def __hash__(self) -> int:
         # Mirror CPython: a memoryview is hashable iff it is read-only and of

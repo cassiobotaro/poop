@@ -27,8 +27,10 @@ from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
 
-# circular: bytes imports byte_array
+# circular: bytes imports byte_array, and so do the two that lend their bytes
+lazy from poop.types.array_ import Array
 lazy from poop.types.bytes import Bytes
+lazy from poop.types.memory_view import MemoryView
 
 if TYPE_CHECKING:
     from poop.types._index import Index
@@ -61,6 +63,14 @@ class ByteArray(
             self._value = bytearray(value._value)
         else:
             self._value = bytearray(value)
+
+    # A `bytearray` compares with whatever lends its bytes, a `memoryview` and
+    # an `array` included. `bytes` compares with neither, so no group holds them.
+    def _eq_comparable(self, other: object) -> bool:
+        return super()._eq_comparable(other) or isinstance(other, Array)
+
+    def _ordered_with(self, other: object) -> bool:
+        return super()._ordered_with(other) or isinstance(other, (MemoryView, Array))
 
     def __str__(self) -> str:
         return f"{type(self).__name__}({bytes(self._value)!r})"
