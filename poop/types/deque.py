@@ -75,7 +75,7 @@ class Deque(
         self._items = collections.deque(elements, _a_maxlen(maxlen))
 
     def _rewrap(self, raw: Iterable[Object]) -> Self:
-        fresh = self.copy()
+        fresh = self._copied()
         fresh._items = collections.deque(raw, self._items.maxlen)
         return fresh
 
@@ -167,6 +167,12 @@ class Deque(
         return none
 
     def copy(self) -> Self:
+        return self._copied()
+
+    def _copied(self) -> Self:
+        # Apart from `copy`, which a program may write over: Python's `d + e`
+        # and `d * n` make their deque without sending it.
+        #
         # The class called with this deque, as Python calls it, so an
         # `__init__` that asks for the elements is handed them.
         bound = self._items.maxlen
@@ -190,7 +196,7 @@ class Deque(
     def __add__(self, other: object) -> Self:
         if not isinstance(other, Deque):
             return NotImplemented
-        joined = self.copy()
+        joined = self._copied()
         joined._items.extend(other._items)
         return joined
 
