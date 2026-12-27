@@ -4,8 +4,12 @@ import pytest
 
 from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
+from poop.types import counter
+from poop.types._bridge import to_python
 from poop.types._selectors import is_message
 from poop.types.counter import Counter
+from poop.types.int import Int
+from poop.types.list import List
 
 
 def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
@@ -191,3 +195,42 @@ def test_the_symmetric_difference(capsys: pytest.CaptureFixture[str]) -> None:
         "Counter({'a': 1, 'b': 1})",
         "Counter({'a': 1, 'b': 1, 'c': 1})",
     ]
+
+
+def test_counts_that_do_not_order_are_shown_as_they_were_added(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source('Counter({"a": 1, "b": "x"}).print()\n')
+    expected = repr(collections.Counter({"a": 1, "b": "x"}))
+    assert capsys.readouterr().out == f"{expected}\n"
+
+
+def test_counting_one_more_reads_only_its_own_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    held = Counter()
+    held.update(List(*(Int(n) for n in range(100))))
+    crossed: list[object] = []
+
+    def counted(value: object) -> object:
+        crossed.append(value)
+        return to_python(value)
+
+    monkeypatch.setattr(counter, "to_python", counted)
+    held.update(List(Int(1), Int(1), Int(200)))
+    held.subtract(List(Int(2)))
+    assert [str(n) for n in crossed] == ["1", "1"]
+    after = [str(held.at(Int(n))) for n in (1, 2, 3, 200)]
+    assert after == ["3", "0", "1", "1"]
+
+
+@pytest.mark.parametrize("held", ["", "ab"])
+def test_a_mapping_is_copied_into_an_empty_counter_and_added_to_any_other(
+    held: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f'c = Counter("{held}")\nc.update({{"x": True}})\nc.update(y=2)\nc.print()'
+    Interpreter().run_source(source)
+    expected = collections.Counter(held)
+    expected.update({"x": True})
+    expected.update(y=2)
+    assert capsys.readouterr().out == f"{expected!r}\n"

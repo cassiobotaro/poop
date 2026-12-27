@@ -48,6 +48,9 @@ type _Native = collections.Counter[Object]
 # a thread switch could split.
 _COUNTING = threading.RLock()
 
+# The keys a count leaves alone, all as one.
+_OTHERS = cast("Object", object())
+
 
 def _counts(data: Mapping[Object, Object]) -> _Native:
     return collections.Counter({k: to_python(v) for k, v in data.items()})
@@ -109,9 +112,23 @@ class Counter(Dict, name="Counter"):
         if pairs:
             sources.append(_counts({Str(k): v for k, v in pairs.items()}))
         with _COUNTING:
-            native = _counts(self._data)
+            # Only what is counted now crosses, or each word added to a large
+            # count would cost as much as all of them.
+            native = _counts(
+                {
+                    key: self._data[key]
+                    for source in sources
+                    for key in source
+                    if key in self._data
+                }
+            )
+            if self._data:
+                # Python copies a mapping into an empty counter and adds it to
+                # any other, so one that holds other keys is not to look empty.
+                native[_OTHERS] = 0
             for source in sources:
                 apply(native, source)
+            native.pop(_OTHERS, None)
             # In place, key by key: a count only grows or shrinks here, so
             # no key leaves, and a thread reading meanwhile sees each one.
             for key, count in native.items():
@@ -293,6 +310,12 @@ class Counter(Dict, name="Counter"):
     def __str__(self) -> str:
         if not self._data:
             return f"{type(self).__name__}()"
-        shown = {k: to_poop(v) for k, v in self._native().most_common()}
+        native = self._native()
+        try:
+            counts = native.most_common()
+        except TypeError:
+            # Counts of kinds that do not order, shown as they were added.
+            counts = list(native.items())
+        shown = {k: to_poop(v) for k, v in counts}
         body = ", ".join(f"{k!r}: {v!r}" for k, v in shown.items())
         return f"{type(self).__name__}({{{body}}})"
