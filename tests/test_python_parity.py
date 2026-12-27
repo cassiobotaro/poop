@@ -3987,6 +3987,40 @@ deep = Copy.deepcopy([[1], [2]].enumerate())
 (deep.next(), list(Copy.deepcopy([1, 2].zip([3, 4])))).print()
 """,
     ),
+    "a managed list sorted by a class of Python's (ADR 250)": Pair(
+        python="""
+import copy
+import multiprocessing
+import operator
+
+m = multiprocessing.get_context("fork").Manager()
+shared = m.list([10, 9, 1])
+print(list(map(str, shared)), max(shared, key=str))
+shared.sort(key=str)
+print(list(shared))
+shared.sort(key=operator.neg)
+print(list(shared))
+alone = copy.deepcopy(shared)
+alone.append(5)
+copy.copy(shared).append(7)
+print(alone, list(shared), copy.deepcopy([shared])[0])
+m.shutdown()
+""",
+        poop="""
+m = Multiprocessing.Manager()
+shared = m.list([10, 9, 1])
+(list(shared.map(str)), shared.max(key=str)).print()
+shared.sort(key=str)
+list(shared).print()
+shared.sort(key=Operator.neg)
+list(shared).print()
+alone = Copy.deepcopy(shared)
+alone.append(5)
+Copy.copy(shared).append(7)
+(alone, list(shared), Copy.deepcopy([shared]).at(0)).print()
+m.shutdown()
+""",
+    ),
     "a collection given itself": Pair(
         python="""
 from collections import deque

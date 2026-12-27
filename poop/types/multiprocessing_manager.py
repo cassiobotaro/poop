@@ -116,8 +116,39 @@ def _unpacked(packed: tuple[str, Any]) -> object:
     kind, payload = packed
     if kind == "v":
         return loaded(payload)
+    if kind == "n":
+        return _named(payload)
     server: Any = getattr(multiprocessing.process.current_process(), "_manager_server")  # noqa: B009 — set by the server it runs in
     return server.id_to_obj[payload][0].obj
+
+
+def _named(path: str) -> Any:  # noqa: ANN401 — a class or a block
+    """What a program finds under `path`: `Operator.neg`, or `_poop_str_cls`."""
+    from poop.transformers import DEFAULT_NAMESPACE, _injected  # noqa: PLC0415 — circular
+
+    first, *rest = path.split(".")
+    found = getattr(_injected, first, None) or DEFAULT_NAMESPACE.get(first)
+    for name in rest:
+        found = getattr(found, name, None)
+    return found
+
+
+def _reference(value: object) -> str | None:
+    """The name a class or a function of POOP's is found again by.
+
+    The server is a fork, so it finds the same one there: `l.sort(key=str)`
+    runs on it, as Python's does. `None` for what a program writes.
+    """
+    own = getattr(value, "_fn", value)
+    name = getattr(own, "__qualname__", None)
+    if name is None:
+        return None
+    # `str` in a program is the class that converts, under a name of its own.
+    for path in (name, f"_poop_{name}_cls"):
+        found = _named(path)
+        if found is not None and getattr(found, "_fn", found) is own:
+            return path
+    return None
 
 
 def _cell(typecode: object, value: object, lock: object = True) -> object:  # noqa: ARG001 — Python's managed Value ignores its lock
@@ -238,14 +269,19 @@ def _across[R](fn: Callable[[], R]) -> R:
         raise ProcessError(*exc.args) from None
 
 
-def _packed(value: object, *, building: bool) -> tuple[str, Any]:
+def _packed(value: object, *, building: bool, by_name: bool = False) -> tuple[str, Any]:
     """`value` as it crosses: written by POOP's `Pickle`, or as the proxy it is.
 
     A proxy is sent as the server's name for its value, so `Condition(lock)`
     builds the condition on the very lock another proxy holds, as in Python.
     Only a value being built takes one: a proxy stored inside a managed list
-    would come back as a copy, which is not what Python's answers.
+    would come back as a copy, which is not what Python's answers. `by_name`
+    writes a block or a class of POOP's as where it is found, and any other as
+    `"?"`.
     """
+    if by_name and isinstance(value, (Block, type)):
+        found = _reference(value)
+        return ("?", None) if found is None else ("n", found)
     if isinstance(value, BaseProxy):
         if not building:
             raise PicklingError(
@@ -296,7 +332,7 @@ class BaseProxy(Object, name="BaseProxy"):
             named = {k: _packed(v, building=False) for k, v in kw.items()}
         except PicklingError as exc:
             reraise_programs_own(exc)
-            if not any(isinstance(a, Block) for a in (*args, *kw.values())):
+            if not any(isinstance(a, (Block, type)) for a in (*args, *kw.values())):
                 raise
             return self._on_a_copy(op, args, kw)
         return self._call(op, packed, named)
@@ -304,7 +340,11 @@ class BaseProxy(Object, name="BaseProxy"):
     def _on_a_copy(
         self, op: str, args: tuple[object, ...], kw: dict[str, object]
     ) -> object:
-        """`op` with a block, run on a copy of the value; refused if it changes it."""
+        """`op` with a block or a class, run on a copy of the value.
+
+        One that changes the value runs on the server if the block or the class
+        is POOP's, which the server has too, and is refused for the program's.
+        """
         copy = self._snapshot()
         before = dumped(copy)
         answer = getattr(copy, op)(*args, **kw)
@@ -313,15 +353,27 @@ class BaseProxy(Object, name="BaseProxy"):
         except PicklingError as exc:  # the block itself went in
             reraise_programs_own(exc)
             changed = True
-        if changed:
+        if not changed:
+            return answer
+        named = {k: _packed(v, building=False, by_name=True) for k, v in kw.items()}
+        packed = tuple(_packed(a, building=False, by_name=True) for a in args)
+        if any(kind == "?" for kind, _ in (*packed, *named.values())):
             raise PicklingError(
                 f"#{op} changes a value its manager holds, and its block does not "
                 "pickle to run there"
             )
-        return answer
+        return self._call(op, packed, named)
 
     def _snapshot(self) -> Any:  # noqa: ANN401 — a POOP value of any class
         return self._call("__snapshot__", (), {})
+
+    def __deepcopy__(self, memo: object) -> object:
+        # The value itself, as Python's `BaseProxy` answers.
+        if self._DATA:
+            return self._snapshot()
+        raise PicklingError(
+            f"cannot copy what {article(type(self).__name__)} stands for"
+        )
 
     def does_not_understand(self, name: Str) -> object:
         raw = str(name)

@@ -371,3 +371,37 @@ def test_an_unstarted_manager_is_started_when_entered() -> None:
         assert entered is made
         assert str(made) == "<multiprocessing.managers.SyncManager state=started>"
         assert str(made.list()) == "[]"
+
+
+def test_what_stands_for_no_value_is_not_copied(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+m = Multiprocessing.Manager()
+[m.Lock(), m.Namespace()].do(lambda held: Try(lambda: Copy.deepcopy(held)).except_(
+    Pickle.PicklingError, lambda e: e.message().print()
+).run())
+m.shutdown()
+"""
+    assert _printed(source, capsys) == (
+        "cannot copy what an AcquirerProxy stands for\n"
+        "cannot copy what a NamespaceProxy stands for\n"
+    )
+
+
+def test_a_program_s_class_cannot_sort_a_managed_list(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+m = Multiprocessing.Manager()
+shared = m.list([2, 1])
+Try(lambda: shared.sort(key=lambda x: x)).except_(
+    Pickle.PicklingError, lambda e: e.message().print()
+).run()
+shared.print()
+m.shutdown()
+"""
+    assert _printed(source, capsys) == (
+        "#sort changes a value its manager holds, and its block does not pickle to "
+        "run there\n2 1\n"
+    )
