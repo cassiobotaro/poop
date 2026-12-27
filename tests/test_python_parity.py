@@ -6604,6 +6604,39 @@ p = lambda *each: each.print()
 Try(lambda: Csv.writer(Io.StringIO()).writerow(5)).except_(Csv.Error, lambda e: p("Error")).run()
 """,
     ),
+    "a class attribute called name leaves the text of its objects alone": Pair(
+        python="""
+p = lambda *each: print(each)
+class Dog:
+    name = "Rex"
+
+class Odd:
+    class_name = 5
+
+class Sick(Exception):
+    name = "flu"
+
+p(str(Dog()).split(".")[1].split(" ")[0], Dog().name, Dog.name)
+p(str(Odd()).split(".")[1].split(" ")[0], Odd().class_name)
+try: raise Sick("cough")
+except Sick as e: p(f"{type(e).__name__}: {e}", e.name)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Dog:
+    name = "Rex"
+
+class Odd:
+    class_name = 5
+
+class Sick(Exception):
+    name = "flu"
+
+p(str(Dog()).strip("<>"), Dog().name, Dog.name)
+p(str(Odd()).strip("<>"), Odd().class_name)
+Try(lambda: Sick("cough").raise_()).except_(Sick, lambda e: p(str(e), e.name)).run()
+""",
+    ),
 }
 
 

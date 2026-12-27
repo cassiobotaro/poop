@@ -257,8 +257,9 @@ class Object(metaclass=PoopMeta):
 
     def class_name(self) -> Str:
         # `x class name` in Smalltalk: the name is the class's to answer, not
-        # a fact the instance knows about itself.
-        return self.class_().name()
+        # a fact the instance knows about itself. Read past the `name` message,
+        # which a class with a `name` of its own answers with that one.
+        return Str(type(self).__name__)
 
     def hash(self) -> Int:
         try:
@@ -396,7 +397,8 @@ class Object(metaclass=PoopMeta):
         return none
 
     def __str__(self) -> str:
-        return f"<{self.class_name()}>"
+        # Not `self.class_name()`: a program's field may take the name.
+        return f"<{type(self).__name__}>"
 
     def __repr__(self) -> str:
         return str(self)
