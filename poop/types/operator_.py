@@ -115,7 +115,7 @@ class Attrgetter(Object, name="attrgetter"):
         return found[0] if len(found) == 1 else Tuple(*found)
 
     def __str__(self) -> str:
-        return "<attrgetter>"
+        return repr(operator.attrgetter(*self._paths))
 
 
 @final
@@ -133,7 +133,7 @@ class Itemgetter(Object, name="itemgetter"):
         return found[0] if len(found) == 1 else Tuple(*found)
 
     def __str__(self) -> str:
-        return "<itemgetter>"
+        return repr(operator.itemgetter(*self._keys))
 
 
 @final
@@ -152,7 +152,7 @@ class Methodcaller(Object, name="methodcaller"):
         return _send(receiver, "get_attr", self._name)(*self._args, **self._kwargs)
 
     def __str__(self) -> str:
-        return "<methodcaller>"
+        return repr(operator.methodcaller(str(self._name), *self._args, **self._kwargs))
 
 
 class _OperatorMeta(PoopMeta):

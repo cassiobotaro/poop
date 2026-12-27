@@ -132,7 +132,7 @@ class Partial(Object, name="partial"):
         return live(self._native.keywords, _AS_IT_IS)
 
     def __str__(self) -> str:
-        return "<partial>"
+        return repr(self._native)
 
 
 @final

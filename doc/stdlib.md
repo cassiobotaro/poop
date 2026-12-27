@@ -624,7 +624,7 @@ c ['cherry']
 (1, 4) (4, 9)
 3 4 8
 10 15 20
-<count>
+count(0)
 ```
 
 ## Bisect

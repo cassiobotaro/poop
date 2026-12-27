@@ -111,9 +111,9 @@ def test_itertools_cannot_be_shadowed() -> None:
         ("list(Itertools.islice(range(10), 2, 8, 2)).print()", "2 4 6"),
         ("list(Itertools.islice(range(4), 2, None)).print()", "2 3"),
         ("Itertools.count().class_name().print()", "count"),
-        ("Itertools.count().print()", "<count>"),
+        ("Itertools.count().print()", "count(0)"),
         ("Itertools.cycle([1]).print()", "<cycle>"),
-        ("Itertools.repeat(1).print()", "<repeat>"),
+        ("Itertools.repeat(1).print()", "repeat(1)"),
         ("Itertools.count(0.5, 0.25).next().repr().print()", "0.5"),
         ("Itertools.count(3).next().class_name().print()", "int"),
         ("Itertools.repeat(1).map(lambda x: x + 1).next().print()", "2"),
@@ -274,3 +274,22 @@ def test_a_strict_batched_leaves_its_source_s_value_error_alone() -> None:
 
     with pytest.raises(ValueError, match="^mine$"):
         list(Itertools.batched(List(Int(1)).map(fails), Int(2), strict=true))
+
+
+def test_a_count_and_a_repeat_print_what_is_still_to_come(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The element `has_next` looked at has not been taken.
+    source = (
+        "c = Itertools.count(3, 2)\nc.has_next()\nc.print()\nc.next()\nc.print()\n"
+        'r = Itertools.repeat("a", 2)\nr.has_next()\nr.print()\n'
+        "r.next()\nr.print()\n"
+        "e = Itertools.repeat(1)\ne.has_next()\ne.print()\n"
+    )
+    assert _printed(source, capsys).splitlines() == [
+        "count(3, 2)",
+        "count(5, 2)",
+        "repeat('a', 2)",
+        "repeat('a', 1)",
+        "repeat(1)",
+    ]

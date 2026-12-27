@@ -9,8 +9,9 @@ name and with its parameters. CPython's are classes, and so are POOP's:
 class-side message. `tee`, a function in CPython, is a message.
 
 Each iterator is a one-shot `_IteratorBase`, so it answers `next`, `has_next`
-and the collection protocol, and prints as `<count>` without being walked: an
-infinite one is safe to show. Its constructor checks the arguments' kinds,
+and the collection protocol, and prints as `<chain>` without being walked: an
+infinite one is safe to show. `count` and `repeat` print as Python's do,
+`count(3)`. Its constructor checks the arguments' kinds,
 builds the native iterator at once, as Python does, and hands the base another
 of CPython's own over it that turns what the native yields into POOP values: a
 generator there would refuse a second thread and end at the first failure
@@ -19,6 +20,7 @@ generator there would refuse a second thread and end at the first failure
 
 import itertools
 import numbers
+import operator
 import threading
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, Never, Self, cast, final
@@ -30,7 +32,7 @@ from poop.types._guarded import guarded
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
-from poop.types._sentinel import MISSING
+from poop.types._sentinel import MISSING, UNPEEKED
 from poop.types._steps import Steps
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.none import none
@@ -239,14 +241,20 @@ def _a_number(value: object, role: str) -> Any:  # noqa: ANN401 — any number `
 
 @final
 class Count(_Itertool, name="count"):
-    __slots__ = ()
+    __slots__ = ("_native", "_step")
 
     def __init__(self, start: object = MISSING, step: object = MISSING) -> None:
-        native = itertools.count(
-            0 if start is MISSING else _a_number(start, "start"),
-            1 if step is MISSING else _a_number(step, "step"),
-        )
-        super().__init__(map(to_poop, native))
+        first = 0 if start is MISSING else _a_number(start, "start")
+        self._step = 1 if step is MISSING else _a_number(step, "step")
+        self._native = itertools.count(first, self._step)
+        super().__init__(map(to_poop, self._native))
+
+    def __str__(self) -> str:
+        # The number `has_next` parked is still the next one.
+        if self._peeked is UNPEEKED:
+            return repr(self._native)
+        parked: Any = to_python(self._peeked)
+        return repr(itertools.count(parked, self._step))
 
 
 @final
@@ -398,14 +406,24 @@ class Product(_Itertool, name="product"):
 
 @final
 class Repeat(_Itertool, name="repeat"):
-    __slots__ = ()
+    __slots__ = ("_bounded", "_native", "_object")
 
     def __init__(self, object: object, times: object = None) -> None:  # noqa: A002 — `itertools.repeat`'s own parameter name
         if _is_absent(times):
             native = itertools.repeat(object)
         else:
             native = itertools.repeat(object, an_int(times, "repeat", "times"))
+        self._native = native
+        self._object = object
+        self._bounded = not _is_absent(times)
         super().__init__(_poop(native))
+
+    def __str__(self) -> str:
+        if self._peeked is UNPEEKED or not self._bounded:
+            return repr(self._native)
+        # The one `has_next` parked is still to come.
+        left = operator.length_hint(self._native) + 1
+        return repr(itertools.repeat(self._object, left))
 
 
 def _a_row(row: object) -> Iterable[Object]:

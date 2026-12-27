@@ -12,6 +12,8 @@ Amended by [259. A decorator is any expression, as in Python](0259-a-decorator-i
 
 Amended by [293. Register reads the class off an annotation](0293-register-reads-the-class-off-an-annotation.md)
 
+Amended by [345. What Python prints of a callable or a counter is printed in POOP](0345-what-python-prints-of-a-callable-or-a-counter-is-printed-in-poop.md)
+
 ## Context
 
 A POOP program cannot reach `functools`. `import functools` is refused (ADR 9). ADRs 94 to 123 mirror other modules and leave every other module to its own decision.

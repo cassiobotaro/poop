@@ -8,6 +8,8 @@ Accepted
 
 Amended by [263. An f-string is a template sent `format`, and unary minus and plus are messages](0263-an-f-string-is-a-template-sent-format-and-unary-minus-and-plus-are-messages.md)
 
+Amended by [345. What Python prints of a callable or a counter is printed in POOP](0345-what-python-prints-of-a-callable-or-a-counter-is-printed-in-poop.md)
+
 ## Context
 
 A POOP program cannot reach `operator`. `import operator` is refused (ADR 9). ADRs 94 to 107 mirror other modules and leave every other module to its own decision.

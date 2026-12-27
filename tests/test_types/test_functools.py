@@ -71,7 +71,10 @@ def test_partial_holds_its_first_arguments(capsys: pytest.CaptureFixture[str]) -
         "p.print()\n"
         "p.class_name().print()"
     )
-    assert _printed(source, capsys) == "8\n10\n{'c': 1}\nblock\n<partial>\npartial\n"
+    assert (
+        _printed(source, capsys)
+        == "8\n10\n{'c': 1}\nblock\nfunctools.partial(<block>, 10, c=1)\npartial\n"
+    )
 
 
 def test_a_placeholder_leaves_a_hole(capsys: pytest.CaptureFixture[str]) -> None:
