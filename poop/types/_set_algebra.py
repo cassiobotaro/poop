@@ -1,5 +1,7 @@
 import operator
-from typing import TYPE_CHECKING, Self
+from functools import wraps
+from threading import get_ident
+from typing import TYPE_CHECKING, Any, Self
 
 from poop.types._argument import a_collection
 from poop.types._mixin import _Mixin
@@ -47,9 +49,42 @@ def probed[T](obj: T) -> T | FrozenSet:
     answered by itself.
     """
     raw = _other_set(obj)
-    if isinstance(raw, set):
+    if isinstance(raw, set) and not _hashable(obj):
         return FrozenSet(*raw)
     return obj
+
+
+def _hashable(obj: object) -> bool:
+    """Whether `obj` has a hash, as a program's subclass of `set` may write.
+
+    Such a set is stored under its own hash, so it is asked for by that one.
+    """
+    try:
+        hash(obj)
+    except TypeError:
+        return False
+    return True
+
+
+def shown_once(method: Callable[[Any], str]) -> Callable[[Any], str]:
+    """`method`, answering `set(...)` for a set met again inside its own text.
+
+    `recursive_repr` takes one fill value, and this one names the set's class.
+    """
+    showing: set[tuple[int, int]] = set()
+
+    @wraps(method)
+    def shown(self: object) -> str:
+        key = id(self), get_ident()
+        if key in showing:
+            return f"{type(self).__name__}(...)"
+        showing.add(key)
+        try:
+            return method(self)
+        finally:
+            showing.discard(key)
+
+    return shown
 
 
 def _other_set(other: object) -> AbstractSet[Object] | None:

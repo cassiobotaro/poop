@@ -9,6 +9,7 @@ from poop.types._set_algebra import (
     _other_set,
     _SetAlgebraMixin,
     probed,
+    shown_once,
 )
 from poop.types._value_eq import _ValueEqMixin
 from poop.types.boolean import to_boolean
@@ -152,6 +153,7 @@ class Set(_SetAlgebraMixin, _ValueEqMixin, _IterableMixin[Object], Object, name=
     def __ixor__(self, other: object) -> Self:
         return self._inplace(other, operator.ixor)
 
+    @shown_once
     def __str__(self) -> str:
         if not self._data:
             return f"{type(self).__name__}()"
