@@ -6,6 +6,8 @@ Date: 2026-12-07
 
 Accepted
 
+Amended by [345. What Python prints of a callable or a counter is printed in POOP](0345-what-python-prints-of-a-callable-or-a-counter-is-printed-in-poop.md)
+
 ## Context
 
 A POOP program cannot reach `itertools`. `import itertools` is refused (ADR 9). ADRs 94 to 100 mirror `math`, `random`, `statistics`, `json` and `re` and leave every other module to its own decision.

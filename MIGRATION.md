@@ -3919,7 +3919,7 @@ A wrong kind of argument is refused in POOP's words: `Heapq.heappush((1, 2), 3)`
 
 ### `Itertools`
 
-Python's `itertools` module, as a class with no instances ([ADR 105](doc/adr/0105-itertools-is-an-injected-class-mirroring-the-itertools-module.md)). Each name but `tee` is a class, as in CPython, cloaked under CPython's name: `Itertools.count().class_name()` is `count`. What each answers is a lazy, one-shot iterator that answers `next`, `has_next` and the collection protocol, and prints as `<count>` without being walked. A tuple it yields is a POOP `tuple`.
+Python's `itertools` module, as a class with no instances ([ADR 105](doc/adr/0105-itertools-is-an-injected-class-mirroring-the-itertools-module.md)). Each name but `tee` is a class, as in CPython, cloaked under CPython's name: `Itertools.count().class_name()` is `count`. What each answers is a lazy, one-shot iterator that answers `next`, `has_next` and the collection protocol, and prints as `<chain>` without being walked; `count(3)` and `repeat('a', 2)` print as Python's do ([ADR 345](doc/adr/0345-what-python-prints-of-a-callable-or-a-counter-is-printed-in-poop.md)). A tuple it yields is a POOP `tuple`.
 
 | Python | POOP | Answers |
 |---|---|---|
@@ -4341,7 +4341,7 @@ Python's `operator` module, as a class with no instances ([ADR 123](doc/adr/0123
 | `operator.neg(a)`, `pos(a)`, `invert(a)`, `abs(a)`, `not_(a)` | `Operator.neg(a)`, … | `a.negated()`, `a.positive()`, `a.bit_invert()`, `a.abs()`, `a.not_()` |
 | `operator.getitem(a, k)`, `setitem(a, k, v)`, `delitem(a, k)` | `Operator.getitem(a, k)`, … | `a.at(k)`; `a.at_put(k, v)` and `a.pop(k)`, answering `None` |
 | `operator.contains(a, b)`, `is_(a, b)`, `is_none(a)` | `Operator.contains(a, b)`, … | `a.includes(b)`, `a.is_identical(b)`, `a.is_none()` |
-| `operator.itemgetter(1)`, `attrgetter("x")`, `methodcaller("m", 1)` | the same, on `Operator` | a callable that sends `at`, `get_attr` or the message, usable as `key=` |
+| `operator.itemgetter(1)`, `attrgetter("x")`, `methodcaller("m", 1)` | the same, on `Operator` | a callable that sends `at`, `get_attr` or the message, usable as `key=`, and prints as Python's, `operator.itemgetter(1)` |
 
 A wrong kind of argument is refused in POOP's words: `Operator.concat(1, 2)` answers `#concat expects a sequence, got an int`. A receiver that lacks the replacing message is refused as any send is: `Operator.neg([1])` answers `list does not understand #negated`. The dunder aliases (`operator.__add__`) are not mirrored.
 
@@ -4352,7 +4352,7 @@ Python's `functools` module, as a class with no instances ([ADR 124](doc/adr/012
 | Python | POOP | Answers |
 |---|---|---|
 | `functools.reduce(f, xs, initial)` | `Functools.reduce(block, xs, initial)` | the fold; `initial` may be left out |
-| `functools.partial(f, 1, k=2)`, `functools.Placeholder` | `Functools.partial(block, 1, k=2)`, `Functools.Placeholder` | a `partial`, with `func`, `args` and `keywords` as attributes |
+| `functools.partial(f, 1, k=2)`, `functools.Placeholder` | `Functools.partial(block, 1, k=2)`, `Functools.Placeholder` | a `partial`, with `func`, `args` and `keywords` as attributes, which prints as Python's, `functools.partial(<class 'int'>, base=2)` |
 | `functools.cmp_to_key(cmp)` | `Functools.cmp_to_key(block)` | a block for `key=`; it wraps an element in a `KeyWrapper` |
 | `@functools.cache`, `@functools.lru_cache(maxsize=32)` | `@Functools.cache`, `@Functools.lru_cache(maxsize=32)`, or `Functools.cache(block)` | a `lru_cache_wrapper`, with `cache_info()`, `cache_clear()` and `cache_parameters()` |
 | `@functools.singledispatch`, `@f.register` | `@Functools.singledispatch`, or `Functools.singledispatch(block)` and `f.register(int, block)` | a `singledispatch`, with `register`, `dispatch` and the attribute `registry` |

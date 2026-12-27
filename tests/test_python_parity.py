@@ -4342,6 +4342,37 @@ some = Perm.R | Perm.X
 (some.any(lambda p: p == Perm.W), some.iter().next().name).print()
 """,
     ),
+    "a counter and a getter print what they were built with": Pair(
+        python="""
+from decimal import Decimal
+from functools import partial
+from itertools import count, repeat
+from operator import attrgetter, itemgetter, methodcaller
+
+counter = count(3)
+print(counter)
+next(counter)
+print(counter, repr(count(Decimal("1.5"), 2)), count(1, 1), count(2**70))
+twice = repeat("a", 2)
+print(twice)
+next(twice)
+print(twice, repeat([1]))
+print(itemgetter(1, "a"), attrgetter("a.b", "c"), methodcaller("f", 1, k="x"))
+print(partial(int, base=2), partial(dict, a=[1]))
+""",
+        poop="""
+counter = Itertools.count(3)
+counter.print()
+counter.next()
+(counter, Itertools.count(Decimal("1.5"), 2), Itertools.count(1, 1), Itertools.count(2**70)).print()
+twice = Itertools.repeat("a", 2)
+twice.print()
+twice.next()
+(twice, Itertools.repeat([1])).print()
+(Operator.itemgetter(1, "a"), Operator.attrgetter("a.b", "c"), Operator.methodcaller("f", 1, k="x")).print()
+(Functools.partial(int, base=2), Functools.partial(dict, a=[1])).print()
+""",
+    ),
     "a collection given itself": Pair(
         python="""
 from collections import deque
