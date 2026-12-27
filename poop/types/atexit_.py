@@ -66,7 +66,7 @@ class Atexit(Object, name="Atexit"):
         )
 
     @staticmethod
-    def register[F](func: F, *args: object, **kwargs: object) -> F:
+    def register[F](func: F, /, *args: object, **kwargs: object) -> F:
         if not _handlers:
             # With the first handler, not when this module loads: Python runs
             # what was registered last first, and a module this program loaded,

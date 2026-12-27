@@ -208,7 +208,7 @@ def _geturl(cls_name: str) -> Callable[..., object]:
 def _replacer(cls_name: str) -> Callable[..., object]:
     base: Any = vars(_NamedTuple)["replace"]
 
-    def replace(self: _ResultMixin, **changes: Object) -> object:
+    def replace(self: _ResultMixin, /, **changes: Object) -> object:
         made: Any = base.__get__(self, type(self))(**changes)
         if hasattr(self, "_keep_empty"):
             made._keep_empty = self._keep_empty

@@ -4793,6 +4793,127 @@ o = OrderedDict(b=2)
 Try(lambda: m | 5).except_(TypeError, lambda e: "refused".print()).run()
 """,
     ),
+    "a keyword may take any name a parameter could have": Pair(
+        python="""
+from collections import *
+import contextvars, operator, functools, weakref
+p = lambda *each: print(each)
+def f(**k):
+    return k
+p(f(self=1, fn=2, cls=3, block=4, args=5, kwargs=6))
+p(
+    Counter(self=1, iterable=2),
+    OrderedDict(self=1, other=2),
+    dict(self=1, other=2),
+    defaultdict(int, self=1, other=2),
+)
+d = {}
+d.update(self=1, other=2)
+p(d)
+c = Counter()
+c.update(self=1, iterable=3)
+p(c)
+c.subtract(self=1, iterable=3)
+p(c)
+d = OrderedDict()
+d.update(self=1, other=2)
+p(d)
+d = ChainMap()
+d.update(self=1, other=2)
+p(d)
+p("{self}{fn}".format(self=1, fn=2))
+g = functools.partial(f, self=1, func=2)
+p(g(cls=2, fn=3, self=5))
+g = functools.lru_cache(f)
+p(g(self=1, fn=2))
+class A:
+    def m(self, /, **k):
+        return k
+    def __call__(self, /, **k):
+        return k
+p(A().m(self=2, fn=3))
+p(A()(self=2, fn=3))
+p(operator.methodcaller("m", name=1, self=2, fn=3)(A()))
+p(contextvars.Context().run(f, self=1, block=2, callable=3))
+class B(dict):
+    def __init__(self, /, **k):
+        self.k = k
+p(B(self=1, cls=2).k)
+class C:
+    def __init__(self, /, **k):
+        self.k = k
+p(C(self=1, cls=2, name=3).k)
+""",
+        poop="""
+p = lambda *each: each.print()
+f = lambda **k: k
+p(f(self=1, fn=2, cls=3, block=4, args=5, kwargs=6))
+p(
+    Counter(self=1, iterable=2),
+    OrderedDict(self=1, other=2),
+    dict(self=1, other=2),
+    defaultdict(int, self=1, other=2),
+)
+d = {}
+d.update(self=1, other=2)
+p(d)
+c = Counter()
+c.update(self=1, iterable=3)
+p(c)
+c.subtract(self=1, iterable=3)
+p(c)
+d = OrderedDict()
+d.update(self=1, other=2)
+p(d)
+d = ChainMap()
+d.update(self=1, other=2)
+p(d)
+p("{self}{fn}".format(self=1, fn=2))
+g = Functools.partial(f, self=1, func=2)
+p(g(cls=2, fn=3, self=5))
+g = Functools.lru_cache(f)
+p(g(self=1, fn=2))
+class A:
+    def m(self, /, **k):
+        return k
+    def __call__(self, /, **k):
+        return k
+p(A().m(self=2, fn=3))
+p(A()(self=2, fn=3))
+p(Operator.methodcaller("m", name=1, self=2, fn=3)(A()))
+p(Contextvars.Context().run(f, self=1, block=2, callable=3))
+class B(dict):
+    def __init__(self, /, **k):
+        self.k = k
+p(B(self=1, cls=2).k)
+class C:
+    def __init__(self, /, **k):
+        self.k = k
+p(C(self=1, cls=2, name=3).k)
+""",
+    ),
+    "a named tuple's field and an element's attribute may be named self": Pair(
+        python="""
+from collections import namedtuple
+import xml.etree.ElementTree as ET
+from dataclasses import *
+from typing import NamedTuple
+p = lambda *each: print(each)
+P = namedtuple("P", "x self")
+p(P(1, 2), P(x=1, self=2)._replace(self=3))
+e = ET.Element("a", tag="1", self="2")
+s = ET.SubElement(e, "b", tag="1", parent="2", attrib={"z": "1"})
+p(ET.tostring(e))
+""",
+        poop="""
+p = lambda *each: each.print()
+P = namedtuple("P", "x self")
+p(P(1, 2), P(x=1, self=2).replace(self=3))
+e = ElementTree.Element("a", tag="1", self="2")
+s = ElementTree.SubElement(e, "b", tag="1", parent="2", attrib={"z": "1"})
+p(ElementTree.tostring(e))
+""",
+    ),
     "an enum's member is built by the type it mixes in": Pair(
         python="""
 from enum import *

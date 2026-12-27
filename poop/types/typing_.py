@@ -249,7 +249,7 @@ class _TypedDictMeta(PoopMeta):
             )
         return super().__new__(mcls, name, bases, namespace, **kwargs)
 
-    def __call__(cls, *args: object, **kwargs: object) -> object:
+    def __call__(cls, /, *args: object, **kwargs: object) -> object:
         from poop.transformers.dict import _poop_dict_from  # noqa: PLC0415 — the transformers import this module
 
         return _poop_dict_from(*args, **kwargs)  # ty: ignore[invalid-argument-type] — a program's own values
@@ -282,7 +282,7 @@ class _ClassForm:
     def __mro_entries__(self, bases: tuple[object, ...]) -> tuple[type, ...]:
         return (self._base,)
 
-    def __call__(self, *args: object, **kwargs: object) -> type:
+    def __call__(self, /, *args: object, **kwargs: object) -> type:
         return self._build(*args, **kwargs)
 
     def __repr__(self) -> str:

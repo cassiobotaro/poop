@@ -86,7 +86,7 @@ class Dict(_MappingMixin, name="dict"):
         return self._data.setdefault(key, default)
 
     def update(
-        self, other: Object | NoneClass | None = None, **pairs: Object
+        self, other: Object | NoneClass | None = None, /, **pairs: Object
     ) -> NoneClass:
         # CPython's dict.update accepts a mapping, an object read by its
         # `keys` (ADR 304), or an iterable of key/value pairs, e.g.

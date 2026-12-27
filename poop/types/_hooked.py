@@ -125,7 +125,7 @@ def crossing(
     of its own that `to_poop` and `to_python` do not know.
     """
 
-    def send(poop: object, *args: object, **kwargs: object) -> object:
+    def send(poop: object, /, *args: object, **kwargs: object) -> object:
         inward = seen or to_poop
         named = {key: inward(value) for key, value in kwargs.items()}
         answered = getattr(poop, name)(*map(inward, args), **named)
@@ -142,7 +142,7 @@ def awaiting(
     """`crossing` for a message whose answer is awaited."""
     ask = crossing(name, seen, lambda coroutine: coroutine)
 
-    async def send(poop: object, *args: object, **kwargs: object) -> object:
+    async def send(poop: object, /, *args: object, **kwargs: object) -> object:
         return (sent or to_python)(await cast("Any", ask(poop, *args, **kwargs)))
 
     return send

@@ -49,7 +49,7 @@ class _NamedTuple(Tuple, name="tuple"):
             {Str(f): v for f, v in zip(self._field_names, self._items, strict=True)}
         )
 
-    def replace(self, **changes: Object) -> Self:
+    def replace(self, /, **changes: Object) -> Self:
         if unknown := [k for k in changes if k not in self._field_names]:
             raise mirrors.ValueError(f"Got unexpected field names: {unknown!r}")
         values = dict(zip(self._field_names, self._items, strict=True)) | changes

@@ -40,7 +40,7 @@ if TYPE_CHECKING:
     from poop.types.none import NoneClass
 
 
-def _answer(fn: Callable[..., object], *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — the block's own answer
+def _answer(fn: Callable[..., object], /, *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — the block's own answer
     """`fn(*args, **kwargs)`, with an unhashable argument refused in POOP's words."""
     try:
         return fn(*args, **kwargs)
@@ -108,7 +108,7 @@ class Partial(Object, name="partial"):
             reraise_programs_own(exc)
             raise mirrors.TypeError(str(exc)) from None
 
-    def __call__(self, *args: object, **kwargs: object) -> object:
+    def __call__(self, /, *args: object, **kwargs: object) -> object:
         try:
             return self._native(*args, **kwargs)
         except TypeError as exc:
@@ -231,7 +231,7 @@ class LruCacheWrapper(Object, name="lru_cache_wrapper"):
 
     __slots__ = ("_native",)
 
-    def __init__(self, *_args: object, **_kwargs: object) -> None:
+    def __init__(self, /, *_args: object, **_kwargs: object) -> None:
         raise mirrors.TypeError(
             "lru_cache_wrapper has no constructor — Functools.lru_cache answers one"
         )
@@ -244,7 +244,7 @@ class LruCacheWrapper(Object, name="lru_cache_wrapper"):
         made._native = functools.lru_cache(maxsize=maxsize, typed=typed)(block)
         return made
 
-    def __call__(self, *args: object, **kwargs: object) -> object:
+    def __call__(self, /, *args: object, **kwargs: object) -> object:
         return _answer(self._native, *args, **kwargs)
 
     def __get__(self, obj: object, owner: object = None) -> object:
@@ -317,7 +317,7 @@ class SingleDispatch(Object, name="singledispatch"):
 
     __slots__ = ("_native",)
 
-    def __init__(self, *_args: object, **_kwargs: object) -> None:
+    def __init__(self, /, *_args: object, **_kwargs: object) -> None:
         raise mirrors.TypeError(
             "singledispatch has no constructor — Functools.singledispatch answers one"
         )
@@ -328,7 +328,7 @@ class SingleDispatch(Object, name="singledispatch"):
         made._native = functools.singledispatch(block)
         return made
 
-    def __call__(self, *args: object, **kwargs: object) -> object:
+    def __call__(self, /, *args: object, **kwargs: object) -> object:
         if not args:
             raise mirrors.TypeError(
                 "singledispatch dispatches on its first argument, got none"

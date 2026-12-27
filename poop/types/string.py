@@ -342,7 +342,7 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
     # of this message (ADR 263). The rare
     # "apply a spec to a string" case stays expressible as
     # "{:^10}".format(s).
-    def format(self, *args: Object, **kwargs: Object) -> Str:
+    def format(self, /, *args: Object, **kwargs: Object) -> Str:
         positional = [as_field(a) for a in args]
         named = {k: as_field(v) for k, v in kwargs.items()}
         return self._fill_template(

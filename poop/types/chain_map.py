@@ -122,7 +122,7 @@ class ChainMap(_MappingMixin, name="ChainMap"):
         return default
 
     def update(
-        self, other: Object | NoneClass | None = None, **pairs: Object
+        self, other: Object | NoneClass | None = None, /, **pairs: Object
     ) -> NoneClass:
         for key, value in given(other, pairs, "update"):
             self.at_put(key, value)

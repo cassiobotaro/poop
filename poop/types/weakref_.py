@@ -112,7 +112,7 @@ class ReferenceType(Object, name="ReferenceType"):
         _HELD[id(made._native)] = made
         return made
 
-    def __init__(self, *_args: object, **_kwargs: object) -> None:
+    def __init__(self, /, *_args: object, **_kwargs: object) -> None:
         """Built in `__new__`; a subclass's `__init__` keeps its own fields."""
 
     @classmethod

@@ -214,7 +214,7 @@ class Element(_IterableMixin["Element"], Object, name="Element"):
 
     _native: Any
 
-    def __init__(self, tag: Str, attrib: object = None, **extra: object) -> None:
+    def __init__(self, tag: Str, /, attrib: object = None, **extra: object) -> None:
         self._native = _answer(
             _ET.Element, _native(tag), _attributes(attrib, extra, "Element")
         )
@@ -699,7 +699,7 @@ class ElementTree(Object, name="ElementTree"):
 
     @staticmethod
     def SubElement(
-        parent: Element, tag: Str, attrib: object = None, **extra: object
+        parent: Element, tag: Str, /, attrib: object = None, **extra: object
     ) -> Element:
         return Element._of(
             _answer(
