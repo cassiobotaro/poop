@@ -32,11 +32,13 @@ class Wrappers[W]:
         )
 
     @classmethod
-    def copied(cls, wrapper: object, native: object, twin: object) -> None:
-        """Let `twin` stand for `native`, copied from what `wrapper` stands for."""
+    def copied(
+        cls, wrapper: object, native: object, copy: object, twin: object
+    ) -> None:
+        """Let `twin` stand for `copy`, where `wrapper` stands for `native`."""
         for table in cls._tables:
-            if any(held is wrapper for held in table._held.values()):
-                table.keep(native, twin)
+            if table._held.get(id(native)) is wrapper:
+                table.keep(copy, twin)
 
     def keep(self, native: object, wrapper: W) -> None:
         self._held[id(native)] = wrapper

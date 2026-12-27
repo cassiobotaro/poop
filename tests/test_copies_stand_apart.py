@@ -11,12 +11,14 @@ it was copied from reads as before.
 
 import _csv
 import copy
+import weakref
 from typing import TYPE_CHECKING, Any
 
 import pytest
 
 from poop.interpreter import Interpreter
 from poop.types._copying import _held
+from poop.types.elementtree_ import _ELEMENTS
 from poop.types.object import Object
 from tests.test_overrides_reach import _MADE, _files, _mirrors
 
@@ -319,3 +321,20 @@ left = (list(deep), list(walk))
 """
     )
     assert str(namespace["left"].repr()) == "([('b', [2])], [('b', [2])])"
+
+
+class _Unwalked(weakref.WeakValueDictionary[int, Any]):
+    def values(self) -> Any:
+        raise AssertionError("a copy walks every element the program holds")
+
+
+def test_a_copy_does_not_walk_what_else_the_program_holds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(_ELEMENTS, "_held", _Unwalked())
+    namespace = _ran(
+        'root = ElementTree.fromstring("<a><b/></a>")\n'
+        "root.append(twin := Copy.copy(root.at(0)))\n"
+        "same = root.at(1).is_identical(twin)"
+    )
+    assert bool(namespace["same"])

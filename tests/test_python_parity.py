@@ -3914,6 +3914,36 @@ idle.shutdown()
 "done".print()
 """,
     ),
+    "copies of an enumerate and of a zip (ADR 335)": Pair(
+        python="""
+import copy
+
+rows = ["a", "b", "c", "d"]
+e = enumerate(rows, 5)
+next(e)
+f = copy.copy(e)
+print(next(f), next(e), list(f), list(e))
+z = zip(rows, iter(rows))
+next(z)
+y = copy.copy(z)
+print(next(y), next(z), list(z), list(y))
+deep = copy.deepcopy(enumerate([[1], [2]]))
+print(next(deep), list(copy.deepcopy(zip([1, 2], [3, 4]))))
+""",
+        poop="""
+rows = ["a", "b", "c", "d"]
+e = rows.enumerate(5)
+e.next()
+f = Copy.copy(e)
+(f.next(), e.next(), list(f), list(e)).print()
+z = rows.zip(rows.iter())
+z.next()
+y = Copy.copy(z)
+(y.next(), z.next(), list(z), list(y)).print()
+deep = Copy.deepcopy([[1], [2]].enumerate())
+(deep.next(), list(Copy.deepcopy([1, 2].zip([3, 4])))).print()
+""",
+    ),
     "a collection given itself": Pair(
         python="""
 from collections import deque

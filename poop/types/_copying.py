@@ -226,12 +226,21 @@ def _held(value: object) -> dict[str, Any]:
 
 def _reduces(kind: type) -> bool:
     """Whether `kind`, or a mirror under it, says how it is made again."""
+    # A program may assign its class the method later; a mirror never changes.
+    asked = _says_how if kind.__module__ == "__main__" else _mirror_says_how
+    return asked(kind)
+
+
+def _says_how(kind: type) -> bool:
     return any(
         name in vars(klass)
         for klass in kind.__mro__
         if klass is not object
         for name in _REDUCTIONS
     )
+
+
+_mirror_says_how = cache(_says_how)
 
 
 def _walked(value: Any) -> Iterator[object]:  # noqa: ANN401 — an iterator of POOP's
@@ -252,6 +261,12 @@ def _shared(value: Any, name: str, held: object) -> object:  # noqa: ANN401 — 
         return held
     if name == "_iter" and type(value).__name__ in _WALKS:
         return _walked(value)
+    if type(held) is map:
+        shape, *walked = cast("Any", held.__reduce__()[1])
+        if type(walked[0]) in (enumerate, zip):
+            # An `enumerate` or a `zip` of POOP's: the one to copy is Python's,
+            # which counts for itself and shares what it walks.
+            return map(shape, copy.copy(walked[0]))
     return copy.copy(held)
 
 
@@ -281,7 +296,7 @@ def _filled(
         if native is held[name]:
             continue
         rehooked(native, value, twin)
-        Wrappers.copied(value, native, twin)
+        Wrappers.copied(value, held[name], native, twin)
 
 
 def _state(value: object) -> object:

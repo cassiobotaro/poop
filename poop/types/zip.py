@@ -1,6 +1,5 @@
 import builtins
 import re
-from itertools import starmap
 from typing import TYPE_CHECKING
 
 from poop.types import mirrors
@@ -19,6 +18,10 @@ if TYPE_CHECKING:
 
 
 _UNEVEN = re.compile(r"zip\(\) argument (\d+) is (shorter|longer) than argument")
+
+
+def _together(items: tuple[Object, ...]) -> Tuple:
+    return Tuple(*items)
 
 
 def _refused(exc: ValueError) -> Exception | None:
@@ -54,7 +57,7 @@ class Zip(_IteratorBase[Tuple], name="zip", iterating="the collection"):
             a_collection(source, "zip") for source in sources
         ]
         super().__init__(
-            starmap(Tuple, builtins.zip(*items, strict=_unwrap_bool(strict, False)))
+            map(_together, builtins.zip(*items, strict=_unwrap_bool(strict, False)))
         )
 
     def _pull(self) -> Tuple:
