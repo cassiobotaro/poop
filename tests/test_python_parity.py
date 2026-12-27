@@ -6149,6 +6149,28 @@ p("%s" % Color.RED)
 )
 """,
     ),
+    "a partial of a partial is one over the innermost block": Pair(
+        python="""
+from functools import partial
+
+p = lambda *each: print(each)
+first = partial(lambda *a, **k: (a, k), 1, x=1)
+second = partial(first, 2, y=2)
+p(second(3))
+p(second.args)
+p(second.keywords)
+p(second.func is first.func)
+""",
+        poop="""
+p = lambda *each: each.print()
+first = Functools.partial(lambda *a, **k: (a, k), 1, x=1)
+second = Functools.partial(first, 2, y=2)
+p(second(3))
+p(second.args)
+p(second.keywords)
+p(second.func == first.func)
+""",
+    ),
 }
 
 
