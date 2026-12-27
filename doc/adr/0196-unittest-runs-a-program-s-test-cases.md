@@ -14,6 +14,8 @@ Amended by [324. subTest answers a manager With enters](0324-subtest-answers-a-m
 
 Amended by [334. Every mirror's object sends itself what a program overrides](0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)
 
+Amended by [347. Unittest holds IsolatedAsyncioTestCase](0347-unittest-holds-isolatedasynciotestcase.md)
+
 ## Context
 
 A POOP program cannot test itself the way a Python program does: `import unittest` is refused (ADR 9), and `obj.assert_()` stops the program at the first failure, with no report of the rest.

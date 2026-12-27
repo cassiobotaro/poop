@@ -226,6 +226,7 @@ _ITS_OWN = {
     "String.Formatter",
     "Threading.Thread",
     "Threading.Timer",
+    "Unittest.IsolatedAsyncioTestCase",
     "Unittest.TestCase",
     "Weakref.WeakKeyDictionary",
     "Weakref.WeakSet",

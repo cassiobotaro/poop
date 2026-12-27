@@ -1,8 +1,8 @@
 """`Unittest`, the injected class that mirrors part of Python's `unittest`.
 
 Built as `Subprocess` is
-(`doc/adr/0196-unittest-runs-a-program-s-test-cases.md`): `TestCase` and
-`SkipTest` are attributes, and `main`, `skip`, `skipIf`, `skipUnless` and
+(`doc/adr/0196-unittest-runs-a-program-s-test-cases.md`): `TestCase`,
+`IsolatedAsyncioTestCase` and `SkipTest` are attributes, and `main`, `skip`, `skipIf`, `skipUnless` and
 `expectedFailure` are messages of the class. A program
 subclasses `TestCase`, as in Python, and names each test `test_…`; `main` finds
 those classes among the program's own names and runs them with Python's own
@@ -19,17 +19,18 @@ import re
 import sys
 import types
 import unittest
+from inspect import isawaitable, iscoroutinefunction, unwrap
 from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._alias import unalias
-from poop.types._argument import a_class, a_text, with_kin
+from poop.types._argument import a_block, a_class, a_text, with_kin
 from poop.types._attr_guard import _checked_name
 from poop.types._bridge import to_poop, to_python
 from poop.types._descriptor import message
 from poop.types._hooked import crossing, hooked, past
 from poop.types._live import Crossing, live
-from poop.types._message import article
+from poop.types._message import article, describe_operand
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 from poop.types._unequal import programs_own, unequal
@@ -37,6 +38,7 @@ from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.block import Block
 from poop.types.boolean import to_boolean, true
 from poop.types.contextlib_ import AbstractContextManager
+from poop.types.coroutine import Coroutine
 from poop.types.dict import Dict
 from poop.types.error import Error
 from poop.types.exceptions import module_mirror
@@ -48,6 +50,7 @@ from poop.types.re_ import Pattern
 from poop.types.string import Str
 from poop.types.traceback_ import _lines, _program_namespace
 from poop.types.tuple import Tuple
+from poop.types.with_ import protocol_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -225,6 +228,16 @@ class TestCase(Object, name="TestCase"):
     def subTest(self, msg: object = MISSING, **params: object) -> SubTest:
         """A manager that reports its body's failure alone and lets the test go on."""
         return SubTest(self, msg, params)
+
+    def addCleanup(
+        self, function: object, /, *args: object, **kwargs: object
+    ) -> NoneClass:
+        """Sends `function` after the test and its `tearDown`, the last added first."""
+        block = a_block(function, "addCleanup", "a block", spelt="lambda: …")
+        # A case no runner built never runs, so there is no end to send it at.
+        if self._running is not None:
+            self._running.addCleanup(block, *args, **kwargs)
+        return none
 
     # --- what a report names it by ---
 
@@ -551,6 +564,61 @@ class TestCase(Object, name="TestCase"):
         raise self._failure(f"{_class_name(classes)} not raised")
 
 
+async def _nothing() -> NoneClass:
+    return none
+
+
+class IsolatedAsyncioTestCase(TestCase, name="IsolatedAsyncioTestCase"):
+    """A `TestCase` whose tests may be async methods: `async def test_sum(self)`.
+
+    Each test has an event loop of its own, which `asyncSetUp`, the test,
+    `asyncTearDown` and the cleanups share, as in Python.
+    """
+
+    __slots__ = ()
+
+    def asyncSetUp(self) -> Coroutine:
+        return Coroutine._of(_nothing())
+
+    def asyncTearDown(self) -> Coroutine:
+        return Coroutine._of(_nothing())
+
+    def addAsyncCleanup(
+        self, func: object, /, *args: object, **kwargs: object
+    ) -> NoneClass:
+        """`addCleanup`, for a block that answers a coroutine, which is awaited."""
+        block = a_block(func, "addAsyncCleanup", "a block", spelt="lambda: …")
+
+        async def cleanup() -> None:
+            await _awaited("addAsyncCleanup's block", block(*args, **kwargs))
+
+        if self._running is not None:
+            self._running.addCleanup(cleanup)
+        return none
+
+    def enterAsyncContext(self, cm: object) -> Coroutine:
+        """Enters `cm`, which is exited after the test, and answers what it gives."""
+        enter, exit_ = protocol_of(
+            cm, ("__aenter__", "__aexit__"), "asynchronous context manager"
+        )
+
+        async def entered() -> object:
+            value = await _awaited("the manager's enter", enter(cm))
+            self.addAsyncCleanup(lambda: exit_(cm, none, none, none))
+            return value
+
+        return Coroutine._of(entered())
+
+
+async def _awaited(what: str, answer: object) -> object:
+    if not isawaitable(answer):
+        got = "none" if _is_absent(answer) else describe_operand(answer)
+        raise mirrors.TypeError(
+            f"{what} answered {got}, which cannot be awaited — write it as async def"
+        )
+    return await answer
+
+
 @final
 class SubTest(AbstractContextManager, name="SubTest"):
     """What `subTest` answers: `With(lambda: self.subTest(n=n)).do(lambda _: ...)`."""
@@ -651,6 +719,28 @@ class _Sent(unittest.TestCase):
     _poop: TestCase
 
 
+class _SentAsync(_Sent, unittest.IsolatedAsyncioTestCase):
+    """`_Sent` with an event loop: an async test is awaited in it."""
+
+
+def _is_async(entry: object) -> bool:
+    """Whether a class body wrote `entry` as `async def`.
+
+    What the class holds answers a `Coroutine` and is no coroutine function
+    itself (ADR 76).
+    """
+    held = getattr(entry, "__func__", getattr(entry, "_fn", entry))
+    return callable(held) and iscoroutinefunction(unwrap(held))
+
+
+def _sending_async(name: str) -> Callable[[_Sent], object]:
+    async def send(self: _Sent) -> None:
+        await _awaited(name, getattr(self._poop, name)())
+
+    send.__name__ = name
+    return send
+
+
 def _native_case(case: type[TestCase]) -> type[unittest.TestCase]:
     """A native test class whose tests are sent to a fresh instance of `case`.
 
@@ -658,25 +748,30 @@ def _native_case(case: type[TestCase]) -> type[unittest.TestCase]:
     test holds its own instance of the program's class.
     """
 
+    is_async = issubclass(case, IsolatedAsyncioTestCase)
+    base = _SentAsync if is_async else _Sent
+
     def init(self: _Sent, methodName: str = "runTest") -> None:  # noqa: N803 — `unittest`'s name
-        unittest.TestCase.__init__(self, methodName)
+        base.__init__(self, methodName)
         self._poop = case(Str(methodName))
         self._poop._running = self
         self._poop._test = methodName
 
-    def send(name: str) -> Callable[[_Sent], None]:
-        def test(self: _Sent) -> None:
+    def send(name: str) -> Callable[[_Sent], object]:
+        def plain(self: _Sent) -> None:
             getattr(self._poop, name)()
 
-        test.__name__ = name
+        plain.__name__ = name
         entry = _written(case, name)
+        awaited = is_async and _is_async(entry)
+        test: Any = _sending_async(name) if awaited else plain
         if isinstance(entry, _Marked):
             # The attributes Python's own decorators set, which its runner reads.
             if entry._why is not None:
-                test.__unittest_skip__ = True  # ty: ignore[missing-attribute]
-                test.__unittest_skip_why__ = entry._why  # ty: ignore[missing-attribute]
+                test.__unittest_skip__ = True
+                test.__unittest_skip_why__ = entry._why
             if entry._expecting:
-                test.__unittest_expecting_failure__ = True  # ty: ignore[missing-attribute]
+                test.__unittest_expecting_failure__ = True
         return test
 
     # The program's class alone: a POOP program is no module, so the `__main__.`
@@ -696,13 +791,14 @@ def _native_case(case: type[TestCase]) -> type[unittest.TestCase]:
         "tearDown": send("tearDown"),
         "setUpClass": classmethod(lambda _klass: case.setUpClass()),
         "tearDownClass": classmethod(lambda _klass: case.tearDownClass()),
+        **{name: _sending_async(name) for name in _ASYNC_FIXTURES if is_async},
         **{name: send(name) for name in _test_names(case)},
     }
     why = next((_SKIPPED[k] for k in case.__mro__ if k in _SKIPPED), None)
     if why is not None:
         namespace["__unittest_skip__"] = True
         namespace["__unittest_skip_why__"] = why
-    return type(case.__name__, (_Sent,), namespace)
+    return type(case.__name__, (base,), namespace)
 
 
 class _Result(unittest.TextTestResult):
@@ -715,6 +811,8 @@ class _Result(unittest.TextTestResult):
     ) -> str:
         return "".join(_lines(err[1], None, True))
 
+
+_ASYNC_FIXTURES = ("asyncSetUp", "asyncTearDown")
 
 _MODULE_FIXTURES = ("setUpModule", "tearDownModule")
 
@@ -754,7 +852,7 @@ def _cases(namespace: dict[str, object]) -> list[type[TestCase]]:
         for _, value in sorted(namespace.items())
         if isinstance(value, type)
         and issubclass(value, TestCase)
-        and value is not TestCase
+        and value not in {TestCase, IsolatedAsyncioTestCase}
     ]
 
 
@@ -823,7 +921,7 @@ class TestProgram(Object, name="TestProgram"):
 class Unittest(Object, name="Unittest"):
     """Python's `unittest`, as a class: `class TestSum(Unittest.TestCase): ...`.
 
-    `TestCase`, `SkipTest`, `main`, and the four decorators as messages that
+    `TestCase`, `IsolatedAsyncioTestCase`, `SkipTest`, `main`, and the four decorators as messages that
     answer a block or take the test. `tests/test_types/test_unittest.py`
     holds the class to `unittest.__all__`, less what ADR 196 leaves out.
     """
@@ -831,6 +929,7 @@ class Unittest(Object, name="Unittest"):
     __slots__ = ()
 
     TestCase = TestCase
+    IsolatedAsyncioTestCase = IsolatedAsyncioTestCase
     SkipTest = SkipTest
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:

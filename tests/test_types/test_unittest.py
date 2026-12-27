@@ -10,7 +10,6 @@ from poop.types.unittest_ import Unittest
 
 # The names `unittest.__all__` holds that ADRs 196 and 208 leave out.
 _LEFT_OUT = {
-    "IsolatedAsyncioTestCase",
     "TestSuite",
     "TextTestRunner",
     "TestLoader",
@@ -80,6 +79,7 @@ def test_unittest_mirrors_part_of_unittest_s_all() -> None:
     mirrored = {name for name in vars(Unittest) if is_message(name)}
     assert mirrored == {
         "TestCase",
+        "IsolatedAsyncioTestCase",
         "SkipTest",
         "main",
         "skip",
@@ -820,3 +820,47 @@ T("test_that")
     with pytest.raises(ExecutionError, match="no such test method in T: test_that"):
         Interpreter().run_source(source, "test_stack.py")
     assert capsys.readouterr().out == "test_it\nHolds.\n"
+
+
+# --- async tests ---
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        (
+            "    def asyncSetUp(self): 5\n    def test_a(self): 1",
+            "asyncSetUp answered none, which cannot be awaited — write it as async def",
+        ),
+        (
+            "    def test_a(self): self.addAsyncCleanup(lambda: 5)",
+            "addAsyncCleanup's block answered an int, which cannot be awaited",
+        ),
+        (
+            "    async def test_a(self): self.enterAsyncContext(5).await_()",
+            "int does not support the asynchronous context manager protocol",
+        ),
+        (
+            "    async def test_a(self): self.addCleanup(5)",
+            "#addCleanup expects a block, got an int",
+        ),
+    ],
+)
+def test_an_async_case_refuses_what_it_cannot_await(
+    body: str, message: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f"class T(Unittest.IsolatedAsyncioTestCase):\n{body}\nUnittest.main()"
+    code, _, err = _run(source, capsys)
+    assert code == 1
+    assert message in err
+
+
+def test_a_cleanup_of_a_case_nothing_runs_is_not_sent(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "case = Unittest.IsolatedAsyncioTestCase()\n"
+        'case.addCleanup(lambda: "sent".print())\n'
+        'case.addAsyncCleanup(lambda: "sent".print())\n'
+    )
+    assert _printed(source, capsys) == ""
