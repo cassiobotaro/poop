@@ -122,6 +122,11 @@ class Partial(Object, name="partial"):
                 "partial expects an argument for every Placeholder"
             ) from None
 
+    def __get__(self, obj: object, owner: object = None) -> object:
+        # A method where it is a class attribute, as Python's is since 3.14:
+        # the receiver goes after the arguments it holds.
+        return self if obj is None else Block(MethodType(self, obj))
+
     @property
     def func(self) -> object:
         return self._native.func

@@ -6530,6 +6530,29 @@ it.reset()
 p(it.next(), it.has_attr("twice"), it.has_attr("zz"))
 """,
     ),
+    "a partial in a class body is a method": Pair(
+        python="""
+import functools
+p = lambda *each: print(each)
+class Tax:
+    rate = 3
+    owed = functools.partial(lambda base, self, x: (base, self.rate * x), 10)
+t = Tax()
+p(t.owed(4))
+t.free = functools.partial(lambda a, b: (a, b), 1)
+p(t.free(2), Tax.owed(t, 5), Tax.owed.args)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Tax:
+    rate = 3
+    owed = Functools.partial(lambda base, self, x: (base, self.rate * x), 10)
+t = Tax()
+p(t.owed(4))
+t.free = Functools.partial(lambda a, b: (a, b), 1)
+p(t.free(2), Tax.owed(t, 5), Tax.owed.args)
+""",
+    ),
 }
 
 
