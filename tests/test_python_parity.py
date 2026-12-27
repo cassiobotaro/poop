@@ -4447,6 +4447,101 @@ With(lambda: c.open("rb")).do(lambda f: f.read().print())
 ).run())
 """,
     ),
+    "an async test shares its loop with its fixtures": Pair(
+        python="""
+import asyncio
+import unittest
+
+class Door:
+    async def __aenter__(self):
+        print("open")
+        return 5
+    async def __aexit__(self, kind, error, trace):
+        print("shut")
+
+class TestAsync(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        print("setUp")
+    async def asyncSetUp(self):
+        self.later = asyncio.create_task(self.answer())
+    async def answer(self):
+        await asyncio.sleep(0)
+        return 3
+    async def bye(self, n):
+        await asyncio.sleep(0)
+        print("bye", n)
+    async def test_a_task(self):
+        self.addAsyncCleanup(self.bye, 1)
+        self.addCleanup(lambda: print("plain"))
+        self.assertEqual(await self.later, 3)
+        self.assertEqual(await self.enterAsyncContext(Door()), 5)
+    async def test_b_fails(self):
+        await asyncio.sleep(0)
+        self.assertEqual(await self.later, 4)
+    def test_c_plain(self):
+        self.assertEqual(asyncio.run(self.answer()), 3)
+    async def asyncTearDown(self):
+        await self.later
+        print("asyncTearDown")
+    def tearDown(self):
+        print("tearDown")
+
+class TestPlain(unittest.TestCase):
+    def tearDown(self):
+        print("down")
+    def test_a(self):
+        self.addCleanup(print, "first added")
+        self.addCleanup(print, "last added")
+
+got = unittest.main(exit=False).result
+print(got.testsRun, len(got.failures), len(got.errors))
+""",
+        poop="""
+class Door:
+    async def __aenter__(self):
+        "open".print()
+        return 5
+    async def __aexit__(self, kind, error, trace):
+        "shut".print()
+
+class TestAsync(Unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        "setUp".print()
+    async def asyncSetUp(self):
+        self.later = Async.create_task(self.answer())
+    async def answer(self):
+        Async.sleep(0).await_()
+        return 3
+    async def bye(self, n):
+        Async.sleep(0).await_()
+        ("bye", n).print()
+    async def test_a_task(self):
+        self.addAsyncCleanup(self.bye, 1)
+        self.addCleanup(lambda: "plain".print())
+        self.assertEqual(self.later.await_(), 3)
+        self.assertEqual(self.enterAsyncContext(Door()).await_(), 5)
+    async def test_b_fails(self):
+        Async.sleep(0).await_()
+        self.assertEqual(self.later.await_(), 4)
+    def test_c_plain(self):
+        self.assertEqual(Async.run(self.answer()), 3)
+    async def asyncTearDown(self):
+        self.later.await_()
+        "asyncTearDown".print()
+    def tearDown(self):
+        "tearDown".print()
+
+class TestPlain(Unittest.TestCase):
+    def tearDown(self):
+        "down".print()
+    def test_a(self):
+        self.addCleanup(lambda text: text.print(), "first added")
+        self.addCleanup(lambda text: text.print(), "last added")
+
+got = Unittest.main(exit=False).result
+(got.testsRun, got.failures.len(), got.errors.len()).print()
+""",
+    ),
     "a collection given itself": Pair(
         python="""
 from collections import deque
