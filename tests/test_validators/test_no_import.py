@@ -1,12 +1,10 @@
 import ast
-import re
 
 import pytest
 
 from poop.errors import ValidationError
 from poop.interpreter import Interpreter
-from poop.transformers import DEFAULT_NAMESPACE
-from poop.validators.no_import import _INJECTED, NoImportValidator
+from poop.validators.no_import import NoImportValidator
 
 
 def test_import_raises_validation_error() -> None:
@@ -33,12 +31,13 @@ def _refusal(source: str) -> str:
 
 
 @pytest.mark.parametrize("source", ["import ast", "from ast import parse"])
-def test_the_sentence_names_the_module_and_every_injected_name(source: str) -> None:
+def test_the_sentence_names_the_module_and_shows_one_in_scope(source: str) -> None:
     # Not "POOP is the language, not the library": POOP mirrors much of the
-    # library, in a closed list (ADR 286, ADR 292).
+    # library, in a closed list (ADR 286, ADR 292). It lists no names: there are
+    # over a hundred (ADR 343).
     assert _refusal(source) == (
         "import is forbidden — ast is not a module POOP mirrors; "
-        f"the names it injects ({_INJECTED}) are already in scope"
+        "the ones it mirrors are already in scope, as in Json.dumps([1, 2])"
     )
 
 
@@ -46,15 +45,6 @@ def test_a_relative_import_from_a_package_is_named_with_its_dots() -> None:
     assert _refusal("from ..pkg import helpers").startswith(
         "import is forbidden — ..pkg is not a module POOP mirrors;"
     )
-
-
-def test_the_names_in_the_sentence_are_the_ones_a_program_is_handed() -> None:
-    # The sentence said `(Try, With)` after `Async` and `AsyncWith` had joined
-    # them: a name added to the namespace has to be added here.
-    listed = re.search(r"\((.+?)\)", _refusal("import ast"))
-    assert listed is not None
-    injected = {name for name in DEFAULT_NAMESPACE if not name.startswith("_poop_")}
-    assert set(listed.group(1).split(", ")) == injected
 
 
 @pytest.mark.parametrize(
