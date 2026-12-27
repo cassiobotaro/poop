@@ -4225,6 +4225,36 @@ held = Contextvars.copy_context()
 (list(held.map(lambda each: each.name)), held.len()).print()
 """,
     ),
+    "a cookie is given any value": Pair(
+        python="""
+from http.cookies import BaseCookie, SimpleCookie
+
+jar = SimpleCookie()
+jar["n"] = 7
+jar["n"]["max-age"] = 60
+jar["f"] = 1.5
+jar["b"] = True
+jar["l"] = [1, "a"]
+print(jar.output())
+print(repr(jar["n"].value))
+plain = BaseCookie()
+plain["n"] = 7
+print(plain.output())
+""",
+        poop="""
+jar = Http.cookies.SimpleCookie()
+jar.at_put("n", 7)
+jar.at("n").at_put("max-age", 60)
+jar.at_put("f", 1.5)
+jar.at_put("b", True)
+jar.at_put("l", [1, "a"])
+jar.output().print()
+jar.at("n").value.repr().print()
+plain = Http.cookies.BaseCookie()
+plain.at_put("n", 7)
+plain.output().print()
+""",
+    ),
     "a collection given itself": Pair(
         python="""
 from collections import deque
