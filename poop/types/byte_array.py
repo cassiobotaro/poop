@@ -106,6 +106,9 @@ class ByteArray(
     def __add__(self, other: object) -> ByteArray:
         # Every byte-like passes: CPython concatenates `bytearray + bytes` and
         # answers bytearray. Anything else -> faithful TypeError, not #_value.
+        answer = reflected(other, "__radd__", self)
+        if answer is not NotImplemented:
+            return answer
         raw = _faithful(other)
         if not isinstance(raw, Buffer):
             return NotImplemented
