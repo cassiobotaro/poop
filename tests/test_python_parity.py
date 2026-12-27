@@ -4660,6 +4660,20 @@ Try(lambda: lists.items() & lists.items()).except_(
 ).run()
 """,
     ),
+    "a malformed XML's error says where and why": Pair(
+        python="""
+import xml.etree.ElementTree as ET
+try:
+    ET.fromstring("<a><b></a>")
+except ET.ParseError as e:
+    print(e.code, e.position, str(e))
+""",
+        poop="""
+Try(lambda: ElementTree.fromstring("<a><b></a>")).except_(
+    ElementTree.ParseError, lambda e: (e.code, e.position, e.message()).print()
+).run()
+""",
+    ),
 }
 
 
