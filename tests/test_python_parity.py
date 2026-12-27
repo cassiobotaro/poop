@@ -4722,6 +4722,19 @@ refused(lambda: b"a" < m)
 refused(lambda: m < a)
 """,
     ),
+    "a bool scales a timedelta from either side": Pair(
+        python="""
+from datetime import timedelta
+day = timedelta(1)
+print(True * day == day, day * True == day, False * day == timedelta(0))
+print(day / True == day, day // True == day)
+""",
+        poop="""
+day = TimeDelta(1)
+(True * day == day, day * True == day, False * day == TimeDelta(0)).print()
+(day / True == day, day // True == day).print()
+""",
+    ),
 }
 
 

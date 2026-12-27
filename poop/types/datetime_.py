@@ -292,7 +292,7 @@ class _Temporal(_Mixin):
         """The native behind `other`, or `NOT_NUMERIC` when Python takes none."""
         if isinstance(other, _Temporal):
             return other._value
-        if isinstance(other, (Int, Float)):
+        if isinstance(other, (Int, Float, Boolean)):
             return _num_value(other)
         return NOT_NUMERIC
 
