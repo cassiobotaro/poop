@@ -4,6 +4,7 @@ from poop.types import mirrors
 from poop.types._iterator_base import _IteratorBase
 from poop.types._sentinel import UNPEEKED
 from poop.types.none import none
+lazy from poop.types.error import held_by
 
 if TYPE_CHECKING:
     from collections.abc import Generator as _Raw
@@ -72,7 +73,7 @@ class Generator(_IteratorBase["Object"], name="generator"):
         self._refuse_parked("throw")
         # A POOP body cannot catch what is thrown at its `yield` — a `Try`'s
         # block is a function of its own — so the error comes back out.
-        return self._raw().throw(error)
+        return self._raw().throw(cast("BaseException", held_by(error)))
 
     def close(self) -> NoneClass:
         self._peeked = UNPEEKED

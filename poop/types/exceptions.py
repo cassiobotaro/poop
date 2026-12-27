@@ -52,6 +52,7 @@ lazy from poop.types._argument import a_collection, a_text
 lazy from poop.types._bridge import to_poop, to_python
 lazy from poop.types._unwrap import _unwrap_bool
 lazy from poop.types.block import _count
+lazy from poop.types.boolean import to_boolean
 lazy from poop.types.error import Error
 lazy from poop.types.list import List
 lazy from poop.types.none import none
@@ -589,6 +590,16 @@ def add_note(exc: BaseException, note: object) -> NoneClass:
     return none
 
 
+def _is_identical(self: BaseException, other: object) -> Boolean:
+    # A caught `Error` stands for the exception it wraps, this one included.
+    held = other._exception if isinstance(other, Error) else other
+    return to_boolean(self is held)
+
+
+def _not_identical(self: BaseException, other: object) -> Boolean:
+    return _is_identical(self, other).not_()
+
+
 def _add_note(self: BaseException, note: object) -> NoneClass:
     return add_note(self, note)
 
@@ -655,6 +666,8 @@ _INSTANCE_SIDE: dict[str, object] = {
     "raise_": _raise,
     "raise_from": _raise_from,
     "add_note": _add_note,
+    "is_identical": _is_identical,
+    "not_identical": _not_identical,
     "print": _print,
     "__repr__": _repr,
     "__getattribute__": _getattribute,

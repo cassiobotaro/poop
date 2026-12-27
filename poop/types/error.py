@@ -1,10 +1,12 @@
 import builtins
-from typing import TYPE_CHECKING, Never, final
+import copy
+from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast
+from weakref import WeakKeyDictionary
 
 from poop.types._argument import fits
 from poop.types._message import poop_message
 from poop.types._selectors import explain, is_message, not_understood
-from poop.types._unequal import unequal
+from poop.types._unequal import programs_own, unequal, written_by_program
 from poop.types.block import _as_block
 from poop.types.boolean import to_boolean
 from poop.types.exceptions import (
@@ -21,10 +23,12 @@ from poop.types.exceptions import (
 from poop.types.list import List
 from poop.types.meta import PoopMeta, class_side_named
 from poop.types.none import none
-from poop.types.object import MessageNotUnderstood, Object
+from poop.types.object import MessageNotUnderstood, Object, remove_attribute
 from poop.types.string import Str
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
     from poop.types.tuple import Tuple
@@ -87,18 +91,117 @@ def _answer(exception: BaseException, name: str) -> object:
     return found.__get__(exception, klass) if hasattr(type(found), "__get__") else found
 
 
+def held_by(value: object) -> object:
+    """The exception a caught `Error` stands for, or `value` itself."""
+    return value._exception if isinstance(value, Error) else value
+
+
 def _linked(exception: BaseException | None) -> Error | NoneClass:
     return none if exception is None else Error(exception)
 
 
-@final
+# What Python asks an object's class for, which a caught error is asked on the
+# exception's behalf: `list(e)`, `bool(e)`, `e(1)`, `e < other`. The operators
+# with a reflected and an in-place form are spelled out below.
+_ASKED = [
+    *("bool", "len", "length_hint", "iter", "next", "contains", "reversed", "call"),
+    *("getitem", "setitem", "delitem", "format", "lt", "le", "gt", "ge"),
+    *("int", "float", "complex", "index", "bytes", "abs", "round", "neg", "pos"),
+    *("invert", "enter", "exit", "aenter", "aexit", "aiter", "anext", "await"),
+]
+_ASKED += [
+    f"{side}{operation}"
+    for operation in (
+        *("add", "sub", "mul", "matmul", "truediv", "floordiv", "mod", "divmod"),
+        *("pow", "lshift", "rshift", "and", "xor", "or"),
+    )
+    for side in ("", "r", "i")
+]
+_SLOTS = tuple(f"__{name}__" for name in _ASKED)
+
+
+def _asking(slot: str) -> Callable[..., object]:
+    """`slot` of a caught error, answered by the exception's own."""
+
+    def ask(self: Error, *args: object) -> object:
+        exception: Any = self._exception
+        return getattr(type(exception), slot)(exception, *map(held_by, args))
+
+    return ask
+
+
+# The class each program's exception class is caught as, when it writes a slot.
+_CAUGHT_AS: WeakKeyDictionary[type, type[Error]] = WeakKeyDictionary()
+
+
+def _caught_as(kind: type) -> type[Error]:
+    """`Error`, or the one of it that answers the slots `kind`'s program wrote.
+
+    Python looks a slot up on the class, so what `does_not_understand` answers
+    does not reach it.
+    """
+    found = _CAUGHT_AS.get(kind)
+    if found is None:
+        slots = {slot: _asking(slot) for slot in _SLOTS if programs_own(kind, slot)}
+        found = Error
+        if slots:
+            namespace: dict[str, object] = {
+                "__slots__": (),
+                "__module__": __name__,
+                **slots,
+            }
+            found = cast("type[Error]", PoopMeta("object", (Error,), namespace))
+        _CAUGHT_AS[kind] = found
+    return found
+
+
 class Error(Object, name="object"):
     """Wraps a caught Python exception as a POOP object."""
 
     __slots__ = ("_exception",)
 
+    _exception: BaseException
+
+    # A built exception compared with the caught one asks this side, which knows
+    # both are one object (`unequal`).
+    _compares: ClassVar[bool] = True
+
+    def __new__(cls, exception: BaseException) -> Self:
+        kind = type(exception)
+        # A program's class alone writes slots of its own (ADR 83).
+        if kind.__module__ == "__main__":
+            return cast("Self", object.__new__(_caught_as(kind)))
+        return object.__new__(cls)
+
     def __init__(self, exception: BaseException) -> None:
-        self._exception = exception
+        # Past `__setattr__`, which stores on the exception.
+        object.__setattr__(self, "_exception", exception)
+
+    def __setattr__(self, name: str, value: object) -> None:
+        """`e.code = 5`: stored on the exception, as Python stores it.
+
+        Where a caught one still holds it when it is signalled again, and where
+        the object the program built and raised reads it too (ADR 348).
+        """
+        if name == "args":
+            object.__setattr__(self, name, value)
+            return
+        setattr(self._exception, name, value)
+
+    def __delattr__(self, name: str) -> None:
+        remove_attribute(self._exception, name)
+
+    def __copy__(self) -> Error:
+        return Error(copy.copy(self._exception))
+
+    def __deepcopy__(self, memo: dict[int, Any]) -> Error:
+        return Error(copy.deepcopy(self._exception, memo))
+
+    def set_attr(self, name: Str, value: object) -> NoneClass:
+        # Sent to the exception when it is a POOP object, so a refusal names it.
+        if isinstance(self._exception, Object):
+            return self._exception.set_attr(name, value)
+        return super().set_attr(name, value)
 
     def message(self) -> Str:
         # Through `poop_message`, like the uncaught path: a handler reading
@@ -222,6 +325,10 @@ class Error(Object, name="object"):
             and not (module and not isinstance(value, (Object, PoopMeta)))
         }
 
+    def _programs_own(self, name: str) -> bool:
+        """Whether the exception's class answers `name` as a program wrote it."""
+        return programs_own(type(self._exception), name)
+
     def dir(self) -> List:
         # The wrapper's messages and the exception's forwarded state, as one
         # listing: `Object.dir` reads `builtins.dir(self)`, which cannot see
@@ -231,6 +338,11 @@ class Error(Object, name="object"):
                 *(n for n in builtins.dir(self) if is_message(n)),
                 *self._state(),
                 *_answers(self._exception),
+                *(
+                    n
+                    for n in builtins.dir(self._exception)
+                    if is_message(n) and self._programs_own(n)
+                ),
             }
         )
         return List(*(Str(name) for name in names))
@@ -240,10 +352,21 @@ class Error(Object, name="object"):
         # `Error` per handler, and the error `raise_` re-signals must compare
         # equal to the one first caught, the identity its docstring promises.
         # The shape `_MethodBlock` uses for a bound
-        # method: equal by what is wrapped, never by the wrapper.
-        if not isinstance(other, Error):
-            return unequal(other)
-        return to_boolean(self._exception is other._exception)
+        # method: equal by what is wrapped, never by the wrapper. So is the
+        # exception the program built and raised, and an `__eq__` its class
+        # wrote is the one that answers.
+        exception, held = self._exception, held_by(other)
+        if self._programs_own("__eq__"):
+            return to_boolean(exception == held)
+        if exception is held:
+            return to_boolean(True)
+        return unequal(held)
+
+    def is_identical(self, other: object) -> Boolean:
+        return to_boolean(self._exception is held_by(other))
+
+    def not_identical(self, other: object) -> Boolean:
+        return to_boolean(self._exception is not held_by(other))
 
     def __hash__(self) -> int:
         return hash(self._exception)
@@ -275,6 +398,10 @@ class Error(Object, name="object"):
         state = self._state()
         if raw in state:
             return _as_block(state[raw])
+        # What the program's class defines: its methods, its properties and its
+        # constants, read off the exception so that `self` is the exception.
+        if self._programs_own(raw):
+            return _as_block(getattr(self._exception, raw))
         kind = self.kind()
         label = str(kind.name())
         # A `BaseException` native the class side already refuses by name —
@@ -291,6 +418,8 @@ class Error(Object, name="object"):
                 name=raw,
                 obj=self,
             )
+        if self._programs_own("does_not_understand"):
+            return cast("Object", self._exception).does_not_understand(name)
         raise MessageNotUnderstood(explain(self, raw, label), name=raw, obj=self)
 
     def __str__(self) -> str:
@@ -303,3 +432,8 @@ class Error(Object, name="object"):
         name = self.kind().name()
         message = self.message()
         return f"{name}: {message}" if str(message) else str(name)
+
+    def __repr__(self) -> str:
+        if written_by_program(self._exception, "__repr__"):
+            return repr(self._exception)
+        return str(self)

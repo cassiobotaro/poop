@@ -6206,6 +6206,288 @@ class Pair(tuple):
 p(Pair([9]).sorted())
 """,
     ),
+    "a caught error answers what its class defines": Pair(
+        python="""
+p = lambda *each: print(each)
+class Reply(Exception):
+    kind_of = "http"
+
+    def __init__(self, status):
+        super().__init__(f"HTTP {status}")
+        self.status = status
+
+    @property
+    def family(self): return self.status // 100
+
+    @classmethod
+    def label(cls): return "label"
+
+    def retryable(self, extra=0): return (self.status + extra) >= 500
+
+class Gone(Reply):
+    def retryable(self, extra=0): return (super().retryable(extra), self.kind_of)
+
+try: raise Reply(503)
+except Reply as e: p(e.retryable(), e.retryable(extra=1), e.family, e.kind_of, e.label())
+try: raise Gone(410)
+except Reply as e: p(e.retryable(), e.family, hasattr(e, "family"), getattr(e, "kind_of"), hasattr(e, "zz"))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Reply(Exception):
+    kind_of = "http"
+
+    def __init__(self, status):
+        super().__init__(f"HTTP {status}")
+        self.status = status
+
+    @property
+    def family(self): return self.status // 100
+
+    @classmethod
+    def label(cls): return "label"
+
+    def retryable(self, extra=0): return (self.status + extra) >= 500
+
+class Gone(Reply):
+    def retryable(self, extra=0): return (super().retryable(extra), self.kind_of)
+
+Try(lambda: Reply(503).raise_()).except_(Reply, lambda e: p(e.retryable(), e.retryable(extra=1), e.family, e.kind_of, e.label())).run()
+Try(lambda: Gone(410).raise_()).except_(Reply, lambda e: p(e.retryable(), e.family, e.has_attr("family"), e.get_attr("kind_of"), e.has_attr("zz"))).run()
+""",
+    ),
+    "a caught error keeps what a handler stores on it": Pair(
+        python="""
+p = lambda *each: print(each)
+class Low(Exception):
+    @property
+    def level(self): return self._level
+
+    @level.setter
+    def level(self, value): self._level = value * 2
+
+def outer():
+    try: raise Low("x")
+    except Low as e:
+        e.where = "outer"
+        e.where += "!"
+        e.level = 4
+        setattr(e, "code", 7)
+        e.args = (5,)
+        raise
+try: outer()
+except Low as e:
+    p(e.where, e.level, e.code, e.args)
+    del e.where
+    delattr(e, "code")
+    p(hasattr(e, "where"), hasattr(e, "code"))
+try: "\\xe9".encode("ascii")
+except UnicodeError as e:
+    e.seen = 1
+    p(e.seen, e.start)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Low(Exception):
+    @property
+    def level(self): return self._level
+
+    @level.setter
+    def level(self, value): self._level = value * 2
+
+class Handler:
+    def store(self, e):
+        e.where = "outer"
+        e.where += "!"
+        e.level = 4
+        e.set_attr("code", 7)
+        e.args = (5,)
+        e.raise_()
+
+    def read(self, e):
+        p(e.where, e.level, e.code, e.args)
+        del e.where
+        e.del_attr("code")
+        p(e.has_attr("where"), e.has_attr("code"))
+
+    def native(self, e):
+        e.set_attr("seen", 1)
+        p(e.seen, e.start)
+h = Handler()
+Try(lambda: Try(lambda: Low("x").raise_()).except_(Low, h.store).run()).except_(Low, h.read).run()
+Try(lambda: "\\xe9".encode("ascii")).except_(UnicodeError, h.native).run()
+""",
+    ),
+    "a caught error is the exception that was raised": Pair(
+        python="""
+p = lambda *each: print(each)
+class Same(Exception):
+    def __eq__(self, other): return type(other) is Same and self.args == other.args
+    def __hash__(self): return 1
+
+err = ValueError("a")
+try: raise err
+except ValueError as e:
+    p(e == err, err == e, e is err, err is e, e is not err, err is not e, e != err, e == ValueError("a"))
+    p([e].count(err), [err].index(e), {err: 1}.get(e), hash(e) == hash(err), len({e, err}))
+try: raise Same(1)
+except Same as e: p(e == Same(1), Same(1) == e, e != Same(1), e == Same(2), e is Same(1), [Same(1)].count(e))
+try: raise KeyError("k") from err
+except KeyError as e: p(e.__cause__ is err, e.__cause__ == err)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Same(Exception):
+    def __eq__(self, other): return other.is_instance(Same).and_(lambda: self.args == other.args)
+    def __hash__(self): return 1
+err = ValueError("a")
+class Handler:
+    def same(self, e):
+        p(e == err, err == e, e.is_identical(err), err.is_identical(e), e.not_identical(err), err.not_identical(e), e != err, e == ValueError("a"))
+        p([e].count(err), [err].index(e), {err: 1}.get(e), e.hash() == err.hash(), {e, err}.len())
+Try(lambda: err.raise_()).except_(ValueError, Handler().same).run()
+Try(lambda: Same(1).raise_()).except_(Same, lambda e: p(e == Same(1), Same(1) == e, e != Same(1), e == Same(2), e.is_identical(Same(1)), [Same(1)].count(e))).run()
+Try(lambda: KeyError("k").raise_from(err)).except_(KeyError, lambda e: p(e.cause().is_identical(err), e.cause() == err)).run()
+""",
+    ),
+    "a caught error answers the slots its class writes": Pair(
+        python="""
+p = lambda *each: print(each)
+class Errors(Exception):
+    def __init__(self, found):
+        super().__init__("found")
+        self.found = found
+    def __iter__(self): return iter(self.found)
+    def __len__(self): return len(self.found)
+    def __bool__(self): return False
+    def __call__(self, x): return ("called", x)
+    def __add__(self, other): return ("add", other)
+    def __radd__(self, other): return ("radd", other)
+    def __lt__(self, other): return self.args < other.args
+    def __repr__(self): return "Errors!"
+    def __format__(self, spec): return "as " + spec
+
+try: raise Errors([1, 2])
+except Errors as e:
+    p(list(e), len(e), bool(e), e(9), e + 1, 1 + e, e < e, sorted([e, e])[0] is e, repr(e), f"{e:x}")
+""",
+        poop="""
+p = lambda *each: each.print()
+class Errors(Exception):
+    def __init__(self, found):
+        super().__init__("found")
+        self.found = found
+    def __iter__(self): return self.found.iter()
+    def __len__(self): return self.found.len()
+    def __bool__(self): return False
+    def __call__(self, x): return ("called", x)
+    def __add__(self, other): return ("add", other)
+    def __radd__(self, other): return ("radd", other)
+    def __lt__(self, other): return self.args < other.args
+    def __repr__(self): return "Errors!"
+    def __format__(self, spec): return "as " + spec
+
+Try(lambda: Errors([1, 2]).raise_()).except_(Errors, lambda e: p(list(e), e.len(), bool(e), e(9), e + 1, 1 + e, e < e, [e, e].sorted().at(0).is_identical(e), e.repr(), f"{e:x}")).run()
+""",
+    ),
+    "a caught error is copied, thrown and dispatched on as its exception": Pair(
+        python="""
+import copy, dataclasses, functools
+from dataclasses import dataclass, field
+
+p = lambda *each: print(each)
+@dataclass
+class Bad(ValueError):
+    code: int
+    more: list = field(default_factory=list)
+kind = functools.singledispatch(lambda x: "any")
+kind.register(ValueError, lambda x: "value")
+kind.register(Bad, lambda x: "bad")
+class Reader:
+    @functools.singledispatchmethod
+    def read(self, x, *rest): return ("any", rest)
+    @read.register(Bad)
+    def bad(self, x, *rest): return ("bad", x.code, rest)
+def gen(): yield 1
+def handle(e):
+    p(kind(e), Reader().read(e, 1), dataclasses.is_dataclass(e))
+    again, deep = copy.copy(e), None
+    p(again is e, type(again) is type(e), again.args)
+    g = gen()
+    next(g)
+    try: g.throw(e)
+    except ValueError as thrown: p(thrown is e)
+for each in (Bad(3), ValueError("v")):
+    try: raise each
+    except ValueError as e: handle(e)
+try: raise Bad(4)
+except Bad as e:
+    deep = copy.deepcopy(e)
+    p(dataclasses.asdict(e), dataclasses.astuple(e), [f.name for f in dataclasses.fields(e)], dataclasses.replace(e, code=5).code, e == Bad(4), deep.more is e.more, deep.code)
+""",
+        poop="""
+p = lambda *each: each.print()
+@dataclass
+class Bad(ValueError):
+    code: int
+    more: list = field(default_factory=list)
+kind = Functools.singledispatch(lambda x: "any")
+kind.register(ValueError, lambda x: "value")
+kind.register(Bad, lambda x: "bad")
+class Reader:
+    @Functools.singledispatchmethod
+    def read(self, x, *rest): return ("any", rest)
+    @read.register(Bad)
+    def bad(self, x, *rest): return ("bad", x.code, rest)
+gen = lambda: (yield 1)
+class Handler:
+    def handle(self, e):
+        p(kind(e), Reader().read(e, 1), Dataclasses.is_dataclass(e))
+        again = Copy.copy(e)
+        p(again.is_identical(e), again.class_().is_identical(e.class_()), again.args)
+        g = gen()
+        g.next()
+        Try(lambda: g.throw(e)).except_(ValueError, lambda thrown: p(thrown.is_identical(e))).run()
+    def fields(self, e):
+        deep = Copy.deepcopy(e)
+        p(Dataclasses.asdict(e), Dataclasses.astuple(e), list(Dataclasses.fields(e).map(lambda f: f.name)), Dataclasses.replace(e, code=5).code, e == Bad(4), deep.more.is_identical(e.more), deep.code)
+h = Handler()
+(Bad(3), ValueError("v")).do(lambda each: Try(lambda: each.raise_()).except_(ValueError, h.handle).run())
+Try(lambda: Bad(4).raise_()).except_(Bad, h.fields).run()
+""",
+    ),
+    "a caught error is thrown at an async generator, and answers any name its class does": Pair(
+        python="""
+import asyncio
+p = lambda *each: print(each)
+class Any(Exception):
+    def __getattr__(self, name): return "any " + name
+async def ticks(): yield 1
+async def main():
+    try: raise Any(1)
+    except Any as e: held = e
+    p(held.zip)
+    t = ticks()
+    await anext(t)
+    try: await t.athrow(held)
+    except Any as e: p(e is held)
+asyncio.run(main())
+""",
+        poop="""
+p = lambda *each: each.print()
+class Any(Exception):
+    def does_not_understand(self, name): return "any " + name
+class Clock:
+    async def ticks(self): yield 1
+    async def main(self):
+        held = Try(lambda: Any(1).raise_()).except_(Any, lambda e: e).run()
+        p(held.zip)
+        t = self.ticks()
+        t.anext().await_()
+        Try(lambda: t.athrow(held)).except_(Any, lambda e: p(e.is_identical(held))).await_()
+Async.run(Clock().main())
+""",
+    ),
 }
 
 

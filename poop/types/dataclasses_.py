@@ -42,6 +42,7 @@ from poop.types.boolean import to_boolean
 from poop.types.copy_ import Copy
 from poop.types.default_dict import DefaultDict
 from poop.types.dict import Dict
+from poop.types.error import held_by
 from poop.types.exceptions import module_mirror
 from poop.types.frozen_dict import FrozenDict
 from poop.types.list import List
@@ -412,8 +413,9 @@ class Field(Object, name="Field"):
 
 def _a_dataclass(value: object, selector: str) -> object:
     """`value` if it is a dataclass instance, or POOP's refusal."""
-    if dataclasses.is_dataclass(value) and not isinstance(value, type):
-        return value
+    held = held_by(value)
+    if dataclasses.is_dataclass(held) and not isinstance(held, type):
+        return held
     raise mirrors.TypeError(
         f"#{selector} expects a dataclass instance, got {_kind(value)}"
     )
@@ -541,12 +543,13 @@ class Dataclasses(Object, name="Dataclasses"):
     @staticmethod
     def fields(class_or_instance: object) -> Tuple:
         """The fields of a dataclass or of one of its instances, in order."""
-        if not dataclasses.is_dataclass(class_or_instance):
+        held = held_by(class_or_instance)
+        if not dataclasses.is_dataclass(held):
             raise mirrors.TypeError(
                 "#fields expects a dataclass or a dataclass instance, "
                 f"got {_kind(class_or_instance)}"
             )
-        return Tuple(*(Field(f) for f in dataclasses.fields(class_or_instance)))
+        return Tuple(*(Field(f) for f in dataclasses.fields(held)))
 
     @staticmethod
     def asdict(obj: object, *, dict_factory: object = None) -> object:
@@ -563,9 +566,9 @@ class Dataclasses(Object, name="Dataclasses"):
     @staticmethod
     def replace(obj: object, /, **changes: object) -> object:
         """A copy of the instance with the fields named changed."""
-        _a_dataclass(obj, "replace")
+        held = _a_dataclass(obj, "replace")
         try:
-            return dataclasses.replace(cast("Any", obj), **changes)
+            return dataclasses.replace(cast("Any", held), **changes)
         except TypeError as exc:
             reraise_programs_own(exc)
             raise mirrors.TypeError(str(exc)) from None
@@ -576,7 +579,7 @@ class Dataclasses(Object, name="Dataclasses"):
     @staticmethod
     def is_dataclass(obj: object) -> Boolean:
         """Whether `obj` is a dataclass or an instance of one."""
-        return to_boolean(dataclasses.is_dataclass(obj))
+        return to_boolean(dataclasses.is_dataclass(held_by(obj)))
 
     @staticmethod
     def make_dataclass(
