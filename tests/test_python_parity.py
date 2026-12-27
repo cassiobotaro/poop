@@ -4735,6 +4735,42 @@ day = TimeDelta(1)
 (day / True == day, day // True == day).print()
 """,
     ),
+    "an enum's inherited constructors answer a member": Pair(
+        python="""
+from enum import Enum, IntEnum, IntFlag
+class Level(IntEnum):
+    LOW = 1
+class Mark(bytes, Enum):
+    A = b"a"
+class Ratio(float, Enum):
+    HALF = 0.5
+class Perm(IntFlag):
+    R = 1
+    W = 2
+print(Level.from_bytes(b"\\x01").name, Mark.fromhex("61").name)
+print(Ratio.fromhex("0x1p-1").name, Perm.from_bytes(b"\\x03") == Perm.R | Perm.W)
+try:
+    Level.from_bytes(b"\\x02")
+except ValueError as e:
+    print(e)
+""",
+        poop="""
+class Level(IntEnum):
+    LOW = 1
+class Mark(bytes, Enum):
+    A = b"a"
+class Ratio(float, Enum):
+    HALF = 0.5
+class Perm(IntFlag):
+    R = 1
+    W = 2
+(Level.from_bytes(b"\\x01").name, Mark.fromhex("61").name).print()
+(Ratio.fromhex("0x1p-1").name, Perm.from_bytes(b"\\x03") == Perm.R | Perm.W).print()
+Try(lambda: Level.from_bytes(b"\\x02")).except_(
+    ValueError, lambda e: e.message().print()
+).run()
+""",
+    ),
 }
 
 

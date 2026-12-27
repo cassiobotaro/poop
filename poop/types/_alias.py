@@ -46,12 +46,16 @@ answer as the subclass, except that a subclass which declares its own
 """
 
 from copy import copy
+from enum import EnumType
 from itertools import takewhile
 from typing import TYPE_CHECKING, overload
 
 from poop.types import mirrors
 from poop.types._cloak import cloak
 from poop.types.meta import PoopMeta
+
+# circular: _bridge imports the wrappers, whose constructors come here
+lazy from poop.types._bridge import to_poop
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -226,10 +230,13 @@ def wrapped_instance[T](cls: type[T], *args: object) -> T:
     break `bytes.fromhex("6162")`, the only spelling a reader would use, while
     `b"".fromhex("6162")` sent to an instance works.
 
-    Three receivers, three answers. The alias answers the wrapper's own
+    Four receivers, four answers. The alias answers the wrapper's own
     instance; a plain wrapper builds itself; a program's subclass is built
-    from the wrapper's constructor so `class B(bytes)` still answers a `B`.
+    from the wrapper's constructor so `class B(bytes)` still answers a `B`;
+    an enum looks the value up, so `Level.from_bytes(b"\\x01")` is a member.
     """
+    if isinstance(cls, EnumType):
+        return cls(*map(to_poop, args))
     wrapper = unalias(cls)
     if wrapper is not cls:
         return wrapper(*args)
