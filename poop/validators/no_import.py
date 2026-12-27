@@ -288,6 +288,12 @@ def _mirror(module: str | None) -> str | None:
     return next((_MIRRORED[p] for p in prefixes if p in _MIRRORED), None)
 
 
+def in_scope_as(module: str) -> str | None:
+    """`math is already in scope as Math, …`, or `None` for a module not mirrored."""
+    sentence = _MIRRORED.get(module)
+    return sentence and sentence.removeprefix("import is forbidden — ")
+
+
 class _Visitor(ErrorCollector):
     def visit_Import(self, node: ast.Import) -> None:
         named = (_mirror(alias.name) for alias in node.names)
