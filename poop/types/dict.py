@@ -54,7 +54,7 @@ class Dict(_MappingMixin, name="dict"):
         # leave an alias at the unchanged original.
         if entries_of(other) is None and not isinstance(other, Iterable):
             return NotImplemented
-        self.update(cast("Object", other))
+        self._take_in(cast("Object", other), {})
         return self
 
     @overload
@@ -88,6 +88,17 @@ class Dict(_MappingMixin, name="dict"):
     def update(
         self, other: Object | NoneClass | None = None, /, **pairs: Object
     ) -> NoneClass:
+        self._take_in(other, pairs)
+        return none
+
+    def _take_in(
+        self, other: Object | NoneClass | None, pairs: dict[str, Object]
+    ) -> None:
+        """`update`, for the callers Python has go past a program's own.
+
+        The constructor of an `OrderedDict` or a `defaultdict`, and `|=`, never
+        send the `update` a program's class wrote.
+        """
         # CPython's dict.update accepts a mapping, an object read by its
         # `keys` (ADR 304), or an iterable of key/value pairs, e.g.
         # ``d.update([(k1, v1), (k2, v2)])`` — not just another dict.
@@ -120,7 +131,6 @@ class Dict(_MappingMixin, name="dict"):
         # would have written.
         for name, value in pairs.items():
             self._data[Str(name)] = value
-        return none
 
     # A dict can hold itself as a value — the same cycle `List` guards against,
     # and the same ellipsis CPython prints for it. See the note on `List`.

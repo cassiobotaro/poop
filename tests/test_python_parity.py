@@ -5930,6 +5930,108 @@ p(b"a" + Buffer(b"b"))
 p(bytearray(b"a") + Frame(b"b"))
 """,
     ),
+    "a collection's subclass is copied by the constructor it writes": Pair(
+        python="""
+from collections import *
+
+p = lambda *each: print(each)
+class Row(OrderedDict):
+    def __init__(self, cells): super().__init__(cells)
+
+class Groups(defaultdict):
+    def __init__(self, factory, rows): super().__init__(factory, rows)
+
+class Last(deque):
+    def __init__(self, items, maxlen=None): super().__init__(items, 3)
+
+class Words(Counter):
+    def __init__(self, text): super().__init__(text)
+
+row = Row({"a": 1})
+p(row | {"b": 2})
+p({"b": 2} | row)
+groups = Groups(int, {"a": 1})
+p(groups.copy())
+p(groups | {"b": 2})
+p({"b": 2} | groups)
+last = Last([1, 2, 3, 4])
+p(last.copy())
+p(last + last)
+p(last * 2)
+p(Words("aab").copy())
+""",
+        poop="""
+p = lambda *each: each.print()
+class Row(OrderedDict):
+    def __init__(self, cells): super().__init__(cells)
+
+class Groups(defaultdict):
+    def __init__(self, factory, rows): super().__init__(factory, rows)
+
+class Last(deque):
+    def __init__(self, items, maxlen=None): super().__init__(items, 3)
+
+class Words(Counter):
+    def __init__(self, text): super().__init__(text)
+
+row = Row({"a": 1})
+p(row | {"b": 2})
+p({"b": 2} | row)
+groups = Groups(int, {"a": 1})
+p(groups.copy())
+p(groups | {"b": 2})
+p({"b": 2} | groups)
+last = Last([1, 2, 3, 4])
+p(last.copy())
+p(last + last)
+p(last * 2)
+p(Words("aab").copy())
+""",
+    ),
+    "a program's own update is sent neither by the constructor nor by |=": Pair(
+        python="""
+from collections import *
+
+p = lambda *each: print(each)
+class Log(OrderedDict):
+    def update(self, *rows, **cells): p('updated')
+
+class Tally(defaultdict):
+    def update(self, *rows, **cells): p('updated')
+
+class Plain(dict):
+    def update(self, *rows, **cells): p('updated')
+
+p(Log({"a": 1}, b=2))
+p(Tally(int, {"a": 1}))
+log = Log(a=1)
+log |= {"b": 2}
+p(log)
+plain = Plain()
+plain |= {"b": 2}
+p(len(plain))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Log(OrderedDict):
+    def update(self, *rows, **cells): p('updated')
+
+class Tally(defaultdict):
+    def update(self, *rows, **cells): p('updated')
+
+class Plain(dict):
+    def update(self, *rows, **cells): p('updated')
+
+p(Log({"a": 1}, b=2))
+p(Tally(int, {"a": 1}))
+log = Log(a=1)
+log |= {"b": 2}
+p(log)
+plain = Plain()
+plain |= {"b": 2}
+p(plain.len())
+""",
+    ),
 }
 
 

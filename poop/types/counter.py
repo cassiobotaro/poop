@@ -215,7 +215,8 @@ class Counter(Dict, name="Counter"):
         )
 
     def copy(self) -> Self:
-        return type(self)._of(_counts(self._data))
+        # The class called with this counter, as Python calls it.
+        return type(self)(self)
 
     # The multiset operators: each answers a new Counter of positive counts.
 

@@ -75,7 +75,7 @@ class Deque(
         self._items = collections.deque(elements, _a_maxlen(maxlen))
 
     def _rewrap(self, raw: Iterable[Object]) -> Self:
-        fresh = type(self)()
+        fresh = self.copy()
         fresh._items = collections.deque(raw, self._items.maxlen)
         return fresh
 
@@ -167,7 +167,10 @@ class Deque(
         return none
 
     def copy(self) -> Self:
-        return self._rewrap(self._items)
+        # The class called with this deque, as Python calls it, so an
+        # `__init__` that asks for the elements is handed them.
+        bound = self._items.maxlen
+        return type(self)(self) if bound is None else type(self)(self, Int(bound))
 
     def count(self, obj: Object) -> Int:
         return Int(self._items.count(obj))
@@ -187,7 +190,9 @@ class Deque(
     def __add__(self, other: object) -> Self:
         if not isinstance(other, Deque):
             return NotImplemented
-        return self._rewrap([*self._items, *other._items])
+        joined = self.copy()
+        joined._items.extend(other._items)
+        return joined
 
     def __iadd__(self, other: object) -> Self:
         answer = reflected(other, "__radd__", self)
