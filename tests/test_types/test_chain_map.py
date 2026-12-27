@@ -149,3 +149,20 @@ def test_what_answers_a_chain_map(capsys: pytest.CaptureFixture[str]) -> None:
 )
 def test_refusals(source: str, sentence: str) -> None:
     assert sentence in _refusal(source)
+
+
+@pytest.mark.parametrize(
+    "left",
+    [
+        '{"a": 1}',
+        'OrderedDict([("a", 1)])',
+        'defaultdict(int, {"a": 1})',
+        'Counter({"a": 1})',
+        'frozendict({"a": 1})',
+    ],
+)
+def test_a_dict_of_any_kind_merged_with_a_chain_map_is_a_chain_map(
+    left: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f'({left} | ChainMap({{"a": 2}}, {{"b": 3}})).print()\n'
+    assert _printed(source, capsys) == "ChainMap({'a': 2, 'b': 3})\n"

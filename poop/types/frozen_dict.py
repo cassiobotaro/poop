@@ -5,7 +5,7 @@ from poop.types import mirrors
 from poop.types._mapping import _MappingMixin
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
-from poop.types.mapping_proxy import _mapping_data
+from poop.types.mapping_proxy import merge_operand
 
 if TYPE_CHECKING:
     from poop.types.object import Object
@@ -65,7 +65,7 @@ class FrozenDict(_MappingMixin, name="frozendict"):
         return hash(frozenset(hashed))
 
     def __or__(self, other: object) -> FrozenDict:
-        other_data = _mapping_data(other)
+        other_data = merge_operand(other)
         if other_data is None:
             return NotImplemented
         return FrozenDict._wrapping(self._data | other_data)
