@@ -522,7 +522,7 @@ class SectionProxy(_KeyedMixin, Object, name="SectionProxy"):
         self.at_put(key, value)
         return value
 
-    def update(self, *others: object, **options: object) -> NoneClass:
+    def update(self, /, *others: object, **options: object) -> NoneClass:
         taken, named = _changes("update", others, options)
         answer(self._native.update, *taken, **named)
         return none
@@ -981,7 +981,7 @@ class RawConfigParser(_KeyedMixin, Object, name="RawConfigParser"):
         self.at_put(key, value)
         return value
 
-    def update(self, *others: object, **sections: object) -> NoneClass:
+    def update(self, /, *others: object, **sections: object) -> NoneClass:
         taken, named = _changes("update", others, sections)
         answer(self._native.update, *taken, **named)
         return none

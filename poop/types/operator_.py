@@ -109,7 +109,7 @@ class Attrgetter(Object, name="attrgetter"):
     def __init__(self, attr: object, /, *attrs: object) -> None:
         self._paths = tuple(_a_name(each, "attrgetter") for each in (attr, *attrs))
 
-    def __call__(self, *args: object, **kwargs: object) -> object:
+    def __call__(self, /, *args: object, **kwargs: object) -> object:
         receiver = _one_argument("attrgetter", args, kwargs)
         found = [_dotted(receiver, path) for path in self._paths]
         return found[0] if len(found) == 1 else Tuple(*found)
@@ -127,7 +127,7 @@ class Itemgetter(Object, name="itemgetter"):
     def __init__(self, item: object, /, *items: object) -> None:
         self._keys = (item, *items)
 
-    def __call__(self, *args: object, **kwargs: object) -> object:
+    def __call__(self, /, *args: object, **kwargs: object) -> object:
         receiver = _one_argument("itemgetter", args, kwargs)
         found = [_item(receiver, key) for key in self._keys]
         return found[0] if len(found) == 1 else Tuple(*found)
@@ -147,7 +147,7 @@ class Methodcaller(Object, name="methodcaller"):
         self._args = args
         self._kwargs = kwargs
 
-    def __call__(self, *args: object, **kwargs: object) -> object:
+    def __call__(self, /, *args: object, **kwargs: object) -> object:
         receiver = _one_argument("methodcaller", args, kwargs)
         return _send(receiver, "get_attr", self._name)(*self._args, **self._kwargs)
 

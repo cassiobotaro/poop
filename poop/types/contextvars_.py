@@ -219,7 +219,9 @@ class Context(_IterableMixin[ContextVar], Object, name="Context"):
     def _vars(self) -> list[ContextVar]:
         return [_WRAPPED[var] for var in self._native if var in _WRAPPED]
 
-    def run(self, block: object = MISSING, *args: object, **kwargs: object) -> object:
+    def run(
+        self, block: object = MISSING, /, *args: object, **kwargs: object
+    ) -> object:
         callable_ = a_block(block, "run", param="")
         try:
             return self._native.run(callable_, *args, **kwargs)

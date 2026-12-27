@@ -88,7 +88,7 @@ class Block[**P, R](Object, name="block"):
     def __init__(self, fn: Callable[P, R]) -> None:
         self._fn = fn
 
-    def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R:
+    def __call__(self, /, *args: P.args, **kwargs: P.kwargs) -> R:
         try:
             return self._fn(*args, **kwargs)
         except TypeError as exc:
@@ -394,7 +394,7 @@ class _MethodBlock[**P, R](Block[P, R], name="block"):
         # The class a `staticmethod` was read through; `_cpython_name` names it.
         self._read_off = read_off
 
-    def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R:
+    def __call__(self, /, *args: P.args, **kwargs: P.kwargs) -> R:
         try:
             return self._fn(*args, **kwargs)
         except TypeError as exc:

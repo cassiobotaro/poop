@@ -66,7 +66,7 @@ class OrderedDict(Dict, name="OrderedDict"):
         return default
 
     def update(
-        self, other: Object | NoneClass | None = None, **pairs: Object
+        self, other: Object | NoneClass | None = None, /, **pairs: Object
     ) -> NoneClass:
         if not stores(type(self)):
             return super().update(other, **pairs)

@@ -715,13 +715,13 @@ class SyncManager(Object, name="SyncManager"):
     def list(self, *args: object) -> BaseProxy:
         return self._made("list", args, {})
 
-    def dict(self, *args: object, **kw: object) -> BaseProxy:
+    def dict(self, /, *args: object, **kw: object) -> BaseProxy:
         return self._made("dict", args, kw)
 
     def set(self, *args: object) -> BaseProxy:
         return self._made("set", args, {})
 
-    def Namespace(self, **kw: object) -> BaseProxy:
+    def Namespace(self, /, **kw: object) -> BaseProxy:
         return self._made("Namespace", (), kw)
 
     def Value(self, typecode: object, value: object, lock: object = True) -> BaseProxy:
