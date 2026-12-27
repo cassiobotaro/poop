@@ -5617,6 +5617,37 @@ class R(Reprlib.Repr):
 p(R().repr([L([1])]))
 """,
     ),
+    "suppress takes its exceptions out of a group": Pair(
+        python="""
+import contextlib
+p = lambda *each: print(each)
+with contextlib.suppress(ValueError):
+    raise ExceptionGroup("x", [ValueError(1), ValueError(2)])
+try:
+    with contextlib.suppress(ValueError):
+        raise ExceptionGroup("x", [ValueError(1), KeyError(2)])
+except ExceptionGroup as e:
+    p(len(e.exceptions))
+with contextlib.suppress(ValueError, KeyError):
+    raise ExceptionGroup("x", [ValueError(1), KeyError(2)])
+p("ok")
+""",
+        poop="""
+p = lambda *each: each.print()
+With(lambda: Contextlib.suppress(ValueError)).do(
+    lambda c: ExceptionGroup.raise_("x", [ValueError(1), ValueError(2)])
+)
+Try(
+    lambda: With(lambda: Contextlib.suppress(ValueError)).do(
+        lambda c: ExceptionGroup.raise_("x", [ValueError(1), KeyError(2)])
+    )
+).except_(ExceptionGroup, lambda e: p(e.exceptions.len())).run()
+With(lambda: Contextlib.suppress(ValueError, KeyError)).do(
+    lambda c: ExceptionGroup.raise_("x", [ValueError(1), KeyError(2)])
+)
+p("ok")
+""",
+    ),
 }
 
 
