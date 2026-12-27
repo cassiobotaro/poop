@@ -23,6 +23,7 @@ from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._at import indexing, nothing_to_remove
 from poop.types._bridge import to_poop, to_python
+from poop.types._error_fields import copied, field
 from poop.types._hooked import begun, crossing, past
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
@@ -65,7 +66,11 @@ _ET: Any = ET
 
 # `xml.etree.ElementTree.ParseError`, reached as `ElementTree.ParseError`
 # only. Python derives it from `SyntaxError`, which POOP does not mirror.
-ParseError = module_mirror(ET.ParseError, "Exception")
+ParseError = module_mirror(
+    ET.ParseError,
+    "Exception",
+    {"code": field("code"), "position": field("position")},
+)
 
 
 def _kind(value: object) -> str:
@@ -84,7 +89,7 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
         return _disk(fn, *args, **kwargs)
     except ET.ParseError as exc:
         reraise_programs_own(exc)
-        raise ParseError(str(exc)) from None
+        raise copied(ParseError, exc) from None
     except Exception as exc:
         if isinstance(type(exc), PoopExcMeta):
             raise

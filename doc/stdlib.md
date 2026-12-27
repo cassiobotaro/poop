@@ -498,7 +498,7 @@ clip
 no element found: line 1, column 3
 ```
 
-Parsing is CPython's `expat`: an entity that expands past its amplification limit (the "billion laughs") is refused with `ParseError`, and an external entity is never fetched, so a document from elsewhere is as safe to parse as it is in Python.
+Parsing is CPython's `expat`: an entity that expands past its amplification limit (the "billion laughs") is refused with `ParseError`, and an external entity is never fetched, so a document from elsewhere is as safe to parse as it is in Python. The error's `position` is a `(line, column)` tuple, and its `code` is `expat`'s number for what is wrong.
 
 ## String
 
