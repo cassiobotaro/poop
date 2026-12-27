@@ -6,6 +6,8 @@ Date: 2026-04-22
 
 Accepted
 
+Amended by [339. A class body and a record hold what Python lets them hold](0339-a-class-body-and-a-record-hold-what-python-lets-them-hold.md)
+
 ## Context
 
 POOP types declare `__slots__` so that their instance variables are fixed. One slot-less class anywhere in an MRO restores the per-instance `__dict__` for everything below it, and the shared mixins `_ValueEqMixin`, `_IterableMixin` and `_SetAlgebraMixin` had none. The declaration was therefore defeated on 36 of the 49 POOP classes. `"abc".set_attr("x", 1)` succeeded, giving two equal `Str`s different attributes, while `(5).set_attr("x", 1)` refused. One message meant two things on two rungs of the same tower.

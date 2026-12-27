@@ -1092,3 +1092,36 @@ def test_an_adapter_s_refusals(
         f"Try(lambda: {send}).except_(TypeError, lambda e: e.message().print()).run()"
     )
     assert _printed(source, capsys) == f"{sentence}\n"
+
+
+def test_a_setting_assigned_to_the_class_reaches_the_handlers_made(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Joined(Logging.StreamHandler):
+    terminator = "|"
+
+s = Io.StringIO()
+record = Logging.makeLogRecord({"msg": "m"})
+handler = Joined(s)
+handler.handle(record)
+Joined.terminator = "?"
+handler.handle(record)
+Joined(s).handle(record)
+handler.terminator = "!"
+handler.handle(record)
+(s.getvalue(), Joined.terminator, Logging.StreamHandler.terminator).print()
+"""
+    assert _printed(source, capsys) == "m|m?m?m! ? \n\n"
+
+
+def test_a_record_refuses_what_is_no_exc_info() -> None:
+    source = 'Logging.makeLogRecord({"msg": "m"}).exc_info = 5'
+    assert "exc_info must be a caught exception or None, got an int" in _refusal(source)
+
+
+def test_a_record_has_no_attribute_until_one_is_given() -> None:
+    source = 'Logging.makeLogRecord({"msg": "m"}).nothing'
+    assert "AttributeError: nothing" in _refusal(source)
+    source = 'Logging.makeLogRecord({"msg": "m"}).del_attr("nothing")'
+    assert "AttributeError" in _refusal(source)

@@ -239,6 +239,10 @@ class Cmd(Object, name="Cmd"):
 
     __slots__ = ("_cmdqueue", "_intro", "_lastcmd", "_native", "_stdin", "_stdout")
 
+    _kept_on_the_object: ClassVar[frozenset[str]] = frozenset(
+        {"cmdqueue", "completekey", "intro", "lastcmd", "stdin", "stdout"}
+    )
+
     _native: _NativeCmd
     _cmdqueue: List
     _lastcmd: Str
@@ -260,8 +264,6 @@ class Cmd(Object, name="Cmd"):
         self, completekey: object = "tab", stdin: object = None, stdout: object = None
     ) -> None:
         self._cmdqueue = List()
-        self._lastcmd = Str("")
-        self._intro = none
         self._native = _NativeCmd(
             self,
             _optional_text(completekey, "Cmd", "completekey"),
@@ -284,7 +286,7 @@ class Cmd(Object, name="Cmd"):
 
     @property
     def lastcmd(self) -> Str:
-        return self._lastcmd
+        return getattr(self, "_lastcmd", Str(""))
 
     @lastcmd.setter
     def lastcmd(self, value: object) -> None:
@@ -292,7 +294,7 @@ class Cmd(Object, name="Cmd"):
 
     @property
     def intro(self) -> object:
-        return self._intro
+        return getattr(self, "_intro", none)
 
     @intro.setter
     def intro(self, value: object) -> None:

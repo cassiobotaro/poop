@@ -6,12 +6,16 @@ assigns one, or writes it in the body of a class of its own
 (`doc/adr/0332-a-session-sends-itself-what-a-program-s-class-overrides.md`).
 """
 
+import weakref
+from types import MemberDescriptorType
 from typing import TYPE_CHECKING, Any, cast
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop
 from poop.types._descriptor import message
+from poop.types._error_fields import fields_of
 from poop.types._hooked import begun
+from poop.types._message import is_computed
 from poop.types._sentinel import MISSING
 from poop.types._unequal import programs_own
 
@@ -93,14 +97,19 @@ class _Default:
     """
 
     def __init__(self, cls: type, name: str, native_class: type) -> None:
-        self.cls = cls
+        # Not held: `_SETTLED` lives as long as the class does, and no longer.
+        self.cls = weakref.ref(cls)
         self.name = name
         self.native_class = native_class
 
     def __get__(self, _native: object, _owner: type | None = None) -> object:
-        body = written(self.cls)
-        if self.name in body:
-            return body[self.name]
+        cls = self.cls()
+        if cls is None:
+            return getattr(self.native_class, self.name)
+        holder = next(k for k in cls.__mro__ if self.name in vars(k))
+        setting = vars(holder)[self.name]
+        if holder.__module__ == "__main__" and setting.default is not MISSING:
+            return setting.crossing(setting.default, self.name)
         return getattr(self.native_class, self.name)
 
 
@@ -111,6 +120,29 @@ def written(cls: type) -> dict[str, object]:
         for name, setting in _settings_of(cls).items()
         if programs_own(cls, name) and setting.default is not MISSING
     }
+
+
+# The native classes built for each of a program's, built once: reading what a
+# class writes costs more than making the object.
+_SETTLED: weakref.WeakKeyDictionary[type, dict[type, type]] = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def settled(kind: type, native_class: type) -> Any:  # noqa: ANN401 — a class of any module's
+    """`native_class` reading each setting that `kind`, a program's class, writes."""
+    if kind.__module__ != "__main__":
+        return native_class
+    built = _SETTLED.setdefault(kind, {})
+    if native_class not in built:
+        defaults = {
+            name: _Default(kind, name, native_class) for name in _settings_of(kind)
+        }
+        # `setdefault`: two threads may both have found nothing.
+        built.setdefault(
+            native_class, type(native_class.__name__, (native_class,), defaults)
+        )
+    return built[native_class]
 
 
 def opened(
@@ -124,16 +156,63 @@ def opened(
     ends, and what it sends `super()` needs the native one.
     """
     # Under the hooks, which `past` looks beyond.
-    kind = type(poop)
-    settled: Any = native_class
-    if kind.__module__ == "__main__":
-        settled = type(
-            native_class.__name__,
-            (native_class,),
-            {
-                name: _Default(kind, name, native_class)
-                for name, setting in _settings_of(kind).items()
-                if name in written(kind) or hasattr(native_class, name)
-            },
-        )
-    return begun(poop, settled, hooks)
+    return begun(poop, settled(type(poop), native_class), hooks)
+
+
+def _in_a_slot(native: object, name: str) -> bool:
+    """Whether Python's object holds `name` in a slot, as a `TarInfo` does."""
+    # A C type's member, as `socket.proto`, is no slot: nothing assigns it.
+    slots = (vars(kind).get("__slots__", ()) for kind in type(native).__mro__)
+    return any(name in held for held in slots) and hasattr(native, name)
+
+
+class ClassValue(property):
+    """A plain value a program's class holds under the name of an attribute.
+
+    Python keeps `TextWrapper.width` on the object, where it stands in front of
+    the class's, and `IPv4Address.version` on the class, where the program's
+    stands in front of it. A mirror answers both through its class.
+    """
+
+    def __init__(self, held: Any, value: object) -> None:  # noqa: ANN401 — a property, or a slot
+        super().__init__(self._read, self._write)
+        self.held = held
+        self.value = value
+        self.name = ""
+
+    def _read(self, poop: object) -> object:
+        if self._on_the_object(poop):
+            return self.held.__get__(poop)
+        return getattr(poop, "__dict__", {}).get(self.name, self.value)
+
+    def _write(self, poop: Any, value: object) -> None:  # noqa: ANN401 — a mirror of any module
+        if getattr(self.held, "fset", self.held):
+            self.held.__set__(poop, value)
+        elif self._on_the_object(poop):
+            raise mirrors.AttributeError(is_computed(type(poop).__name__, self.name))
+        else:
+            vars(poop)[self.name] = value
+
+    def _on_the_object(self, poop: object) -> bool:
+        """Whether the object holds the attribute itself, as Python's does."""
+        if isinstance(self.held, MemberDescriptorType):
+            try:
+                self.held.__get__(poop)
+            except AttributeError:
+                return False
+            return True
+        slot = f"_{self.name}"
+        if self.name in getattr(type(poop), "_kept_on_the_object", ()):
+            return not hasattr(type(poop), slot) or hasattr(poop, slot)
+        native = getattr(poop, "_native", None)
+        if native is not None and not isinstance(native, type):
+            return self.name in getattr(native, "__dict__", ()) or _in_a_slot(
+                native, self.name
+            )
+        return self.name in fields_of(poop)
+
+    def __set_name__(self, _owner: type, name: str) -> None:
+        self.name = name
+
+    def __get__(self, instance: object, owner: type | None = None) -> Any:  # noqa: ANN401 — a value of any kind
+        return self.value if instance is None else super().__get__(instance, owner)

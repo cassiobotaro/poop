@@ -94,6 +94,8 @@ class Template(Object, name="Template"):
 
     __slots__ = ("_template",)
 
+    _kept_on_the_object: ClassVar[frozenset[str]] = frozenset({"template"})
+
     delimiter: ClassVar[Object] = Str("$")
     idpattern: ClassVar[Object] = Str(string.Template.idpattern)
     braceidpattern: ClassVar[Object] = none

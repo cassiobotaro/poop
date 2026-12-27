@@ -28,11 +28,15 @@ from poop.types._argument import a_block
 from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import begun, crossing, past
 from poop.types._internal import internal
+from poop.types._live import Crossing, lent, live
 from poop.types._message import article, poop_message
 from poop.types._mixin import _Mixin
 from poop.types._pathlike import pathed
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._sentinel import MISSING
+from poop.types._settings import Setting, settled
+from poop.types._taken import entered
 from poop.types._unequal import overrides
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.block import _MethodBlock
@@ -388,7 +392,7 @@ def _shimmed(poop: Any, shim: type) -> Callable[..., None]:  # noqa: ANN401 — 
 
     Python's makes the lock through `createLock`, which a program overrides.
     """
-    kind: Any = shim
+    kind = settled(type(poop), shim)
     native = kind.__new__(kind)
     native._poop = poop
     poop._native = native
@@ -479,6 +483,30 @@ def _block_filter(
     return native
 
 
+def _native_filter(value: object, selector: str = "filters") -> object:
+    if isinstance(value, Filter):
+        return value._native
+    if callable(value):
+        return _block_filter(value)
+    raise mirrors.TypeError(
+        f"#{selector} expects a filter or a block, got {_kind(value)}"
+    )
+
+
+def _native_handler(value: object) -> logging.Handler:
+    if isinstance(value, Handler):
+        return value._native
+    raise mirrors.TypeError(f"#handlers expects a handler, got {_kind(value)}")
+
+
+# What a logger or a handler keeps in its lists, as the program's own.
+_FILTERS = Crossing(
+    lambda native: getattr(native, "_poop_block", None) or _twin(native),
+    _native_filter,
+)
+_HANDLERS = Crossing(lambda native: _twin(native), _native_handler)  # noqa: PLW0108 — a cache each read asks
+
+
 class _Filterer(_Mixin, name="Filterer"):
     """`addFilter`, `removeFilter`, `filter` and `filters`, shared by loggers and
     handlers as `logging.Filterer` shares them."""
@@ -488,16 +516,10 @@ class _Filterer(_Mixin, name="Filterer"):
     _native: logging.Filterer
 
     def _native_filter(self, value: object, selector: str) -> object:
-        if isinstance(value, Filter):
-            return value._native
-        if callable(value):
-            for existing in self._native.filters:
-                if getattr(existing, "_poop_block", None) is value:
-                    return existing
-            return _block_filter(value)
-        raise mirrors.TypeError(
-            f"#{selector} expects a filter or a block, got {_kind(value)}"
-        )
+        for existing in self._native.filters:
+            if getattr(existing, "_poop_block", MISSING) is value:
+                return existing
+        return _native_filter(value, selector)
 
     def addFilter(self, filter: object) -> NoneClass:  # noqa: A002 — `logging`'s names
         self._native.addFilter(cast("Any", self._native_filter(filter, "addFilter")))
@@ -511,12 +533,7 @@ class _Filterer(_Mixin, name="Filterer"):
 
     @property
     def filters(self) -> List:
-        return List(
-            *(
-                getattr(native, "_poop_block", None) or _twin(native)
-                for native in self._native.filters
-            )
-        )
+        return live(self._native.filters, _FILTERS)
 
 
 def _record(value: object, selector: str) -> logging.LogRecord:
@@ -539,10 +556,10 @@ def _field(name: str) -> property:
             raise mirrors.AttributeError(
                 f"LogRecord has no {name} until a formatter has set it"
             ) from None
-        return to_poop(value)
+        return live(value)
 
     def write(self: LogRecord, value: object) -> None:
-        setattr(self._native, name, to_python(value))
+        setattr(self._native, name, lent(value))
 
     return property(read, write)
 
@@ -581,7 +598,7 @@ class LogRecord(Object, name="LogRecord"):
             _an_int_level(level, "LogRecord"),
             _text(pathname, "LogRecord", "pathname"),
             _an_int(lineno, "LogRecord", "lineno"),
-            to_python(msg),
+            lent(msg),
             cast("Any", _args(args)),
             None,
             _optional_text(func, "LogRecord", "func"),
@@ -607,13 +624,41 @@ class LogRecord(Object, name="LogRecord"):
         info = self._native.exc_info
         return none if not info or info[1] is None else Error(info[1])
 
+    @exc_info.setter
+    def exc_info(self, value: object) -> None:
+        # A caught exception, or `None` for a record that prints no traceback.
+        if not (_is_absent(value) or isinstance(value, (Error, BaseException))):
+            raise mirrors.TypeError(
+                "LogRecord's exc_info must be a caught exception or None, "
+                f"got {_kind(value)}"
+            )
+        self._native.exc_info = _exc_triple(_exc_info(value, False))
+
+    def __setattr__(self, name: str, value: object) -> None:
+        # A record is the native one, so what a filter adds to it is what a
+        # formatter's `%(ip)s` reads.
+        field = isinstance(vars(LogRecord).get(name), property)
+        if not (field or name.startswith("_")):
+            setattr(self._native, name, lent(value))
+            if type(self).__module__ != "__main__":
+                return
+        super().__setattr__(name, value)
+
+    def __delattr__(self, name: str) -> None:
+        added = vars(self._native)
+        if name in added and not hasattr(LogRecord, name):
+            del added[name]
+            if name not in getattr(self, "__dict__", ()):
+                return
+        super().__delattr__(name)
+
     def __getattr__(self, name: str) -> object:
         # A field a program added through `extra`, read as Python reads it.
         if name.startswith("_"):
             raise AttributeError(name)
         native = object.__getattribute__(self, "_native")
         if name in vars(native):
-            return to_poop(vars(native)[name])
+            return live(vars(native)[name])
         raise AttributeError(name)
 
     # The fields, as `logging.LogRecord`'s attributes name them, read and
@@ -661,9 +706,8 @@ def _an_int(value: object, selector: str, role: str) -> int:
 
 def _args(value: object) -> object:
     """A record's `args`: a tuple, or the one mapping `%(key)s` reads."""
-    native = to_python(value)
-    if native is None or isinstance(native, tuple | dict):
-        return native
+    if _is_absent(value) or isinstance(value, (Tuple, Dict)):
+        return lent(value)
     raise mirrors.TypeError(
         f"LogRecord's args must be a tuple or a dict, got {_kind(value)}"
     )
@@ -732,14 +776,14 @@ class Formatter(Object, name="Formatter"):
     ) -> None:
         native_defaults = None
         if not _is_absent(defaults):
-            if not isinstance(defaults, Dict):
+            native_defaults = entered(defaults)
+            if native_defaults is None:
                 raise mirrors.TypeError(
                     f"#Formatter's defaults must be a dict, got {_kind(defaults)}"
                 )
-            native_defaults = cast("dict[str, object]", to_python(defaults))
         chosen = _style(style, "Formatter")
         self._native = _answer(
-            _FormatterShim,
+            settled(type(self), _FormatterShim),
             _fields_checked(_optional_text(fmt, "Formatter", "fmt"), chosen),
             _optional_text(datefmt, "Formatter", "datefmt"),
             chosen,
@@ -792,8 +836,16 @@ class Formatter(Object, name="Formatter"):
         return to_boolean(logging.Formatter.usesTime(self._native))
 
     datefmt = _formatter_setting("datefmt")
-    default_time_format = _formatter_setting("default_time_format")
-    default_msec_format = _formatter_setting("default_msec_format")
+    default_time_format = Setting(
+        "default_time_format",
+        lambda value, name: _optional_text(value, "Formatter", name),
+        Str(logging.Formatter.default_time_format),
+    )
+    default_msec_format = Setting(
+        "default_msec_format",
+        lambda value, name: _optional_text(value, "Formatter", name),
+        Str(cast("str", logging.Formatter.default_msec_format)),
+    )
 
     @property
     def converter(self) -> object:
@@ -967,16 +1019,6 @@ def _level_or_notset(value: object, selector: str) -> int | str:
     return logging.NOTSET if _is_absent(value) else _level(value, selector)
 
 
-def _terminator() -> property:
-    def read(self: StreamHandler) -> Str:
-        return Str(self._native.terminator)
-
-    def write(self: StreamHandler, value: object) -> None:
-        self._native.terminator = _text(value, "StreamHandler", "terminator")
-
-    return property(read, write)
-
-
 class StreamHandler(Handler, name="StreamHandler"):
     """Writes each record to a stream: standard error, or an open `File`."""
 
@@ -985,7 +1027,11 @@ class StreamHandler(Handler, name="StreamHandler"):
     def __init__(self, stream: object = None) -> None:
         _shimmed(self, _StreamHandlerShim)(_stream(stream, "StreamHandler"))
 
-    terminator = _terminator()
+    terminator = Setting(
+        "terminator",
+        lambda value, name: _text(value, "StreamHandler", name),
+        Str(logging.StreamHandler.terminator),
+    )
 
     def setStream(self, stream: object) -> object:
         previous = self._native.setStream(_stream(stream, "setStream"))
@@ -1090,9 +1136,14 @@ def _a_dict(extra: object) -> Dict:
 
 
 def _extra(value: object) -> dict[str, object] | None:
-    if _is_absent(value):
-        return None
-    return cast("dict[str, object]", to_python(_a_dict(value)))
+    return None if _is_absent(value) else _fields_of(_a_dict(value))
+
+
+def _fields_of(given: Dict) -> dict[str, object]:
+    """The fields a program gives a record, for the record to keep."""
+    return {
+        cast("str", to_python(key)): lent(value) for key, value in given._data.items()
+    }
 
 
 def _log_args(args: tuple[object, ...]) -> tuple[object, ...]:
@@ -1101,7 +1152,7 @@ def _log_args(args: tuple[object, ...]) -> tuple[object, ...]:
     A POOP `Int` would format under `%d` through its slots anyway; a `Dict`
     has to be a native mapping for `%(key)s`, so every argument crosses.
     """
-    return tuple(to_python(arg) for arg in args)
+    return tuple(map(lent, args))
 
 
 class Logger(_Filterer, Object, name="Logger"):
@@ -1162,7 +1213,7 @@ class Logger(_Filterer, Object, name="Logger"):
             level,
             fn,
             lno,
-            to_python(msg),
+            lent(msg),
             _log_args(args),
             info,
             func,
@@ -1357,7 +1408,7 @@ class Logger(_Filterer, Object, name="Logger"):
             _an_int_level(level, "makeRecord"),
             _text(fn, "makeRecord", "fn"),
             _an_int(lno, "makeRecord", "lno"),
-            to_python(msg),
+            lent(msg),
             _args(args),
             _exc_triple(_exc_info(exc_info, default=False)),
             _optional_text(func, "makeRecord", "func"),
@@ -1386,7 +1437,7 @@ class Logger(_Filterer, Object, name="Logger"):
 
     @property
     def handlers(self) -> List:
-        return List(*(_twin(handler) for handler in self._native.handlers))
+        return live(self._native.handlers, _HANDLERS)
 
     @property
     def root(self) -> Logger:
@@ -1749,7 +1800,7 @@ class Logging(Object, name="Logging"):
     def makeLogRecord(dict: object) -> LogRecord:  # noqa: A002 — `logging`'s names
         if not isinstance(dict, Dict):
             raise mirrors.TypeError(f"#makeLogRecord expects a dict, got {_kind(dict)}")
-        return LogRecord._of(logging.makeLogRecord(cast("Any", to_python(dict))))
+        return LogRecord._of(logging.makeLogRecord(cast("Any", _fields_of(dict))))
 
     @staticmethod
     def getHandlerByName(name: Str) -> object:

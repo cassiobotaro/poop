@@ -1096,6 +1096,36 @@ Traceback (most recent call last):
 ZeroDivisionError: division by zero
 ```
 
+A filter can add a field of its own to each record, and a format reads it. A setting of a handler or a formatter, as `terminator` or `default_time_format`, can be written in a class body ([ADR 339](adr/0339-a-class-body-and-a-record-hold-what-python-lets-them-hold.md)):
+
+```python
+class Where(Logging.Filter):
+    def filter(self, record):
+        record.ip = "10.0.0.1"
+        return True
+
+
+class Dotted(Logging.StreamHandler):
+    terminator = " ... "
+
+
+out = Io.StringIO()
+handler = Dotted(out)
+handler.addFilter(Where())
+handler.setFormatter(Logging.Formatter("%(ip)s %(message)s"))
+log = Logging.getLogger("door")
+log.addHandler(handler)
+log.warning("knock")
+log.warning("knock again")
+log.handlers.clear()
+(out.getvalue() + "done").print()
+```
+
+```console
+$ poop door.py
+10.0.0.1 knock ... 10.0.0.1 knock again ... done
+```
+
 A `LoggerAdapter` adds the same context to every message. Its `extra` fills the format's fields, and a subclass's `process` changes the message itself:
 
 ```python

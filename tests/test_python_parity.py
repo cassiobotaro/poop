@@ -3914,6 +3914,153 @@ idle.shutdown()
 "done".print()
 """,
     ),
+    "a change to a list or a dict an object answers (ADR 338)": Pair(
+        python="""
+import urllib.request, io, logging, argparse, csv, tarfile, email
+q = urllib.request.Request("http://localhost/")
+q.headers["Authorization"] = "Bearer x"
+print("Request.headers:", q.has_header("Authorization"))
+s = io.StringIO()
+log = logging.getLogger("app")
+log.propagate = False
+log.addHandler(logging.StreamHandler(s))
+log.handlers.clear()
+log.addHandler(logging.NullHandler())
+log.warning("oi")
+print("handlers.clear():", s.getvalue())
+p = argparse.ArgumentParser(prog="p")
+p.add_argument("files", nargs="*")
+args = p.parse_args(["a", "b"])
+args.files.append("c")
+args.files.remove("a")
+print("args.files:", args.files)
+out = io.StringIO()
+w = csv.DictWriter(out, ["a"], extrasaction="ignore")
+w.fieldnames.append("b")
+w.writerow({"a": 1, "b": 2})
+print("DictWriter.fieldnames:", out.getvalue())
+t = tarfile.TarInfo("a")
+t.pax_headers["comment"] = "c"
+print("pax_headers:", t.pax_headers)
+m = email.message_from_string("Content-Type: multipart/mixed; boundary=X\\n\\n--X\\n\\nhi\\n--X--\\n")
+m.get_payload().append(email.message_from_string("a: b\\n\\nyo"))
+print("get_payload().append:", len(m.get_payload()))
+a = p.add_argument("--n", choices=["x"])
+a.choices.append("y")
+print("Action.choices:", a.choices)
+""",
+        poop="""
+q = Urllib.request.Request("http://localhost/")
+q.headers.at_put("Authorization", "Bearer x")
+("Request.headers:", q.has_header("Authorization")).print()
+s = Io.StringIO()
+log = Logging.getLogger("app")
+log.propagate = False
+log.addHandler(Logging.StreamHandler(s))
+log.handlers.clear()
+log.addHandler(Logging.NullHandler())
+log.warning("oi")
+("handlers.clear():", s.getvalue()).print()
+p = Argparse.ArgumentParser(prog="p")
+p.add_argument("files", nargs="*")
+args = p.parse_args(["a", "b"])
+args.files.append("c")
+args.files.remove("a")
+("args.files:", args.files).print()
+out = Io.StringIO()
+w = Csv.DictWriter(out, ["a"], extrasaction="ignore")
+w.fieldnames.append("b")
+w.writerow({"a": 1, "b": 2})
+("DictWriter.fieldnames:", out.getvalue()).print()
+t = Tarfile.TarInfo("a")
+t.pax_headers.at_put("comment", "c")
+("pax_headers:", t.pax_headers).print()
+m = Email.message_from_string("Content-Type: multipart/mixed; boundary=X\\n\\n--X\\n\\nhi\\n--X--\\n")
+m.get_payload().append(Email.message_from_string("a: b\\n\\nyo"))
+("get_payload().append:", m.get_payload().len()).print()
+a = p.add_argument("--n", choices=["x"])
+a.choices.append("y")
+("Action.choices:", a.choices).print()
+""",
+    ),
+    "logging's settings in a class body (ADR 339)": Pair(
+        python="""
+import io
+import logging
+class H(logging.StreamHandler):
+    terminator = ""
+class F(logging.Formatter):
+    default_time_format = "%Y"
+    default_msec_format = None
+s = io.StringIO()
+h = H(s)
+h.setFormatter(F("%(asctime)s %(message)s;"))
+h.handle(logging.makeLogRecord({"msg": "a", "created": 0}))
+h.handle(logging.makeLogRecord({"msg": "b", "created": 0}))
+print(repr(s.getvalue()))
+""",
+        poop="""
+class H(Logging.StreamHandler):
+    terminator = ""
+class F(Logging.Formatter):
+    default_time_format = "%Y"
+    default_msec_format = None
+s = Io.StringIO()
+h = H(s)
+h.setFormatter(F("%(asctime)s %(message)s;"))
+h.handle(Logging.makeLogRecord({"msg": "a", "created": 0}))
+h.handle(Logging.makeLogRecord({"msg": "b", "created": 0}))
+s.getvalue().repr().print()
+""",
+    ),
+    "a log record's own attributes (ADR 339)": Pair(
+        python="""
+import io
+import logging
+class Context(logging.Filter):
+    def filter(self, record):
+        record.ip = "10.0.0.1"
+        return True
+s = io.StringIO()
+log = logging.getLogger("app")
+log.propagate = False
+h = logging.StreamHandler(s)
+h.setFormatter(logging.Formatter("%(ip)s %(message)s"))
+log.addHandler(h)
+log.addFilter(Context())
+log.warning("oi")
+print(s.getvalue())
+r = logging.makeLogRecord({"msg": "m"})
+r.exc_info = None
+print("exc_info:", "ok")
+r.user = "ana"
+print(r.user, r.exc_info, hasattr(r, "user"))
+del r.user
+print(hasattr(r, "user"))
+""",
+        poop="""
+class Context(Logging.Filter):
+    def filter(self, record):
+        record.ip = "10.0.0.1"
+        return True
+s = Io.StringIO()
+log = Logging.getLogger("app")
+log.propagate = False
+h = Logging.StreamHandler(s)
+h.setFormatter(Logging.Formatter("%(ip)s %(message)s"))
+log.addHandler(h)
+log.addFilter(Context())
+log.warning("oi")
+s.getvalue().print()
+r = Logging.makeLogRecord({"msg": "m"})
+r.exc_info = None
+("exc_info:", "ok").print()
+r.user = "ana"
+(r.user, r.exc_info, r.has_attr("user")).print()
+r.del_attr("user")
+r.has_attr("user").print()
+""",
+    ),
     "buffers filled and read through the system (ADR 340)": Pair(
         python="""
 import array

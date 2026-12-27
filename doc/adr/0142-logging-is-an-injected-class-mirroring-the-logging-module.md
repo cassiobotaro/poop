@@ -16,6 +16,8 @@ Amended by [334. Every mirror's object sends itself what a program overrides](03
 
 Amended by [338. A list an object keeps is the one it answers](0338-a-list-an-object-keeps-is-the-one-it-answers.md)
 
+Amended by [339. A class body and a record hold what Python lets them hold](0339-a-class-body-and-a-record-hold-what-python-lets-them-hold.md)
+
 Amended by [340. An argument takes every kind Python takes](0340-an-argument-takes-every-kind-python-takes.md)
 
 ## Context

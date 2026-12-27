@@ -11,7 +11,7 @@ import builtins
 import operator
 from functools import wraps
 from inspect import isasyncgenfunction, iscoroutinefunction, isgeneratorfunction
-from types import FunctionType, MethodType
+from types import FunctionType, MemberDescriptorType, MethodType
 from typing import TYPE_CHECKING, Any, Never, Protocol, Self, cast, overload
 
 from poop.types._attr_guard import _checked_name
@@ -33,6 +33,7 @@ lazy from poop.types._alias import unalias
 lazy from poop.types._argument import a_block, a_text, fits, text_like
 lazy from poop.types._bridge import to_python
 lazy from poop.types._message import describe_operand
+lazy from poop.types._settings import ClassValue
 lazy from poop.types._unwrap import _is_absent, _unwrap_bool
 lazy from poop.types.async_generator import async_generating
 lazy from poop.types.block import _as_block, _MethodBlock
@@ -256,8 +257,38 @@ def _programs_own_value(cls: type, name: str) -> bool:
     for klass in type.__getattribute__(cls, "__mro__"):
         if name in vars(klass):
             entry = vars(klass)[name]
-            return klass.__module__ != "builtins" and not _is_message(entry)
+            return klass.__module__ != "builtins" and (
+                not _is_message(entry) or type(entry) is ClassValue
+            )
     return False
+
+
+def _mirrored_attribute(cls: type, name: str) -> Any:  # noqa: ANN401 — a property or a slot
+    """The attribute `cls` answers through a mirror under `name`, or `None`."""
+    for klass in type.__getattribute__(cls, "__mro__"):
+        if name in vars(klass):
+            entry = vars(klass)[name]
+            if klass.__module__ == "builtins":
+                attribute = type(entry) in (property, MemberDescriptorType)
+                return entry if attribute else None
+            return entry.held if type(entry) is ClassValue else None
+    return None
+
+
+def _keep_objects_own(cls: PoopMeta, namespace: dict[str, object]) -> None:
+    """Have a plain value in a class body stand behind what an object keeps."""
+    for name, value in namespace.items():
+        if (
+            name.startswith("_")
+            or _is_message(value)
+            or vars(cls).get(name) is not value
+        ):
+            continue
+        for base in cls.__bases__:
+            if (held := _mirrored_attribute(base, name)) is not None:
+                type.__setattr__(cls, name, kept := ClassValue(held, value))
+                kept.__set_name__(cls, name)
+                break
 
 
 def class_side_answer(cls: type, name: str) -> object:
@@ -1063,6 +1094,8 @@ class PoopMeta(type):
         # `Object.__getattribute__` running on every attribute read.
         namespace.update(messages_in(namespace))
         cls = super().__new__(mcls, name, bases, namespace, **kwargs)
+        if program:
+            _keep_objects_own(cls, namespace)
         if program and "__repr__" in namespace and _prints_as_object(cls):
             # Python's `object.__str__` answers the `repr`; `Object.__str__`
             # answers `<A>`, so a class that wrote only `__repr__` printed the
@@ -1330,6 +1363,9 @@ class PoopMeta(type):
             held = _own_entry(cls, name)
             if hasattr(type(held), "assigned"):
                 value = cast("Any", held).assigned(value)
+            elif not _is_message(value) and (own := _mirrored_attribute(cls, name)):
+                value = ClassValue(own, value)
+                value.__set_name__(cls, name)
         super().__setattr__(name, value)
 
     def __dir__(cls) -> list[str]:
