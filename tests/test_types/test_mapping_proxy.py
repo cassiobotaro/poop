@@ -136,7 +136,9 @@ def test_str_repr() -> None:
     d = Dict()
     d.at_put(Str("a"), Int(1))
     mp = MappingProxy(d)
-    assert str(mp) == "mappingproxy({'a': 1})"
+    # As in Python, `str` is the mapping's own.
+    assert str(mp) == "{'a': 1}"
+    assert repr(mp) == "mappingproxy({'a': 1})"
 
 
 def test_unhashable() -> None:
