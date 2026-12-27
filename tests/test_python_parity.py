@@ -6190,6 +6190,22 @@ Operator.delitem(counts, "a")
 p(counts)
 """,
     ),
+    "a tuple's sorted walks what its own iter answers": Pair(
+        python="""
+p = lambda *each: print(each)
+class Pair(tuple):
+    def __iter__(self): return iter([3, 1])
+
+p(tuple(sorted(Pair([9]))))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Pair(tuple):
+    def __iter__(self): return [3, 1].iter()
+
+p(Pair([9]).sorted())
+""",
+    ),
 }
 
 
