@@ -78,18 +78,19 @@ def _numbers(items: Iterator[Any], rest: list[Any]) -> Iterator[complex]:
             return
 
 
-def _sorted[T](
-    iterable: Iterable[T],
-    key: Key[T],
-    reverse: object,
-    selector: str = "sorted",
-) -> list[T]:
-    """Assemble the optional `key` kwarg and call `sorted`.
+def _sorted[T](iterable: Iterable[T], key: Key[T], reverse: object) -> list[T]:
+    """`sorted(iterable, key, reverse)`, for `List` and `Tuple`.
 
-    Shared by List (`sorted` and the in-place `sort`) and Tuple, which each
-    answer their own type and so cannot inherit a single message. Passing
-    `key=None` explicitly would work at runtime but matches no `sorted`
-    overload, so the kwarg is omitted when there is no key.
+    Each answers its own type, so they cannot inherit a single message.
+    """
+    return builtins.sorted(iterable, **_sorting(key, reverse, "sorted"))
+
+
+def _sorting[T](key: Key[T], reverse: object, selector: str) -> dict[str, Any]:
+    """The keywords of `sorted` and `list.sort`, for the message `selector`.
+
+    Passing `key=None` explicitly would work at runtime but matches no
+    `sorted` overload, so the kwarg is omitted when there is no key.
 
     Absent is `_is_absent`, the same test every other optional argument in the
     language uses: POOP's `None` is a `NoneClass` instance, so an `is None`
@@ -105,7 +106,7 @@ def _sorted[T](
         # is for `min`/`max`. Unchecked, a non-block reaches CPython's sort and
         # fails with `'int' object is not callable`.
         kwargs["key"] = a_key(key, selector)
-    return builtins.sorted(iterable, **kwargs)
+    return kwargs
 
 
 class _IterableMixin[T: Object](_Mixin):
