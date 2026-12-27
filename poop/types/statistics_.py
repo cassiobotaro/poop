@@ -22,6 +22,7 @@ from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.block import Block
 from poop.types.exceptions import NATIVE_TO_POOP, PoopExcMeta
 from poop.types.float import Float
+from poop.types.list import List
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
 from poop.types.tuple import Tuple
@@ -105,6 +106,21 @@ def _ordered(fn: Callable[..., Any], data: object, selector: str) -> Any:  # noq
         raise mirrors.TypeError(
             f"#{selector} expects elements that can be ordered among themselves"
         ) from None
+
+
+def _middle(items: list[Object], keys: list[Any], *, low: bool) -> Object:
+    """The element itself, of whatever class it is, whose key is in the middle."""
+    order = sorted(range(len(keys)), key=keys.__getitem__)
+    return items[order[(len(order) - low) // 2]]
+
+
+def _a_middle(
+    fn: Callable[..., Any], data: object, selector: str, *, low: bool
+) -> Object:
+    items = list(a_collection(data, selector))
+    # Asked for the refusal of no data and of elements with no order.
+    _ordered(fn, items, selector)
+    return _middle(items, [to_python(item) for item in items], low=low)
 
 
 def _weights(weights: object, selector: str) -> list[int | float] | None:
@@ -241,15 +257,20 @@ class Statistics(Object, name="Statistics"):
 
     @staticmethod
     def median(data: object, /) -> Object:
-        return to_poop(answer(statistics.median, reals(data, "median")))
+        items = list(a_collection(data, "median"))
+        numbers = [a_real(item, "median") for item in items]
+        halfway = answer(statistics.median, numbers)
+        if len(items) % 2:
+            return _middle(items, numbers, low=True)
+        return to_poop(halfway)
 
     @staticmethod
     def median_low(data: object, /) -> Object:
-        return to_poop(_ordered(statistics.median_low, data, "median_low"))
+        return _a_middle(statistics.median_low, data, "median_low", low=True)
 
     @staticmethod
     def median_high(data: object, /) -> Object:
-        return to_poop(_ordered(statistics.median_high, data, "median_high"))
+        return _a_middle(statistics.median_high, data, "median_high", low=False)
 
     @staticmethod
     def median_grouped(data: object, /, interval: Real | MISSING = MISSING) -> Float:
@@ -260,11 +281,11 @@ class Statistics(Object, name="Statistics"):
 
     @staticmethod
     def mode(data: object, /) -> Object:
-        return to_poop(answer(statistics.mode, _elements(data, "mode")))
+        return cast("Object", answer(statistics.mode, a_collection(data, "mode")))
 
     @staticmethod
     def multimode(data: object, /) -> Object:
-        return to_poop(answer(statistics.multimode, _elements(data, "multimode")))
+        return List(*answer(statistics.multimode, a_collection(data, "multimode")))
 
     @staticmethod
     def quantiles(

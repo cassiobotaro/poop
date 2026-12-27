@@ -5229,6 +5229,79 @@ Try(lambda: Decimal(1.5)).except_(
 ).run()
 """,
     ),
+    "the middle and the most common are the elements themselves": Pair(
+        python="""
+from enum import *
+import statistics as st
+p = lambda *each: print(each)
+class E(IntEnum):
+    A = 1
+    B = 2
+class F(float):
+    pass
+p(
+    repr(type(st.mode([E.B, E.B, E.A])).__name__),
+    type(st.median([E.A, E.B, E.B])).__name__,
+    type(st.median_low([E.A, E.B])).__name__,
+    type(st.median_high([F(1), F(2)])).__name__,
+)
+p(
+    st.median([1, 2, 3, 4]),
+    st.median([3, 1, 2]),
+    st.median_low([1, 2, 3, 4]),
+    st.median_high([1, 2, 3, 4]),
+    st.median_low([1, 2, 3]),
+    st.median_high([1, 2, 3]),
+    st.mode("aabbb"),
+    st.multimode("aabb"),
+    st.multimode([]),
+    st.mode([(1, 2), (1, 2)]),
+    st.mode([True, 1, 1.0]),
+    st.multimode([None, None, 1]),
+)
+try:
+    st.median_low([])
+except Exception as e:
+    p(str(e))
+try:
+    st.mode([])
+except Exception as e:
+    p(str(e))
+p(st.median_low(["b", "a", "c"]))
+""",
+        poop="""
+p = lambda *each: each.print()
+class E(IntEnum):
+    A = 1
+    B = 2
+class F(float):
+    pass
+S = Statistics
+p(
+    S.mode([E.B, E.B, E.A]).class_name().repr(),
+    S.median([E.A, E.B, E.B]).class_name(),
+    S.median_low([E.A, E.B]).class_name(),
+    S.median_high([F(1), F(2)]).class_name(),
+)
+p(
+    S.median([1, 2, 3, 4]),
+    S.median([3, 1, 2]),
+    S.median_low([1, 2, 3, 4]),
+    S.median_high([1, 2, 3, 4]),
+    S.median_low([1, 2, 3]),
+    S.median_high([1, 2, 3]),
+    S.mode("aabbb"),
+    S.multimode("aabb"),
+    S.multimode([]),
+    S.mode([(1, 2), (1, 2)]),
+    S.mode([True, 1, 1.0]),
+    S.multimode([None, None, 1]),
+)
+Try(lambda: S.median_low([])).except_(Exception, lambda e: p(e.message())).run()
+Try(lambda: S.mode([])).except_(Exception, lambda e: p(e.message())).run()
+p(S.median_low(["b", "a", "c"]))
+""",
+    ),
 }
 
 
