@@ -45,13 +45,14 @@ from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath
 from poop.types.path_ import answer as _disk
-from poop.types.slice import Slice
+from poop.types.slice import Slice, _resolve_py_slice
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from poop.types._index import Index
     from poop.types.boolean import Boolean
     from poop.types.bytes import Bytes
     from poop.types.none import NoneClass
@@ -282,6 +283,17 @@ class Element(_IterableMixin["Element"], Object, name="Element"):
             return _texts(self._native[index._checked_py_slice()])
         with indexing(self, self._native, index):
             return Element._of(self._native[an_int(index, "at", "index")])
+
+    def slice(
+        self,
+        start_or_slice: Index | Slice | NoneClass | None,
+        stop: Index | NoneClass | None = None,
+        step: Index | NoneClass | None = None,
+    ) -> List:
+        return _texts(self._native[_resolve_py_slice(start_or_slice, stop, step)])
+
+    def reversed(self) -> List:
+        return _texts(reversed(self._native))
 
     def at_put(self, index: Int, element: Element) -> Element:
         child = _an_element(element, "at_put")

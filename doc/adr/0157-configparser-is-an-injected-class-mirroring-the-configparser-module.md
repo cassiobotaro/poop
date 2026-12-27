@@ -12,6 +12,8 @@ Amended by [318. An exception Python builds from its parts is built from them](0
 
 Amended by [334. Every mirror's object sends itself what a program overrides](0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)
 
+Amended by [341. What Python walks is walked in POOP too](0341-what-python-walks-is-walked-in-poop-too.md)
+
 ## Context
 
 A POOP program that reads its settings from an `.ini` file, or writes one, has no spelling for it, and `import configparser` is refused (ADR 9). `Tomllib` (ADR 115) reads TOML and writes nothing.

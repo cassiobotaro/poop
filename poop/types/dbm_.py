@@ -10,11 +10,13 @@ sandbox (ADR 111).
 """
 
 import dbm
-from typing import TYPE_CHECKING, Any, Never, final
+from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
 from poop.types._at import no_key, nothing_to_remove
+from poop.types._keyed import _KeyedMixin
+from poop.types._mapping import given
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import BUFFERS, _faithful
@@ -91,7 +93,7 @@ def _key(value: object, selector: str, role: str = "key") -> bytes:
 
 
 @final
-class Database(Object, name="Database"):
+class Database(_KeyedMixin, Object, name="Database"):
     """An open database: `Dbm.open("cache", "c")`.
 
     A context manager for `With`, which closes it.
@@ -164,6 +166,12 @@ class Database(Object, name="Database"):
         value = answer(self._native.__getitem__, key)
         answer(self._native.__delitem__, key)
         return Tuple(Bytes(key), Bytes(value))
+
+    def update(self, other: object = None, /, **pairs: object) -> NoneClass:
+        """Stores each entry of a mapping, of pairs or of the keywords."""
+        for key, value in given(other, cast("Any", pairs), "update"):
+            self.at_put(key, value)
+        return none
 
     def keys(self) -> List:
         return List(*(Bytes(k) for k in answer(self._native.keys)))

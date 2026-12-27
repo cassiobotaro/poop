@@ -12,6 +12,8 @@ Amended by [248. Os mirrors the rest of Python's os through one bridge](0248-os-
 
 Amended by [253. Os and Shutil take a bytes path](0253-os-and-shutil-take-a-bytes-path.md)
 
+Amended by [341. What Python walks is walked in POOP too](0341-what-python-walks-is-walked-in-poop-too.md)
+
 ## Context
 
 `import os` is refused (ADR 9), and so far a POOP program reached the disk through `Path`, `Shutil` and the other modules ADR 111 lists, and ran other programs through `Subprocess` (ADR 194). Python's `os` holds over three hundred names: the working directory, a directory's entries, making, removing and renaming files, the process's environment, `os.path`, and the calls that start, replace, signal or end a process (`fork`, the `exec*` and `spawn*` families, `system`, `popen`, `kill`, `_exit`), besides file descriptors, users, groups and the terminal.

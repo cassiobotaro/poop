@@ -22,6 +22,7 @@ from poop.types._at import no_key, nothing_to_remove
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built, copied
 from poop.types._hooked import begun, crossing, past
+from poop.types._keyed import _KeyedMixin
 from poop.types._live import lent, live
 from poop.types._message import article
 from poop.types._pathlike import pathed
@@ -386,7 +387,7 @@ def _interpolation(value: object, selector: str) -> object:
 
 
 @final
-class SectionProxy(Object, name="SectionProxy"):
+class SectionProxy(_KeyedMixin, Object, name="SectionProxy"):
     """A parser's section, read and written as a mapping: `config.at("db")`."""
 
     __slots__ = ("_native", "_parser")
@@ -581,7 +582,7 @@ def _boolean_states(value: object) -> Any:  # noqa: ANN401 — a mapping of `str
     return lent(value)
 
 
-class RawConfigParser(Object, name="RawConfigParser"):
+class RawConfigParser(_KeyedMixin, Object, name="RawConfigParser"):
     """A parser that reads values as they are written: no interpolation.
 
     Read as a mapping of sections, as Python's is: `at` answers a
@@ -1000,6 +1001,9 @@ class RawConfigParser(Object, name="RawConfigParser"):
 
     def keys(self) -> List:
         return List(*(_poop_section(s) for s in self._native))
+
+    def values(self) -> List:
+        return List(*(SectionProxy._of(s, self) for s in self._native.values()))
 
     def len(self) -> Int:
         return Int(len(self._native))

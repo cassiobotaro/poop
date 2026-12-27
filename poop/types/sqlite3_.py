@@ -47,14 +47,17 @@ from poop.types.memory_view import MemoryView
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath
+from poop.types.slice import _resolve_py_slice
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
+    from poop.types._index import Index
     from poop.types.float import Float
     from poop.types.none import NoneClass
+    from poop.types.slice import Slice
 
     type Flag = Boolean | NoneClass | None
 
@@ -409,6 +412,22 @@ class Row(_IterableMixin[Object], Object, name="Row"):
             with indexing(self, self._native, raw):
                 return _from_sql(self._native[raw])
         raise mirrors.TypeError(f"#at's key must be an int or a str, got {_kind(key)}")
+
+    def slice(
+        self,
+        start_or_slice: Index | Slice | NoneClass | None,
+        stop: Index | NoneClass | None = None,
+        step: Index | NoneClass | None = None,
+    ) -> Tuple:
+        return Tuple(
+            *map(_from_sql, self._native[_resolve_py_slice(start_or_slice, stop, step)])
+        )
+
+    def includes(self, value: object) -> Boolean:
+        return to_boolean(any(each is value or each == value for each in self))
+
+    def reversed(self) -> Tuple:
+        return Tuple(*map(_from_sql, reversed(self._native)))
 
     def len(self) -> Int:
         return Int(len(self._native))
