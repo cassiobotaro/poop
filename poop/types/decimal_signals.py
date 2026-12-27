@@ -19,14 +19,11 @@ from poop.types.exceptions import MIRRORS, module_mirror
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from poop.types.exceptions import Mirror
+    from poop.types.exceptions import Mirror, MirrorName
 
 
 # Each native under the mirror of its first parent, in an order that builds a
-# parent before its children. CPython's other parents (`ZeroDivisionError`
-# for `DivisionByZero`, `TypeError` for `FloatOperation`) come along through
-# the native, so `except_(ZeroDivisionError, …)` catches `Decimal(1) / 0` as
-# `except ZeroDivisionError` does.
+# parent before its children.
 _SIGNALS: tuple[tuple[type[ArithmeticError], type[BaseException]], ...] = (
     (decimal.DecimalException, ArithmeticError),
     (decimal.Clamped, decimal.DecimalException),
@@ -47,8 +44,16 @@ _SIGNALS: tuple[tuple[type[ArithmeticError], type[BaseException]], ...] = (
 _MIRRORS: dict[type[BaseException], type[Mirror]] = {
     ArithmeticError: MIRRORS["ArithmeticError"],
 }
+# The other parent of the signals that have two.
+_ALSO: dict[type[BaseException], MirrorName] = {
+    decimal.DivisionByZero: "ZeroDivisionError",
+    decimal.DivisionUndefined: "ZeroDivisionError",
+    decimal.FloatOperation: "TypeError",
+}
 for _native, _parent in _SIGNALS:
-    _MIRRORS[_native] = module_mirror(_native, _MIRRORS[_parent])
+    _MIRRORS[_native] = module_mirror(
+        _native, _MIRRORS[_parent], also=_ALSO.get(_native)
+    )
 
 SIGNALS: dict[str, type[Mirror]] = {
     native.__name__: _MIRRORS[native] for native, _ in _SIGNALS
