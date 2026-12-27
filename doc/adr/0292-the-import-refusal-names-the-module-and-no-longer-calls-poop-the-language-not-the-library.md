@@ -8,6 +8,8 @@ Accepted
 
 Amends [286. The mirrored standard library is closed and behaves as Python's](0286-the-mirrored-standard-library-is-closed-and-behaves-as-python-s.md)
 
+Amended by [343. The import refusal no longer lists the injected names](0343-the-import-refusal-no-longer-lists-the-injected-names.md)
+
 ## Context
 
 ADR 286 closed the list of mirrored modules and had the documentation stop calling POOP the language and not the library. The refusal of an import of a module outside the list still opened with that phrase: `import is forbidden — POOP is the language, not the library; the only names it injects (…) are already in scope`. It contradicts the 118 modules POOP does mirror, and it does not say which module the program asked for. The comment above the table of mirrored modules also cited ADR numbers from before the ADRs were renumbered.
