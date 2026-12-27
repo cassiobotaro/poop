@@ -28,6 +28,7 @@ from poop.types._error_fields import python_s
 from poop.types._field import field
 from poop.types._hooked import begun, copied, crossing, past
 from poop.types._iterable_mixin import _IterableMixin
+from poop.types._live import lent, live
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
@@ -202,12 +203,12 @@ _REPLACEABLE = frozenset(
 )
 
 
-def _headers(value: object, owner: str) -> dict[str, str]:
+def _headers(value: object, owner: str) -> Any:  # noqa: ANN401 — a mapping of `str`
     raw = to_python(value)
     if isinstance(raw, dict) and all(
         isinstance(part, str) for pair in raw.items() for part in pair
     ):
-        return cast("dict[str, str]", raw)
+        return lent(value)
     raise mirrors.TypeError(
         f"#{owner}'s pax_headers must be a dict of strs, "
         f"got {article(type(value).__name__)}"
@@ -340,7 +341,7 @@ class TarInfo(Object, name="TarInfo"):
 
     @property
     def pax_headers(self) -> Dict:
-        return to_poop(dict(self._native.pax_headers))
+        return live(self._native.pax_headers)
 
     @pax_headers.setter
     def pax_headers(self, value: object) -> None:
@@ -673,7 +674,7 @@ class TarFile(_IterableMixin[TarInfo], Object, name="TarFile"):
     @property
     def pax_headers(self) -> Dict:
         """The headers the archive holds for all of its members."""
-        return to_poop(dict(self._native.pax_headers))
+        return live(self._native.pax_headers)
 
     @property
     def name(self) -> Str | NoneClass:

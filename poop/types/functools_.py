@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._alias import unalias
 from poop.types._argument import a_block, a_class, a_collection
+from poop.types._live import Crossing, live
 from poop.types._message import article, cannot_be_hashed
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
@@ -81,6 +82,10 @@ def _poop_args(args: tuple[object, ...]) -> Tuple:
     )
 
 
+# A partial's keywords hold the program's own values.
+_AS_IT_IS = Crossing(lambda value: value, lambda value: value)
+
+
 @final
 class Partial(Object, name="partial"):
     """`partial(block, 1)`: `block` with its first arguments already given.
@@ -124,10 +129,7 @@ class Partial(Object, name="partial"):
 
     @property
     def keywords(self) -> Dict:
-        answer = Dict()
-        for key, value in self._native.keywords.items():
-            answer._data[Str(key)] = value
-        return answer
+        return live(self._native.keywords, _AS_IT_IS)
 
     def __str__(self) -> str:
         return "<partial>"

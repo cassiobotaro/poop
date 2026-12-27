@@ -20,17 +20,21 @@ import ssl
 import urllib.error
 import urllib.request
 import urllib.robotparser
-from typing import TYPE_CHECKING, Any, Never, Self, cast, final
+from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._conversion import seconds_of
 from poop.types._hooked import begun, crossing, hooked, past
 from poop.types._iterator_base import _IteratorBase
+from poop.types._live import lent, live
 from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._sentinel import MISSING
+from poop.types._taken import entered
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
@@ -85,8 +89,8 @@ def _data(value: object, selector: str) -> bytes | None:
 def _timeout(value: object, selector: str) -> object:
     if _is_absent(value):
         return cast("Any", socket)._GLOBAL_DEFAULT_TIMEOUT  # urlopen's own default
-    raw = to_python(value)
-    if isinstance(raw, int | float) and not isinstance(raw, bool):
+    raw = seconds_of(value)
+    if raw is not MISSING:
         return raw
     raise mirrors.TypeError(
         f"#{selector}'s timeout must be an int, a float or none, got {_kind(value)}"
@@ -96,8 +100,8 @@ def _timeout(value: object, selector: str) -> object:
 def _headers(value: object, selector: str) -> dict[str, str]:
     if _is_absent(value):
         return {}
-    native = to_python(value)
-    if isinstance(native, dict) and all(
+    native = entered(value)
+    if native is not None and all(
         isinstance(k, str) and isinstance(v, str) for k, v in native.items()
     ):
         return cast("dict[str, str]", native)
@@ -411,6 +415,9 @@ class Request(Object, name="Request"):
 
     _native: urllib.request.Request
 
+    # Python's constructor assigns these through properties.
+    _kept_on_the_object: ClassVar[frozenset[str]] = frozenset({"data", "full_url"})
+
     def __init__(  # noqa: PLR0913, PLR0917 — Python's own six parameters
         self,
         url: Str,
@@ -480,11 +487,16 @@ class Request(Object, name="Request"):
 
     @property
     def headers(self) -> Dict:
-        return to_poop(dict(self._native.headers))
+        return live(self._native.headers)
+
+    @headers.setter
+    def headers(self, value: object) -> None:
+        _headers(value, "Request")
+        self._native.headers = lent(value)
 
     @property
     def unredirected_hdrs(self) -> Dict:
-        return to_poop(dict(self._native.unredirected_hdrs))
+        return live(self._native.unredirected_hdrs)
 
     @property
     def timeout(self) -> object:

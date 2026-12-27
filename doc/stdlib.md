@@ -20,6 +20,19 @@ $ poop quoted.py
 > too
 ```
 
+A list or a dict an object keeps is the one it answers, so a change to it changes the object ([ADR 338](adr/0338-a-list-an-object-keeps-is-the-one-it-answers.md)):
+
+```python
+request = Urllib.request.Request("http://localhost/")
+request.headers.at_put("Authorization", "Bearer x")
+request.has_header("Authorization").print()
+```
+
+```console
+$ poop request.py
+True
+```
+
 ## Async
 
 An `async def` in a class body is a method, `x.await_()` awaits, and `Async` runs the coroutine:

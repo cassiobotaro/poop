@@ -16,6 +16,7 @@ import email.parser
 import email.policy
 import email.utils
 import io
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, ClassVar, Never, cast, final
 
 from poop.types import mirrors
@@ -25,10 +26,12 @@ from poop.types._error_fields import RAISED
 from poop.types._hooked import begun, copied, crossing, past, stands_for
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
+from poop.types._live import Crossing, adopted, live
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
+from poop.types._taken import walked
 from poop.types._unequal import programs_own, unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types._wrappers import Wrappers
@@ -152,9 +155,16 @@ def _poop(value: object) -> Any:  # noqa: ANN401 — whatever `email` answered
         # which reads them off what a program's override hands back.
         return Str(value)
     if isinstance(value, list | tuple):
+        if type(value) is list:
+            return live(value, _PARTS)
         items = [_poop(v) for v in value]
         return List(*items) if isinstance(value, list) else Tuple(*items)
     return to_poop(value)
+
+
+# The parts of a message, and its defects, each a sentence.
+_PARTS = Crossing(_poop, _native)
+_DEFECTS = Crossing(lambda d: Str(str(d) or type(d).__name__), to_python)
 
 
 def _defect(native: Any) -> object:  # noqa: ANN401 — one of `email.errors`' defects
@@ -377,7 +387,7 @@ class Message(_IterableMixin[Object], Object, name="Message"):
 
     @property
     def defects(self) -> List:
-        return List(*(Str(str(d) or type(d).__name__) for d in self._native.defects))
+        return live(self._native.defects, _DEFECTS)
 
     # --- the headers, as a collection ---
 
@@ -585,7 +595,12 @@ class Message(_IterableMixin[Object], Object, name="Message"):
         return _poop(payload)
 
     def set_payload(self, payload: object, charset: object = None) -> NoneClass:
-        _answer(past(self._native).set_payload, _native(payload), _native(charset))
+        # A message reads its parts from a `list` and no other, so the
+        # program's own becomes the view of it.
+        native = (
+            adopted(payload, _PARTS) if isinstance(payload, List) else _native(payload)
+        )
+        _answer(past(self._native).set_payload, native, _native(charset))
         return none
 
     def attach(self, payload: object) -> NoneClass:
@@ -655,7 +670,7 @@ class MIMEPart(Message, name="MIMEPart"):
     def get_body(self, preferencelist: object = None) -> Message | NoneClass:
         prefs: tuple[str, ...] = ("related", "html", "plain")
         if not _is_absent(preferencelist):
-            if not isinstance(preferencelist, _IterableMixin):
+            if not isinstance(preferencelist, Iterable):
                 raise mirrors.TypeError(
                     "#get_body's preferencelist must be a collection, got "
                     + _kind(preferencelist)
@@ -1113,8 +1128,8 @@ class ErrorsModule(_Submodule, name="email.errors"):
 
 
 def _a_pair(value: object, selector: str) -> tuple[Any, ...]:
-    if isinstance(value, (Tuple, List)):
-        return tuple(_native(v) for v in value)
+    if (given := walked(value)) is not None:
+        return tuple(_native(v) for v in given)
     raise mirrors.TypeError(f"#{selector}'s pair must be a tuple, got {_kind(value)}")
 
 
@@ -1146,11 +1161,12 @@ class UtilsModule(_Submodule, name="email.utils"):
 
     @staticmethod
     def getaddresses(fieldvalues: object, *, strict: Flag = None) -> List:
-        if not isinstance(fieldvalues, _IterableMixin):
+        given = walked(fieldvalues)
+        if given is None:
             raise mirrors.TypeError(
                 f"#getaddresses's fieldvalues must be a collection, got {_kind(fieldvalues)}"
             )
-        values = [_a_str(v, "getaddresses", "field value") for v in fieldvalues]
+        values = [_a_str(v, "getaddresses", "field value") for v in given]
         return _poop(
             _answer(_utils.getaddresses, values, strict=_unwrap_bool(strict, True))
         )

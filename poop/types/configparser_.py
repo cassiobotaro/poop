@@ -22,10 +22,13 @@ from poop.types._at import no_key, nothing_to_remove
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built, copied
 from poop.types._hooked import begun, crossing, past
+from poop.types._live import lent, live
 from poop.types._message import article
+from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
+from poop.types._taken import entered, walked
 from poop.types._unequal import programs_own, unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
@@ -37,6 +40,7 @@ from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.path_ import PurePath
 from poop.types.path_ import answer as on_disk
 from poop.types.sentinel import Sentinel
 from poop.types.string import Str
@@ -172,11 +176,11 @@ def _mapping(value: object, selector: str, role: str) -> Any:  # noqa: ANN401 �
         return None
     if isinstance(value, (RawConfigParser, SectionProxy)):
         return value._native
-    if not isinstance(value, Dict):
-        raise mirrors.TypeError(
-            f"#{selector}'s {role} must be a dict, got {article(type(value).__name__)}"
-        )
-    return cast("dict[Any, Any]", to_python(value))
+    if (entries := entered(value)) is not None:
+        return entries
+    raise mirrors.TypeError(
+        f"#{selector}'s {role} must be a dict, got {article(type(value).__name__)}"
+    )
 
 
 def _option(value: object, selector: str) -> str:
@@ -322,6 +326,13 @@ def _text_file(value: object, selector: str, role: str) -> Any:  # noqa: ANN401 
         f"#{selector}'s {role} must be a file opened as text, "
         f"got {article(type(value).__name__)}"
     )
+
+
+def _text_lines(value: object) -> Any:  # noqa: ANN401 — a native file, or its lines
+    """What `read_file` walks: a file, or any collection of lines."""
+    if isinstance(value, File) or (given := walked(value)) is None:
+        return _text_file(value, "read_file", "f")
+    return (a_text(line, "read_file", "f's line", "") for line in given)
 
 
 class Interpolation(Object, name="Interpolation"):
@@ -559,7 +570,7 @@ def _equal(mine: Any, other: object) -> Boolean:  # noqa: ANN401 — a parser or
     return to_boolean(answer(lambda: mine._native == theirs))
 
 
-def _boolean_states(value: object) -> dict[Any, Any]:
+def _boolean_states(value: object) -> Any:  # noqa: ANN401 — a mapping of `str` to `bool`
     states = _mapping(value, "RawConfigParser", "BOOLEAN_STATES")
     if states is None or not all(
         isinstance(k, str) and isinstance(v, bool) for k, v in states.items()
@@ -567,7 +578,7 @@ def _boolean_states(value: object) -> dict[Any, Any]:
         raise mirrors.TypeError(
             "#RawConfigParser's BOOLEAN_STATES must be a dict of strs to bools"
         )
-    return states
+    return lent(value)
 
 
 class RawConfigParser(Object, name="RawConfigParser"):
@@ -634,7 +645,7 @@ class RawConfigParser(Object, name="RawConfigParser"):
 
     @property
     def BOOLEAN_STATES(self) -> Dict:
-        return to_poop(dict(self._native.BOOLEAN_STATES))
+        return live(self._native.BOOLEAN_STATES)
 
     @BOOLEAN_STATES.setter
     def BOOLEAN_STATES(self, value: object) -> None:
@@ -685,7 +696,7 @@ class RawConfigParser(Object, name="RawConfigParser"):
     # Sections and options.
 
     def defaults(self) -> Dict:
-        return to_poop(dict(past(self._native).defaults()))
+        return live(past(self._native).defaults())
 
     def sections(self) -> List:
         return List(*(_poop_section(s) for s in past(self._native).sections()))
@@ -734,7 +745,10 @@ class RawConfigParser(Object, name="RawConfigParser"):
 
     def read(self, filenames: object, encoding: Text = None) -> List:
         # One name, or a collection of them, as Python's `read` takes.
-        names = list(filenames) if isinstance(filenames, (List, Tuple)) else [filenames]
+        # A path of a program's class is one name, though it may be walked.
+        named = pathed(filenames)
+        given = None if isinstance(named, PurePath) else walked(named)
+        names = [named] if given is None else given
         paths = [a_path(n, "read", "filenames") for n in names]
         read = answer(
             past(self._native).read,
@@ -746,7 +760,7 @@ class RawConfigParser(Object, name="RawConfigParser"):
     def read_file(self, f: object, source: Text = None) -> NoneClass:
         answer(
             past(self._native).read_file,
-            _text_file(f, "read_file", "f"),
+            _text_lines(f),
             None if _is_absent(source) else a_text(source, "read_file", "source", ""),
         )
         return none

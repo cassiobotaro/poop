@@ -4193,7 +4193,7 @@ Python's `argparse` module, as a class with no instances ([ADR 143](doc/adr/0143
 | `p.set_defaults(**kw)`, `p.get_default(dest)` | the same | |
 | `p.format_usage()`, `format_help()`, `print_usage(file)`, `print_help(file)` | the same | `file` is a `File`, or standard output |
 | `p.error(message)` | the same | prints the usage and ends the program with status 2 |
-| `args.name`, `"name" in args` | `args.name`, `args.includes("name")` | an attribute, assignable, under any name: `args.format` is the value of `--format` ([ADR 333](doc/adr/0333-a-field-or-an-argument-is-the-program-s-under-any-name.md)); a `bool`; `Argparse.Namespace(**kw)` builds one |
+| `args.name`, `"name" in args` | `args.name`, `args.includes("name")` | an attribute, assignable, under any name, and a list it holds is changed in place, as by `args.files.append("c")` ([ADR 338](doc/adr/0338-a-list-an-object-keeps-is-the-one-it-answers.md)): `args.format` is the value of `--format` ([ADR 333](doc/adr/0333-a-field-or-an-argument-is-the-program-s-under-any-name.md)); a `bool`; `Argparse.Namespace(**kw)` builds one |
 | `argparse.ArgumentError`, `ArgumentTypeError` | `Argparse.ArgumentError`, `Argparse.ArgumentTypeError` | under `Exception`; a `type` raises the second to word its refusal |
 | `argparse.SUPPRESS`, `OPTIONAL`, `ZERO_OR_MORE`, `ONE_OR_MORE`, `PARSER`, `REMAINDER` | the same on `Argparse` | attributes |
 | `p.exit(status=0, message=None)`, `p.convert_arg_line_to_args(line)` | the same | prints the message and ends the program with the status; a `list` of `str`s |
@@ -4217,7 +4217,7 @@ Python's `logging` module, as a class with no instances ([ADR 142](doc/adr/0142-
 | `logging.disable`, `getLevelName`, `getLevelNamesMapping`, `addLevelName`, `makeLogRecord`, `getHandlerByName`, `getHandlerNames`, `shutdown` | the same on `Logging` | |
 | `logger.info(msg, *args, exc_info=…, stack_info=…, stacklevel=…, extra=…)` and the other levels | the same | `exc_info` is a flag or a caught `Error`; the record names the program's line, and a block's frame is `<block>` |
 | `logger.setLevel`, `getEffectiveLevel`, `isEnabledFor`, `addHandler`, `removeHandler`, `hasHandlers`, `addFilter`, `removeFilter`, `getChild`, `getChildren`, `handle`, `filter` | the same | a filter is a `Logging.Filter` or a block |
-| `logger.name`, `level`, `parent`, `handlers`, `filters`, `root` | the same | read-only attributes |
+| `logger.name`, `level`, `parent`, `handlers`, `filters`, `root` | the same | read-only attributes; `handlers` and `filters` are the lists the logger keeps, so `logger.handlers.clear()` takes its handlers out ([ADR 338](doc/adr/0338-a-list-an-object-keeps-is-the-one-it-answers.md)) |
 | `logger.propagate`, `logger.disabled` | the same | assignable, as in Python |
 | `logging.Handler`, `StreamHandler(stream)`, `FileHandler(filename, mode, encoding, delay, errors)`, `NullHandler` | `Logging.Handler`, … | `stream` is a `File` or absent for standard error; a subclass defines `emit`, and its own `handle`, `filter`, `format`, `flush`, `close`, `handleError`, `createLock`, `acquire` or `release` is the one used ([ADR 317](doc/adr/0317-what-a-mirror-s-object-sends-itself-reaches-the-override.md)) |
 | `handler.setLevel`, `setFormatter`, `format`, `emit`, `handle`, `filter`, `flush`, `close`, `get_name`, `set_name` | the same | `name` and `terminator` are assignable attributes, `level` and `formatter` read-only |
@@ -4609,7 +4609,7 @@ An element is an `int`, a `float`, a `complex` or a one-character `str`, by the 
 | `r.status`, `r.reason`, `r.version`, `r.length`, `r.headers`, `r.url`, `r.closed` | the same | attributes |
 | `r.getheader(name, default)`, `r.getheaders()`, `r.getcode()`, `r.geturl()`, `r.info()` | the same | a `str`, a `list` of pairs, an `int`, a `str`, an `HTTPMessage` |
 | `r.headers["Content-Type"]`, `name in r.headers` | `r.headers.at("Content-Type")`, `r.headers.includes(name)` | any case; a missing name answers `None`, and `get_all` answers every value of a repeated one |
-| `Request(url, data, headers, origin_req_host, unverifiable, method)` | `Urllib.request.Request(...)` | a request; `full_url`, `type`, `host`, `selector`, `data`, `method`, `headers` are attributes, and `full_url`, `data` and `method` may be assigned; a subclass's own `get_method` is the method sent |
+| `Request(url, data, headers, origin_req_host, unverifiable, method)` | `Urllib.request.Request(...)` | a request; `full_url`, `type`, `host`, `selector`, `data`, `method`, `headers` are attributes, `headers` the `dict` the request keeps, and `full_url`, `data`, `method` and `headers` may be assigned; a subclass's own `get_method` is the method sent |
 | `urlretrieve(url, filename, reporthook, data)` | the same | a tuple of the file's name and its `HTTPMessage`; `filename` is a `str` or a `Path`, `reporthook` a block of three arguments |
 | `urlcleanup()`, `pathname2url(p)`, `url2pathname(u)`, `getproxies()` | the same | as in Python |
 | `except HTTPError as e:` | `.except_(Urllib.error.HTTPError, lambda e: ...)` | `e.code`, `e.reason`, `e.headers`, `e.url` are attributes; `e.read()`, `e.getcode()`, `e.geturl()`, `e.info()` are messages |

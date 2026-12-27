@@ -49,14 +49,21 @@ def _heap(value: object, selector: str) -> list[Object]:
     )
 
 
-def _popped[R](fn: Callable[..., R], *args: object) -> R:
-    # `index out of range` names nothing POOP forbids, so only the class
-    # changes, to the mirror `except_(IndexError, …)` catches.
+def _sent(selector: str, heap: object, *item: object) -> Any:  # noqa: ANN401 — an element, or `None`
+    """What `heapq`'s function answers for the heap, which it changes."""
+    items = _heap(heap, selector)
+    # `heapq` takes a `list` alone, not the view of one an object keeps.
+    whole = items if type(items) is list else list(items)
     try:
-        return fn(*args)
+        return getattr(_heapq, selector)(whole, *item)
     except IndexError as exc:
+        # `index out of range` names nothing POOP forbids, so only the class
+        # changes, to the mirror `except_(IndexError, …)` catches.
         reraise_programs_own(exc)
         raise mirrors.IndexError(str(exc)) from None
+    finally:
+        if whole is not items:
+            items[:] = whole
 
 
 def _key(key: object, selector: str) -> Callable[..., object] | None:
@@ -97,49 +104,49 @@ class Heapq(Object, name="Heapq"):
 
     @staticmethod
     def heappush(heap: List, item: Object, /) -> NoneClass:
-        _heapq.heappush(_heap(heap, "heappush"), item)
+        _sent("heappush", heap, item)
         return none
 
     @staticmethod
     def heappop(heap: List, /) -> Object:
-        return _popped(_heapq.heappop, _heap(heap, "heappop"))
+        return _sent("heappop", heap)
 
     @staticmethod
     def heapify(heap: List, /) -> NoneClass:
-        _heapq.heapify(_heap(heap, "heapify"))
+        _sent("heapify", heap)
         return none
 
     @staticmethod
     def heapreplace(heap: List, item: Object, /) -> Object:
-        return _popped(_heapq.heapreplace, _heap(heap, "heapreplace"), item)
+        return _sent("heapreplace", heap, item)
 
     @staticmethod
     def heappushpop(heap: List, item: Object, /) -> Object:
-        return _heapq.heappushpop(_heap(heap, "heappushpop"), item)
+        return _sent("heappushpop", heap, item)
 
     # Max-heaps, Python 3.14's twins of the five above.
 
     @staticmethod
     def heappush_max(heap: List, item: Object, /) -> NoneClass:
-        _heapq.heappush_max(_heap(heap, "heappush_max"), item)
+        _sent("heappush_max", heap, item)
         return none
 
     @staticmethod
     def heappop_max(heap: List, /) -> Object:
-        return _popped(_heapq.heappop_max, _heap(heap, "heappop_max"))
+        return _sent("heappop_max", heap)
 
     @staticmethod
     def heapify_max(heap: List, /) -> NoneClass:
-        _heapq.heapify_max(_heap(heap, "heapify_max"))
+        _sent("heapify_max", heap)
         return none
 
     @staticmethod
     def heapreplace_max(heap: List, item: Object, /) -> Object:
-        return _popped(_heapq.heapreplace_max, _heap(heap, "heapreplace_max"), item)
+        return _sent("heapreplace_max", heap, item)
 
     @staticmethod
     def heappushpop_max(heap: List, item: Object, /) -> Object:
-        return _heapq.heappushpop_max(_heap(heap, "heappushpop_max"), item)
+        return _sent("heappushpop_max", heap, item)
 
     # Over any collection.
 

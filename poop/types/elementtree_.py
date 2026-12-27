@@ -15,8 +15,9 @@ external entity, so a document from elsewhere is parsed as Python parses it.
 
 import io
 import xml.etree.ElementTree as ET
-from collections.abc import Iterator, MutableMapping
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, Never, cast, final
+lazy from collections.abc import Iterator
 
 from poop.types import mirrors
 from poop.types._argument import an_int
@@ -25,10 +26,12 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import begun, crossing, past
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
+from poop.types._live import adopted, live
 from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._taken import entered
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types._wrappers import Wrappers
@@ -47,7 +50,7 @@ from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable
 
     from poop.types.boolean import Boolean
     from poop.types.bytes import Bytes
@@ -132,11 +135,11 @@ def _attributes(value: object, extra: dict[str, object], selector: str) -> dict:
 def _namespaces(value: object, selector: str) -> dict | None:
     if _is_absent(value):
         return None
-    if not isinstance(value, Dict):
-        raise mirrors.TypeError(
-            f"#{selector}'s namespaces must be a dict, got {_kind(value)}"
-        )
-    return cast("dict", to_python(value))
+    if (entries := entered(value)) is not None:
+        return entries
+    raise mirrors.TypeError(
+        f"#{selector}'s namespaces must be a dict, got {_kind(value)}"
+    )
 
 
 def _source(value: object, selector: str, role: str = "source") -> object:
@@ -176,57 +179,6 @@ def _poop(value: object) -> Any:  # noqa: ANN401 — whatever the tree held
 
 def _texts(values: Iterable[object]) -> List:
     return List(*(_poop(v) for v in values))
-
-
-# --- attrib -------------------------------------------------------------------
-
-
-class _Attributes(MutableMapping[Object, Object]):
-    """An element's attributes, live, as the raw dict behind a POOP `dict`.
-
-    CPython's `Element` keeps its attributes in a plain `dict` of `str` and
-    refuses any other kind, so `e.attrib` cannot hand out the very dict, as
-    Python does. This view stands where a `Dict` keeps its raw dict: what the
-    program writes through `e.attrib` reaches the element, and what the
-    element holds is read as POOP values.
-    """
-
-    __slots__ = ("_element",)
-
-    def __init__(self, element: Any) -> None:  # noqa: ANN401 — any CPython element
-        self._element = element
-
-    def __getitem__(self, key: Object) -> Object:
-        return _poop(self._element.attrib[to_python(key)])
-
-    def __setitem__(self, key: Object, value: Object) -> None:
-        self._element.attrib[to_python(key)] = _native(value)
-
-    def __delitem__(self, key: Object) -> None:
-        del self._element.attrib[to_python(key)]
-
-    def __iter__(self) -> Iterator[Object]:
-        return (_poop(k) for k in self._element.attrib)
-
-    def __reversed__(self) -> Iterator[Object]:
-        return (_poop(k) for k in reversed(self._element.attrib))
-
-    def __len__(self) -> int:
-        return len(self._element.attrib)
-
-    def copy(self) -> dict[Object, Object]:
-        return {_poop(k): _poop(v) for k, v in self._element.attrib.items()}
-
-    def __or__(self, other: object) -> dict[Object, Object]:
-        return self.copy() | cast("dict[Object, Object]", other)
-
-    def __ror__(self, other: object) -> dict[Object, Object]:
-        return cast("dict[Object, Object]", other) | self.copy()
-
-    def __eq__(self, other: object) -> bool:
-        return self.copy() == other
-
-    __hash__ = None  # type: ignore[assignment] — a mapping that changes
 
 
 # --- the element --------------------------------------------------------------
@@ -307,7 +259,7 @@ class Element(_IterableMixin["Element"], Object, name="Element"):
 
     @property
     def attrib(self) -> Dict:
-        return Dict._wrapping(cast("dict[Object, Object]", _Attributes(self._native)))
+        return live(self._native.attrib)
 
     @attrib.setter
     def attrib(self, value: object) -> None:
@@ -315,7 +267,7 @@ class Element(_IterableMixin["Element"], Object, name="Element"):
             raise mirrors.TypeError(
                 f"Element's attrib must be a dict, got {_kind(value)}"
             )
-        self._native.attrib = cast("dict", to_python(value))
+        self._native.attrib = adopted(value)
 
     # --- the children, as a collection ---
 
@@ -350,7 +302,7 @@ class Element(_IterableMixin["Element"], Object, name="Element"):
         return none
 
     def extend(self, elements: object) -> NoneClass:
-        if not isinstance(elements, _IterableMixin):
+        if not isinstance(elements, Iterable):
             raise mirrors.TypeError(
                 f"#extend's elements must be a collection, got {_kind(elements)}"
             )
@@ -756,7 +708,7 @@ class ElementTree(Object, name="ElementTree"):
 
     @staticmethod
     def fromstringlist(sequence: object) -> Element:
-        if not isinstance(sequence, _IterableMixin):
+        if not isinstance(sequence, Iterable):
             raise mirrors.TypeError(
                 f"#fromstringlist's sequence must be a collection, got {_kind(sequence)}"
             )
@@ -828,7 +780,7 @@ class ElementTree(Object, name="ElementTree"):
     def iterparse(source: object, events: object = None) -> IterParseIterator:
         wanted = None
         if not _is_absent(events):
-            if not isinstance(events, _IterableMixin):
+            if not isinstance(events, Iterable):
                 raise mirrors.TypeError(
                     f"#iterparse's events must be a collection, got {_kind(events)}"
                 )

@@ -15,13 +15,12 @@ from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, an_int
-from poop.types._bridge import to_poop
 from poop.types._hooked import begun, crossing, past, stands_for
+from poop.types._live import live
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, as_flag
-from poop.types.dict import Dict
 from poop.types.file import File
 from poop.types.list import List
 from poop.types.none import none
@@ -29,6 +28,7 @@ from poop.types.object import Object
 from poop.types.path_ import _mirrored, a_segment
 from poop.types.string import Str
 lazy from poop.types.boolean import Boolean
+lazy from poop.types.dict import Dict
 
 if TYPE_CHECKING:
     import pathlib
@@ -106,7 +106,7 @@ def _translations(native: _gettext.NullTranslations) -> NullTranslations:
 def _seen(native: object) -> object:
     if isinstance(native, _gettext.NullTranslations):
         return _translations(native)
-    return to_poop(native)
+    return live(native)
 
 
 # What a catalog asks the ones behind it, and itself, for.
@@ -179,10 +179,7 @@ class NullTranslations(Object, name="NullTranslations"):
         return none
 
     def info(self) -> Dict:
-        found = Dict()
-        for key, value in self._native.info().items():
-            found.at_put(Str(key), Str(value))
-        return found
+        return live(self._native.info())
 
     def charset(self) -> Str | NoneClass:
         found = self._native.charset()

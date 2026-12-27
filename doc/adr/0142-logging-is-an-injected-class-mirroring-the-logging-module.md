@@ -14,6 +14,8 @@ Amended by [322. Logging answers LoggerAdapter](0322-logging-answers-loggeradapt
 
 Amended by [334. Every mirror's object sends itself what a program overrides](0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)
 
+Amended by [338. A list an object keeps is the one it answers](0338-a-list-an-object-keeps-is-the-one-it-answers.md)
+
 Amended by [340. An argument takes every kind Python takes](0340-an-argument-takes-every-kind-python-takes.md)
 
 ## Context

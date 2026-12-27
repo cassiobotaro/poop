@@ -16,13 +16,21 @@ import difflib
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
-from poop.types._argument import a_block, a_number, an_int, bytes_like, text_like
+from poop.types._argument import (
+    a_block,
+    a_real_or_exact,
+    an_int,
+    bytes_like,
+    text_like,
+)
 from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import begun, crossing, past
 from poop.types._iterator_base import _IteratorBase
+from poop.types._live import kept, live
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
+from poop.types._taken import listed, positions, walked
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
 from poop.types.float import Float
@@ -36,7 +44,7 @@ from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     import re
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Sequence
 
     from poop.types.boolean import Boolean
     from poop.types.bytes import Bytes
@@ -51,10 +59,10 @@ if TYPE_CHECKING:
 
 def _lines(value: object, selector: str, role: str) -> list[str]:
     """The native `str`s behind a POOP `list` or `tuple` of lines."""
-    if isinstance(value, (List, Tuple)):
+    if (given := listed(value)) is not None:
         return [
             text_like(line, selector, f"{role} as a list of strs", (str,))
-            for line in value._items
+            for line in given
         ]
     raise mirrors.TypeError(
         f"#{selector} expects {role} as a list of strs, "
@@ -63,15 +71,15 @@ def _lines(value: object, selector: str, role: str) -> list[str]:
 
 
 def _byte_lines(value: object, selector: str, role: str) -> list[bytes]:
-    if isinstance(value, (List, Tuple)):
-        return [bytes(bytes_like(line, selector)) for line in value._items]
+    if (given := listed(value)) is not None:
+        return [bytes(bytes_like(line, selector)) for line in given]
     raise mirrors.TypeError(
         f"#{selector} expects {role} as a list of bytes, "
         f"got {article(type(value).__name__)}"
     )
 
 
-def _sequence(value: object, selector: str) -> str | list[Object] | tuple[Object, ...]:
+def _sequence(value: object, selector: str) -> str | Sequence[Object]:
     """What a `SequenceMatcher` compares: a `str`, or a `list` or `tuple`.
 
     A `str` is compared character by character, as in Python; a `list` or
@@ -79,8 +87,8 @@ def _sequence(value: object, selector: str) -> str | list[Object] | tuple[Object
     """
     if isinstance(value, Str):
         return value._value
-    if isinstance(value, (List, Tuple)):
-        return value._items
+    if (given := positions(value)) is not None:
+        return given
     raise mirrors.TypeError(
         f"#{selector} expects a str, a list or a tuple, "
         f"got {article(type(value).__name__)}"
@@ -327,15 +335,15 @@ class SequenceMatcher(Object, name="SequenceMatcher"):
 
     @property
     def b2j(self) -> object:
-        return to_poop(self._native.b2j)
+        return live(self._native.b2j)
 
     @property
     def bjunk(self) -> object:
-        return to_poop(self._native.bjunk)
+        return kept(self._native, "bjunk")
 
     @property
     def bpopular(self) -> object:
-        return to_poop(self._native.bpopular)
+        return kept(self._native, "bpopular")
 
     @property
     def fullbcount(self) -> object:
@@ -595,7 +603,7 @@ class Difflib(Object, name="Difflib"):
     def get_close_matches(
         word: Object, possibilities: List, n: Number = 3, cutoff: object = 0.6
     ) -> List:
-        sought = _items(possibilities, "get_close_matches")
+        sought = list(_items(possibilities, "get_close_matches"))
         for each in (word, *sought):
             _sequence(each, "get_close_matches")
         text = all(isinstance(each, Str) for each in (word, *sought))
@@ -605,7 +613,7 @@ class Difflib(Object, name="Difflib"):
             _elements(word, text=text),
             compared,
             an_int(n, "get_close_matches", "n"),
-            a_number(cutoff, "get_close_matches", real=True),
+            a_real_or_exact(cutoff, "get_close_matches"),
         )
         # The program's own value back, whatever it was compared as.
         named = {id(each): own for each, own in zip(compared, sought, strict=True)}
@@ -631,7 +639,11 @@ class Difflib(Object, name="Difflib"):
         lines = _answer(
             lambda: list(
                 difflib.restore(
-                    _lines(delta, "restore", "delta"), an_int(which, "restore", "which")
+                    [
+                        text_like(line, "restore", "delta as a list of strs", (str,))
+                        for line in _items(delta, "restore")
+                    ],
+                    an_int(which, "restore", "which"),
                 )
             )
         )
@@ -752,8 +764,8 @@ class Difflib(Object, name="Difflib"):
 
 
 def _items(value: object, selector: str) -> Iterable[Object]:
-    if isinstance(value, (List, Tuple)):
-        return value._items
+    if (given := walked(value)) is not None:
+        return given
     raise mirrors.TypeError(
         f"#{selector} expects a list, got {article(type(value).__name__)}"
     )

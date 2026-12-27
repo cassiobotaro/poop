@@ -18,6 +18,7 @@ from poop.types._argument import a_block, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built
 from poop.types._hooked import past
+from poop.types._live import live
 from poop.types._network import (
     a_source,
     a_str,
@@ -249,7 +250,7 @@ class SMTP(Object, name="SMTP"):
 
     @property
     def esmtp_features(self) -> Dict:
-        return to_poop(dict(self._native.esmtp_features))
+        return live(self._native.esmtp_features)
 
     @property
     def ehlo_resp(self) -> object:

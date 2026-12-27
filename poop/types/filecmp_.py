@@ -15,11 +15,11 @@ from typing import TYPE_CHECKING, Any, Never, final
 from poop.types import mirrors
 from poop.types._argument import a_collection
 from poop.types._hooked import begun, crossing, past, stands_for
+from poop.types._live import Crossing, lent, live
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean, to_boolean
-from poop.types.dict import Dict
 from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
@@ -27,6 +27,7 @@ from poop.types.path_ import Path, a_segment
 from poop.types.path_ import answer as on_disk
 from poop.types.string import Str
 from poop.types.tuple import Tuple
+lazy from poop.types.dict import Dict
 
 if TYPE_CHECKING:
     import os
@@ -59,7 +60,7 @@ def _names(value: object, selector: str, role: str) -> list[str] | None:
                 f"got {article(type(item).__name__)}"
             )
         names.append(raw)
-    return names
+    return lent(value) if isinstance(value, List) else names
 
 
 def _texts(natives: Iterable[str]) -> List:
@@ -81,7 +82,7 @@ def _another(  # noqa: PLR0913 — the program's object, and Python's five
     shallow: bool,
 ) -> object:
     """The comparison of a subdirectory, which Python makes of the same class."""
-    given = (_side(a), _side(b), _texts(ignore), _texts(hide))
+    given = (_side(a), _side(b), live(ignore), live(hide))
     return type(poop)(*given, shallow=to_boolean(shallow))._native
 
 
@@ -129,7 +130,7 @@ class dircmp(Object, name="dircmp"):  # noqa: N801 — filecmp's own name
         return compared
 
     def _list(self, name: str) -> List:
-        return _texts(on_disk(getattr, self._native, name))
+        return live(on_disk(getattr, self._native, name))
 
     @property
     def left(self) -> Str | Path:
@@ -141,11 +142,11 @@ class dircmp(Object, name="dircmp"):  # noqa: N801 — filecmp's own name
 
     @property
     def ignore(self) -> List:
-        return _texts(self._native.ignore)
+        return live(self._native.ignore)
 
     @property
     def hide(self) -> List:
-        return _texts(self._native.hide)
+        return live(self._native.hide)
 
     @property
     def left_list(self) -> List:
@@ -193,10 +194,7 @@ class dircmp(Object, name="dircmp"):  # noqa: N801 — filecmp's own name
 
     @property
     def subdirs(self) -> Dict:
-        found = Dict()
-        for name, sub in on_disk(getattr, self._native, "subdirs").items():
-            found.at_put(Str(name), dircmp._of(sub))
-        return found
+        return live(on_disk(getattr, self._native, "subdirs"), _SUBDIRS)
 
     def report(self) -> NoneClass:
         on_disk(past(self._native).report)
@@ -212,6 +210,10 @@ class dircmp(Object, name="dircmp"):  # noqa: N801 — filecmp's own name
 
     def __str__(self) -> str:
         return f"<dircmp {self._native.left!s} {self._native.right!s}>"
+
+
+# The comparisons of the subdirectories both sides have.
+_SUBDIRS = Crossing(dircmp._of, lambda compared: compared._native)
 
 
 @final

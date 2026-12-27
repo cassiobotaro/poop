@@ -28,6 +28,7 @@ from poop.types._attr_guard import _checked_name
 from poop.types._bridge import to_poop, to_python
 from poop.types._descriptor import message
 from poop.types._hooked import crossing, hooked, past
+from poop.types._live import Crossing, live
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
@@ -796,8 +797,12 @@ class TestResult(Object, name="TestResult"):
         return str(self)
 
 
+# A test is reported by its name, and what a program adds stands as given.
+_REPORTS = Crossing(lambda pair: Tuple(*(Str(str(part)) for part in pair)), to_python)
+
+
 def _reports(pairs: list[tuple[unittest.TestCase, str]]) -> List:
-    return List(*(Tuple(Str(str(test)), Str(text)) for test, text in pairs))
+    return live(pairs, _REPORTS)
 
 
 @final

@@ -27,6 +27,7 @@ from poop.types._argument import counted_as
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built, copied
 from poop.types._hooked import begun, past
+from poop.types._live import lent, live
 from poop.types._message import article
 from poop.types._mixin import _Mixin
 from poop.types._raised import mirrored_value_error
@@ -223,7 +224,7 @@ def _native_type(value: object) -> object:
         )
 
     def convert(text: str) -> object:
-        return to_python(value(Str(text)))
+        return lent(value(Str(text)))
 
     convert.__name__ = _type_name(value)
     cast("Any", convert)._poop = value
@@ -239,10 +240,10 @@ def _action(value: object) -> object:
 _ARGUMENT_KEYWORDS: dict[str, Callable[[object], object]] = {
     "action": _action,
     "nargs": to_python,
-    "const": to_python,
-    "default": to_python,
+    "const": lent,
+    "default": lent,
     "type": _native_type,
-    "choices": to_python,
+    "choices": lent,
     "required": bool,
     "help": lambda value: _text(value, "add_argument", "help"),
     "metavar": to_python,
@@ -284,7 +285,7 @@ def _builder(
     def build(**settings: object) -> argparse.Action:
         built = action(
             **{
-                name: given[name] if name in given else to_poop(value)
+                name: given[name] if name in given else live(value)
                 for name, value in settings.items()
             }
         )
@@ -297,7 +298,7 @@ def _setting(name: str, crossing: Callable[[object], object]) -> property:
     """An action's setting, read and assigned as Python's is."""
 
     def read(self: Action) -> object:
-        return to_poop(getattr(self._native, name))
+        return live(getattr(self._native, name))
 
     def write(self: Action, value: object) -> None:
         setattr(self._native, name, crossing(value))
@@ -320,7 +321,7 @@ class _ActionShim(argparse.Action):
         self._poop(
             cast("Any", parser)._poop,
             Namespace._of(namespace),
-            to_poop(values),
+            live(values),
             to_poop(option_string),
         )
 
@@ -358,10 +359,10 @@ class Action(Object, name="Action"):
             _texts(option_strings, "Action", "option_strings"),
             _text(dest, "Action", "dest"),
             nargs=cast("Any", to_python(nargs)),
-            const=to_python(const),
-            default=to_python(default),
+            const=lent(const),
+            default=lent(default),
             type=cast("Any", _optional_type(type)),
-            choices=cast("Any", to_python(choices)),
+            choices=lent(choices),
             required=bool(required),
             help=_optional_text(help, "Action", "help"),
             metavar=cast("Any", to_python(metavar)),
@@ -398,9 +399,9 @@ class Action(Object, name="Action"):
     )
     dest = _setting("dest", lambda value: _text(value, "Action", "dest"))
     nargs = _setting("nargs", to_python)
-    const = _setting("const", to_python)
-    default = _setting("default", to_python)
-    choices = _setting("choices", to_python)
+    const = _setting("const", lent)
+    default = _setting("default", lent)
+    choices = _setting("choices", lent)
     required = _setting("required", bool)
     help = _setting("help", lambda value: _optional_text(value, "Action", "help"))
     metavar = _setting("metavar", to_python)
@@ -535,7 +536,7 @@ class Namespace(Object, name="Namespace"):
         object.__setattr__(
             self,
             "_native",
-            argparse.Namespace(**{k: to_python(v) for k, v in kwargs.items()}),
+            argparse.Namespace(**{k: lent(v) for k, v in kwargs.items()}),
         )
 
     @classmethod
@@ -550,7 +551,7 @@ class Namespace(Object, name="Namespace"):
         if not name.startswith("_"):
             values = vars(object.__getattribute__(self, "_native"))
             if name in values:
-                return to_poop(values[name])
+                return live(values[name])
         return object.__getattribute__(self, name)
 
     def __getattr__(self, name: str) -> object:
@@ -563,7 +564,7 @@ class Namespace(Object, name="Namespace"):
             raise mirrors.AttributeError(
                 f"Namespace cannot hold {name} — an argument's name starts with a letter"
             )
-        setattr(self._native, name, to_python(value))
+        setattr(self._native, name, lent(value))
 
     def includes(self, key: object) -> Boolean:
         """Whether an argument has the name: `"format" in args`."""
@@ -579,7 +580,7 @@ class Namespace(Object, name="Namespace"):
 
     def __str__(self) -> str:
         shown = ", ".join(
-            f"{key}={to_poop(value)!r}" for key, value in vars(self._native).items()
+            f"{key}={live(value)!r}" for key, value in vars(self._native).items()
         )
         return f"Namespace({shown})"
 
@@ -753,7 +754,7 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
             fromfile_prefix_chars=_optional_text(
                 fromfile_prefix_chars, "ArgumentParser", "fromfile_prefix_chars"
             ),
-            argument_default=to_python(argument_default),
+            argument_default=lent(argument_default),
             conflict_handler=_optional_text(
                 conflict_handler, "ArgumentParser", "conflict_handler"
             )
@@ -810,11 +811,11 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
         )
 
     def set_defaults(self, **kwargs: object) -> NoneClass:
-        self._native.set_defaults(**{k: to_python(v) for k, v in kwargs.items()})
+        self._native.set_defaults(**{k: lent(v) for k, v in kwargs.items()})
         return none
 
     def get_default(self, dest: Str) -> object:
-        return to_poop(self._native.get_default(_text(dest, "get_default", "dest")))
+        return live(self._native.get_default(_text(dest, "get_default", "dest")))
 
     # --- parsing ---
 

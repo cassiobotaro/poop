@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Never, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._live import live
 from poop.types._message import article
 from poop.types._os_bridge import StructResult, struct_type
 from poop.types._raised import mirrored_value_error, reraise_programs_own
@@ -71,11 +72,11 @@ class _SysMeta(PoopMeta):
 
     @property
     def argv(cls) -> List:  # noqa: N805 — a metaclass property
-        return List(*(Str(arg) for arg in sys.argv))
+        return live(sys.argv)
 
     @property
     def orig_argv(cls) -> List:  # noqa: N805 — a metaclass property
-        return List(*(Str(arg) for arg in sys.orig_argv))
+        return live(sys.orig_argv)
 
     @property
     def stdin(cls) -> File:  # noqa: N805 — a metaclass property

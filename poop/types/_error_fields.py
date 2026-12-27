@@ -10,7 +10,7 @@ field is read as a POOP value, and the sentence is Python's own `__str__`
 from typing import TYPE_CHECKING, Any, cast
 
 from poop.types import mirrors
-from poop.types._bridge import to_poop, to_python
+from poop.types._live import lent, live
 from poop.types._raised import reraise_programs_own
 
 if TYPE_CHECKING:
@@ -32,6 +32,11 @@ def _fields(exc: BaseException) -> dict[str, object]:
     return vars(exc).get(_FIELDS, vars(exc))
 
 
+def fields_of(value: object) -> dict[str, object]:
+    """The fields of an exception of a module's, and none of any other object."""
+    return getattr(value, "__dict__", {}).get(_FIELDS, {})
+
+
 def _natives(exc: BaseException) -> tuple[object, ...]:
     """`exc`'s arguments as it keeps them: a mirror answers `args` as POOP values."""
     args: tuple[object, ...] = vars(BaseException)["args"].__get__(exc)
@@ -46,10 +51,10 @@ def field(name: str, stored: str | None = None) -> Any:  # noqa: ANN401 — a pr
     key = stored or name
 
     def read(self: BaseException) -> object:
-        return to_poop(_fields(self).get(key))
+        return live(_fields(self).get(key))
 
     def write(self: BaseException, value: object) -> None:
-        _fields(self)[key] = to_python(value)
+        _fields(self)[key] = lent(value)
 
     read.__name__ = write.__name__ = name
     return property(read, write)
@@ -99,8 +104,8 @@ def built(
     """
 
     def from_natives(*args: object, **kwargs: object) -> BaseException:
-        natives = {key: to_python(value) for key, value in kwargs.items()}
-        return native(*map(to_python, args), **natives)
+        natives = {key: lent(value) for key, value in kwargs.items()}
+        return native(*map(lent, args), **natives)
 
     make = build or from_natives
 

@@ -14,6 +14,8 @@ Amended by [323. A program's action is the one argparse runs](0323-a-program-s-a
 
 Amended by [333. A field or an argument is the program's under any name](0333-a-field-or-an-argument-is-the-program-s-under-any-name.md)
 
+Amended by [338. A list an object keeps is the one it answers](0338-a-list-an-object-keeps-is-the-one-it-answers.md)
+
 ## Context
 
 A POOP program cannot read its command line. `import argparse` and `import sys` are refused (ADR 9), and `poop app.py a b` refused the extra words: typer answered `Got unexpected extra argument(s) (a b)`. A program that takes a file name or a flag has no way to be told one.

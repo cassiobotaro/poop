@@ -10,13 +10,14 @@ object that answers `write`, sending it each line as a `str`.
 
 import csv
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, final
+from typing import TYPE_CHECKING, Any, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_text
 from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import begun, crossing, past, read
 from poop.types._iterator_base import _IteratorBase
+from poop.types._live import LentWalk, lent, live
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
@@ -29,6 +30,7 @@ from poop.types.list import List
 from poop.types.none import NoneClass, none
 from poop.types.object import Object
 from poop.types.string import Str
+from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
@@ -159,16 +161,22 @@ def lines_of(rows: object, selector: str) -> Iterable[object]:
         ) from None
 
 
-def _names(value: object, selector: str) -> list[object] | None:
+def _names(value: object, selector: str) -> Any:  # noqa: ANN401 — as Python keeps them
     if _is_absent(value):
         return None
     if isinstance(_faithful(value), str):
         raise mirrors.TypeError(f"#{selector}'s fieldnames must be a list, got a str")
-    return [to_python(name) for name in lines_of(value, selector)]
+    walked = lines_of(value, selector)
+    if isinstance(value, (List, Tuple)):
+        return lent(value)
+    # Python's reads an iterator once, and keeps any other collection.
+    if walked is value:
+        return [to_python(name) for name in walked]
+    return LentWalk(cast("Iterable[object]", value))
 
 
 # What Python's own code asks a reader and a writer of dictionaries for.
-_READER_HOOKS = {"fieldnames": read("fieldnames"), "line_num": read("line_num")}
+_READER_HOOKS = {"fieldnames": read("fieldnames", lent), "line_num": read("line_num")}
 _WRITER_HOOKS = {"writerow": crossing("writerow")}
 
 
@@ -201,7 +209,7 @@ class DictReader(_IteratorBase[Dict], name="DictReader"):
     @property
     def fieldnames(self) -> List | NoneClass:
         names = answer(lambda: past(self._native).fieldnames)
-        return none if names is None else List(*(to_poop(n) for n in names))
+        return none if names is None else live(names)
 
     @fieldnames.setter
     def fieldnames(self, value: object) -> None:
@@ -275,7 +283,7 @@ class DictWriter(Object, name="DictWriter"):
 
     @property
     def fieldnames(self) -> List:
-        return List(*(to_poop(n) for n in self._native.fieldnames))
+        return live(self._native.fieldnames)
 
     @fieldnames.setter
     def fieldnames(self, value: object) -> None:
