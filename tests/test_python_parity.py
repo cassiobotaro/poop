@@ -6683,6 +6683,25 @@ p(Shape.name(), Shape.dir(3), Shape.hash("x"), Shape.format(1, b=2), Shape().dir
 p(Round.name(), Round.dir(2), Round().hash("y"))
 """,
     ),
+    "a deque repeated or joined does not send copy": Pair(
+        python="""
+from collections import deque
+p = lambda *each: print(each)
+class Tray(deque):
+    def copy(self): return "copied"
+
+t = Tray([1, 2])
+p(t * 2, t + t, list(reversed(t)), t.copy())
+""",
+        poop="""
+p = lambda *each: each.print()
+class Tray(deque):
+    def copy(self): return "copied"
+
+t = Tray([1, 2])
+p(t * 2, t + t, list(t.reversed()), t.copy())
+""",
+    ),
 }
 
 
