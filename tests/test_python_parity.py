@@ -6592,6 +6592,18 @@ t.done(*t.get_ready())
 p(bool(t))
 """,
     ),
+    "a row that is no collection is a csv Error": Pair(
+        python="""
+import csv, io
+p = lambda *each: print(each)
+try: csv.writer(io.StringIO()).writerow(5)
+except csv.Error: p("Error")
+""",
+        poop="""
+p = lambda *each: each.print()
+Try(lambda: Csv.writer(Io.StringIO()).writerow(5)).except_(Csv.Error, lambda e: p("Error")).run()
+""",
+    ),
 }
 
 

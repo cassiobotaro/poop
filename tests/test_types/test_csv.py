@@ -259,7 +259,7 @@ def test_written_rows_read_back(capsys: pytest.CaptureFixture[str]) -> None:
         ),
         (
             "Csv.writer(Sink()).writerow(5)",
-            "TypeError: #writerow expects a row of fields, got an int",
+            "Error: #writerow expects a row of fields, got an int",
         ),
         (
             "Csv.writer(Sink()).writerows(5)",
