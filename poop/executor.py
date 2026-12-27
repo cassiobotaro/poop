@@ -10,9 +10,11 @@ from typing import TYPE_CHECKING, Literal, cast
 from poop.errors import ExecutionError, Frame, Interrupted, Link
 from poop.types._bridge import to_python
 from poop.types._message import too_deep
+from poop.types._name_hint import name_hint
 from poop.types._program_threads import wait_for_threads
 from poop.types.exceptions import (
     chain_links,
+    describe,
     describe_chain,
     describe_uncaught,
     with_notes,
@@ -201,6 +203,19 @@ def _frame_at(code: CodeType, instruction: int, line: int | None) -> Frame:
     )
 
 
+def _reported(exc: BaseException, namespace: dict[str, object]) -> str:
+    """`exc` as an uncaught report words it, a misspelt name's hint included.
+
+    The hint is the report's alone, as in CPython, whose traceback adds `Did
+    you mean` to a text `str(e)` does not have
+    (`doc/adr/0342-a-name-not-defined-is-hinted-in-the-report.md`).
+    """
+    hint = name_hint(exc, namespace)
+    if hint is None:
+        return describe_uncaught(exc)
+    return with_notes(f"{describe(exc)} — {hint}", exc)
+
+
 def _failure(
     message: str,
     exc: BaseException,
@@ -215,7 +230,7 @@ def _failure(
         tuple(describe_chain(exc)),
         frames=program_frames(exc, namespace),
         links=tuple(
-            Link(caused, describe_uncaught(link), program_frames(link, namespace))
+            Link(caused, _reported(link, namespace), program_frames(link, namespace))
             for caused, link in chain_links(exc)
         ),
         filename=filename,
@@ -327,4 +342,4 @@ def execute(
     # `BaseExceptionGroup` and a `CancelledError` sit beside it, and are
     # reported as any failure is.
     except BaseException as exc:
-        raise _failure(describe_uncaught(exc), exc, filename, ns) from exc
+        raise _failure(_reported(exc, ns), exc, filename, ns) from exc

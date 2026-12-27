@@ -217,6 +217,42 @@ def test_a_name_error_on_a_misspelt_variable_is_untouched() -> None:
         Interpreter().run_source("banana.print()")
 
 
+@pytest.mark.parametrize(
+    ("source", "hint"),
+    [
+        ("total = 1\ntotl.print()", "did you mean total?"),
+        ("lisst", "did you mean list?"),
+        ("counter()", "did you mean Counter?"),
+        (
+            "class A:\n    def f(self, amount): return amout\nA().f(1)",
+            "did you mean amount?",
+        ),
+        ("math.sqrt(2)", "math is already in scope as Math, as in Math.sqrt(2)"),
+    ],
+)
+def test_a_misspelt_name_is_hinted_in_the_report(source: str, hint: str) -> None:
+    with pytest.raises(PoopError) as info:
+        Interpreter().run_source(source)
+    assert info.value.message.startswith("NameError: name '")
+    assert info.value.message.endswith(f"' is not defined — {hint}")
+
+
+@pytest.mark.parametrize("source", ["banana", 'NameError.raise_("lisst")'])
+def test_a_name_with_nothing_close_has_no_hint(source: str) -> None:
+    with pytest.raises(PoopError) as info:
+        Interpreter().run_source(source)
+    assert "—" not in info.value.message
+
+
+def test_a_handler_reads_the_sentence_without_the_hint(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        "Try(lambda: lisst).except_(NameError, lambda e: e.print()).run()"
+    )
+    assert capsys.readouterr().out == "NameError: name 'lisst' is not defined\n"
+
+
 def test_the_caught_path_reads_the_same_sentence(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

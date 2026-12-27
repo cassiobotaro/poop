@@ -8,6 +8,8 @@ Accepted
 
 Supersedes [65. The uncaught report shows the chain, nearest first, by CPython's rule](0065-the-uncaught-report-shows-the-chain-nearest-first-by-cpython-s-rule.md)
 
+Amended by [342. A name not defined is hinted in the report](0342-a-name-not-defined-is-hinted-in-the-report.md)
+
 ## Context
 
 The uncaught report of a run-time failure was `poop: <Kind>: <message>`, the deepest line of the program in the gutter, and one line per link of the chain under it, nearest first (ADR 65). A program that sent `withdraw`, which sent `check`, which failed, showed the line in `check` alone: not who sent the message, nor which send on the line failed. In a language where everything is a message send, the chain of sends is what a reader needs, and the report discarded it.
