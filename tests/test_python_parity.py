@@ -6032,6 +6032,60 @@ plain |= {"b": 2}
 p(plain.len())
 """,
     ),
+    "a mapping's subclass is read and compared by what it writes": Pair(
+        python="""
+from collections import *
+
+p = lambda *each: print(each)
+class Shout(OrderedDict):
+    def __getitem__(self, key): return super().__getitem__(key) * 2
+
+class Named(ChainMap):
+    def items(self): return [("a", 0)]
+
+class Any(ChainMap):
+    def __eq__(self, other): return True
+
+class Free(dict):
+    def __eq__(self, other): return True
+
+shout = Shout(a=1)
+p(shout)
+p(dict(shout))
+p({"z": 0} | shout)
+named = Named({"a": 1})
+p(dict(named))
+p(named == Named({"a": 2}))
+p({"q": 1} == Any())
+p({"q": 1} != Any())
+p(Counter("a") == Free())
+""",
+        poop="""
+p = lambda *each: each.print()
+class Shout(OrderedDict):
+    def __getitem__(self, key): return super().at(key) * 2
+
+class Named(ChainMap):
+    def items(self): return [("a", 0)]
+
+class Any(ChainMap):
+    def __eq__(self, other): return True
+
+class Free(dict):
+    def __eq__(self, other): return True
+
+shout = Shout(a=1)
+p(shout)
+p(dict(shout))
+p({"z": 0} | shout)
+named = Named({"a": 1})
+p(dict(named))
+p(named == Named({"a": 2}))
+p({"q": 1} == Any())
+p({"q": 1} != Any())
+p(Counter("a") == Free())
+""",
+    ),
 }
 
 

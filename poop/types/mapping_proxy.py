@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, Any, cast, final
 from poop.types._at import no_key
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._raised import reraise_programs_own
-from poop.types._unequal import unequal
+from poop.types._unequal import programs_own, unequal
 from poop.types.boolean import to_boolean
 from poop.types.int import Int
 from poop.types.none import none
@@ -68,16 +68,36 @@ def entries_of(value: object) -> dict[Object, Object] | None:
     `keys` and is read at each: a program's class, a `Sqlite3.Row`,
     `Os.environ`.
     """
+    if isinstance(value, (MappingProxy, _MappingMixin)):
+        return _read_by_key(value)
     if (held_elsewhere := getattr(type(value), "_entries", None)) is not None:
         # A managed `dict`, whose entries its manager's server holds.
         return held_elsewhere(value)
-    data = _mapping_data(value)
-    if data is not None or not isinstance(value, Object):
-        return data
+    if not isinstance(value, Object):
+        return None
     held = {name for cls in type(value).__mro__ for name in vars(cls)}
     if not {"keys", "at"} <= held:
         return None
-    keyed: Any = value
+    return _keyed(value)
+
+
+def _read_by_key(value: MappingProxy | _MappingMixin) -> dict[Object, Object]:
+    """A mapping's entries, as `dict(value)` reads them.
+
+    Python copies a `dict` whole, whatever its class overrides. An
+    `OrderedDict` and a `ChainMap` walk in their own way, so it asks those for
+    their `keys` and for each value.
+    """
+    mapping = cast("_MappingMixin", _behind(value))
+    kind = type(mapping)
+    if kind._walks_its_own_way and (
+        programs_own(kind, "keys") or programs_own(kind, "at")
+    ):
+        return _keyed(mapping)
+    return mapping._data
+
+
+def _keyed(keyed: Any) -> dict[Object, Object]:  # noqa: ANN401 — whatever answers `keys` and `at`
     return {key: keyed.at(key) for key in a_collection(keyed.keys(), "keys")}
 
 
