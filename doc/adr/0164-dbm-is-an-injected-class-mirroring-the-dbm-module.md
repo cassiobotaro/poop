@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [341. What Python walks is walked in POOP too](0341-what-python-walks-is-walked-in-poop-too.md)
+
 ## Context
 
 A POOP program that keeps a small store of values under keys on disk has `Sqlite3` (ADR 136), which asks for SQL, but not `dbm`, and `import dbm` is refused (ADR 9).

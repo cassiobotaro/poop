@@ -15,6 +15,8 @@ import decimal
 from typing import TYPE_CHECKING, cast
 
 from poop.types import mirrors
+from poop.types._keyed import _KeyedMixin
+from poop.types._mapping import given
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
@@ -344,7 +346,7 @@ def _without_module(text: str) -> str:
     return text.replace("<class 'decimal.", "Decimal.").replace("'>", "")
 
 
-class SignalDict(Object, name="SignalDict"):
+class SignalDict(_KeyedMixin, Object, name="SignalDict"):
     """A context's `flags` or `traps`: each signal, and whether it is set.
 
     It holds the context, not CPython's signal dict: that dict points into
@@ -370,6 +372,22 @@ class SignalDict(Object, name="SignalDict"):
     def at_put(self, signal: type, flag: Boolean, /) -> SignalDict:
         self._signals()[a_signal(signal, "at_put")] = bool(flag)
         return self
+
+    def get(self, signal: object, default: object = None, /) -> object:
+        if self.includes(signal):
+            return self.at(cast("type", signal))
+        return none if default is None else default
+
+    def includes(self, signal: object, /) -> Boolean:
+        return to_boolean(signal in _NATIVE_SIGNALS and signal in self.keys())
+
+    def len(self) -> Int:
+        return Int(len(self._signals()))
+
+    def update(self, other: object = None, /) -> NoneClass:
+        for signal, flag in given(other, {}, "update"):
+            self.at_put(cast("type", signal), cast("Boolean", flag))
+        return none
 
     def keys(self) -> List:
         return List(*(_signal(native) for native in self._signals()))

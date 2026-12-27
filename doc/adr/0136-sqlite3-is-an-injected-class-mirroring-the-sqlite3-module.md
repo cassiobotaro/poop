@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [341. What Python walks is walked in POOP too](0341-what-python-walks-is-walked-in-poop-too.md)
+
 ## Context
 
 ADR 94 made `Math` an injected class mirroring Python's `math` module, and later ADRs did the same for other modules; every other module is its own decision. ADR 111 gave POOP the disk through `Path`, with no sandbox, as Python has it, and ADR 114 made what is an attribute in Python an attribute in POOP. A program that keeps its data in SQLite cannot be ported: `import sqlite3` is refused (ADR 9).

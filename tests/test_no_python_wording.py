@@ -1220,6 +1220,7 @@ def _receivers() -> dict[str, object]:
             # One iterator of each kind the language hands out. They are
             # stateful, but a wrong-typed argument never advances one.
             "list_iterator": xs.iter(),
+            "collection_iterator": WeakSet().iter(),
             "tuple_iterator": Tuple(Int(1)).iter(),
             "str_iterator": Str("ab").iter(),
             "bytes_iterator": Bytes(b"ab").iter(),

@@ -19,6 +19,9 @@ from poop.types.none import none
 # circular: _bridge imports list, tuple and the rest, which import _iterable_mixin
 lazy from poop.types._bridge import to_poop
 
+# circular: collection_iterator imports _iterable_mixin
+lazy from poop.types.collection_iterator import CollectionIterator
+
 # circular: complex and float import object
 lazy from poop.types.complex import Complex
 lazy from poop.types.decimal_ import Decimal
@@ -48,6 +51,7 @@ lazy from poop.types.zip import Zip
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
 
+    from poop.types._iterator_base import _IteratorBase
     from poop.types.none import NoneClass
     from poop.types.object import Object
 
@@ -140,6 +144,10 @@ class _IterableMixin[T: Object](_Mixin):
             except RuntimeError as exc:
                 raise reword_if_native(exc, iterating(self)) from None
             yield item
+
+    def iter(self) -> _IteratorBase[Any]:
+        """An iterator over the elements, for a collection with no type of its own."""
+        return CollectionIterator(self)
 
     def do(self, block: Callable[[T], object] | MISSING = MISSING) -> NoneClass:
         block = a_block(block, "do")

@@ -3826,7 +3826,7 @@ Python's `decimal.Decimal`, whose class also carries the `decimal` module ([ADR 
 | `getcontext()`, `setcontext(ctx)`, `Context(prec=6)`, `DefaultContext` | `Decimal.getcontext()`, `Decimal.setcontext(ctx)`, `Decimal.Context(prec=6)`, `Decimal.DefaultContext` | a `Context` |
 | `with localcontext(prec=3) as ctx:` | `With(lambda: Decimal.localcontext(prec=3)).do(lambda ctx: …)` | the body receives the local `Context` |
 | `ctx.prec = 6`, `ctx.rounding` | the same | the six settings are attributes, as in Python; a wrong kind answers `prec must be an int, got a str` |
-| `ctx.traps[Inexact] = True`, `ctx.flags[Inexact]` | `ctx.traps.at_put(Decimal.Inexact, True)`, `ctx.flags.at(Decimal.Inexact)` | a `SignalDict`, live on its context |
+| `ctx.traps[Inexact] = True`, `ctx.flags[Inexact]` | `ctx.traps.at_put(Decimal.Inexact, True)`, `ctx.flags.at(Decimal.Inexact)` | a `SignalDict`, live on its context and walked by its signals |
 | `ctx.divide(a, b)`, `ctx.power(a, b)`, … | the same | every method of Python's `Context` |
 | `except InvalidOperation:`, `except DivisionByZero:` | `except_(Decimal.InvalidOperation, …)`, `except_(Decimal.DivisionByZero, …)` | the fourteen signals, in Python's tree: `except_(ZeroDivisionError, …)` catches `Decimal(1) / 0` too |
 
@@ -4064,7 +4064,7 @@ Python's `xml.etree.ElementTree`, as a class with no instances ([ADR 144](doc/ad
 | `ET.parse(source)`, `ET.ElementTree(root)`, `ET.ElementTree(file=…)` | `ElementTree.parse(source)`, `ElementTree.ElementTree(root)`, … | an `ElementTree`: `getroot`, `find`, `findall`, `findtext`, `iter`, `iterfind`, `parse`, `write`; `source` and `write`'s `file` are a name, a `Path` or an open `File` |
 | `ET.Element(tag, attrib, **extra)`, `ET.SubElement(parent, tag, …)`, `ET.Comment(text)`, `ET.PI(target, text)` | `ElementTree.Element(tag, attrib, …)`, … | an `Element` |
 | `e.tag`, `e.text`, `e.tail`, `e.attrib` | the same | attributes, assigned as in Python; `e.attrib` is a live `dict` |
-| `len(e)`, `e[0]`, `e[0] = c`, `for c in e` | `e.len()`, `e.at(0)`, `e.at_put(0, c)`, `e.do(…)` | the children, as a collection |
+| `len(e)`, `e[0]`, `e[0:2]`, `e[0] = c`, `for c in e` | `e.len()`, `e.at(0)`, `e.slice(0, 2)`, `e.at_put(0, c)`, `e.do(…)` | the children, as a collection |
 | `e.find(path)`, `e.findall(path)`, `e.findtext(path, default)`, `e.iterfind(path)`, `e.iter(tag)`, `e.itertext()` | the same | an `Element` or `None`, a `list`, a `str`, iterators |
 | `e.get(k, default)`, `e.set(k, v)`, `e.keys()`, `e.items()`, `e.append`, `e.extend`, `e.insert`, `e.remove`, `e.clear`, `e.makeelement` | the same | |
 | `del e[i]` | `e.pop(i)`, or `e.pop()` for the last | the child taken out |
@@ -4381,7 +4381,7 @@ Python's `sqlite3` module, as a class with no instances ([ADR 136](doc/adr/0136-
 | `conn.backup`, `iterdump`, `serialize`, `deserialize`, `blobopen`, `getlimit`, `setlimit`, `getconfig`, `setconfig` | the same | what Python answers, as POOP values; `blobopen` answers a `Blob` |
 | `cur.fetchone()`, `fetchmany(size)`, `fetchall()`, `for row in cur` | the same; `cur.do(lambda row: …)` | a row is a `tuple`, or what the row factory answered; a cursor is its own iterator |
 | `cur.description`, `lastrowid`, `rowcount`, `connection` | the same | read-only attributes; `arraysize` and `row_factory` are assignable |
-| `row["name"]`, `row[0]`, `row.keys()`, `len(row)` | `row.at("name")`, `row.at(0)`, `row.keys()`, `row.len()` | a `Sqlite3.Row`'s columns, by name in any case or by position; a name or a position it does not have is an `IndexError` |
+| `row["name"]`, `row[0]`, `row[0:2]`, `x in row`, `row.keys()`, `len(row)` | `row.at("name")`, `row.at(0)`, `row.slice(0, 2)`, `row.includes(x)`, `row.keys()`, `row.len()` | a `Sqlite3.Row`'s columns, by name in any case or by position; a name or a position it does not have is an `IndexError` |
 | `blob.read()`, `write`, `seek`, `tell`, `close`, `blob[0]`, `blob[0] = 1`, `blob[0:2]`, `with blob` | the same; `blob.at(0)`, `blob.at_put(0, 1)`, `blob.slice(0, 2)`, `With` | the column's bytes, read and written in place |
 | `sqlite3.register_adapter(cls, f)`, `register_converter(name, f)` | the same, with a block | a program's class crosses into SQLite as what the block answers, and back as what the converter answers |
 | `sqlite3.Date`, `Time`, `Timestamp`, `Binary`, `DateFromTicks`, … | `Sqlite3.Date`, … | `Date`, `Time`, `DateTime`, `memoryview`, and their values |
@@ -4855,9 +4855,9 @@ Python's `configparser` module, as a class with no instances ([ADR 157](doc/adr/
 | `c.add_section(section)`, `c.set(section, option, value)`, `c.remove_option(...)`, `c.remove_section(...)` | the same | `None`; a `bool` for the removals |
 | `c.write(fileobject, space_around_delimiters)` | the same, to a `File` opened as text | `None` |
 | `c.pop(section, default)`, `popitem()`, `setdefault(section, options)`, `update({...})`, `clear()`, `c == other`, `c.default_section` | the same, on a section too | as a `dict`'s |
-| `c["db"]`, `c["db"] = {...}`, `"db" in c`, `list(c)`, `len(c)` | `c.at("db")`, `c.at_put("db", {...})`, `c.includes("db")`, `c.keys()`, `c.len()` | a `SectionProxy`, and so on |
+| `c["db"]`, `c["db"] = {...}`, `"db" in c`, `list(c)`, `len(c)` | `c.at("db")`, `c.at_put("db", {...})`, `c.includes("db")`, `list(c)`, `c.len()`; walked by its sections, as in `c.do(lambda section: …)` | a `SectionProxy`, and so on |
 | `c.optionxform = str`, `c.BOOLEAN_STATES = {...}` | `c.optionxform = lambda option: option`, `c.BOOLEAN_STATES = {...}` | |
-| `s["port"]`, `s["port"] = "1"`, `s.get(option, fallback, *, raw, vars)`, `s.getint(...)`, `s.name`, `s.parser` | `s.at("port")`, `s.at_put("port", "1")`, the same messages, and `includes`, `keys`, `values`, `items`, `len` | |
+| `s["port"]`, `s["port"] = "1"`, `s.get(option, fallback, *, raw, vars)`, `s.getint(...)`, `s.name`, `s.parser` | `s.at("port")`, `s.at_put("port", "1")`, the same messages, and `includes`, `keys`, `values`, `items`, `len`; walked by its options | |
 | `configparser.Interpolation()`, `BasicInterpolation()`, `ExtendedInterpolation()` | `Configparser.BasicInterpolation()`, and so on | a parser's `interpolation`; `None` interpolates nothing |
 | `configparser.DEFAULTSECT`, `MAX_INTERPOLATION_DEPTH`, `UNNAMED_SECTION` | `Configparser.DEFAULTSECT`, and so on | a `str`, an `int`, the marker of the section before the first header |
 | `configparser.Error` and its subclasses | `Configparser.Error`, `Configparser.NoSectionError`, and so on | the classes of `configparser`'s failures, built from the section, the option or the line and answering each as an attribute, as Python's are ([ADR 318](doc/adr/0318-an-exception-python-builds-from-its-parts-is-built-from-them.md)) |
@@ -4971,6 +4971,7 @@ Python's `dbm` module, as a class with no instances ([ADR 164](doc/adr/0164-dbm-
 | `del db[key]` | `db.pop(key)`, or `db.pop(key, default)` | the value removed |
 | `db.get(key, default)`, `db.setdefault(key, default)`, `db.popitem()`, `db.clear()` | the same | a `bytes` or the default; a `bytes`; a `(key, value)` tuple; `None` |
 | `db.keys()`, `db.values()`, `db.items()` | the same | a `list` of `bytes`; of `(key, value)` tuples |
+| `for key in db`, `sorted(db)`, `db.update({...})` | `db.do(lambda key: …)`, `db.sorted()`, `db.update({...})` | the keys, as `bytes` |
 | `db.close()`, `with dbm.open(...) as db:` | `db.close()`, `With(lambda: Dbm.open(...)).do(lambda db: ...)` | `None` |
 | `dbm.error` | `Dbm.error` | the class of `dbm`'s failures |
 
@@ -5508,7 +5509,7 @@ Python's `os` module, as a class with no instances ([ADR 195](doc/adr/0195-os-is
 | `os.mkdir(path, mode=0o777)` | `Os.mkdir(path, mode=0o777)` | none |
 | `os.remove(path)`, `os.rename(src, dst)` | `Os.remove(path)`, `Os.rename(src, dst)` | none |
 | `os.environ[key]`, `os.environ[key] = value` | `Os.environ.at(key)`, `Os.environ.at_put(key, value)` | a `str` |
-| `os.environ.get`, `setdefault`, `pop`, `keys`, `values`, `items`, `copy`, `len(os.environ)`, `key in os.environ` | `Os.environ.get`, and so on, `Os.environ.len()`, `Os.environ.includes(key)` | `keys`, `values` and `items` answer `list`s, `copy` a `dict` |
+| `os.environ.get`, `setdefault`, `pop`, `update`, `keys`, `values`, `items`, `copy`, `len(os.environ)`, `key in os.environ`, `sorted(os.environ)` | `Os.environ.get`, and so on, `Os.environ.len()`, `Os.environ.includes(key)`, `Os.environ.sorted()` | `keys`, `values` and `items` answer `list`s, `copy` a `dict` |
 | `os.path.join`, `split`, `splitext`, `basename`, `dirname`, `exists`, `isdir`, `getsize`, and the rest of `os.path` | `Os.path.join`, and so on | `str`s, `tuple`s of `str`s, `bool`s or numbers, as `os.path` answers; `bytes` for a `bytes` path |
 | `os.getpid()`, `os.getppid()` | `Os.getpid()`, `Os.getppid()` | an `int` |
 | `os.system(command)` | `Os.system(command)` | an `int`, the wait status |

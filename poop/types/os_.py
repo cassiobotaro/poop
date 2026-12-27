@@ -21,6 +21,8 @@ from poop.types import mirrors
 from poop.types._argument import a_collection, an_int, bytes_like
 from poop.types._at import no_key
 from poop.types._bridge import to_poop
+from poop.types._keyed import _KeyedMixin
+from poop.types._mapping import given
 from poop.types._message import article
 from poop.types._os_bridge import (
     STRUCTS,
@@ -91,7 +93,7 @@ def _text(value: object, selector: str, role: str) -> str:
     raise mirrors.TypeError(f"#{selector}'s {role} must be a str, got {_kind(value)}")
 
 
-class Environ(Object, name="Os.environ"):
+class Environ(_KeyedMixin, Object, name="Os.environ"):
     """The process's environment: `Os.environ.at("HOME")`.
 
     Read and written with `Dict`'s spelling, its keys and values `str`s. A
@@ -162,6 +164,12 @@ class Environ(Object, name="Os.environ"):
                 raise no_key(self, native)
             return none if default is None else default
         return self._wrap(self._map.pop(native))
+
+    def update(self, other: object = None, /, **pairs: object) -> NoneClass:
+        """Stores each entry of a mapping, of pairs or of the keywords."""
+        for key, value in given(other, cast("Any", pairs), "update"):
+            self.at_put(key, value)
+        return none
 
     def keys(self) -> List:
         return List(*(self._wrap(k) for k in self._map))
