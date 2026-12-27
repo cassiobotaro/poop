@@ -6,6 +6,7 @@ from poop.types._alias import wrapped_instance
 from poop.types._conversion import a_c_complex
 from poop.types._message import answered
 from poop.types._numeric_compare import _num_value
+from poop.types._reflected import answers_itself, exchanged
 from poop.types._sentinel import NOT_NUMERIC
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
@@ -83,6 +84,12 @@ class Complex(Object, name="complex"):
         v = self._addend(other)
         if v is None:
             return NotImplemented
+        if (
+            not reflected
+            and not isinstance(v, (int, float, complex))
+            and answers_itself(other, op)
+        ):
+            return NotImplemented  # a `Fraction`, which `complex` does not know
         return Complex(op(v, self._value) if reflected else op(self._value, v))
 
     def __add__(self, other: object) -> Complex | NotImplementedType:
@@ -121,7 +128,7 @@ class Complex(Object, name="complex"):
         # `no_pow` names `a.pow(b)` as the substitute for the builtin, so
         # `Complex` answers it as it answers `abs()` and `negated()`:
         # `complex(1, 1).pow(2)` computes what `complex(1, 1) ** 2` does.
-        return answered(self.__pow__(other), "complex", "pow", other)
+        return answered(exchanged(self, other, "pow"), "complex", "pow", other)
 
     def negated(self) -> Complex:
         return Complex(-self._value)
@@ -138,7 +145,13 @@ class Complex(Object, name="complex"):
         # Compared as it is, not as a `complex`: Python never rounds the other
         # number, nor overflows on one too big for a float.
         v = other._value if isinstance(other, Complex) else _num_value(other)
-        return unequal(other) if v is NOT_NUMERIC else to_boolean(self._value == v)
+        # A `Decimal` or a `Fraction` is not a number `complex` knows, so an
+        # `__eq__` a program wrote for one is asked.
+        if not isinstance(v, (int, float, complex)) and (
+            v is NOT_NUMERIC or answers_itself(other, operator.eq)
+        ):
+            return unequal(other)
+        return to_boolean(self._value == v)
 
     def __hash__(self) -> int:
         return hash(self._value)
