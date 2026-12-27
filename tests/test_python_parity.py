@@ -4625,6 +4625,41 @@ Q = namedtuple("Q", "y")
 (G([1]) == H([1]), G([1]) < H([2]), I(1) == J(1), I(1) == J(2)).print()
 """,
     ),
+    "a dict's views compare with a set on either side": Pair(
+        python="""
+k, i = {"a": 1}.keys(), {"a": 1}.items()
+print({"a"} == k, {"a"} != k, k == {"a"}, frozenset("a") == k, {("a", 1)} == i)
+print({"b"} == k, k != {"b"}, {"a", "b"} > k, k <= {"a", "b"}, k < {"a"})
+print(k == 1, k == ["a"], k & ["a", "b"], ["a", "b"] & k)
+lists, nan = {"a": [1], "b": 2}, float("nan")
+print(lists.items() == {"b": 2, "a": [1]}.items(), lists.items() < lists.items())
+print(lists.items() <= lists.items(), lists.items() >= {"b": 2}.items())
+print(lists.items() ^ {"a": [1], "b": 3}.items() == {("b", 2), ("b", 3)})
+print(lists.items().isdisjoint({"a": [2]}.items()))
+odd = {"a": nan}
+print(("a", nan) in odd.items(), odd.items() == odd.items())
+try:
+    lists.items() & lists.items()
+except TypeError:
+    print("unhashable")
+""",
+        poop="""
+k, i = {"a": 1}.keys(), {"a": 1}.items()
+({"a"} == k, {"a"} != k, k == {"a"}, frozenset("a") == k, {("a", 1)} == i).print()
+({"b"} == k, k != {"b"}, {"a", "b"} > k, k <= {"a", "b"}, k < {"a"}).print()
+(k == 1, k == ["a"], k & ["a", "b"], ["a", "b"] & k).print()
+lists, nan = {"a": [1], "b": 2}, float("nan")
+(lists.items() == {"b": 2, "a": [1]}.items(), lists.items() < lists.items()).print()
+(lists.items() <= lists.items(), lists.items() >= {"b": 2}.items()).print()
+(lists.items() ^ {"a": [1], "b": 3}.items() == {("b", 2), ("b", 3)}).print()
+lists.items().isdisjoint({"a": [2]}.items()).print()
+odd = {"a": nan}
+(odd.items().includes(("a", nan)), odd.items() == odd.items()).print()
+Try(lambda: lists.items() & lists.items()).except_(
+    TypeError, lambda e: "unhashable".print()
+).run()
+""",
+    ),
 }
 
 
