@@ -4793,6 +4793,86 @@ o = OrderedDict(b=2)
 Try(lambda: m | 5).except_(TypeError, lambda e: "refused".print()).run()
 """,
     ),
+    "a set with a hash is found by it, and a set in itself prints": Pair(
+        python="""
+p = lambda *each: print(each)
+class H(set):
+    def __hash__(self):
+        return 7
+    def __eq__(self, o):
+        return self is o
+s = H([1])
+f = {3}
+f.add(s)
+p(s in f, {1} in f, {1} in {frozenset([1])})
+f.discard(s)
+p(f)
+f.add(s)
+f.remove(s)
+p(f)
+class X:
+    def __repr__(self):
+        return repr(self.s)
+class S(set):
+    pass
+class Fz(frozenset):
+    pass
+for T in (set, frozenset, S, Fz):
+    x = X()
+    s = T([x])
+    x.s = s
+    p(s, x)
+d = {}
+d[42] = d.values()
+p(d, d[42])
+d = {}
+d[42] = d.items()
+p(d, d[42])
+d = {}
+d[42] = d.keys()
+p(d, d[42])
+""",
+        poop="""
+p = lambda *each: each.print()
+class H(set):
+    def __hash__(self):
+        return 7
+    def __eq__(self, o):
+        return self.is_identical(o)
+s = H([1])
+f = {3}
+f.add(s)
+p(f.includes(s), f.includes({1}), {frozenset([1])}.includes({1}))
+f.discard(s)
+p(f)
+f.add(s)
+f.remove(s)
+p(f)
+class X:
+    def __repr__(self):
+        return self.s.repr()
+class S(set):
+    pass
+class Fz(frozenset):
+    pass
+class R:
+    def go(self, T):
+        x = X()
+        s = T([x])
+        x.s = s
+        p(s, x)
+[set, frozenset, S, Fz].do(R().go)
+d = {}
+d.at_put(42, d.values())
+p(d, d.at(42))
+d = {}
+d.at_put(42, d.items())
+p(d, d.at(42))
+d = {}
+d.at_put(42, d.keys())
+p(d, d.at(42))
+""",
+    ),
 }
 
 

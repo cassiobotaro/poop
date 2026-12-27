@@ -1,5 +1,6 @@
 import operator
 from collections.abc import Iterable
+from reprlib import recursive_repr
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 from poop.types._argument import a_collection
@@ -114,6 +115,8 @@ class _DictView[T: Object](_IterableMixin[T], Object, name="object"):
     def _repr_items(self) -> str:
         raise NotImplementedError
 
+    # A dict can hold a view of itself, and the fill value is the one Python uses.
+    @recursive_repr(fillvalue="...")
     def __str__(self) -> str:
         return f"{type(self).__name__}([{self._repr_items()}])"
 

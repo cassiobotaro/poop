@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, ClassVar
 
 from poop.types._iterable_mixin import _IterableMixin
-from poop.types._set_algebra import _SetAlgebraMixin
+from poop.types._set_algebra import _SetAlgebraMixin, shown_once
 from poop.types._value_eq import _ValueEqMixin
 from poop.types.boolean import to_boolean
 from poop.types.frozen_set_iterator import FrozenSetIterator
@@ -67,6 +67,7 @@ class FrozenSet(
     def __hash__(self) -> int:
         return hash(self._data)
 
+    @shown_once
     def __str__(self) -> str:
         if not self._data:
             return f"{type(self).__name__}()"
