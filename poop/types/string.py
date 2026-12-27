@@ -194,6 +194,8 @@ class Str(_OrderedMixin, _ValueEqMixin, _IterableMixin["Str"], Object, name="str
 
     __slots__ = ("_value",)
     _eq_attr: ClassVar[str] = "_value"
+    _eq_group: ClassVar[str | None] = "str"
+    _order_group: ClassVar[str | None] = "str"
 
     def __init__(self, value: str | Str) -> None:
         self._value = value._value if isinstance(value, Str) else value

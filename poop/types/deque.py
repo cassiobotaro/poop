@@ -62,6 +62,8 @@ class Deque(
     __slots__ = ("_items",)
     _items: collections.deque[Object]  # ty: ignore[incompatible-attribute-override] — the mixins only walk, measure and index it
     _eq_attr: ClassVar[str] = "_items"
+    _eq_group: ClassVar[str | None] = "deque"
+    _order_group: ClassVar[str | None] = "deque"
     __hash__ = None
 
     def __init__(

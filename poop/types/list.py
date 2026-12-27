@@ -45,6 +45,8 @@ class List(
     __slots__ = ("_items",)
     _items: list[Object]
     _eq_attr: ClassVar[str] = "_items"
+    _eq_group: ClassVar[str | None] = "list"
+    _order_group: ClassVar[str | None] = "list"
     __hash__ = None
 
     def _rewrap(self, raw: Iterable[Object]) -> List:
