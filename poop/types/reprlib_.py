@@ -11,6 +11,7 @@ prints. `recursive_repr` is sent the method a class answers `repr` with, as
 
 import array
 import collections
+import enum
 import reprlib
 from functools import partial
 from typing import TYPE_CHECKING, Any, Never, cast, final
@@ -43,7 +44,31 @@ if TYPE_CHECKING:
 
 
 def _native(value: object, memo: dict[int, tuple[object, object]]) -> object:
-    """`value` as its Python twin, which `reprlib` knows how to shorten.
+    """`value` as what `reprlib` shortens: its Python twin, or itself.
+
+    `reprlib` goes by the name of a value's type, and shortens the `repr` of
+    one it has no message for: a program's subclass, an enum's member, a named
+    tuple, a `Counter`. Each of those stays the POOP value it is.
+    """
+    if id(value) not in memo and _shortened_by_its_repr(value):
+        memo[id(value)] = value, value
+    return _twin(value, memo)
+
+
+def _shortened_by_its_repr(value: object) -> bool:
+    kind = type(value)
+    return (
+        kind.__module__ == "__main__"
+        or isinstance(value, enum.Enum)
+        or (
+            isinstance(value, (List, Deque, Dict, Tuple))
+            and kind not in (List, Deque, Dict, Tuple)
+        )
+    )
+
+
+def _twin(value: object, memo: dict[int, tuple[object, object]]) -> object:
+    """`value` as its Python twin, even where its class is a subclass.
 
     Walked as `deepcopy` walks, with a memo, so a list that holds itself
     becomes a Python list that holds itself, which `reprlib` shortens. The memo
@@ -80,7 +105,7 @@ def _of_a_type(name: str, kind: type = object) -> Callable[[Repr, object, Int], 
     """`repr_list` and its siblings: a value of one type, shortened to `level`."""
 
     def shorten(self: Repr, x: object, level: Int) -> Str:
-        if not isinstance(_native(x, {}), kind):
+        if not isinstance(_twin(x, {}), kind):
             raise mirrors.TypeError(
                 f"#{name} expects {article(kind.__name__)}, "
                 f"got {article(type(x).__name__)}"
@@ -165,7 +190,9 @@ class Repr(Object, name="Repr"):
 
     def _shortened(self, name: str, value: object, *args: object) -> Str:
         memo: dict[int, tuple[object, object]] = {}
-        native = _native(value, memo)
+        # `repr_list` is sent a `list` of any class, and `repr` goes by the class.
+        by_kind = name.startswith("repr_") and name != "repr_instance"
+        native = _twin(value, memo) if by_kind else _native(value, memo)
         outer = self._seen
         self._seen = outer | {id(twin): own for own, twin in memo.values()}
         try:

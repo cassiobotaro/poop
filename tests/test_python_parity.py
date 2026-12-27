@@ -5380,6 +5380,243 @@ p(s)
 show(None)
 """,
     ),
+    "pprint shows each kind as its repr does": Pair(
+        python="""
+from collections import *
+from enum import *
+import pprint
+p = lambda *each: print(each)
+f = pprint.pformat
+P = namedtuple("P", "x y")
+class E(Enum):
+    A = 1
+class S(set):
+    pass
+class T(list):
+    def __repr__(self):
+        return "T!"
+class N(int):
+    def __repr__(self):
+        return "N!"
+class L(list):
+    pass
+class D(dict):
+    pass
+class ST(list):
+    def __str__(self):
+        return "zz"
+class FZ(frozenset):
+    pass
+class C2(Counter):
+    pass
+class FD(frozendict):
+    pass
+class St(str):
+    def __repr__(self):
+        return "St!"
+for v in [
+    Counter("aab"),
+    OrderedDict(b=1, a=2),
+    defaultdict(int, a=1),
+    defaultdict(None, a=1),
+    P(1, 2),
+    [P(1, "a")],
+    S([1]),
+    S(),
+    T([1]),
+    [T([1])],
+    N(3),
+    [N(3)],
+    L([1]),
+    D(a=1),
+    ST([1]),
+    FZ([1]),
+    C2("aa"),
+    FD(a=1),
+    [St("x")],
+    {St("x"): 1},
+    Counter(),
+    OrderedDict(),
+    set(),
+    frozenset(),
+]:
+    p(f(v))
+    p(f(v, width=5))
+    p(pprint.saferepr(v))
+    p(pprint.isreadable(v))
+d = OrderedDict()
+d["a"] = d
+p(pprint.isrecursive(d))
+p(f({"k" * 30: Counter({"x" * 30: 1, "y" * 30: 22})}))
+""",
+        poop="""
+p = lambda *each: each.print()
+f = Pprint.pformat
+P = namedtuple("P", "x y")
+class E(Enum):
+    A = 1
+class S(set):
+    pass
+class T(list):
+    def __repr__(self):
+        return "T!"
+class N(int):
+    def __repr__(self):
+        return "N!"
+class L(list):
+    pass
+class D(dict):
+    pass
+class ST(list):
+    def __str__(self):
+        return "zz"
+class FZ(frozenset):
+    pass
+class C2(Counter):
+    pass
+class FD(frozendict):
+    pass
+class St(str):
+    def __repr__(self):
+        return "St!"
+[
+    Counter("aab"),
+    OrderedDict(b=1, a=2),
+    defaultdict(int, a=1),
+    defaultdict(None, a=1),
+    P(1, 2),
+    [P(1, "a")],
+    S([1]),
+    S(),
+    T([1]),
+    [T([1])],
+    N(3),
+    [N(3)],
+    L([1]),
+    D(a=1),
+    ST([1]),
+    FZ([1]),
+    C2("aa"),
+    FD(a=1),
+    [St("x")],
+    {St("x"): 1},
+    Counter(),
+    OrderedDict(),
+    set(),
+    frozenset(),
+].do(
+    lambda v: [
+        p(f(v)),
+        p(f(v, width=5)),
+        p(Pprint.saferepr(v)),
+        p(Pprint.isreadable(v)),
+    ]
+)
+d = OrderedDict()
+d.at_put("a", d)
+p(Pprint.isrecursive(d))
+p(f({"k" * 30: Counter({"x" * 30: 1, "y" * 30: 22})}))
+""",
+    ),
+    "reprlib shortens a subclass by its own repr": Pair(
+        python="""
+from collections import *
+import reprlib
+p = lambda *each: print(each)
+f = reprlib.repr
+P = namedtuple("P", "x")
+class S(set):
+    pass
+class T(list):
+    def __repr__(self):
+        return "T!"
+class N(int):
+    def __repr__(self):
+        return "N!"
+class L(list):
+    pass
+class Q(str):
+    pass
+for v in [
+    Counter("aab"),
+    OrderedDict(b=1, a=2),
+    defaultdict(int, a=1),
+    P(1),
+    [P(1)],
+    S([1]),
+    T([1]),
+    [T([1])],
+    {1: T()},
+    (N(3),),
+    N(3),
+    L([1]),
+    L(range(30)),
+    list(range(30)),
+    Q("a" * 50),
+    "a" * 50,
+    deque([1, 2]),
+    {1, 2},
+    frozendict(a=1),
+    b"a" * 50,
+    1.5,
+    None,
+    True,
+]:
+    p(f(v))
+p(reprlib.Repr().repr_list(L(range(20)), 2))
+class R(reprlib.Repr):
+    def repr_L(self, x, l):
+        return "mine"
+p(R().repr([L([1])]))
+""",
+        poop="""
+p = lambda *each: each.print()
+f = Reprlib.repr
+P = namedtuple("P", "x")
+class S(set):
+    pass
+class T(list):
+    def __repr__(self):
+        return "T!"
+class N(int):
+    def __repr__(self):
+        return "N!"
+class L(list):
+    pass
+class Q(str):
+    pass
+[
+    Counter("aab"),
+    OrderedDict(b=1, a=2),
+    defaultdict(int, a=1),
+    P(1),
+    [P(1)],
+    S([1]),
+    T([1]),
+    [T([1])],
+    {1: T()},
+    (N(3),),
+    N(3),
+    L([1]),
+    L(range(30)),
+    list(range(30)),
+    Q("a" * 50),
+    "a" * 50,
+    deque([1, 2]),
+    {1, 2},
+    frozendict(a=1),
+    b"a" * 50,
+    1.5,
+    None,
+    True,
+].do(lambda v: p(f(v)))
+p(Reprlib.Repr().repr_list(L(range(20)), 2))
+class R(Reprlib.Repr):
+    def repr_L(self, x, l):
+        return "mine"
+p(R().repr([L([1])]))
+""",
+    ),
 }
 
 
