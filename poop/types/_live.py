@@ -40,6 +40,8 @@ class Crossing(NamedTuple):
 
     read: Callable[[Any], Any]
     write: Callable[[Any], Any]
+    # A `dict`'s key as Python's side holds it.
+    key: Callable[[Any], Any] = to_python
 
 
 # --- the operators of a view that is a `list` or a `dict` everywhere else -----
@@ -209,15 +211,15 @@ class LiveEntries(_Mapped):
 
     @override
     def __getitem__(self, key: Any) -> Any:
-        return self.crossing.read(self.native[to_python(key)])
+        return self.crossing.read(self.native[self.crossing.key(key)])
 
     @override
     def __setitem__(self, key: Any, value: Any) -> None:
-        self.native[to_python(key)] = self.crossing.write(value)
+        self.native[self.crossing.key(key)] = self.crossing.write(value)
 
     @override
     def __delitem__(self, key: Any) -> None:
-        del self.native[to_python(key)]
+        del self.native[self.crossing.key(key)]
 
     @override
     def __iter__(self) -> Iterator[Any]:
