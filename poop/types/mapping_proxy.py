@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Any, final
+from typing import TYPE_CHECKING, Any, cast, final
 
 from poop.types._at import no_key
 from poop.types._iterable_mixin import _IterableMixin
@@ -43,6 +43,11 @@ def _mapping_data(other: object) -> dict[Object, Object] | None:
     if isinstance(other, _MappingMixin):
         return other._data
     return None
+
+
+def _behind(value: object) -> object:
+    """The mapping a proxy stands for, or `value` itself."""
+    return value._dict if isinstance(value, MappingProxy) else value
 
 
 def merge_operand(other: object) -> dict[Object, Object] | None:
@@ -144,16 +149,16 @@ class MappingProxy(_IterableMixin[Object], Object, name="mappingproxy"):
         return to_boolean(self._dict._data == other_data)
 
     def __or__(self, other: object) -> Dict:
-        other_data = merge_operand(other)
-        if other_data is None:
+        # Asked of the mappings themselves, as CPython does, so the answer is
+        # of the kind they give: an `OrderedDict` on either side answers one.
+        if merge_operand(other) is None:
             return NotImplemented  # foreign operand -> faithful TypeError
-        return Dict._wrapping(self._dict._data | other_data)
+        return cast("Dict", self._dict) | _behind(other)
 
     def __ror__(self, other: object) -> Dict:
-        other_data = _mapping_data(other)
-        if other_data is None:
+        if _mapping_data(other) is None:
             return NotImplemented
-        return Dict._wrapping(other_data | self._dict._data)
+        return cast("Dict", _behind(other)) | self._dict
 
     def __str__(self) -> str:
         return f"mappingproxy({self._dict})"
