@@ -1,5 +1,5 @@
 import builtins
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, cast, final
 
 from poop.types._argument import Key, a_block, a_boolean, no_arguments, text_like
 from poop.types._minmax import _minmax
@@ -346,8 +346,12 @@ class Boolean(_NumericCompareMixin, Object, name="bool"):
     ) -> Int | Float | Complex:
         return self._as_int().__pow__(self._num(other), modulus)
 
-    def __rpow__(self, other: object) -> object:
-        return self._rev(other, "__pow__")
+    def __rpow__(self, other: object, modulus: object = None) -> object:
+        if _is_absent(modulus):
+            return self._rev(other, "__pow__")
+        if not isinstance(other, Int):
+            return NotImplemented
+        return other.pow(self._as_int(), cast("Int", modulus))
 
     # Bitwise — `bool` is an `int` subclass, so `&`, `|` and `^` stay in
     # boolean algebra only between two Booleans (`True & False is False`);

@@ -507,7 +507,12 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
     def __pow__(self, other: object) -> Decimal | NotImplementedType:
         return self._arith(other, operator.pow)
 
-    def __rpow__(self, other: object) -> Decimal | NotImplementedType:
+    def __rpow__(self, other: object, modulus: object = None) -> object:
+        if not _is_absent(modulus):
+            base = _coerced(other)
+            if base is None:
+                return NotImplemented
+            return Decimal(native_answer(pow, base, self._value, _coerced(modulus)))
         return self._arith(other, operator.pow, reflected=True)
 
     def __divmod__(self, other: object) -> Tuple | NotImplementedType:

@@ -4793,6 +4793,92 @@ o = OrderedDict(b=2)
 Try(lambda: m | 5).except_(TypeError, lambda e: "refused".print()).run()
 """,
     ),
+    "pow with a modulus asks the operand when an int cannot answer": Pair(
+        python="""
+from decimal import Decimal
+from fractions import Fraction
+p = lambda *each: print(each)
+class E:
+    def __rpow__(s, o, m=None):
+        return ("rp", o, m)
+p(
+    pow(10, Decimal(2), 7),
+    pow(10, E(), 3),
+    pow(10, E()),
+    pow(10, True, 3),
+    pow(True, Decimal(2), 7),
+    pow(10, 3, 7),
+    pow(True, True, 5),
+)
+""",
+        poop="""
+p = lambda *each: each.print()
+class E:
+    def __rpow__(s, o, m=None):
+        return ("rp", o, m)
+p(
+    (10).pow(Decimal(2), 7),
+    (10).pow(E(), 3),
+    (10).pow(E()),
+    (10).pow(True, 3),
+    True.pow(Decimal(2), 7),
+    (10).pow(3, 7),
+    True.pow(True, 5),
+)
+""",
+    ),
+    "a complex is compared with a number as it is": Pair(
+        python="""
+from decimal import Decimal
+from fractions import Fraction
+p = lambda *each: print(each)
+p(
+    (1 + 1j) == 10**10000,
+    10**10000 == (1 + 1j),
+    complex(2**53) == 2**53 + 1,
+    2**53 + 1 == complex(2**53),
+    complex(2**53) == 2**53,
+    (1 + 1j) != 10**10000,
+    complex(float("inf")) == float("inf"),
+    complex(1) == True,
+)
+p(
+    complex(0.1) == Fraction(1, 10),
+    Fraction(1, 2) == 0.5 + 0j,
+    complex(0.5) == Fraction(1, 2),
+    complex(0.5) == Decimal(".5"),
+    Decimal(".5") == 0.5 + 0j,
+    complex(0.1) == Decimal(".1"),
+)
+class C(complex):
+    pass
+p(C(1) == 1, 1 == C(1), C(1) == C(1), C(1) == "a")
+""",
+        poop="""
+p = lambda *each: each.print()
+p(
+    complex(1, 1) == 10**10000,
+    10**10000 == complex(1, 1),
+    complex(2**53) == 2**53 + 1,
+    2**53 + 1 == complex(2**53),
+    complex(2**53) == 2**53,
+    complex(1, 1) != 10**10000,
+    complex(float("inf")) == float("inf"),
+    complex(1) == True,
+)
+p(
+    complex(0.1) == Fraction(1, 10),
+    Fraction(1, 2) == complex(0.5),
+    complex(0.5) == Fraction(1, 2),
+    complex(0.5) == Decimal(".5"),
+    Decimal(".5") == complex(0.5),
+    complex(0.1) == Decimal(".1"),
+)
+class C(complex):
+    pass
+p(C(1) == 1, 1 == C(1), C(1) == C(1), C(1) == "a")
+""",
+    ),
     "a sort refuses a key that changes the list": Pair(
         python="""
 p = lambda *each: print(each)
