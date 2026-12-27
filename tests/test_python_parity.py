@@ -5302,6 +5302,84 @@ Try(lambda: S.mode([])).except_(Exception, lambda e: p(e.message())).run()
 p(S.median_low(["b", "a", "c"]))
 """,
     ),
+    "asdict keeps the kind of each collection": Pair(
+        python="""
+from dataclasses import *
+from collections import *
+p = lambda *each: print(each)
+@dataclass
+class I:
+    a: int
+@dataclass
+class O:
+    x: object
+P = namedtuple("P", "q r")
+class L(list):
+    pass
+class D(dict):
+    pass
+class T(tuple):
+    pass
+def show(v):
+    for r in (asdict(O(v))["x"], astuple(O(v))[0]):
+        p(type(r).__name__, r)
+show(frozendict(k=I(1)))
+show(P(I(1), 2))
+show(L([I(1)]))
+show(D(k=I(1)))
+show(T([I(1)]))
+show(OrderedDict(k=I(1)))
+d = defaultdict(list)
+d["z"] = I(1)
+r = asdict(O(d))["x"]
+r["new"].append(1)
+p(list(r.items()))
+show(Counter(a=2))
+show([I(1), (I(2),), {"z": [I(3)]}])
+s = {1}
+o = O(s)
+asdict(o)["x"].add(2)
+p(s)
+show(None)
+""",
+        poop="""
+p = lambda *each: each.print()
+@Dataclasses.dataclass
+class I:
+    a: int
+@Dataclasses.dataclass
+class O:
+    x: object
+P = namedtuple("P", "q r")
+class L(list):
+    pass
+class D(dict):
+    pass
+class T(tuple):
+    pass
+show = lambda v: [Dataclasses.asdict(O(v)).at("x"), Dataclasses.astuple(O(v)).at(0)].do(
+    lambda r: p(r.class_name(), r)
+)
+show(frozendict(k=I(1)))
+show(P(I(1), 2))
+show(L([I(1)]))
+show(D(k=I(1)))
+show(T([I(1)]))
+show(OrderedDict(k=I(1)))
+d = defaultdict(list)
+d.at_put("z", I(1))
+r = Dataclasses.asdict(O(d)).at("x")
+r.at("new").append(1)
+p(list(r.items()))
+show(Counter(a=2))
+show([I(1), (I(2),), {"z": [I(3)]}])
+s = {1}
+o = O(s)
+Dataclasses.asdict(o).at("x").add(2)
+p(s)
+show(None)
+""",
+    ),
 }
 
 
