@@ -56,6 +56,7 @@ from poop.types.meta import PoopMeta
 
 # circular: _bridge imports the wrappers, whose constructors come here
 lazy from poop.types._bridge import to_poop
+lazy from poop.types.object import Object
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -135,6 +136,32 @@ def _endow(
     _fill(made, empty, slots)
 
 
+# Each wrapper's alias, for `value_builder`, which is handed the wrapper.
+_ALIASES: dict[type, type] = {}
+
+
+def value_builder(cls: type) -> tuple[type, Callable[..., object]] | None:
+    """The wrapper `cls` keeps its value in, and what builds a value into a member.
+
+    An enum's bases are the wrappers (ADR 306), so its members never meet the
+    alias that converts. The builder is Python's `int.__new__(cls, *args)`: it
+    answers the object and the value it holds. `None` for a class that extends
+    no builtin.
+    """
+    wrapper = next((k for k in cls.__mro__ if k in _ALIASES and k is not Object), None)
+    if wrapper is None:
+        return None
+    converter = _ALIASES[wrapper].__dict__["_converter"]
+    slots = _payload_slots(wrapper)
+
+    def build(made: object, *args: object) -> object:
+        converted = converter(*args)
+        _fill(made, converted, slots)
+        return converted
+
+    return wrapper, build
+
+
 class _AliasMeta(PoopMeta):
     """Makes a class answer a call the way its converter does.
 
@@ -179,7 +206,7 @@ class _AliasMeta(PoopMeta):
                 )
         return super().__new__(mcls, name, bases, namespace, **kwargs)
 
-    def __call__(cls, *args: object, **kwargs: object) -> object:
+    def __call__(cls, /, *args: object, **kwargs: object) -> object:
         # Every class `_AliasMeta` is asked about descends from an alias — it
         # is the metaclass of the aliases and of nothing else — so the first
         # one up the MRO is there to be found, and is `cls` itself when the
@@ -279,7 +306,7 @@ def builtin_alias(wrapped: type, converter: Callable[..., object], name: str) ->
     # Fixed when the alias is built, so read off the wrapper's MRO once.
     slots = _payload_slots(wrapped)
 
-    def __init__(self: object, *args: object, **kwargs: object) -> None:  # noqa: N807 — installed as the alias's
+    def __init__(self: object, /, *args: object, **kwargs: object) -> None:  # noqa: N807 — installed as the alias's
         """`super().__init__(...)` from a subclass — and it converts.
 
         The convert/build gap at the constructor. `no_dunder_attribute`
@@ -319,4 +346,5 @@ def builtin_alias(wrapped: type, converter: Callable[..., object], name: str) ->
     # The same cloak the wrapper carries: `int.name()` and `repr(int)` must not
     # start answering something else because the name now resolves here.
     cloak(alias, name)
+    _ALIASES.setdefault(wrapped, alias)
     return alias

@@ -13,6 +13,7 @@ from functools import wraps
 from inspect import isasyncgenfunction, iscoroutinefunction, isgeneratorfunction
 from types import FunctionType, MemberDescriptorType, MethodType
 from typing import TYPE_CHECKING, Any, Never, Protocol, Self, cast, overload
+from weakref import WeakKeyDictionary
 
 from poop.types._attr_guard import _checked_name
 from poop.types._cloak import cloak_callable
@@ -606,7 +607,7 @@ def _adapted(slot: str, method: Callable[..., object]) -> Callable[..., object]:
     check = _VALUE_CHECKS.get(slot)
 
     @wraps(method)
-    def answer(self: object, *args: object, **kwargs: object) -> object:
+    def answer(self: object, /, *args: object, **kwargs: object) -> object:
         value = send(self, *args, **kwargs)
         # A native answer short-circuits, which is both the common case (every
         # wrapper in `poop/types/` is written in Python) and what keeps this
@@ -964,6 +965,16 @@ def _adapt_programs_namespace(
     namespace["__qualname__"] = name
 
 
+# The qualified name a class nested in another was written under, which its
+# `__qualname__` no longer says.
+_NESTED: WeakKeyDictionary[type, str] = WeakKeyDictionary()
+
+
+def written_qualname(cls: type) -> str:
+    """`Outer.Inner` for a class a program nested in another, else its name."""
+    return _NESTED.get(cls, cls.__name__)
+
+
 def _repr_as_str(self: object) -> str:
     """`str` of an object whose class wrote `__repr__` and no `__str__`.
 
@@ -1085,6 +1096,7 @@ class PoopMeta(type):
         collide with this signature's own `name`.
         """
         program = namespace.get("__module__") == "__poop__"
+        written = str(namespace.get("__qualname__", name))
         if program:
             _adapt_programs_namespace(namespace, name, bases)
         if callable(namespace.get("__len__")) and "len" not in namespace:
@@ -1095,6 +1107,8 @@ class PoopMeta(type):
         namespace.update(messages_in(namespace))
         cls = super().__new__(mcls, name, bases, namespace, **kwargs)
         if program:
+            if "." in written:
+                _NESTED[cls] = written
             _keep_objects_own(cls, namespace)
         if program and "__repr__" in namespace and _prints_as_object(cls):
             # Python's `object.__str__` answers the `repr`; `Object.__str__`
