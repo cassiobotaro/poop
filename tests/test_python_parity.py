@@ -4373,6 +4373,80 @@ twice.next()
 (Functools.partial(int, base=2), Functools.partial(dict, a=[1])).print()
 """,
     ),
+    "an archive is walked by its paths": Pair(
+        python="""
+import zipfile
+
+with zipfile.ZipFile("a.zip", "w") as made:
+    made.writestr("a.txt", "one")
+    made.writestr("b/c.txt", "two")
+    made.writestr("b/d/e.tar.gz", b"\\x00")
+
+class Mine(zipfile.Path):
+    def loud(self):
+        return self.read_text(encoding="utf-8").upper()
+    def exists(self):
+        print("asked")
+        return super().exists()
+
+root = zipfile.Path("a.zip")
+b = root / "b"
+c = b.joinpath("c.txt")
+e = root.joinpath("b", "d", "e.tar.gz")
+print(root, repr(root), repr(c), e)
+print(list(root.iterdir()), list(b.iterdir()))
+print(b.name, b.at, c.stem, c.suffix, e.suffixes, repr(c.parent), root.name)
+print(str(b.filename), str(root.parent))
+print(b.is_dir(), b.is_file(), c.is_file(), (b / "no").exists(), c.is_symlink())
+print(list(root.glob("**/*.txt")), list(b.rglob("*.gz")), c.match("*.txt"))
+print(c.relative_to(root), c.read_text(encoding="utf-8"), e.read_bytes())
+print(b == root / "b", b == zipfile.Path("a.zip", "b/"), {b: 1}[root / "b"], b == 1)
+with c.open("rb") as f:
+    print(f.read())
+print((Mine("a.zip") / "a.txt").loud())
+for ask in (b.open, (b / "no").read_text, lambda: list(c.iterdir()),
+            lambda: c.open("rb", encoding="utf-8")):
+    try:
+        ask()
+    except Exception as exc:
+        print(type(exc).__name__, exc)
+""",
+        poop="""
+With(lambda: Zipfile.ZipFile("a.zip", "w")).do(lambda made: [
+    made.writestr("a.txt", "one"),
+    made.writestr("b/c.txt", "two"),
+    made.writestr("b/d/e.tar.gz", b"\\x00"),
+])
+
+class Mine(Zipfile.Path):
+    def loud(self):
+        return self.read_text(encoding="utf-8").upper()
+    def exists(self):
+        "asked".print()
+        return super().exists()
+
+root = Zipfile.Path("a.zip")
+b = root / "b"
+c = b.joinpath("c.txt")
+e = root.joinpath("b", "d", "e.tar.gz")
+(root, root, c, e).print()
+(list(root.iterdir()), list(b.iterdir())).print()
+(b.name, b.at, c.stem, c.suffix, e.suffixes, c.parent, root.name).print()
+("{}".format(b.filename), "{}".format(root.parent)).print()
+(b.is_dir(), b.is_file(), c.is_file(), (b / "no").exists(), c.is_symlink()).print()
+(list(root.glob("**/*.txt")), list(b.rglob("*.gz")), c.match("*.txt")).print()
+(c.relative_to(root), c.read_text(encoding="utf-8"), e.read_bytes()).print()
+(b == root / "b", b == Zipfile.Path("a.zip", "b/"), {b: 1}.at(root / "b"), b == 1).print()
+With(lambda: c.open("rb")).do(lambda f: f.read().print())
+(Mine("a.zip") / "a.txt").loud().print()
+[
+    lambda: b.open(), lambda: (b / "no").read_text(), lambda: list(c.iterdir()),
+    lambda: c.open("rb", encoding="utf-8")
+].do(lambda ask: Try(ask).except_(
+    Exception, lambda e: (e.class_name(), e.message()).print()
+).run())
+""",
+    ),
     "a collection given itself": Pair(
         python="""
 from collections import deque

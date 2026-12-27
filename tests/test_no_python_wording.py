@@ -433,6 +433,7 @@ from poop.types.xmlrpc_server import (
 )
 from poop.types.xmlrpc_server import ServerModule as XmlrpcServerModule
 from poop.types.zipfile_ import ZipFile, Zipfile, ZipInfo
+from poop.types.zipfile_ import Path as ZipfilePath
 from poop.types.zlib_ import Zlib
 from poop.types.zoneinfo_ import ZoneInfo
 from poop.types.zstd_ import (
@@ -1603,6 +1604,7 @@ def _receivers() -> dict[str, object]:
             # What `Zipfile` answers, over an archive in memory.
             "ZipFile": _sample_zip(),
             "ZipInfo": ZipInfo(Str("a.txt")),
+            "Zipfile.Path": ZipfilePath(_sample_zip(), Str("a.txt")),
             # What `Random.Random` and `Random.SystemRandom` answer.
             "Random.Random": RandomGenerator(Int(7)),
             "Random.SystemRandom": SystemRandomGenerator(),
@@ -1759,6 +1761,8 @@ def _sample_zip() -> ZipFile:
     archive = object.__new__(ZipFile)
     archive._native = zipfile.ZipFile(io.BytesIO(), "w")
     archive._native.writestr("a.txt", "a")
+    # Named, since a `Zipfile.Path` prints the name of its archive.
+    archive._native.filename = "a.zip"
     return archive
 
 

@@ -11,9 +11,8 @@ from poop.types.zipfile_ import Zipfile
 if TYPE_CHECKING:
     import pathlib
 
-# `PyZipFile` compiles Python modules, and `Path` is a second path type over
-# an archive (ADR 155).
-_LEFT_OUT = {"PyZipFile", "Path"}
+# `PyZipFile` compiles Python modules (ADR 155).
+_LEFT_OUT = {"PyZipFile"}
 
 
 @pytest.fixture(autouse=True)
@@ -322,3 +321,51 @@ Zipfile.ZipFile("n.zip").comment.print()
 )
 def test_a_field_of_the_wrong_kind_is_refused(send: str, message: str) -> None:
     assert f"TypeError: {message}" in _refusal(f'i = Zipfile.ZipInfo("a")\n{send}')
+
+
+# --- the paths of an archive ---
+
+
+@pytest.mark.parametrize(
+    "send", ["name", "stem", "suffix", "suffixes", "filename", "parent", "print()"]
+)
+def test_the_root_of_an_archive_with_no_name_has_none(send: str) -> None:
+    root = 'Zipfile.Path(Zipfile.ZipFile(Io.BytesIO(), "w"))'
+    assert _refusal(f"{root}.{send}").startswith(
+        "TypeError: an archive opened from a file with no name has no path of its own"
+    )
+
+
+def test_a_path_writes_to_the_archive_it_was_given(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+z = Zipfile.ZipFile("n.zip", "w")
+p = Zipfile.Path(z) / "x.txt"
+With(lambda: p.open("w", encoding="utf-8")).do(lambda f: f.write("é\\n"))
+With(lambda: (p.parent / "y").open("bw")).do(lambda f: f.write(b"1"))
+p.root.is_identical(z).print()
+z.close()
+q = Zipfile.Path("n.zip", at="x.txt")
+q.read_text("utf-8", newline="").repr().print()
+q.root.namelist().print()
+q.exists().print()
+"""
+    assert _printed(source, capsys) == "True\n'é\\n'\nx.txt y\nTrue\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "message"),
+    [
+        ("Zipfile.Path(5)", "#Path expects a str, a path or a file, got an int"),
+        ('Zipfile.Path("a.zip") / 5', "#joinpath's other must be a str or a path"),
+        ('Zipfile.Path("a.zip").glob(5)', "#glob's pattern must be a str, got an int"),
+        (
+            'Zipfile.Path("a.zip").relative_to("a")',
+            "#relative_to's other must be a Zipfile.Path, got a str",
+        ),
+        ('Zipfile.Path("a.zip", "a.txt").open("x")', "#open's mode must be"),
+    ],
+)
+def test_a_path_refuses_a_wrong_argument(send: str, message: str) -> None:
+    assert message in _refusal(send)
