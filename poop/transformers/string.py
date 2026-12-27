@@ -29,8 +29,12 @@ def _poop_str_from(*args: object, **kwargs: object) -> Str:
         hint="write str(b, encoding) to decode",
     )
     source = given.get(0)
-    codec = [given[slot] for slot in (1, 2) if slot in given]
-    if codec:
+    codec = {
+        name: given[slot]
+        for slot, name in ((1, "encoding"), (2, "errors"))
+        if slot in given
+    }
+    if codec and 0 in given:
         # The decoding form goes through `Bytes.decode` — the same codec table,
         # so an unknown encoding answers POOP's sentence rather than CPython's
         # advice to call a module the language cannot reach.
@@ -40,7 +44,7 @@ def _poop_str_from(*args: object, **kwargs: object) -> Str:
                 f"decoding needs bytes, got {type(source).__qualname__}"
             )
         held = source if isinstance(source, (Bytes, ByteArray)) else Bytes(bytes(raw))
-        return held.decode(*cast("tuple[Str, ...]", codec))
+        return held.decode(**cast("dict[str, Str]", codec))
     if source is None:
         return Str("")
     if type(source) is Str:
