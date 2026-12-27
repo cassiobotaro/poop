@@ -29,6 +29,7 @@ from poop.types._unequal import programs_own
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
+from poop.types.counter import Counter
 from poop.types.deque import Deque
 from poop.types.int import Int
 from poop.types.list import List
@@ -396,6 +397,8 @@ class Operator(Object, metaclass=_OperatorMeta, name="Operator"):
                 del a._items[cast("int", b)]
         elif programs_own(type(a), "__delitem__"):
             _op.delitem(cast("Any", a), b)
+        elif isinstance(a, Counter) and b not in a:
+            pass  # Python's `del counter[key]` lets a missing key be
         else:
             _send(a, "pop", b)
         return none
