@@ -5769,6 +5769,117 @@ With(lambda: Contextlib.suppress(ValueError, KeyError)).do(
 p("ok")
 """,
     ),
+    "a number's subclass answers for a left operand that does not know it": Pair(
+        python="""
+from fractions import Fraction
+
+p = lambda *each: print(each)
+class Money(float):
+    def __radd__(self, other): return ("radd", other)
+    def __rpow__(self, other, *modulus): return "rpow"
+    def __rdivmod__(self, other): return "rdivmod"
+    def __gt__(self, other): return True
+    def __eq__(self, other): return True
+
+class Half(Fraction):
+    def __rmul__(self, other): return "rmul"
+    def __eq__(self, other): return True
+
+class Turn(complex):
+    def __radd__(self, other): return "turn"
+    def __eq__(self, other): return True
+
+m = Money(2.5)
+p(1 + m)
+p(True + m)
+p(Fraction(1, 2) + m)
+p(1 < m)
+p(9 == m)
+p(9 == Half(1, 2))
+p(1j * Half(1, 2))
+p(1j == Half(1, 2))
+p(Fraction(1, 2) + Turn(1))
+p(2 == Turn(1))
+p(sum([1, m]))
+p(pow(2, m))
+p(divmod(7, m))
+p(divmod(Fraction(1, 2), m))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Money(float):
+    def __radd__(self, other): return ("radd", other)
+    def __rpow__(self, other, *modulus): return "rpow"
+    def __rdivmod__(self, other): return "rdivmod"
+    def __gt__(self, other): return True
+    def __eq__(self, other): return True
+
+class Half(Fraction):
+    def __rmul__(self, other): return "rmul"
+    def __eq__(self, other): return True
+
+class Turn(complex):
+    def __radd__(self, other): return "turn"
+    def __eq__(self, other): return True
+
+m = Money(2.5)
+p(1 + m)
+p(True + m)
+p(Fraction(1, 2) + m)
+p(1 < m)
+p(9 == m)
+p(9 == Half(1, 2))
+p(1j * Half(1, 2))
+p(1j == Half(1, 2))
+p(Fraction(1, 2) + Turn(1))
+p(2 == Turn(1))
+p([1, m].sum())
+p((2).pow(m))
+p((7).divmod(m))
+p(Fraction(1, 2).divmod(m))
+""",
+    ),
+    "pow and divmod ask a subclass first, and an operand that answers": Pair(
+        python="""
+from decimal import Decimal
+from fractions import Fraction
+
+p = lambda *each: print(each)
+class Small(int):
+    def __rpow__(self, other, *modulus): return ("rpow", other, *modulus)
+    def __rdivmod__(self, other): return ("rdivmod", other)
+
+class Own:
+    def __rpow__(self, other, *modulus): return "own"
+    def __rdivmod__(self, other): return "own"
+
+p(pow(10, Small(3)))
+p(pow(10, Small(3), 7))
+p(divmod(10, Small(3)))
+p(divmod(2.5, Own()))
+p(divmod(Fraction(1, 2), Own()))
+p(divmod(Decimal(1), Own()))
+p(pow(1j, Own()))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Small(int):
+    def __rpow__(self, other, *modulus): return ("rpow", other, *modulus)
+    def __rdivmod__(self, other): return ("rdivmod", other)
+
+class Own:
+    def __rpow__(self, other, *modulus): return "own"
+    def __rdivmod__(self, other): return "own"
+
+p((10).pow(Small(3)))
+p((10).pow(Small(3), 7))
+p((10).divmod(Small(3)))
+p((2.5).divmod(Own()))
+p(Fraction(1, 2).divmod(Own()))
+p(Decimal(1).divmod(Own()))
+p((1j).pow(Own()))
+""",
+    ),
 }
 
 

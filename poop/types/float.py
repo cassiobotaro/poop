@@ -1,7 +1,7 @@
 import builtins
 import math
 import operator
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from poop.types import mirrors
 from poop.types._alias import wrapped_instance
@@ -13,7 +13,7 @@ from poop.types._numeric_compare import (
     _num_value,
     _NumericCompareMixin,
 )
-from poop.types._pow import reflected_pow
+from poop.types._reflected import answers_itself, exchanged
 from poop.types._sentinel import MISSING, NOT_NUMERIC
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -165,20 +165,19 @@ class Float(_NumericCompareMixin, Object, name="float"):
         # See `Int.pow`: `__pow__` answers `NotImplemented` for a `Complex` so
         # the operator can fall through to `Complex.__rpow__`, and the message
         # has to complete the same protocol or it refuses what `**` computes.
-        result = self.__pow__(other)
-        if result is NotImplemented:
-            result = reflected_pow(self, other, None)
-        return answered(result, "float", "pow", other)
+        return answered(exchanged(self, other, "pow"), "float", "pow", other)
 
     def __divmod__(self, other: object) -> Tuple:
         v = _num_value(other)
-        if v is NOT_NUMERIC:
+        if v is NOT_NUMERIC or (
+            not isinstance(v, (int, float)) and answers_itself(other, divmod)
+        ):
             return NotImplemented  # let other.__rdivmod__ run / faithful TypeError
         q, r = divmod(self._value, v)
         return Tuple(Float(q), Float(r))
 
     def divmod(self, other: object) -> Tuple:
-        return answered(self.__divmod__(other), "float", "divmod", other)
+        return answered(exchanged(self, other, "divmod"), "float", "divmod", other)
 
     def ceil(self) -> Int:
         return Int(math.ceil(self._value))
@@ -210,6 +209,8 @@ class Float(_NumericCompareMixin, Object, name="float"):
     # Ordering (__lt__/__le__/__gt__/__ge__) and equality (__eq__) across
     # the numeric tower live in _NumericCompareMixin, driven by _order_value()
     # below. __ne__ is Object's, flipping whatever __eq__ answers.
+    _rank: ClassVar[int] = 1
+
     def _order_value(self) -> float:
         return self._value
 

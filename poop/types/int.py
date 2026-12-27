@@ -11,8 +11,8 @@ from poop.types._numeric_compare import (
     _num_value,
     _NumericCompareMixin,
 )
-from poop.types._pow import reflected_pow
 from poop.types._raised import reraise_programs_own
+from poop.types._reflected import answers_itself, exchanged
 from poop.types._sentinel import MISSING, NOT_INTEGRAL, NOT_NUMERIC
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import Boolean, true
@@ -181,6 +181,8 @@ class Int(_NumericCompareMixin, Object, name="int"):
         """
         if not isinstance(other, (Int, Float)):
             return NotImplemented
+        if isinstance(other, Float) and answers_itself(other, op):
+            return NotImplemented
         # An `int` answer is an `Int`, a `float` one a `Float`, whichever
         # operator produced it. Branched here rather than through `to_poop`:
         # ty reads `int | float` as `float` and would answer `Float` alone.
@@ -211,6 +213,8 @@ class Int(_NumericCompareMixin, Object, name="int"):
     ) -> Int | Float | Complex:
         if not isinstance(other, (Int, Float)):
             return NotImplemented  # let other.__rpow__ run (Boolean, Complex)
+        if isinstance(other, Float) and answers_itself(other, operator.pow):
+            return NotImplemented
         if _is_absent(modulus):
             return to_poop(self._value**other._value)
         if not isinstance(other, Int):
@@ -240,12 +244,11 @@ class Int(_NumericCompareMixin, Object, name="int"):
         # The reflected half is part of the operation, not an extra: `__pow__`
         # answers `NotImplemented` for a `Complex` *on purpose*, so `pow` falls
         # through to `Complex.__rpow__` as the `**` operator does, and computes
-        # what the operator and the builtin it replaces compute
+        # what the operator and the builtin it replaces compute. A modulus goes
+        # along, as Python 3.14 sends it
         # (`doc/adr/0039-substitutes-mirror-the-full-builtin-signature-accessors-are-methods.md`).
-        result = self.__pow__(other, modulus)
-        if result is NotImplemented:
-            result = reflected_pow(self, other, modulus)
-        return answered(result, "int", "pow", other)
+        rest = () if _is_absent(modulus) else (modulus,)
+        return answered(exchanged(self, other, "pow", *rest), "int", "pow", other)
 
     def __divmod__(self, other: object) -> Tuple:
         v = _num_value(other)
@@ -253,6 +256,8 @@ class Int(_NumericCompareMixin, Object, name="int"):
         # `divmod(7, Decimal("2.5"))` does, so its `__rdivmod__` runs.
         if v is NOT_NUMERIC or not isinstance(v, (int, float)):
             return NotImplemented  # let other.__rdivmod__ run / faithful TypeError
+        if isinstance(v, float) and answers_itself(other, divmod):
+            return NotImplemented
         # A `float` operand answers floats, as CPython's `divmod(7, 2.0)` does;
         # the `int` operand — an `Int`, or a `Boolean` folded to 1/0 — ints.
         if isinstance(v, float):
@@ -262,12 +267,7 @@ class Int(_NumericCompareMixin, Object, name="int"):
     def divmod(self, other: object) -> Tuple:
         # The reflected half is part of the operation, as for `pow`
         # (`doc/adr/0280-an-int-s-divmod-answers-the-operand-s-kind.md`).
-        result = self.__divmod__(other)
-        if result is NotImplemented:
-            reflected = getattr(other, "__rdivmod__", None)
-            if reflected is not None:
-                result = reflected(self)
-        return answered(result, "int", "divmod", other)
+        return answered(exchanged(self, other, "divmod"), "int", "divmod", other)
 
     def _bitwise(
         self, other: object, op: Callable[[int, int], int], *, reflected: bool = False

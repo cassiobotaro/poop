@@ -19,12 +19,13 @@ globals after that.
 """
 
 import operator
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar, cast
 
 # startup: read only once a comparison is refused
 lazy import decimal
 
 from poop.types._mixin import _Mixin
+from poop.types._reflected import answers_itself
 from poop.types._sentinel import NOT_NUMERIC
 from poop.types._unequal import unequal
 
@@ -63,6 +64,14 @@ class _NumericCompareMixin(_Mixin):  # noqa: PLW1641 — the numeric rungs hash 
 
     __slots__ = ()
 
+    # Which rungs know which: a `float` compares itself with an `int`, a
+    # `Fraction` with both and a `Decimal` with every one. An operand of a
+    # higher rank is one the receiver's Python type leaves the answer to.
+    _rank: ClassVar[int] = 0
+
+    def _defers(self, other: _NumericCompareMixin, op: object) -> bool:
+        return other._rank > self._rank and answers_itself(other, op)
+
     def _order_value(self) -> int | float:
         """The raw Python number behind ``self``. Supplied by each rung."""
         raise NotImplementedError
@@ -74,6 +83,8 @@ class _NumericCompareMixin(_Mixin):  # noqa: PLW1641 — the numeric rungs hash 
     ) -> Boolean:
         v = _num_value(other)
         if v is NOT_NUMERIC:
+            return NotImplemented
+        if self._defers(cast("_NumericCompareMixin", other), op):
             return NotImplemented
         try:
             return to_boolean(op(self._order_value(), v))
@@ -97,9 +108,11 @@ class _NumericCompareMixin(_Mixin):  # noqa: PLW1641 — the numeric rungs hash 
         if v is NOT_NUMERIC:
             # The tower first, `Complex` only on the miss: `Int == Int` is the
             # common case and never needs the class this binds.
-            if isinstance(other, Complex):
+            if isinstance(other, Complex) and not answers_itself(other, operator.eq):
                 return to_boolean(self._order_value() == other._value)
             return unequal(other)
+        if self._defers(cast("_NumericCompareMixin", other), operator.eq):
+            return cast("Boolean", NotImplemented)
         try:
             return to_boolean(self._order_value() == v)
         except decimal.DecimalException:

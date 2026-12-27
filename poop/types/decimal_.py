@@ -15,15 +15,15 @@ CPython's does; arithmetic with a `float` is refused, as there.
 
 import decimal
 import operator
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, ClassVar, cast
 
 from poop.types import mirrors
 from poop.types._alias import wrapped_instance
 from poop.types._argument import an_int
 from poop.types._message import answered
 from poop.types._numeric_compare import _NumericCompareMixin
-from poop.types._pow import reflected_pow
 from poop.types._raised import reraise_programs_own
+from poop.types._reflected import exchanged
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.decimal_context import Context, a_context, localcontext_manager
@@ -437,10 +437,7 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
 
     def pow(self, other: object, modulo: Int | NoneClass | None = None) -> object:
         if _is_absent(modulo):
-            result = self.__pow__(other)
-            if result is NotImplemented:
-                result = reflected_pow(self, other, None)
-            return answered(result, "Decimal", "pow", other)
+            return answered(exchanged(self, other, "pow"), "Decimal", "pow", other)
         exponent = _coerced(other)
         if exponent is None:
             raise mirrors.TypeError(
@@ -450,7 +447,7 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
         return Decimal(native_answer(pow, self._value, exponent, _coerced(modulo)))
 
     def divmod(self, other: object) -> Tuple:
-        return answered(self.__divmod__(other), "Decimal", "divmod", other)
+        return answered(exchanged(self, other, "divmod"), "Decimal", "divmod", other)
 
     # The operators, against a `Decimal`, an `int` or a `bool`.
 
@@ -538,6 +535,8 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
     # Ordering and equality across the numeric tower live in
     # `_NumericCompareMixin`: CPython compares a `Decimal` with an `int`, a
     # `bool` and a `float` exactly, so the payload is handed over as it is.
+    _rank: ClassVar[int] = 3
+
     def _order_value(self) -> int | float:
         return cast("float", self._value)
 

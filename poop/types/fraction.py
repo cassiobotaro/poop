@@ -12,15 +12,15 @@ the numeric tower as CPython's does: with an `int` or a `bool` it answers a
 
 import fractions
 import operator
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Final, cast
 
 from poop.types import mirrors
 from poop.types._alias import wrapped_instance
 from poop.types._argument import an_int
 from poop.types._message import answered, article
 from poop.types._numeric_compare import _NumericCompareMixin
-from poop.types._pow import reflected_pow
 from poop.types._raised import mirrored_value_error, reraise_programs_own
+from poop.types._reflected import answers_itself, exchanged
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.int import Int
@@ -41,6 +41,9 @@ if TYPE_CHECKING:
     from poop.types.none import NoneClass
 
     type Rational = Fraction | Int | Boolean
+
+
+_ROUNDING: Final = (operator.floordiv, operator.mod, divmod)
 
 
 def _rational(value: object) -> int | fractions.Fraction | None:
@@ -228,13 +231,10 @@ class Fraction(_NumericCompareMixin, Object, name="Fraction"):
     __trunc__ = trunc
 
     def pow(self, other: object) -> object:
-        result = self.__pow__(other)
-        if result is NotImplemented:
-            result = reflected_pow(self, other, None)
-        return answered(result, "Fraction", "pow", other)
+        return answered(exchanged(self, other, "pow"), "Fraction", "pow", other)
 
     def divmod(self, other: object) -> Tuple:
-        return answered(self.__divmod__(other), "Fraction", "divmod", other)
+        return answered(exchanged(self, other, "divmod"), "Fraction", "divmod", other)
 
     # The operators.
 
@@ -248,6 +248,16 @@ class Fraction(_NumericCompareMixin, Object, name="Fraction"):
         v = _operand(other)
         if v is None:
             return NotImplemented
+        if (
+            not reflected
+            and isinstance(other, (Float, Complex))
+            and answers_itself(other, op)
+        ):
+            # Python hands a `float` or a `complex` the fraction as a `float`,
+            # and a `complex` has no answer to the operators that round.
+            if isinstance(other, Complex) and op in _ROUNDING:
+                return NotImplemented
+            return op(Float(float(self._value)), other)
         args = (v, self._value) if reflected else (self._value, v)
         return to_poop(_answer(op, *args))
 
@@ -315,6 +325,8 @@ class Fraction(_NumericCompareMixin, Object, name="Fraction"):
     # Ordering and equality across the numeric tower live in
     # `_NumericCompareMixin`: CPython compares a `Fraction` exactly with an
     # `int`, a `bool`, a `float` and a `Decimal`.
+    _rank: ClassVar[int] = 2
+
     def _order_value(self) -> int | float:
         return cast("float", self._value)
 
