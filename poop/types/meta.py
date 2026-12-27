@@ -248,9 +248,16 @@ def _is_message(entry: object) -> bool:
     )
 
 
+def _written_for_the_class(entry: object) -> bool:
+    """Whether `entry` is a `@classmethod` or a `@staticmethod`."""
+    held = entry._entry if isinstance(entry, message) else entry
+    return isinstance(held, (classmethod, staticmethod))
+
+
 def _programs_own_value(cls: type, name: str) -> bool:
     """Whether the first class in `cls`'s MRO to hold `name` is the program's,
-    holding a plain value: `name = "anon"`, a dataclass field's default.
+    holding what the class itself answers: a plain value, `name = "anon"` or a
+    dataclass field's default, or a `@classmethod` or `@staticmethod`.
 
     A class POOP defines is `builtins`'s (`_reject_builtin`), and what it holds
     under a class-side name is a message the class side stands in front of.
@@ -259,7 +266,9 @@ def _programs_own_value(cls: type, name: str) -> bool:
         if name in vars(klass):
             entry = vars(klass)[name]
             return klass.__module__ != "builtins" and (
-                not _is_message(entry) or type(entry) is ClassValue
+                not _is_message(entry)
+                or type(entry) is ClassValue
+                or _written_for_the_class(entry)
             )
     return False
 

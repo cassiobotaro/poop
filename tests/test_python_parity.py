@@ -6637,6 +6637,52 @@ p(str(Odd()).strip("<>"), Odd().class_name)
 Try(lambda: Sick("cough").raise_()).except_(Sick, lambda e: p(str(e), e.name)).run()
 """,
     ),
+    "a class answers its own classmethod under any name": Pair(
+        python="""
+p = lambda *each: print(each)
+class Shape:
+    @classmethod
+    def name(cls): return "shape"
+
+    @classmethod
+    def dir(cls, times): return "=" * times
+
+    @staticmethod
+    def hash(text): return text + "#"
+
+    @staticmethod
+    def format(a, b): return (a, b)
+
+class Round(Shape):
+    @classmethod
+    def dir(cls, times): return super().dir(times) + "o"
+
+p(Shape.name(), Shape.dir(3), Shape.hash("x"), Shape.format(1, b=2), Shape().dir(1))
+p(Round.name(), Round.dir(2), Round().hash("y"))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Shape:
+    @classmethod
+    def name(cls): return "shape"
+
+    @classmethod
+    def dir(cls, times): return "=" * times
+
+    @staticmethod
+    def hash(text): return text + "#"
+
+    @staticmethod
+    def format(a, b): return (a, b)
+
+class Round(Shape):
+    @classmethod
+    def dir(cls, times): return super().dir(times) + "o"
+
+p(Shape.name(), Shape.dir(3), Shape.hash("x"), Shape.format(1, b=2), Shape().dir(1))
+p(Round.name(), Round.dir(2), Round().hash("y"))
+""",
+    ),
 }
 
 
