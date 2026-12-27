@@ -24,11 +24,14 @@ lazy from poop.types._raw import BUFFERS, _faithful
 lazy from poop.types.datetime_ import _Temporal
 lazy from poop.types.deque import Deque
 lazy from poop.types.dict import Dict
+lazy from poop.types.float import Float
 lazy from poop.types.frozen_dict import FrozenDict
 lazy from poop.types.frozen_set import FrozenSet
+lazy from poop.types.int import Int
 lazy from poop.types.list import List
 lazy from poop.types.object import Object
 lazy from poop.types.set import Set
+lazy from poop.types.string import Str
 lazy from poop.types.tuple import Tuple
 
 # What a program's class can write that an engine asks for.
@@ -145,6 +148,10 @@ def _field(value: object, native: object) -> _Whole:
 
 def as_field(value: object) -> object:
     """`value` as a template engine reads it: Python's own, or a `Field`."""
+    kind = type(value)
+    if kind is Str or kind is Int or kind is Float:
+        # What most templates hold, and never a program's class.
+        return cast("Any", value)._value
     if isinstance(value, (List, Tuple, Dict, FrozenDict, Set, FrozenSet)):
         # A collection prints itself. Converted, a `Counter` or a named tuple
         # would lose its name, a `Date` in it would print as `datetime.date`,
