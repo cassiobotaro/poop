@@ -10,6 +10,8 @@ Amends [37. The class side is data descriptors on a type metaclass and refuses i
 
 Amended by [333. A field or an argument is the program's under any name](0333-a-field-or-an-argument-is-the-program-s-under-any-name.md)
 
+Amended by [349. A class answers its own classmethod under any name](0349-a-class-answers-its-own-classmethod-under-any-name.md)
+
 ## Context
 
 Every class answers `name`, `superclass`, `mro`, `repr`, `print`, `hash` and the rest of its class side, held as data descriptors on `PoopMeta` (ADR 37). A data descriptor on the metaclass is read before anything the class holds, so a class attribute under one of those names could never be read: `class A(Object): name = "x"` answered the class-side block to `A.name`, and a dataclass with `name: str = "anon"` built every instance with `name=<block>`, since `dataclasses` reads a field's default off the class. A dataclass with `name: str = field(default="x")` or `field(default_factory=list)` was refused outright, since `dataclasses` sets or removes the class attribute.
