@@ -291,11 +291,9 @@ class BaseCookie(_DictMixin, Object, name="BaseCookie"):
 
     def at_put(self, key: Str, value: object) -> object:
         name = _a_str(key, "at_put", "key")
+        # Any value that is not a morsel is kept as its text, which Python's
+        # `value_encode` asks `str` for.
         native = value._native if isinstance(value, Morsel) else _faithful(value)
-        if not isinstance(native, str | http.cookies.Morsel):
-            raise mirrors.TypeError(
-                f"#at_put's value must be a str or a Morsel, got {_kind(value)}"
-            )
         _cookie_answer(self._native.__setitem__, name, native)
         return value
 

@@ -157,10 +157,6 @@ Http.cookies.CookieError.superclass().is_identical(Exception).print()
             "#load's rawdata must be a str or a dict, got an int",
         ),
         (
-            'Http.cookies.SimpleCookie().at_put("a", 1)',
-            "#at_put's value must be a str or a Morsel, got an int",
-        ),
-        (
             'Http.cookies.SimpleCookie().output(attrs="path")',
             "#output's attrs must be a list of strs or none, got a str",
         ),
