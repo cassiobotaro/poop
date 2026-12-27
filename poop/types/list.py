@@ -99,7 +99,7 @@ class List(
         # refusal is the one `xs + 5` already gives.
         if not isinstance(other, Iterable):
             return NotImplemented
-        self._items.extend(other)
+        self._items.extend(list(other) if other is self else other)
         return self
 
     def __imul__(self, other: object) -> Self:
@@ -149,7 +149,9 @@ class List(
         return Int(self._items.count(obj))
 
     def extend(self, other: Iterable[Object]) -> NoneClass:
-        self._items.extend(a_collection(other, "extend"))
+        # Of itself, what it held when asked, as Python reads one.
+        given = a_collection(other, "extend")
+        self._items.extend(list(given) if given is self else given)
         return none
 
     def index(

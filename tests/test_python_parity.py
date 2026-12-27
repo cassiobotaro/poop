@@ -3914,6 +3914,42 @@ idle.shutdown()
 "done".print()
 """,
     ),
+    "a collection given itself": Pair(
+        python="""
+from collections import deque
+
+x = [1, 2]
+x.extend(x)
+print(x)
+x += x
+print(x)
+d = deque([1, 2])
+d.extend(d)
+d.extendleft(d)
+print(d)
+s = {1, 2}
+s.update(s)
+print(s)
+s.difference_update(s)
+print(s)
+""",
+        poop="""
+x = [1, 2]
+x.extend(x)
+x.print()
+x += x
+x.print()
+d = deque([1, 2])
+d.extend(d)
+d.extendleft(d)
+d.print()
+s = {1, 2}
+s.update(s)
+s.print()
+s.difference_update(s)
+s.print()
+""",
+    ),
 }
 
 

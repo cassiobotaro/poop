@@ -91,7 +91,11 @@ class Set(_SetAlgebraMixin, _ValueEqMixin, _IterableMixin[Object], Object, name=
 
     def difference_update(self, *others: Object) -> NoneClass:
         self._data.difference_update(
-            *(_elements(o, "difference_update") for o in others)
+            # Of itself, what it held when asked, as Python reads one.
+            *(
+                set(self._data) if o is self else _elements(o, "difference_update")
+                for o in others
+            )
         )
         return none
 

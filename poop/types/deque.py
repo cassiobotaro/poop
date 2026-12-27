@@ -112,12 +112,17 @@ class Deque(
         return none
 
     def extend(self, other: Object) -> NoneClass:
-        self._items.extend(a_collection(other, "extend"))
+        self._items.extend(self._given(other, "extend"))
         return none
 
     def extendleft(self, other: Object) -> NoneClass:
-        self._items.extendleft(a_collection(other, "extendleft"))
+        self._items.extendleft(self._given(other, "extendleft"))
         return none
+
+    def _given(self, other: object, selector: str) -> Iterable[Object]:
+        """What `other` holds: of itself, what it held when asked."""
+        given = a_collection(other, selector)
+        return list(given) if given is self else given
 
     def pop(self) -> Object:
         try:
