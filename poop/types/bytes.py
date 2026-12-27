@@ -6,6 +6,7 @@ from poop.types._iterable_mixin import _IterableMixin
 from poop.types._ordered import _OrderedMixin
 from poop.types._printf import printf
 from poop.types._raw import _faithful
+from poop.types._reflected import reflected
 from poop.types._value_eq import _ValueEqMixin
 from poop.types.bytes_iterator import BytesIterator
 from poop.types.int import Int
@@ -50,6 +51,9 @@ class Bytes(
     def __add__(self, other: object) -> Bytes:
         # Every byte-like passes: CPython concatenates `bytes + bytearray` and
         # answers bytes. Anything else -> faithful TypeError, not #_value.
+        answer = reflected(other, "__radd__", self)
+        if answer is not NotImplemented:
+            return answer
         raw = _faithful(other)
         if not isinstance(raw, Buffer):
             return NotImplemented

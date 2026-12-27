@@ -5906,6 +5906,30 @@ p(step == Day(2020, 1, 2))
 p(step == TimeDelta(1))
 """,
     ),
+    "a byte string's subclass answers for the other kind on its left": Pair(
+        python="""
+p = lambda *each: print(each)
+class Buffer(bytearray):
+    def __radd__(self, other): return "buffer"
+
+class Frame(bytes):
+    def __radd__(self, other): return "frame"
+
+p(b"a" + Buffer(b"b"))
+p(bytearray(b"a") + Frame(b"b"))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Buffer(bytearray):
+    def __radd__(self, other): return "buffer"
+
+class Frame(bytes):
+    def __radd__(self, other): return "frame"
+
+p(b"a" + Buffer(b"b"))
+p(bytearray(b"a") + Frame(b"b"))
+""",
+    ),
 }
 
 
