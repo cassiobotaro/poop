@@ -65,7 +65,7 @@ def _value_text(value: object) -> Text:
         case Int() | Float() | Complex():
             return Text(repr(value), style="yellow")
         case Str():
-            return Text(repr(value._value), style="green")
+            return Text(repr(value), style="green")
         case _:
             return Text(repr(value))
 
