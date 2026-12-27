@@ -4771,6 +4771,28 @@ Try(lambda: Level.from_bytes(b"\\x02")).except_(
 ).run()
 """,
     ),
+    "a view's mapping merges into the kind either side is": Pair(
+        python="""
+from collections import ChainMap, OrderedDict, defaultdict
+m = {"a": 1}.keys().mapping
+o = OrderedDict(b=2)
+print(m | {"b": 2}, m | o, o | m, m | defaultdict(int, b=2))
+print(o.keys().mapping | {"c": 3}, m | o.keys().mapping, m | ChainMap({"b": 2}))
+print({"b": 2} | o.keys().mapping)
+try:
+    m | 5
+except TypeError:
+    print("refused")
+""",
+        poop="""
+m = {"a": 1}.keys().mapping
+o = OrderedDict(b=2)
+(m | {"b": 2}, m | o, o | m, m | defaultdict(int, b=2)).print()
+(o.keys().mapping | {"c": 3}, m | o.keys().mapping, m | ChainMap({"b": 2})).print()
+({"b": 2} | o.keys().mapping).print()
+Try(lambda: m | 5).except_(TypeError, lambda e: "refused".print()).run()
+""",
+    ),
 }
 
 
