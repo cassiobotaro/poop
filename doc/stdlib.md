@@ -1877,6 +1877,26 @@ b'one'
 b'two'
 ```
 
+`Zipfile.Path` reads an archive as `Path` reads the disk ([ADR 346](adr/0346-zipfile-holds-path.md)):
+
+```python
+With(lambda: Zipfile.ZipFile("site.zip", "w")).do(
+    lambda z: [z.writestr("index.md", "home"), z.writestr("docs/a.md", "first")]
+)
+site = Zipfile.Path("site.zip")
+site.iterdir().do(lambda entry: (entry.name, entry.is_dir()).print())
+(site / "docs" / "a.md").read_text().print()
+list(site.glob("**/*.md")).print()
+```
+
+```console
+$ poop site.py
+index.md False
+docs True
+first
+site.zip/docs/a.md
+```
+
 ## Tarfile
 
 Python's `tarfile` module is `Tarfile`, in scope with no import. `Tarfile.open` reads or writes an archive, compressed with gzip, bzip2, xz or zstd as its mode says, and `With` closes it; a member read as a stream is a `File`, and its record is a `TarInfo`:

@@ -187,6 +187,7 @@ _MADE = {
     "Wave.Wave_write": 'C("b.wav")',
     "Xmlrpc.server.DocXMLRPCServer": 'C(("127.0.0.1", 0))',
     "Xmlrpc.server.SimpleXMLRPCServer": 'C(("127.0.0.1", 0))',
+    "Zipfile.Path": 'C(Zipfile.ZipFile("a.zip", "w"))',
     "Zipfile.ZipFile": 'C("a.zip", "w")',
 }
 

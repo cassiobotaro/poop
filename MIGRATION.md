@@ -2042,7 +2042,7 @@ With(lambda: Zipfile.ZipFile("notes.zip", "w", Zipfile.ZIP_DEFLATED)).do(
 Zipfile.ZipFile("notes.zip").namelist().print()
 ```
 
-> `Zipfile` is in scope in every program, with no import. `ZipFile` and `ZipInfo` are its attributes and answer Python's methods, `is_zipfile` is a message of the class, and its constants and exceptions are attributes. `PyZipFile` and `zipfile.Path` have no POOP form. `import zipfile` is refused with `import is forbidden — zipfile is already in scope as Zipfile, as in Zipfile.ZipFile("a.zip")`.
+> `Zipfile` is in scope in every program, with no import. `ZipFile`, `ZipInfo` and `Path` are its attributes and answer Python's methods, `is_zipfile` is a message of the class, and its constants and exceptions are attributes. `PyZipFile` has no POOP form. `import zipfile` is refused with `import is forbidden — zipfile is already in scope as Zipfile, as in Zipfile.ZipFile("a.zip")`.
 
 ## The `tarfile` module
 
@@ -4814,11 +4814,14 @@ Python's `zipfile` module, as a class with no instances ([ADR 155](doc/adr/0155-
 | `z.testzip()`, `z.printdir()`, `z.setpassword(pwd)`, `z.close()` | the same | the first bad member's name or `None`; `None` |
 | `z.comment`, `z.filename`, `z.mode` | the same; `comment` is assigned as Python's is | a `bytes`; a `str` |
 | `zipfile.ZipInfo(filename, date_time)`, `ZipInfo.from_file(filename, arcname)` | `Zipfile.ZipInfo(...)`, `Zipfile.ZipInfo.from_file(...)` | a `ZipInfo`, whose `filename`, `date_time`, `file_size`, `compress_size`, `CRC`, `compress_type` and other fields are attributes, read and assigned as Python's are, and which answers `is_dir()` |
+| `zipfile.Path(root, at="")`, `p / "docs"`, `p.joinpath(*names)`, `p.iterdir()`, `p.glob(pattern)`, `p.rglob(pattern)` | `Zipfile.Path(root, at="")`, and the same | a `Path` over the archive's members; an iterator of them ([ADR 346](doc/adr/0346-zipfile-holds-path.md)) |
+| `p.read_text()`, `p.read_bytes()`, `p.open(mode, encoding, errors, newline, pwd=…)`, `p.exists()`, `p.is_dir()`, `p.is_file()`, `p.is_symlink()`, `p.match(pattern)`, `p.relative_to(other)` | the same | a `str`; a `bytes`; a `File`; a `bool`; a `str` |
+| `p.name`, `p.stem`, `p.suffix`, `p.suffixes`, `p.parent`, `p.filename`, `p.root`, `p.at` | the same, attributes | `filename` is a path on the disk |
 | `zipfile.is_zipfile(filename)` | `Zipfile.is_zipfile(filename)` | a `bool` |
 | `zipfile.ZIP_STORED`, `ZIP_DEFLATED`, `ZIP_BZIP2`, `ZIP_LZMA`, `ZIP_ZSTANDARD` | `Zipfile.ZIP_STORED`, and so on | an `int` |
 | `zipfile.BadZipFile` (`BadZipfile`, `error`), `LargeZipFile` | `Zipfile.BadZipFile`, and so on | the classes of `zipfile`'s failures |
 
-An archive is a `str`, a `Path` or a `File` already open; a member is named by a `str` or a `ZipInfo`; a password is a `bytes`. The disk is reached with no sandbox, as `Path` reaches it. A wrong kind is refused in POOP's words: `Zipfile.ZipFile(5)` answers `#ZipFile expects a str, a path or a file, got an int`. `zipfile`'s own failures keep their sentences: `Zipfile.ZipFile("a.txt")` is `BadZipFile: File is not a zip file`, and a missing member is `KeyError: There is no item named 'nope' in the archive`. `PyZipFile`, which compiles Python modules, and `zipfile.Path` have no POOP form.
+An archive is a `str`, a `Path` or a `File` already open; a member is named by a `str` or a `ZipInfo`; a password is a `bytes`. The disk is reached with no sandbox, as `Path` reaches it. A wrong kind is refused in POOP's words: `Zipfile.ZipFile(5)` answers `#ZipFile expects a str, a path or a file, got an int`. `zipfile`'s own failures keep their sentences: `Zipfile.ZipFile("a.txt")` is `BadZipFile: File is not a zip file`, and a missing member is `KeyError: There is no item named 'nope' in the archive`. `PyZipFile`, which compiles Python modules, has no POOP form.
 
 ### `Tarfile`
 

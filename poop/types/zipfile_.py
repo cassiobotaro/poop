@@ -9,6 +9,7 @@ answer the methods Python's have, Python's attributes being attributes
 opened is a `File`. The disk is reached with no sandbox (ADR 111).
 """
 
+import pathlib
 import zipfile
 from typing import TYPE_CHECKING, Any, Never, final
 
@@ -16,11 +17,12 @@ from poop.types import mirrors
 from poop.types._argument import a_collection, a_text, an_int, bytes_like
 from poop.types._bridge import to_poop, to_python
 from poop.types._field import field
-from poop.types._hooked import begun, crossing, past
+from poop.types._hooked import begun, crossing, past, read
 from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import BUFFERS, Buffer, _faithful
+from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
@@ -30,12 +32,12 @@ from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
-from poop.types.path_ import PurePath
+from poop.types.path_ import Path as DiskPath
+from poop.types.path_ import PathIterator, PurePath
 from poop.types.path_ import answer as on_disk
 from poop.types.string import Str
 
 if TYPE_CHECKING:
-    import pathlib
     from collections.abc import Callable
 
     from poop.types.none import NoneClass
@@ -291,6 +293,12 @@ class ZipFile(Object, name="ZipFile"):
             ),
         )
 
+    @classmethod
+    def _of(cls, native: zipfile.ZipFile) -> ZipFile:
+        opened = object.__new__(cls)
+        opened._native = native
+        return opened
+
     # Reading.
 
     def namelist(self) -> List:
@@ -441,12 +449,225 @@ class ZipFile(Object, name="ZipFile"):
         return repr(self._native)
 
 
+def _seen_of_path(native: object) -> object:
+    """What a member's path sends itself, as the program's override reads it."""
+    return Path._of(native) if isinstance(native, zipfile.Path) else to_poop(native)
+
+
+def _sent_of_path(value: object) -> object:
+    if isinstance(value, (Path, PurePath)):
+        return value._native
+    if isinstance(value, PathIterator):
+        return map(_sent_of_path, value)
+    return _sent(value)
+
+
+_PATH_HOOKS = {
+    name: read(name, _sent_of_path)
+    if isinstance(getattr(zipfile.Path, name), property)
+    else crossing(name, _seen_of_path, _sent_of_path)
+    for name in dir(zipfile.Path)
+    if not name.startswith("_")
+} | {"__str__": str}
+
+
+@final
+class Path(Object, name="Path"):
+    """A member of an archive, or its root, read as `Path` reads the disk.
+
+    `Zipfile.Path("a.zip") / "docs" / "a.txt"`. `root` is the archive and `at`
+    the member's name, both attributes, as in Python.
+    """
+
+    __slots__ = ("_native", "_root")
+
+    _native: zipfile.Path
+    _root: ZipFile
+
+    def __init__(self, root: object, at: Str | str = "") -> None:
+        name = a_text(at, "Path", "at", "")
+        if isinstance(root, ZipFile):
+            self._root = root
+            opened: Any = root._native
+        else:
+            opened = archive(root, "Path")
+        answer(begun(self, zipfile.Path, _PATH_HOOKS), opened, name)
+        if not isinstance(root, ZipFile):
+            self._root = ZipFile._of(self._native.root)
+
+    @classmethod
+    def _of(cls, native: zipfile.Path) -> Path:
+        path = object.__new__(cls)
+        path._native = native
+        path._root = ZipFile._of(native.root)
+        return path
+
+    def _again(self, native: zipfile.Path) -> Path:
+        return type(self)(self._root, Str(native.at))
+
+    def _sent(self, name: str, *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — zipfile answers many kinds
+        return answer(getattr(past(self._native), name), *args, **kwargs)
+
+    def _filed(self) -> Any:  # noqa: ANN401 — the native path
+        """The native path, refused at the root of an archive with no name."""
+        if not self._native.at:
+            self._named()
+        return past(self._native)
+
+    def _named(self) -> None:
+        if self._native.root.filename is None:
+            raise mirrors.TypeError(
+                "an archive opened from a file with no name has no path of its own"
+            )
+
+    root = property(lambda self: self._root)
+    at = field("Path", "at", "str")
+
+    @property
+    def name(self) -> Str:
+        return Str(self._filed().name)
+
+    @property
+    def suffix(self) -> Str:
+        return Str(self._filed().suffix)
+
+    @property
+    def suffixes(self) -> List:
+        return List(*(Str(each) for each in self._filed().suffixes))
+
+    @property
+    def stem(self) -> Str:
+        return Str(self._filed().stem)
+
+    @property
+    def filename(self) -> DiskPath:
+        self._named()
+        return DiskPath._of(past(self._native).filename)
+
+    @property
+    def parent(self) -> Path | DiskPath:
+        parent = self._filed().parent
+        if isinstance(parent, pathlib.PurePath):
+            return DiskPath._of(parent)
+        return self._again(parent)
+
+    def exists(self) -> Boolean:
+        return to_boolean(self._sent("exists"))
+
+    def is_dir(self) -> Boolean:
+        return to_boolean(self._sent("is_dir"))
+
+    def is_file(self) -> Boolean:
+        return to_boolean(self._sent("is_file"))
+
+    def is_symlink(self) -> Boolean:
+        return to_boolean(self._sent("is_symlink"))
+
+    def match(self, path_pattern: object) -> Boolean:
+        return to_boolean(
+            self._sent("match", a_path(path_pattern, "match", "path_pattern"))
+        )
+
+    def _each(self, found: Any) -> PathIterator:  # noqa: ANN401 — an iterator of native paths
+        return PathIterator(map(self._again, found))
+
+    def iterdir(self) -> PathIterator:
+        return self._each(self._sent("iterdir"))
+
+    def glob(self, pattern: object) -> PathIterator:
+        return self._each(self._sent("glob", a_text(pattern, "glob", "pattern", "")))
+
+    def rglob(self, pattern: object) -> PathIterator:
+        return self._each(self._sent("rglob", a_text(pattern, "rglob", "pattern", "")))
+
+    def joinpath(self, *other: object) -> Path:
+        names = [a_path(each, "joinpath", "other") for each in other]
+        return self._again(self._sent("joinpath", *names))
+
+    def __truediv__(self, other: object) -> Path:
+        return self.joinpath(other)
+
+    def relative_to(self, other: object, *extra: object) -> Str:
+        if not isinstance(other, Path):
+            raise mirrors.TypeError(
+                "#relative_to's other must be a Zipfile.Path, "
+                f"got {article(type(other).__name__)}"
+            )
+        self._named()
+        other._named()
+        names = [a_path(each, "relative_to", "extra") for each in extra]
+        return Str(self._sent("relative_to", other._native, *names))
+
+    def open(
+        self,
+        mode: Str | str = "r",
+        encoding: Text = None,
+        errors: Text = None,
+        newline: Text = None,
+        *,
+        pwd: object = None,
+    ) -> File:
+        raw_mode = a_text(mode, "open", "mode", "r")
+        if raw_mode not in {"r", "w", "rb", "wb", "rt", "wt", "br", "bw"}:
+            raise mirrors.ValueError(
+                '#open\'s mode must be "r" or "w", with "b" for bytes, '
+                f"got {raw_mode!r}"
+            )
+        native = self._sent(
+            "open",
+            # `zipfile` reads the direction off the first letter.
+            raw_mode[::-1] if raw_mode[0] == "b" else raw_mode,
+            pwd=_password(pwd, "open"),
+            **_text_options("open", encoding, errors, newline),
+        )
+        return File._of(native, binary="b" in raw_mode)
+
+    def read_text(
+        self, encoding: Text = None, errors: Text = None, newline: Text = None
+    ) -> Str:
+        options = _text_options("read_text", encoding, errors, newline)
+        return Str(self._sent("read_text", **options))
+
+    def read_bytes(self) -> Bytes:
+        return Bytes(self._sent("read_bytes"))
+
+    # The same member of the same open archive, as Python compares them.
+
+    def __eq__(self, other: object) -> Boolean:
+        if type(self) is not type(other):
+            return unequal(other)
+        mine, theirs = self._native, other._native
+        return to_boolean(mine.root is theirs.root and mine.at == theirs.at)
+
+    def __hash__(self) -> int:
+        return hash((id(self._native.root), self._native.at))
+
+    def __str__(self) -> str:
+        self._named()
+        return zipfile.Path.__str__(self._native)
+
+    def __repr__(self) -> str:
+        native = self._native
+        return f"{type(self).__name__}({native.root.filename!r}, {native.at!r})"
+
+
+def _text_options(
+    selector: str, encoding: object, errors: object, newline: object
+) -> dict[str, str]:
+    """The options given, since `zipfile` refuses any for a member read as bytes."""
+    given = {"encoding": encoding, "errors": errors, "newline": newline}
+    return {
+        role: a_text(value, selector, role, "")
+        for role, value in given.items()
+        if not _is_absent(value)
+    }
+
+
 @final
 class Zipfile(Object, name="Zipfile"):
     """Python's `zipfile`, as a class: `Zipfile.ZipFile("a.zip")`.
 
-    Every name in Python 3.15's `zipfile.__all__` but `PyZipFile` and `Path`
-    (ADR 155). `tests/test_types/test_zipfile.py` holds the class to the rest,
+    Every name in Python 3.15's `zipfile.__all__` but `PyZipFile` (ADR 155). `tests/test_types/test_zipfile.py` holds the class to the rest,
     so a name a later Python adds fails the suite instead of going unmirrored.
     """
 
@@ -463,6 +684,7 @@ class Zipfile(Object, name="Zipfile"):
     error = BadZipFile
     LargeZipFile = LargeZipFile
 
+    Path = Path
     ZipFile = ZipFile
     ZipInfo = ZipInfo
 
