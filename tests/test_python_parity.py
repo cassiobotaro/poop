@@ -6086,6 +6086,26 @@ p({"q": 1} != Any())
 p(Counter("a") == Free())
 """,
     ),
+    "a mapping proxy prints as the mapping, and its repr names it": Pair(
+        python="""
+p = lambda *each: print(each)
+view = {"x": "y"}.keys().mapping
+p(str(view))
+p(repr(view))
+p([view])
+p(f"{view} {view!r}")
+p(view)
+""",
+        poop="""
+p = lambda *each: each.print()
+view = {"x": "y"}.keys().mapping
+p(str(view))
+p(view.repr())
+p([view])
+p(f"{view} {view!r}")
+p(view)
+""",
+    ),
 }
 
 

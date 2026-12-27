@@ -180,5 +180,9 @@ class MappingProxy(_IterableMixin[Object], Object, name="mappingproxy"):
             return NotImplemented
         return cast("Dict", _behind(other)) | self._dict
 
+    # `str` is the mapping's own, and only `repr` names the proxy, as in Python.
     def __str__(self) -> str:
-        return f"mappingproxy({self._dict})"
+        return str(self._dict)
+
+    def __repr__(self) -> str:
+        return f"mappingproxy({self._dict!r})"
