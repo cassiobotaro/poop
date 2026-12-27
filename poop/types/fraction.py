@@ -180,11 +180,12 @@ class Fraction(_NumericCompareMixin, Object, name="Fraction"):
         return Tuple(Int(n), Int(d))
 
     def conjugate(self) -> Fraction:
-        return self
+        # A `Fraction` and nothing more, as Python answers one.
+        return Fraction(self._value)
 
     @property
     def real(self) -> Fraction:
-        return self
+        return Fraction(self._value)
 
     @property
     def imag(self) -> Int:
