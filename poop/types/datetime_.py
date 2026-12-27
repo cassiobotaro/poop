@@ -27,6 +27,7 @@ from poop.types._mixin import _Mixin
 from poop.types._numeric_compare import _num_value
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._reflected import answers_itself
 from poop.types._sentinel import MISSING, NOT_NUMERIC
 from poop.types._unequal import programs_own, unequal
 from poop.types._unwrap import _is_absent
@@ -258,7 +259,9 @@ class _Temporal(_Mixin):
         return hash(self._value)
 
     def __eq__(self, other: object) -> Boolean:
-        if not isinstance(other, _Temporal):
+        # Two kinds are never equal, and an `__eq__` the program wrote for the
+        # other one is asked, as Python asks it.
+        if not isinstance(other, _Temporal) or not self._peers(other):
             return unequal(other)
         return to_boolean(_answer(operator.eq, self._value, other._value))
 
@@ -306,6 +309,14 @@ class _Temporal(_Mixin):
         """`self op other` as `datetime` answers it, or `NotImplemented`."""
         raw = self._operand(other)
         if raw is NOT_NUMERIC:
+            return NotImplemented
+        if (
+            not reflected
+            and isinstance(self, TimeDelta)
+            and isinstance(other, Date)
+            and answers_itself(other, op)
+        ):
+            # A `timedelta` does not know a date, whose own `__radd__` answers.
             return NotImplemented
         a, b = (raw, self._value) if reflected else (self._value, raw)
         try:
