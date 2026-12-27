@@ -33,7 +33,7 @@ lazy from poop.types._alias import unalias
 lazy from poop.types._argument import a_block, a_text, fits, text_like
 lazy from poop.types._bridge import to_python
 lazy from poop.types._message import describe_operand
-lazy from poop.types._settings import ClassValue
+lazy from poop.types._settings import ClassValue, Setting
 lazy from poop.types._unwrap import _is_absent, _unwrap_bool
 lazy from poop.types.async_generator import async_generating
 lazy from poop.types.block import _as_block, _MethodBlock
@@ -1361,8 +1361,10 @@ class PoopMeta(type):
             _reject_builtin(cls)
             # A setting a native session keeps stays one, with a new default.
             held = _own_entry(cls, name)
-            if hasattr(type(held), "assigned"):
-                value = cast("Any", held).assigned(value)
+            # By its class: a value of the program's asked for a name it lacks
+            # composes the whole "did you mean", on every write.
+            if isinstance(held, Setting):
+                value = held.assigned(value)
             elif not _is_message(value) and (own := _mirrored_attribute(cls, name)):
                 value = ClassValue(own, value)
                 value.__set_name__(cls, name)

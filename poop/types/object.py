@@ -1,6 +1,6 @@
 import builtins
 from dataclasses import FrozenInstanceError
-from typing import TYPE_CHECKING, Any, Self, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Self, cast
 
 from poop.types._attr_guard import _checked_name
 from poop.types._cloak import cloak
@@ -102,8 +102,47 @@ _PAIR = "lambda: …, lambda value: …"
 _PAIR_SWAPPED = "lambda value: …, lambda: …"
 
 
+def _refuses_what_it_lacks(receiver: Object) -> bool:
+    """Whether a name `receiver` lacks is refused by `Object`'s own words.
+
+    Not one whose class, or who itself, answers `does_not_understand`: a proxy
+    has every name it is asked for.
+    """
+    cls = type(receiver)
+    return (
+        _own_entry(cls, "does_not_understand") is vars(Object)["does_not_understand"]
+        and _own_entry(cls, "__getattr__") is vars(Object)["__getattr__"]
+        and "does_not_understand" not in getattr(receiver, "__dict__", ())
+    )
+
+
+def _attribute_or(receiver: Object, name: str, default: object) -> object:
+    """`receiver.name`, or `default` when it has none.
+
+    The builtin asks `__getattr__`, whose refusal looks through every message
+    for a near miss: a sentence nobody reads here, and most of what the
+    question costs.
+    """
+    kind: Any = type(receiver)
+    try:
+        return kind.__getattribute__(receiver, name)
+    except AttributeError:
+        if _refuses_what_it_lacks(receiver):
+            return default
+    try:
+        return cast("Any", receiver).__getattr__(name)
+    except AttributeError:
+        return default
+
+
 class Object(metaclass=PoopMeta):
     __slots__ = ()
+
+    # What the comparison mixins ask of any operand, answered here for one of
+    # no kind they know: a name an object lacks costs a whole refusal to miss.
+    _compares: ClassVar[bool] = False
+    _eq_group: ClassVar[str | None] = None
+    _order_group: ClassVar[str | None] = None
 
     def __init_subclass__(cls, *, name: str | None = None, **kwargs: object) -> None:
         """Cloak a wrapper under the builtin name it answers to.
@@ -306,10 +345,11 @@ class Object(metaclass=PoopMeta):
         raw = _checked_name(name)
         if default is MISSING:
             return _as_block(builtins.getattr(self, raw))
-        return _as_block(builtins.getattr(self, raw, default))
+        return _as_block(_attribute_or(self, raw, default))
 
     def has_attr(self, symbol: Str) -> Boolean:
-        return to_boolean(hasattr(self, _checked_name(symbol)))
+        found = _attribute_or(self, _checked_name(symbol), MISSING)
+        return to_boolean(found is not MISSING)
 
     def set_attr(self, name: Str, value: object) -> NoneClass:
         # Outside the `try`: `_checked_name`'s own refusals are AttributeErrors
