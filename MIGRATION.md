@@ -3899,6 +3899,7 @@ Python's `enum` module, as the six names a program imports from it ([ADR 103](do
 | `Perm.R \| Perm.W`, `&`, `^` | the same | a `Flag`, printed as `Perm.R\|W` |
 | `Bits.A & 3`, `Bits(-1)`, `~Bits.A` | `Bits.A & 3`, `Bits(-1)`, `Bits.A.bit_invert()` | an `IntFlag` member: `&`, `\|` and `^` with an `int` answer one, and a negative number is the bits it names, `3` for two members ([ADR 279](doc/adr/0279-an-int-flag-combines-with-an-int-as-python-s-does.md)) |
 | `Perm.R in flags`, `len(flags)`, `for p in flags:`, `~flags` | `flags.includes(Perm.R)`, `flags.len()`, `flags.do(lambda p: …)`, `flags.bit_invert()` | the canonical members `flags` combines |
+| `[c.name for c in Color]`, `sorted(Color, key=…)`, `reversed(Color)`, `any(… for p in flags)` | `Color.map(lambda c: c.name)`, `Color.sorted(key=…)`, `Color.reversed()`, `flags.any(lambda p: …)` | an enum and a flag answer the collection protocol; a member under a message's name stands in front of it ([ADR 344](doc/adr/0344-an-enum-and-a-flag-answer-the-collection-protocol.md)) |
 | `Enum("Color", "RED GREEN")` | the same | an enum built from a `str`, a `list` of names or of `(name, value)` pairs, or a `dict` |
 | `@unique`, `@verify(…)`, `member(…)`, `nonmember(…)`, `class F(Flag, boundary=STRICT)` | none | the four names are not mirrored yet, and `no_class_keyword` refuses the class keyword |
 

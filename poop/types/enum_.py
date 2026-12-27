@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any, cast, override
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
+from poop.types._iterable_mixin import _IterableMixin
 from poop.types._mixin import _Mixin
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
@@ -33,7 +34,7 @@ from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Sequence
 
     from poop.types.boolean import Boolean
     from poop.types.list_iterator import ListIterator
@@ -98,6 +99,23 @@ class _Body(enum.EnumDict):
 
 def _is_flag(bases: tuple[type, ...]) -> bool:
     return any(isinstance(base, type) and issubclass(base, enum.Flag) for base in bases)
+
+
+def _members(cls: EnumType) -> List:
+    """The canonical members, whatever a member is named: `list` may be one."""
+    return List(*cast("Iterable[Object]", enum.EnumType.__iter__(cls)))
+
+
+def _of_its_members(name: str) -> class_side[Any, ..., Any]:
+    """A message of the collection protocol, sent to an enum's members.
+
+    A member of the same name stands in front of it, as it does in Python.
+    """
+
+    def send(cls: Any, /, *args: object, **kwargs: object) -> object:  # noqa: ANN401 — `class_side` is generic over it
+        return getattr(_members(cls), name)(*args, **kwargs)
+
+    return class_side(send)
 
 
 class EnumType(PoopMeta, enum.EnumType, name="EnumType"):
@@ -202,21 +220,36 @@ class EnumType(PoopMeta, enum.EnumType, name="EnumType"):
             start=cast("Any", to_python(start)),
         )
 
+    find = _of_its_members("find")
+    all = _of_its_members("all")
+    any = _of_its_members("any")
+    map = _of_its_members("map")
+    filter = _of_its_members("filter")
+    filter_false = _of_its_members("filter_false")
+    reduce = _of_its_members("reduce")
+    sum = _of_its_members("sum")
+    min = _of_its_members("min")
+    max = _of_its_members("max")
+    sorted = _of_its_members("sorted")
+    enumerate = _of_its_members("enumerate")
+    zip = _of_its_members("zip")
+    reversed = _of_its_members("reversed")
+
     @class_side
     def len(cls) -> Int:
         return Int(enum.EnumType.__len__(cls))
 
     @class_side
     def list(cls) -> List:
-        return List(*cast("Iterable[Object]", enum.EnumType.__iter__(cls)))
+        return _members(cls)
 
     @class_side
     def iter(cls) -> ListIterator:
-        return cls.list().iter()
+        return _members(cls).iter()
 
     @class_side
     def do(cls, block: Callable[[object], object] | MISSING = MISSING) -> NoneClass:
-        cls.list().do(block)
+        _members(cls).do(block)
         return none
 
     @class_side
@@ -403,7 +436,14 @@ class StrEnum(Str, Enum, name="StrEnum"):
         return Str(name.lower())
 
 
-class Flag(_MemberMixin, Object, enum.Flag, metaclass=EnumType, name="Flag"):  # ty: ignore[incompatible-property-override]
+class Flag(
+    _MemberMixin,
+    _IterableMixin[Object],
+    Object,
+    enum.Flag,
+    metaclass=EnumType,
+    name="Flag",
+):  # ty: ignore[incompatible-property-override]
     """Python's `Flag`: members combine with `|`, `&`, `^` and `~`."""
 
     __slots__ = ()
@@ -448,11 +488,13 @@ class Flag(_MemberMixin, Object, enum.Flag, metaclass=EnumType, name="Flag"):  #
         return Int(enum.Flag.__len__(self))
 
     def list(self) -> List:
-        return List(*enum.Flag.__iter__(self))
+        return List(*self)
 
-    def do(self, block: Callable[[object], object] | MISSING = MISSING) -> NoneClass:
-        self.list().do(block)
-        return none
+    def __iter__(self) -> Iterator[Any]:
+        return enum.Flag.__iter__(self)
+
+    def iter(self) -> ListIterator:
+        return self.list().iter()
 
 
 def _int_flag_operator(
