@@ -230,6 +230,9 @@ class Error(Object, name="object"):
         """
         return self.kind()
 
+    def class_name(self) -> Str:
+        return Str(self.kind().__name__)
+
     def is_instance(self, type_: type | Tuple) -> Boolean:
         """Transparent identity, like `class_` — ask the exception, not the wrapper.
 
@@ -403,7 +406,7 @@ class Error(Object, name="object"):
         if self._programs_own(raw):
             return _as_block(getattr(self._exception, raw))
         kind = self.kind()
-        label = str(kind.name())
+        label = kind.__name__
         # A `BaseException` native the class side already refuses by name —
         # worded the same here, not in the generic sentence.
         native = getattr(kind, "_native", None)
@@ -429,9 +432,9 @@ class Error(Object, name="object"):
         # makes above. An empty message degrades
         # to the bare class name rather than a dangling colon, as `describe`
         # does for the same reason.
-        name = self.kind().name()
+        name = self.kind().__name__
         message = self.message()
-        return f"{name}: {message}" if str(message) else str(name)
+        return f"{name}: {message}" if str(message) else name
 
     def __repr__(self) -> str:
         if written_by_program(self._exception, "__repr__"):

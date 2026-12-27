@@ -191,7 +191,7 @@ def _formatted_exception(ei: Any) -> str:  # noqa: ANN401 — `logging`'s exc_in
 
 
 def _exc_name(exc: BaseException) -> str:
-    return str(Error(exc).kind().name())
+    return Error(exc).kind().__name__
 
 
 def _written(poop: object, name: str) -> bool:
