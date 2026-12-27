@@ -28,6 +28,7 @@ from poop.types._unwrap import _is_absent
 from poop.types.block import Block
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.dict import Dict
+from poop.types.error import Error
 from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
@@ -335,6 +336,8 @@ class SingleDispatch(Object, name="singledispatch"):
             raise mirrors.TypeError(
                 "singledispatch dispatches on its first argument, got none"
             )
+        if isinstance(args[0], Error):
+            return self._native.dispatch(args[0].kind())(*args, **kwargs)
         return self._native(*args, **kwargs)
 
     def __get__(self, obj: object, owner: object = None) -> object:
@@ -403,7 +406,16 @@ class SingleDispatchMethod(Object, name="singledispatchmethod"):
         return block
 
     def __get__(self, obj: object, owner: object = None) -> object:
-        return Block(self._native.__get__(obj, cast("type | None", owner)))
+        kind = cast("type | None", owner)
+        bound = self._native.__get__(obj, kind)
+
+        def send(*args: object, **kwargs: object) -> object:
+            if args and isinstance(args[0], Error):
+                chosen = self._native.dispatcher.dispatch(args[0].kind())
+                return cast("Any", chosen).__get__(obj, kind)(*args, **kwargs)
+            return bound(*args, **kwargs)
+
+        return Block(send)
 
     def __str__(self) -> str:
         return "<singledispatchmethod>"

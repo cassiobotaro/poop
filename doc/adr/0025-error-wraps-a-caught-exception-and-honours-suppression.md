@@ -8,6 +8,8 @@ Accepted
 
 Amended by [328. An exception answers args and add_note](0328-an-exception-answers-args-and-add-note.md)
 
+Amended by [348. A caught error stands for the exception its class describes](0348-a-caught-error-stands-for-the-exception-its-class-describes.md)
+
 ## Context
 
 A `Try.except_` handler is given the exception it caught, and that object has to be a POOP object that answers messages.

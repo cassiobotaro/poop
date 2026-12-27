@@ -10,6 +10,7 @@ from poop.types.block import _require_block
 from poop.types.coroutine import Coroutine
 from poop.types.none import none
 from poop.types.object import Object
+lazy from poop.types.error import held_by
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator as _Raw
@@ -81,7 +82,8 @@ class AsyncGenerator(Object, name="async_generator"):
 
     def athrow(self, error: BaseException) -> Coroutine:
         """Raise `error` at the `yield`; the next value, awaited."""
-        return Coroutine._of(_pulled(self._raw.athrow(error), MISSING))
+        raised = cast("BaseException", held_by(error))
+        return Coroutine._of(_pulled(self._raw.athrow(raised), MISSING))
 
     def aclose(self) -> Coroutine:
         """Finish the generator, running what follows its `yield`; `none`, awaited."""

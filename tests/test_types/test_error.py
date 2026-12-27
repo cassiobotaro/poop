@@ -507,3 +507,39 @@ def test_a_note_must_be_a_str() -> None:
     with pytest.raises(TypeError) as info:
         Error(MIRRORS["ValueError"]("m")).add_note(Int(5))
     assert str(info.value) == "#add_note's note must be a str, got an int"
+
+
+def test_a_caught_error_stands_for_the_exception_its_class_describes(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        "class Errors(Exception):\n"
+        "    def __init__(self, found): self.found = found\n"
+        "    def __iter__(self): return self.found.iter()\n"
+        '    def __repr__(self): return "Errors!"\n'
+        "    def first(self): return self.found.at(0)\n"
+        "err = Errors([1, 2])\n"
+        "class Handler:\n"
+        "    def handle(self, e):\n"
+        '        e.where = "here"\n'
+        "        (list(e), e.first(), e.repr(), e.is_identical(err), err.where).print()\n"
+        "        del e.where\n"
+        '        (err.has_attr("where"), e.dir().includes("first")).print()\n'
+        "        Copy.copy(e).not_identical(e).print()\n"
+        "        Copy.deepcopy(e).found.is_identical(e.found).print()\n"
+        "Try(lambda: err.raise_()).except_(Errors, Handler().handle).run()"
+    )
+    assert capsys.readouterr().out == (
+        "[1, 2] 1 Errors! True here\nFalse True\nTrue\nFalse\n"
+    )
+
+
+def test_a_caught_error_asks_the_does_not_understand_its_class_writes(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        "class Any(Exception):\n"
+        '    def does_not_understand(self, name): return "any " + name\n'
+        "Try(lambda: Any().raise_()).except_(Any, lambda e: e.zip.print()).run()"
+    )
+    assert capsys.readouterr().out == "any zip\n"
