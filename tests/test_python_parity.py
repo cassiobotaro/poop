@@ -5174,6 +5174,61 @@ d.at_put(42, d.keys())
 p(d, d.at(42))
 """,
     ),
+    "a decimal signal has both its parents": Pair(
+        python="""
+import decimal
+from decimal import Decimal
+p = lambda *each: print(each)
+D = decimal
+p(
+    issubclass(D.DivisionByZero, ZeroDivisionError),
+    issubclass(D.FloatOperation, TypeError),
+    issubclass(D.DivisionUndefined, ZeroDivisionError),
+    issubclass(D.InvalidOperation, ZeroDivisionError),
+    issubclass(D.InvalidContext, ZeroDivisionError),
+)
+try:
+    Decimal(1) / 0
+except Exception as e:
+    p(
+        isinstance(e, ZeroDivisionError),
+        isinstance(e, ArithmeticError),
+        isinstance(e, TypeError),
+    )
+c = decimal.getcontext().copy()
+c.traps[D.FloatOperation] = True
+decimal.setcontext(c)
+try:
+    Decimal(1.5)
+except TypeError as e:
+    p("te", isinstance(e, TypeError))
+""",
+        poop="""
+p = lambda *each: each.print()
+D = Decimal
+p(
+    D.DivisionByZero.is_subclass(ZeroDivisionError),
+    D.FloatOperation.is_subclass(TypeError),
+    D.DivisionUndefined.is_subclass(ZeroDivisionError),
+    D.InvalidOperation.is_subclass(ZeroDivisionError),
+    D.InvalidContext.is_subclass(ZeroDivisionError),
+)
+Try(lambda: Decimal(1) / 0).except_(
+    Exception,
+    lambda e: p(
+        e.is_instance(ZeroDivisionError),
+        e.is_instance(ArithmeticError),
+        e.is_instance(TypeError),
+    ),
+).run()
+c = D.getcontext().copy()
+c.traps.at_put(D.FloatOperation, True)
+D.setcontext(c)
+Try(lambda: Decimal(1.5)).except_(
+    TypeError, lambda e: p("te", e.is_instance(TypeError))
+).run()
+""",
+    ),
 }
 
 
