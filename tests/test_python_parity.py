@@ -4021,6 +4021,63 @@ Copy.copy(shared).append(7)
 m.shutdown()
 """,
     ),
+    "what a subclass, a row and a context answer (ADR 340)": Pair(
+        python="""
+import contextvars
+import sqlite3
+from collections import Counter, OrderedDict
+
+class Whole(int):
+    pass
+
+class Ratio(float):
+    pass
+
+class Frozen(frozenset):
+    pass
+
+n = Whole(3)
+print(type(n.real).__name__, type(n.numerator).__name__, type(n.conjugate()).__name__)
+print(type(Ratio(1.5).real).__name__, type(Frozen([1]).copy()).__name__)
+print(Counter("a") | {"b": 1}, type(Counter("a") | OrderedDict(b=1)).__name__)
+print(Counter("a") | Counter("ab"))
+db = sqlite3.connect(":memory:")
+db.row_factory = sqlite3.Row
+row = db.execute("select 1 as a").fetchone()
+try:
+    row["zz"]
+except IndexError:
+    print("no column")
+v = contextvars.ContextVar("v")
+v.set(1)
+held = contextvars.copy_context()
+print([each.name for each in held], len(held))
+""",
+        poop="""
+class Whole(int):
+    pass
+
+class Ratio(float):
+    pass
+
+class Frozen(frozenset):
+    pass
+
+n = Whole(3)
+(n.real.class_().name(), n.numerator.class_().name(), n.conjugate().class_().name()).print()
+(Ratio(1.5).real.class_().name(), Frozen([1]).copy().class_().name()).print()
+(Counter("a") | {"b": 1}, (Counter("a") | OrderedDict(b=1)).class_().name()).print()
+(Counter("a") | Counter("ab")).print()
+db = Sqlite3.connect(":memory:")
+db.row_factory = Sqlite3.Row
+row = db.execute("select 1 as a").fetchone()
+Try(lambda: row.at("zz")).except_(IndexError, lambda e: "no column".print()).run()
+v = Contextvars.ContextVar("v")
+v.set(1)
+held = Contextvars.copy_context()
+(list(held.map(lambda each: each.name)), held.len()).print()
+""",
+    ),
     "a collection given itself": Pair(
         python="""
 from collections import deque

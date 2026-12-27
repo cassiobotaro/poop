@@ -29,6 +29,7 @@ from poop.types.mapping_proxy import _mapping_data
 from poop.types.none import none
 from poop.types.string import Str
 from poop.types.tuple import Tuple
+lazy from poop.types.frozen_dict import FrozenDict
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -201,7 +202,15 @@ class Counter(Dict, name="Counter"):
     def __sub__(self, other: object) -> Counter:
         return self._with(other, collections.Counter.__sub__)
 
-    def __or__(self, other: object) -> Counter:
+    def __or__(self, other: object) -> Counter | Dict:
+        # `Counter` declines a mapping that is no `Counter`, and the `dict` it
+        # is asks in its place: Python answers one merged `dict`.
+        if (
+            isinstance(other, (Dict, FrozenDict))
+            and not isinstance(other, Counter)
+            and not any("__ror__" in vars(cls) for cls in type(other).__mro__)
+        ):
+            return Dict._wrapping(self._data | other._data)
         return self._with(other, collections.Counter.__or__)
 
     def __and__(self, other: object) -> Counter:

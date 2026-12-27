@@ -33,8 +33,9 @@ class FrozenSet(
 
     def copy(self) -> FrozenSet:
         # CPython returns the receiver itself — a frozenset is immutable, so
-        # copying it is pointless and ``fs.copy() is fs`` is True.
-        return self
+        # copying it is pointless and ``fs.copy() is fs`` is True. A program's
+        # subclass answers a plain one.
+        return self if type(self) is FrozenSet else FrozenSet(*self._data)
 
     def union(self, *others: Object) -> FrozenSet:
         return self._combined("union", others)

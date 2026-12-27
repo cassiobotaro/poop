@@ -4085,7 +4085,7 @@ Python's `collections` module, as the six names a program imports from it ([ADR 
 | `c["z"]` | `c.at("z")` | the count, `0` for a key the counter does not hold, which it does not store |
 | `c.most_common(n)`, `c.total()`, `c.elements()` | the same | a `list` of `(key, count)` tuples, the sum of the counts, and a `list_iterator` repeating each key by its count |
 | `c.update(x)`, `c.subtract(x)` | the same | add or take away the counts of a collection, a mapping or keywords |
-| `c + d`, `c - d`, `c \| d`, `c & d`, `c ^ d`, and the in-place forms | the same | a `Counter` of the positive counts; with anything but a `Counter`, a `TypeError` |
+| `c + d`, `c - d`, `c \| d`, `c & d`, `c ^ d`, and the in-place forms | the same | a `Counter` of the positive counts; with anything but a `Counter`, a `TypeError`, except that `c \| {...}` answers a `dict`, as in Python |
 | `c == d`, `c <= d`, `c < d` | the same | a missing count is zero; against any other mapping, `==` is the dict's |
 | `Counter.fromkeys(x)` | none | `NotImplementedError: Counter.fromkeys is undefined — use Counter(collection) instead` |
 | `deque(xs, maxlen=n)` | the same | a `deque`, printed as `deque([1, 2], maxlen=3)` |
@@ -4381,7 +4381,7 @@ Python's `sqlite3` module, as a class with no instances ([ADR 136](doc/adr/0136-
 | `conn.backup`, `iterdump`, `serialize`, `deserialize`, `blobopen`, `getlimit`, `setlimit`, `getconfig`, `setconfig` | the same | what Python answers, as POOP values; `blobopen` answers a `Blob` |
 | `cur.fetchone()`, `fetchmany(size)`, `fetchall()`, `for row in cur` | the same; `cur.do(lambda row: …)` | a row is a `tuple`, or what the row factory answered; a cursor is its own iterator |
 | `cur.description`, `lastrowid`, `rowcount`, `connection` | the same | read-only attributes; `arraysize` and `row_factory` are assignable |
-| `row["name"]`, `row[0]`, `row.keys()`, `len(row)` | `row.at("name")`, `row.at(0)`, `row.keys()`, `row.len()` | a `Sqlite3.Row`'s columns, by name in any case or by position |
+| `row["name"]`, `row[0]`, `row.keys()`, `len(row)` | `row.at("name")`, `row.at(0)`, `row.keys()`, `row.len()` | a `Sqlite3.Row`'s columns, by name in any case or by position; a name or a position it does not have is an `IndexError` |
 | `blob.read()`, `write`, `seek`, `tell`, `close`, `blob[0]`, `blob[0] = 1`, `blob[0:2]`, `with blob` | the same; `blob.at(0)`, `blob.at_put(0, 1)`, `blob.slice(0, 2)`, `With` | the column's bytes, read and written in place |
 | `sqlite3.register_adapter(cls, f)`, `register_converter(name, f)` | the same, with a block | a program's class crosses into SQLite as what the block answers, and back as what the converter answers |
 | `sqlite3.Date`, `Time`, `Timestamp`, `Binary`, `DateFromTicks`, … | `Sqlite3.Date`, … | `Date`, `Time`, `DateTime`, `memoryview`, and their values |
@@ -5260,7 +5260,7 @@ Python's `contextvars` module, as a class with no instances ([ADR 188](doc/adr/0
 | `token.var`, `token.old_value`, `contextvars.Token.MISSING` | the same, `Contextvars.Token.MISSING` | attributes |
 | `contextvars.copy_context()`, `contextvars.Context()` | `Contextvars.copy_context()`, `Contextvars.Context()` | a `Context`, the current one copied or an empty one |
 | `ctx.run(f, *args)` | `ctx.run(lambda: ..., *args)` | what the block answers; what it sets stays in `ctx` |
-| `ctx[var]`, `ctx.get(var, default)`, `var in ctx`, `len(ctx)`, `ctx.keys()`, `ctx.values()`, `ctx.items()`, `iter(ctx)`, `ctx.copy()` | `ctx.at(var)`, `ctx.get(var, default)`, `ctx.includes(var)`, `ctx.len()`, `ctx.keys()`, and so on | the values, and lists for `keys`, `values` and `items` |
+| `ctx[var]`, `ctx.get(var, default)`, `var in ctx`, `len(ctx)`, `ctx.keys()`, `ctx.values()`, `ctx.items()`, `iter(ctx)`, `ctx.copy()` | `ctx.at(var)`, `ctx.get(var, default)`, `ctx.includes(var)`, `ctx.len()`, `ctx.keys()`, and so on | the values, and lists for `keys`, `values` and `items`; `do`, `map` and the rest walk the variables |
 
 A context lists only the variables the program built: the ones `decimal` and `asyncio` keep travel with it but are not shown. `Async.create_task` takes no `context`: each task runs in a copy of the context it is started from.
 

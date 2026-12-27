@@ -452,7 +452,7 @@ def test_a_row_is_built_from_a_cursor_and_a_tuple(
 @pytest.mark.parametrize(
     ("source", "expected"),
     [
-        ('row.at("nope")', "KeyError: Row has no key 'nope'"),
+        ('row.at("nope")', "IndexError: Row has no key 'nope'"),
         ("row.at(9)", "IndexError: Row has no element at 9"),
         ("row.at(1.5)", "#at's key must be an int or a str, got a float"),
         ("Sqlite3.Row(1, (1,))", "#Row's cursor must be a Cursor, got an int"),

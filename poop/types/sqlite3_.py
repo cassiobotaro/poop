@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._alias import unalias
 from poop.types._argument import a_block, an_int, bytes_like
-from poop.types._at import indexing, no_key
+from poop.types._at import indexing
 from poop.types._bridge import to_poop, to_python
 from poop.types._conversion import seconds_of
 from poop.types._iterable_mixin import _IterableMixin
@@ -402,7 +402,8 @@ class Row(_IterableMixin[Object], Object, name="Row"):
         if isinstance(raw, str):
             # sqlite3 says `No item with that key`; POOP names the row and key.
             if raw.lower() not in (k.lower() for k in self._native.keys()):  # noqa: SIM118 — a Row, not a dict
-                raise no_key(self, raw)
+                # An `IndexError`, as Python's row is a sequence.
+                raise mirrors.IndexError(f"Row has no key {raw!r}")
             return _from_sql(self._native[raw])
         if isinstance(raw, int) and not isinstance(raw, bool):
             with indexing(self, self._native, raw):

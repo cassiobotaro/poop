@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block
+from poop.types._iterable_mixin import _IterableMixin
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
@@ -30,6 +31,8 @@ from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from poop.types.list_iterator import ListIterator
 
 
@@ -186,7 +189,7 @@ class Token(Object, name="Token"):
 
 
 @final
-class Context(Object, name="Context"):
+class Context(_IterableMixin[ContextVar], Object, name="Context"):
     """A mapping from each variable to its value: `Contextvars.copy_context()`.
 
     Read with `Dict`'s spelling, and never written: `run` sends a block in it,
@@ -205,6 +208,13 @@ class Context(Object, name="Context"):
         context = object.__new__(cls)
         context._native = native
         return context
+
+    def __iter__(self) -> Iterator[ContextVar]:
+        # Python walks a context's variables, as a `dict`'s keys.
+        return iter(self._vars())
+
+    def __len__(self) -> int:
+        return len(self._vars())
 
     def _vars(self) -> list[ContextVar]:
         return [_WRAPPED[var] for var in self._native if var in _WRAPPED]

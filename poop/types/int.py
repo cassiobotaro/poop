@@ -108,7 +108,7 @@ class Int(_NumericCompareMixin, Object, name="int"):
 
     @property
     def real(self) -> Int:
-        return self
+        return self._plain()
 
     @property
     def imag(self) -> Int:
@@ -116,17 +116,21 @@ class Int(_NumericCompareMixin, Object, name="int"):
 
     @property
     def numerator(self) -> Int:
-        return self
+        return self._plain()
 
     @property
     def denominator(self) -> Int:
         return Int(1)
 
     def conjugate(self) -> Int:
-        return self
+        return self._plain()
+
+    def _plain(self) -> Int:
+        """This value as an `int` and nothing more, as Python answers one."""
+        return self if type(self) is Int else Int(self._value)
 
     def as_integer_ratio(self) -> Tuple:
-        return Tuple(self, Int(1))
+        return Tuple(self._plain(), Int(1))
 
     def to_bytes(
         self,
