@@ -22,8 +22,6 @@ from poop.types.none import none
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
     from poop.types.object import Object
@@ -36,7 +34,7 @@ class OrderedDict(Dict, name="OrderedDict"):
         self, other: Object | NoneClass | None = None, /, **pairs: Object
     ) -> None:
         self._data = collections.OrderedDict()
-        self.update(other, **pairs)
+        self._take_in(other, pairs)
 
     @classmethod
     def _wrapping(cls, data: dict[Object, Object]) -> Self:
@@ -65,39 +63,33 @@ class OrderedDict(Dict, name="OrderedDict"):
         self.at_put(key, default)
         return default
 
-    def update(
-        self, other: Object | NoneClass | None = None, /, **pairs: Object
-    ) -> NoneClass:
+    def _take_in(
+        self, other: Object | NoneClass | None, pairs: dict[str, Object]
+    ) -> None:
         if not stores(type(self)):
-            return super().update(other, **pairs)
+            super()._take_in(other, pairs)
+            return
         for key, value in given(other, pairs, "update"):
             self.at_put(key, value)
-        return none
 
     def __or__(self, other: object) -> Self:
-        other_data = merge_operand(other)
-        if other_data is None:
+        if merge_operand(other) is None:
             return NotImplemented
-        if stores(type(self)):
-            return self._merged(self._data, other_data)
-        return type(self)._wrapping(self._native() | other_data)
+        return self._merged(self, cast("Object", other))
 
-    def _merged(self, *parts: Mapping[Object, Object]) -> Self:
-        made = type(self)()
-        for part in parts:
-            for key, value in part.items():
-                made.at_put(key, value)
+    def _merged(self, left: Object, right: Object) -> Self:
+        # The class called with the left operand, as Python calls it, so an
+        # `__init__` that asks for one is handed it.
+        made = type(self)(left)
+        made._take_in(right, {})
         return made
 
     def __ror__(self, other: object) -> Self:
         # `dict | OrderedDict` answers an `OrderedDict` in CPython: the
         # subclass's reflected operator runs first.
-        other_data = _mapping_data(other)
-        if other_data is None:
+        if _mapping_data(other) is None:
             return NotImplemented
-        if stores(type(self)):
-            return self._merged(other_data, self._data)
-        return type(self)._wrapping(collections.OrderedDict(other_data) | self._data)
+        return self._merged(cast("Object", other), self)
 
     def move_to_end(
         self, key: Object, last: Boolean | NoneClass | None = None

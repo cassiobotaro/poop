@@ -48,7 +48,7 @@ class DefaultDict(Dict, name="defaultdict"):
         **pairs: Object,
     ) -> None:
         self._data = collections.defaultdict(_a_factory(default_factory))
-        self.update(other, **pairs)
+        self._take_in(other, pairs)
 
     @property
     def default_factory(self) -> Object | NoneClass:
@@ -83,21 +83,26 @@ class DefaultDict(Dict, name="defaultdict"):
         return wrapped
 
     def copy(self) -> Self:
-        return type(self)._wrapping(self._native().copy())
+        return self._made(self)
+
+    def _made(self, entries: Object) -> Self:
+        """Another of this class, called with what Python calls it with."""
+        return type(self)(self.default_factory, entries)
+
+    def _merged(self, left: Object, right: Object) -> Self:
+        made = self._made(left)
+        made._take_in(right, {})
+        return made
 
     def __or__(self, other: object) -> Self:
-        other_data = merge_operand(other)
-        if other_data is None:
+        if merge_operand(other) is None:
             return NotImplemented
-        return type(self)._wrapping(self._native() | other_data)
+        return self._merged(self, cast("Object", other))
 
     def __ror__(self, other: object) -> Self:
-        other_data = _mapping_data(other)
-        if other_data is None:
+        if _mapping_data(other) is None:
             return NotImplemented
-        merged = collections.defaultdict(self._native().default_factory, other_data)
-        merged.update(self._data)
-        return type(self)._wrapping(merged)
+        return self._merged(cast("Object", other), self)
 
     @recursive_repr(fillvalue="...")
     def __str__(self) -> str:
