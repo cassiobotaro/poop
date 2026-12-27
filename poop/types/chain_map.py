@@ -59,6 +59,7 @@ class ChainMap(_MappingMixin, name="ChainMap"):
     _kept_on_the_object: ClassVar[frozenset[str]] = frozenset({"maps"})
     __hash__ = None
     _reflects_or: ClassVar[bool] = True
+    _walks_its_own_way: ClassVar[bool] = True
 
     def __init__(self, *maps: Object) -> None:
         self._maps = List(*(_a_mapping(m) for m in maps)) if maps else List(Dict())

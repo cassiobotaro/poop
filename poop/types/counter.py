@@ -18,6 +18,7 @@ from poop.types._argument import a_collection, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import crossing, hooked, past
 from poop.types._mapping import stores
+from poop.types._unequal import written_by_program
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
@@ -290,6 +291,9 @@ class Counter(Dict, name="Counter"):
     def __eq__(self, other: object) -> Boolean:
         if isinstance(other, Counter):
             return to_boolean(self._native() == other._native())
+        if written_by_program(other, "__eq__"):
+            # A `Counter` knows no other mapping, so Python asks that one first.
+            return cast("Boolean", NotImplemented)
         return super().__eq__(other)
 
     __hash__ = None

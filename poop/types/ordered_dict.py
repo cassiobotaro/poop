@@ -9,7 +9,7 @@ payloads, and an `OrderedDict` payload compares by order only against another
 
 import collections
 from reprlib import recursive_repr
-from typing import TYPE_CHECKING, Self, cast
+from typing import TYPE_CHECKING, ClassVar, Self, cast
 
 from poop.types._at import no_key, nothing_to_remove
 from poop.types._mapping import given, stores
@@ -17,7 +17,7 @@ from poop.types._raised import reraise_programs_own
 from poop.types._unequal import programs_own
 from poop.types._unwrap import _unwrap_bool
 from poop.types.dict import Dict
-from poop.types.mapping_proxy import _mapping_data, merge_operand
+from poop.types.mapping_proxy import _mapping_data, _read_by_key, merge_operand
 from poop.types.none import none
 from poop.types.tuple import Tuple
 
@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
 class OrderedDict(Dict, name="OrderedDict"):
     __slots__ = ()
+    _walks_its_own_way: ClassVar[bool] = True
 
     def __init__(
         self, other: Object | NoneClass | None = None, /, **pairs: Object
@@ -113,4 +114,4 @@ class OrderedDict(Dict, name="OrderedDict"):
     def __str__(self) -> str:
         if not self._data:
             return f"{type(self).__name__}()"
-        return f"{type(self).__name__}({{{self._pairs()}}})"
+        return f"{type(self).__name__}({Dict._wrapping(_read_by_key(self))!r})"

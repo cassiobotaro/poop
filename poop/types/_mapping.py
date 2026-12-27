@@ -11,13 +11,13 @@ Every message reads `_data`, the raw `dict` the concrete class declares as its
 slot; `_wrapping` builds an instance over one a call hands over.
 """
 
-from typing import TYPE_CHECKING, Any, ClassVar, Self
+from typing import TYPE_CHECKING, Any, ClassVar, Self, cast
 
 from poop.types._argument import a_collection, a_pair
 from poop.types._at import no_key
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._raised import reraise_programs_own
-from poop.types._unequal import programs_own
+from poop.types._unequal import programs_own, written_by_program
 from poop.types._unwrap import _is_absent
 from poop.types._value_eq import _ValueEqMixin
 from poop.types.boolean import to_boolean
@@ -26,7 +26,7 @@ from poop.types.dict_key_iterator import DictKeyIterator
 from poop.types.dict_keys import DictKeys
 from poop.types.dict_values import DictValues
 from poop.types.int import Int
-from poop.types.mapping_proxy import _mapping_data, entries_of
+from poop.types.mapping_proxy import _behind, entries_of
 from poop.types.none import none
 from poop.types.object import Object
 
@@ -95,6 +95,8 @@ class _MappingMixin(_ValueEqMixin, _IterableMixin[Object], Object, name="dict"):
     # `dict == frozendict` is True by value in CPython, both ways, as `set ==
     # frozenset` is; the group is what lets `_ValueEqMixin` say so.
     _eq_group: ClassVar[str | None] = "mapping"
+    # Whether Python reads this class by its `keys`, and not whole, into a `dict`.
+    _walks_its_own_way: ClassVar[bool] = False
     # Whether `dict | self` is left to this class's `__ror__`.
     _reflects_or: ClassVar[bool] = False
 
@@ -154,10 +156,17 @@ class _MappingMixin(_ValueEqMixin, _IterableMixin[Object], Object, name="dict"):
         # dispatch makes both directions false). The ``_data`` comparison
         # keeps CPython's semantics, including the order-sensitive
         # ``OrderedDict == OrderedDict``.
-        other_data = _mapping_data(other)
-        if other_data is not None:
-            return to_boolean(self._entries() == other_data)
-        return super().__eq__(other)
+        other = _behind(other)
+        if not isinstance(other, _MappingMixin):
+            return super().__eq__(other)
+        if (
+            other._reflects_or
+            and not self._reflects_or
+            and written_by_program(other, "__eq__")
+        ):
+            # A `dict` does not know a `ChainMap`, so Python asks that one.
+            return cast("Boolean", NotImplemented)
+        return to_boolean(self._entries() == other._entries())
 
     def _entries(self) -> object:
         """What an `==` compares, which a mapping's own `items` may answer."""
@@ -213,7 +222,7 @@ class _MappingMixin(_ValueEqMixin, _IterableMixin[Object], Object, name="dict"):
         # `reversed(d)` yields the keys in reverse in CPython, which is what
         # `d.keys().reversed()` answers — and the receiver `no_reversed` names
         # gets a substitute of its own.
-        return self.keys().reversed()
+        return DictKeys(self).reversed()
 
     def __contains__(self, item: object) -> bool:
         return item in self._data
