@@ -23,7 +23,7 @@ from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._steps import Steps
 from poop.types._unwrap import _is_absent
-from poop.types.csv_dialect import Dialect, answer, native_dialect, settings
+from poop.types.csv_dialect import Dialect, Error, answer, native_dialect, settings
 from poop.types.dict import Dict
 from poop.types.int import Int
 from poop.types.list import List
@@ -93,9 +93,7 @@ def _fields(row: object, selector: str) -> list[object]:
         items = iter(row)  # ty: ignore[no-matching-overload]
     except TypeError as exc:
         reraise_programs_own(exc)
-        raise mirrors.TypeError(
-            f"#{selector} expects a row of fields, got {_kind(row)}"
-        ) from None
+        raise Error(f"#{selector} expects a row of fields, got {_kind(row)}") from None
     return [to_python(field) for field in items]
 
 
