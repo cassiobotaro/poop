@@ -50,6 +50,10 @@ class _Listed(MutableSequence[Any]):
 
     __slots__ = ()
 
+    def sort(self, **kwargs: Any) -> None:  # noqa: ANN401 — `list.sort`'s own
+        """`list.sort`, which a `MutableSequence` does not bring."""
+        self[:] = sorted(self, **kwargs)
+
     def copy(self) -> list[Any]:
         return list(self)
 

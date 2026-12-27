@@ -11,7 +11,7 @@ from poop.types._at import (
     no_element_equal_to,
     nothing_to_remove,
 )
-from poop.types._iterable_mixin import _IterableMixin, _sorted
+from poop.types._iterable_mixin import _IterableMixin, _sorting
 from poop.types._ordered import _OrderedMixin
 from poop.types._raised import reraise_programs_own
 from poop.types._reflected import reflected
@@ -187,7 +187,9 @@ class List(
         reverse: Boolean = false,
     ) -> NoneClass:
         # Keyword-only, mirroring `list.sort(*, key, reverse)`. See `sorted`.
-        self._items[:] = _sorted(self._items, key, reverse, "sort")
+        # The native sort, which empties the list while the blocks run and so
+        # refuses a key that changes it.
+        self._items.sort(**_sorting(key, reverse, "sort"))
         return none
 
     def print(

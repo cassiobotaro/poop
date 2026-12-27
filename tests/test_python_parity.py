@@ -4793,6 +4793,34 @@ o = OrderedDict(b=2)
 Try(lambda: m | 5).except_(TypeError, lambda e: "refused".print()).run()
 """,
     ),
+    "a sort refuses a key that changes the list": Pair(
+        python="""
+p = lambda *each: print(each)
+L = [3, 1, 2]
+def k(x):
+    L.append(9)
+    return x
+try:
+    L.sort(key=k)
+except ValueError as e:
+    p(str(e))
+p(L)
+L.sort(reverse=True)
+p(L)
+""",
+        poop="""
+p = lambda *each: each.print()
+L = [3, 1, 2]
+class K:
+    def k(self, x):
+        L.append(9)
+        return x
+Try(lambda: L.sort(key=K().k)).except_(ValueError, lambda e: p(e.message())).run()
+p(L)
+L.sort(reverse=True)
+p(L)
+""",
+    ),
     "a set with a hash is found by it, and a set in itself prints": Pair(
         python="""
 p = lambda *each: print(each)

@@ -305,7 +305,7 @@ class Array(
         return self
 
     def sorted(self, *, key: Key[Object] = None, reverse: Boolean = false) -> List:
-        return List(*_sorted(list(self), key, reverse, "sorted"))
+        return List(*_sorted(list(self), key, reverse))
 
     # Python's methods.
 
