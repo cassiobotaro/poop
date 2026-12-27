@@ -23,13 +23,9 @@ def reflected_pow(receiver: object, other: object, modulus: object) -> object:
     types a reflected operator on an unknown operand — and so does the `pow`
     message built on it.
 
-    `modulus` is guarded rather than forwarded: the three-argument form has no
-    reflected counterpart in CPython either, so a present modulus means the
-    refusal stands.
+    A `modulus` goes along, as Python 3.14 sends it.
     """
-    if not _is_absent(modulus):
-        return NotImplemented
     reflected = getattr(other, "__rpow__", None)
     if reflected is None:
         return NotImplemented
-    return reflected(receiver)
+    return reflected(receiver) if _is_absent(modulus) else reflected(receiver, modulus)

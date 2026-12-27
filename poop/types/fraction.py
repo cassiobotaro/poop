@@ -290,7 +290,9 @@ class Fraction(_NumericCompareMixin, Object, name="Fraction"):
     def __pow__(self, other: object) -> object:
         return self._arith(other, operator.pow)
 
-    def __rpow__(self, other: object) -> object:
+    def __rpow__(self, other: object, modulus: object = None) -> object:
+        if not _is_absent(modulus):
+            return NotImplemented
         if isinstance(other, Decimal) and self._value.denominator == 1:
             # A power with no fraction to it is taken as the `int` it is.
             return other ** to_poop(self._value.numerator)

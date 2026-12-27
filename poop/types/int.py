@@ -242,8 +242,6 @@ class Int(_NumericCompareMixin, Object, name="int"):
         # through to `Complex.__rpow__` as the `**` operator does, and computes
         # what the operator and the builtin it replaces compute
         # (`doc/adr/0039-substitutes-mirror-the-full-builtin-signature-accessors-are-methods.md`).
-        # `modulus` is guarded because the three-argument form has no
-        # reflected counterpart in CPython either.
         result = self.__pow__(other, modulus)
         if result is NotImplemented:
             result = reflected_pow(self, other, modulus)

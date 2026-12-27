@@ -8,6 +8,7 @@ from poop.types._message import answered
 from poop.types._numeric_compare import _num_value
 from poop.types._sentinel import NOT_NUMERIC
 from poop.types._unequal import unequal
+from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.object import Object
 
@@ -67,14 +68,6 @@ class Complex(Object, name="complex"):
         refused = value is NOT_NUMERIC or isinstance(value, decimal.Decimal)
         return None if refused else value
 
-    def _coerce(self, other: object) -> complex | None:
-        if isinstance(other, Complex):
-            return other._value
-        # The rest of the tower's coercion: an `Int`, a `Float`, or a Boolean
-        # folded in as 1/0 — `True + (1+2j)`, `(1+2j) ** True` all coerce.
-        value = _num_value(other)
-        return None if value is NOT_NUMERIC else complex(value)
-
     def _arith(
         self,
         other: object,
@@ -117,7 +110,11 @@ class Complex(Object, name="complex"):
     def __pow__(self, other: object) -> Complex | NotImplementedType:
         return self._arith(other, operator.pow)
 
-    def __rpow__(self, other: object) -> Complex | NotImplementedType:
+    def __rpow__(
+        self, other: object, modulus: object = None
+    ) -> Complex | NotImplementedType:
+        if not _is_absent(modulus):
+            return NotImplemented
         return self._arith(other, operator.pow, reflected=True)
 
     def pow(self, other: object) -> Complex:
@@ -138,8 +135,10 @@ class Complex(Object, name="complex"):
     # Equality bridges to the rest of the numeric tower, mirroring CPython,
     # where ``complex(1, 0) == 1`` and ``complex(1, 0) == True`` are True.
     def __eq__(self, other: object) -> Boolean:
-        v = self._coerce(other)
-        return unequal(other) if v is None else to_boolean(self._value == v)
+        # Compared as it is, not as a `complex`: Python never rounds the other
+        # number, nor overflows on one too big for a float.
+        v = other._value if isinstance(other, Complex) else _num_value(other)
+        return unequal(other) if v is NOT_NUMERIC else to_boolean(self._value == v)
 
     def __hash__(self) -> int:
         return hash(self._value)
