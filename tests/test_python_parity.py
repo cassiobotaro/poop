@@ -6568,6 +6568,30 @@ p(s.b2j, s.b2j.at((2,)), s.b2j.at(1), s.b2j.includes("c"), s.b2j.get(9), s.b2j.i
 p(Difflib.SequenceMatcher(None, "ab", "ba").b2j.at("a"))
 """,
     ),
+    "a sorter is true while it is active": Pair(
+        python="""
+import graphlib
+p = lambda *each: print(each)
+t = graphlib.TopologicalSorter({"a": ["b"]})
+try: bool(t)
+except ValueError: p("not prepared")
+t.prepare()
+p(bool(t))
+t.done(*t.get_ready())
+t.done(*t.get_ready())
+p(bool(t))
+""",
+        poop="""
+p = lambda *each: each.print()
+t = Graphlib.TopologicalSorter({"a": ["b"]})
+Try(lambda: bool(t)).except_(ValueError, lambda e: p("not prepared")).run()
+t.prepare()
+p(bool(t))
+t.done(*t.get_ready())
+t.done(*t.get_ready())
+p(bool(t))
+""",
+    ),
 }
 
 

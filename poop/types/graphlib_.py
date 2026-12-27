@@ -143,6 +143,10 @@ class TopologicalSorter(Object, name="TopologicalSorter"):
     def is_active(self) -> Boolean:
         return to_boolean(_answer(past(self._native).is_active))
 
+    def __bool__(self) -> bool:
+        # Python's sorter is true while it is active, asked through the message.
+        return bool(self.is_active())
+
     def done(self, *nodes: object) -> NoneClass:
         _answer(past(self._native).done, *nodes)
         return none
