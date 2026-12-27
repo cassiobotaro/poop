@@ -16,7 +16,7 @@ from poop.types._at import at_key
 from poop.types._message import article
 from poop.types._unwrap import _is_absent
 from poop.types.dict import Dict
-from poop.types.mapping_proxy import _mapping_data
+from poop.types.mapping_proxy import _mapping_data, merge_operand
 from poop.types.none import none
 
 if TYPE_CHECKING:
@@ -86,7 +86,7 @@ class DefaultDict(Dict, name="defaultdict"):
         return type(self)._wrapping(self._native().copy())
 
     def __or__(self, other: object) -> Self:
-        other_data = _mapping_data(other)
+        other_data = merge_operand(other)
         if other_data is None:
             return NotImplemented
         return type(self)._wrapping(self._native() | other_data)

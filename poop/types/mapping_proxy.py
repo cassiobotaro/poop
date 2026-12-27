@@ -45,6 +45,17 @@ def _mapping_data(other: object) -> dict[Object, Object] | None:
     return None
 
 
+def merge_operand(other: object) -> dict[Object, Object] | None:
+    """The raw dict `self | other` merges in, or `None` where `self` declines.
+
+    A `ChainMap` is a mapping but no `dict`: Python's `dict` declines it, and
+    its `__ror__` answers a `ChainMap`.
+    """
+    if isinstance(other, _MappingMixin) and other._reflects_or:
+        return None
+    return _mapping_data(other)
+
+
 def entries_of(value: object) -> dict[Object, Object] | None:
     """The entries `dict(value)` and `d.update(value)` read, or `None`.
 
@@ -133,7 +144,7 @@ class MappingProxy(_IterableMixin[Object], Object, name="mappingproxy"):
         return to_boolean(self._dict._data == other_data)
 
     def __or__(self, other: object) -> Dict:
-        other_data = _mapping_data(other)
+        other_data = merge_operand(other)
         if other_data is None:
             return NotImplemented  # foreign operand -> faithful TypeError
         return Dict._wrapping(self._dict._data | other_data)

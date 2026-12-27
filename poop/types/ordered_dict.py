@@ -17,7 +17,7 @@ from poop.types._raised import reraise_programs_own
 from poop.types._unequal import programs_own
 from poop.types._unwrap import _unwrap_bool
 from poop.types.dict import Dict
-from poop.types.mapping_proxy import _mapping_data
+from poop.types.mapping_proxy import _mapping_data, merge_operand
 from poop.types.none import none
 from poop.types.tuple import Tuple
 
@@ -75,7 +75,7 @@ class OrderedDict(Dict, name="OrderedDict"):
         return none
 
     def __or__(self, other: object) -> Self:
-        other_data = _mapping_data(other)
+        other_data = merge_operand(other)
         if other_data is None:
             return NotImplemented
         if stores(type(self)):
