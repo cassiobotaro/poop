@@ -26,7 +26,7 @@ from poop.types._argument import (
 from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import begun, crossing, past
 from poop.types._iterator_base import _IteratorBase
-from poop.types._live import kept, live
+from poop.types._live import Crossing, kept, lent, live
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
@@ -278,6 +278,10 @@ _MATCHER_HOOKS = {
 }
 
 
+# `b2j` of a sequence that is no text, whose keys are the program's own elements.
+_ELEMENTS = Crossing(live, lent, key=lambda element: element)
+
+
 @final
 class SequenceMatcher(Object, name="SequenceMatcher"):
     """`difflib.SequenceMatcher`: compares two sequences of hashable elements.
@@ -335,7 +339,7 @@ class SequenceMatcher(Object, name="SequenceMatcher"):
 
     @property
     def b2j(self) -> object:
-        return live(self._native.b2j)
+        return live(self._native.b2j, None if self._text else _ELEMENTS)
 
     @property
     def bjunk(self) -> object:

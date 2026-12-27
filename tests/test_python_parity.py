@@ -6553,6 +6553,21 @@ t.free = Functools.partial(lambda a, b: (a, b), 1)
 p(t.free(2), Tax.owed(t, 5), Tax.owed.args)
 """,
     ),
+    "a matcher's b2j finds an element that is no text": Pair(
+        python="""
+import difflib
+p = lambda *each: print(each)
+s = difflib.SequenceMatcher(None, [1, (2,), "c"], [1, "c", (2,), 1])
+p(s.b2j, s.b2j[(2,)], s.b2j[1], "c" in s.b2j, s.b2j.get(9), s.b2j is s.b2j)
+p(difflib.SequenceMatcher(None, "ab", "ba").b2j["a"])
+""",
+        poop="""
+p = lambda *each: each.print()
+s = Difflib.SequenceMatcher(None, [1, (2,), "c"], [1, "c", (2,), 1])
+p(s.b2j, s.b2j.at((2,)), s.b2j.at(1), s.b2j.includes("c"), s.b2j.get(9), s.b2j.is_identical(s.b2j))
+p(Difflib.SequenceMatcher(None, "ab", "ba").b2j.at("a"))
+""",
+    ),
 }
 
 
