@@ -1,11 +1,11 @@
 import operator
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 from poop.types._argument import a_collection
 from poop.types._iterable_mixin import _IterableMixin
-from poop.types._unequal import unequal
-from poop.types.boolean import to_boolean
+from poop.types._unequal import written_by_program
+from poop.types.boolean import false, to_boolean
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
 from poop.types.mapping_proxy import MappingProxy
@@ -24,6 +24,8 @@ if TYPE_CHECKING:
 
     from poop.types._mapping import _MappingMixin
     from poop.types.boolean import Boolean
+
+    type _SetLike = _SetLikeView[Any] | Set | FrozenSet
 
 
 def _elements(other: object) -> set[Object]:
@@ -54,8 +56,8 @@ def _operand(other: object) -> set[Object] | None:
     return None
 
 
-def _set_like_elements(other: object) -> set[Object] | None:
-    """``_elements(other)`` when the operand is set-like, else ``None``.
+def _set_like(other: object) -> _SetLike | None:
+    """``other`` itself when it is set-like, else ``None``.
 
     The asymmetry CPython keeps: ``dict_keys <= list`` is a ``TypeError``
     though ``dict_keys | list`` is fine, so the comparison operators need the
@@ -69,8 +71,18 @@ def _set_like_elements(other: object) -> set[Object] | None:
     a ``set``, not a ``frozenset``.
     """
     if isinstance(other, (DictKeys, DictItems, Set, FrozenSet)):
-        return _elements(other)
+        return other
     return None
+
+
+def _all_in(members: _SetLike, other: _SetLike) -> bool:
+    """Whether ``other`` holds every one of ``members``.
+
+    Asked one by one, as CPython asks, rather than through two plain sets: the
+    pairs of ``{"a": [1]}.items()`` cannot be hashed, and a view of them is
+    still compared with another.
+    """
+    return all(member in other for member in members)
 
 
 class _DictView[T: Object](_IterableMixin[T], Object, name="object"):
@@ -117,15 +129,18 @@ class _SetLikeView[T: Object](_DictView[T], name="object"):
     """
 
     __slots__ = ()
+    # A set compared with one asks it back: `{"a"} == d.keys()`.
+    _compares: ClassVar[bool] = True
     # Set-like and compared by contents, which change under it: unhashable,
     # as in CPython. `dict_values` is neither, and hashes by identity.
     __hash__ = None
 
     def _isdisjoint(self, other: object) -> Boolean:
         """`isdisjoint`'s one body; each view keeps the `def` for its qualname."""
-        return to_boolean(
-            self._own().isdisjoint(_elements(a_collection(other, "isdisjoint")))
-        )
+        others: Iterable[Object] = a_collection(other, "isdisjoint")
+        # Asked of the view, which looks a pair up by its key and hashes no
+        # value, and only until one is found, as CPython does.
+        return to_boolean(not any(member in self for member in others))
 
     def _own(self) -> AbstractSet[Object]:
         """The receiver's own side, as something a `set` operator accepts."""
@@ -151,16 +166,6 @@ class _SetLikeView[T: Object](_DictView[T], name="object"):
             return NotImplemented
         return Set(*op(raw, self._own()))
 
-    def _compare(
-        self,
-        other: object,
-        op: Callable[[AbstractSet[Object], AbstractSet[Object]], bool],
-    ) -> Boolean:
-        raw = _set_like_elements(other)
-        if raw is None:
-            return NotImplemented  # foreign operand -> faithful TypeError
-        return to_boolean(op(self._own(), raw))
-
     def __or__(self, other: object) -> Set:
         return self._algebra(other, operator.or_)
 
@@ -168,10 +173,13 @@ class _SetLikeView[T: Object](_DictView[T], name="object"):
         return self._reflected(other, operator.or_)
 
     def __and__(self, other: object) -> Set:
-        return self._algebra(other, operator.and_)
+        if not isinstance(other, Iterable):
+            return NotImplemented
+        # The operand's members are the ones kept, so they alone are hashed: a
+        # view holding an unhashable value still answers which it shares.
+        return Set(*(member for member in other if member in self))
 
-    def __rand__(self, other: object) -> Set:
-        return self._reflected(other, operator.and_)
+    __rand__ = __and__
 
     def __sub__(self, other: object) -> Set:
         return self._algebra(other, operator.sub)
@@ -188,19 +196,33 @@ class _SetLikeView[T: Object](_DictView[T], name="object"):
     def __eq__(self, other: object) -> Boolean:
         # Equality answers false for a non-set-like operand rather than
         # raising, exactly as `dict.keys() == [...]` does in CPython.
-        raw = _set_like_elements(other)
-        if raw is None:
-            return unequal(other)
-        return to_boolean(self._own() == raw)
+        members = _set_like(other)
+        if members is None:
+            # Not `unequal`, which asks back any class that `_compares`: two
+            # that decline each other would leave CPython to answer a `bool`.
+            return NotImplemented if written_by_program(other, "__eq__") else false
+        return to_boolean(len(self) == len(members) and _all_in(self, members))
 
     def __le__(self, other: object) -> Boolean:
-        return self._compare(other, operator.le)
+        members = _set_like(other)
+        if members is None:
+            return NotImplemented  # foreign operand -> faithful TypeError
+        return to_boolean(len(self) <= len(members) and _all_in(self, members))
 
     def __lt__(self, other: object) -> Boolean:
-        return self._compare(other, operator.lt)
+        members = _set_like(other)
+        if members is None:
+            return NotImplemented
+        return to_boolean(len(self) < len(members) and _all_in(self, members))
 
     def __ge__(self, other: object) -> Boolean:
-        return self._compare(other, operator.ge)
+        members = _set_like(other)
+        if members is None:
+            return NotImplemented
+        return to_boolean(len(self) >= len(members) and _all_in(members, self))
 
     def __gt__(self, other: object) -> Boolean:
-        return self._compare(other, operator.gt)
+        members = _set_like(other)
+        if members is None:
+            return NotImplemented
+        return to_boolean(len(self) > len(members) and _all_in(members, self))
