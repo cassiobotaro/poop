@@ -101,8 +101,10 @@ class Partial(Object, name="partial"):
             raise mirrors.TypeError(
                 "Placeholder cannot be passed as a keyword argument"
             )
+        # A partial of a partial is one over the innermost block, as Python's is.
+        target = block._native if isinstance(block, Partial) else block
         try:
-            self._native = functools.partial(block, *_native_args(args), **keywords)
+            self._native = functools.partial(target, *_native_args(args), **keywords)
         except TypeError as exc:
             # `trailing Placeholders are not allowed` names nothing POOP forbids.
             reraise_programs_own(exc)
