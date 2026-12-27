@@ -5880,6 +5880,32 @@ p(Decimal(1).divmod(Own()))
 p((1j).pow(Own()))
 """,
     ),
+    "a date's subclass answers for a timedelta on its left": Pair(
+        python="""
+from datetime import date, timedelta
+
+p = lambda *each: print(each)
+class Day(date):
+    def __radd__(self, other): return "a day"
+    def __eq__(self, other): return True
+
+step = timedelta(1)
+p(step + Day(2020, 1, 2))
+p(step == Day(2020, 1, 2))
+p(step == timedelta(1))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Day(Date):
+    def __radd__(self, other): return "a day"
+    def __eq__(self, other): return True
+
+step = TimeDelta(1)
+p(step + Day(2020, 1, 2))
+p(step == Day(2020, 1, 2))
+p(step == TimeDelta(1))
+""",
+    ),
 }
 
 
