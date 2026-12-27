@@ -4674,6 +4674,25 @@ Try(lambda: ElementTree.fromstring("<a><b></a>")).except_(
 ).run()
 """,
     ),
+    "a Counter asks a defaultdict for the count it lacks": Pair(
+        python="""
+from collections import Counter, defaultdict
+c = Counter("aab")
+c &= defaultdict(int, a=1)
+print(c)
+c = Counter("aab")
+c ^= defaultdict(int, a=1)
+print(c)
+""",
+        poop="""
+c = Counter("aab")
+c &= defaultdict(int, a=1)
+c.print()
+c = Counter("aab")
+c ^= defaultdict(int, a=1)
+c.print()
+""",
+    ),
 }
 
 

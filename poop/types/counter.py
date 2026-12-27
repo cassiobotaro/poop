@@ -15,11 +15,9 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, override
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, an_int
-from poop.types._at import no_key
 from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import crossing, hooked, past
 from poop.types._mapping import stores
-from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
@@ -54,6 +52,21 @@ _OTHERS = cast("Object", object())
 
 def _counts(data: Mapping[Object, Object]) -> _Native:
     return collections.Counter({k: to_python(v) for k, v in data.items()})
+
+
+class _Asked(dict[Any, object]):
+    """A mapping's counts as natives, a key it lacks asked of it.
+
+    Python's `&=` and `^=` read `other[key]` for each key the counter holds,
+    and a `defaultdict` or a class with `__missing__` answers one it lacks.
+    """
+
+    def __init__(self, asked: Any, entries: Mapping[Object, object]) -> None:  # noqa: ANN401 — a mapping, whose `at` it sends
+        super().__init__({key: to_python(count) for key, count in entries.items()})
+        self._asked = asked
+
+    def __missing__(self, key: Object) -> object:
+        return to_python(self._asked.at(key))
 
 
 def _pairs(answered: object) -> list[tuple[Object, object]]:
@@ -250,16 +263,9 @@ class Counter(Dict, name="Counter"):
         if entries is None:
             return NotImplemented
         counts = (
-            other._native()
-            if isinstance(other, Counter)
-            else {key: to_python(count) for key, count in entries.items()}
+            other._native() if isinstance(other, Counter) else _Asked(other, entries)
         )
-        try:
-            self._load(op(self._native(), counts))
-        except KeyError as exc:
-            # A plain `dict` has no count for what it does not hold.
-            reraise_programs_own(exc)
-            raise no_key(other, exc.args[0]) from None
+        self._load(op(self._native(), counts))
         return self
 
     def __iadd__(self, other: object) -> Self:
