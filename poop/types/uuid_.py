@@ -151,6 +151,8 @@ class UUID(_OrderedMixin, _ValueEqMixin, Object, name="UUID"):
 
     _value: uuid.UUID
     _eq_attr: ClassVar[str] = "_value"
+    _eq_group: ClassVar[str | None] = "UUID"
+    _order_group: ClassVar[str | None] = "UUID"
 
     def __init__(  # noqa: PLR0913, PLR0917 — uuid.UUID's own parameters
         self,

@@ -178,6 +178,7 @@ class UID(_ValueEqMixin, Object, name="UID"):
 
     _native: plistlib.UID
     _eq_attr: ClassVar[str] = "_native"
+    _eq_group: ClassVar[str | None] = "UID"
 
     def __init__(self, data: Int | int) -> None:
         try:

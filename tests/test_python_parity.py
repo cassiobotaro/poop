@@ -4578,6 +4578,53 @@ s.difference_update(s)
 s.print()
 """,
     ),
+    "two subclasses of one builtin compare by value": Pair(
+        python="""
+import plistlib
+from collections import deque, namedtuple
+from enum import StrEnum
+class A(str): pass
+class B(str): pass
+class C(list): pass
+class D(list): pass
+class E(tuple): pass
+class F(tuple): pass
+class G(deque): pass
+class H(deque): pass
+class I(plistlib.UID): pass
+class J(plistlib.UID): pass
+class S(StrEnum):
+    X = "x"
+P = namedtuple("P", "x")
+Q = namedtuple("Q", "y")
+print(A("x") == B("x"), A("x") != B("y"), A("x") < B("y"), A("x") == S.X)
+print({A("x"): 1}[B("x")], B("x") in [A("x")])
+print(C([1]) == D([1]), C([1]) < D([2]), E([1]) == F([1]), E([1]) >= F([2]))
+print(P(1) == Q(1), P(1) < Q(2), sorted([Q(3), P(2)]))
+print(G([1]) == H([1]), G([1]) < H([2]), I(1) == J(1), I(1) == J(2))
+""",
+        poop="""
+class A(str): pass
+class B(str): pass
+class C(list): pass
+class D(list): pass
+class E(tuple): pass
+class F(tuple): pass
+class G(deque): pass
+class H(deque): pass
+class I(Plistlib.UID): pass
+class J(Plistlib.UID): pass
+class S(StrEnum):
+    X = "x"
+P = namedtuple("P", "x")
+Q = namedtuple("Q", "y")
+(A("x") == B("x"), A("x") != B("y"), A("x") < B("y"), A("x") == S.X).print()
+({A("x"): 1}.at(B("x")), [A("x")].includes(B("x"))).print()
+(C([1]) == D([1]), C([1]) < D([2]), E([1]) == F([1]), E([1]) >= F([2])).print()
+(P(1) == Q(1), P(1) < Q(2), [Q(3), P(2)].sorted()).print()
+(G([1]) == H([1]), G([1]) < H([2]), I(1) == J(1), I(1) == J(2)).print()
+""",
+    ),
 }
 
 

@@ -35,6 +35,8 @@ class Tuple(
     __slots__ = ("_items",)
     _items: tuple[Object, ...]
     _eq_attr: ClassVar[str] = "_items"
+    _eq_group: ClassVar[str | None] = "tuple"
+    _order_group: ClassVar[str | None] = "tuple"
 
     def _rewrap(self, raw: Iterable[Object]) -> Tuple:
         return Tuple(*raw)
