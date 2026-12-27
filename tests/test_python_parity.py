@@ -6171,6 +6171,25 @@ p(second.keywords)
 p(second.func == first.func)
 """,
     ),
+    "delitem lets a key a counter lacks be": Pair(
+        python="""
+import operator
+from collections import Counter
+
+p = lambda *each: print(each)
+counts = Counter("ab")
+operator.delitem(counts, "z")
+operator.delitem(counts, "a")
+p(counts)
+""",
+        poop="""
+p = lambda *each: each.print()
+counts = Counter("ab")
+Operator.delitem(counts, "z")
+Operator.delitem(counts, "a")
+p(counts)
+""",
+    ),
 }
 
 
