@@ -256,7 +256,7 @@ _META_HELP = """\
 :methods <expr>     list the messages an object understands (expr is a
                     variable or literal — calls are not evaluated)
 :explain <name>     why a construct is forbidden and what to use instead
-                    (e.g. :explain if, :explain len, :explain fstring)
+                    (e.g. :explain if, :explain len, :explain import)
 :help               show this help
 
 _                   the last result — the value the previous line answered

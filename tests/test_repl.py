@@ -1,6 +1,7 @@
 import ast
 import codeop
 import io
+import re
 import readline
 import sys
 from pathlib import Path
@@ -881,6 +882,17 @@ def test_meta_help_lists_commands(
     out = capsys.readouterr().out
     assert ":methods" in out
     assert ":explain" in out
+
+
+def test_meta_help_shows_topics_that_exist(
+    repl: Repl, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repl._meta(":help")
+    shown = re.findall(r":explain (\w+)", capsys.readouterr().out)
+    assert shown
+    for topic in shown:
+        repl._meta(f":explain {topic}")
+    assert "no :explain topic" not in capsys.readouterr().err
 
 
 def test_meta_help_names_the_affordances(
