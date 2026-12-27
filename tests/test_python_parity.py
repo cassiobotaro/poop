@@ -4255,6 +4255,30 @@ plain.at_put("n", 7)
 plain.output().print()
 """,
     ),
+    "a tuple whose list holds it is pickled": Pair(
+        python="""
+import pickle
+
+xs = []
+pair = (xs, 1)
+xs.append(pair)
+back = pickle.loads(pickle.dumps(pair))
+print(back[0][0] is back)
+print(back)
+twice = pickle.loads(pickle.dumps([pair, pair]))
+print(twice[0] is twice[1])
+""",
+        poop="""
+xs = []
+pair = (xs, 1)
+xs.append(pair)
+back = Pickle.loads(Pickle.dumps(pair))
+back.at(0).at(0).is_identical(back).print()
+back.repr().print()
+twice = Pickle.loads(Pickle.dumps([pair, pair]))
+twice.at(0).is_identical(twice.at(1)).print()
+""",
+    ),
     "a collection given itself": Pair(
         python="""
 from collections import deque

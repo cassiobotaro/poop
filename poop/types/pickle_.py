@@ -240,8 +240,9 @@ def _native(value: object, memo: Memo) -> object:
         native = tuple(_native(item, memo) for item in value._items)  # ty: ignore[missing-attribute]
     else:
         native = _native_whole(value)
-    memo[id(value)] = (value, native)
-    return native
+    # A list inside a tuple may hold the tuple, whose twin was then made on the
+    # way: a second one would be another tuple.
+    return memo.setdefault(id(value), (value, native))[1]
 
 
 def _native_whole(value: object) -> object:
@@ -361,8 +362,8 @@ def _poop(native: object, memo: Memo) -> object:
             return native._cls
         _unloadable(native)
     value = _poop_value(native, memo)
-    memo[id(native)] = (native, value)
-    return value
+    # Already there for a tuple that a list inside it holds: see `_native`.
+    return memo.setdefault(id(native), (native, value))[1]
 
 
 def _array_class() -> type:
