@@ -4907,6 +4907,32 @@ L.sort(reverse=True)
 p(L)
 """,
     ),
+    "str decodes with only errors given": Pair(
+        python="""
+p = lambda *each: print(each)
+p(
+    str(b"foo", errors="strict"),
+    repr(str(errors="strict")),
+    repr(str(encoding="utf8")),
+    str(object=b"abc", errors="ignore"),
+    str(b"a\\xff", errors="ignore"),
+    str(b"a\\xff", "utf8", "replace"),
+    str(b"a", "ascii"),
+)
+""",
+        poop="""
+p = lambda *each: each.print()
+p(
+    str(b"foo", errors="strict"),
+    str(errors="strict").repr(),
+    str(encoding="utf8").repr(),
+    str(object=b"abc", errors="ignore"),
+    str(b"a\\xff", errors="ignore"),
+    str(b"a\\xff", "utf8", "replace"),
+    str(b"a", "ascii"),
+)
+""",
+    ),
     "a set with a hash is found by it, and a set in itself prints": Pair(
         python="""
 p = lambda *each: print(each)
