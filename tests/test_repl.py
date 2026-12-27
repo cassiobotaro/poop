@@ -502,6 +502,14 @@ def test_value_text(value: object, plain: str, style: str) -> None:
     assert text.style == style
 
 
+def test_value_text_asks_a_string_of_the_program_s_for_its_repr() -> None:
+    class Loud(Str):
+        def __repr__(self) -> str:
+            return "LOUD"
+
+    assert _value_text(Loud("x")).plain == "LOUD"
+
+
 def test_print_value_emits_ansi_on_a_terminal() -> None:
     buf = io.StringIO()
     Repl(Interpreter(), out=console(buf, terminal=True))._print_value(Int(1))
