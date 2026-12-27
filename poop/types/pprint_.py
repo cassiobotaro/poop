@@ -14,6 +14,7 @@ shows through its POOP `repr`. What a program sees is what `x.repr()` shows,
 laid out over lines.
 """
 
+import collections
 import pprint
 import re
 from typing import TYPE_CHECKING, Any, Never, cast, final
@@ -29,7 +30,9 @@ from poop.types.boolean import Boolean, to_boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.complex import Complex
+from poop.types.counter import Counter
 from poop.types.decimal_ import Decimal
+from poop.types.default_dict import DefaultDict
 from poop.types.dict import Dict
 from poop.types.float import Float
 from poop.types.fraction import Fraction
@@ -39,6 +42,7 @@ from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import NoneClass, none
 from poop.types.object import Object
+from poop.types.ordered_dict import OrderedDict
 from poop.types.set import Set
 from poop.types.string import Str
 from poop.types.tuple import Tuple
@@ -56,6 +60,10 @@ def _native(value: object, memo: dict[int, object]) -> object:
     frozen mapping cannot hold itself without a list or a dict on the way, so
     only `List` and `Dict` are entered in the memo before their elements.
     """
+    return value if _writes_its_own_repr(value) else _crossing(value, memo)
+
+
+def _crossing(value: object, memo: dict[int, object]) -> object:
     match value:
         case NoneClass():
             return None
@@ -71,6 +79,56 @@ def _native(value: object, memo: dict[int, object]) -> object:
             return value
 
 
+# The types `_native` crosses, each before what it extends.
+_CROSSED = (
+    Counter,
+    OrderedDict,
+    DefaultDict,
+    Dict,
+    List,
+    Tuple,
+    Set,
+    FrozenSet,
+    FrozenDict,
+    Int,
+    Float,
+    Complex,
+    Decimal,
+    Fraction,
+    Str,
+    Bytes,
+    ByteArray,
+)
+
+
+def _repr_of(cls: type) -> object:
+    """The function that answers `repr` for `cls`: `Object`'s asks `__str__`."""
+    written = cls.__repr__
+    return cls.__str__ if written is Object.__repr__ else written
+
+
+def _writes_its_own_repr(value: object) -> bool:
+    """Whether `value` is of a crossed type and shows itself another way.
+
+    An enum's member, a named tuple, a program's class with a `__repr__`:
+    `pprint` lays none of them out, and shows the text each answers.
+    """
+    kind = type(value)
+    crossed = next((each for each in _CROSSED if isinstance(value, each)), kind)
+    return _repr_of(kind) is not _repr_of(crossed)
+
+
+def _named_as[T: type](native: T, value: object, crossed: type) -> T:
+    """`native`, or a subclass of it named as the program's subclass is.
+
+    Python's `repr` of these types writes the name of the class.
+    """
+    kind = type(value)
+    if kind is crossed:
+        return native
+    return cast("T", type(kind.__name__, (native,), {}))
+
+
 def _container(
     value: List | Dict | Tuple | Set | FrozenSet | FrozenDict, memo: dict[int, object]
 ) -> object:
@@ -83,7 +141,7 @@ def _container(
             items.extend(_native(item, memo) for item in value._items)
             return items
         case Dict():
-            entries: dict[object, object] = {}
+            entries = _empty_entries(value)
             memo[id(value)] = entries
             for k, v in value._data.items():
                 entries[_native(k, memo)] = _native(v, memo)
@@ -91,15 +149,31 @@ def _container(
         case Tuple():
             native: object = tuple(_native(item, memo) for item in value._items)
         case Set():
-            native = {_native(item, memo) for item in value._data}
+            native = _named_as(set, value, Set)(
+                [_native(item, memo) for item in value._data]
+            )
         case FrozenSet():
-            native = frozenset(_native(item, memo) for item in value._data)
+            native = _named_as(frozenset, value, FrozenSet)(
+                [_native(item, memo) for item in value._data]
+            )
         case FrozenDict():  # pragma: no branch — _native sends only these six kinds
-            native = frozendict(
+            native = _named_as(frozendict, value, FrozenDict)(
                 {_native(k, memo): _native(v, memo) for k, v in value._data.items()}
             )
     memo[id(value)] = native
     return native
+
+
+def _empty_entries(value: Dict) -> dict[Any, Any]:
+    """An empty native of the kind of `dict` that `value` is."""
+    if isinstance(value, Counter):
+        return _named_as(collections.Counter, value, Counter)()
+    if isinstance(value, OrderedDict):
+        return _named_as(collections.OrderedDict, value, OrderedDict)()
+    if isinstance(value, DefaultDict):
+        kind = _named_as(collections.defaultdict, value, DefaultDict)
+        return kind(value._native().default_factory)
+    return {}
 
 
 def _crossed(value: object) -> object:
@@ -109,12 +183,12 @@ def _crossed(value: object) -> object:
 # `pprint` shows a container met again inside itself as `<Recursion on list
 # with id=140…>`, an address POOP never shows a program; `x.repr()` shows the
 # ellipsis CPython's own `repr` prints, and so does `Pprint`.
-_RECURSION = re.compile(r"<Recursion on (list|dict) with id=\d+>")
+_RECURSION = re.compile(r"<Recursion on (\w+) with id=\d+>")
 _ELLIPSIS = {"list": "[...]", "dict": "{...}"}
 
 
 def _shown(text: str) -> Str:
-    return Str(_RECURSION.sub(lambda found: _ELLIPSIS[found[1]], text))
+    return Str(_RECURSION.sub(lambda found: _ELLIPSIS.get(found[1], "..."), text))
 
 
 def _flag(value: object, selector: str, role: str) -> bool:
