@@ -13,7 +13,7 @@ import contextlib
 import os
 from functools import wraps
 from inspect import isasyncgen, isawaitable, isgenerator
-from typing import TYPE_CHECKING, Any, Never, Self, cast, final
+from typing import TYPE_CHECKING, Any, Never, Self, cast, final, override
 
 from poop.types import mirrors
 from poop.types._argument import a_block
@@ -122,12 +122,29 @@ def _exception_class(value: object) -> type[BaseException]:
 
 @final
 class suppress(AbstractContextManager, name="suppress"):  # noqa: N801 — contextlib's own name
-    """A `With` body whose failure of one of `exceptions` is dropped."""
+    """A `With` body whose failure of one of `exceptions` is dropped.
 
-    __slots__ = ()
+    A group loses the members of those classes, and is raised with the rest.
+    """
+
+    __slots__ = ("_kinds",)
 
     def __init__(self, *exceptions: object) -> None:
-        self._native = contextlib.suppress(*(_exception_class(e) for e in exceptions))
+        self._kinds = tuple(_exception_class(e) for e in exceptions)
+        self._native = contextlib.suppress(*self._kinds)
+
+    @override
+    def __exit__(self, kind: object, error: object, trace: object) -> bool:
+        _, group, _ = _native(kind, error, trace)
+        if not isinstance(group, BaseExceptionGroup) or isinstance(group, self._kinds):
+            return super().__exit__(kind, error, trace)
+        # Split here: `contextlib` reads what a program's `split` answers.
+        _, rest = BaseExceptionGroup.split(
+            group, lambda member: isinstance(member, self._kinds)
+        )
+        if rest is None:
+            return True
+        raise rest
 
 
 @final
@@ -281,7 +298,7 @@ class ExitStack(Object, name="ExitStack"):
         self._native.push(unwound)
         return exit
 
-    def callback(self, callback: object, *args: object, **kwds: object) -> object:
+    def callback(self, callback: object, /, *args: object, **kwds: object) -> object:
         block: Callable[..., object] = a_block(
             callback, "callback", "a block", spelt="lambda: …"
         )
@@ -373,7 +390,7 @@ class AsyncExitStack(Object, name="AsyncExitStack"):
         self._native.push(unwound)
         return exit
 
-    def callback(self, callback: object, *args: object, **kwds: object) -> object:
+    def callback(self, callback: object, /, *args: object, **kwds: object) -> object:
         block: Callable[..., object] = a_block(
             callback, "callback", "a block", spelt="lambda: …"
         )
@@ -412,7 +429,7 @@ class AsyncExitStack(Object, name="AsyncExitStack"):
         return exit
 
     def push_async_callback(
-        self, callback: object, *args: object, **kwds: object
+        self, callback: object, /, *args: object, **kwds: object
     ) -> object:
         block: Callable[..., object] = a_block(
             callback, "push_async_callback", "a block", spelt="lambda: …"
@@ -452,7 +469,7 @@ class GeneratorContextManager(AbstractContextManager, name="GeneratorContextMana
 
     __slots__ = ()
 
-    def __init__(self, *_args: object, **_kwargs: object) -> None:
+    def __init__(self, /, *_args: object, **_kwargs: object) -> None:
         raise mirrors.TypeError(
             "GeneratorContextManager has no constructor — a function "
             "Contextlib.contextmanager made answers one"
@@ -507,7 +524,7 @@ class AsyncGeneratorContextManager(Object, name="AsyncGeneratorContextManager"):
 
     _native: contextlib.AbstractAsyncContextManager[Any]
 
-    def __init__(self, *_args: object, **_kwargs: object) -> None:
+    def __init__(self, /, *_args: object, **_kwargs: object) -> None:
         raise mirrors.TypeError(
             "AsyncGeneratorContextManager has no constructor — a function "
             "Contextlib.asynccontextmanager made answers one"
