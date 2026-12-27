@@ -4793,6 +4793,167 @@ o = OrderedDict(b=2)
 Try(lambda: m | 5).except_(TypeError, lambda e: "refused".print()).run()
 """,
     ),
+    "an enum's member is built by the type it mixes in": Pair(
+        python="""
+from enum import *
+p = lambda *each: print(each)
+class I(int, Enum):
+    A = "10"
+    B = 2.7
+    C = ("11",)
+p(I.A.value, I.B.value, I.C.value, I.A == 10, I.A + 1)
+class I(int, Enum):
+    A = "10", 2
+p(I.A.value, I.A == 2, I.A + 1, I(2).name)
+class S(StrEnum):
+    B = b"3", "ascii"
+    C = ("x",)
+p(str(S.B), S.B.value, S("3").name, S.B == "3", S.C.value)
+class T(tuple, Enum):
+    A = (1, 2)
+    B = 1, 2, 3
+p(T.A.value, T.B.value, len(T.A), T((1, 2)).name)
+class F(IntFlag):
+    A = "1", 2
+    B = 2
+p(F.A.value, (F.A | F.B).value)
+class L(list, Enum):
+    A = ((1, 2),)
+p(L.A.value, len(L.A))
+class L(float, Enum):
+    A = "1.5"
+    B = 2
+p(L.A.value, L.B.value, L.A + 1)
+class L(str, Enum):
+    A = 1
+    B = "x"
+p(L.A.value, L.B.value, L.A + "1")
+""",
+        poop="""
+p = lambda *each: each.print()
+class I(int, Enum):
+    A = "10"
+    B = 2.7
+    C = ("11",)
+p(I.A.value, I.B.value, I.C.value, I.A == 10, I.A + 1)
+class I(int, Enum):
+    A = "10", 2
+p(I.A.value, I.A == 2, I.A + 1, I(2).name)
+class S(StrEnum):
+    B = b"3", "ascii"
+    C = ("x",)
+p(str(S.B), S.B.value, S("3").name, S.B == "3", S.C.value)
+class T(tuple, Enum):
+    A = (1, 2)
+    B = 1, 2, 3
+p(T.A.value, T.B.value, T.A.len(), T((1, 2)).name)
+class F(IntFlag):
+    A = "1", 2
+    B = 2
+p(F.A.value, (F.A | F.B).value)
+class L(list, Enum):
+    A = ((1, 2),)
+p(L.A.value, L.A.len())
+class L(float, Enum):
+    A = "1.5"
+    B = 2
+p(L.A.value, L.B.value, L.A + 1)
+class L(str, Enum):
+    A = 1
+    B = "x"
+p(L.A.value, L.B.value, L.A + "1")
+""",
+    ),
+    "a class written in an enum's body is not a member": Pair(
+        python="""
+from enum import *
+p = lambda *each: print(each)
+class O(Enum):
+    X = 1
+    class I(Enum):
+        Z = 2
+    class J:
+        q = 3
+    B = int
+p(O.I.Z.value, O.J.q, [m.name for m in O], O.B.value is int)
+class G(Flag):
+    X = 1
+    class I:
+        q = 3
+p(G.I.q, len(G))
+""",
+        poop="""
+p = lambda *each: each.print()
+class O(Enum):
+    X = 1
+    class I(Enum):
+        Z = 2
+    class J:
+        q = 3
+    B = int
+p(O.I.Z.value, O.J.q, list(O.map(lambda m: m.name)), O.B.value.is_identical(int))
+class G(Flag):
+    X = 1
+    class I:
+        q = 3
+p(G.I.q, G.len())
+""",
+    ),
+    "an int enum's member is looked up in a flag as its number": Pair(
+        python="""
+from enum import *
+p = lambda *each: print(each)
+class E1(IntEnum):
+    X = 1
+class F1(IntFlag):
+    X = 1
+class E2(Enum):
+    X = 1
+class P(int, Enum):
+    X = 1
+p(
+    E1.X in F1,
+    F1.X in E1,
+    E1.X in E2,
+    E2.X in E1,
+    F1.X in F1,
+    P.X in F1,
+    F1(E1.X).name,
+    E2.X in F1,
+    True in F1,
+    1.0 in E1,
+)
+class F2(Flag):
+    X = 1
+p(E1.X in F2, F2(E1.X).name)
+""",
+        poop="""
+p = lambda *each: each.print()
+class E1(IntEnum):
+    X = 1
+class F1(IntFlag):
+    X = 1
+class E2(Enum):
+    X = 1
+class P(int, Enum):
+    X = 1
+p(
+    F1.includes(E1.X),
+    E1.includes(F1.X),
+    E2.includes(E1.X),
+    E1.includes(E2.X),
+    F1.includes(F1.X),
+    F1.includes(P.X),
+    F1(E1.X).name,
+    F1.includes(E2.X),
+    F1.includes(True),
+    E1.includes(1.0),
+)
+class F2(Flag):
+    X = 1
+p(F2.includes(E1.X), F2(E1.X).name)
+""",
+    ),
     "pow with a modulus asks the operand when an int cannot answer": Pair(
         python="""
 from decimal import Decimal

@@ -19,6 +19,7 @@ from functools import wraps
 from typing import TYPE_CHECKING, Any, cast, override
 
 from poop.types import mirrors
+from poop.types._alias import value_builder
 from poop.types._bridge import to_poop, to_python
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._mixin import _Mixin
@@ -27,7 +28,7 @@ from poop.types._sentinel import MISSING
 from poop.types.boolean import to_boolean
 from poop.types.int import Int
 from poop.types.list import List
-from poop.types.meta import PoopMeta, class_side
+from poop.types.meta import PoopMeta, class_side, written_qualname
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -94,7 +95,79 @@ class _Body(enum.EnumDict):
         ):
             # `auto(), "label"`: `enum` replaces the one inside a `tuple`.
             value = value._items
+        elif isinstance(value, type) and _written_inside(
+            value, cast("Any", self)._cls_name
+        ):
+            # A class written in the body stays a class, as in Python, where
+            # `enum` reads `Outer.Inner` from the name POOP shortens.
+            value = enum.nonmember(value)
         super().__setitem__(key, value)
+
+
+def _written_inside(value: type, enum_name: str) -> bool:
+    qualname = written_qualname(value)
+    inside = f"{enum_name}.{value.__name__}"
+    return qualname == inside or qualname.endswith(f".{inside}")
+
+
+def _member_builder(
+    bases: tuple[type, ...], *, flag: bool
+) -> Callable[..., object] | None:
+    """The `__new__` of an enum that mixes a builtin in, or `None` for another.
+
+    What a member is assigned is the arguments of the builtin's constructor,
+    as in Python: `A = "10", 2` is the `int` 2 in an `int` enum.
+    """
+    found = next(filter(None, map(value_builder, bases)), None)
+    if found is None:
+        return None
+    wrapper, build = found
+
+    def __new__(cls: type, *args: object) -> object:  # noqa: N807 — installed as the enum's
+        made: Any = object.__new__(cls)
+        if wrapper is Tuple:
+            # A `tuple` enum's value is the one argument, not several.
+            args = (args,)
+        value = build(made, *map(_answer, args))
+        made._value_ = _member_value(value, flag=flag)
+        return made
+
+    return __new__
+
+
+def _write_body(
+    fresh: enum.EnumDict,
+    body: Any,  # noqa: ANN401 — enum's private `_EnumDict`
+    bases: tuple[type, ...],
+) -> None:
+    """Write `body` into `fresh`, its members' values as `enum` reads them."""
+    flag = _is_flag(bases)
+    program = body.get("__module__") == "__poop__"
+    builder = _member_builder(bases, flag=flag) if program else None
+    for key, entry in body.items():
+        if key in body._member_names:
+            fresh[key] = _member_value(entry, flag=flag and builder is None)
+        elif isinstance(entry, type):
+            # A class left out of the members once is left out again.
+            fresh[key] = enum.nonmember(entry)
+        else:
+            fresh[key] = entry
+    if builder is not None and "__new__" not in body:
+        fresh["__new__"] = builder
+        if not _initialized_by_program(bases, body):
+            fresh["__init__"] = _built_already
+
+
+def _built_already(_self: object, *_args: object) -> None:
+    """The `__init__` of a member whose `__new__` gave it its value."""
+
+
+def _initialized_by_program(bases: tuple[type, ...], classdict: Any) -> bool:  # noqa: ANN401 — enum's private `_EnumDict`
+    return "__init__" in classdict or any(
+        "__init__" in vars(klass) and klass.__module__ == "__main__"
+        for base in bases
+        for klass in base.__mro__
+    )
 
 
 def _is_flag(bases: tuple[type, ...]) -> bool:
@@ -159,13 +232,9 @@ class EnumType(PoopMeta, enum.EnumType, name="EnumType"):
         # int)`, which an `Int` is not, so its members hold the native.
         members = getattr(classdict, "_member_names", None)
         if members:
-            flag = _is_flag(bases)
             # `enum`'s own dict: this body's hooks are adapted already.
             fresh = enum.EnumType.__prepare__(name, bases, **kwargs)
-            for key, entry in classdict.items():
-                fresh[key] = (
-                    _member_value(entry, flag=flag) if key in members else entry
-                )
+            _write_body(fresh, classdict, bases)
             classdict = fresh
         enum_class = super().__new__(mcls, name, bases, classdict, **kwargs)
         if enum_class.__module__ == "__main__" and _mixes_a_value(bases):
@@ -369,7 +438,12 @@ def _native_key(cls: type, value: object) -> object:
     # natives do.
     if isinstance(value, Tuple) and not isinstance(value, enum.Enum):
         return value._items
-    if issubclass(cls, enum.Flag) and not isinstance(value, enum.Enum):
+    if not issubclass(cls, enum.Flag) or isinstance(value, cls):
+        return value
+    if isinstance(value, Int):
+        # Another enum's member too, which an `int` enum's member is an `int` for.
+        return operator.index(value)
+    if not isinstance(value, enum.Enum):
         return to_python(value)
     return value
 
