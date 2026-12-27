@@ -6702,6 +6702,28 @@ t = Tray([1, 2])
 p(t * 2, t + t, list(t.reversed()), t.copy())
 """,
     ),
+    "a set filled from another reads its elements": Pair(
+        python="""
+p = lambda *each: print(each)
+class Tag(set):
+    def __iter__(self): return iter([9])
+
+t = Tag([1, 2])
+into = {5}
+into.update(t)
+p(set(t), frozenset(t), list(t), {1}.union(t), {1, 9}.intersection(t), into)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Tag(set):
+    def __iter__(self): return [9].iter()
+
+t = Tag([1, 2])
+into = {5}
+into.update(t)
+p(set(t), frozenset(t), list(t), {1}.union(t), {1, 9}.intersection(t), into)
+""",
+    ),
 }
 
 

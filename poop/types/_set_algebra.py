@@ -27,7 +27,17 @@ def _elements(other: object, selector: str) -> Iterable[Object]:
     ``{1}.union([2, 3])`` is valid. A non-iterable operand is refused by
     ``a_collection``, in the name of the message it was handed to.
     """
-    return a_collection(other, selector)
+    return members(a_collection(other, selector))
+
+
+def members(value: Iterable[Object]) -> Iterable[Object]:
+    """What a set is filled from: a set's elements, without walking it.
+
+    CPython reads another set straight off its table, a subclass's too, so an
+    `__iter__` the program wrote is not asked.
+    """
+    raw = _other_set(value)
+    return value if raw is None else raw
 
 
 def probed[T](obj: T) -> T | FrozenSet:

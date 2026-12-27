@@ -93,8 +93,13 @@ class LiteralRewriter(BuiltinRewriter):
 
 
 def make_iterable_from[T](
-    poop_type: type[T], *, copy: bool = False
+    poop_type: type[T],
+    *,
+    copy: bool = False,
+    walk: Callable[[Iterable[Object]], Iterable[Object]] = iter,
 ) -> Callable[..., T]:
+    """The converter for `<builtin>(x)`, filled from what `walk` reads of `x`."""
+
     def _from(*args: object, **kwargs: object) -> T:
         refuse_extra_arguments(
             poop_type.__name__,
@@ -113,7 +118,7 @@ def make_iterable_from[T](
         if type(arg) is poop_type and not copy:
             return cast("T", arg)
         if isinstance(arg, Iterable):
-            return poop_type(*cast("Iterable[Object]", arg))
+            return poop_type(*walk(cast("Iterable[Object]", arg)))
         # Both names come off the cloak, never a literal: a hand-written
         # "List" would say `cannot convert int to List`, half the sentence
         # in POOP's vocabulary and half in the wrapper's.
