@@ -164,7 +164,11 @@ def as_field(value: object) -> object:
         # A program's subclass of a scalar crosses as itself; what it wraps
         # is what a spec formats.
         return _field(value, _faithful(value))
-    if any(programs_own(type(value), slot) for slot in _ASKED_BY_AN_ENGINE):
+    # Python's own `repr` of these two names the program's class.
+    renamed = isinstance(native, (fractions.Fraction, bytearray)) and (
+        type(value).__module__ == "__main__"
+    )
+    if renamed or any(programs_own(type(value), slot) for slot in _ASKED_BY_AN_ENGINE):
         return _field(value, native)
     return native
 
@@ -189,5 +193,10 @@ def _indexed(field: Field) -> bool:
     return (
         isinstance(field._value, List)
         or is_lookup(field._value)
-        or (hasattr(type(native), "__getitem__") and not isinstance(native, str))
+        # Read off the classes: an enum's metaclass indexes the class, and
+        # `hasattr` would find that for its members.
+        or (
+            any("__getitem__" in vars(cls) for cls in type(native).__mro__)
+            and not isinstance(native, str)
+        )
     )

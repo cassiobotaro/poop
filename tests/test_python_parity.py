@@ -6106,6 +6106,49 @@ p(f"{view} {view!r}")
 p(view)
 """,
     ),
+    "a template names a subclass, and refuses an enum's member it does not use": Pair(
+        python="""
+from enum import Enum
+from fractions import Fraction
+
+p = lambda *each: print(each)
+class Ratio(Fraction): pass
+class Bag(bytearray): pass
+
+p(f"{Ratio(1, 2)!r} {Ratio(1, 2)}")
+p("%r" % Ratio(1, 2))
+p("{!r}".format(Ratio(1, 2)))
+p(f"{Bag(b'a')!r} {Bag(b'a')}")
+class Color(Enum):
+    RED = "r"
+    BLUE = 1
+
+p("%s" % Color.RED)
+for unused in (Color.RED, Color.BLUE):
+    try: p("x" % unused)
+    except TypeError: p("refused")
+""",
+        poop="""
+p = lambda *each: each.print()
+class Ratio(Fraction): pass
+class Bag(bytearray): pass
+
+p(f"{Ratio(1, 2)!r} {Ratio(1, 2)}")
+p("%r" % Ratio(1, 2))
+p("{!r}".format(Ratio(1, 2)))
+p(f"{Bag(b'a')!r} {Bag(b'a')}")
+class Color(Enum):
+    RED = "r"
+    BLUE = 1
+
+p("%s" % Color.RED)
+[Color.RED, Color.BLUE].do(
+    lambda unused: Try(lambda: p("x" % unused))
+    .except_(TypeError, lambda e: p("refused"))
+    .run()
+)
+""",
+    ),
 }
 
 
