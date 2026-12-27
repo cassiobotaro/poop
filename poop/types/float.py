@@ -75,6 +75,9 @@ class Float(_NumericCompareMixin, Object, name="float"):
         return Tuple(Int(n), Int(d))
 
     def conjugate(self) -> Float:
+        return self._plain()
+
+    def _plain(self) -> Float:
         # A `float` and nothing more, as Python answers one.
         return self if type(self) is Float else Float(self._value)
 
@@ -104,7 +107,7 @@ class Float(_NumericCompareMixin, Object, name="float"):
 
     @property
     def real(self) -> Float:
-        return self.conjugate()
+        return self._plain()
 
     @property
     def imag(self) -> Float:

@@ -6724,6 +6724,33 @@ into.update(t)
 p(set(t), frozenset(t), list(t), {1}.union(t), {1, 9}.intersection(t), into)
 """,
     ),
+    "the real part of a number is plain": Pair(
+        python="""
+from fractions import Fraction
+p = lambda *each: print(each)
+class Load(float):
+    def conjugate(self): return "own"
+
+class Half(Fraction):
+    pass
+
+p(Load(2.5).real, Load(2.5).conjugate())
+
+p(type(Half(1, 2).real).__name__, type(Half(1, 2).conjugate()).__name__, Half(1, 2).real)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Load(float):
+    def conjugate(self): return "own"
+
+class Half(Fraction):
+    pass
+
+p(Load(2.5).real, Load(2.5).conjugate())
+
+p(Half(1, 2).real.class_name(), Half(1, 2).conjugate().class_name(), Half(1, 2).real)
+""",
+    ),
 }
 
 
