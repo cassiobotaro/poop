@@ -6488,6 +6488,48 @@ class Clock:
 Async.run(Clock().main())
 """,
     ),
+    "a program's iterator answers its own messages": Pair(
+        python="""
+p = lambda *each: print(each)
+class Count:
+    step = 1
+    def __init__(self): self.seen = 0
+    def __iter__(self): return self
+    def __next__(self):
+        self.seen += self.step
+        return self.seen
+    def reset(self): self.seen = 0
+    @property
+    def twice(self): return self.seen * 2
+
+it = iter(Count())
+next(it)
+next(it)
+p(it.seen, it.twice, it.step)
+it.reset()
+p(next(it), hasattr(it, "twice"), hasattr(it, "zz"))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Count:
+    step = 1
+    def __init__(self): self.seen = 0
+    def __iter__(self): return self
+    def __next__(self):
+        self.seen += self.step
+        return self.seen
+    def reset(self): self.seen = 0
+    @property
+    def twice(self): return self.seen * 2
+
+it = Count().iter()
+it.next()
+it.next()
+p(it.seen, it.twice, it.step)
+it.reset()
+p(it.next(), it.has_attr("twice"), it.has_attr("zz"))
+""",
+    ),
 }
 
 
