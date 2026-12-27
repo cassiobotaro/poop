@@ -36,10 +36,12 @@ from poop.types._sentinel import NOT_A_COUNT
 from poop.types._unwrap import _is_absent, _searched
 from poop.types._value_eq import _ValueEqMixin
 from poop.types.boolean import false, to_boolean
+from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.file import File
 from poop.types.int import Int
 from poop.types.list import List
+from poop.types.memory_view import MemoryView
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.slice import _resolve_py_slice
@@ -201,6 +203,11 @@ class Array(
         source = a_collection(initializer, "Array")
         self._value = _answer(array.array, code)
         self._value.fromlist(self._natives(source, "Array"))
+
+    def _eq_comparable(self, other: object) -> bool:
+        return super()._eq_comparable(other) or isinstance(
+            other, (ByteArray, MemoryView)
+        )
 
     @classmethod
     def _of(cls, native: _Native) -> Array:

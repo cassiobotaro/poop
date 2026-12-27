@@ -4693,6 +4693,35 @@ c ^= defaultdict(int, a=1)
 c.print()
 """,
     ),
+    "a bytearray, a memoryview and an array compare by their bytes": Pair(
+        python="""
+from array import array
+b, m, a = bytearray(b"ab"), memoryview(b"ac"), array("B", b"ac")
+wide = array("i", [97, 99])
+print(b < m, m > b, b < a, a > b, b == a, a == b, bytearray(a) == a)
+print(m == a, a == m, m == wide, wide == m, a == wide, b"ac" == a, a == b"ac")
+def refused(ask):
+    try:
+        print(ask())
+    except TypeError:
+        print("refused")
+refused(lambda: m < m)
+refused(lambda: b"a" < m)
+refused(lambda: m < a)
+""",
+        poop="""
+b, m, a = bytearray(b"ab"), memoryview(b"ac"), Array("B", b"ac")
+wide = Array("i", [97, 99])
+(b < m, m > b, b < a, a > b, b == a, a == b, bytearray(a) == a).print()
+(m == a, a == m, m == wide, wide == m, a == wide, b"ac" == a, a == b"ac").print()
+refused = lambda ask: Try(lambda: ask().print()).except_(
+    TypeError, lambda e: "refused".print()
+).run()
+refused(lambda: m < m)
+refused(lambda: b"a" < m)
+refused(lambda: m < a)
+""",
+    ),
 }
 
 

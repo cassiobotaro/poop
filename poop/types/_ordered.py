@@ -8,7 +8,8 @@ like `==` and `+` — is a group both classes declare, not four methods in each.
 The payload is the one `_ValueEqMixin` already compares (`_eq_attr`). The
 comparable set is narrower than equality's, though, so it is its own group:
 `memoryview` compares *equal* to `bytes` by value and does not order against
-anything, in CPython as here.
+it, in CPython as here. `bytearray` alone orders against a `memoryview` or an
+`array`, and answers for either side.
 """
 
 import operator
