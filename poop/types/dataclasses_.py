@@ -39,11 +39,15 @@ from poop.types._taken import walked
 from poop.types._unequal import generated, unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
+from poop.types.copy_ import Copy
+from poop.types.default_dict import DefaultDict
 from poop.types.dict import Dict
 from poop.types.exceptions import module_mirror
+from poop.types.frozen_dict import FrozenDict
 from poop.types.list import List
 from poop.types.mapping_proxy import entries_of
 from poop.types.meta import class_side_answers
+from poop.types.named_tuple import _NamedTuple
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -143,7 +147,7 @@ def _refusing_as_poop(method: Callable[..., object]) -> Callable[..., object]:
     return refuse
 
 
-def _replace(self: object, **changes: object) -> object:
+def _replace(self: object, /, **changes: object) -> object:
     """`p.replace(x=3)`: Python 3.13's `__replace__`, sent as a message (ADR 13)."""
     return Dataclasses.replace(self, **changes)
 
@@ -440,19 +444,41 @@ def _as_tuple(value: object, factory: Callable[..., object] | None) -> object:
 
 
 def _copied(value: object, convert: Callable[[object], object]) -> object:
-    """A `list`, `tuple` or `dict` rebuilt with `convert` applied, as `asdict` does."""
-    if isinstance(value, List):
-        return List(*cast("list[Object]", [convert(item) for item in value._items]))
-    if isinstance(value, Tuple):
-        return Tuple(*cast("list[Object]", [convert(item) for item in value._items]))
-    if isinstance(value, Dict):
-        return Dict._wrapping(
-            cast(
-                "dict[Object, Object]",
-                {convert(key): convert(item) for key, item in value._data.items()},
-            )
-        )
-    return value
+    """A collection rebuilt with `convert` applied, as `asdict` does.
+
+    Each keeps its class, which is built the way Python builds it: from its
+    fields for a named tuple, from its factory for a `defaultdict`, and from
+    one iterable for any other subclass. What is no collection of these is
+    copied deep, so the answer shares nothing with the dataclass.
+    """
+    kind: Callable[..., Any] = type(value)
+    if isinstance(value, (List, Tuple)):
+        items = cast("list[Object]", [convert(item) for item in value._items])
+        if kind in (List, Tuple) or isinstance(value, _NamedTuple):
+            return kind(*items)
+        return kind(List(*items))
+    if isinstance(value, (Dict, FrozenDict)):
+        return _copied_mapping(value, convert)
+    return Copy.deepcopy(value)
+
+
+def _copied_mapping(
+    value: Dict | FrozenDict, convert: Callable[[object], object]
+) -> object:
+    kind: Any = type(value)
+    entries = cast(
+        "dict[Object, Object]",
+        {convert(key): convert(item) for key, item in value._data.items()},
+    )
+    if kind is Dict:
+        return Dict._wrapping(entries)
+    if kind is FrozenDict:
+        return FrozenDict._wrapping(cast("dict[Object, Object]", frozendict(entries)))
+    if isinstance(value, DefaultDict):
+        made = kind(value.default_factory)
+        made.update(Dict._wrapping(entries))
+        return made
+    return kind(List(*(Tuple(*entry) for entry in entries.items())))
 
 
 def _a_factory(value: object, selector: str) -> Callable[..., object] | None:
