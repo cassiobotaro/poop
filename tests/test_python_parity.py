@@ -4279,6 +4279,69 @@ twice = Pickle.loads(Pickle.dumps([pair, pair]))
 twice.at(0).is_identical(twice.at(1)).print()
 """,
     ),
+    "an enum and a flag are walked": Pair(
+        python="""
+from enum import Enum, Flag, StrEnum
+from functools import reduce
+
+class Color(Enum):
+    RED = 3
+    GREEN = 1
+    CRIMSON = 3
+    find = 2
+
+class Size(StrEnum):
+    S = "s"
+    L = "l"
+
+class Perm(Flag):
+    R = 4
+    W = 2
+    X = 1
+
+print([c.name for c in Color])
+print([c.name for c in sorted(Color, key=lambda c: c.value)])
+print(max(Color, key=lambda c: c.value).name, min(Color, key=lambda c: c.value).name)
+print([c.name for c in reversed(Color)])
+print([(n, c.name) for n, c in enumerate(Color, 1)])
+print([(c.name, x) for c, x in zip(Color, "ab")])
+print(any(c.value > 2 for c in Color), all(c.value > 2 for c in Color))
+print(reduce(lambda n, c: n + c.value, Color, 0), Color.find.value)
+print([s.upper() for s in Size], [s.name for s in filter(lambda s: s > "m", Size)])
+some = Perm.R | Perm.X
+print([p.name for p in some], [p.value for p in sorted(some, key=lambda p: p.name)])
+print(any(p == Perm.W for p in some), next(iter(some)).name)
+""",
+        poop="""
+class Color(Enum):
+    RED = 3
+    GREEN = 1
+    CRIMSON = 3
+    find = 2
+
+class Size(StrEnum):
+    S = "s"
+    L = "l"
+
+class Perm(Flag):
+    R = 4
+    W = 2
+    X = 1
+
+list(Color.map(lambda c: c.name)).print()
+list(Color.sorted(key=lambda c: c.value).map(lambda c: c.name)).print()
+(Color.max(key=lambda c: c.value).name, Color.min(key=lambda c: c.value).name).print()
+list(Color.reversed().map(lambda c: c.name)).print()
+list(Color.enumerate(1).map(lambda n, c: (n, c.name))).print()
+list(Color.zip("ab").map(lambda c, x: (c.name, x))).print()
+(Color.any(lambda c: c.value > 2), Color.all(lambda c: c.value > 2)).print()
+(Color.reduce(0, lambda n, c: n + c.value), Color.find.value).print()
+(list(Size.map(lambda s: s.upper())), list(Size.filter(lambda s: s > "m").map(lambda s: s.name))).print()
+some = Perm.R | Perm.X
+(list(some.map(lambda p: p.name)), list(some.sorted(key=lambda p: p.name).map(lambda p: p.value))).print()
+(some.any(lambda p: p == Perm.W), some.iter().next().name).print()
+""",
+    ),
     "a collection given itself": Pair(
         python="""
 from collections import deque

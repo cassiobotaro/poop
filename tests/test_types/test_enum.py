@@ -290,3 +290,17 @@ def test_an_int_flag_subclass_keeps_its_own_operator(
         "(Mask.A & 1).print()\n"
     )
     assert _printed(source, capsys) == "own\n"
+
+
+def test_an_enum_with_a_member_named_list_is_walked(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = 'E = Enum("E", ["list", "B"])\nlist(E.map(lambda e: e.value)).print()\n'
+    assert _printed(source, capsys) == "1 2\n"
+
+
+def test_an_enum_of_a_mirrored_module_is_walked(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "HTTPStatus.find(lambda status: status.is_client_error).name.print()\n"
+    assert _printed(source, capsys) == "BAD_REQUEST\n"

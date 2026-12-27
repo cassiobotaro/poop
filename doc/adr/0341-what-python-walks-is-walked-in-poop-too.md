@@ -18,6 +18,8 @@ Amends [164. Dbm is an injected class mirroring the dbm module](0164-dbm-is-an-i
 
 Amends [195. Os is an injected class mirroring files, directories and the environment](0195-os-is-an-injected-class-mirroring-files-directories-and-the-environment.md)
 
+Amended by [344. An enum and a flag answer the collection protocol](0344-an-enum-and-a-flag-answer-the-collection-protocol.md)
+
 ## Context
 
 `for section in config`, `sorted(os.environ)` and `list(db)` walk a parser, the environment and an open database in Python. In POOP a `ConfigParser`, a `SectionProxy`, `Os.environ`, a `Dbm` database and a context's `flags` and `traps` answered `at` and `keys` and no collection message, so `config.do(…)`, `Os.environ.sorted()` and `list(db)` were refused. ADRs 157, 164 and 195 listed the messages of a mapping one by one and left the walk out; none says why.

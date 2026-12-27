@@ -562,6 +562,7 @@ class Perm(Flag):
 Color.RED.print()
 Color(2).name.print()
 Color.do(lambda c: c.value.print())
+list(Color.map(lambda c: c.name.lower())).print()
 (Perm.R | Perm.W).print()
 (Perm.R | Perm.W).includes(Perm.X).print()
 ```
@@ -572,6 +573,7 @@ Color.RED
 GREEN
 1
 2
+red green
 Perm.R|W
 False
 ```

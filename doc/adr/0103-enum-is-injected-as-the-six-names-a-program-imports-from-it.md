@@ -14,6 +14,8 @@ Amended by [288. An enum and a flag answer includes](0288-an-enum-and-a-flag-ans
 
 Amended by [306. An enum mixes in a type of value and is found by a tuple](0306-an-enum-mixes-in-a-type-of-value-and-is-found-by-a-tuple.md)
 
+Amended by [344. An enum and a flag answer the collection protocol](0344-an-enum-and-a-flag-answer-the-collection-protocol.md)
+
 ## Context
 
 A POOP program could not name a fixed set of values. `import enum` is refused (ADR 9), and a class of constants (`RED = 1`) has no lookup by value, no iteration, no aliases and no `auto()`. The project owner asked for Python's `enum` module.
