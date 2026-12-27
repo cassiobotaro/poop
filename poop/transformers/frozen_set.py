@@ -1,6 +1,7 @@
 from poop.transformers._collection import make_iterable_from
 from poop.transformers.base import BaseTransformer, BuiltinRewriter
 from poop.types._alias import builtin_alias
+from poop.types._set_algebra import members
 from poop.types.frozen_set import FrozenSet
 
 # Share the collection conversion machinery so frozenset(x) rejects a
@@ -9,7 +10,7 @@ from poop.types.frozen_set import FrozenSet
 # and the internal "argument after * must be an iterable" wording.
 # frozenset is immutable, so (like tuple) a FrozenSet argument is
 # returned unchanged rather than copied.
-_poop_frozenset_from = make_iterable_from(FrozenSet)
+_poop_frozenset_from = make_iterable_from(FrozenSet, walk=members)
 
 
 class _FrozenSetRewriter(BuiltinRewriter):
