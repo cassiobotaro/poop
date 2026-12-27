@@ -20,7 +20,7 @@ from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
@@ -143,9 +143,9 @@ def _member(value: object, selector: str) -> str | zipfile.ZipInfo:
     )
 
 
-def _data(value: object, selector: str) -> str | bytes | bytearray | memoryview:
+def _data(value: object, selector: str) -> str | Buffer:
     raw = _faithful(value)
-    if isinstance(raw, (str, bytes, bytearray, memoryview)):
+    if isinstance(raw, (str, *BUFFERS)):
         return raw
     raise mirrors.TypeError(
         f"#{selector}'s data must be a str or bytes, got {article(type(value).__name__)}"

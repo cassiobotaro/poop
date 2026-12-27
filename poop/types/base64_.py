@@ -17,7 +17,7 @@ from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.bytes import Bytes
@@ -53,8 +53,6 @@ _NATIVE_ERRORS: tuple[tuple[type[Exception], type[Exception]], ...] = (
     (TypeError, mirrors.TypeError),
     (ValueError, mirrors.ValueError),
 )
-
-_BYTES_LIKE = (bytes, bytearray, memoryview)
 
 
 def _answer(fn: Callable[..., bytes], *args: object, **kwargs: object) -> Bytes:
@@ -110,21 +108,19 @@ def _transcode(
     return none
 
 
-def _data(value: object, selector: str, role: str) -> bytes | bytearray | memoryview:
+def _data(value: object, selector: str, role: str) -> Buffer:
     raw = _faithful(value)
-    if isinstance(raw, _BYTES_LIKE):
+    if isinstance(raw, BUFFERS):
         return raw
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a bytes-like object, got {_kind(value)}"
     )
 
 
-def _encoded(
-    value: object, selector: str, role: str
-) -> str | bytes | bytearray | memoryview:
+def _encoded(value: object, selector: str, role: str) -> str | Buffer:
     # What a decoder reads: Python's also takes an ASCII `str`.
     raw = _faithful(value)
-    if isinstance(raw, (str, *_BYTES_LIKE)):
+    if isinstance(raw, (str, *BUFFERS)):
         return raw
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a str or a bytes-like object, got {_kind(value)}"

@@ -15,16 +15,18 @@ from typing import TYPE_CHECKING, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, an_int
 from poop.types._bridge import to_poop
+from poop.types._conversion import seconds_of
 from poop.types._hooked import begun, crossing, past
-from poop.types._mapping import _MappingMixin
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.block import Block
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
 from poop.types.list import List
+from poop.types.mapping_proxy import entries_of
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -47,8 +49,8 @@ def _number(value: object, selector: str, role: str) -> int | float:
     clock's answer, so a POOP number crosses as its native: an `Int` and a raw
     `int` are not ordered against each other.
     """
-    raw = _faithful(value)
-    if isinstance(raw, int | float) and not isinstance(raw, bool):
+    raw = seconds_of(value)
+    if raw is not MISSING:
         return raw
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a number, got {article(type(value).__name__)}"
@@ -64,12 +66,13 @@ def _keywords(value: object, selector: str) -> dict[str, object]:
     # values reach the block as the POOP objects the program gave.
     if _is_absent(value):
         return {}
-    if not isinstance(value, _MappingMixin):
+    entries = entries_of(value)
+    if entries is None:
         raise mirrors.TypeError(
             f"#{selector}'s kwargs must be a dict, got {article(type(value).__name__)}"
         )
     keywords: dict[str, object] = {}
-    for key, item in value._data.items():
+    for key, item in entries.items():
         if not isinstance(key, Str):
             raise mirrors.TypeError(
                 f"#{selector}'s kwargs must name parameters with a str, "

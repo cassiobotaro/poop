@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_collection, an_int, bytes_like
 from poop.types._at import no_key
-from poop.types._bridge import to_poop, to_python
+from poop.types._bridge import to_poop
 from poop.types._message import article
 from poop.types._os_bridge import (
     STRUCTS,
@@ -32,6 +32,7 @@ from poop.types._os_bridge import (
 from poop.types._pathlike import pathed
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
+from poop.types._taken import entered
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
@@ -424,8 +425,8 @@ def _words(items: list[object], selector: str) -> list[Word]:
 
 
 def _environment(value: object, selector: str) -> dict[Any, Any]:
-    native = to_python(value)
-    if isinstance(native, dict) and all(
+    native = entered(value)
+    if native is not None and all(
         isinstance(k, str | bytes) and isinstance(v, str | bytes)
         for k, v in native.items()
     ):

@@ -17,7 +17,7 @@ A calendar object wraps a native one and answers its methods as messages.
 # ruff: noqa: E741
 
 import calendar
-from typing import TYPE_CHECKING, Any, Never, cast, final
+from typing import TYPE_CHECKING, Any, ClassVar, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
@@ -27,6 +27,7 @@ from poop.types._hooked import crossing, hooked, past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
+from poop.types._taken import listed, walked
 from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import to_boolean
@@ -146,13 +147,15 @@ def _week(value: object, selector: str) -> list[tuple[int, int]]:
         f"#{selector} expects a list of (day, weekday) pairs, "
         f"got {article(type(value).__name__)}"
     )
-    if not isinstance(value, (List, Tuple)):
+    given = walked(value)
+    if given is None:
         raise refusal
     week: list[tuple[int, int]] = []
-    for pair in value._items:
-        if not isinstance(pair, (List, Tuple)) or len(pair._items) != 2:
+    for pair in given:
+        parts = list(walked(pair) or ())
+        if len(parts) != 2:
             raise refusal
-        day, weekday = pair._items
+        day, weekday = parts
         week.append(
             (an_int(day, selector, "day"), an_int(weekday, selector, "weekday"))
         )
@@ -168,8 +171,8 @@ def _time_tuple(value: object, selector: str) -> tuple[int, ...]:
 
 
 def _texts(value: object, selector: str) -> list[str]:
-    if isinstance(value, (List, Tuple)):
-        return [a_text(item, selector, "class", "") for item in value._items]
+    if (given := listed(value)) is not None:
+        return [a_text(item, selector, "class", "") for item in given]
     raise mirrors.TypeError(
         f"#{selector} expects a list of strs, got {article(type(value).__name__)}"
     )
@@ -257,6 +260,8 @@ class BaseCalendar(Object, name="Calendar"):
     """
 
     __slots__ = ("_native",)
+
+    _kept_on_the_object: ClassVar[frozenset[str]] = frozenset({"firstweekday"})
 
     # A `calendar.Calendar`, `TextCalendar` or `HTMLCalendar`, by subclass.
     _native: Any

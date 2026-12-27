@@ -5,6 +5,7 @@ from poop.transformers.base import BaseTransformer, BuiltinRewriter
 from poop.types import mirrors
 from poop.types._alias import builtin_alias
 from poop.types._conversion import slot_value
+from poop.types._raw import BUFFERS, _faithful
 from poop.types._sentinel import MISSING
 from poop.types.boolean import Boolean
 from poop.types.byte_array import ByteArray
@@ -16,6 +17,15 @@ from poop.types.int import Int
 from poop.types.string import Str
 
 
+def _parsed(text: str | bytes | bytearray) -> Float:
+    try:
+        return Float(float(text))
+    except ValueError:
+        # `could not convert string to float: 'abc'` names Python's type, not
+        # the message the reader sent.
+        raise mirrors.ValueError(f"{text!r} is not a valid float") from None
+
+
 def _from_wrapper(value: object) -> Float:
     """`float(value)` for what POOP's own classes convert, or its refusal."""
     match value:
@@ -23,22 +33,15 @@ def _from_wrapper(value: object) -> Float:
             return Float(0.0)
         case Float():
             return Float(value._value)
-        case Boolean():
-            # CPython's float(True) -> 1.0 / float(False) -> 0.0.
-            return Float(1.0 if bool(value) else 0.0)
         case Int():
             return Float(float(value._value))
-        case Decimal() | Fraction():
+        case Boolean() | Decimal() | Fraction():
+            # CPython's float(True) -> 1.0 / float(False) -> 0.0.
             return Float(float(value))
         case Str() | Bytes() | ByteArray():
-            try:
-                return Float(float(value._value))
-            except ValueError:
-                # `could not convert string to float: 'abc'` names Python's
-                # type, not the message the reader sent.
-                raise mirrors.ValueError(
-                    f"{value._value!r} is not a valid float"
-                ) from None
+            return _parsed(value._value)
+        case _ if isinstance(raw := _faithful(value), BUFFERS):
+            return _parsed(bytes(raw))
         case _:
             raise mirrors.TypeError(
                 f"cannot convert {type(value).__qualname__} to float"

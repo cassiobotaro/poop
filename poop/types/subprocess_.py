@@ -17,6 +17,7 @@ from typing import IO, TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
+from poop.types._conversion import seconds_of
 from poop.types._error_fields import built, field
 from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
@@ -24,13 +25,14 @@ from poop.types._network import copied, mirror_of
 from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._sentinel import MISSING
+from poop.types._taken import entered, walked
 from poop.types._unwrap import _is_absent
 from poop.types.base64_ import _flag
 from poop.types.block import Block
 from poop.types.exceptions import module_mirror
 from poop.types.file import File
 from poop.types.int import Int
-from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath
@@ -146,12 +148,13 @@ def _args(value: object, selector: str) -> Word | list[Word]:
     word = _word(value)
     if word is not None:
         return word
-    if not isinstance(value, (List, Tuple)):
+    given = walked(value)
+    if given is None:
         raise mirrors.TypeError(
             f"#{selector}'s args must be a str or a list of strs, got {_kind(value)}"
         )
     words: list[Word] = []
-    for item in value:
+    for item in given:
         word = _word(item)
         if word is None:
             raise mirrors.TypeError(
@@ -227,8 +230,8 @@ def _a_hook(value: object, selector: str, role: str) -> Callable[[], object] | N
 def _an_env(value: object, selector: str, role: str) -> dict[Any, Any] | None:
     if _is_absent(value):
         return None
-    native = to_python(value)
-    if isinstance(native, dict) and all(
+    native = entered(value)
+    if native is not None and all(
         isinstance(k, str | bytes) and isinstance(v, str | bytes)
         for k, v in native.items()
     ):
@@ -239,10 +242,11 @@ def _an_env(value: object, selector: str, role: str) -> dict[Any, Any] | None:
 
 
 def _ints(value: object, selector: str, role: str) -> tuple[int, ...]:
-    if isinstance(value, (List, Tuple)):
-        fds = [r for r in map(_faithful, value) if isinstance(r, int)]
-        if len(fds) == len(value) and not any(isinstance(r, bool) for r in fds):
-            return tuple(fds)
+    given = walked(value)
+    if given is not None:
+        fds = list(map(_faithful, given))
+        if all(isinstance(r, int) and not isinstance(r, bool) for r in fds):
+            return tuple(cast("list[int]", fds))
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a list of ints, got {_kind(value)}"
     )
@@ -262,10 +266,11 @@ def _an_id(value: object, selector: str, role: str) -> str | int | None:
 def _ids(value: object, selector: str, role: str) -> list[str | int] | None:
     if _is_absent(value):
         return None
-    if isinstance(value, (List, Tuple)):
-        ids = [r for r in map(_faithful, value) if isinstance(r, str | int)]
-        if len(ids) == len(value) and not any(isinstance(r, bool) for r in ids):
-            return ids
+    given = walked(value)
+    if given is not None:
+        ids = list(map(_faithful, given))
+        if all(isinstance(r, str | int) and not isinstance(r, bool) for r in ids):
+            return cast("list[str | int]", ids)
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a list of strs or ints, got {_kind(value)}"
     )
@@ -350,8 +355,8 @@ def _input(value: object, text: bool, selector: str) -> str | bytes | None:
 def _timeout(value: object, selector: str) -> float | None:
     if _is_absent(value):
         return None
-    raw = _faithful(value)
-    if isinstance(raw, int | float) and not isinstance(raw, bool):
+    raw = seconds_of(value)
+    if raw is not MISSING:
         return raw
     raise mirrors.TypeError(
         f"#{selector}'s timeout must be a number, got {_kind(value)}"

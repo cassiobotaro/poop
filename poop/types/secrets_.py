@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Never, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._message import article
+from poop.types._raw import BUFFERS, Buffer
 from poop.types._unwrap import _is_absent, _searched
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
@@ -37,9 +38,9 @@ def _nbytes(value: object, selector: str) -> int | None:
     return _non_negative(value, selector, "nbytes")
 
 
-def _digest(value: object) -> str | bytes | bytearray | memoryview | None:
+def _digest(value: object) -> str | Buffer | None:
     raw = _searched(value)
-    if isinstance(raw, (str, bytes, bytearray, memoryview)):
+    if isinstance(raw, (str, *BUFFERS)):
         return raw
     return None
 

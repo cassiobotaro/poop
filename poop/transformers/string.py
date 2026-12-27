@@ -5,6 +5,7 @@ from poop.transformers._arity import by_slot
 from poop.transformers.base import BaseTransformer, BuiltinRewriter
 from poop.types import mirrors
 from poop.types._alias import builtin_alias
+from poop.types._raw import BUFFERS, _faithful
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.string import Str
@@ -33,11 +34,13 @@ def _poop_str_from(*args: object, **kwargs: object) -> Str:
         # The decoding form goes through `Bytes.decode` — the same codec table,
         # so an unknown encoding answers POOP's sentence rather than CPython's
         # advice to call a module the language cannot reach.
-        if not isinstance(source, (Bytes, ByteArray)):
+        raw = _faithful(source)
+        if not isinstance(raw, BUFFERS):
             raise mirrors.TypeError(
                 f"decoding needs bytes, got {type(source).__qualname__}"
             )
-        return source.decode(*cast("tuple[Str, ...]", codec))
+        held = source if isinstance(source, (Bytes, ByteArray)) else Bytes(bytes(raw))
+        return held.decode(*cast("tuple[Str, ...]", codec))
     if source is None:
         return Str("")
     if type(source) is Str:

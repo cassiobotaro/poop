@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Never, Self, final
 
 from poop.types import mirrors
 from poop.types._hooked import begun, copied, crossing, past
-from poop.types._raw import _faithful
+from poop.types._raw import Buffer, _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.block import Block
 from poop.types.boolean import to_boolean
@@ -74,9 +74,7 @@ def _key(value: object, selector: str) -> bytes | bytearray:
     )
 
 
-def _message(
-    value: object, selector: str, role: str
-) -> bytes | bytearray | memoryview | None:
+def _message(value: object, selector: str, role: str) -> Buffer | None:
     if _is_absent(value):
         return None
     return _data(value, selector, role)

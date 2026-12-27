@@ -14,7 +14,7 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING, Never, cast, final
 
 from poop.types import mirrors
-from poop.types._argument import a_collection, a_number, an_int
+from poop.types._argument import a_collection, an_int
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
@@ -29,6 +29,7 @@ from poop.types.object import Object
 from poop.types.path_ import answer
 from poop.types.set import Set
 from poop.types.string import Str
+from poop.types.threading_ import a_wait
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
@@ -298,10 +299,8 @@ class SignalModule(Object, name="Signal"):
         which: object = MISSING, seconds: object = MISSING, interval: object = MISSING
     ) -> Tuple:
         kind = an_int(which, "setitimer", "which")
-        delay = a_number(seconds, "setitimer", real=True)
-        every = (
-            0.0 if interval is MISSING else a_number(interval, "setitimer", real=True)
-        )
+        delay = a_wait(seconds, "setitimer")
+        every = 0.0 if interval is MISSING else a_wait(interval, "setitimer")
         return _timer(answer(signal.setitimer, kind, delay, every))
 
     @staticmethod
@@ -350,7 +349,7 @@ class SignalModule(Object, name="Signal"):
     @staticmethod
     def sigtimedwait(sigset: object = MISSING, timeout: object = MISSING) -> object:
         numbers = _a_sigset(sigset, "sigtimedwait")
-        seconds = a_number(timeout, "sigtimedwait", real=True)
+        seconds = a_wait(timeout, "sigtimedwait")
         native = answer(signal.sigtimedwait, numbers, seconds)
         return none if native is None else StructSiginfo._of(native)
 

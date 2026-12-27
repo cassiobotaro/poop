@@ -6,6 +6,8 @@ Date: 2026-08-09
 
 Accepted
 
+Amended by [340. An argument takes every kind Python takes](0340-an-argument-takes-every-kind-python-takes.md)
+
 ## Context
 
 `memoryview(...)` is rewritten to `_poop_memoryview_from(x)` and answers a `MemoryView` (`poop/types/memory_view.py`).

@@ -16,7 +16,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built
 from poop.types._message import describe_operand
 from poop.types._raised import reraise_programs_own
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, _faithful
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.async_future import coroutine_of
@@ -70,11 +70,10 @@ def _data(value: object, selector: str) -> bytes:
     """The bytes behind `value`: a bytes, a bytearray or a memoryview, as
     Python's streams take."""
     raw = _faithful(value)
-    if isinstance(raw, bytes | bytearray | memoryview):
+    if isinstance(raw, BUFFERS):
         return bytes(raw)
     raise mirrors.TypeError(
-        f"#{selector} takes a bytes, a bytearray or a memoryview, "
-        f"got {describe_operand(value)}"
+        f"#{selector} takes a bytes-like object, got {describe_operand(value)}"
     )
 
 

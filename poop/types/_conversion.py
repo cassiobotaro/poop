@@ -5,10 +5,13 @@
 (`doc/adr/0331-the-conversion-slots-join-the-adapted-protocol-slots.md`).
 """
 
+import decimal
+import fractions
 import operator
 from typing import TYPE_CHECKING, Any, cast
 
 from poop.types._argument import a_real_or_exact
+from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 lazy from poop.types.complex import Complex
 lazy from poop.types.decimal_ import Decimal
@@ -81,3 +84,48 @@ def a_c_complex(value: object, selector: str) -> Any:  # noqa: ANN401 — a nati
         if own is not MISSING:
             return own
     return a_real_or_exact(value, selector, real=False)
+
+
+def real_of(value: object) -> Any:  # noqa: ANN401 — a native real, or `MISSING`
+    """The native of any kind of real number, or `MISSING` for a value that is none.
+
+    An `int`, a `float`, a `Decimal`, a `Fraction`, or what a program's class
+    answers for its `__float__` or `__index__`. A `Decimal` stays one, for the
+    function to use or to refuse as Python's does
+    (`doc/adr/0340-an-argument-takes-every-kind-python-takes.md`). A `bool` is
+    not among them: whoever takes one says so.
+    """
+    if not isinstance(value, Float):
+        own = slot_value(value, "__float__", "__index__")
+        if own is not MISSING:
+            return own
+    raw = _faithful(value)
+    if isinstance(raw, int | float | decimal.Decimal | fractions.Fraction):
+        return MISSING if isinstance(raw, bool) else raw
+    return MISSING
+
+
+def seconds_of(value: object) -> Any:  # noqa: ANN401 — an `int` or a `float`, or `MISSING`
+    """`real_of` for a wait or a moment, which is read as a `float`.
+
+    Python reads some in C, which takes any real number, and adds others to
+    the clock's `float`, which a `Decimal` refuses to join. POOP reads all of
+    them the first way.
+    """
+    raw = real_of(value)
+    if isinstance(raw, decimal.Decimal | fractions.Fraction):
+        return float(raw)
+    return raw
+
+
+def whole_of(value: object) -> Any:  # noqa: ANN401 — an `int`, or `MISSING`
+    """The native `int` of any value Python takes for one, or `MISSING`.
+
+    An `int`, or what a program's class answers for its `__index__`. A `bool`
+    is not among them, as for `real_of`.
+    """
+    own = slot_value(value, "__index__")
+    if own is not MISSING:
+        return own
+    raw = _faithful(value)
+    return raw if isinstance(raw, int) and not isinstance(raw, bool) else MISSING

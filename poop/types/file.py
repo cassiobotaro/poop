@@ -13,7 +13,7 @@ from poop.types._argument import a_collection, an_int, bytes_like
 from poop.types._hooked import past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
-from poop.types._raw import _faithful
+from poop.types._raw import Buffer, _faithful
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
 from poop.types.int import Int
@@ -88,9 +88,7 @@ class File(_IteratorBase[Any], name="File"):
     def _wrap(self, native: str | bytes) -> Str | Bytes:
         return Bytes(native) if isinstance(native, bytes) else Str(native)
 
-    def _data(
-        self, value: object, selector: str
-    ) -> str | bytes | bytearray | memoryview:
+    def _data(self, value: object, selector: str) -> str | Buffer:
         if self._binary:
             return bytes_like(value, selector)
         raw = _faithful(value)

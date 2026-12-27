@@ -5,7 +5,15 @@ at the top: `_argument.py` sits below `_unwrap.py` in the import graph and
 reads it from here rather than spelling the same expression inline.
 """
 
+import array
+import mmap
 from typing import Protocol, overload
+
+# What Python calls a bytes-like object: every native a POOP value holds that
+# lends its bytes (`doc/adr/0340-an-argument-takes-every-kind-python-takes.md`).
+type Buffer = bytes | bytearray | memoryview | array.array | mmap.mmap
+
+BUFFERS = (bytes, bytearray, memoryview, array.array, mmap.mmap)
 
 
 class _Wrapped[T](Protocol):

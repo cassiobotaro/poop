@@ -10,32 +10,36 @@ of `Email`'s `Message` (ADR 145) that adds its format's flags or sequences. The 
 
 import email.message
 import mailbox
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._at import no_key, nothing_to_remove
 from poop.types._bridge import to_poop, to_python
+from poop.types._conversion import seconds_of
 from poop.types._hooked import begun, crossing, past, stands_for
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, _unwrap_bool, as_flag
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
-from poop.types.dict import Dict
 from poop.types.email_ import _HOOKS as _HOOKS_OF_EMAIL
 from poop.types.email_ import Message
 from poop.types.exceptions import PoopExcMeta, module_mirror
 from poop.types.float import Float
 from poop.types.int import Int
 from poop.types.list import List
+from poop.types.mapping_proxy import entries_of
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import _mirrored, a_segment
 from poop.types.string import Str
 from poop.types.tuple import Tuple
+lazy from poop.types.dict import Dict
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
@@ -92,8 +96,8 @@ def _a_str(value: object, selector: str, role: str) -> str:
 
 
 def _a_number(value: object, selector: str, role: str) -> float:
-    raw = _faithful(value)
-    if isinstance(raw, int | float) and not isinstance(raw, bool):
+    raw = seconds_of(value)
+    if raw is not MISSING:
         return raw
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a number, got {_kind(value)}"
@@ -115,7 +119,7 @@ def _a_message(value: object, selector: str) -> Any:  # noqa: ANN401 — what `m
 
 
 def _strs(value: object, selector: str, role: str) -> list[str]:
-    if not isinstance(value, _IterableMixin) or isinstance(value, Str):
+    if not isinstance(value, Iterable) or isinstance(value, Str):
         raise mirrors.TypeError(
             f"#{selector}'s {role} must be a collection of str, got {_kind(value)}"
         )
@@ -547,9 +551,9 @@ class BaseMailbox(_IterableMixin[Object], Object, name="Mailbox"):
     def update(self, arg: object) -> NoneClass:
         if isinstance(arg, BaseMailbox):
             pairs: Any = arg.items()
-        elif isinstance(arg, Dict):
-            pairs = arg.items()
-        elif isinstance(arg, _IterableMixin):
+        elif (entries := entries_of(arg)) is not None:
+            pairs = (Tuple(key, value) for key, value in entries.items())
+        elif isinstance(arg, Iterable):
             pairs = arg
         else:
             raise mirrors.TypeError(
@@ -746,14 +750,15 @@ class MH(_Folders, name="MH"):
         )
 
     def set_sequences(self, sequences: object) -> NoneClass:
-        if not isinstance(sequences, Dict):
+        entries = entries_of(sequences)
+        if entries is None:
             raise mirrors.TypeError(
                 f"#set_sequences's sequences must be a dict, got {_kind(sequences)}"
             )
         native: dict[str, list[object]] = {}
-        for name, keys in sequences.items():
+        for name, keys in entries.items():
             label = _a_str(name, "set_sequences", "sequence name")
-            if not isinstance(keys, _IterableMixin):
+            if not isinstance(keys, Iterable):
                 raise mirrors.TypeError(
                     "#set_sequences's keys must be a collection of int, got "
                     + _kind(keys)

@@ -24,7 +24,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types.bytes import Bytes
 from poop.types.exceptions import module_mirror
 from poop.types.int import Int
@@ -43,8 +43,6 @@ if TYPE_CHECKING:
 # `struct.error`, reached as `Struct.error` only: kept out of the builtin table,
 # as `Re.PatternError` is.
 StructError = module_mirror(struct.error, "Exception")
-
-type _Buffer = bytes | bytearray | memoryview
 
 
 def _answer[R](fn: Callable[..., R], *args: object) -> R:
@@ -79,22 +77,22 @@ def _format(value: object, selector: str) -> str | bytes:
     )
 
 
-def _buffer(value: object, selector: str) -> _Buffer:
+def _buffer(value: object, selector: str) -> Buffer:
     # CPython: `a bytes-like object is required, not 'str'`, with no message
     # and no argument named.
     raw = _faithful(value)
-    if isinstance(raw, (bytes, bytearray, memoryview)):
+    if isinstance(raw, BUFFERS):
         return raw
     raise mirrors.TypeError(
         f"#{selector} expects a buffer of bytes, got {article(type(value).__name__)}"
     )
 
 
-def _writable(value: object, selector: str) -> bytearray | memoryview:
+def _writable(value: object, selector: str) -> Buffer:
     # CPython: `pack_into() argument 2 must be read-write bytes-like object,
     # not bytes`, a call and a position where POOP has a message.
     raw = _faithful(value)
-    if isinstance(raw, bytearray) or (isinstance(raw, memoryview) and not raw.readonly):
+    if isinstance(raw, BUFFERS) and not memoryview(raw).readonly:
         return raw
     raise mirrors.TypeError(
         f"#{selector} writes into a bytearray or a writable memoryview, "

@@ -7,7 +7,7 @@ from poop.types import mirrors
 from poop.types._alias import builtin_alias
 from poop.types._conversion import slot_value
 from poop.types._message import past_the_digit_limit
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, _faithful
 from poop.types._sentinel import MISSING
 from poop.types.boolean import Boolean
 from poop.types.byte_array import ByteArray
@@ -67,17 +67,17 @@ def _from_wrapper(value: object, base: int | None) -> Int:
             return Int(0)
         case Int():
             return Int(value._value)
-        case Boolean():
-            # CPython's int(True) -> 1 / int(False) -> 0 (the flag-to-number
-            # bridge). Boolean is kept out of *implicit* arithmetic, but
-            # explicit conversion is sanctioned (like str(True)).
-            return Int(1 if bool(value) else 0)
         case Float():
             return Int(int(value._value))
         case Str() | Bytes() | ByteArray():
             return _parsed(value, base)
+        case _ if base is None and isinstance(raw := _faithful(value), BUFFERS):
+            return _parsed(Bytes(bytes(raw)), None)
+        # CPython's int(True) -> 1 / int(False) -> 0 (the flag-to-number
+        # bridge). Boolean is kept out of *implicit* arithmetic, but
+        # explicit conversion is sanctioned (like str(True)).
         # After the text: matching `UUID` or `_Address` loads its module.
-        case Decimal() | Fraction() | UUID() | _Address():
+        case Boolean() | Decimal() | Fraction() | UUID() | _Address():
             return Int(int(value))
         case _:
             raise mirrors.TypeError(f"cannot convert {type(value).__qualname__} to int")

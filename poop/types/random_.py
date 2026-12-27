@@ -14,10 +14,11 @@ from random import Random as NativeRandom
 from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final, overload
 
 from poop.types import mirrors
-from poop.types._argument import a_collection, a_number, an_int
+from poop.types._argument import a_collection, a_real_among_floats, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
+from poop.types._taken import positions
 from poop.types._unequal import overrides
 from poop.types._unwrap import _is_absent, _searched
 from poop.types.byte_array import ByteArray
@@ -48,8 +49,8 @@ if TYPE_CHECKING:
 _GENERATOR = random.Random()  # noqa: S311
 
 
-def _real(value: object, selector: str) -> int | float:
-    return a_number(value, selector, real=True)
+def _real(value: object, selector: str) -> Any:  # noqa: ANN401 — a native real
+    return a_real_among_floats(value, selector)
 
 
 def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
@@ -120,18 +121,18 @@ def _population(value: object, selector: str) -> Sequence[object]:
     is that element and not a copy. A `set` or a `dict` is refused, as
     Python 3.11+ refuses it: neither has an order to draw a position from.
     """
-    if isinstance(value, (List, Tuple)):
-        return value._items
     if isinstance(value, (Str, Bytes, ByteArray)):
         return _Elements(value._value)
     if isinstance(value, Range):
         return _Elements(value._range())
+    if (given := positions(value)) is not None:
+        return given
     raise mirrors.TypeError(
         f"#{selector} expects a sequence, got {article(type(value).__name__)}"
     )
 
 
-def _reals(values: object, selector: str) -> list[int | float]:
+def _reals(values: object, selector: str) -> list[Any]:
     return [_real(v, selector) for v in a_collection(values, selector)]
 
 

@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Literal, SupportsIndex, cast, overload
 
 from poop.types import mirrors
 from poop.types._message import article
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types._sentinel import MISSING
 
 # circular: _alias -> object -> _argument
@@ -247,14 +247,14 @@ def a_fill[T: Sized](
 
 
 @overload
-def bytes_like(value: object, selector: str) -> bytes | bytearray | memoryview: ...
+def bytes_like(value: object, selector: str) -> Buffer: ...
 @overload
 def bytes_like(
     value: object, selector: str, *, optional: Literal[True]
-) -> bytes | bytearray | memoryview | None: ...
+) -> Buffer | None: ...
 def bytes_like(
     value: object, selector: str, *, optional: bool = False
-) -> bytes | bytearray | memoryview | None:
+) -> Buffer | None:
     """The raw bytes behind an argument, or POOP's refusal.
 
     The byte twins of everything `text_like` guards on `Str`. CPython answers
@@ -267,7 +267,7 @@ def bytes_like(
     if optional and _is_absent(value):
         return None
     raw = _faithful(value)
-    if isinstance(raw, (bytes, bytearray, memoryview)):
+    if isinstance(raw, BUFFERS):
         return raw
     raise mirrors.TypeError(
         f"#{selector} expects bytes, got {article(type(value).__name__)}"
@@ -505,6 +505,20 @@ def a_real_or_exact(
     return a_number(value, selector, real=real)
 
 
+def a_real_among_floats(
+    value: object, selector: str
+) -> int | float | fractions.Fraction:
+    """`a_number`'s native, or a `Fraction`'s: what a `float` can be added to.
+
+    `random` and `NormalDist` work in floats, which a `Fraction` joins. A
+    `Decimal` refuses to, so Python refuses one there, and so does POOP.
+    """
+    raw = getattr(value, "_value", None)
+    if isinstance(raw, fractions.Fraction):
+        return raw
+    return a_number(value, selector, real=True)
+
+
 def a_mapping(value: object, selector: str) -> dict[object, object]:
     """The raw `dict` behind a POOP mapping, or POOP's refusal.
 
@@ -595,7 +609,7 @@ def a_pair(value: object, selector: str) -> Iterable[Object]:
     )
 
 
-def byte_source(value: object, selector: str) -> bytes | bytearray | memoryview:
+def byte_source(value: object, selector: str) -> Buffer:
     """What `from_bytes` reads its bytes from, or POOP's refusal.
 
     `bytes_like` for a message that also takes any iterable of ints, as

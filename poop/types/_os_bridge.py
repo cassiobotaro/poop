@@ -26,6 +26,7 @@ from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
+from poop.types._raw import BUFFERS, _faithful
 from poop.types.block import Block
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.int import Int
@@ -47,12 +48,17 @@ _ARITY = re.compile(r"^(\w+)\(\) ((?:takes|missing|got) .*)$")
 def native(value: object) -> object:
     """The value a POOP argument stands for, as Python's `os` takes it."""
     value = pathed(value)
-    if isinstance(value, PurePath):
-        return value._native
-    if isinstance(value, (StructResult, DirEntry)):
+    if isinstance(value, (PurePath, StructResult, DirEntry)):
         return value._native
     if isinstance(value, Block):
         return _callback(value)
+    if isinstance(raw := _faithful(value), BUFFERS):
+        # Itself and no copy, so `readv` fills the program's own.
+        return raw
+    if isinstance(value, List):
+        return [native(item) for item in value]
+    if type(value) is Tuple:
+        return tuple(map(native, value))
     return to_python(value)
 
 

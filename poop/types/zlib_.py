@@ -21,6 +21,7 @@ from poop.types.exceptions import NATIVE_TO_POOP, PoopExcMeta
 from poop.types.int import Int
 from poop.types.object import Object
 from poop.types.string import Str
+lazy from poop.types._raw import Buffer
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -69,13 +70,11 @@ def answer(fn: Callable[..., Any], *args: object) -> Any:  # noqa: ANN401 — zl
         raise mirrored_value_error(exc) from None
 
 
-def _data(value: object, selector: str) -> bytes | bytearray | memoryview:
+def _data(value: object, selector: str) -> Buffer:
     return bytes_like(value, selector)
 
 
-def _zdict(
-    value: object, selector: str, default: bytes | None
-) -> bytes | bytearray | memoryview | None:
+def _zdict(value: object, selector: str, default: bytes | None) -> Buffer | None:
     # `compressobj` leaves its dictionary out when it is absent, and
     # `decompressobj` takes `b""` for none: each keeps `zlib`'s own default.
     if _is_absent(value):

@@ -20,6 +20,7 @@ from types import MethodType
 from typing import TYPE_CHECKING, Any, ClassVar, Self, cast, final
 
 from poop.types import mirrors
+from poop.types._conversion import seconds_of, whole_of
 from poop.types._hooked import crossing, hooked, past
 from poop.types._message import answered, article
 from poop.types._mixin import _Mixin
@@ -64,8 +65,8 @@ def _kind(value: object) -> str:
 
 
 def _int(value: object, selector: str, role: str) -> int:
-    raw = _faithful(value)
-    if isinstance(raw, int) and not isinstance(value, Boolean):
+    raw = whole_of(value)
+    if raw is not MISSING:
         return raw
     raise mirrors.TypeError(
         f"{_whose(selector)}'s {role} must be an int, got {_kind(value)}"
@@ -79,6 +80,15 @@ def _real(value: object, selector: str, role: str) -> int | float:
     raise mirrors.TypeError(
         f"{_whose(selector)}'s {role} must be an int or a float, got {_kind(value)}"
     )
+
+
+def _moment(value: object, selector: str, role: str) -> int | float:
+    """Seconds since the epoch, which `fromtimestamp` takes in any real number.
+
+    A `timedelta`'s `days` take an `int` or a `float` alone, as Python's do.
+    """
+    seconds = seconds_of(value)
+    return _real(value if seconds is MISSING else seconds, selector, role)
 
 
 def _text(value: object, selector: str, role: str) -> str:
@@ -489,7 +499,7 @@ class Date(_Calendar, Object, name="Date"):
 
     @classmethod
     def fromtimestamp(cls, timestamp: Int | Float, /) -> Self:
-        ts = _real(timestamp, "fromtimestamp", "timestamp")
+        ts = _moment(timestamp, "fromtimestamp", "timestamp")
         return cls._of(_answer(dt.date.fromtimestamp, ts))
 
     def replace(
@@ -689,7 +699,7 @@ class DateTime(_Clock, Date, name="DateTime"):
     def fromtimestamp(
         cls, timestamp: Int | Float, tz: _Zone | NoneClass | None = None
     ) -> Self:
-        ts = _real(timestamp, "fromtimestamp", "timestamp")
+        ts = _moment(timestamp, "fromtimestamp", "timestamp")
         return cls._of(
             _answer(dt.datetime.fromtimestamp, ts, _zone(tz, "fromtimestamp"))
         )

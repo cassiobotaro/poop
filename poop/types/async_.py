@@ -10,6 +10,7 @@ from poop.types import (
 )
 from poop.types._argument import a_collection
 from poop.types._bridge import to_python
+from poop.types._conversion import seconds_of
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import describe_operand
 from poop.types._sentinel import MISSING
@@ -93,12 +94,13 @@ def _a_delay(value: object, selector: str, role: str) -> float | None:
     """A timeout in seconds, or `None` for none."""
     if _is_absent(value):
         return None
-    if not isinstance(value, (Int, Float)):
+    raw = seconds_of(value)
+    if raw is MISSING:
         raise mirrors.TypeError(
             f"#{selector}'s {role} must be a number or none, "
             f"got {describe_operand(value)}"
         )
-    return cast("float", to_python(value))
+    return raw
 
 
 # The exceptions `asyncio` defines that a program meets through what `Async`
@@ -231,12 +233,13 @@ class Async(Object, name="Async"):
         return asyncio.run(awaitable)
 
     @staticmethod
-    def sleep(delay: Int | Float, result: object = none) -> Coroutine:
-        if not isinstance(delay, (Int, Float)):
+    def sleep(delay: object, result: object = none) -> Coroutine:
+        seconds = seconds_of(delay)
+        if seconds is MISSING:
             raise mirrors.TypeError(
                 f"#sleep expects a number, got {describe_operand(delay)}"
             )
-        return Coroutine._of(_sleep(cast("float", to_python(delay)), result))
+        return Coroutine._of(_sleep(seconds, result))
 
     @staticmethod
     def gather(

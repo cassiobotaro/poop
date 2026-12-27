@@ -26,10 +26,12 @@ from poop.types import (
     mirrors,
 )
 from poop.types._argument import a_block, a_collection
+from poop.types._conversion import seconds_of, whole_of
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._network import refuse_instances
 from poop.types._raised import reraise_programs_own
+from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import to_boolean
 from poop.types.error import Error
@@ -77,8 +79,8 @@ def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
 def _seconds(value: object, selector: str) -> float | None:
     if _is_absent(value):
         return None
-    raw = getattr(value, "_value", value)
-    if isinstance(raw, int | float) and not isinstance(raw, bool):
+    raw = seconds_of(value)
+    if raw is not MISSING:
         return float(raw)
     raise mirrors.TypeError(
         f"#{selector}'s timeout must be a number, got {article(type(value).__name__)}"
@@ -88,8 +90,8 @@ def _seconds(value: object, selector: str) -> float | None:
 def _workers(value: object, selector: str) -> int | None:
     if _is_absent(value):
         return None
-    raw = getattr(value, "_value", value)
-    if isinstance(raw, int) and not isinstance(raw, bool):
+    raw = whole_of(value)
+    if raw is not MISSING:
         return raw
     raise mirrors.TypeError(
         f"#{selector}'s max_workers must be an int, got {article(type(value).__name__)}"

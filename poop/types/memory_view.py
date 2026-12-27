@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, ClassVar, Literal, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 
 from poop.types import mirrors
 from poop.types._argument import _opt_stop, a_bound, an_int, text_like
@@ -16,6 +16,9 @@ from poop.types.memory_view_iterator import MemoryViewIterator
 from poop.types.object import Object
 from poop.types.slice import _resolve_py_slice
 
+# circular: _bridge imports what this module does
+lazy from poop.types._bridge import to_poop, to_python
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
@@ -24,6 +27,10 @@ if TYPE_CHECKING:
     from poop.types.none import NoneClass
     from poop.types.slice import Slice
     from poop.types.string import Str
+
+
+def _element(raw: object) -> Any:  # noqa: ANN401 — an int, or what an `Array` holds
+    return Int(raw) if type(raw) is int else to_poop(raw)
 
 
 class MemoryView(_ValueEqMixin, _IterableMixin[Int], Object, name="memoryview"):
@@ -71,22 +78,37 @@ class MemoryView(_ValueEqMixin, _IterableMixin[Int], Object, name="memoryview"):
     def __len__(self) -> int:
         return len(self._value)
 
-    def at(self, index: Index) -> Int:
-        return Int(at_index(self._value, index, self))
+    def at(self, index: Index) -> Object:
+        return _element(at_index(self._value, index, self))
 
     def at_put(self, index: Index, byte: Int) -> MemoryView:
         """Writes through to the `bytearray` behind the view."""
-        raw = an_int(byte, "at_put", "byte")
         if self._value.readonly:
             raise mirrors.TypeError(
                 "this memoryview cannot be written through — "
                 "the bytes behind it cannot change"
             )
+        if self._value.format != "B":
+            self._put(index, byte)
+            return self
+        raw = an_int(byte, "at_put", "byte")
         if not 0 <= raw < 256:
             raise mirrors.ValueError("byte must be in range(0, 256)")
         with indexing(self, self._value, index, "at_put"):
             self._value[index] = raw
         return self
+
+    def _put(self, index: Index, value: object) -> None:
+        """Writes an element of an `Array`, which may be no byte."""
+        with indexing(self, self._value, index, "at_put"):
+            try:
+                self._value[index] = to_python(value)
+            except ValueError as exc:
+                reraise_programs_own(exc)
+                raise mirrors.ValueError(str(exc)) from None
+            except TypeError as exc:
+                reraise_programs_own(exc)
+                raise mirrors.TypeError(str(exc)) from None
 
     def slice(
         self,
@@ -108,9 +130,7 @@ class MemoryView(_ValueEqMixin, _IterableMixin[Int], Object, name="memoryview"):
         return to_boolean(_searched(byte) in self._value)
 
     def __contains__(self, item: object) -> bool:
-        if isinstance(item, Int):
-            return item._value in self._value
-        return False
+        return _searched(item) in self._value
 
     def count(self, byte: Int) -> Int:
         # One argument, as CPython's `memoryview.count` takes — unlike the
@@ -151,7 +171,7 @@ class MemoryView(_ValueEqMixin, _IterableMixin[Int], Object, name="memoryview"):
         return hex_of(self._value, sep, bytes_per_sep)
 
     def __iter__(self) -> Iterator[Int]:
-        return (Int(b) for b in self._value)
+        return map(_element, self._value)
 
     def iter(self) -> MemoryViewIterator:
         return MemoryViewIterator(self)
@@ -172,7 +192,7 @@ class MemoryView(_ValueEqMixin, _IterableMixin[Int], Object, name="memoryview"):
         # what `__iter__` already yields, materialized. The other way to see
         # the contents besides `hex` and `tobytes`, and the one that answers a
         # collection the iterable protocol can keep working on.
-        return List(*(Int(b) for b in self._value))
+        return List(*map(_element, self._value))
 
     @property
     def readonly(self) -> Boolean:

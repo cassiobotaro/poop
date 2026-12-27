@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_collection, a_real_or_exact, an_int, text_like
 from poop.types._bridge import to_poop, to_python
+from poop.types._conversion import a_double
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, _unwrap_bool
@@ -252,7 +253,7 @@ class Statistics(Object, name="Statistics"):
 
     @staticmethod
     def median_grouped(data: object, /, interval: Real | MISSING = MISSING) -> Float:
-        width = 1.0 if interval is MISSING else a_real(interval, "median_grouped")
+        width = 1.0 if interval is MISSING else a_double(interval, "median_grouped")
         return Float(
             answer(statistics.median_grouped, reals(data, "median_grouped"), width)
         )

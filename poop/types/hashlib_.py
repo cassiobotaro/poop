@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._message import article
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.bytes import Bytes
 from poop.types.exceptions import PoopExcMeta
@@ -48,8 +48,6 @@ _NATIVE_ERRORS: tuple[tuple[type[Exception], type[Exception]], ...] = (
     (ValueError, mirrors.ValueError),
 )
 
-_BYTES_LIKE = (bytes, bytearray, memoryview)
-
 
 def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
     """`fn`'s answer, with a refusal of `hashlib`'s raised as its mirror.
@@ -73,9 +71,9 @@ def _kind(value: object) -> str:
     return article(type(value).__name__)
 
 
-def _data(value: object, selector: str, role: str) -> bytes | bytearray | memoryview:
+def _data(value: object, selector: str, role: str) -> Buffer:
     raw = _faithful(value)
-    if isinstance(raw, _BYTES_LIKE):
+    if isinstance(raw, BUFFERS):
         return raw
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a bytes-like object, got {_kind(value)}"

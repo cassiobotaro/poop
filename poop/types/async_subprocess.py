@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._message import describe_operand
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.async_streams import StreamReader, StreamWriter, mirroring_os_errors
 from poop.types.bytes import Bytes
@@ -165,10 +165,10 @@ class Process(Object, name="Process"):
         data: bytes | None = None
         if not _is_absent(input):
             raw = _faithful(input)
-            if not isinstance(raw, bytes | bytearray | memoryview):
+            if not isinstance(raw, BUFFERS):
                 raise mirrors.TypeError(
-                    "#communicate's input must be a bytes, a bytearray or a "
-                    f"memoryview, got {describe_operand(input)}"
+                    "#communicate's input must be a bytes-like object, "
+                    f"got {describe_operand(input)}"
                 )
             data = bytes(raw)
         return Coroutine._of(self._communicated(data))

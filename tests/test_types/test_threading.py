@@ -630,3 +630,31 @@ def test_threads_share_an_iterator(
     finally:
         sys.setswitchinterval(interval)
     assert capsys.readouterr().out == "8000 []\n"
+
+
+@pytest.mark.parametrize(
+    "seconds", ['Decimal("0.01")', "Fraction(1, 100)", "Soon()", "0.01", "0"]
+)
+def test_a_wait_takes_any_real_number(
+    seconds: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f"""
+class Soon:
+    def __float__(self):
+        return 0.01
+
+(
+    Threading.Semaphore(0).acquire(timeout={seconds}),
+    Threading.Event().wait({seconds}),
+    Threading.Lock().acquire(timeout={seconds}),
+    Try(lambda: Queue.Queue().get(timeout={seconds}))
+    .except_(Queue.Empty, lambda e: "empty")
+    .run(),
+).print()
+"""
+    assert _printed(source, capsys) == "False False True empty\n"
+
+
+def test_a_wait_refuses_what_is_no_number() -> None:
+    source = 'Threading.Event().wait("1")'
+    assert "#wait expects a real number, got a str" in _refusal(source)

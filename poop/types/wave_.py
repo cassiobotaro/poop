@@ -15,7 +15,13 @@ import wave
 from typing import TYPE_CHECKING, Any, Never, Self, final
 
 from poop.types import mirrors
-from poop.types._argument import a_collection, a_number, a_text, an_int, bytes_like
+from poop.types._argument import (
+    a_collection,
+    a_real_or_exact,
+    a_text,
+    an_int,
+    bytes_like,
+)
 from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._mixin import _Mixin
@@ -253,7 +259,7 @@ class Wave_write(_WaveMixin, Object, name="Wave_write"):  # noqa: N801 — wave'
     def setframerate(self, framerate: object) -> NoneClass:
         answer(
             past(self._native).setframerate,
-            a_number(framerate, "setframerate", real=True),
+            a_real_or_exact(framerate, "setframerate"),
         )
         return none
 
@@ -282,7 +288,7 @@ class Wave_write(_WaveMixin, Object, name="Wave_write"):  # noqa: N801 — wave'
         native = [
             an_int(values[0], "setparams", "nchannels"),
             an_int(values[1], "setparams", "sampwidth"),
-            a_number(values[2], "setparams", real=True),
+            a_real_or_exact(values[2], "setparams"),
             an_int(values[3], "setparams", "nframes"),
             a_text(values[4], "setparams", "comptype", "NONE"),
             a_text(values[5], "setparams", "compname", "not compressed"),

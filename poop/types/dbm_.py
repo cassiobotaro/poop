@@ -17,7 +17,7 @@ from poop.types._argument import a_text, an_int
 from poop.types._at import no_key, nothing_to_remove
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, _faithful
 from poop.types._sentinel import MISSING
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
@@ -82,7 +82,7 @@ def _key(value: object, selector: str, role: str = "key") -> bytes:
     raw = _faithful(value)
     if isinstance(raw, str):
         return raw.encode("utf-8")
-    if isinstance(raw, (bytes, bytearray, memoryview)):
+    if isinstance(raw, BUFFERS):
         return bytes(raw)
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a str or bytes, "

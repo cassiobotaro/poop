@@ -12,6 +12,8 @@ Amended by [333. A field or an argument is the program's under any name](0333-a-
 
 Amended by [337. What Python counts as a dict, a path or a base counts as one](0337-what-python-counts-as-a-dict-a-path-or-a-base-counts-as-one.md)
 
+Amended by [340. An argument takes every kind Python takes](0340-an-argument-takes-every-kind-python-takes.md)
+
 ## Context
 
 ADR 229 left `multiprocessing.Manager` out, because Python's manager sends every value to its server, and every answer back, with CPython's own pickler, which refuses a POOP value. A program that shares a list, a dict or a counter between processes through a manager had no POOP form.

@@ -303,11 +303,11 @@ def test_streams_refuse_in_poop_s_words(body: str, refusal: str) -> None:
     [
         (
             "self.writer.write('text')",
-            "TypeError: #write takes a bytes, a bytearray or a memoryview, got a str",
+            "TypeError: #write takes a bytes-like object, got a str",
         ),
         (
             "self.writer.writelines(b'x')",
-            "TypeError: #writelines takes a bytes, a bytearray or a memoryview, got an int",
+            "TypeError: #writelines takes a bytes-like object, got an int",
         ),
         (
             "self.writer.get_extra_info(5)",
@@ -324,7 +324,7 @@ def test_streams_refuse_in_poop_s_words(body: str, refusal: str) -> None:
         ),
         (
             "self.reader.readuntil('x')",
-            "TypeError: #readuntil takes a bytes, a bytearray or a memoryview, got a str",
+            "TypeError: #readuntil takes a bytes-like object, got a str",
         ),
     ],
     ids=[

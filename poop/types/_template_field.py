@@ -20,7 +20,7 @@ from poop.types._unequal import programs_own
 lazy from poop.types import mirrors
 lazy from poop.types._bridge import to_poop, to_python
 lazy from poop.types._lookup import Lookup, is_lookup
-lazy from poop.types._raw import _faithful
+lazy from poop.types._raw import BUFFERS, _faithful
 lazy from poop.types.datetime_ import _Temporal
 lazy from poop.types.deque import Deque
 lazy from poop.types.dict import Dict
@@ -116,7 +116,7 @@ class Field(_Whole):
 
 def _bytes(whole: _Whole) -> bytes:
     # Python copies what is bytes already and asks anything else.
-    if isinstance(whole._native, (bytes, bytearray)):
+    if isinstance(whole._native, BUFFERS):
         return bytes(whole._native)
     return asked_for_bytes(whole._value)
 
@@ -135,9 +135,7 @@ def _named(kind: type[_Whole], name: str, *, has_bytes: bool) -> type[_Whole]:
 
 
 def _standing_for(kind: type[_Whole], value: object, native: object) -> _Whole:
-    has_bytes = isinstance(native, (bytes, bytearray)) or hasattr(
-        type(value), "__bytes__"
-    )
+    has_bytes = isinstance(native, BUFFERS) or hasattr(type(value), "__bytes__")
     return _named(kind, type(value).__name__, has_bytes=has_bytes)(value, native)
 
 

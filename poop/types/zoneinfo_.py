@@ -18,11 +18,11 @@ from poop.types._argument import a_collection
 from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
+from poop.types._taken import walked
 from poop.types._unwrap import _is_absent
 from poop.types.datetime_ import _answer, _text, _Zone
 from poop.types.exceptions import module_mirror
 from poop.types.file import File
-from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath
@@ -132,7 +132,7 @@ class ZoneInfo(_Zone, Object, name="ZoneInfo"):
         if _is_absent(to):
             _answer(zoneinfo.reset_tzpath)
         else:
-            if not isinstance(to, (List, Tuple)):
+            if walked(to) is None:
                 raise mirrors.TypeError(
                     "#reset_tzpath's to must be a list or a tuple of directories, "
                     f"got {_describe(to)}"

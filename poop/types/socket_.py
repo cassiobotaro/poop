@@ -26,8 +26,7 @@ from poop.types._network import an_address, refuse_instances
 from poop.types._os_bridge import native as bridged_native
 from poop.types._os_bridge import reworded
 from poop.types._raised import reraise_programs_own
-from poop.types._raw import _faithful
-from poop.types.byte_array import ByteArray
+from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types.bytes import Bytes
 from poop.types.enum_ import EnumType, IntEnum, IntFlag
 from poop.types.exceptions import module_mirror
@@ -85,8 +84,10 @@ def bridge_native(value: object) -> object:
         return value._native
     if isinstance(value, File):
         return value._file
-    if isinstance(value, ByteArray):
-        return value._value
+    if isinstance(raw := _faithful(value), BUFFERS):
+        return raw
+    if isinstance(value, List):
+        return [bridge_native(item) for item in value]
     return bridged_native(value)
 
 
@@ -175,9 +176,9 @@ def address(native: object) -> object:
     return Str(str(native))
 
 
-def data(value: object, selector: str) -> bytes:
+def data(value: object, selector: str) -> Buffer:
     raw = _faithful(value)
-    if isinstance(raw, bytes):
+    if isinstance(raw, BUFFERS):
         return raw
     raise mirrors.TypeError(
         f"#{selector}'s data must be a bytes, got {article(type(value).__name__)}"

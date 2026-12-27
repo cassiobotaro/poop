@@ -12,8 +12,14 @@ import statistics
 from typing import TYPE_CHECKING, Any, Self, cast
 
 from poop.types import mirrors
-from poop.types._argument import a_collection, a_number, an_int
+from poop.types._argument import (
+    a_collection,
+    a_real_among_floats,
+    a_real_or_exact,
+    an_int,
+)
 from poop.types._bridge import to_python
+from poop.types._conversion import a_double
 from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._numeric_compare import _num_value
@@ -42,8 +48,8 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
     return answer(fn, *args, **kwargs)
 
 
-def _real(value: object, selector: str) -> int | float:
-    return a_number(value, selector, real=True)
+def _real(value: object, selector: str) -> Any:  # noqa: ANN401 — a native real
+    return a_real_among_floats(value, selector)
 
 
 def _distribution(value: object, selector: str) -> statistics.NormalDist:
@@ -77,13 +83,16 @@ class NormalDist(Object, name="NormalDist"):
     ) -> None:
         _answer(
             begun(self, statistics.NormalDist, _HOOKS),
-            0.0 if mu is MISSING else _real(mu, "NormalDist"),
-            1.0 if sigma is MISSING else _real(sigma, "NormalDist"),
+            0.0 if mu is MISSING else a_double(mu, "NormalDist"),
+            1.0 if sigma is MISSING else a_real_or_exact(sigma, "NormalDist"),
         )
 
     @classmethod
     def from_samples(cls, data: object) -> Self:
-        samples = [_real(v, "from_samples") for v in a_collection(data, "from_samples")]
+        samples = [
+            a_real_or_exact(v, "from_samples")
+            for v in a_collection(data, "from_samples")
+        ]
         found = _answer(statistics.NormalDist.from_samples, samples)
         # Python's makes one of the class it is sent to, `__init__` and all.
         return cls(Float(found.mean), Float(found.stdev))
@@ -123,7 +132,7 @@ class NormalDist(Object, name="NormalDist"):
         return Float(_answer(past(self._native).cdf, _real(x, "cdf")))
 
     def inv_cdf(self, p: Real) -> Float:
-        return Float(_answer(past(self._native).inv_cdf, _real(p, "inv_cdf")))
+        return Float(_answer(past(self._native).inv_cdf, a_real_or_exact(p, "inv_cdf")))
 
     def overlap(self, other: NormalDist) -> Float:
         return Float(

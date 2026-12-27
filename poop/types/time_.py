@@ -15,9 +15,11 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
+from poop.types._conversion import seconds_of, whole_of
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.exceptions import PoopExcMeta
@@ -68,8 +70,8 @@ def _answer(fn: Any, *args: object) -> Any:  # noqa: ANN401 — the answer is th
 
 
 def _seconds(value: object, selector: str) -> int | float:
-    raw = _faithful(value)
-    if isinstance(raw, int | float) and not isinstance(raw, bool):
+    raw = seconds_of(value)
+    if raw is not MISSING:
         return raw
     raise mirrors.TypeError(
         f"#{selector} expects a number of seconds, got {_kind(value)}"
@@ -81,8 +83,8 @@ def _optional_seconds(value: object, selector: str) -> int | float | None:
 
 
 def _int(value: object, selector: str, role: str) -> int:
-    raw = _faithful(value)
-    if isinstance(raw, int) and not isinstance(raw, bool):
+    raw = whole_of(value)
+    if raw is not MISSING:
         return raw
     raise mirrors.TypeError(f"#{selector}'s {role} must be an int, got {_kind(value)}")
 
@@ -100,9 +102,10 @@ def _fields(value: object, selector: str) -> tuple[int, ...]:
         return value._native
     if isinstance(value, Iterable) and not isinstance(value, Str):
         items = list(value)
-        natives = [_faithful(item) for item in items]
-        if len(natives) == time.struct_time.n_sequence_fields and all(
-            isinstance(n, int) and not isinstance(n, bool) for n in natives
+        natives = [whole_of(item) for item in items]
+        if (
+            len(natives) == time.struct_time.n_sequence_fields
+            and MISSING not in natives
         ):
             return tuple(natives)
     raise mirrors.TypeError(

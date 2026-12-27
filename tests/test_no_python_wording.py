@@ -27,6 +27,7 @@ import tempfile
 import unittest
 import wave
 import zipfile
+import zoneinfo
 from typing import Any, cast
 lazy from collections.abc import AsyncIterator, Iterator
 
@@ -2337,8 +2338,14 @@ def _sweep_failures() -> list[tuple[str, str, str]]:
     # CPython where the instance side answered POOP — but only here: the
     # samples are shared with sweeps that read instance-side descriptors.
     receivers = {**_receivers(), "class": Int}
-    with contextlib.chdir(_SWEEP_DIR):
-        return _sweep(receivers)
+    # `ZoneInfo.reset_tzpath` takes one of the wrong arguments, an empty
+    # collection, which would leave the tests after this one with no zones.
+    zones = Tuple(*(Str(path) for path in zoneinfo.TZPATH))
+    try:
+        with contextlib.chdir(_SWEEP_DIR):
+            return _sweep(receivers)
+    finally:
+        ZoneInfo.reset_tzpath(zones)
 
 
 def _sweep(receivers: dict[str, object]) -> list[tuple[str, str, str]]:

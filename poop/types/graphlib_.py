@@ -16,13 +16,13 @@ from poop.types import mirrors
 from poop.types._argument import a_collection
 from poop.types._hooked import begun, crossing, past
 from poop.types._iterator_base import _IteratorBase
-from poop.types._mapping import _MappingMixin
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.exceptions import module_mirror
 from poop.types.list import List
+from poop.types.mapping_proxy import entries_of
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.tuple import Tuple
@@ -123,12 +123,13 @@ class TopologicalSorter(Object, name="TopologicalSorter"):
         begun(self, graphlib.TopologicalSorter, _HOOKS)()
         if _is_absent(graph):
             return
-        if not isinstance(graph, _MappingMixin):
+        entries = entries_of(graph)
+        if entries is None:
             raise mirrors.TypeError(
                 "#TopologicalSorter's graph must be a dict, "
                 f"got {article(type(graph).__name__)}"
             )
-        for node, predecessors in graph._data.items():
+        for node, predecessors in entries.items():
             _answer(self._native.add, node, *_predecessors(predecessors))
 
     def add(self, node: object, *predecessors: object) -> NoneClass:

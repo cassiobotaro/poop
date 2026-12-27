@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, final
 from poop.types import mirrors
 from poop.types._argument import an_int, bytes_like
 from poop.types._at import at_index, indexing
+from poop.types._iterable_mixin import _IterableMixin
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._unwrap import _is_absent
@@ -29,6 +30,8 @@ from poop.types.path_ import answer
 from poop.types.slice import _resolve_py_slice
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from poop.types._index import Index
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
@@ -68,12 +71,17 @@ def _optional_int(value: object, selector: str, role: str) -> int | None:
 
 
 @final
-class mmap(Object, name="mmap"):  # noqa: N801 — mmap's own name
+class mmap(_IterableMixin[Bytes], Object, name="mmap"):  # noqa: N801 — mmap's own name
     """A file, or memory, mapped as bytes: `Mmap.mmap(f, 0)`."""
 
     __slots__ = ("_raw",)
 
     _raw: _mmap.mmap
+
+    @property
+    def _value(self) -> _mmap.mmap:
+        """What an argument that is bytes-like reads."""
+        return self._raw
 
     def __init__(
         self,
@@ -98,6 +106,10 @@ class mmap(Object, name="mmap"):  # noqa: N801 — mmap's own name
 
     def __len__(self) -> int:
         return len(self._raw)
+
+    def __iter__(self) -> Iterator[Bytes]:
+        # Python walks one by its bytes, each a `bytes` of its own.
+        return (Bytes(self._raw[i : i + 1]) for i in range(len(self._raw)))
 
     def at(self, index: Index) -> Int:
         return Int(self._do(at_index, self._raw, index, self))

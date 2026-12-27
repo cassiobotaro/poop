@@ -13,7 +13,7 @@ from poop.types import mirrors
 from poop.types._bridge import to_python
 from poop.types._error_fields import RAISED, copied
 from poop.types._raised import reraise_programs_own
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, _faithful
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.urllib_request import _kind, _mirrored
 
@@ -82,7 +82,7 @@ def a_str_or_bytes(value: object, selector: str, role: str) -> str | bytes:
 
 def a_bytes(value: object, selector: str, role: str) -> bytes:
     raw = _faithful(value)
-    if isinstance(raw, bytes | bytearray):
+    if isinstance(raw, BUFFERS):
         return bytes(raw)
     raise mirrors.TypeError(f"#{selector}'s {role} must be a bytes, got {_kind(value)}")
 

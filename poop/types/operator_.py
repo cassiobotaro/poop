@@ -21,8 +21,10 @@ from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, an_int
 from poop.types._at import indexing
 from poop.types._bridge import to_python
+from poop.types._conversion import slot_value
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
+from poop.types._sentinel import MISSING
 from poop.types._unequal import programs_own
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.byte_array import ByteArray
@@ -402,6 +404,9 @@ class Operator(Object, metaclass=_OperatorMeta, name="Operator"):
     def index(a: Object, /) -> Int:
         if isinstance(a, (Int, Boolean)):
             return Int(_op.index(to_python(a)))
+        own = slot_value(a, "__index__")
+        if own is not MISSING:
+            return Int(own)
         raise mirrors.TypeError(
             f"#index expects an int, got {article(type(a).__name__)}"
         )

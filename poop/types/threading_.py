@@ -18,14 +18,14 @@ left out: they hand a program the interpreter's frames.
 import sys
 import threading
 import weakref
-from typing import TYPE_CHECKING, Any, Never, cast, final
+from typing import TYPE_CHECKING, Any, ClassVar, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, a_number, an_int
 from poop.types._bridge import to_poop
+from poop.types._conversion import seconds_of
 from poop.types._hooked import begun, crossing, past
 from poop.types._iterator_base import _IteratorBase
-from poop.types._mapping import _MappingMixin
 from poop.types._message import article
 from poop.types._program_threads import ProgramThread
 from poop.types._raised import mirrored_value_error, reraise_programs_own
@@ -39,6 +39,7 @@ from poop.types.error import Error
 from poop.types.exceptions import module_mirror, poop_class_of
 from poop.types.float import Float
 from poop.types.list import List
+from poop.types.mapping_proxy import entries_of
 from poop.types.meta import PoopMeta
 from poop.types.none import none
 from poop.types.object import Object
@@ -71,6 +72,12 @@ def a_flag(value: object, selector: str, role: str) -> bool:
     )
 
 
+def a_wait(value: object, selector: str) -> int | float:
+    """The seconds behind any real number, or POOP's refusal."""
+    seconds = seconds_of(value)
+    return a_number(value, selector, real=True) if seconds is MISSING else seconds
+
+
 def a_timeout(value: object, selector: str, absent: float | None) -> float | None:
     """Seconds to wait, `absent` for none, or POOP's refusal.
 
@@ -79,7 +86,7 @@ def a_timeout(value: object, selector: str, absent: float | None) -> float | Non
     """
     if _is_absent(value):
         return absent
-    return a_number(value, selector, real=True)
+    return a_wait(value, selector)
 
 
 def call_arguments(
@@ -93,12 +100,13 @@ def call_arguments(
     positional = () if _is_absent(args) else tuple(a_collection(args, selector))
     if _is_absent(kwargs):
         return positional, {}
-    if not isinstance(kwargs, _MappingMixin):
+    entries = entries_of(kwargs)
+    if entries is None:
         raise mirrors.TypeError(
             f"#{selector}'s kwargs must be a dict, got {article(type(kwargs).__name__)}"
         )
     keywords: dict[str, object] = {}
-    for key, item in kwargs._data.items():
+    for key, item in entries.items():
         if not isinstance(key, Str):
             raise mirrors.TypeError(
                 f"#{selector}'s kwargs must name parameters with a str, "
@@ -315,6 +323,10 @@ class Timer(Thread, name="Timer"):
 
     __slots__ = ("_finished", "_function", "_interval")
 
+    _kept_on_the_object: ClassVar[frozenset[str]] = frozenset(
+        {"args", "finished", "function", "interval", "kwargs"}
+    )
+
     def __init__(
         self,
         interval: object = MISSING,
@@ -325,7 +337,7 @@ class Timer(Thread, name="Timer"):
         Thread.__init__(self)
         if interval is MISSING:
             raise mirrors.TypeError("#Timer expects an interval, got nothing")
-        a_number(interval, "Timer", real=True)
+        a_wait(interval, "Timer")
         self._interval = interval
         self._function = a_block(function, "Timer", param="")
         self._args, self._kwargs = call_arguments(args, kwargs, "Timer")
@@ -337,7 +349,7 @@ class Timer(Thread, name="Timer"):
 
     def run(self) -> NoneClass:
         finished = self._finished._native
-        finished.wait(a_number(self._interval, "Timer", real=True))
+        finished.wait(a_wait(self._interval, "Timer"))
         if not finished.is_set():
             self._function(*self._args, **self._kwargs)
         finished.set()

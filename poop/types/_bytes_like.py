@@ -11,7 +11,7 @@ what differs: construction, `+`, `fromhex`, hashing, the iterator it hands
 out and, on `ByteArray`, the mutators.
 """
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 from poop.types import mirrors
 from poop.types._affix import affix_needle
@@ -30,6 +30,7 @@ from poop.types._at import at_index, no_element_equal_to
 from poop.types._codec import decoded
 from poop.types._mixin import _Mixin
 from poop.types._raised import reraise_programs_own
+from poop.types._raw import BUFFERS
 from poop.types._reflected import repeated
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
@@ -55,9 +56,6 @@ if TYPE_CHECKING:
     from poop.types.slice import Slice
 
     type BytesLike = Bytes | ByteArray
-
-
-_BYTE_KINDS = (bytes, bytearray, memoryview)
 
 
 def hex_of(
@@ -141,7 +139,7 @@ class _BytesLikeMixin[B: Object](_Mixin, name="bytes"):
         # (List, Set, …) in `includes`'s name, so the internal `_value` never
         # shows through dispatch. A Bytes/ByteArray argument keeps its
         # subsequence-membership semantics.
-        operand = a_needle(self, byte, "includes", "bytes or an int", _BYTE_KINDS)
+        operand = a_needle(self, byte, "includes", "bytes or an int", BUFFERS)
         return to_boolean(operand in self._value)
 
     def __contains__(self, item: object) -> bool:
@@ -239,7 +237,7 @@ class _BytesLikeMixin[B: Object](_Mixin, name="bytes"):
         try:
             return Int(
                 method(
-                    a_needle(self, sub, selector, "bytes or an int", _BYTE_KINDS),
+                    a_needle(self, sub, selector, "bytes or an int", BUFFERS),
                     a_bound(start, selector, "start"),
                     a_bound(end, selector, "end"),
                 )
@@ -262,7 +260,7 @@ class _BytesLikeMixin[B: Object](_Mixin, name="bytes"):
         """`startswith` / `endswith`, guarded the way `_search` is."""
         return to_boolean(
             method(
-                affix_needle(affix, selector, "bytes or a tuple of bytes", _BYTE_KINDS),
+                affix_needle(affix, selector, "bytes or a tuple of bytes", BUFFERS),
                 a_bound(start, selector, "start"),
                 a_bound(end, selector, "end"),
             )
@@ -363,11 +361,13 @@ class _BytesLikeMixin[B: Object](_Mixin, name="bytes"):
         )
 
     def partition(self, sep: BytesLike) -> Tuple:
+        raw = bytes_like(sep, "partition")
+        return self._parted(self._value.partition(raw), raw, sep)
+
+    def _parted(self, parts: tuple[Any, ...], raw: object, sep: object) -> Tuple:
+        # A `bytes` answers the very separator it was handed, whatever its kind.
         return Tuple(
-            *[
-                self._rewrap(p)
-                for p in self._value.partition(bytes_like(sep, "partition"))
-            ]
+            *(cast("Object", sep) if p is raw else self._rewrap(p) for p in parts)
         )
 
     def removeprefix(self, prefix: BytesLike) -> B:
@@ -414,12 +414,8 @@ class _BytesLikeMixin[B: Object](_Mixin, name="bytes"):
         return self._pad(self._value.rjust, "rjust", width, fillchar)
 
     def rpartition(self, sep: BytesLike) -> Tuple:
-        return Tuple(
-            *[
-                self._rewrap(p)
-                for p in self._value.rpartition(bytes_like(sep, "rpartition"))
-            ]
-        )
+        raw = bytes_like(sep, "rpartition")
+        return self._parted(self._value.rpartition(raw), raw, sep)
 
     def rsplit(
         self,

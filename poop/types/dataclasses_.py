@@ -35,12 +35,14 @@ from poop.types._descriptor import message
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING as _ABSENT
+from poop.types._taken import walked
 from poop.types._unequal import generated, unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
 from poop.types.exceptions import module_mirror
 from poop.types.list import List
+from poop.types.mapping_proxy import entries_of
 from poop.types.meta import class_side_answers
 from poop.types.none import none
 from poop.types.object import Object
@@ -291,7 +293,8 @@ def field(  # noqa: PLR0913 — `dataclasses.field`'s own options
             f"field expects default_factory to be a class or a block, "
             f"got {_kind(default_factory)}"
         )
-    if not _is_absent(metadata) and not isinstance(metadata, Dict):
+    entries = None if _is_absent(metadata) else entries_of(metadata)
+    if entries is None and not _is_absent(metadata):
         raise mirrors.TypeError(
             f"field expects metadata to be a dict, got {_kind(metadata)}"
         )
@@ -299,7 +302,7 @@ def field(  # noqa: PLR0913 — `dataclasses.field`'s own options
         default=default,
         default_factory=cast("Any", default_factory),
         hash=None if _is_absent(hash) else _flag(hash),
-        metadata=None if _is_absent(metadata) else metadata._data,
+        metadata=entries,
         doc=None if _is_absent(doc) else a_text(doc, "field", "doc", ""),
         **cast("Any", options),
     )
@@ -559,7 +562,8 @@ class Dataclasses(Object, name="Dataclasses"):
     ) -> type:
         """A dataclass built from a name and its fields, as a class body would."""
         name = a_text(cls_name, "make_dataclass", "cls_name", "")
-        if not isinstance(fields, (List, Tuple)):
+        given = walked(fields)
+        if given is None:
             raise mirrors.TypeError(
                 f"#make_dataclass expects its fields as a list, got {_kind(fields)}"
             )
@@ -578,7 +582,7 @@ class Dataclasses(Object, name="Dataclasses"):
             raise mirrors.TypeError(
                 f"#make_dataclass got an unexpected keyword argument '{min(unknown)}'"
             )
-        specs = [_field_spec(entry) for entry in fields._items]
+        specs = [_field_spec(entry) for entry in given]
         try:
             built = dataclasses.make_dataclass(
                 name,

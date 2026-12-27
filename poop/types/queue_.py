@@ -17,7 +17,7 @@ import queue
 from typing import TYPE_CHECKING, Never, final
 
 from poop.types import mirrors
-from poop.types._argument import a_number, an_int
+from poop.types._argument import an_int
 from poop.types._bridge import to_poop
 from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
@@ -28,6 +28,7 @@ from poop.types.boolean import Boolean, to_boolean
 from poop.types.exceptions import module_mirror
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.threading_ import a_wait
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -61,7 +62,7 @@ def _wait(selector: str, block: object, timeout: object) -> tuple[bool, float | 
     flag = _flag(block, selector, "block", True)
     if _is_absent(timeout):
         return flag, None
-    seconds = a_number(timeout, selector, real=True)
+    seconds = a_wait(timeout, selector)
     if seconds < 0:
         raise mirrors.ValueError(
             f"#{selector}'s timeout must be non-negative, got {seconds}"

@@ -11,15 +11,17 @@ under `json`'s names and with `json`'s parameters. `JSONEncoder` and
 
 import json
 import json.decoder
-from typing import TYPE_CHECKING, Any, Never, cast, final
+from typing import TYPE_CHECKING, Any, ClassVar, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
 from poop.types._bridge import to_poop
+from poop.types._conversion import whole_of
 from poop.types._error_fields import built
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
+from poop.types._sentinel import MISSING
 from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean
@@ -152,8 +154,11 @@ def _block(value: object, selector: str, role: str) -> Callable[..., object] | N
 def _indent(value: object, selector: str = "dumps") -> int | str | None:
     if _is_absent(value):
         return None
-    if isinstance(value, (Int, Str)):
+    if isinstance(value, Str):
         return value._value
+    width = whole_of(value)
+    if width is not MISSING:
+        return width
     raise mirrors.TypeError(
         f"#{selector}'s indent must be none, an int or a str, got {_kind(value)}"
     )
@@ -272,6 +277,10 @@ class JSONEncoder(Object, name="JSONEncoder"):
         "indent",
         "skipkeys",
         "sort_keys",
+    )
+
+    _kept_on_the_object: ClassVar[frozenset[str]] = frozenset(
+        {"item_separator", "key_separator"}
     )
 
     _default: Callable[..., object] | None

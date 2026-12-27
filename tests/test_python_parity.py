@@ -3914,6 +3914,49 @@ idle.shutdown()
 "done".print()
 """,
     ),
+    "buffers filled and read through the system (ADR 340)": Pair(
+        python="""
+import array
+import mmap
+import os
+import socket
+
+a = array.array("b", [72, 105])
+read, write = os.pipe()
+print(os.writev(write, [a, b"x", memoryview(b"y")]))
+b = array.array("b", [0, 0])
+c = bytearray(2)
+print(os.readv(read, [b, c]))
+print(b, c)
+one, other = socket.socketpair()
+print(one.sendmsg([b"a", a]), other.recv_into(b), b)
+print(one.send(bytearray(b"hi")), other.recv(5))
+print(bytes(array.array("i", [1, 256])))
+m = mmap.mmap(-1, 3)
+m.write(b"abc")
+print(list(m), bytes(m))
+view = memoryview(array.array("d", [1.5, 2.5]))
+print(view[0], view.tolist())
+""",
+        poop="""
+a = Array("b", [72, 105])
+pipe = Os.pipe()
+Os.writev(pipe.at(1), [a, b"x", memoryview(b"y")]).print()
+b = Array("b", [0, 0])
+c = bytearray(2)
+Os.readv(pipe.at(0), [b, c]).print()
+(b, c).print()
+pair = Socket.socketpair()
+(pair.at(0).sendmsg([b"a", a]), pair.at(1).recv_into(b), b).print()
+(pair.at(0).send(bytearray(b"hi")), pair.at(1).recv(5)).print()
+bytes(Array("i", [1, 256])).print()
+m = Mmap.mmap(-1, 3)
+m.write(b"abc")
+(list(m), bytes(m)).print()
+view = memoryview(Array("d", [1.5, 2.5]))
+(view.at(0), view.tolist()).print()
+""",
+    ),
     "copies of an enumerate and of a zip (ADR 335)": Pair(
         python="""
 import copy

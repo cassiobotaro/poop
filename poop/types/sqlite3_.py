@@ -17,6 +17,7 @@ factory, an authorizer — and is handed POOP values.
 import builtins
 import sqlite3
 import weakref
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
@@ -24,21 +25,24 @@ from poop.types._alias import unalias
 from poop.types._argument import a_block, an_int, bytes_like
 from poop.types._at import indexing, no_key
 from poop.types._bridge import to_poop, to_python
+from poop.types._conversion import seconds_of
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raw import _faithful
+from poop.types._sentinel import MISSING
 from poop.types._steps import Steps
+from poop.types._taken import positions
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.datetime_ import Date, DateTime, Time
-from poop.types.dict import Dict
 from poop.types.exceptions import PoopExcMeta, module_mirror
 from poop.types.int import Int
 from poop.types.list import List
+from poop.types.mapping_proxy import entries_of
 from poop.types.memory_view import MemoryView
 from poop.types.none import none
 from poop.types.object import Object
@@ -47,7 +51,7 @@ from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator
+    from collections.abc import Callable, Iterator
 
     from poop.types.float import Float
     from poop.types.none import NoneClass
@@ -158,10 +162,10 @@ def _parameters(value: object, selector: str) -> object:
     """The parameters as `sqlite3` takes them: a sequence, or a mapping by name."""
     if _is_absent(value):
         return ()
-    if isinstance(value, Dict):
-        return {_faithful(k): _to_sql(v) for k, v in value._data.items()}
-    if isinstance(value, (Tuple, List)):
-        return tuple(_to_sql(v) for v in value)
+    if (entries := entries_of(value)) is not None:
+        return {to_python(k): _to_sql(v) for k, v in entries.items()}
+    if (given := positions(value)) is not None:
+        return tuple(map(_to_sql, given))
     raise mirrors.TypeError(
         f"#{selector}'s parameters must be a tuple, a list or a dict, "
         f"got {_kind(value)}"
@@ -556,7 +560,7 @@ class Cursor(_IteratorBase[Object], name="Cursor"):
 
 
 def _many(value: object, selector: str) -> Iterable[object]:
-    if not isinstance(value, _IterableMixin):
+    if not isinstance(value, Iterable):
         raise mirrors.TypeError(
             f"#{selector}'s parameters must be a collection, got {_kind(value)}"
         )
@@ -1002,8 +1006,8 @@ class DumpIterator(_IteratorBase[Str], name="dump_iterator"):
 
 
 def _seconds(value: object, selector: str, role: str = "ticks") -> float:
-    raw = _faithful(value)
-    if isinstance(raw, int | float) and not isinstance(raw, bool):
+    raw = seconds_of(value)
+    if raw is not MISSING:
         return float(raw)
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a number, got {_kind(value)}"

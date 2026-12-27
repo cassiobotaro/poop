@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, a_text, an_int, bytes_like
-from poop.types._mapping import _MappingMixin
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
@@ -24,6 +23,7 @@ from poop.types.bz2_ import optional_text, target
 from poop.types.exceptions import module_mirror
 from poop.types.file import File
 from poop.types.int import Int
+from poop.types.mapping_proxy import entries_of
 from poop.types.object import Object
 from poop.types.path_ import answer as on_disk
 
@@ -73,13 +73,14 @@ def _filters(value: object, selector: str) -> list[dict[str, object]] | None:
         return None
     chain: list[dict[str, object]] = []
     for spec in a_collection(value, selector):
-        if not isinstance(spec, _MappingMixin):
+        entries = entries_of(spec)
+        if entries is None:
             raise mirrors.TypeError(
                 f"#{selector}'s filters must hold dicts, "
                 f"got {article(type(spec).__name__)}"
             )
         options: dict[str, object] = {}
-        for key, option in spec._data.items():
+        for key, option in entries.items():
             name = _faithful(key)
             if not isinstance(name, str):
                 raise mirrors.TypeError(

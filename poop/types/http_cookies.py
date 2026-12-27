@@ -22,6 +22,7 @@ from poop.types._keyed import _DictMixin
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
+from poop.types._taken import entered, walked
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -55,9 +56,11 @@ def _cookie_answer[R](fn: Callable[..., R], *args: object) -> R:
 def _attrs(value: object, selector: str) -> list[str] | None:
     if _is_absent(value):
         return None
-    native = to_python(value)
-    if isinstance(native, list | tuple) and all(isinstance(a, str) for a in native):
-        return list(native)
+    names = walked(value)
+    if names is not None:
+        native = [_faithful(name) for name in names]
+        if all(isinstance(name, str) for name in native):
+            return native
     raise mirrors.TypeError(
         f"#{selector}'s attrs must be a list of strs or none, got {_kind(value)}"
     )
@@ -153,8 +156,8 @@ class Morsel(_DictMixin, Object, name="Morsel"):
         return Int(len(self._native))
 
     def update(self, values: object) -> NoneClass:
-        native = to_python(values)
-        if not isinstance(native, dict):
+        native = entered(values)
+        if native is None:
             raise mirrors.TypeError(
                 f"#update's values must be a dict, got {_kind(values)}"
             )
@@ -270,8 +273,10 @@ class BaseCookie(_DictMixin, Object, name="BaseCookie"):
             self.load(input)
 
     def load(self, rawdata: object) -> NoneClass:
-        native = to_python(rawdata)
-        if not isinstance(native, str | dict):
+        native = _faithful(rawdata)
+        if not isinstance(native, str):
+            native = entered(rawdata)
+        if native is None:
             raise mirrors.TypeError(
                 f"#load's rawdata must be a str or a dict, got {_kind(rawdata)}"
             )

@@ -20,7 +20,7 @@ from poop.types._bridge import to_poop
 from poop.types._error_fields import built, copied
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
 from poop.types._wrappers import Wrappers
@@ -111,9 +111,9 @@ def _pattern(value: object, selector: str) -> str | bytes | _NativePattern:
     )
 
 
-def _string(value: object, selector: str) -> str | bytes | bytearray | memoryview:
+def _string(value: object, selector: str) -> str | Buffer:
     raw = _faithful(value)
-    if isinstance(raw, str | bytes | bytearray | memoryview):
+    if isinstance(raw, (str, *BUFFERS)):
         return raw
     raise mirrors.TypeError(
         f"#{selector}'s string must be a str or a bytes-like object, got {_kind(value)}"
@@ -124,6 +124,8 @@ def _template(value: object, selector: str, role: str) -> str | bytes:
     raw = _faithful(value)
     if isinstance(raw, str | bytes):
         return raw
+    if isinstance(raw, BUFFERS):
+        return bytes(raw)
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a str or a bytes, got {_kind(value)}"
     )

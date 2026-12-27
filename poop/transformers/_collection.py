@@ -16,6 +16,7 @@ from poop.transformers.base import BuiltinRewriter, call_at
 from poop.types import mirrors
 from poop.types._conversion import asked_for_bytes
 from poop.types._message import article
+from poop.types._raw import BUFFERS, _faithful
 from poop.types._sentinel import MISSING
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
@@ -134,7 +135,11 @@ def _bytes_source(arg: object, name: str) -> bytes | bytearray | Iterable[int] |
     """What the builtin `name` is built from for `arg`, which is no text."""
     if arg is None:
         return b""
-    if isinstance(arg, (Bytes, ByteArray, Int)):
+    raw = _faithful(arg)
+    if isinstance(raw, BUFFERS):
+        # The bytes behind it, whatever its elements are.
+        return bytes(raw)
+    if isinstance(arg, Int):
         return arg._value
     if isinstance(arg, SupportsIndex):
         return operator.index(arg)

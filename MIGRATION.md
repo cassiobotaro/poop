@@ -3549,7 +3549,7 @@ A `StopIteration` raised by a block is never read as the end of the collection. 
 | `List`, `Tuple` | `index` | `index(obj, start=none, stop=none)` | optional search bounds; either may be given alone, as in Python |
 | `MemoryView` | `tobytes` | `tobytes(order=Str("C"))` | `order` ∈ `{"C", "F", "A"}` |
 | `MemoryView` | `hex` | `hex(sep=none, bytes_per_sep=Int(1))` | mirrors `Bytes.hex`; the one message that shows the contents |
-| `MemoryView` | `tolist` | `tolist()` | a `List` of `Int`, one per byte; takes no argument, as `memoryview.tolist` does |
+| `MemoryView` | `tolist` | `tolist()` | a `List` of `Int`, one per byte, or of what the `Array` viewed holds; takes no argument, as `memoryview.tolist` does |
 | `MemoryView` | `at_put` | `at_put(index, byte)` | writes through to the `bytearray` behind the view, and answers the view; a view of `bytes` refuses |
 | `MemoryView` | `readonly` | `readonly` | a `Boolean`: `true` over `bytes`, `false` over `bytearray`; an attribute, as in CPython |
 | `Set`, `FrozenSet` | `union`, `intersection`, `difference` | `(*others)` | each operand may be **any iterable** (`List`/`Tuple`/…), not only another set |
@@ -3748,11 +3748,11 @@ Python's `random` module, as a class with no instances ([ADR 95](doc/adr/0095-ra
 | `random.random()`, `random.uniform(a, b)`, `random.gauss()`, … | the same, on `Random` | a `float`; every distribution with `random`'s parameters and defaults |
 | `random.randint(a, b)`, `random.randrange(start, stop, step)`, `random.getrandbits(k)`, `random.binomialvariate(n, p)` | the same, on `Random` | an `int` |
 | `random.randbytes(n)` | `Random.randbytes(n)` | a `bytes` |
-| `random.choice(seq)` | `Random.choice(seq)` | an element of a `list`, `tuple`, `str`, `bytes`, `bytearray` or `range`; from a `list` or `tuple`, the element itself |
+| `random.choice(seq)` | `Random.choice(seq)` | an element of any sequence, as a `list`, a `tuple`, a `str`, a `deque` or a `range`; from a `list` or `tuple`, the element itself |
 | `random.choices(population, weights, *, cum_weights, k)`, `random.sample(population, k, *, counts)` | the same, on `Random` | a `list` |
 | `random.shuffle(xs)` | `Random.shuffle(xs)` | `None`; reorders a `list` or a `bytearray` in place |
 
-A wrong kind of argument is refused in POOP's words: `Random.randint(1.5, 6)` answers `#randint's a must be an int, got a float`, `Random.choice({1, 2})` answers `#choice expects a sequence, got a set`. A wrong value raises `random`'s own exception and sentence: `Random.choice([])` is `IndexError: Cannot choose from an empty sequence`. An empty range and a zero step are worded by POOP, since CPython's sentence spells a call: `Random.randint(5, 4)` is `ValueError: #randint's range is empty: 5 to 4`.
+A real number is an `int`, a `float`, a `bool` or a `Fraction`, as in Python, which refuses a `Decimal` here, and a population is any sequence ([ADR 340](doc/adr/0340-an-argument-takes-every-kind-python-takes.md)). A wrong kind of argument is refused in POOP's words: `Random.randint(1.5, 6)` answers `#randint's a must be an int, got a float`, `Random.choice({1, 2})` answers `#choice expects a sequence, got a set`. A wrong value raises `random`'s own exception and sentence: `Random.choice([])` is `IndexError: Cannot choose from an empty sequence`. An empty range and a zero step are worded by POOP, since CPython's sentence spells a call: `Random.randint(5, 4)` is `ValueError: #randint's range is empty: 5 to 4`.
 
 `random.Random(seed)` is `Random.Random(seed)`, and `random.SystemRandom()` is `Random.SystemRandom()`: each is a generator a program holds, and answers every function above as a message, drawn from its own state. A `SystemRandom` draws from the operating system's source, so `seed` does nothing and `getstate` and `setstate` raise `NotImplementedError`, as Python's do ([ADR 295](doc/adr/0295-random-random-and-systemrandom-are-generators-a-program-holds.md)). A program subclasses either, as Python's: one that overrides `random` or `getrandbits` draws every other value from it ([ADR 303](doc/adr/0303-what-a-subclass-overrides-is-what-its-module-uses.md)).
 
@@ -4133,7 +4133,7 @@ Python's `zlib` module, as a class with no instances ([ADR 120](doc/adr/0120-zli
 | Python | POOP | Answers |
 |---|---|---|
 | `zlib.MAX_WBITS`, `zlib.Z_BEST_COMPRESSION`, `zlib.ZLIB_VERSION`, … | `Zlib.MAX_WBITS`, `Zlib.Z_BEST_COMPRESSION`, `Zlib.ZLIB_VERSION`, … | attributes: an `int`, or a `str` for the two versions |
-| `zlib.compress(data, /, level=-1, wbits=15)` | `Zlib.compress(data, level, wbits)` | `bytes`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `zlib.compress(data, /, level=-1, wbits=15)` | `Zlib.compress(data, level, wbits)` | `bytes`; `data` is a buffer |
 | `zlib.decompress(data, /, wbits=15, bufsize=16384)` | `Zlib.decompress(data, wbits, bufsize)` | `bytes` |
 | `zlib.crc32(data, value=0, /)`, `zlib.adler32(data, value=1, /)` | `Zlib.crc32(data, value)`, `Zlib.adler32(data, value)` | an `int` |
 | `zlib.crc32_combine(c1, c2, len2)`, `zlib.adler32_combine(a1, a2, len2)` | the same, on `Zlib` | an `int` |
@@ -4237,7 +4237,7 @@ Python's `base64` module, as a class with no instances ([ADR 110](doc/adr/0110-b
 
 | Python | POOP | Answers |
 |---|---|---|
-| `base64.b64encode(s, altchars=None, *, padded=True, wrapcol=0)` | the same, on `Base64` | a `bytes`; `s` is a `bytes`, `bytearray` or `memoryview` |
+| `base64.b64encode(s, altchars=None, *, padded=True, wrapcol=0)` | the same, on `Base64` | a `bytes`; `s` is a buffer |
 | `base64.b64decode(s, altchars=None, validate=…, *, padded=True, ignorechars=…, canonical=False)` | the same, on `Base64` | a `bytes`; `s` may also be an ASCII `str` |
 | `standard_b64*`, `urlsafe_b64*`, `b32*`, `b32hex*`, `b16*`, `b85*`, `a85*`, `z85*`, `encodebytes`, `decodebytes` | the same, on `Base64` | a `bytes`; every parameter as in Python |
 | `base64.MAXLINESIZE`, `base64.MAXBINSIZE` | `Base64.MAXLINESIZE`, `Base64.MAXBINSIZE` | an `int` attribute |
@@ -4252,7 +4252,7 @@ Python's `hashlib` module, as a class with no instances ([ADR 109](doc/adr/0109-
 
 | Python | POOP | Answers |
 |---|---|---|
-| `hashlib.sha256(data=b"", *, usedforsecurity=True)`, and `md5`, `sha1`, `sha224`, `sha384`, `sha512`, `sha3_*` | the same, on `Hashlib` | a `HASH`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `hashlib.sha256(data=b"", *, usedforsecurity=True)`, and `md5`, `sha1`, `sha224`, `sha384`, `sha512`, `sha3_*` | the same, on `Hashlib` | a `HASH`; `data` is a buffer |
 | `hashlib.shake_128(data)`, `hashlib.shake_256(data)` | the same, on `Hashlib` | a `HASHXOF`, whose `digest(length)` and `hexdigest(length)` take the length |
 | `hashlib.blake2b(data, *, digest_size, key, salt, person, …)`, `blake2s` | the same, on `Hashlib` | a `blake2b` or `blake2s`; `Hashlib.blake2b.SALT_SIZE` and the other size constants are attributes |
 | `hashlib.new(name, data=b"", **kwargs)` | `Hashlib.new(name, data)` | the hash object of that algorithm; keywords only for BLAKE2 |
@@ -4308,7 +4308,7 @@ Python's `gzip` module, as a class with no instances ([ADR 121](doc/adr/0121-gzi
 
 | Python | POOP | Answers |
 |---|---|---|
-| `gzip.compress(data, compresslevel=6, *, mtime=0)` | `Gzip.compress(data, compresslevel, mtime=0)` | `bytes`; `data` is a `bytes`, `bytearray` or `memoryview` |
+| `gzip.compress(data, compresslevel=6, *, mtime=0)` | `Gzip.compress(data, compresslevel, mtime=0)` | `bytes`; `data` is a buffer |
 | `gzip.decompress(data)` | `Gzip.decompress(data)` | `bytes` |
 | `gzip.open(filename, mode="rb", compresslevel=6, encoding, errors, newline)` | `Gzip.open(filename, mode, compresslevel, encoding, errors, newline)` | a `File`: `bytes` in binary mode, `str` in text mode (`"rt"`, `"wt"`); `filename` is a `str`, a `Path` or an open binary `File` |
 | `except gzip.BadGzipFile` | `except_(Gzip.BadGzipFile, …)` | the class of a stream that is not gzip, under `OSError` |
@@ -4569,11 +4569,11 @@ Python's `struct.Struct`, with the rest of `struct` on its class side ([ADR 129]
 | `s.unpack(buf)`, `struct.unpack(fmt, buf)` | `s.unpack(buf)`, `Struct.unpack(fmt, buf)` | a `tuple` of `int`, `float`, `bool` and `bytes` |
 | `s.unpack_from(buf, offset)`, `struct.unpack_from(fmt, buf, offset)` | the same, through `s` or `Struct` | a `tuple` |
 | `s.iter_unpack(buf)`, `struct.iter_unpack(fmt, buf)` | the same, through `s` or `Struct` | a one-shot iterator of `tuple`s, which answers every collection message |
-| `s.pack_into(buf, offset, v)`, `struct.pack_into(fmt, buf, offset, v)` | the same, through `s` or `Struct` | `None`; `buf` is a `bytearray` or a writable `memoryview`, changed in place |
+| `s.pack_into(buf, offset, v)`, `struct.pack_into(fmt, buf, offset, v)` | the same, through `s` or `Struct` | `None`; `buf` is a `bytearray`, an `array`, an `Mmap` or a writable `memoryview`, changed in place |
 | `struct.calcsize(fmt)` | `Struct.calcsize(fmt)` | an `int` |
 | `except struct.error` | `.except_(Struct.error, …)` | the exception `struct` raises for a bad format, a buffer of the wrong size or a value out of range |
 
-A buffer is any of `bytes`, `bytearray` and `memoryview`. A wrong kind of argument is refused in POOP's words: `Struct(5)` answers `#Struct expects a format as a str or a bytes, got an int`, and `Struct.unpack("<I", "abcd")` answers `#unpack expects a buffer of bytes, got a str`. A wrong value keeps `struct`'s own sentence, raised as `Struct.error`: `Struct.unpack("<I", b"x")` is `error: unpack requires a buffer of 4 bytes`.
+A buffer is any of `bytes`, `bytearray`, `memoryview`, `Array` and `Mmap`, here and wherever Python takes a bytes-like object ([ADR 340](doc/adr/0340-an-argument-takes-every-kind-python-takes.md)). A wrong kind of argument is refused in POOP's words: `Struct(5)` answers `#Struct expects a format as a str or a bytes, got an int`, and `Struct.unpack("<I", "abcd")` answers `#unpack expects a buffer of bytes, got a str`. A wrong value keeps `struct`'s own sentence, raised as `Struct.error`: `Struct.unpack("<I", b"x")` is `error: unpack requires a buffer of 4 bytes`.
 
 ### `Array`
 
@@ -4708,7 +4708,7 @@ Python's `binascii` module, as a class with no instances ([ADR 149](doc/adr/0149
 | `binascii.BASE64_ALPHABET` and the nine other alphabets | `Binascii.BASE64_ALPHABET`, and so on | a `bytes` |
 | `binascii.Error`, `binascii.Incomplete` | `Binascii.Error`, `Binascii.Incomplete` | the classes of `binascii`'s failures; `Error` is a `ValueError` |
 
-Data is a `bytes`, a `bytearray` or a `memoryview`; a decoder also takes an ASCII `str`, as Python's does. A flag is a `bool` or an `int`, as Python's is. Another kind is refused in POOP's words: `Binascii.hexlify(5)` answers `#hexlify's data must be a bytes-like object, got an int`, and `Binascii.b2a_base64(b"x", padded="yes")` answers `#b2a_base64's padded must be a bool, got a str`. A malformed encoding keeps `binascii`'s sentence: `Binascii.unhexlify("zz")` is `Error: Non-hexadecimal digit found`.
+Data is a buffer; a decoder also takes an ASCII `str`, as Python's does. A flag is a `bool` or an `int`, as Python's is. Another kind is refused in POOP's words: `Binascii.hexlify(5)` answers `#hexlify's data must be a bytes-like object, got an int`, and `Binascii.b2a_base64(b"x", padded="yes")` answers `#b2a_base64's padded must be a bool, got a str`. A malformed encoding keeps `binascii`'s sentence: `Binascii.unhexlify("zz")` is `Error: Non-hexadecimal digit found`.
 
 ### `Mimetypes`
 
@@ -4895,7 +4895,7 @@ Python's `io` module, as a class with no instances ([ADR 159](doc/adr/0159-io-is
 | `io.BytesIO(initial_bytes)` | `Io.BytesIO(...)` | a `File` of bytes kept in memory |
 | `s.getvalue()`, `s.newlines`, `s.line_buffering` | the same | a `str`; `None`, a `str` or a `tuple`; a `bool` |
 | `b.getvalue()`, `b.getbuffer()`, `b.read1(size)` | the same | a `bytes`, a `memoryview`, a `bytes` |
-| `f.readinto(buffer)`, on any binary file, and `b.readinto1(buffer)` | the same; `buffer` a `bytearray` or a `memoryview` of one | how many bytes it wrote there |
+| `f.readinto(buffer)`, on any binary file, and `b.readinto1(buffer)` | the same; `buffer` a `bytearray`, an `Array` or a writable `memoryview` | how many bytes it wrote there |
 | `io.TextIOWrapper(buffer, encoding, errors, newline, line_buffering, write_through)` | `Io.TextIOWrapper(...)`, `buffer` a `File` opened as bytes | a `File` opened as text |
 | `io.text_encoding(encoding, stacklevel)` | `Io.text_encoding(...)` | a `str` |
 | `io.SEEK_SET`, `SEEK_CUR`, `SEEK_END`, `DEFAULT_BUFFER_SIZE` | `Io.SEEK_SET`, and so on | an `int` |
@@ -4924,7 +4924,7 @@ Python's `quopri` module, as a class with no instances ([ADR 161](doc/adr/0161-q
 
 | Python | POOP | Answers |
 |---|---|---|
-| `quopri.encodestring(s, quotetabs, header)`, `quopri.decodestring(s, header)` | `Quopri.encodestring(...)`, `Quopri.decodestring(...)`; `s` a `bytes`, a `bytearray` or a `memoryview` | a `bytes` |
+| `quopri.encodestring(s, quotetabs, header)`, `quopri.decodestring(s, header)` | `Quopri.encodestring(...)`, `Quopri.decodestring(...)`; `s` a buffer | a `bytes` |
 | `quopri.encode(input, output, quotetabs, header)`, `quopri.decode(input, output, header)` | `Quopri.encode(...)`, `Quopri.decode(...)`; `input` and `output` `File`s opened as bytes | `None` |
 
 A wrong kind is refused in POOP's words: `Quopri.encodestring("a")` answers `#encodestring's s must be a bytes-like object, got a str`, and `Quopri.encode(5, out, False)` answers `#encode's input must be a file opened as bytes, got an int`.
@@ -5689,6 +5689,8 @@ Python's `threading` module, as a class with no instances that holds its classes
 | `threading.excepthook = hook`, `threading.ExceptHookArgs` | `Threading.excepthook = lambda args: …`, `Threading.ExceptHookArgs` | `args.exc_type`, `args.exc_value`, `args.exc_traceback`, `args.thread` |
 | `threading.serialize_iterator(it)`, `synchronized_iterator(func)`, `concurrent_tee(it, n=2)` | the same; `func` a block | an iterator, a block, a `tuple` of iterators |
 | `threading.TIMEOUT_MAX`, `ThreadError`, `BrokenBarrierError` | `Threading.TIMEOUT_MAX` and so on | a `float`; `RuntimeError`; the exception `except_` catches |
+
+A `timeout`, here and wherever Python takes one, is an `int`, a `float`, a `Fraction`, a `Decimal` or an object with a `__float__` or an `__index__` ([ADR 340](doc/adr/0340-an-argument-takes-every-kind-python-takes.md)).
 
 `settrace`, `setprofile`, `gettrace`, `getprofile`, `settrace_all_threads` and `setprofile_all_threads` are not mirrored: they hand a program the interpreter's frames. A thread's error is printed on standard error as `Exception in thread <name>:` and the uncaught report's traceback, unless the program assigned its own hook; `Threading.excepthook = None` puts the default back. A program ends when its last thread that is not a daemon ends, even when the main thread failed or called `exit()`, as in Python; the main thread's error is reported once they end. Python's refusals are raised as their mirrors: `Threading.Lock().release()` answers `RuntimeError: release unlocked lock`, and `Threading.Lock().acquire("yes")` answers `#acquire's blocking must be a bool, got a str`.
 

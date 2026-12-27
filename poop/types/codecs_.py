@@ -24,7 +24,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._codec import encoding_name, handler_name, named_handler
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, _faithful
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.block import Block
 from poop.types.bytes import Bytes
@@ -47,10 +47,10 @@ def _data(value: object, selector: str) -> Any:  # noqa: ANN401 — a codec take
     """What a codec is handed: text or bytes, as a program's codec may take
     either (`rot13` codes text, `base64` bytes)."""
     raw = _faithful(value)
-    if isinstance(raw, memoryview):
-        return bytes(raw)
     if isinstance(raw, (str, bytes, bytearray)):
         return raw
+    if isinstance(raw, BUFFERS):
+        return bytes(raw)
     raise mirrors.TypeError(
         f"#{selector} expects a str or bytes, got {article(type(value).__name__)}"
     )

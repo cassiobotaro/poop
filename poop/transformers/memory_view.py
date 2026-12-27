@@ -2,8 +2,7 @@ from poop.transformers._arity import by_slot
 from poop.transformers.base import BaseTransformer, BuiltinRewriter
 from poop.types import mirrors
 from poop.types._alias import builtin_alias
-from poop.types.byte_array import ByteArray
-from poop.types.bytes import Bytes
+from poop.types._raw import BUFFERS, _faithful
 from poop.types.memory_view import MemoryView
 
 
@@ -17,8 +16,9 @@ def _poop_memoryview_from(*args: object, **kwargs: object) -> MemoryView:
         hint="write memoryview(b) over the buffer you mean",
     )
     arg = given.get(0)
-    if isinstance(arg, (Bytes, ByteArray)):
-        return MemoryView(memoryview(arg._value))
+    raw = _faithful(arg)
+    if isinstance(raw, BUFFERS):
+        return MemoryView(memoryview(raw))
     raise mirrors.TypeError(
         f"memoryview: a bytes-like object is required, not {type(arg).__qualname__}"
     )

@@ -21,8 +21,9 @@ from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types._sentinel import MISSING
+from poop.types._taken import walked
 from poop.types._unwrap import _is_absent
 from poop.types.named_tuple import _NamedTuple, namedtuple
 from poop.types.object import Object
@@ -42,6 +43,22 @@ if TYPE_CHECKING:
 _parse: Any = urllib.parse
 
 
+# What `urllib.parse` reads as `bytes` beyond a `bytes`, by function: it asks
+# some for a `decode`, some for an `isinstance`, and a cached one for a hash.
+_BYTES_LIKE_TEXT: dict[str, tuple[type, ...]] = {
+    "quote": (bytearray,),
+    "quote_plus": (bytearray,),
+    "quote_from_bytes": (bytearray,),
+    "urlparse": (bytearray,),
+    "urljoin": (bytearray,),
+    "urldefrag": (bytearray,),
+    "urlunparse": (bytearray,),
+    "parse_qs": (bytearray, memoryview),
+    "parse_qsl": (bytearray, memoryview),
+    "safe": BUFFERS,
+}
+
+
 def _text(value: object, selector: str, role: str) -> str | bytes:
     """The raw `str` or `bytes` behind a URL or a piece of one, or POOP's refusal.
 
@@ -51,6 +68,11 @@ def _text(value: object, selector: str, role: str) -> str | bytes:
     raw = _faithful(value)
     if isinstance(raw, str | bytes):
         return raw
+    kinds = _BYTES_LIKE_TEXT.get(
+        role if role in {"safe", "separator"} else selector, ()
+    )
+    if isinstance(raw, kinds):
+        return bytes(cast("Buffer", raw))
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a str or a bytes, "
         f"got {article(type(value).__name__)}"
@@ -89,9 +111,8 @@ def _answer(fn: Callable[..., object], *args: object, **kwargs: object) -> objec
 def _components(value: object, selector: str) -> tuple[object, ...]:
     if isinstance(value, _ResultMixin):
         return value._native()
-    native = to_python(value)
-    if isinstance(native, tuple | list):
-        return tuple(native)
+    if (parts := walked(value)) is not None:
+        return tuple(map(to_python, parts))
     raise mirrors.TypeError(
         f"#{selector} expects a tuple or a list of a URL's parts, "
         f"got {article(type(value).__name__)}"
@@ -486,7 +507,7 @@ class Parse(Object, name="Urllib.parse"):
     @staticmethod
     def quote_from_bytes(bs: Bytes, safe: object = "/") -> Str:
         raw = _faithful(bs)
-        if not isinstance(raw, bytes):
+        if not isinstance(raw, bytes | bytearray):
             raise mirrors.TypeError(
                 f"#quote_from_bytes's bs must be a bytes, got {article(type(bs).__name__)}"
             )

@@ -212,6 +212,5 @@ def test_communicate_refuses_text(capsys: pytest.CaptureFixture[str]) -> None:
         "p.communicate().await_()"
     )
     assert _printed(body, capsys) == (
-        "TypeError: #communicate's input must be a bytes, a bytearray or a "
-        "memoryview, got a str\n"
+        "TypeError: #communicate's input must be a bytes-like object, got a str\n"
     )
