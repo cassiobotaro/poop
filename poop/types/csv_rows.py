@@ -55,11 +55,11 @@ def lines(source: object, selector: str) -> Iterator[str]:
         if isinstance(raw, str):
             return raw
         if isinstance(raw, bytes | bytearray):
-            raise mirrors.TypeError(
+            raise Error(
                 f"#{selector} reads lines of str, got {_kind(line)} — "
                 "open the file in text mode"
             )
-        raise mirrors.TypeError(f"#{selector} reads lines of str, got {_kind(line)}")
+        raise Error(f"#{selector} reads lines of str, got {_kind(line)}")
 
     return map(read, items)
 

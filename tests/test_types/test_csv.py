@@ -135,10 +135,10 @@ def test_a_reader_reads_a_string_as_lines_of_one_character(
             "Csv.reader(5)",
             "TypeError: #reader reads a collection of str lines, got an int",
         ),
-        ("Csv.reader([1]).next()", "TypeError: #reader reads lines of str, got an int"),
+        ("Csv.reader([1]).next()", "Error: #reader reads lines of str, got an int"),
         (
             'Csv.reader([b"a"]).next()',
-            "TypeError: #reader reads lines of str, got a bytes — "
+            "Error: #reader reads lines of str, got a bytes — "
             "open the file in text mode",
         ),
         (
@@ -632,7 +632,7 @@ def test_a_file_opened_in_binary_mode_is_refused(tmp_path: pathlib.Path) -> None
     target.write_text("a,b\n")
     source = f'With(lambda: Path({str(target)!r}).open("rb")).do(lambda f: Csv.reader(f).next())'
     assert (
-        "TypeError: #reader reads lines of str, got a bytes — open the file in text mode"
+        "Error: #reader reads lines of str, got a bytes — open the file in text mode"
     ) in _refusal(source)
 
 
