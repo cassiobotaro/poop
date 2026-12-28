@@ -221,7 +221,7 @@ def test_binary_and_date_time_cross_as_poop_types(
         "])\n"
     )
     assert _printed(source, capsys) == (
-        "b'\\x00\\x01'\n<Binary b'ab'>\n20260101T10:00:00\n20260101T10:00:00\n"
+        "b'\\x00\\x01'\nab\n20260101T10:00:00\n20260101T10:00:00\n"
         "2026\nTrue\nTrue\nchanges\n"
     )
 
