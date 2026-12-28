@@ -649,7 +649,8 @@ class Message(_IterableMixin[Object], Object, name="Message"):
         return id(self._native)
 
     def __str__(self) -> str:
-        return str(_answer(self._native.as_string))
+        # Not `as_string`: an `EmailMessage` shows its headers as text, uncoded.
+        return str(_answer(str, self._native))
 
     def __bytes__(self) -> bytes:
         return bytes(_answer(self._native.as_bytes))

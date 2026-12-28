@@ -6869,6 +6869,32 @@ s = Sock()
 s.close()
 """,
     ),
+    "an email message prints its headers as text": Pair(
+        python="""
+import email.message
+from email.message import EmailMessage
+p = lambda *each: print(each)
+m = EmailMessage()
+m["Subject"] = "Ol\\xe1"
+m["To"] = "Jos\\xe9 <j@x.org>"
+m.set_content("hi")
+p(str(m), f"{m}" == str(m))
+p(m.as_string())
+old = email.message_from_string("A: b\\n\\nc")
+p(str(old))
+""",
+        poop="""
+p = lambda *each: each.print()
+m = Email.message.EmailMessage()
+m.at_put("Subject", "Ol\\xe1")
+m.at_put("To", "Jos\\xe9 <j@x.org>")
+m.set_content("hi")
+p(str(m), f"{m}" == str(m))
+p(m.as_string())
+old = Email.message_from_string("A: b\\n\\nc")
+p(str(old))
+""",
+    ),
 }
 
 
