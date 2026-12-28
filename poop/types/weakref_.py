@@ -437,7 +437,7 @@ class WeakSet(_IterableMixin[Object], Object, name="WeakSet"):
         return to_boolean(self._data == other._data)
 
     def __str__(self) -> str:
-        return f"<WeakSet at {id(self):#x}>"
+        return f"<{type(self).__name__} at {id(self):#x}>"
 
 
 def _all(*elements: Any) -> List:  # noqa: ANN401 — whatever the set holds

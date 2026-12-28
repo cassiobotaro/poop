@@ -322,7 +322,7 @@ class ExitStack(Object, name="ExitStack"):
         return bool(self._native.__exit__(*_native(kind, error, trace)))
 
     def __str__(self) -> str:
-        return "<ExitStack>"
+        return f"<{type(self).__name__}>"
 
 
 async def _awaited(answer: object, selector: str) -> object:
@@ -456,7 +456,7 @@ class AsyncExitStack(Object, name="AsyncExitStack"):
         return bool(await self._native.__aexit__(*_native(kind, error, trace)))
 
     def __str__(self) -> str:
-        return "<AsyncExitStack>"
+        return f"<{type(self).__name__}>"
 
 
 @final

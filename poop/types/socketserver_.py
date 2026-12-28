@@ -545,7 +545,7 @@ class BaseServer(Object, name="BaseServer"):
     def __str__(self) -> str:
         address = self._native.server_address
         where = f"{address[0]}:{address[1]}" if isinstance(address, tuple) else address
-        return f"<{next(k.__name__ for k in type(self).__mro__ if '_native_class' in vars(k))} {where}>"
+        return f"<{type(self).__name__} {where}>"
 
 
 class Threaded(BaseServer, name="BaseServer"):

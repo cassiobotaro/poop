@@ -204,7 +204,7 @@ class UID(_ValueEqMixin, Object, name="UID"):
         return self._native.data
 
     def __str__(self) -> str:
-        return f"UID({self._native.data})"
+        return f"{type(self).__name__}({self._native.data})"
 
 
 _XML = PlistFormat._of(plistlib.FMT_XML)

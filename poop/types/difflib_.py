@@ -244,7 +244,7 @@ class Match(Tuple, name="Match"):
         return self._items[2]
 
     def __str__(self) -> str:
-        return f"Match(a={self.a!r}, b={self.b!r}, size={self.size!r})"
+        return f"{type(self).__name__}(a={self.a!r}, b={self.b!r}, size={self.size!r})"
 
     def __repr__(self) -> str:
         return str(self)

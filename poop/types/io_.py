@@ -147,7 +147,7 @@ class StringIO(File, name="StringIO"):
         return to_boolean(cast("io.StringIO", self._file).line_buffering)
 
     def __str__(self) -> str:
-        return "<StringIO>"
+        return f"<{type(self).__name__}>"
 
 
 @final
@@ -182,7 +182,7 @@ class BytesIO(File, name="BytesIO"):
         return self._filled("readinto1", b)
 
     def __str__(self) -> str:
-        return "<BytesIO>"
+        return f"<{type(self).__name__}>"
 
 
 def _text_wrapper(  # noqa: PLR0913, PLR0917 — io's own parameters

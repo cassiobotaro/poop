@@ -582,7 +582,7 @@ class Namespace(Object, name="Namespace"):
         shown = ", ".join(
             f"{key}={live(value)!r}" for key, value in vars(self._native).items()
         )
-        return f"Namespace({shown})"
+        return f"{type(self).__name__}({shown})"
 
     def __repr__(self) -> str:
         return str(self)
@@ -912,7 +912,7 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
     color = _flag("color")
 
     def __str__(self) -> str:
-        return f"ArgumentParser(prog={self._native.prog!r})"
+        return f"{type(self).__name__}(prog={self._native.prog!r})"
 
     def __repr__(self) -> str:
         return str(self)

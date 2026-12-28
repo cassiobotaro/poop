@@ -172,7 +172,7 @@ class Shelf(_KeyedMixin, Object, name="Shelf"):
         answer(self._native.close)
 
     def __str__(self) -> str:
-        return "<Shelf>"
+        return f"<{type(self).__name__}>"
 
 
 @final

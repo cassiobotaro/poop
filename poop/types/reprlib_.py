@@ -250,7 +250,7 @@ class Repr(Object, name="Repr"):
             )
 
     def __str__(self) -> str:
-        return "<Repr>"
+        return f"<{type(self).__name__}>"
 
 
 _LIMITS = frozenset(

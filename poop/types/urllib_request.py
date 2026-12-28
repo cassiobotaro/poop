@@ -557,7 +557,7 @@ class Request(Object, name="Request"):
         return to_boolean(past(self._native).has_proxy())
 
     def __str__(self) -> str:
-        return f"<Request {self._native.get_method()} {self._native.full_url}>"
+        return f"<{type(self).__name__} {self._native.get_method()} {self._native.full_url}>"
 
 
 def _target(url: object) -> str | urllib.request.Request:

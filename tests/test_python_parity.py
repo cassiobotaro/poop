@@ -6836,6 +6836,39 @@ class B(Io.BytesIO):
 p(list(B(b"a\\nb")),B(b"a\\nb").readlines(),B(b"a").readline())
 """,
     ),
+    "a library object of a program's class is named after it": Pair(
+        python="""
+import argparse, csv, io, json, socket, textwrap, zipfile
+from xml.etree import ElementTree
+p = lambda *each: print(each)
+class Job(textwrap.TextWrapper): pass
+class Rows(csv.DictWriter): pass
+class Tool(argparse.ArgumentParser): pass
+class Shape(json.JSONEncoder): pass
+class Sock(socket.socket): pass
+class Tree(ElementTree.ElementTree): pass
+class Pack(zipfile.ZipFile): pass
+
+s = Sock()
+for made, name in [(Job(), "Job"), (Rows(io.StringIO(), ["a"]), "Rows"), (Tool(prog="x"), "Tool"), (Shape(), "Shape"), (s, "Sock"), (Tree(), "Tree"), (Pack(io.BytesIO(), "w"), "Pack")]:
+    p(name in repr(made), "poop" in repr(made))
+s.close()
+""",
+        poop="""
+p = lambda *each: each.print()
+class Job(Textwrap.TextWrapper): pass
+class Rows(Csv.DictWriter): pass
+class Tool(Argparse.ArgumentParser): pass
+class Shape(Json.JSONEncoder): pass
+class Sock(Socket.socket): pass
+class Tree(ElementTree.ElementTree): pass
+class Pack(Zipfile.ZipFile): pass
+
+s = Sock()
+[(Job(), "Job"), (Rows(Io.StringIO(), ["a"]), "Rows"), (Tool(prog="x"), "Tool"), (Shape(), "Shape"), (s, "Sock"), (Tree(), "Tree"), (Pack(Io.BytesIO(), "w"), "Pack")].do(lambda each: p(each.at(0).repr().includes(each.at(1)), each.at(0).repr().includes("poop")))
+s.close()
+""",
+    ),
 }
 
 

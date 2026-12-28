@@ -576,7 +576,7 @@ class Cursor(_IteratorBase[Object], name="Cursor"):
         self._row_factory = none if _is_absent(value) else value
 
     def __str__(self) -> str:
-        return "<Cursor>"
+        return f"<{type(self).__name__}>"
 
 
 def _many(value: object, selector: str) -> Iterable[object]:
@@ -683,7 +683,7 @@ class Blob(Object, name="Blob"):
         self._native.close()
 
     def __str__(self) -> str:
-        return "<Blob>"
+        return f"<{type(self).__name__}>"
 
 
 @final
@@ -1015,7 +1015,7 @@ class Connection(Object, name="Connection"):
         return False
 
     def __str__(self) -> str:
-        return "<Connection>"
+        return f"<{type(self).__name__}>"
 
 
 @final

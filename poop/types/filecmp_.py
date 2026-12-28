@@ -209,7 +209,7 @@ class dircmp(Object, name="dircmp"):  # noqa: N801 — filecmp's own name
         return none
 
     def __str__(self) -> str:
-        return f"<dircmp {self._native.left!s} {self._native.right!s}>"
+        return f"<{type(self).__name__} {self._native.left!s} {self._native.right!s}>"
 
 
 # The comparisons of the subdirectories both sides have.

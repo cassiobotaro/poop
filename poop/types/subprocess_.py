@@ -457,7 +457,7 @@ class CompletedProcess(Object, name="CompletedProcess"):
             fields.append(f"stdout={self._stdout!r}")
         if self._stderr is not none:
             fields.append(f"stderr={self._stderr!r}")
-        return f"CompletedProcess({', '.join(fields)})"
+        return f"{type(self).__name__}({', '.join(fields)})"
 
     def __repr__(self) -> str:
         return str(self)

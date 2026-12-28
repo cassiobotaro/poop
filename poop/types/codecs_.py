@@ -390,7 +390,7 @@ class CodecInfo(Object, name="CodecInfo"):
         return _poop(_coded(coder, data, selector, *handler))
 
     def __str__(self) -> str:
-        return f"<CodecInfo {self._native.name!r}>"
+        return f"<{type(self).__name__} {self._native.name!r}>"
 
 
 @final
@@ -432,7 +432,7 @@ class IncrementalEncoder(Object, name="IncrementalEncoder"):
         return none
 
     def __str__(self) -> str:
-        return "<IncrementalEncoder>"
+        return f"<{type(self).__name__}>"
 
 
 @final
@@ -471,7 +471,7 @@ class IncrementalDecoder(Object, name="IncrementalDecoder"):
         return none
 
     def __str__(self) -> str:
-        return "<IncrementalDecoder>"
+        return f"<{type(self).__name__}>"
 
 
 @final

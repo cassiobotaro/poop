@@ -155,7 +155,7 @@ class LinearRegression(Tuple, name="LinearRegression"):
         return self._items[1]
 
     def __str__(self) -> str:
-        return f"LinearRegression(slope={self.slope}, intercept={self.intercept})"
+        return f"{type(self).__name__}(slope={self.slope}, intercept={self.intercept})"
 
     def __repr__(self) -> str:
         return str(self)
