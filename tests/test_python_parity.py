@@ -6780,6 +6780,41 @@ g=G("::1%z/64")
 p(g.netmask,g.hostmask,g.network,g.ip,g.scope_id)
 """,
     ),
+    "a counter asks a program's get for each count": Pair(
+        python="""
+from collections import Counter
+p = lambda *each: print(each)
+class C(Counter):
+    def get(self,k,d=None): return 10
+class L(Counter):
+    def get(self,k,d=None): p("get",k); return super().get(k,d)
+c=C("aab"); p(sorted(c.items())); c.update("z"); c.update({"q":2}); c.subtract("a"); c.update(w=3); p(sorted(c.items()))
+l=L("ab"); l.update("a"); p(sorted(l.items())); p((l+l)["a"],l==l); l=L({"a":1}); l.update({"a":2}); p(l["a"])
+""",
+        poop="""
+p = lambda *each: each.print()
+class C(Counter):
+    def get(self,k,d=None): return 10
+class L(Counter):
+    def get(self,k,d=None):
+        p("get",k)
+        return super().get(k,d)
+c=C("aab")
+p(c.items().sorted())
+c.update("z")
+c.update({"q":2})
+c.subtract("a")
+c.update(w=3)
+p(c.items().sorted())
+l=L("ab")
+l.update("a")
+p(l.items().sorted())
+p((l+l).at("a"),l==l)
+l=L({"a":1})
+l.update({"a":2})
+p(l.at("a"))
+""",
+    ),
 }
 
 

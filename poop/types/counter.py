@@ -18,7 +18,7 @@ from poop.types._argument import a_collection, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import crossing, hooked, past
 from poop.types._mapping import stores
-from poop.types._unequal import written_by_program
+from poop.types._unequal import programs_own, written_by_program
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
@@ -110,6 +110,10 @@ class Counter(Dict, name="Counter"):
         self._data.clear()
         self._data.update(fresh)
 
+    def _asks(self) -> bool:
+        """Whether the program writes a message each count goes through."""
+        return stores(type(self)) or programs_own(type(self), "get")
+
     def _counted(
         self,
         selector: str,
@@ -151,7 +155,7 @@ class Counter(Dict, name="Counter"):
     def update(
         self, other: Object | NoneClass | None = None, /, **pairs: Object
     ) -> NoneClass:
-        if stores(type(self)):
+        if self._asks():
             self._stored("update", other, pairs, 1)
         else:
             self._counted("update", other, pairs, collections.Counter.update)
@@ -164,7 +168,8 @@ class Counter(Dict, name="Counter"):
         pairs: dict[str, Object],
         sign: int,
     ) -> None:
-        """Each count changed through the program's own `at_put`, as Python does.
+        """Each count changed through the program's own `get` and `at_put`, as Python
+        does.
 
         `update` with a mapping fills an empty counter without it, as
         `dict.update` does.
@@ -186,7 +191,7 @@ class Counter(Dict, name="Counter"):
     def subtract(
         self, other: Object | NoneClass | None = None, /, **pairs: Object
     ) -> NoneClass:
-        if stores(type(self)):
+        if self._asks():
             self._stored("subtract", other, pairs, -1)
         else:
             self._counted("subtract", other, pairs, collections.Counter.subtract)
