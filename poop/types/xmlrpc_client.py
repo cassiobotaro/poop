@@ -100,7 +100,7 @@ class Binary(Object, name="Binary"):
     __hash__ = None
 
     def __str__(self) -> str:
-        return f"<Binary {self._native.data!r}>"
+        return f"<{type(self).__name__} {self._native.data!r}>"
 
 
 # What Python compares a moment with another object's by.
@@ -366,7 +366,7 @@ class MultiCall(Object, name="MultiCall"):
         return List(*(poop(r) for r in answer(ERRORS, lambda: list(self._native()))))
 
     def __str__(self) -> str:
-        return "<MultiCall>"
+        return f"<{type(self).__name__}>"
 
 
 def _a_tuple(value: object, selector: str) -> tuple[object, ...]:

@@ -354,7 +354,7 @@ class TarInfo(Object, name="TarInfo"):
 
     def __str__(self) -> str:
         # Python's repr carries the record's address, which no program reads.
-        return f"<TarInfo {self._native.name!r}>"
+        return f"<{type(self).__name__} {self._native.name!r}>"
 
 
 def _source(
@@ -688,7 +688,7 @@ class TarFile(_IterableMixin[TarInfo], Object, name="TarFile"):
         answer(self._native.close)
 
     def __str__(self) -> str:
-        return f"<TarFile {self._native.name!r}>"
+        return f"<{type(self).__name__} {self._native.name!r}>"
 
 
 def _filtered(

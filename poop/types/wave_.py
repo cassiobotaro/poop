@@ -218,7 +218,7 @@ class Wave_read(_WaveMixin, Object, name="Wave_read"):  # noqa: N801 — wave's 
         return none
 
     def __str__(self) -> str:
-        return "<Wave_read>"
+        return f"<{type(self).__name__}>"
 
 
 @final
@@ -307,7 +307,7 @@ class Wave_write(_WaveMixin, Object, name="Wave_write"):  # noqa: N801 — wave'
         return none
 
     def __str__(self) -> str:
-        return "<Wave_write>"
+        return f"<{type(self).__name__}>"
 
 
 @final

@@ -314,7 +314,7 @@ class DictWriter(Object, name="DictWriter"):
         self._native.extrasaction = action.lower()
 
     def __str__(self) -> str:
-        return f"<DictWriter fieldnames={self._native.fieldnames!r}>"
+        return f"<{type(self).__name__} fieldnames={self._native.fieldnames!r}>"
 
 
 def _record(value: object) -> dict[object, object]:

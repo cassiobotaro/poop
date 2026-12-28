@@ -857,7 +857,7 @@ class Formatter(Object, name="Formatter"):
         self._converter = a_block(value, "Formatter", "a converter", param="seconds")
 
     def __str__(self) -> str:
-        return f"<Formatter {self._native._fmt!r}>"
+        return f"<{type(self).__name__} {self._native._fmt!r}>"
 
     def __repr__(self) -> str:
         return str(self)
@@ -887,7 +887,7 @@ class Filter(Object, name="Filter"):
         return Int(self._native.nlen)
 
     def __str__(self) -> str:
-        return f"<Filter {self._native.name!r}>"
+        return f"<{type(self).__name__} {self._native.name!r}>"
 
     def __repr__(self) -> str:
         return str(self)

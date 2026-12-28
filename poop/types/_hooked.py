@@ -82,6 +82,9 @@ def hooked[T](
             kind.__name__,
             (native_class,),
             {
+                # Python's text for some names the class by its module.
+                "__module__": kind.__module__,
+                "__qualname__": kind.__qualname__,
                 "__deepcopy__": deeply,
                 **{name: sent(name, hook) for name, hook in asked.items()},
                 **{name: _always(poop, hook) for name, hook in (own or {}).items()},

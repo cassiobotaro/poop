@@ -383,7 +383,7 @@ class SSLContext(Object, name="SSLContext"):
             ssl.PROTOCOL_TLS_CLIENT: "client",
             ssl.PROTOCOL_TLS_SERVER: "server",
         }.get(protocol, protocol.name)
-        return f"<SSLContext {side}>"
+        return f"<{type(self).__name__} {side}>"
 
 
 def a_context(

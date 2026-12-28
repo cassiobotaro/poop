@@ -226,7 +226,7 @@ class mmap(_IterableMixin[Bytes], Object, name="mmap"):  # noqa: N801 — mmap's
 
     def __str__(self) -> str:
         state = "closed" if self._raw.closed else f"length={len(self._raw)}"
-        return f"<mmap {state}>"
+        return f"<{type(self).__name__} {state}>"
 
 
 @final

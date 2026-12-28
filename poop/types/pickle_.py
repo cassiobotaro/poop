@@ -1306,7 +1306,7 @@ class Pickler(Object, name="Pickler"):
         return none
 
     def __str__(self) -> str:
-        return "<Pickler>"
+        return f"<{type(self).__name__}>"
 
 
 class Unpickler(Object, name="Unpickler"):
@@ -1395,7 +1395,7 @@ class Unpickler(Object, name="Unpickler"):
         )
 
     def __str__(self) -> str:
-        return "<Unpickler>"
+        return f"<{type(self).__name__}>"
 
 
 def _opcodes() -> dict[str, Bytes]:

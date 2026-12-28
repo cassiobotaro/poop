@@ -187,7 +187,7 @@ class TextWrapper(Object, name="TextWrapper"):
             value = getattr(self._native, name)
             if name != "width" and value != default:
                 shown.append(f"{name}={value!r}")
-        return f"TextWrapper({', '.join(shown)})"
+        return f"{type(self).__name__}({', '.join(shown)})"
 
     def __repr__(self) -> str:
         return str(self)
