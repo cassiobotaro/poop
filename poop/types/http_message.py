@@ -91,6 +91,9 @@ class HTTPMessage(Object, name="HTTPMessage"):
     def len(self) -> Int:
         return Int(len(self._message))
 
+    def __bool__(self) -> bool:
+        return bool(self._message)
+
     def get_content_type(self) -> Str:
         return Str(self._message.get_content_type())
 

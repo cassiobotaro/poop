@@ -1,8 +1,11 @@
 """`HTTPMessage`: the headers a response answers, read from `data:` URLs offline."""
 
+import http.client
+
 import pytest
 
 from poop.interpreter import Interpreter
+from poop.types.http_message import HTTPMessage
 
 _HTML = 'Urllib.request.urlopen("data:text/html;charset=latin-1,hi").headers'
 
@@ -69,3 +72,10 @@ def test_headers_have_no_constructor(capsys: pytest.CaptureFixture[str]) -> None
         "TypeError: HTTPMessage has no constructor — a response answers one, "
         'as in Urllib.request.urlopen("https://example.com").headers\n'
     )
+
+
+def test_headers_with_none_among_them_are_false() -> None:
+    native = http.client.HTTPMessage()
+    assert not HTTPMessage._of(native)
+    native["A"] = "1"
+    assert HTTPMessage._of(native)
