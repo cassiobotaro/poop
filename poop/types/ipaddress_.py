@@ -145,6 +145,11 @@ def _read(name: str) -> property:
     """A read-only attribute answering what Python's attribute `name` does."""
 
     def get(self: _IP) -> object:
+        # A network and an interface hold some as their own, where `past` does
+        # not look.
+        held = getattr(self._value, "__dict__", {})
+        if name in held:
+            return _poop(held[name])
         return _poop(_answer(getattr, past(self._value), name))
 
     get.__name__ = name
