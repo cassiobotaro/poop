@@ -6895,6 +6895,20 @@ old = Email.message_from_string("A: b\\n\\nc")
 p(str(old))
 """,
     ),
+    "a csv reader handed no text raises Csv.Error": Pair(
+        python="""
+import csv
+p = lambda *each: print(each)
+for lines in ([1], b"ab", [b"a"]):
+    for read in (csv.reader, csv.DictReader):
+        try: list(read(lines))
+        except csv.Error as e: p(type(e).__name__)
+""",
+        poop="""
+p = lambda *each: each.print()
+[[1], b"ab", [b"a"]].do(lambda lines: [Csv.reader, Csv.DictReader].do(lambda read: Try(lambda: list(read(lines))).except_(Csv.Error, lambda e: p(e.class_name())).run()))
+""",
+    ),
 }
 
 
