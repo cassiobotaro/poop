@@ -499,6 +499,9 @@ class BaseMailbox(_IterableMixin[Object], Object, name="Mailbox"):
     def len(self) -> Int:
         return Int(_answer(len, self._native))
 
+    def __bool__(self) -> bool:
+        return bool(self._native)
+
     def keys(self) -> List:
         return List(*(self._poop_key(k) for k in _answer(past(self._native).keys)))
 

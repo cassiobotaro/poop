@@ -6909,6 +6909,31 @@ p = lambda *each: each.print()
 [[1], b"ab", [b"a"]].do(lambda lines: [Csv.reader, Csv.DictReader].do(lambda read: Try(lambda: list(read(lines))).except_(Csv.Error, lambda e: p(e.class_name())).run()))
 """,
     ),
+    "an empty mailbox is false": Pair(
+        python="""
+import mailbox, os, tempfile
+p = lambda *each: print(each)
+with tempfile.TemporaryDirectory() as d:
+    for kind in (mailbox.mbox, mailbox.MH, mailbox.Maildir):
+        box = kind(os.path.join(d, kind.__name__))
+        p(bool(box), len(box))
+        box.add("A: 1\\n\\nb")
+        p(bool(box), len(box))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Check:
+    def box(self, d, kind):
+        box = kind(Os.path.join(d, kind.name()))
+        p(bool(box), box.len())
+        box.add("A: 1\\n\\nb")
+        p(bool(box), box.len())
+
+    def all(self, d): [Mailbox.mbox, Mailbox.MH, Mailbox.Maildir].do(lambda kind: self.box(d, kind))
+
+With(lambda: Tempfile.TemporaryDirectory()).do(Check().all)
+""",
+    ),
 }
 
 
