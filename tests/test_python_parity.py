@@ -6815,6 +6815,27 @@ l.update({"a":2})
 p(l.at("a"))
 """,
     ),
+    "text is encoded and lines are walked past an override": Pair(
+        python="""
+import json, io
+p = lambda *each: print(each)
+class J(json.JSONEncoder):
+    def iterencode(self,o,_one_shot=False): return ["<",*super().iterencode(o),">"]
+p(J().encode("a"),J().encode([1]))
+class B(io.BytesIO):
+    def readline(self,*a): return b"mine"
+p(list(B(b"a\\nb")),B(b"a\\nb").readlines(),B(b"a").readline())
+""",
+        poop="""
+p = lambda *each: each.print()
+class J(Json.JSONEncoder):
+    def iterencode(self,o,_one_shot=False): return ["<",*super().iterencode(o),">"]
+p(J().encode("a"),J().encode([1]))
+class B(Io.BytesIO):
+    def readline(self,*a): return b"mine"
+p(list(B(b"a\\nb")),B(b"a\\nb").readlines(),B(b"a").readline())
+""",
+    ),
 }
 
 

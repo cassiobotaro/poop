@@ -6,6 +6,7 @@ every collection message (`f.do(lambda line: line.print())`), as a Python
 file is its own iterator.
 """
 
+import io
 from typing import TYPE_CHECKING, Any, Never, Self
 
 from poop.types import mirrors
@@ -22,7 +23,6 @@ from poop.types.none import none
 from poop.types.string import Str
 
 if TYPE_CHECKING:
-    import io
     from collections.abc import Callable
 
     from poop.types.boolean import Boolean
@@ -54,7 +54,11 @@ class _Lines:
         return self
 
     def __next__(self) -> Str | Bytes:
-        line = _answer(self._of._file.readline)
+        file = self._of._file
+        # Python's `BytesIO` finds its next line without sending `readline`.
+        if isinstance(file, io.BytesIO):
+            file = past(file)
+        line = _answer(file.readline)
         if not line:
             raise mirrors.StopIteration
         return self._of._wrap(line)

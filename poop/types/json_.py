@@ -334,10 +334,14 @@ class JSONEncoder(Object, name="JSONEncoder"):
         _unencodable(o)
 
     def encode(self, o: object) -> Str:
-        chunks = self.iterencode(o)
+        # Text is encoded on its own, not through `iterencode`, as Python does.
+        chunks = self._chunks(o) if isinstance(o, Str) else self.iterencode(o)
         return Str("".join(_separator(chunk, "iterencode's piece") for chunk in chunks))
 
     def iterencode(self, o: object, _one_shot: object = False) -> _Chunks:
+        return self._chunks(o)
+
+    def _chunks(self, o: object) -> _Chunks:
         circular = _flag(self.check_circular, "JSONEncoder", "check_circular")
 
         answer = getattr(self, "_default", None) or self.default
@@ -364,7 +368,7 @@ class JSONEncoder(Object, name="JSONEncoder"):
         return _Chunks(_answer(lambda: list(native.iterencode(encodable))))
 
     def __str__(self) -> str:
-        return "<JSONEncoder>"
+        return f"<{type(self).__name__}>"
 
 
 _WHITESPACE = json.decoder.WHITESPACE  # ty: ignore[missing-attribute]
@@ -449,7 +453,7 @@ class JSONDecoder(Object, name="JSONDecoder"):
         return Tuple(to_poop(value), Int(end))
 
     def __str__(self) -> str:
-        return "<JSONDecoder>"
+        return f"<{type(self).__name__}>"
 
 
 def _encoder_options(  # noqa: PLR0913, PLR0917 — json.dumps's own parameters
