@@ -6751,6 +6751,35 @@ p(Load(2.5).real, Load(2.5).conjugate())
 p(Half(1, 2).real.class_name(), Half(1, 2).conjugate().class_name(), Half(1, 2).real)
 """,
     ),
+    "a program's network answers its mask": Pair(
+        python="""
+import ipaddress as I
+p = lambda *each: print(each)
+class N(I.IPv4Network): pass
+class M(I.IPv6Network): pass
+class F(I.IPv4Interface): pass
+class G(I.IPv6Interface): pass
+n=N("10.0.0.0/30"); p(n.netmask,n.hostmask,n.network_address,n.broadcast_address,n.prefixlen,n[1],n.with_netmask,n)
+m=M("2001:db8::/126"); p(m.netmask,m.hostmask,m.network_address,m[2])
+f=F("10.0.0.1/24"); p(f.netmask,f.hostmask,f.network,f.ip,f.with_netmask,f+1)
+g=G("::1%z/64"); p(g.netmask,g.hostmask,g.network,g.ip,g.scope_id)
+""",
+        poop="""
+p = lambda *each: each.print()
+class N(Ipaddress.IPv4Network): pass
+class M(Ipaddress.IPv6Network): pass
+class F(Ipaddress.IPv4Interface): pass
+class G(Ipaddress.IPv6Interface): pass
+n=N("10.0.0.0/30")
+p(n.netmask,n.hostmask,n.network_address,n.broadcast_address,n.prefixlen,n.at(1),n.with_netmask,n)
+m=M("2001:db8::/126")
+p(m.netmask,m.hostmask,m.network_address,m.at(2))
+f=F("10.0.0.1/24")
+p(f.netmask,f.hostmask,f.network,f.ip,f.with_netmask,f+1)
+g=G("::1%z/64")
+p(g.netmask,g.hostmask,g.network,g.ip,g.scope_id)
+""",
+    ),
 }
 
 
