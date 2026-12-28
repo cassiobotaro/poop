@@ -100,6 +100,10 @@ class Binary(Object, name="Binary"):
     __hash__ = None
 
     def __str__(self) -> str:
+        # Its bytes as text, as Python's prints.
+        return str(self._native)
+
+    def __repr__(self) -> str:
         return f"<{type(self).__name__} {self._native.data!r}>"
 
 
@@ -173,6 +177,9 @@ class DateTime(Object, name="DateTime"):
 
     def __str__(self) -> str:
         return self._native.value
+
+    def __repr__(self) -> str:
+        return f"<{type(self).__name__} {self._native.value!r}>"
 
 
 def poop(value: object) -> Any:  # noqa: ANN401 — whichever POOP value it unmarshals to

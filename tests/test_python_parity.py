@@ -6934,6 +6934,21 @@ class Check:
 With(lambda: Tempfile.TemporaryDirectory()).do(Check().all)
 """,
     ),
+    "an xml-rpc binary prints its bytes as text": Pair(
+        python="""
+import xmlrpc.client
+p = lambda *each: print(each)
+b = xmlrpc.client.Binary(b"caf\\xe9")
+d = xmlrpc.client.DateTime("20200101T00:00:00")
+p(str(b), f"{b}", str(d), "<DateTime '20200101T00:00:00'" in repr(d))
+""",
+        poop="""
+p = lambda *each: each.print()
+b = Xmlrpc.client.Binary(b"caf\\xe9")
+d = Xmlrpc.client.DateTime("20200101T00:00:00")
+p(str(b), f"{b}", str(d), d.repr().includes("<DateTime '20200101T00:00:00'"))
+""",
+    ),
 }
 
 
