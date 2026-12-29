@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Never, final
 from poop.types import mirrors
 from poop.types._argument import an_int, bytes_like
 from poop.types._bridge import to_poop, to_python
+from poop.types._filelike import filelike
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unwrap import _is_absent, as_flag
@@ -136,6 +137,8 @@ def _data(value: object, selector: str) -> bytes | str:
 def _binary(value: object, selector: str) -> io.IOBase:
     if isinstance(value, File) and value._binary:
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(
         f"#{selector}'s fp must be a file opened as bytes, "
         f"got {article(type(value).__name__)}"

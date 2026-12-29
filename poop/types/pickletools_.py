@@ -14,6 +14,7 @@ from typing import IO, TYPE_CHECKING, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import an_int, bytes_like
 from poop.types._bridge import to_poop
+from poop.types._filelike import filelike
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unwrap import _is_absent
@@ -41,6 +42,8 @@ def _out(value: object) -> IO[str] | None:
         return None
     if isinstance(value, File) and not value._binary:
         return cast("IO[str]", value._file)
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(
         "#dis's out must be a file opened as text or none, "
         f"got {article(type(value).__name__)}"

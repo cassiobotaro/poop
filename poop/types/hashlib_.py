@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
+from poop.types._filelike import filelike
 from poop.types._message import article
 from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types._unwrap import _is_absent, as_flag
@@ -402,7 +403,10 @@ class Hashlib(Object, name="Hashlib"):
         from poop.types.file import File  # noqa: PLC0415
         from poop.types.path_ import answer  # noqa: PLC0415
 
-        if not (isinstance(fileobj, File) and fileobj._binary):
+        held = filelike(fileobj)
+        if isinstance(fileobj, File) and fileobj._binary:
+            held = fileobj._file
+        if held is None:
             raise mirrors.TypeError(
                 "#file_digest's fileobj must be a file opened as bytes, "
                 f"got {_kind(fileobj)}"
@@ -428,7 +432,7 @@ class Hashlib(Object, name="Hashlib"):
                 f"constructors, got {_kind(digest)}"
             )
         made = Hashlib.new(Str(name))
-        native = fileobj._file
+        native = held
         while chunk := answer(native.read, 2**18):
             made._native.update(chunk)
         return cast("HASH | blake2b | blake2s", made)

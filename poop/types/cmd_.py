@@ -19,6 +19,7 @@ from typing import IO, TYPE_CHECKING, Any, ClassVar, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._filelike import filelike
 from poop.types._raw import _faithful
 from poop.types._unequal import overrides
 from poop.types.boolean import to_boolean
@@ -82,6 +83,8 @@ def _a_file(value: object, selector: str, role: str) -> Any:  # noqa: ANN401 —
         return None
     if isinstance(value, File) and not value._binary:
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a file opened as text or none, "
         f"got {_kind(value)}"
@@ -247,8 +250,8 @@ class Cmd(Object, name="Cmd"):
     _cmdqueue: List
     _lastcmd: Str
     _intro: object
-    _stdin: File
-    _stdout: File
+    _stdin: object
+    _stdout: object
 
     prompt: ClassVar[object] = Str(cmd.PROMPT)
     identchars: ClassVar[object] = Str(cmd.IDENTCHARS)
@@ -270,15 +273,17 @@ class Cmd(Object, name="Cmd"):
             _a_file(stdin, "Cmd", "stdin"),
             _a_file(stdout, "Cmd", "stdout"),
         )
-        # The files the program passed, read back as themselves: an
-        # `Io.StringIO` still answers `getvalue`.
+        # What the program passed is read back as itself: an `Io.StringIO` still
+        # answers `getvalue`.
         native: Any = self._native
         self._stdin = (
-            stdin if isinstance(stdin, File) else File._of(native.stdin, binary=False)
+            stdin
+            if to_python(stdin) is not None
+            else File._of(native.stdin, binary=False)
         )
         self._stdout = (
             stdout
-            if isinstance(stdout, File)
+            if to_python(stdout) is not None
             else File._of(native.stdout, binary=False)
         )
 
@@ -318,11 +323,11 @@ class Cmd(Object, name="Cmd"):
         return to_poop(self._native.completekey)
 
     @property
-    def stdin(self) -> File:
+    def stdin(self) -> object:
         return self._stdin
 
     @property
-    def stdout(self) -> File:
+    def stdout(self) -> object:
         return self._stdout
 
     # --- the loop ---

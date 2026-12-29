@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Never, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._filelike import filelike
 from poop.types._unequal import overrides
 from poop.types._unwrap import _is_absent
 from poop.types.file import File
@@ -81,6 +82,8 @@ def _text(value: object, name: str) -> str:
 def _a_file(value: object, selector: str, role: str) -> object:
     if isinstance(value, File):
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(f"#{selector}'s {role} must be a file, got {_kind(value)}")
 
 

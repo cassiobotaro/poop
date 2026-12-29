@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
+from poop.types._filelike import filelike
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import BUFFERS, Buffer, _faithful
@@ -83,6 +84,8 @@ def _binary(value: object, selector: str, role: str) -> object:
     """The native file under a `File` opened as bytes, as `encode` reads one."""
     if isinstance(value, File) and value._binary:
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a file opened as bytes, got {_kind(value)}"
     )

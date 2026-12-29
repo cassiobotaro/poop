@@ -26,13 +26,14 @@ from poop.types import mirrors
 from poop.types._argument import counted_as
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built, copied
+from poop.types._filelike import filelike
 from poop.types._hooked import begun, past
 from poop.types._live import lent, live
 from poop.types._message import article
 from poop.types._mixin import _Mixin
 from poop.types._raised import mirrored_value_error
 from poop.types._raw import _faithful
-from poop.types._unequal import unequal
+from poop.types._unequal import overrides, unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.exceptions import PoopExcMeta, module_mirror
@@ -125,6 +126,8 @@ def _file(value: object, selector: str) -> object:
         return None
     if isinstance(value, File):
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(f"#{selector}'s file must be a file, got {_kind(value)}")
 
 
@@ -320,7 +323,7 @@ class _ActionShim(argparse.Action):
     ) -> None:
         self._poop(
             cast("Any", parser)._poop,
-            Namespace._of(namespace),
+            _seen_namespace(namespace),
             live(values),
             to_poop(option_string),
         )
@@ -592,11 +595,43 @@ class Namespace(Object, name="Namespace"):
         return str(self)
 
 
+class _Held(argparse.Namespace):
+    """An object of the program's own, its attributes set as `argparse` sets them.
+
+    What it holds is what the program's class or the object says, and not the
+    messages every POOP object answers: an argument may be called `name`.
+    """
+
+    def __init__(self, poop: object) -> None:
+        object.__setattr__(self, "_poop", poop)
+
+    def __getattr__(self, name: str) -> object:
+        poop = object.__getattribute__(self, "_poop")
+        if name.startswith("_") or not overrides(poop, name):
+            raise AttributeError(name)
+        return lent(getattr(poop, name))
+
+    def __setattr__(self, name: str, value: object) -> None:
+        # `argparse` keeps the arguments it did not know under a name of its own.
+        if name.startswith("_"):
+            object.__setattr__(self, name, value)
+        else:
+            setattr(object.__getattribute__(self, "_poop"), name, live(value))
+
+
+def _seen_namespace(native: argparse.Namespace) -> object:
+    """What the program reads: the object it gave, or a `Namespace`."""
+    held = vars(native).get("_poop") if isinstance(native, _Held) else None
+    return Namespace._of(native) if held is None else held
+
+
 def _namespace(value: object) -> argparse.Namespace | None:
     if _is_absent(value):
         return None
     if isinstance(value, Namespace):
         return value._native
+    if type(value).__module__ == "__main__":
+        return _Held(value)
     raise mirrors.TypeError(
         f"#parse_args's namespace must be a Namespace, got {_kind(value)}"
     )
@@ -686,7 +721,7 @@ def _parser(name: str) -> Callable[..., object]:
         namespace: argparse.Namespace | None = None,
     ) -> object:
         answered = getattr(parser, name)(
-            to_poop(args), none if namespace is None else Namespace._of(namespace)
+            to_poop(args), none if namespace is None else _seen_namespace(namespace)
         )
         return _namespace_and_rest(answered, name)
 
@@ -826,7 +861,7 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
     def _args(self, args: object, selector: str) -> list[str] | None:
         return None if _is_absent(args) else _texts(args, selector, "args")
 
-    def parse_args(self, args: object = None, namespace: object = None) -> Namespace:
+    def parse_args(self, args: object = None, namespace: object = None) -> object:
         native = self._python(
             "parse_args",
             self._args(args, "parse_args"),
@@ -844,7 +879,7 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
 
     def parse_intermixed_args(
         self, args: object = None, namespace: object = None
-    ) -> Namespace:
+    ) -> object:
         native = self._python(
             "parse_intermixed_args",
             self._args(args, "parse_intermixed_args"),
@@ -926,8 +961,8 @@ def _flag_value(value: object) -> bool:
     return True if _is_absent(value) else bool(value)
 
 
-def _namespace_of(native: argparse.Namespace, given: object) -> Namespace:
-    return given if isinstance(given, Namespace) else Namespace._of(native)
+def _namespace_of(native: argparse.Namespace, given: object) -> Any:  # noqa: ANN401 — a Namespace, or what the program gave
+    return _seen_namespace(native) if _is_absent(given) else given
 
 
 _PARSER_KEYWORDS = frozenset(

@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_block
 from poop.types._bridge import to_poop, to_python
+from poop.types._filelike import filelike
 from poop.types._hooked import begun, crossing, past
 from poop.types._internal import internal
 from poop.types._live import Crossing, lent, live
@@ -472,20 +473,27 @@ def _base(native: logging.Handler) -> Any:  # noqa: ANN401 — `logging`'s handl
 
 
 def _block_filter(
-    block: Callable[..., object],
+    block: Callable[..., object], given: object = None
 ) -> Callable[[logging.LogRecord], logging.LogRecord | bool]:
-    """A block a program passes to `addFilter`, as the callable `logging` takes."""
+    """A block a program passes to `addFilter`, as the callable `logging` takes.
+
+    `given` is what the program passed, when the block is one of its messages.
+    """
 
     def native(record: logging.LogRecord) -> logging.LogRecord | bool:
         return _verdict(block(LogRecord._of(record)))
 
-    cast("Any", native)._poop_block = block
+    cast("Any", native)._poop_block = block if given is None else given
     return native
 
 
 def _native_filter(value: object, selector: str = "filters") -> object:
     if isinstance(value, Filter):
         return value._native
+    # Python asks any object that answers `filter`, before one it can call.
+    if type(value).__module__ == "__main__" and hasattr(value, "filter"):
+        held: Any = value
+        return _block_filter(held.filter, value)
     if callable(value):
         return _block_filter(value)
     raise mirrors.TypeError(
@@ -902,6 +910,8 @@ def _stream(value: object, selector: str) -> object:
         return None
     if isinstance(value, File):
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(
         f"#{selector}'s stream must be a file, got {_kind(value)} — open one with "
         'Path("app.log").open("w")'

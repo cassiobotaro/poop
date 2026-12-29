@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, an_int
+from poop.types._filelike import filelike
 from poop.types._hooked import begun, crossing, past, stands_for
 from poop.types._live import live
 from poop.types._message import article
@@ -210,6 +211,8 @@ def _file(value: object, selector: str) -> object:
         return None
     if isinstance(value, File) and value._binary:
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(
         f"#{selector} expects a file opened as bytes, "
         f"got {article(type(value).__name__)}"

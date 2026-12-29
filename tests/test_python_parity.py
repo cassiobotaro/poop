@@ -7481,6 +7481,196 @@ p(Async.run(main=Go().go()))
 b = Io.BytesIO(); ElementTree.ElementTree(ElementTree.Element("a")).write(file_or_filename=b); p(b.getvalue())
 """,
     ),
+    "a program's own object is a file to write to": Pair(
+        python="""
+import argparse, array, base64, bz2, cmd, configparser, contextlib, gzip, io, logging, pickle, plistlib, quopri, shutil, sys, tarfile
+import xml.etree.ElementTree as ET
+p = lambda *each: print(each)
+class Out:
+    def __init__(self): self.x = []
+    def write(self, s): self.x.append(s); return len(s)
+    def flush(self): self.x.append("F")
+def data(o): return b"".join(each for each in o.x if each != "F")
+o = Out(); print("hi", file=o, flush=True); p(o.x)
+o = Out()
+with contextlib.redirect_stdout(o): print("yo")
+p(o.x)
+o = Out(); kept = sys.stdout; sys.stdout = o; print("in"); sys.stdout = kept; p(o.x)
+o = Out(); logging.StreamHandler(o).emit(logging.makeLogRecord({"msg": "a"})); p(o.x)
+o = Out(); pickle.dump([1], o, 2); p(data(o))
+o = Out(); f = gzip.open(o, "wb"); f.write(b"abc"); f.close(); p(gzip.decompress(data(o)))
+o = Out(); f = bz2.open(o, "w"); f.write(b"abc"); f.close(); p(bz2.decompress(data(o)))
+o = Out(); tarfile.open(fileobj=o, mode="w|").close(); p(len(data(o)))
+o = Out(); plistlib.dump({"a": 1}, o); p(plistlib.loads(data(o)))
+o = Out(); ET.ElementTree(ET.Element("a")).write(o); p(data(o))
+o = Out(); ET.canonicalize("<a/>", out=o); p(o.x)
+o = Out(); argparse.ArgumentParser(prog="q").print_usage(o); p(o.x)
+o = Out(); array.array("b", [1, 2]).tofile(o); p(o.x)
+o = Out(); shutil.copyfileobj(io.BytesIO(b"abc"), o); p(o.x)
+o = Out(); quopri.encode(io.BytesIO(b"a=b"), o, False); p(data(o))
+o = Out(); base64.encode(io.BytesIO(b"abc"), o); p(o.x)
+class Shell(cmd.Cmd):
+    use_rawinput = False
+    def do_x(self, a): self.stdout.write("[" + a + "]"); return True
+o = Out(); s = Shell(stdin=io.StringIO("x 1\\n"), stdout=o); s.cmdloop(); p(o.x, s.stdout == o)
+c = configparser.ConfigParser(); c.read_dict({"a": {"b": "1"}}); o = Out(); c.write(o); p(o.x)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Out:
+    def __init__(self): self.x = []
+    def write(self, s): self.x.append(s); return s.len()
+    def flush(self): self.x.append("F")
+data = lambda o: b"".join(o.x.filter(lambda each: each != "F"))
+o = Out(); "hi".print(file=o, flush=True); p(o.x)
+o = Out(); With(lambda: Contextlib.redirect_stdout(o)).do(lambda _: "yo".print()); p(o.x)
+o = Out(); kept = Sys.stdout; Sys.stdout = o; "in".print(); Sys.stdout = kept; p(o.x)
+o = Out(); Logging.StreamHandler(o).emit(Logging.makeLogRecord({"msg": "a"})); p(o.x)
+o = Out(); Pickle.dump([1], o, 2); p(data(o))
+o = Out(); f = Gzip.open(o, "wb"); f.write(b"abc"); f.close(); p(Gzip.decompress(data(o)))
+o = Out(); f = Bz2.open(o, "w"); f.write(b"abc"); f.close(); p(Bz2.decompress(data(o)))
+o = Out(); Tarfile.open(fileobj=o, mode="w|").close(); p(data(o).len())
+o = Out(); Plistlib.dump({"a": 1}, o); p(Plistlib.loads(data(o)))
+o = Out(); ElementTree.ElementTree(ElementTree.Element("a")).write(o); p(data(o))
+o = Out(); ElementTree.canonicalize("<a/>", out=o); p(o.x)
+o = Out(); Argparse.ArgumentParser(prog="q").print_usage(o); p(o.x)
+o = Out(); Array("b", [1, 2]).tofile(o); p(o.x)
+o = Out(); Shutil.copyfileobj(Io.BytesIO(b"abc"), o); p(o.x)
+o = Out(); Quopri.encode(Io.BytesIO(b"a=b"), o, False); p(data(o))
+o = Out(); Base64.encode(Io.BytesIO(b"abc"), o); p(o.x)
+class Shell(Cmd.Cmd):
+    use_rawinput = False
+    def do_x(self, a): self.stdout.write("[" + a + "]"); return True
+o = Out(); s = Shell(stdin=Io.StringIO("x 1\\n"), stdout=o); s.cmdloop(); p(o.x, s.stdout == o)
+c = Configparser.ConfigParser(); c.read_dict({"a": {"b": "1"}}); o = Out(); c.write(o); p(o.x)
+""",
+    ),
+    "a program's own object is a file to read from": Pair(
+        python="""
+import array, email, gzip, hashlib, io, lzma, os, pickle, plistlib, subprocess, tarfile, tomllib, zipfile
+import xml.etree.ElementTree as ET
+p = lambda *each: print(each)
+class In:
+    def __init__(self, b): self.b = io.BytesIO(b)
+    def read(self, n=-1): return self.b.read(n)
+    def readline(self, n=-1): return self.b.readline(n)
+class Sought(In):
+    def seek(self, to, whence=0): return self.b.seek(to, whence)
+    def tell(self): return self.b.tell()
+class Lines(In):
+    def __init__(self, s): self.b = io.StringIO(s)
+class Full(Sought):
+    closed = False
+    def readable(self): return True
+    def writable(self): return False
+    def seekable(self): return True
+    def readinto(self, buffer): return self.b.readinto(buffer)
+    def flush(self): return None
+    def close(self): return None
+class Handle:
+    def __init__(self, fd): self.fd = fd
+    def fileno(self): return self.fd
+p(pickle.load(In(pickle.dumps([1, 2]))), tomllib.load(In(b"a = 1")))
+p(gzip.open(In(gzip.compress(b"abc"))).read(), lzma.open(In(lzma.compress(b"abc"))).read())
+p(plistlib.load(Sought(plistlib.dumps({"a": 1}))), zipfile.is_zipfile(Sought(b"ab")))
+p(ET.parse(In(b"<a/>")).getroot().tag, email.message_from_file(Lines("A: b\\n\\nc")).get("A"))
+p(io.TextIOWrapper(Full(b"a\\r\\nb")).read(), hashlib.file_digest(Full(b"a"), "md5").hexdigest())
+a = array.array("b"); a.fromfile(In(b"ab"), 2); p(a)
+o = io.BytesIO(); f = tarfile.open(fileobj=o, mode="w"); i = tarfile.TarInfo("a"); i.size = 3
+f.addfile(i, In(b"abc")); f.close(); p(tarfile.open(fileobj=Sought(o.getvalue())).extractfile("a").read())
+r, w = os.pipe(); subprocess.run(["echo", "hi"], stdout=Handle(w)); p(os.read(r, 9))
+for each in lambda: tomllib.load(Lines("a = 1")), lambda: pickle.dump(1, In(b"")):
+    try: each()
+    except (TypeError, AttributeError) as e: p(isinstance(e, TypeError))
+""",
+        poop="""
+p = lambda *each: each.print()
+class In:
+    def __init__(self, b): self.b = Io.BytesIO(b)
+    def read(self, n=-1): return self.b.read(n)
+    def readline(self, n=-1): return self.b.readline(n)
+class Sought(In):
+    def seek(self, to, whence=0): return self.b.seek(to, whence)
+    def tell(self): return self.b.tell()
+class Lines(In):
+    def __init__(self, s): self.b = Io.StringIO(s)
+class Full(Sought):
+    closed = False
+    def readable(self): return True
+    def writable(self): return False
+    def seekable(self): return True
+    def readinto(self, buffer): return self.b.readinto(buffer)
+    def flush(self): return None
+    def close(self): return None
+class Handle:
+    def __init__(self, fd): self.fd = fd
+    def fileno(self): return self.fd
+p(Pickle.load(In(Pickle.dumps([1, 2]))), Tomllib.load(In(b"a = 1")))
+p(Gzip.open(In(Gzip.compress(b"abc"))).read(), Lzma.open(In(Lzma.compress(b"abc"))).read())
+p(Plistlib.load(Sought(Plistlib.dumps({"a": 1}))), Zipfile.is_zipfile(Sought(b"ab")))
+p(ElementTree.parse(In(b"<a/>")).getroot().tag, Email.message_from_file(Lines("A: b\\n\\nc")).get("A"))
+p(Io.TextIOWrapper(Full(b"a\\r\\nb")).read(), Hashlib.file_digest(Full(b"a"), "md5").hexdigest())
+a = Array("b"); a.fromfile(In(b"ab"), 2); p(a)
+o = Io.BytesIO(); f = Tarfile.open(fileobj=o, mode="w"); i = Tarfile.TarInfo("a"); i.size = 3
+f.addfile(i, In(b"abc")); f.close(); p(Tarfile.open(fileobj=Sought(o.getvalue())).extractfile("a").read())
+r, w = Os.pipe(); Subprocess.run(["echo", "hi"], stdout=Handle(w)); p(Os.read(r, 9))
+(lambda: Tomllib.load(Lines("a = 1")), lambda: Pickle.dump(1, In(b""))).do(
+    lambda each: Try(each).except_((TypeError, AttributeError), lambda e: p(e.is_instance(TypeError))).run()
+)
+""",
+    ),
+    "a logging filter is any object that answers filter": Pair(
+        python="""
+import logging
+p = lambda *each: print(each)
+class Quiet:
+    def filter(self, record): return record.getMessage() != "no"
+class Shown(logging.Handler):
+    def emit(self, record): p(record.getMessage())
+q = Quiet(); log = logging.Logger("x"); log.addHandler(Shown()); log.addFilter(q)
+log.error("no"); log.error("yes"); p(log.filters == [q]); log.removeFilter(q); log.error("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+class Quiet:
+    def filter(self, record): return record.getMessage() != "no"
+class Shown(Logging.Handler):
+    def emit(self, record): p(record.getMessage())
+q = Quiet(); log = Logging.Logger("x"); log.addHandler(Shown()); log.addFilter(q)
+log.error("no"); log.error("yes"); p(log.filters == [q]); log.removeFilter(q); log.error("no")
+""",
+    ),
+    "arguments are set on an object of the program": Pair(
+        python="""
+import argparse
+p = lambda *each: print(each)
+class Held:
+    def __init__(self): self.pre = 1
+class Seen(argparse.Action):
+    def __call__(self, parser, namespace, values, option=None): p(namespace == h); namespace.q = values
+h = Held(); a = argparse.ArgumentParser(prog="x")
+a.add_argument("--name", default="d"); a.add_argument("--pre", default="z")
+a.add_argument("--l", action="append"); a.add_argument("--a", action=Seen)
+go = a.add_subparsers(dest="cmd").add_parser("go"); go.add_argument("--w", type=int, default=2)
+p(a.parse_args(["--l", "1", "--l", "2", "--a", "v", "go", "--w", "5"], h) == h)
+p(h.name, h.pre, h.l, h.q, h.cmd, h.w)
+k = Held(); p(a.parse_known_args(["--zz"], namespace=k)[1], k.name)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Held:
+    def __init__(self): self.pre = 1
+class Seen(Argparse.Action):
+    def __call__(self, parser, namespace, values, option=None): p(namespace == h); namespace.q = values
+h = Held(); a = Argparse.ArgumentParser(prog="x")
+a.add_argument("--name", default="d"); a.add_argument("--pre", default="z")
+a.add_argument("--l", action="append"); a.add_argument("--a", action=Seen)
+go = a.add_subparsers(dest="cmd").add_parser("go"); go.add_argument("--w", type=int, default=2)
+p(a.parse_args(["--l", "1", "--l", "2", "--a", "v", "go", "--w", "5"], h) == h)
+p(h.name, h.pre, h.l, h.q, h.cmd, h.w)
+k = Held(); p(a.parse_known_args(["--zz"], namespace=k).at(1), k.name)
+""",
+    ),
 }
 
 

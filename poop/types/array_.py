@@ -24,6 +24,7 @@ from poop.types._at import (
     nothing_to_remove,
 )
 from poop.types._bridge import to_poop, to_python
+from poop.types._filelike import filelike
 from poop.types._iterable_mixin import _IterableMixin, _sorted
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
@@ -143,6 +144,8 @@ def _binary_file(value: object, selector: str) -> object:
     """The native file behind a `File` opened in binary mode, or POOP's refusal."""
     if isinstance(value, File) and value._binary:
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(
         f"#{selector} expects a file opened as bytes, "
         f"got {article(type(value).__name__)}"

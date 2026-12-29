@@ -43,6 +43,7 @@ from poop.types import mirrors
 from poop.types._argument import an_int, bytes_like
 from poop.types._bridge import to_poop, to_python
 from poop.types._codec import encoding_name, handler_name
+from poop.types._filelike import filelike
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unequal import programs_own
@@ -1141,6 +1142,9 @@ def _flag(value: object, selector: str, role: str) -> bool:
 def _binary(value: object, selector: str) -> Any:  # noqa: ANN401 — a native file
     if isinstance(value, File) and value._binary:
         return value._file
+    needed = "read" if selector == "Unpickler" else "write"
+    if (own := filelike(value, needed)) is not None:
+        return own
     raise mirrors.TypeError(
         f"#{selector}'s file must be a file opened as bytes, "
         f"got {article(type(value).__name__)}"
@@ -1347,7 +1351,9 @@ class Unpickler(Object, name="Unpickler"):
         """The next value, read elsewhere from where it starts if it names a
         foreign global, and the file left where that value ends."""
         file = self._file
-        start = file.tell() if file.seekable() else None
+        # A program's own file need not say whether it can seek.
+        seekable = getattr(file, "seekable", None)
+        start = file.tell() if seekable is not None and seekable() else None
         reader = self._native
         reader.went_foreign = False
         try:

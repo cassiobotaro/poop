@@ -14,6 +14,8 @@ Amends [247. Math and Statistics take decimals and fractions](0247-math-and-stat
 
 Amends [250. A manager holds POOP values in a forked server](0250-a-manager-holds-poop-values-in-a-forked-server.md)
 
+Amended by [350. A program's own object goes where Python asks only for messages](0350-a-program-s-own-object-goes-where-python-asks-only-for-messages.md)
+
 ## Context
 
 A mirror checks an argument before Python sees it, to refuse a wrong kind in POOP's words (ADR 38). Many checks named the kinds of the example at hand, and so refused what Python takes: an `Array` or an `Mmap` where any buffer does, a `deque` or an iterator where the values are only walked, a `Fraction`, a `Decimal` or an object with a `__float__` where a number is read, a `ChainMap` where a mapping is.

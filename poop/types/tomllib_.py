@@ -8,6 +8,7 @@ answers, and every TOML value answers as the POOP value of its Python type,
 dates and times included.
 """
 
+import io
 import tomllib
 from typing import TYPE_CHECKING, Any, Never, final
 
@@ -15,6 +16,7 @@ from poop.types import mirrors
 from poop.types._argument import a_block
 from poop.types._bridge import to_poop
 from poop.types._error_fields import built, copied
+from poop.types._filelike import filelike
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
@@ -113,13 +115,17 @@ class Tomllib(Object, name="Tomllib"):
 
     @staticmethod
     def load(fp: File, /, *, parse_float: Parser = None) -> Dict:
-        if not isinstance(fp, File) or not fp._binary:
+        native: Any = fp._file if isinstance(fp, File) and fp._binary else None
+        if (own := filelike(fp, "read")) is not None:
+            held = own.read()
+            native = io.BytesIO(held) if isinstance(held, bytes) else None
+        if native is None:
             raise mirrors.TypeError(
                 "#load expects a file opened as bytes, "
                 f'as in Path("config.toml").open("rb"), got {_kind(fp)}'
             )
         return answer(
-            tomllib.load, fp._file, parse_float=_parse_float(parse_float, "load")
+            tomllib.load, native, parse_float=_parse_float(parse_float, "load")
         )
 
 

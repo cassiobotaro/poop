@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_real_or_exact, a_text, an_int, bytes_like
+from poop.types._filelike import filelike
 from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
@@ -63,6 +64,8 @@ def _target(value: object) -> object:
     value = pathed(value)
     if isinstance(value, File):
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     if isinstance(value, PurePath):
         return value._native
     raw = getattr(value, "_value", value)

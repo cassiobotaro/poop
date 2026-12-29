@@ -17,6 +17,7 @@ from poop.types import mirrors
 from poop.types._argument import a_collection, a_text, an_int, bytes_like
 from poop.types._bridge import to_poop, to_python
 from poop.types._field import field
+from poop.types._filelike import filelike
 from poop.types._hooked import begun, crossing, past, read
 from poop.types._message import article
 from poop.types._pathlike import pathed
@@ -86,6 +87,8 @@ def archive(value: object, selector: str) -> object:
     value = pathed(value)
     if isinstance(value, File):
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     if isinstance(value, PurePath):
         return value._native
     raw = _faithful(value)

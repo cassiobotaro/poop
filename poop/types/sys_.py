@@ -14,11 +14,12 @@ place. A stream is a `File` opened as text; assigning one, as
 """
 
 import sys
-from typing import TYPE_CHECKING, Never, final
+from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._filelike import filelike
 from poop.types._live import live
 from poop.types._message import article
 from poop.types._os_bridge import StructResult, struct_type
@@ -54,7 +55,7 @@ _STRUCTS: dict[str, type[StructResult]] = {
 
 # A stream's `File`, kept while `sys` holds the same native, so two reads of
 # `Sys.stdout` answer one object, as in Python.
-_wrapped: dict[str, tuple[object, File]] = {}
+_wrapped: dict[str, tuple[object, Any]] = {}
 
 
 def _stream(name: str) -> File:
@@ -94,13 +95,16 @@ class _SysMeta(PoopMeta):
         if name not in _STREAMS:
             super().__setattr__(name, value)
             return
-        if not isinstance(value, File) or value._binary:
+        native = filelike(value, "read" if name == "stdin" else "write")
+        if isinstance(value, File) and not value._binary:
+            native = value._file
+        if native is None:
             raise mirrors.TypeError(
                 f"Sys.{name} must be a file opened as text, "
                 f"got {article(type(value).__name__)}"
             )
-        setattr(sys, name, value._file)
-        _wrapped[name] = (value._file, value)
+        setattr(sys, name, native)
+        _wrapped[name] = (native, value)
 
 
 @final

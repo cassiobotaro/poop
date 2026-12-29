@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Never, cast, final
 from poop.errors import ExecutionError, Link
 from poop.executor import SOURCES, program_frames, program_stack
 from poop.types import mirrors
+from poop.types._filelike import filelike
 from poop.types._internal import internal
 from poop.types._message import article
 from poop.types._raw import _faithful
@@ -67,6 +68,8 @@ def _file(value: object) -> io.IOBase | None:
         return None
     if isinstance(value, File) and not value._binary:
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(
         "#print_exc's file must be a file opened as text, "
         f"got {article(type(value).__name__)}"
