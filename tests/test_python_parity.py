@@ -7854,6 +7854,27 @@ p(Shutil.which("sh", path=b"/bin"), Shutil.which("sh", path=Path("/bin")))
 p(Fnmatch.fnmatch(Path("a.py"), "*.py"), Fnmatch.filter(["a.py", "b"], Path("*.py")))
 """,
     ),
+    "a message takes its options by position and a memoryview as content": Pair(
+        python="""
+import email.message
+p = lambda *each: print(each)
+m = email.message.Message(); m.add_header("Content-Type", "text/plain")
+m.set_param("p", "v w", "Content-Type", True, None, "", False); m.set_param("q", "x", "Content-Type", False); p(m.as_string())
+m.set_param("p", "z", "Content-Type", True, "utf-8", "en", True); p(m.get_params())
+m.set_type("text/html", "Content-Type", False); m.del_param("q", "content-type", True); p(m.as_string())
+m = email.message.EmailMessage(); m.set_content(memoryview(b"hi"), "application", "x", headers=("X: y",)); p(m.as_bytes(), m.get_content())
+m.add_attachment(memoryview(b"yo"), maintype="image", subtype="png", filename="f"); p([a.get_content() for a in m.iter_attachments()])
+""",
+        poop="""
+p = lambda *each: each.print()
+m = Email.message.Message(); m.add_header("Content-Type", "text/plain")
+m.set_param("p", "v w", "Content-Type", True, None, "", False); m.set_param("q", "x", "Content-Type", False); p(m.as_string())
+m.set_param("p", "z", "Content-Type", True, "utf-8", "en", True); p(m.get_params())
+m.set_type("text/html", "Content-Type", False); m.del_param("q", "content-type", True); p(m.as_string())
+m = Email.message.EmailMessage(); m.set_content(memoryview(b"hi"), "application", "x", headers=("X: y",)); p(m.as_bytes(), m.get_content())
+m.add_attachment(memoryview(b"yo"), maintype="image", subtype="png", filename="f"); p(list(m.iter_attachments().map(lambda a: a.get_content())))
+""",
+    ),
 }
 
 
