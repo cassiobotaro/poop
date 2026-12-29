@@ -8695,6 +8695,30 @@ p((3).pow(4, mod=5), (3).pow(exp=4, mod=5), True.pow(2, mod=5), (2.0).pow(exp=2)
 p(Decimal(3).pow(4, mod=5), Fraction(1, 2).pow(2, None), (1j).pow(2, None))
 """,
     ),
+    "a program's own int Flag combines with a member and an int": Pair(
+        python="""
+p = lambda *each: print(each)
+from enum import Flag
+class F(int, Flag):
+    A = 1
+    B = 2
+    C = 4
+p(str(F.A | F.B), str(~F.A), str(F.A | 2), str(2 | F.A), str(F.A & 1), str(F.A ^ 3))
+p(F.A + 2, str(F(3)), [str(m) for m in F(3)], F.A in F(3), F(3) + 1)
+try: F.A | 16
+except ValueError: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+class F(int, Flag):
+    A = 1
+    B = 2
+    C = 4
+p(str(F.A | F.B), str(F.A.bit_invert()), str(F.A | 2), str(2 | F.A), str(F.A & 1), str(F.A ^ 3))
+p(F.A + 2, str(F(3)), list(F(3).list().map(lambda m: str(m))), F(3).includes(F.A), F(3) + 1)
+Try(lambda: F.A | 16).except_(ValueError, lambda e: p("no")).run()
+""",
+    ),
 }
 
 

@@ -246,12 +246,20 @@ class EnumType(PoopMeta, enum.EnumType, name="EnumType"):
         # `enum` gives every `Flag` its own `|`, `&` and `^` unless the class
         # body wrote them, and `Flag`'s take an `int` only when the members'
         # type is `int`, which for an `IntFlag` is `Int`, not `int`.
-        if "IntFlag" in globals() and issubclass(enum_class, IntFlag):
+        # A program's own `class Perm(int, Flag)` computes as an `IntFlag` does.
+        if "IntFlag" in globals() and issubclass(enum_class, Int) and _is_flag(bases):
             for operator_name in _INT_FLAG_OPERATORS:
                 if operator_name not in classdict:
                     type.__setattr__(
                         enum_class, operator_name, vars(IntFlag)[operator_name]
                     )
+            invert = next(
+                vars(k)["bit_invert"]
+                for k in enum_class.__mro__
+                if "bit_invert" in vars(k)
+            )
+            if invert is vars(Int)["bit_invert"]:
+                type.__setattr__(enum_class, "bit_invert", vars(Flag)["bit_invert"])
         return enum_class
 
     def __call__(
@@ -558,6 +566,18 @@ class Flag(
         natives = [to_python(value) for value in last_values]
         return enum.Flag._generate_next_value_(name, start, count, natives)
 
+    @classmethod
+    def _missing_(cls, value: object) -> object:
+        # The combinations `|` and `~` make are built by `enum` with
+        # `_member_type_.__new__`, which for an `int` sets the number and for
+        # `Int`, which keeps it in a slot its `__init__` fills, sets nothing.
+        # The number is the member's `_value_`, not `value`: `Bits(-1)` is
+        # every bit `Bits` defines, `3` for two members, as Python answers.
+        member = super()._missing_(value)
+        if isinstance(member, Int) and not hasattr(member, "_value"):
+            Int.__init__(member, cast("enum.Flag", member)._value_)
+        return member
+
     def includes(self, other: object) -> Boolean:
         """`other in self`: whether every bit of `other` is set here (ADR 288)."""
         return self._holds(other, "includes")
@@ -622,18 +642,6 @@ class IntFlag(Int, Flag, boundary=enum.KEEP, name="IntFlag"):
     def bit_invert(self) -> Flag:
         """`~flag`: the members `self` does not set, not `Int`'s `-n - 1`."""
         return cast("Flag", enum.Flag.__invert__(self))
-
-    @classmethod
-    def _missing_(cls, value: object) -> object:
-        # The combinations `|` and `~` make are built by `enum` with
-        # `_member_type_.__new__`, which for an `int` sets the number and for
-        # `Int`, which keeps it in a slot its `__init__` fills, sets nothing.
-        # The number is the member's `_value_`, not `value`: `Bits(-1)` is
-        # every bit `Bits` defines, `3` for two members, as Python answers.
-        member = super()._missing_(value)
-        if isinstance(member, Int) and not hasattr(member, "_value"):
-            Int.__init__(member, cast("enum.Flag", member)._value_)
-        return member
 
 
 _INT_FLAG_OPERATORS = (
