@@ -7671,6 +7671,19 @@ p(h.name, h.pre, h.l, h.q, h.cmd, h.w)
 k = Held(); p(a.parse_known_args(["--zz"], namespace=k).at(1), k.name)
 """,
     ),
+    "the views of an OrderedDict and of a ChainMap have names of their own": Pair(
+        python="""
+from collections import ChainMap, OrderedDict
+p = lambda *each: print(each)
+x = OrderedDict(a=1, b=2); y = ChainMap({"b": 1}, {"a": 2})
+p(x.keys(), x.values(), x.items()); p(y.keys(), y.values(), y.items())
+""",
+        poop="""
+p = lambda *each: each.print()
+x = OrderedDict(a=1, b=2); y = ChainMap({"b": 1}, {"a": 2})
+p(x.keys(), x.values(), x.items()); p(y.keys(), y.values(), y.items())
+""",
+    ),
 }
 
 

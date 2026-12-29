@@ -12,12 +12,14 @@ from poop.types.int import Int
 from poop.types.mapping_proxy import MappingProxy
 from poop.types.object import Object
 from poop.types.set import Set
+lazy from poop.types.chain_map import ChainMap
 
 # circular: dict_items imports _dict_view
 lazy from poop.types.dict_items import DictItems
 
 # circular: dict_keys imports _dict_view
 lazy from poop.types.dict_keys import DictKeys
+lazy from poop.types.ordered_dict import OrderedDict
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -118,7 +120,15 @@ class _DictView[T: Object](_IterableMixin[T], Object, name="object"):
     # A dict can hold a view of itself, and the fill value is the one Python uses.
     @recursive_repr(fillvalue="...")
     def __str__(self) -> str:
-        return f"{type(self).__name__}([{self._repr_items()}])"
+        name = type(self).__name__
+        # Python's views of a `ChainMap` show the chain they read.
+        if isinstance(self._dict, ChainMap):
+            kind = name.removeprefix("dict_").capitalize()
+            return f"{kind}View({self._dict!r})"
+        # Python names an `OrderedDict`'s views apart: `odict_keys`.
+        if isinstance(self._dict, OrderedDict):
+            name = f"o{name}"
+        return f"{name}([{self._repr_items()}])"
 
 
 class _SetLikeView[T: Object](_DictView[T], name="object"):
