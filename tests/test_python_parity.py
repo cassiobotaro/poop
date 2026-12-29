@@ -6978,6 +6978,29 @@ class Check:
 With(lambda: Tempfile.TemporaryDirectory()).do(Check().all)
 """,
     ),
+    "a named temporary file kept on close is deleted at the end of its With": Pair(
+        python="""
+import os, tempfile
+p = lambda *each: print(each)
+with tempfile.NamedTemporaryFile(delete_on_close=False) as f:
+    name = f.name
+    f.close()
+    p(os.path.exists(name))
+p(os.path.exists(name))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Check:
+    def body(self, f):
+        self.name_ = f.name
+        f.close()
+        p(Os.path.exists(self.name_))
+
+check = Check()
+With(lambda: Tempfile.NamedTemporaryFile(delete_on_close=False)).do(check.body)
+p(Os.path.exists(check.name_))
+""",
+    ),
 }
 
 
