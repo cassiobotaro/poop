@@ -208,6 +208,7 @@ _NEVER_MADE = {
     "Http.HTTPMethod",
     "Http.client.HTTPMessage",
     "Mailbox.Mailbox",
+    "Selectors.BaseSelector",
     "Shelve.Shelf",
     "Socketserver.BaseServer",
     "Socketserver.ForkingMixIn",
@@ -240,6 +241,9 @@ _SENT_BY_THE_MIRROR = {
     "Concurrent.futures.ThreadPoolExecutor": {"shutdown", "submit"},
     "Difflib.SequenceMatcher": {"set_seq1", "set_seq2", "set_seqs"},
     "Logging.Logger": {"critical", "error", "warning"},
+    "Selectors.DefaultSelector": {"close", "get_map"},
+    "Selectors.PollSelector": {"close", "get_map"},
+    "Selectors.SelectSelector": {"close", "get_map"},
 }
 
 

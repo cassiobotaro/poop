@@ -252,6 +252,8 @@ _MIRRORED: dict[str, str] = {
     'as in Sys.stderr.write("oops\\n")',
     "fileinput": "import is forbidden — fileinput is already in scope as Fileinput, "
     'as in Fileinput.input("notes.txt")',
+    "selectors": "import is forbidden — selectors is already in scope as Selectors, "
+    "as in Selectors.DefaultSelector()",
 }
 
 

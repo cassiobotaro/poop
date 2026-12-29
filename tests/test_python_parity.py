@@ -8081,6 +8081,76 @@ f = Told(["a", "b"]); p(list(f), left); f.close(); p(left)
 """,
         recipe=Recipe(stdin="typed\n"),
     ),
+    "a selector answers the objects a program registered": Pair(
+        python="""
+import selectors, socket
+p = lambda *each: print(each)
+def told(block, *kinds):
+    try: p(block())
+    except kinds as e: p(type(e).__name__)
+for kind in (selectors.DefaultSelector, selectors.SelectSelector, selectors.PollSelector, selectors.EpollSelector):
+    a, b = socket.socketpair(); s = kind()
+    key = s.register(a, selectors.EVENT_READ, lambda k: k.fileobj is a)
+    p(key.fd == a.fileno(), key.events, key.data(key), key == s.get_key(a), s.select(0))
+    b.send(b"x"); [p(k.data(k), mask) for k, mask in s.select(1)]
+    m = s.get_map(); p(len(m), a in m, b in m, m.get(b), m[a] == key, m == {a.fileno(): key}, list(m) == [a.fileno()], m is s.get_map())
+    told(lambda: m[b], KeyError); told(lambda: s.get_key(b), KeyError); told(lambda: s.unregister(b), KeyError); told(lambda: s.modify(b, 1), KeyError)
+    told(lambda: s.register(a, 1), KeyError); told(lambda: s.register(b, 4), ValueError); told(lambda: s.register(b, None), ValueError)
+    told(lambda: s.register("b", 1), ValueError); told(lambda: s.register(-1, 1), ValueError); told(lambda: s.register(b, "r"), TypeError)
+    p(s.modify(a, 3, "d").data, s.modify(a, 3).data, [mask for _, mask in s.select(-1)])
+    a.close(); p(s.unregister(a).fileobj is a, len(m)); s.close(); p(s.get_map()); told(lambda: s.get_key(a), RuntimeError)
+class Loud(selectors.SelectSelector):
+    def register(self, fileobj, events, data=None):
+        p("register", events); return super().register(fileobj, events, data)
+    def unregister(self, fileobj):
+        p("unregister"); return super().unregister(fileobj)
+    def close(self):
+        p("close"); super().close()
+with Loud() as s: s.register(b, 1); p(s.modify(b, 2, 5).data)
+class Mine(selectors.BaseSelector):
+    def register(self, fileobj, events, data=None): return (fileobj, events, data)
+    def unregister(self, fileobj): p("gone", fileobj)
+    def select(self, timeout=None): return []
+    def get_map(self): return {1: "k"}
+m = Mine(); p(m.modify(1, 2), m.get_key(1), m.close(), m.select()); told(lambda: m.get_key(2), KeyError)
+told(selectors.BaseSelector, TypeError)
+p(selectors.SelectorKey(1, 2, 3, 4))
+""",
+        poop="""
+p = lambda *each: each.print()
+told = lambda block, kind: Try(lambda: p(block())).except_(kind, lambda e: p(e.class_name())).run()
+class Trial:
+    def run(self, kind):
+        a, b = Socket.socketpair(); s = kind()
+        key = s.register(a, Selectors.EVENT_READ, lambda k: k.fileobj.is_identical(a))
+        p(key.fd == a.fileno(), key.events, key.data(key), key == s.get_key(a), s.select(0))
+        b.send(b"x"); s.select(1).do(lambda each: p(each.at(0).data(each.at(0)), each.at(1)))
+        m = s.get_map(); p(m.len(), m.includes(a), m.includes(b), m.get(b), m.at(a) == key, m == {a.fileno(): key}, list(m) == [a.fileno()], m.is_identical(s.get_map()))
+        told(lambda: m.at(b), KeyError); told(lambda: s.get_key(b), KeyError); told(lambda: s.unregister(b), KeyError); told(lambda: s.modify(b, 1), KeyError)
+        told(lambda: s.register(a, 1), KeyError); told(lambda: s.register(b, 4), ValueError); told(lambda: s.register(b, None), ValueError)
+        told(lambda: s.register("b", 1), ValueError); told(lambda: s.register(-1, 1), ValueError); told(lambda: s.register(b, "r"), TypeError)
+        p(s.modify(a, 3, "d").data, s.modify(a, 3).data, list(s.select(-1).map(lambda each: each.at(1))))
+        a.close(); p(s.unregister(a).fileobj.is_identical(a), m.len()); s.close(); p(s.get_map()); told(lambda: s.get_key(a), RuntimeError)
+        return b
+b = [Selectors.DefaultSelector, Selectors.SelectSelector, Selectors.PollSelector, Selectors.EpollSelector].map(lambda kind: Trial().run(kind)).sorted(key=lambda each: 0).at(-1)
+class Loud(Selectors.SelectSelector):
+    def register(self, fileobj, events, data=None):
+        p("register", events); return super().register(fileobj, events, data)
+    def unregister(self, fileobj):
+        p("unregister"); return super().unregister(fileobj)
+    def close(self):
+        p("close"); super().close()
+With(lambda: Loud()).do(lambda s: [s.register(b, 1), p(s.modify(b, 2, 5).data)])
+class Mine(Selectors.BaseSelector):
+    def register(self, fileobj, events, data=None): return (fileobj, events, data)
+    def unregister(self, fileobj): p("gone", fileobj)
+    def select(self, timeout=None): return []
+    def get_map(self): return {1: "k"}
+m = Mine(); p(m.modify(1, 2), m.get_key(1), m.close(), m.select()); told(lambda: m.get_key(2), KeyError)
+told(Selectors.BaseSelector, TypeError)
+p(Selectors.SelectorKey(1, 2, 3, 4))
+""",
+    ),
 }
 
 

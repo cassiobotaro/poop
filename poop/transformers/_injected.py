@@ -98,6 +98,7 @@ lazy from poop.types.reprlib_ import Reprlib
 lazy from poop.types.sched_ import Sched
 lazy from poop.types.secrets_ import Secrets
 lazy from poop.types.select_ import Select
+lazy from poop.types.selectors_ import Selectors
 lazy from poop.types.shelve_ import Shelve
 lazy from poop.types.shlex_ import Shlex
 lazy from poop.types.shutil_ import Shutil

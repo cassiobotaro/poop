@@ -319,6 +319,7 @@ from poop.types.sched_ import Event as SchedEvent
 from poop.types.sched_ import Sched, Scheduler
 from poop.types.secrets_ import Secrets
 from poop.types.select_ import Epoll, Poll, Select
+from poop.types.selectors_ import Selectors
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
 from poop.types.shelve_ import Shelf, Shelve
@@ -1717,6 +1718,10 @@ def _receivers() -> dict[str, object]:
             ),
             # Over no file at all, which `Fileinput` reads as standard input.
             "FileInput": FileInput(List().iter()),
+            # A selector watching nothing, and its map.
+            "SelectSelector": Selectors.SelectSelector(),
+            "SelectorMapping": Selectors.SelectSelector().get_map(),
+            "SelectorKey": Selectors.SelectorKey(Int(0), Int(0), Int(1), none),
             # What `Shelve.open` answers, here over a `dict` in memory.
             # What `Wave.open` answers, over files in memory.
             "Wave_read": Wave_read(File._of(io.BytesIO(_sample_wav()), binary=True)),
@@ -2149,6 +2154,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Epoll,
         # Classes with no instances, whose functions their own tests pin.
         Fileinput,
+        Selectors,
         # A class with no instances, whose functions `test_weakref.py` pins.
         Weakref,
         # A class with no instances, whose functions `test_abc.py` pins; its

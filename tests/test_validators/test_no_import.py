@@ -1405,6 +1405,16 @@ def test_importing_fileinput_names_fileinput(source: str) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "source", ["import selectors", "from selectors import x", "import selectors, ast"]
+)
+def test_importing_selectors_names_selectors(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — selectors is already in scope as Selectors, "
+        "as in Selectors.DefaultSelector()"
+    )
+
+
 @pytest.mark.parametrize("source", ["import abc", "from abc import ABC"])
 def test_importing_abc_names_abc(source: str) -> None:
     assert _refusal(source) == (
