@@ -8867,6 +8867,19 @@ p(hits, misses, maxsize, currsize, f.cache_info() == (1, 1, 4, 1), f.cache_info(
 str(f.cache_info()).print()
 """,
     ),
+    "cmp_to_key takes any number for an answer": Pair(
+        python="""
+p = lambda *each: print(each)
+import functools
+p(sorted([3, 1, 2], key=functools.cmp_to_key(lambda a, b: (a - b) / 2)))
+p(sorted([3, 1, 2], key=functools.cmp_to_key(lambda a, b: a > b)))
+""",
+        poop="""
+p = lambda *each: each.print()
+p([3, 1, 2].sorted(key=Functools.cmp_to_key(lambda a, b: (a - b) / 2)))
+p([3, 1, 2].sorted(key=Functools.cmp_to_key(lambda a, b: a > b)))
+""",
+    ),
 }
 
 

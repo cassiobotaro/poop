@@ -23,8 +23,9 @@ from poop.types._argument import a_block, a_class, a_collection
 from poop.types._bridge import to_poop
 from poop.types._live import Crossing, live
 from poop.types._message import article, cannot_be_hashed
+from poop.types._numeric_compare import _num_value
 from poop.types._raised import reraise_programs_own
-from poop.types._sentinel import MISSING
+from poop.types._sentinel import MISSING, NOT_NUMERIC
 from poop.types._unwrap import _is_absent
 from poop.types.block import Block, BoundBlock
 from poop.types.boolean import Boolean, to_boolean
@@ -172,12 +173,13 @@ class KeyWrapper(Object, name="KeyWrapper"):
                 f"KeyWrapper compares with a KeyWrapper, got {article(type(other).__name__)}"
             )
         answer = self._cmp(self._obj, other._obj)
-        if not isinstance(answer, Int):
+        value = _num_value(answer)
+        if value is NOT_NUMERIC:
             raise mirrors.TypeError(
                 "#cmp_to_key's block must answer an int, "
                 f"got {article(type(answer).__name__)}"
             )
-        return answer._value
+        return value
 
     def __lt__(self, other: object) -> Boolean:
         return to_boolean(self._compared(other) < 0)
