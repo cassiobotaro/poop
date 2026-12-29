@@ -7014,6 +7014,23 @@ p = lambda *each: each.print()
 [{}, []].do(lambda answer: Try(lambda: p(Tomllib.loads("a = 1.5", parse_float=lambda text: answer))).except_(ValueError, lambda e: p(e.class_name(), e.args)).run())
 """,
     ),
+    "text no encoding carries is a UnicodeEncodeError in sqlite and in a property list": Pair(
+        python="""
+import plistlib, sqlite3
+p = lambda *each: print(each)
+text = "a\\ud8ff"
+c = sqlite3.connect(":memory:")
+for run in (lambda: c.execute("select ?", (text,)), lambda: c.execute(text), lambda: plistlib.dumps(text), lambda: plistlib.loads(text)):
+    try: run()
+    except ValueError as e: p(type(e).__name__)
+""",
+        poop="""
+p = lambda *each: each.print()
+text = "a\\ud8ff"
+c = Sqlite3.connect(":memory:")
+[lambda: c.execute("select ?", (text,)), lambda: c.execute(text), lambda: Plistlib.dumps(text), lambda: Plistlib.loads(text)].do(lambda run: Try(run).except_(ValueError, lambda e: p(e.class_name())).run())
+""",
+    ),
 }
 
 
