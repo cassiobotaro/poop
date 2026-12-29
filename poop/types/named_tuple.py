@@ -22,6 +22,7 @@ from poop.types._argument import a_collection, text_like
 from poop.types._cloak import cloak_callable
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unwrap import _is_absent, _unwrap_bool
+from poop.types._value_first import value_first
 from poop.types.dict import Dict
 from poop.types.string import Str
 from poop.types.tuple import Tuple
@@ -39,6 +40,12 @@ class _NamedTuple(Tuple, name="tuple"):
 
     __slots__ = ()
     _field_names: ClassVar[tuple[str, ...]] = ()
+
+    def __init_subclass__(cls, *, name: str | None = None, **kwargs: object) -> None:
+        super().__init_subclass__(name=name, **kwargs)
+        made = next(k for k in cls.__mro__ if "_field_names" in vars(k))
+        if made is not cls:
+            value_first(cls, vars(made)["__init__"])
 
     @classmethod
     def make(cls, iterable: Object) -> Self:

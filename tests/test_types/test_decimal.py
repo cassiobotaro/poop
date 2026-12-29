@@ -128,9 +128,9 @@ def test_invalid_text_raises_invalid_operation(
     assert out == "InvalidOperation: 'abc' is not a valid Decimal\n"
 
 
-def test_a_list_is_refused_in_poop_s_words() -> None:
-    assert "TypeError: conversion from list to Decimal is not supported" in _refusal(
-        "Decimal([1])"
+def test_a_set_is_refused_in_poop_s_words() -> None:
+    assert "TypeError: conversion from set to Decimal is not supported" in _refusal(
+        "Decimal({1})"
     )
 
 

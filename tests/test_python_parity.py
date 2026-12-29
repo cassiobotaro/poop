@@ -8561,6 +8561,55 @@ class Square(Shape):
 (Shape, Blob, Square).do(lambda each: Try(lambda: p(each().area())).except_(TypeError, lambda e: p("abstract")).run())
 """,
     ),
+    "a number and a named tuple have a value whatever the program's __init__ does": Pair(
+        python="""
+from collections import namedtuple
+from decimal import Decimal, InvalidOperation
+from fractions import Fraction
+p = lambda *each: print(each)
+class Price(Decimal):
+    def __init__(self, amount): self.seen = amount
+class Half(Fraction):
+    def __init__(self, a, b): self.seen = a
+class Point(namedtuple("Point", "x y", defaults=[5])):
+    def __init__(self, x, y=5): self.total = x + y
+q = Price("1.5"); p(q + 1, q.seen); h = Half(1, 2); p(h + 1, h.seen)
+a = Point(1, 2); p(a, a.total, a.x); b = Point(x=1); p(b, b.total)
+try: Price("zz")
+except InvalidOperation: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+class Price(Decimal):
+    def __init__(self, amount): self.seen = amount
+class Half(Fraction):
+    def __init__(self, a, b): self.seen = a
+class Point(namedtuple("Point", "x y", defaults=[5])):
+    def __init__(self, x, y=5): self.total = x + y
+q = Price("1.5"); p(q + 1, q.seen); h = Half(1, 2); p(h + 1, h.seen)
+a = Point(1, 2); p(a, a.total, a.x); b = Point(x=1); p(b, b.total)
+Try(lambda: Price("zz")).except_(Decimal.InvalidOperation, lambda e: p("no")).run()
+""",
+    ),
+    "a Decimal is built from a list, and an Overflow is caught as Rounded": Pair(
+        python="""
+import decimal
+p = lambda *each: print(each)
+p(decimal.Decimal([0, [1, 2], -1]), decimal.Decimal((1, [3], 2)))
+for kind in decimal.Rounded, decimal.Inexact, ArithmeticError:
+    try: decimal.Decimal(10) ** 10 ** 9 * decimal.Decimal(10) ** 10 ** 9
+    except kind as e: p(type(e).__name__)
+for b in decimal.Inexact, decimal.Rounded, decimal.Subnormal: p(issubclass(decimal.Overflow, b), issubclass(decimal.Underflow, b))
+""",
+        poop="""
+p = lambda *each: each.print()
+p(Decimal([0, [1, 2], -1]), Decimal((1, [3], 2)))
+(Decimal.Rounded, Decimal.Inexact, ArithmeticError).do(
+    lambda kind: Try(lambda: Decimal(10) ** 10 ** 9 * Decimal(10) ** 10 ** 9).except_(kind, lambda e: p(e.kind().name())).run()
+)
+(Decimal.Inexact, Decimal.Rounded, Decimal.Subnormal).do(lambda b: p(Decimal.Overflow.is_subclass(b), Decimal.Underflow.is_subclass(b)))
+""",
+    ),
 }
 
 
