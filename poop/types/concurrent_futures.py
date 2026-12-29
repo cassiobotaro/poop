@@ -109,8 +109,9 @@ class Future(Object, name="Future"):
 
     _native: futures.Future[Any]
 
-    def __new__(cls) -> Self:
-        return cls._of(futures.Future())
+    def __init__(self) -> None:
+        self._native = futures.Future()
+        self._native._poop = self  # ty: ignore[missing-attribute]
 
     @classmethod
     def _of(cls, native: futures.Future[Any]) -> Self:
@@ -313,14 +314,14 @@ class ThreadPoolExecutor(_Pooled, name="ThreadPoolExecutor"):
 
     __slots__ = ()
 
-    def __new__(
-        cls,
+    # In `__init__`, as Python's: what a subclass is built with reaches its own.
+    def __init__(
+        self,
         max_workers: object = None,
         thread_name_prefix: object = "",
         initializer: object = None,
         initargs: object = (),
-    ) -> Self:
-        made = object.__new__(cls)
+    ) -> None:
         prefix = getattr(thread_name_prefix, "_value", thread_name_prefix)
         if not isinstance(prefix, str):
             raise mirrors.TypeError(
@@ -332,17 +333,13 @@ class ThreadPoolExecutor(_Pooled, name="ThreadPoolExecutor"):
             if _is_absent(initializer)
             else a_block(initializer, "ThreadPoolExecutor", param="")
         )
-        made._native = _answer(
+        self._native = _answer(
             futures.ThreadPoolExecutor,
             _workers(max_workers, "ThreadPoolExecutor"),
             prefix,
             start,
             tuple(a_collection(initargs, "ThreadPoolExecutor")),
         )
-        return made
-
-    def __init__(self, *_args: object, **_kwargs: object) -> None:
-        pass
 
 
 def _broken() -> futures.process.BrokenProcessPool:
@@ -476,15 +473,15 @@ class ProcessPoolExecutor(_Pooled, name="ProcessPoolExecutor"):
 
     __slots__ = ()
 
-    def __new__(
-        cls,
+    def __init__(
+        self,
         max_workers: object = None,
         mp_context: object = None,
         initializer: object = None,
         initargs: object = (),
         *,
-        max_tasks_per_child: object = None,  # noqa: ARG004 — every child runs one task
-    ) -> Self:
+        max_tasks_per_child: object = None,  # noqa: ARG002 — every child runs one task
+    ) -> None:
         if not _is_absent(mp_context):
             method = getattr(mp_context, "get_start_method", None)
             if method is None or str(method()) != "fork":
@@ -500,14 +497,9 @@ class ProcessPoolExecutor(_Pooled, name="ProcessPoolExecutor"):
             if _is_absent(initializer)
             else a_block(initializer, "ProcessPoolExecutor", param="")
         )
-        made = object.__new__(cls)
-        made._native = _ForkExecutor(
+        self._native = _ForkExecutor(
             count, start, tuple(a_collection(initargs, "ProcessPoolExecutor"))
         )
-        return made
-
-    def __init__(self, *_args: object, **_kwargs: object) -> None:
-        pass
 
     def terminate_workers(self) -> NoneClass:
         """Stops the processes that are running, and takes no more calls."""
