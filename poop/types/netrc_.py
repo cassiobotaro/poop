@@ -9,7 +9,7 @@ is a `str` or a `Path`, and the disk is reached with no sandbox (ADR 111).
 
 import netrc as _netrc
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Never, final
+from typing import Any, Never, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
@@ -22,13 +22,9 @@ from poop.types.dict import Dict
 from poop.types.exceptions import module_mirror
 from poop.types.none import none
 from poop.types.object import Object
-from poop.types.path_ import a_segment
+from poop.types.path_ import a_file_name
 from poop.types.path_ import answer as on_disk
 from poop.types.string import Str
-
-if TYPE_CHECKING:
-    import pathlib
-
 
 NetrcParseError = module_mirror(
     _netrc.NetrcParseError,
@@ -37,7 +33,7 @@ NetrcParseError = module_mirror(
 )
 
 
-def _parsed(file: str | pathlib.PurePath | None) -> _netrc.netrc:
+def _parsed(file: Any) -> _netrc.netrc:  # noqa: ANN401 — whatever names a file
     try:
         return on_disk(_netrc.netrc, file)
     except _netrc.NetrcParseError as exc:
@@ -68,7 +64,7 @@ class netrc(Object, name="netrc"):  # noqa: N801 — netrc's own name
     _macros: Dict
 
     def __init__(self, file: object = None) -> None:
-        native = _parsed(None if _is_absent(file) else a_segment(file, "netrc"))
+        native = _parsed(None if _is_absent(file) else a_file_name(file, "netrc"))
         self._hosts = to_poop(native.hosts)
         self._macros = to_poop(native.macros)
 

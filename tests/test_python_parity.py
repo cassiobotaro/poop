@@ -7819,6 +7819,41 @@ a = Array("i", [1, 2, 3, 4, 5]); Random.Random(5).shuffle(a); p(a)
 o = Own([1, 2, 3, 4, 5]); Random.Random(5).shuffle(o); p(o.x)
 """,
     ),
+    "a file is named by a bytes as by a str": Pair(
+        python="""
+import bz2, configparser, filecmp, fnmatch, gzip, lzma, netrc, os, pathlib, shelve, shutil, tarfile, tempfile, wave, zipfile
+p = lambda *each: print(each)
+d = tempfile.mkdtemp(); b = os.fsencode(d); plain = b + b"/n"; pathlib.Path(d, "n").write_bytes(b"[a]\\nb = 1\\n")
+z = zipfile.ZipFile(d + "/a.zip", "w"); z.write(plain, "m"); z.close(); p(z.namelist(), zipfile.is_zipfile(b + b"/a.zip"), zipfile.is_zipfile(plain), zipfile.ZipInfo.from_file(plain, "arc").filename)
+t = tarfile.open(b + b"/a.tar", "w"); t.add(plain, "m"); t.close(); p(tarfile.open(b + b"/a.tar").getnames(), tarfile.is_tarfile(b + b"/a.tar"), tarfile.is_tarfile(plain))
+for m in gzip, bz2, lzma:
+    f = m.open(b + b"/c", "wb"); f.write(b"abc"); f.close(); p(m.open(b + b"/c").read())
+p(filecmp.cmp(plain, plain), filecmp.cmp(plain, d + "/a.tar"))
+pathlib.Path(d, "netrc").write_text("machine h login l password w"); p(netrc.netrc(b + b"/netrc").hosts)
+c = configparser.ConfigParser(); p(len(c.read(plain)), c["a"]["b"])
+s = shelve.open(b + b"/s"); s["a"] = 1; s.close(); s = shelve.open(b + b"/s"); p(s["a"]); s.close()
+w = wave.open(b + b"/w.wav", "wb"); w.setparams((1, 2, 8000, 0, "NONE", "not compressed")); w.writeframes(b"abcd"); w.close(); p(wave.open(b + b"/w.wav").getnframes())
+p(shutil.which("sh", path=b"/bin"), shutil.which("sh", path=pathlib.Path("/bin")))
+p(fnmatch.fnmatch(pathlib.Path("a.py"), "*.py"), fnmatch.filter(["a.py", "b"], pathlib.Path("*.py")))
+""",
+        poop="""
+p = lambda *each: each.print()
+d = Tempfile.mkdtemp(); b = Os.fsencode(d); plain = b + b"/n"; Path(d, "n").write_bytes(b"[a]\\nb = 1\\n")
+z = Zipfile.ZipFile(d + "/a.zip", "w"); z.write(plain, "m"); z.close(); p(z.namelist(), Zipfile.is_zipfile(b + b"/a.zip"), Zipfile.is_zipfile(plain), Zipfile.ZipInfo.from_file(plain, "arc").filename)
+t = Tarfile.open(b + b"/a.tar", "w"); t.add(plain, "m"); t.close(); p(Tarfile.open(b + b"/a.tar").getnames(), Tarfile.is_tarfile(b + b"/a.tar"), Tarfile.is_tarfile(plain))
+class Asked:
+    def squeezed(self, m):
+        f = m.open(b + b"/c", "wb"); f.write(b"abc"); f.close(); p(m.open(b + b"/c").read())
+(Gzip, Bz2, Lzma).do(Asked().squeezed)
+p(Filecmp.cmp(plain, plain), Filecmp.cmp(plain, d + "/a.tar"))
+Path(d, "netrc").write_text("machine h login l password w"); p(Netrc.netrc(b + b"/netrc").hosts)
+c = Configparser.ConfigParser(); p(c.read(plain).len(), c.at("a").at("b"))
+s = Shelve.open(b + b"/s"); s.at_put("a", 1); s.close(); s = Shelve.open(b + b"/s"); p(s.at("a")); s.close()
+w = Wave.open(b + b"/w.wav", "wb"); w.setparams((1, 2, 8000, 0, "NONE", "not compressed")); w.writeframes(b"abcd"); w.close(); p(Wave.open(b + b"/w.wav").getnframes())
+p(Shutil.which("sh", path=b"/bin"), Shutil.which("sh", path=Path("/bin")))
+p(Fnmatch.fnmatch(Path("a.py"), "*.py"), Fnmatch.filter(["a.py", "b"], Path("*.py")))
+""",
+    ),
 }
 
 

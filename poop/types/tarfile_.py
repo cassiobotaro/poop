@@ -46,7 +46,7 @@ from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import answer as on_disk
 from poop.types.string import Str
-from poop.types.zipfile_ import a_flag, a_path, archive
+from poop.types.zipfile_ import a_file_name, a_flag, a_path, archive, named
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -365,7 +365,7 @@ def _source(
     if _is_absent(name) and _is_absent(fileobj):
         raise mirrors.TypeError(f"#{selector} expects a name or a fileobj, got neither")
     return (
-        None if _is_absent(name) else a_path(name, selector, "name"),
+        None if _is_absent(name) else a_file_name(name, selector, "name"),
         a_text(mode, selector, "mode", "r"),
         None if _is_absent(fileobj) else archive(fileobj, selector),
     )
@@ -615,7 +615,7 @@ class TarFile(_IterableMixin[TarInfo], Object, name="TarFile"):
     ) -> NoneClass:
         answer(
             past(self._native).add,
-            a_path(name, "add", "name"),
+            a_file_name(name, "add", "name"),
             None if _is_absent(arcname) else a_path(arcname, "add", "arcname"),
             a_flag(recursive, "add", "recursive"),
             filter=_add_filter(filter, "add"),
@@ -781,7 +781,7 @@ class Tarfile(Object, name="Tarfile"):
 
     @staticmethod
     def is_tarfile(name: object) -> Boolean:
-        return to_boolean(answer(tarfile.is_tarfile, archive(name, "is_tarfile")))
+        return to_boolean(answer(tarfile.is_tarfile, named(name, "is_tarfile")))
 
     @staticmethod
     def fully_trusted_filter(member: TarInfo, dest_path: object) -> TarInfo | NoneClass:

@@ -47,7 +47,7 @@ from poop.types.path_ import answer as on_disk
 from poop.types.sentinel import Sentinel
 from poop.types.string import Str
 from poop.types.tuple import Tuple
-from poop.types.zipfile_ import a_flag, a_path
+from poop.types.zipfile_ import a_file_name, a_flag
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -763,7 +763,7 @@ class RawConfigParser(_KeyedMixin, Object, name="RawConfigParser"):
         named = pathed(filenames)
         given = None if isinstance(named, PurePath) else walked(named)
         names = [named] if given is None else given
-        paths = [a_path(n, "read", "filenames") for n in names]
+        paths = [a_file_name(n, "read", "filenames") for n in names]
         read = answer(
             past(self._native).read,
             paths,

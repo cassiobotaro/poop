@@ -86,7 +86,7 @@ def target(value: object, selector: str) -> object:
     if isinstance(value, PurePath):
         return os.fspath(value._native)
     raw = getattr(value, "_value", value)
-    if isinstance(raw, str) and not isinstance(value, File):
+    if isinstance(raw, str | bytes) and not isinstance(value, File):
         return raw
     raise mirrors.TypeError(
         f"#{selector} expects a str, a path or a file opened as bytes, "

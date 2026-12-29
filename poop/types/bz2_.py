@@ -63,7 +63,7 @@ def target(value: object, selector: str) -> object:
     if isinstance(value, PurePath):
         return value._native
     raw = getattr(value, "_value", value)
-    if isinstance(raw, str):
+    if isinstance(raw, str | bytes):
         return raw
     raise mirrors.TypeError(
         f"#{selector} expects a str, a path or a file, "

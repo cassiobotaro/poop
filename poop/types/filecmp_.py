@@ -23,7 +23,7 @@ from poop.types.boolean import Boolean, to_boolean
 from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
-from poop.types.path_ import Path, a_segment
+from poop.types.path_ import Path, a_file_name, a_segment
 from poop.types.path_ import answer as on_disk
 from poop.types.string import Str
 from poop.types.tuple import Tuple
@@ -242,8 +242,8 @@ class Filecmp(Object, name="Filecmp"):
         return to_boolean(
             on_disk(
                 filecmp.cmp,
-                a_segment(f1, "cmp"),
-                a_segment(f2, "cmp"),
+                a_file_name(f1, "cmp"),
+                a_file_name(f2, "cmp"),
                 _flag(shallow, "cmp", "shallow"),
             )
         )
