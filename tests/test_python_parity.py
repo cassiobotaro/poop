@@ -8719,6 +8719,49 @@ p(F.A + 2, str(F(3)), list(F(3).list().map(lambda m: str(m))), F(3).includes(F.A
 Try(lambda: F.A | 16).except_(ValueError, lambda e: p("no")).run()
 """,
     ),
+    "an enum extends a program's own int or str": Pair(
+        python="""
+p = lambda *each: print(each)
+from enum import Enum, Flag
+class Level(int):
+    def twice(self): return self * 2
+class X(Level, Enum):
+    a = 1
+    b = 5
+p(str(X.a), X.b.twice(), str(X(5)), X.b + 1, type(X.a.value).__name__)
+class Name(str): pass
+class Y(Name, Enum):
+    a = "q"
+p(str(Y.a), Y.a.upper(), str(Y("q")))
+class Z(Level, Flag):
+    a = 1
+    b = 2
+p(str(Z.a | Z.b))
+X = Enum("X", "a b", type=int)
+p(X.a + 1, str(X.a), str(X(2)))
+p(Enum("Y", {"a": "q"}, type=str).a.upper(), Enum("Z", "a b", type=Level).b.twice())
+""",
+        poop="""
+p = lambda *each: each.print()
+class Level(int):
+    def twice(self): return self * 2
+class X(Level, Enum):
+    a = 1
+    b = 5
+p(str(X.a), X.b.twice(), str(X(5)), X.b + 1, X.a.value.class_name())
+class Name(str): pass
+class Y(Name, Enum):
+    a = "q"
+p(str(Y.a), Y.a.upper(), str(Y("q")))
+class Z(Level, Flag):
+    a = 1
+    b = 2
+p(str(Z.a | Z.b))
+X = Enum("X", "a b", type=int)
+p(X.a + 1, str(X.a), str(X(2)))
+p(Enum("Y", {"a": "q"}, type=str).a.upper(), Enum("Z", "a b", type=Level).b.twice())
+""",
+    ),
 }
 
 

@@ -19,17 +19,18 @@ from functools import wraps
 from typing import TYPE_CHECKING, Any, cast, override
 
 from poop.types import mirrors
-from poop.types._alias import value_builder
+from poop.types._alias import _AliasMeta, unalias, value_builder
 from poop.types._bridge import to_poop, to_python
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._mixin import _Mixin
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._taken import entered
+from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.int import Int
 from poop.types.list import List
-from poop.types.meta import PoopMeta, class_side, written_qualname
+from poop.types.meta import class_side, written_qualname
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -126,6 +127,12 @@ def _member_builder(
     if found is None:
         return None
     wrapper, build = found
+    # `class Level(Celsius, Enum)` over a program's `class Celsius(int)`: the
+    # value is a `Celsius`, as in Python.
+    kept = next(
+        (k for base in bases for k in base.__mro__ if _holds_a_value(k)),
+        wrapper,
+    )
 
     def __new__(cls: type, *args: object) -> object:  # noqa: N807 — installed as the enum's
         made: Any = object.__new__(cls)
@@ -133,6 +140,8 @@ def _member_builder(
             # A `tuple` enum's value is the one argument, not several.
             args = (args,)
         value = build(made, *map(_answer, args))
+        if kept.__module__ == "__main__":
+            value = kept(*map(_answer, args))
         made._value_ = _member_value(value, flag=flag)
         return made
 
@@ -195,7 +204,7 @@ def _of_its_members(name: str) -> class_side[Any, ..., Any]:
     return class_side(send)
 
 
-class EnumType(PoopMeta, enum.EnumType, name="EnumType"):
+class EnumType(_AliasMeta, enum.EnumType, name="EnumType"):
     """The class side of an enum: its members, counted, walked and looked up.
 
     Python asks an enum class with builtins and operators, `len(Color)`,
@@ -268,6 +277,7 @@ class EnumType(PoopMeta, enum.EnumType, name="EnumType"):
         names: object = MISSING,
         /,
         *values: object,
+        type: object = None,  # noqa: A002 — `enum`'s own parameter name
         start: object = 1,
     ) -> Any:  # noqa: ANN401 — a member, or a new enum class
         """`Color(2)` finds a member by value; `Enum("Color", "RED GREEN")` builds one.
@@ -298,6 +308,7 @@ class EnumType(PoopMeta, enum.EnumType, name="EnumType"):
             cast("Any", _names(names)),
             module="__main__",
             qualname=str(value),
+            type=None if _is_absent(type) else _mixed_in(type),
             start=cast("Any", to_python(start)),
         )
 
@@ -386,12 +397,18 @@ def _mixes_a_value(bases: tuple[type, ...]) -> bool:
     `IntEnum` and the rest, built here, print as their values and pass that
     on to what extends them, as Python's do.
     """
-    return any(
-        base.__module__ == "builtins"
-        and base is not Object
-        and not isinstance(base, enum.EnumType)
-        for base in bases
-    )
+    return any(map(_holds_a_value, bases))
+
+
+def _holds_a_value(cls: type) -> bool:
+    return not isinstance(cls, enum.EnumType) and value_builder(cls) is not None
+
+
+def _mixed_in(value: object) -> Any:  # noqa: ANN401 — `enum` takes a class and its stubs say more
+    """`Enum("Level", "LOW HIGH", type=int)`'s `type`: a class the members extend."""
+    if isinstance(value, type):
+        return unalias(value)
+    raise mirrors.TypeError(f"an enum's type must be a class, got {_kind(value)}")
 
 
 def _format_as_text(self: object, spec: str) -> str:
@@ -411,7 +428,9 @@ def _print_as_member(cls: EnumType) -> None:
     }
     for slot, method in slots.items():
         holder = next((k for k in cls.__mro__ if slot in vars(k)), None)
-        if holder is not None and holder.__module__ != "__main__":
+        if holder is not None and (
+            holder.__module__ != "__main__" or _holds_a_value(holder)
+        ):
             written = next(
                 (
                     vars(k)[slot]
