@@ -8203,6 +8203,88 @@ p(Os.environb | {b"z": b"y"})
 (lambda: Os.environ | 5, lambda: [1] | Os.environ).do(lambda bad: Try(bad).except_(TypeError, lambda e: p("no")).run())
 """,
     ),
+    "an enum checks the order it is given": Pair(
+        python="""
+from enum import Enum
+p = lambda *each: print(each)
+class Color(Enum):
+    _order_ = "red, green blue"
+    red = 1
+    green = 2
+    blue = 3
+class Shade(Enum):
+    _order_ = ["dark", "light"]
+    dark = 1
+    light = 2
+p(len(Color), Color.red.value, len(Shade))
+def wrong():
+    class Bad(Enum):
+        _order_ = "b a"
+        a = 1
+        b = 2
+try: wrong()
+except TypeError: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+class Color(Enum):
+    _order_ = "red, green blue"
+    red = 1
+    green = 2
+    blue = 3
+class Shade(Enum):
+    _order_ = ["dark", "light"]
+    dark = 1
+    light = 2
+p(Color.len(), Color.red.value, Shade.len())
+class Maker:
+    def wrong(self):
+        class Bad(Enum):
+            _order_ = "b a"
+            a = 1
+            b = 2
+Try(lambda: Maker().wrong()).except_(TypeError, lambda e: p("no")).run()
+""",
+    ),
+    "an enum's member is named name or value": Pair(
+        python="""
+from enum import Enum, Flag, IntEnum
+p = lambda *each: print(each)
+class Field(Enum):
+    name = "n"
+    value = "v"
+    size = "s"
+p(Field.name == Field("n"), Field.value == Field("v"), Field.name == Field.value)
+p(Field.name.name, Field.name.value, Field.value.name, Field.value.value, Field.size.name, Field.size.value)
+p([each.name for each in Field])
+class Bit(IntEnum):
+    real = 1
+    bit_length = 2
+p(Bit.real == 1, Bit.bit_length == 2, Bit.bit_length.value, Bit.bit_length.name, Bit.real.real)
+class Both(Flag):
+    name = 1
+    b = 2
+p((Both.name | Both.b).value, Both.name.name)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Field(Enum):
+    name = "n"
+    value = "v"
+    size = "s"
+p(Field.name == Field("n"), Field.value == Field("v"), Field.name == Field.value)
+p(Field.name.name, Field.name.value, Field.value.name, Field.value.value, Field.size.name, Field.size.value)
+p(list(Field.map(lambda each: each.name)))
+class Bit(IntEnum):
+    real = 1
+    bit_length = 2
+p(Bit.real == 1, Bit.bit_length == 2, Bit.bit_length.value, Bit.bit_length.name, Bit.real.real)
+class Both(Flag):
+    name = 1
+    b = 2
+p((Both.name | Both.b).value, Both.name.name)
+""",
+    ),
     "what Python refers to weakly is referred to weakly": Pair(
         python="""
 import argparse, array, calendar, concurrent.futures, configparser, contextlib, contextvars, functools, graphlib, hashlib, io, ipaddress, itertools, json, mmap, plistlib, queue, random, re, sched, socket, sqlite3, string, struct, subprocess, tempfile, threading, time, uuid, weakref, zoneinfo
