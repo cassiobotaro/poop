@@ -7246,6 +7246,19 @@ epoll = Select.epoll(); epoll.register(one, Select.EPOLLOUT); p(epoll.poll(0).le
 epoll.modify(one, 0); p(epoll.poll(0).len()); epoll.unregister(one); epoll.close()
 """,
     ),
+    "a hook of the program is told of a SystemExit in a thread": Pair(
+        python="""
+import sys, threading
+p = lambda *each: print(each)
+threading.excepthook = lambda args: p(args.exc_type.__name__, args.exc_value.code, args.thread.name)
+t = threading.Thread(target=lambda: sys.exit(3), name="q"); t.start(); t.join()
+""",
+        poop="""
+p = lambda *each: each.print()
+Threading.excepthook = lambda args: p(args.exc_type.name(), args.exc_value.code, args.thread.name)
+t = Threading.Thread(target=lambda: Sys.exit(3), name="q"); t.start(); t.join()
+""",
+    ),
 }
 
 

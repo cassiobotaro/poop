@@ -151,7 +151,8 @@ class _Running(ProgramThread):
 
     An error the wrapper's `run` raises is handed to `Threading.excepthook`
     here, as `threading` hands it to its own hook, so the hook is given POOP
-    values. `SystemExit` ends the thread in silence, as Python's hook lets it.
+    values, `SystemExit` among them: it is Python's own hook that lets one end
+    the thread in silence, and a hook the program sets is told of it.
     """
 
     def __init__(
@@ -163,8 +164,6 @@ class _Running(ProgramThread):
     def run(self) -> None:
         try:
             self.owner.run()
-        except SystemExit:
-            return
         except BaseException as exc:  # noqa: BLE001 — every error reaches the hook, as in Python
             _invoke_excepthook(exc, self.owner)
 
@@ -432,6 +431,8 @@ def _default_excepthook(args: object) -> NoneClass:
         raise mirrors.TypeError(
             f"#excepthook expects an ExceptHookArgs, got {article(type(args).__name__)}"
         )
+    if args.exc_type is mirrors.SystemExit:
+        return none
     thread = args.thread
     name = thread.name if isinstance(thread, Thread) else threading.get_ident()
     value = args.exc_value
