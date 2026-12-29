@@ -4958,7 +4958,7 @@ Python's `contextlib` module, as a class with no instances ([ADR 158](doc/adr/01
 | `with closing(thing) as t:` | `With(lambda: Contextlib.closing(thing)).do(lambda t: ...)` | `thing`, sent `close` when the body ends |
 | `with nullcontext(enter_result) as v:` | `With(lambda: Contextlib.nullcontext(5)).do(lambda v: ...)` | `enter_result`, or `None` |
 | `with chdir(path):` | `With(lambda: Contextlib.chdir("sub")).do(...)` | `None`; `path` is a `str` or a `Path` |
-| `with redirect_stdout(f):`, `with redirect_stderr(f):` | `With(lambda: Contextlib.redirect_stdout(f)).do(...)` | `f`, a `File` opened as text |
+| `with redirect_stdout(f):`, `with redirect_stderr(f):` | `With(lambda: Contextlib.redirect_stdout(f)).do(...)` | `f`, a `File` opened as text, or `None`, which drops what is printed |
 | `@contextmanager` over a function that yields once; `with f(x) as v:` | `@Contextlib.contextmanager` over a method or block that yields once; `With(lambda: obj.f(x)).do(lambda v: ...)` ([ADR 265](doc/adr/0265-contextlib-contextmanager-turns-a-generator-into-a-manager.md)) | what it yields; the rest of its body runs when the body ends |
 | `@asynccontextmanager` over an async function that yields once; `async with f(x) as v:` | `@Contextlib.asynccontextmanager` over an async method that yields once; `AsyncWith(lambda: obj.f(x)).do(lambda v: self.body(v))` ([ADR 268](doc/adr/0268-contextlib-asynccontextmanager-and-aclosing-are-entered-with-asyncwith.md)) | what it yields; the rest of its body runs when the body ends |
 | `async with aclosing(agen) as g:` | `AsyncWith(lambda: Contextlib.aclosing(agen)).do(lambda g: self.body(g))` | `agen`, whose `aclose()` is awaited when the body ends |

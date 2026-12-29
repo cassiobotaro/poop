@@ -210,6 +210,8 @@ class chdir(AbstractContextManager, name="chdir"):  # noqa: N801 — contextlib'
 
 
 def _text_file(value: object, selector: str) -> Any:  # noqa: ANN401 — a native text file
+    if _is_absent(value):
+        return None  # a stream that is `None` drops what is printed, as Python's does
     if isinstance(value, File) and not value._binary:
         return value._file
     if (own := filelike(value)) is not None:
