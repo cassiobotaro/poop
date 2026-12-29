@@ -682,10 +682,15 @@ class TarFile(_IterableMixin[TarInfo], Object, name="TarFile"):
         return none if name is None else Str(str(name))
 
     def __enter__(self) -> TarFile:
+        # A closed archive refuses: only the native knows that it is one.
+        answer(self._native.__enter__)
         return self
 
-    def __exit__(self, *_exc: object) -> None:
-        answer(self._native.close)
+    def __exit__(self, kind: object, *_rest: object) -> None:
+        # A body that failed leaves no end-of-archive block, as in Python: what
+        # it wrote reads as cut short, not as whole.
+        failed = None if _is_absent(kind) else Exception
+        answer(self._native.__exit__, failed, None, None)
 
     def __str__(self) -> str:
         return f"<{type(self).__name__} {self._native.name!r}>"
