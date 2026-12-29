@@ -15,7 +15,7 @@ they hand around. ADR 248 sends every other name of `os` through one bridge,
 import os
 import posixpath
 import sys
-from typing import TYPE_CHECKING, Any, Never, cast, final
+from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, an_int, bytes_like
@@ -42,6 +42,7 @@ from poop.types.dict import Dict
 from poop.types.file import File
 from poop.types.int import Int
 from poop.types.list import List
+from poop.types.mapping_proxy import _mapping_data, entries_of
 from poop.types.meta import PoopMeta, class_side_attribute
 from poop.types.none import none
 from poop.types.object import Object
@@ -91,6 +92,10 @@ def _text(value: object, selector: str, role: str) -> str:
     if isinstance(raw, str):
         return raw
     raise mirrors.TypeError(f"#{selector}'s {role} must be a str, got {_kind(value)}")
+
+
+def _is_mapping(value: object) -> bool:
+    return _mapping_data(value) is not None or isinstance(value, _KeyedMixin)
 
 
 class Environ(_KeyedMixin, Object, name="Os.environ"):
@@ -170,6 +175,20 @@ class Environ(_KeyedMixin, Object, name="Os.environ"):
         for key, value in given(other, cast("Any", pairs), "update"):
             self.at_put(key, value)
         return none
+
+    def __or__(self, other: object) -> Dict:
+        if not _is_mapping(other):
+            return NotImplemented
+        return Dict._wrapping({**self.copy()._data, **(entries_of(other) or {})})
+
+    def __ror__(self, other: object) -> Dict:
+        if not _is_mapping(other):
+            return NotImplemented
+        return Dict._wrapping({**(entries_of(other) or {}), **self.copy()._data})
+
+    def __ior__(self, other: object) -> Self:
+        self.update(other)
+        return self
 
     def keys(self) -> List:
         return List(*(self._wrap(k) for k in self._map))

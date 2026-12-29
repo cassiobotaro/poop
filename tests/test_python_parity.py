@@ -8180,6 +8180,29 @@ told(lambda: Grp.getgrnam("no such"), KeyError); told(lambda: Grp.getgrgid("0"),
 p(Pwd.struct_passwd("abcdefg"), Grp.struct_group(["g", "x", 1, ["a"]])); told(lambda: Grp.struct_group([1]), TypeError)
 """,
     ),
+    "the environment merges with a dict": Pair(
+        python="""
+import os
+p = lambda *each: print(each)
+for k in list(os.environ): del os.environ[k]
+os.environ["A"] = "1"
+p(os.environ | {"B": "2"}, {"A": "0", "B": "2"} | os.environ, type(os.environ | {}) is dict)
+os.environ |= {"C": "3"}; os.environ |= [("D", "4")]; p(sorted(os.environ.items()), os.environb[b"C"])
+p(os.environb | {b"z": b"y"})
+for bad in lambda: os.environ | 5, lambda: [1] | os.environ:
+    try: bad()
+    except TypeError: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+Os.environ.keys().do(lambda k: Os.environ.pop(k))
+Os.environ.at_put("A", "1")
+p(Os.environ | {"B": "2"}, {"A": "0", "B": "2"} | Os.environ, (Os.environ | {}).class_() == dict)
+Os.environ |= {"C": "3"}; Os.environ |= [("D", "4")]; p(Os.environ.items().sorted(), Os.environb.at(b"C"))
+p(Os.environb | {b"z": b"y"})
+(lambda: Os.environ | 5, lambda: [1] | Os.environ).do(lambda bad: Try(bad).except_(TypeError, lambda e: p("no")).run())
+""",
+    ),
     "what Python refers to weakly is referred to weakly": Pair(
         python="""
 import argparse, array, calendar, concurrent.futures, configparser, contextlib, contextvars, functools, graphlib, hashlib, io, ipaddress, itertools, json, mmap, plistlib, queue, random, re, sched, socket, sqlite3, string, struct, subprocess, tempfile, threading, time, uuid, weakref, zoneinfo
