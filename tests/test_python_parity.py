@@ -8653,6 +8653,34 @@ u = UnicodeDecodeError("ascii", b"abcd", 0, 1, "x"); u.start = 1; u.end = 2; u.e
 s = SystemExit(1); s.code = 5; p(s.code)
 """,
     ),
+    "Operator.concat joins a deque and a program's own sequence": Pair(
+        python="""
+import array, operator
+from collections import deque
+p = lambda *each: print(each)
+class Row:
+    def __init__(self, xs): self.xs = xs
+    def __getitem__(self, i): return self.xs[i]
+    def __add__(self, other): return Row(self.xs + other.xs)
+p(operator.concat(deque([1]), deque([2])), operator.concat(array.array("i", [1]), array.array("i", [2])))
+p(operator.concat(Row([1]), Row([2])).xs)
+d = deque([1]); p(operator.iconcat(d, [2]) is d, d)
+for bad in lambda: operator.concat(1, 2), lambda: operator.concat({1}, {2}):
+    try: bad()
+    except TypeError: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+class Row:
+    def __init__(self, xs): self.xs = xs
+    def __getitem__(self, i): return self.xs.at(i)
+    def __add__(self, other): return Row(self.xs + other.xs)
+p(Operator.concat(deque([1]), deque([2])), Operator.concat(Array("i", [1]), Array("i", [2])))
+p(Operator.concat(Row([1]), Row([2])).xs)
+d = deque([1]); p(Operator.iconcat(d, [2]).is_identical(d), d)
+(lambda: Operator.concat(1, 2), lambda: Operator.concat({1}, {2})).do(lambda bad: Try(bad).except_(TypeError, lambda e: p("no")).run())
+""",
+    ),
 }
 
 

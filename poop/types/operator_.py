@@ -69,7 +69,7 @@ def _item(receiver: object, key: object) -> Any:  # noqa: ANN401 — the answer 
 
 
 def _a_sequence(value: object, selector: str) -> object:
-    if isinstance(value, _SEQUENCES):
+    if isinstance(value, _SEQUENCES) or hasattr(value, "at"):
         return value
     raise mirrors.TypeError(
         f"#{selector} expects a sequence, got {article(type(value).__name__)}"
