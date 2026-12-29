@@ -19,18 +19,17 @@ from poop.types._at import no_key, nothing_to_remove
 from poop.types._bridge import to_poop, to_python
 from poop.types._hooked import begun, crossing, past, stands_for
 from poop.types._keyed import _DictMixin
+from poop.types._mapping import given
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 from poop.types._taken import entered, walked
-from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
 from poop.types.http_errors import CookieError
 from poop.types.int import Int
 from poop.types.list import List
-from poop.types.mapping_proxy import entries_of
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -156,12 +155,8 @@ class Morsel(_DictMixin, Object, name="Morsel"):
         return Int(len(self._native))
 
     def update(self, values: object) -> NoneClass:
-        native = entered(values)
-        if native is None:
-            raise mirrors.TypeError(
-                f"#update's values must be a dict, got {_kind(values)}"
-            )
-        _cookie_answer(past(self._native).update, native)
+        entries = {to_python(k): to_python(v) for k, v in given(values, {}, "update")}
+        _cookie_answer(past(self._native).update, entries)
         return none
 
     def setdefault(self, key: Str, val: object = None) -> object:
@@ -205,7 +200,8 @@ class Morsel(_DictMixin, Object, name="Morsel"):
 
     def __eq__(self, other: object) -> Boolean:
         if not isinstance(other, Morsel):
-            return unequal(other)
+            # A `dict` in Python, equal to one that holds the same.
+            return super().__eq__(other)
         return to_boolean(self._native == other._native)
 
     # Unhashable, as Python's: a morsel changes after it is made.
@@ -299,15 +295,8 @@ class BaseCookie(_DictMixin, Object, name="BaseCookie"):
 
     def update(self, other: object = None, /, **pairs: object) -> NoneClass:
         """Keep each value as it is, as `dict`'s does: `load` reads a dict's."""
-        entries = entries_of(other)
-        if entries is None and not _is_absent(other):
-            raise mirrors.TypeError(
-                f"#update expects a dict or a cookie jar, got {_kind(other)}"
-            )
-        given = {
-            cast("str", to_python(k)): v for k, v in (entries or {}).items()
-        } | pairs
-        natives = {k: _native_morsel(v) for k, v in given.items()}
+        entries = given(other, cast("Any", pairs), "update")
+        natives = {cast("str", to_python(k)): _native_morsel(v) for k, v in entries}
         self._native.update(natives)
         return none
 
