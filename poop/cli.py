@@ -143,6 +143,21 @@ def _validators_only(
         raise typer.Exit(errors[0].exit_code)
 
 
+def _run(interpreter: Interpreter, source: str, filename: str) -> None:
+    told: list[PoopError] = []
+
+    def tell(failure: PoopError) -> None:
+        report(failure, source, ERR)
+        told.append(failure)
+
+    try:
+        interpreter.run_source(source, filename, on_failure=tell)
+    except PoopError as exc:
+        if exc not in told:
+            tell(exc)
+        raise typer.Exit(exc.exit_code) from exc
+
+
 def _transformers_only(interpreter: Interpreter, source: str, filename: str) -> None:
     with _poop_errors(source):
         tree = interpreter.transform_source(source, filename)
@@ -249,8 +264,8 @@ def main(  # noqa: PLR0913, PLR0917 — typer reads the command line off this si
         program_name = "-c" if filename == "<string>" else filename
         if filename == "<stdin>":
             program_name = "-"
-        with _poop_errors(source), _program_argv([program_name, *argv]):
-            interpreter.run_source(source, filename)
+        with _program_argv([program_name, *argv]):
+            _run(interpreter, source, filename)
 
 
 def entry_point() -> None:
