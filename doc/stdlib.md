@@ -3399,6 +3399,35 @@ two
 
 A line keeps its newline, and a line or a file that is not there is the empty `str`. `Linecache.checkcache()` reads again a file that changed on disk, and `Linecache.clearcache()` forgets them all.
 
+## Fileinput
+
+Python's `fileinput` module is `Fileinput`, in scope with no import. `Fileinput.input` walks the lines of every file it is given, one after the other, and knows which file and which line it is on; given none, it reads the files named after the program, or standard input ([ADR 351](adr/0351-fileinput-mirrors-python-s-fileinput-module.md)):
+
+```python
+Path("a.txt").write_text("one\ntwo\n")
+Path("b.txt").write_text("three\n")
+With(lambda: Fileinput.input(["a.txt", "b.txt"])).do(
+    lambda lines: lines.do(
+        lambda line: f"{lines.filename()}:{lines.filelineno()}: {line}".print(end="")
+    )
+)
+With(lambda: Fileinput.input("a.txt", inplace=True)).do(
+    lambda lines: lines.do(lambda line: line.upper().print(end=""))
+)
+Path("a.txt").read_text().print(end="")
+```
+
+```console
+$ poop lines.py
+a.txt:1: one
+a.txt:2: two
+b.txt:1: three
+ONE
+TWO
+```
+
+With `inplace=True`, what the program prints goes to the file it is reading, and `backup=".bak"` keeps the old one. `openhook` is a block that opens each file: `Fileinput.hook_compressed` reads a `.gz` or a `.bz2` as the text it holds. `nextfile` goes on to the next file.
+
 ## Queue
 
 Python's `queue` module is `Queue`, in scope with no import. It holds four queues, `Queue.Queue`, `Queue.LifoQueue`, `Queue.PriorityQueue` and `Queue.SimpleQueue`, and the three exceptions they raise. A program that hands work from one part to another in order, or by priority, keeps it in one:
