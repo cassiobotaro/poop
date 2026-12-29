@@ -7192,6 +7192,35 @@ With(lambda: Named("a", n=2)).do(lambda e: p(e.tag, e.submit(lambda: 5).result()
 f = Kept(3); f.set_result(4); p(f.x, f.result())
 """,
     ),
+    "a pickler and an unpickler subclass have their own arguments": Pair(
+        python="""
+import io, pickle
+p = lambda *each: print(each)
+class Out(pickle.Pickler):
+    def __init__(self, tag, file):
+        super().__init__(file, 2)
+        self.tag = tag
+class In(pickle.Unpickler):
+    def __init__(self, tag, file):
+        super().__init__(file)
+        self.tag = tag
+f = io.BytesIO(); o = Out("o", f); o.dump([1, "a"]); f.seek(0)
+i = In("i", f); p(o.tag, i.tag, i.load())
+""",
+        poop="""
+p = lambda *each: each.print()
+class Out(Pickle.Pickler):
+    def __init__(self, tag, file):
+        super().__init__(file, 2)
+        self.tag = tag
+class In(Pickle.Unpickler):
+    def __init__(self, tag, file):
+        super().__init__(file)
+        self.tag = tag
+f = Io.BytesIO(); o = Out("o", f); o.dump([1, "a"]); f.seek(0)
+i = In("i", f); p(o.tag, i.tag, i.load())
+""",
+    ),
 }
 
 
