@@ -538,6 +538,10 @@ class MutuallyExclusiveGroup(Object, name="MutuallyExclusiveGroup"):
     def required(self) -> Boolean:
         return to_boolean(self._native.required)
 
+    @required.setter
+    def required(self, value: object) -> None:
+        self._native.required = bool(value)
+
     def __str__(self) -> str:
         return f"MutuallyExclusiveGroup(required={self._native.required})"
 
@@ -1072,6 +1076,10 @@ class SubParsersAction(Object, name="SubParsersAction"):
     @property
     def required(self) -> Boolean:
         return to_boolean(self._native.required)
+
+    @required.setter
+    def required(self, value: object) -> None:
+        self._native.required = bool(value)
 
     @property
     def choices(self) -> List:

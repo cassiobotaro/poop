@@ -9023,6 +9023,33 @@ P = Dataclasses.make_dataclass("P", [("x", int)], namespace={"next_x": lambda se
 p(P(2).next_x())
 """,
     ),
+    "a subcommand and a group are made required later": Pair(
+        python="""
+p = lambda *each: print(each)
+import argparse
+q = argparse.ArgumentParser(prog="p", exit_on_error=False)
+s = q.add_subparsers(dest="c")
+p(s.required)
+s.required = True
+s.add_parser("a")
+p(s.required, q.parse_args(["a"]).c)
+g = q.add_mutually_exclusive_group()
+g.required = True
+p(g.required)
+""",
+        poop="""
+p = lambda *each: each.print()
+q = Argparse.ArgumentParser(prog="p", exit_on_error=False)
+s = q.add_subparsers(dest="c")
+p(s.required)
+s.required = True
+s.add_parser("a")
+p(s.required, q.parse_args(["a"]).c)
+g = q.add_mutually_exclusive_group()
+g.required = True
+p(g.required)
+""",
+    ),
 }
 
 
