@@ -296,7 +296,7 @@ def test_a_mirror_keeps_python_s_fields() -> None:
         ),
         (
             'Http.client.HTTPConnection("x.org").request("GET", "/", headers=1)',
-            "#request's headers must be a dict of str to str, got an int",
+            "#request's headers must be a dict of str to str, bytes or int, got an int",
         ),
         (
             'Http.client.HTTPConnection("x.org").send("a")',

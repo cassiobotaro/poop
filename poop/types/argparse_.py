@@ -28,7 +28,7 @@ from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built, copied
 from poop.types._filelike import filelike
 from poop.types._hooked import begun, past
-from poop.types._live import lent, live
+from poop.types._live import LentWalk, lent, live
 from poop.types._message import article
 from poop.types._mixin import _Mixin
 from poop.types._raised import mirrored_value_error
@@ -240,13 +240,27 @@ def _action(value: object) -> object:
     return _text(value, "add_argument", "action")
 
 
+def _choices(value: object) -> Any:  # noqa: ANN401 — whatever `argparse` looks in
+    """What `argparse` looks a value up in: it only asks `in` and walks it."""
+    if isinstance(value, (List, Tuple)) and any(
+        type(choice).__module__ == "__main__" for choice in value._items
+    ):
+        # A choice of a program's own class compares with POOP's objects.
+        return LentWalk(value)
+    given = lent(value)
+    own = given is value and not isinstance(value, type)
+    if own and any(hasattr(type(value), s) for s in ("__contains__", "__iter__")):
+        return LentWalk(cast("Iterable[object]", value))
+    return given
+
+
 _ARGUMENT_KEYWORDS: dict[str, Callable[[object], object]] = {
     "action": _action,
     "nargs": to_python,
     "const": lent,
     "default": lent,
     "type": _native_type,
-    "choices": lent,
+    "choices": _choices,
     "required": bool,
     "help": lambda value: _text(value, "add_argument", "help"),
     "metavar": to_python,
@@ -365,7 +379,7 @@ class Action(Object, name="Action"):
             const=lent(const),
             default=lent(default),
             type=cast("Any", _optional_type(type)),
-            choices=lent(choices),
+            choices=_choices(choices),
             required=bool(required),
             help=_optional_text(help, "Action", "help"),
             metavar=cast("Any", to_python(metavar)),
@@ -404,7 +418,7 @@ class Action(Object, name="Action"):
     nargs = _setting("nargs", to_python)
     const = _setting("const", lent)
     default = _setting("default", lent)
-    choices = _setting("choices", lent)
+    choices = _setting("choices", _choices)
     required = _setting("required", bool)
     help = _setting("help", lambda value: _optional_text(value, "Action", "help"))
     metavar = _setting("metavar", to_python)

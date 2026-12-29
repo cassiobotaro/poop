@@ -19,7 +19,7 @@ from poop.types._error_fields import copied, field
 from poop.types._hooked import crossing, hooked, past
 from poop.types._network import a_flag, answer, mirror_of
 from poop.types._pathlike import pathed
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
@@ -449,9 +449,9 @@ class Ssl(Object, name="Ssl"):
     @staticmethod
     def DER_cert_to_PEM_cert(der_cert_bytes: Bytes) -> Str:
         raw = _faithful(der_cert_bytes)
-        if not isinstance(raw, bytes):
+        if not isinstance(raw, BUFFERS):
             raise mirrors.TypeError(
-                "#DER_cert_to_PEM_cert's der_cert_bytes must be a bytes, "
+                "#DER_cert_to_PEM_cert's der_cert_bytes must be a bytes-like object, "
                 f"got {_kind(der_cert_bytes)}"
             )
         return Str(ssl.DER_cert_to_PEM_cert(raw))

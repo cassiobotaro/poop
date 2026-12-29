@@ -9,7 +9,6 @@ object that answers `write`, sending it each line as a `str`.
 """
 
 import csv
-from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, cast, final
 
 from poop.types import mirrors
@@ -22,6 +21,7 @@ from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._steps import Steps
+from poop.types._taken import entered
 from poop.types._unwrap import _is_absent
 from poop.types.csv_dialect import Dialect, Error, answer, native_dialect, settings
 from poop.types.dict import Dict
@@ -318,7 +318,7 @@ class DictWriter(Object, name="DictWriter"):
 
 
 def _record(value: object) -> dict[object, object]:
-    native = to_python(value)
-    if isinstance(native, Mapping):
-        return dict(native)
+    record = entered(value)
+    if record is not None:
+        return record
     raise mirrors.TypeError(f"#writerow expects a dict, got {_kind(value)}")

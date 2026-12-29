@@ -25,6 +25,7 @@ from poop.types._iterable_mixin import _IterableMixin
 from poop.types._mixin import _Mixin
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
+from poop.types._taken import entered
 from poop.types.boolean import to_boolean
 from poop.types.int import Int
 from poop.types.list import List
@@ -400,8 +401,10 @@ def _print_as_member(cls: EnumType) -> None:
 def _names(names: object) -> object:
     """The functional API's members as `enum` reads them: text, or names, or pairs."""
     native = to_python(names)
-    if isinstance(native, (str, dict)):
+    if isinstance(native, str):
         return native
+    if (members := entered(names)) is not None:
+        return members
     if isinstance(native, (list, tuple)):
         return [
             tuple(item) if isinstance(item, (list, tuple)) else item for item in native

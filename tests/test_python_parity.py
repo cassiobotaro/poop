@@ -7819,6 +7819,101 @@ a = Array("i", [1, 2, 3, 4, 5]); Random.Random(5).shuffle(a); p(a)
 o = Own([1, 2, 3, 4, 5]); Random.Random(5).shuffle(o); p(o.x)
 """,
     ),
+    "the choices of an argument are any container": Pair(
+        python="""
+import argparse
+from collections import deque
+p = lambda *each: print(each)
+class Pair(tuple): pass
+class Whole(int): pass
+class Even:
+    def __contains__(self, n): return n % 2 == 0
+    def __iter__(self): return iter([0, 2])
+for each in deque([2, 4]), Pair((2, 4)), Even(), (Whole(2), 4), [2, Whole(4)], {2: 1, 4: 1}.keys():
+    a = argparse.ArgumentParser(prog="q", exit_on_error=False); a.add_argument("n", type=int, choices=each)
+    p(a.parse_args(["4"]).n)
+    try: a.parse_args(["5"])
+    except argparse.ArgumentError: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+class Pair(tuple): pass
+class Whole(int): pass
+class Even:
+    def __contains__(self, n): return n % 2 == 0
+    def __iter__(self): return [0, 2].iter()
+class Asked:
+    def one(self, each):
+        a = Argparse.ArgumentParser(prog="q", exit_on_error=False); a.add_argument("n", type=int, choices=each)
+        p(a.parse_args(["4"]).n)
+        Try(lambda: a.parse_args(["5"])).except_(Argparse.ArgumentError, lambda e: p("no")).run()
+(deque([2, 4]), Pair((2, 4)), Even(), (Whole(2), 4), [2, Whole(4)], {2: 1, 4: 1}.keys()).do(Asked().one)
+""",
+    ),
+    "any buffer is data where Python asks for bytes": Pair(
+        python="""
+import array, ssl, subprocess, urllib.request, uuid
+p = lambda *each: print(each)
+for each in bytearray(b"ab"), memoryview(b"ab"), array.array("B", b"ab"):
+    p(subprocess.run(["cat"], input=each, stdout=subprocess.PIPE).stdout)
+    p(ssl.DER_cert_to_PEM_cert(each), uuid.uuid5(uuid.NAMESPACE_DNS, bytes(each)))
+    p(bytes(urllib.request.Request("http://a/b", each).data))
+""",
+        poop="""
+p = lambda *each: each.print()
+(bytearray(b"ab"), memoryview(b"ab"), Array("B", b"ab")).do(lambda each: (
+    p(Subprocess.run(["cat"], input=each, stdout=Subprocess.PIPE).stdout),
+    p(Ssl.DER_cert_to_PEM_cert(each), Uuid.uuid5(Uuid.NAMESPACE_DNS, bytes(each))),
+    p(bytes(Urllib.request.Request("http://a/b", each).data))
+))
+""",
+    ),
+    "a library takes any mapping and any collection": Pair(
+        python="""
+import csv, io, json, logging, re, urllib.parse, urllib.robotparser, uuid
+import xml.etree.ElementTree as ET
+from collections import deque
+from enum import Enum
+p = lambda *each: print(each)
+class Mp:
+    def __init__(self, x): self.x = x
+    def keys(self): return self.x.keys()
+    def __getitem__(self, k): return self.x[k]
+    def get(self, k, d=None): return self.x.get(k, d)
+    def __len__(self): return len(self.x)
+    def items(self): return self.x.items()
+class Names(tuple): pass
+f = re.compile("(?P<a>.)(?P<b>.)").groupindex
+p(urllib.parse.urlencode(f), urllib.parse.urlencode(Mp({"a": 1})), urllib.parse.urlencode(deque([("a", 1), ("b", 2)])))
+o = io.StringIO(); w = csv.DictWriter(o, fieldnames=Names(("a", "b"))); w.writeheader(); w.writerow(f); w.writerow({"a": 3, "b": 4}); p(o.getvalue())
+p(logging.makeLogRecord(f).a, logging.makeLogRecord({"msg": "%s %s", "args": Names((1, 2))}).getMessage())
+p([each.value for each in Enum("E", f)], json.dumps([1, {"a": 2}], separators=["|", "="]))
+p(ET.tostring(ET.Element("a", frozendict(b="c"))))
+for each in deque(["b"]), iter(["b"]), {"b": 1}.keys(), ("b",): p(ET.canonicalize("<a b='1' c='2'/>", exclude_attrs=each))
+p(uuid.UUID(fields=[1, 2, 3, 4, 5, 6]), uuid.UUID(fields=deque([1, 2, 3, 4, 5, 6])))
+r = urllib.robotparser.RobotFileParser(); r.parse(iter(["User-agent: *", "Disallow: /x"])); p(r.can_fetch("b", "/x"), r.can_fetch("b", "/y"))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Mp:
+    def __init__(self, x): self.x = x
+    def keys(self): return self.x.keys()
+    def __getitem__(self, k): return self.x.at(k)
+    def get(self, k, d=None): return self.x.get(k, d)
+    def __len__(self): return self.x.len()
+    def items(self): return self.x.items()
+class Names(tuple): pass
+f = Re.compile("(?P<a>.)(?P<b>.)").groupindex
+p(Urllib.parse.urlencode(f), Urllib.parse.urlencode(Mp({"a": 1})), Urllib.parse.urlencode(deque([("a", 1), ("b", 2)])))
+o = Io.StringIO(); w = Csv.DictWriter(o, fieldnames=Names(("a", "b"))); w.writeheader(); w.writerow(f); w.writerow({"a": 3, "b": 4}); p(o.getvalue())
+p(Logging.makeLogRecord(f).a, Logging.makeLogRecord({"msg": "%s %s", "args": Names((1, 2))}).getMessage())
+p(list(Enum("E", f).map(lambda each: each.value)), Json.dumps([1, {"a": 2}], separators=["|", "="]))
+p(ElementTree.tostring(ElementTree.Element("a", frozendict(b="c"))))
+(deque(["b"]), ["b"].iter(), {"b": 1}.keys(), ("b",)).do(lambda each: p(ElementTree.canonicalize("<a b='1' c='2'/>", exclude_attrs=each)))
+p(Uuid.UUID(fields=[1, 2, 3, 4, 5, 6]), Uuid.UUID(fields=deque([1, 2, 3, 4, 5, 6])))
+r = Urllib.robotparser.RobotFileParser(); r.parse(["User-agent: *", "Disallow: /x"].iter()); p(r.can_fetch("b", "/x"), r.can_fetch("b", "/y"))
+""",
+    ),
     "a file is named by a bytes as by a str": Pair(
         python="""
 import bz2, configparser, filecmp, fnmatch, gzip, lzma, netrc, os, pathlib, shelve, shutil, tarfile, tempfile, wave, zipfile
@@ -7889,6 +7984,34 @@ p = lambda *each: each.print()
 p(Decimal("1.25").quantize(exp=Decimal("0.1")), Decimal("1.25").quantize(exp=Decimal("0.1"), rounding="ROUND_UP"))
 p(Quopri.decodestring("a=20b"), Quopri.decodestring("a_b", header=True))
 p(Urllib.parse.unquote("a%20b", None, None), Urllib.parse.unquote_plus("a+b%20", encoding=None, errors=None))
+""",
+    ),
+    "a request's header is an int or a bytes as well": Pair(
+        python="""
+import os, socket, threading, urllib.request
+p = lambda *each: print(each)
+r = urllib.request.Request("http://a/b", headers={"X-N": 5, "X-B": b"b"}); r.add_header("X-A", 7); r.add_unredirected_header("X-U", 9)
+p(r.headers, r.get_header("X-n"), r.header_items())
+s = socket.create_server(("127.0.0.1", 0)); got = []
+def serve():
+    c = s.accept()[0]; got.append(c.recv(9999)); c.sendall(b"HTTP/1.0 200 OK\\r\\n\\r\\nok"); c.close()
+t = threading.Thread(target=serve); t.start()
+r = urllib.request.Request("http://127.0.0.1:" + str(s.getsockname()[1]), headers={"X-N": 5, "X-B": b"b"}); r.add_header("X-A", 7)
+os.environ["no_proxy"] = "*"; p(urllib.request.urlopen(r).read()); t.join(); s.close()
+p(b"x-n: 5" in got[0].lower(), b"x-b: b" in got[0].lower(), b"x-a: 7" in got[0].lower())
+""",
+        poop="""
+p = lambda *each: each.print()
+r = Urllib.request.Request("http://a/b", headers={"X-N": 5, "X-B": b"b"}); r.add_header("X-A", 7); r.add_unredirected_header("X-U", 9)
+p(r.headers, r.get_header("X-n"), r.header_items())
+s = Socket.create_server(("127.0.0.1", 0)); got = []
+class Server:
+    def serve(self):
+        c = s.accept().at(0); got.append(c.recv(9999)); c.sendall(b"HTTP/1.0 200 OK\\r\\n\\r\\nok"); c.close()
+t = Threading.Thread(target=Server().serve); t.start()
+r = Urllib.request.Request("http://127.0.0.1:" + str(s.getsockname().at(1)), headers={"X-N": 5, "X-B": b"b"}); r.add_header("X-A", 7)
+Os.environ.at_put("no_proxy", "*"); p(Urllib.request.urlopen(r).read()); t.join(); s.close()
+p(got.at(0).lower().includes(b"x-n: 5"), got.at(0).lower().includes(b"x-b: b"), got.at(0).lower().includes(b"x-a: 7"))
 """,
     ),
 }

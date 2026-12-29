@@ -17,7 +17,8 @@ from poop.types._argument import an_int
 from poop.types._hooked import hooked, past
 from poop.types._message import article
 from poop.types._ordered import _OrderedMixin
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, _faithful
+from poop.types._taken import listed
 from poop.types._unwrap import _is_absent
 from poop.types._value_eq import _ValueEqMixin
 from poop.types.bytes import Bytes
@@ -79,8 +80,10 @@ def _text(value: object, selector: str, role: str) -> str:
 def _name(value: object, selector: str) -> str | bytes:
     # `uuid3` and `uuid5` hash a name given as text or as bytes, as Python's do.
     raw = _faithful(value)
-    if isinstance(raw, str | bytes):
+    if isinstance(raw, str):
         return raw
+    if isinstance(raw, BUFFERS):
+        return bytes(raw)
     raise mirrors.TypeError(
         f"#{selector}'s name must be a str or a bytes, got {_kind(value)}"
     )
@@ -96,11 +99,11 @@ def _sixteen(value: object, selector: str, role: str) -> bytes:
 
 
 def _fields(value: object, selector: str) -> tuple[int, ...]:
-    items = getattr(value, "_items", None)
-    if isinstance(items, tuple | list):
+    items = listed(value)
+    if items is not None:
         return tuple(an_int(item, selector, "fields") for item in items)
     raise mirrors.TypeError(
-        f"#{selector}'s fields must be a tuple of six ints, got {_kind(value)}"
+        f"#{selector}'s fields must be a sequence of six ints, got {_kind(value)}"
     )
 
 

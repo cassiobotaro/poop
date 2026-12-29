@@ -33,7 +33,7 @@ from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
-from poop.types._taken import entered
+from poop.types._taken import entered, walked
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types._wrappers import Wrappers
@@ -41,6 +41,7 @@ from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
 from poop.types.exceptions import PoopExcMeta, module_mirror
 from poop.types.file import File
+from poop.types.frozen_dict import FrozenDict
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import none
@@ -131,7 +132,7 @@ def _attributes(value: object, extra: dict[str, object], selector: str) -> dict:
     """`attrib` and the keyword attributes, as one native `dict` of `str`."""
     attrib: dict[object, object] = {}
     if not _is_absent(value):
-        if not isinstance(value, Dict):
+        if not isinstance(value, (Dict, FrozenDict)):
             raise mirrors.TypeError(
                 f"#{selector}'s attrib must be a dict, got {_kind(value)}"
             )
@@ -624,6 +625,12 @@ class IterParseIterator(_IteratorBase[Any], name="IterParseIterator"):
 # --- the module ---------------------------------------------------------------
 
 
+def _option(value: object) -> object:
+    """An option of `canonicalize`: a flag, or the names it is about."""
+    names = walked(value)
+    return to_python(value) if names is None else [to_python(name) for name in names]
+
+
 def _serialize(  # noqa: PLR0913 — Python's signature
     fn: Callable[..., Any],
     selector: str,
@@ -845,7 +852,7 @@ class ElementTree(Object, name="ElementTree"):
             if _is_absent(from_file)
             else _source(from_file, "canonicalize", "from_file")
         )
-        natives = {k: to_python(v) for k, v in options.items()}
+        natives = {k: _option(v) for k, v in options.items()}
         answer = _answer(ET.canonicalize, data, out=sink, from_file=source, **natives)
         return none if answer is None else Str(answer)
 

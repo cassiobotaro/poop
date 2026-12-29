@@ -241,7 +241,7 @@ Try(lambda: Subprocess.run(["poop-no-such-program"])).except_(
         ),
         (
             'Subprocess.run(["cat"], input="x")',
-            "#run's input must be a bytes, since text is False, got a str",
+            "#run's input must be a bytes-like object, since text is False, got a str",
         ),
         (
             'Subprocess.run(["cat"], input=b"x", text=True)',

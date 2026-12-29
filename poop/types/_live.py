@@ -394,11 +394,21 @@ class LentText(str):
     poop: Str
 
 
+class LentTuple(tuple[Any, ...]):
+    """A program's own kind of `tuple`, which `tuple` itself reads."""
+
+    poop: Tuple
+
+    @override
+    def __repr__(self) -> str:
+        return repr(self.poop)
+
+
 def _held(value: Any) -> object:  # noqa: ANN401 — any of the views
     return value.poop
 
 
-for _kind in (LentItems, LentEntries, LentMembers, LentText):
+for _kind in (LentItems, LentEntries, LentMembers, LentText, LentTuple):
     _to_poop.register(_kind, _held)
 
 
@@ -418,6 +428,10 @@ def lent(value: object) -> Any:  # noqa: ANN401 — as Python has it
             return cast("LiveItems", storage).native if own else view(value)
     if type(value).__module__ != "__main__":
         return to_python(value)
+    if isinstance(value, Tuple):
+        own = LentTuple(map(lent, value._items))
+        own.poop = value
+        return own
     return _lent_text(value) if isinstance(value, Str) else value
 
 
@@ -453,6 +467,8 @@ class LentWalk(Collection[Any]):
 
     @override
     def __contains__(self, value: object) -> bool:
+        if hasattr(type(self.poop), "__contains__"):
+            return to_poop(value) in self.poop
         return value in list(self)
 
     @override

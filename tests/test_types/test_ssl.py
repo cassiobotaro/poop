@@ -398,7 +398,7 @@ def test_ssl_error_answers_its_fields(capsys: pytest.CaptureFixture[str]) -> Non
         ),
         (
             "Ssl.DER_cert_to_PEM_cert(1)",
-            "#DER_cert_to_PEM_cert's der_cert_bytes must be a bytes, got an int",
+            "#DER_cert_to_PEM_cert's der_cert_bytes must be a bytes-like object, got an int",
         ),
         (
             "Ssl.PEM_cert_to_DER_cert(1)",
