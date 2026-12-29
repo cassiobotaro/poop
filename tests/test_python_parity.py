@@ -8437,6 +8437,62 @@ s = {1}; r = Weakref.ref(s); d = Weakref.WeakValueDictionary(a=s); p(r() == {1},
 t = Threading.Thread(); seen = Weakref.WeakSet([t]); p(seen.includes(t))
 """,
     ),
+    "a protocol's methods are asked of a class": Pair(
+        python="""
+import abc, typing
+p = lambda *each: print(each)
+@typing.runtime_checkable
+class Runs(typing.Protocol):
+    def run(self): ...
+@typing.runtime_checkable
+class Named(typing.Protocol):
+    label: str
+    def run(self): ...
+class Dog:
+    def run(self): return 1
+class Cat: pass
+class Tagged(Dog):
+    label = "x"
+p(issubclass(Dog, Runs), issubclass(Cat, Runs), isinstance(Dog(), Runs), isinstance(Cat(), Runs), issubclass(int, Runs))
+p(isinstance(Dog(), Named), isinstance(Tagged(), Named))
+try: issubclass(Dog, Named)
+except TypeError as e: p(str(e))
+class Shape(typing.Protocol):
+    @abc.abstractmethod
+    def area(self): ...
+class Blob(Shape): pass
+class Square(Shape):
+    def area(self): return 4
+for each in Shape, Blob, Square:
+    try: p(each().area())
+    except TypeError: p("abstract")
+""",
+        poop="""
+p = lambda *each: each.print()
+@Typing.runtime_checkable
+class Runs(Typing.Protocol):
+    def run(self): ...
+@Typing.runtime_checkable
+class Named(Typing.Protocol):
+    label: str
+    def run(self): ...
+class Dog:
+    def run(self): return 1
+class Cat: pass
+class Tagged(Dog):
+    label = "x"
+p(Dog.is_subclass(Runs), Cat.is_subclass(Runs), Dog().is_instance(Runs), Cat().is_instance(Runs), int.is_subclass(Runs))
+p(Dog().is_instance(Named), Tagged().is_instance(Named))
+Try(lambda: Dog.is_subclass(Named)).except_(TypeError, lambda e: p(e.message())).run()
+class Shape(Typing.Protocol):
+    @Abc.abstractmethod
+    def area(self): ...
+class Blob(Shape): pass
+class Square(Shape):
+    def area(self): return 4
+(Shape, Blob, Square).do(lambda each: Try(lambda: p(each().area())).except_(TypeError, lambda e: p("abstract")).run())
+""",
+    ),
 }
 
 

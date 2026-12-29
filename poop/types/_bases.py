@@ -18,6 +18,7 @@ import enum
 import types
 import typing
 
+from poop.types._abstract import mark_abstract
 from poop.types._alias import unalias
 from poop.types.meta import PoopMeta
 from poop.types.object import Object
@@ -27,6 +28,21 @@ _ProtocolMeta = type(typing.Protocol)
 
 class _PoopProtocolMeta(PoopMeta, _ProtocolMeta):
     """The metaclass of a program's protocol: both POOP's and `typing`'s."""
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        super().__init__(*args, **kwargs)
+        # `ABCMeta` asks the class for each method, which a POOP class refuses
+        # to hand out, and so takes an abstract one for implemented.
+        mark_abstract(self)
+        if vars(self).get("_is_protocol"):
+            # `typing` counts every message of `Object` among the members.
+            written = [k for k in self.__mro__ if k.__module__ != "builtins"]
+            members: set[str] = vars(self)["__protocol_attrs__"]
+            self.__protocol_attrs__ = {
+                name
+                for name in members
+                if name not in vars(Object) or any(name in vars(k) for k in written)
+            }
 
 
 # `typing` refuses a protocol whose bases are not all protocols when it
