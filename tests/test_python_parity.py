@@ -8799,6 +8799,20 @@ class N(Object):
 Try(lambda: N().number()).except_(TypeError, lambda e: p("no")).run()
 """,
     ),
+    "a stream redirected to None drops what is printed": Pair(
+        python="""
+from contextlib import redirect_stderr, redirect_stdout
+with redirect_stdout(None) as t: print("dropped")
+print(t)
+with redirect_stderr(None) as t: pass
+print(t)
+""",
+        poop="""
+With(lambda: Contextlib.redirect_stdout(None)).do(lambda t: "dropped".print())
+With(lambda: Contextlib.redirect_stdout(None)).do(lambda t: t).print()
+With(lambda: Contextlib.redirect_stderr(None)).do(lambda t: t).print()
+""",
+    ),
 }
 
 
