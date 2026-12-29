@@ -7354,6 +7354,61 @@ ask(All(), lambda c: c.any(1), lambda c: c.a.b(2))
 ask(Told(), lambda c: c.system.listMethods().includes("zz"), lambda c: c.system.methodHelp("zz"))
 """,
     ),
+    "two methods are equal when their receiver is the same object": Pair(
+        python="""
+p = lambda *each: print(each)
+class Money:
+    def __init__(self, v): self.v = v
+    def __eq__(self, other): return self.v == other.v
+    def __hash__(self): return 1
+    def go(self): return self.v
+a = Money(1); b = Money(1); x = [1]; y = [1]
+p(a.go == b.go, a.go == a.go, len({a.go, b.go}), [a.go].count(b.go))
+p(x.append == y.append, x.append == x.append, len({x.append, x.append, y.append}))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Money:
+    def __init__(self, v): self.v = v
+    def __eq__(self, other): return self.v == other.v
+    def __hash__(self): return 1
+    def go(self): return self.v
+a = Money(1); b = Money(1); x = [1]; y = [1]
+p(a.go == b.go, a.go == a.go, {a.go, b.go}.len(), [a.go].count(b.go))
+p(x.append == y.append, x.append == x.append, {x.append, x.append, y.append}.len())
+""",
+    ),
+    "a cached method answers its cache when read off an object": Pair(
+        python="""
+import functools
+p = lambda *each: print(each)
+class Shop:
+    @functools.lru_cache(maxsize=None)
+    def price(self, x): return x
+    @functools.singledispatchmethod
+    def kind(self, x): return "other"
+    twin = functools.partial(lambda self, a: a)
+a = Shop(); b = Shop()
+p(a.price(1), a.price(1), a.price.cache_info(), a.price.cache_parameters())
+p(a.price.cache_clear(), b.price.cache_info())
+p(a.price == a.price, a.price == b.price, len({a.price, a.price}))
+a.kind.register(str, lambda self, x: "str"); p(a.kind("a"), b.kind(1))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Shop:
+    @Functools.lru_cache(maxsize=None)
+    def price(self, x): return x
+    @Functools.singledispatchmethod
+    def kind(self, x): return "other"
+    twin = Functools.partial(lambda self, a: a)
+a = Shop(); b = Shop()
+p(a.price(1), a.price(1), a.price.cache_info(), a.price.cache_parameters())
+p(a.price.cache_clear(), b.price.cache_info())
+p(a.price == a.price, a.price == b.price, {a.price, a.price}.len())
+a.kind.register(str, lambda self, x: "str"); p(a.kind("a"), b.kind(1))
+""",
+    ),
 }
 
 

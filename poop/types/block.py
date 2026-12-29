@@ -22,10 +22,12 @@ lazy from poop.types.exceptions import poop_class_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
+    from types import MethodType
 
     from poop.types._cloak import Renamable
     from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
+    from poop.types.string import Str
 
 
 def _count(n: int) -> str:
@@ -364,6 +366,19 @@ def _cpython_name(method: Renamable, read_off: type | None) -> str:
     return qualname if wrapper is None else f"{wrapper.__name__}.{name}"
 
 
+def _told_apart(receiver: object) -> object:
+    """What two bound methods' receivers are compared and hashed by.
+
+    The object itself, as in Python, which asks neither its `__eq__` nor its
+    `__hash__`. A builtin's value stands for itself: POOP makes `"abc"` anew
+    each time a program reads the literal, where Python holds one.
+    """
+    kind = type(receiver)
+    if kind.__module__ == "__main__" or kind.__hash__ is None:
+        return id(receiver)
+    return receiver
+
+
 class _MethodBlock[**P, R](Block[P, R], name="block"):
     """A method read off an object, wrapped so it answers messages.
 
@@ -433,7 +448,7 @@ class _MethodBlock[**P, R](Block[P, R], name="block"):
         # identity — so two reads of `str.maketrans` are equal and
         # `str.maketrans == bytes.maketrans` is not.
         fn = self._fn
-        return (getattr(fn, "__self__", None), getattr(fn, "__func__", fn))
+        return (_told_apart(getattr(fn, "__self__", None)), getattr(fn, "__func__", fn))
 
     def __eq__(self, other: object) -> Boolean:
         if not isinstance(other, _MethodBlock):
@@ -444,3 +459,30 @@ class _MethodBlock[**P, R](Block[P, R], name="block"):
         # Consistent with __eq__ above, as CPython's bound method is: equal
         # methods must hash equally or `set`/`dict` membership contradicts `==`.
         return hash(self._identity())
+
+
+class BoundBlock(Block[..., object], name="block"):
+    """A callable object bound to its receiver, as Python's bound method is.
+
+    What a `lru_cache_wrapper` or a `partial` in a class body answers when it
+    is read off an object. It answers the messages of the callable too, so
+    `obj.f.cache_clear()` reaches the cache.
+    """
+
+    __slots__ = ()
+
+    def does_not_understand(self, name: Str) -> object:
+        bound = cast("MethodType", self._fn)
+        try:
+            return getattr(bound.__func__, str(name))
+        except AttributeError as exc:
+            reraise_programs_own(exc)
+            return super().does_not_understand(name)
+
+    def __eq__(self, other: object) -> Boolean:
+        if not isinstance(other, BoundBlock):
+            return unequal(other)
+        return to_boolean(self._fn == other._fn)
+
+    def __hash__(self) -> int:
+        return hash(self._fn)
