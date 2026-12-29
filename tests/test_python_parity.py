@@ -8610,6 +8610,20 @@ p(Decimal([0, [1, 2], -1]), Decimal((1, [3], 2)))
 (Decimal.Inexact, Decimal.Rounded, Decimal.Subnormal).do(lambda b: p(Decimal.Overflow.is_subclass(b), Decimal.Underflow.is_subclass(b)))
 """,
     ),
+    "an exception's own fields are assigned": Pair(
+        python="""
+p = lambda *each: print(each)
+u = UnicodeEncodeError("ascii", "abcd", 0, 1, "x"); u.end = 3; u.reason = "y"; p(u.end, str(u))
+u = UnicodeDecodeError("ascii", b"abcd", 0, 1, "x"); u.start = 1; u.end = 2; u.encoding = "z"; p(str(u))
+s = SystemExit(1); s.code = 5; p(s.code)
+""",
+        poop="""
+p = lambda *each: each.print()
+u = UnicodeEncodeError("ascii", "abcd", 0, 1, "x"); u.end = 3; u.reason = "y"; p(u.end, str(u))
+u = UnicodeDecodeError("ascii", b"abcd", 0, 1, "x"); u.start = 1; u.end = 2; u.encoding = "z"; p(str(u))
+s = SystemExit(1); s.code = 5; p(s.code)
+""",
+    ),
 }
 
 
