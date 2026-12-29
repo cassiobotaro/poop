@@ -115,6 +115,12 @@ def a_segment(value: object, selector: str) -> str | pathlib.PurePath:
     )
 
 
+def a_file_name(value: object, selector: str) -> str | bytes | pathlib.PurePath:
+    """`a_segment` where Python hands the name to the system: a `bytes` goes too."""
+    raw = _faithful(pathed(value))
+    return raw if isinstance(raw, bytes) else a_segment(value, selector)
+
+
 def _a_str(value: object, selector: str, role: str) -> str:
     raw = _faithful(value)
     if isinstance(raw, str):

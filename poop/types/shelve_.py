@@ -29,7 +29,7 @@ from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
-from poop.types.path_ import a_segment
+from poop.types.path_ import a_file_name
 from poop.types.pickle_ import dumped, loaded
 from poop.types.string import Str
 from poop.types.tuple import Tuple
@@ -207,7 +207,7 @@ class Shelve(Object, name="Shelve"):
                 lambda *args: shelve.open(  # noqa: S301 — read as `Pickle.loads` reads
                     *args, serializer=dumped, deserializer=loaded
                 ),
-                a_segment(filename, "open"),
+                a_file_name(filename, "open"),
                 a_text(flag, "open", "flag", "c"),
                 an_int(protocol, "open", "protocol", None),
                 _flag(writeback, "open", "writeback"),

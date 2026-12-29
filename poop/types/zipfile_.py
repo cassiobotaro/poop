@@ -100,6 +100,20 @@ def archive(value: object, selector: str) -> object:
     )
 
 
+def named(value: object, selector: str) -> object:
+    """`archive`, and a `bytes` name, which only the questions about one take."""
+    raw = _faithful(pathed(value))
+    return raw if isinstance(raw, bytes) else archive(value, selector)
+
+
+def a_file_name(
+    value: object, selector: str, role: str
+) -> str | bytes | pathlib.PurePath:
+    """A path Python hands to the system, which takes a `bytes` name too."""
+    raw = _faithful(pathed(value))
+    return raw if isinstance(raw, bytes) else a_path(value, selector, role)
+
+
 def a_path(value: object, selector: str, role: str) -> str | pathlib.PurePath:
     value = pathed(value)
     if isinstance(value, PurePath):
@@ -199,7 +213,7 @@ class ZipInfo(Object, name="ZipInfo"):
         return cls._of(
             answer(
                 zipfile.ZipInfo.from_file,
-                a_path(filename, "from_file", "filename"),
+                a_file_name(filename, "from_file", "filename"),
                 None
                 if _is_absent(arcname)
                 else a_path(arcname, "from_file", "arcname"),
@@ -393,7 +407,7 @@ class ZipFile(Object, name="ZipFile"):
     ) -> NoneClass:
         answer(
             past(self._native).write,
-            a_path(filename, "write", "filename"),
+            a_file_name(filename, "write", "filename"),
             None if _is_absent(arcname) else a_path(arcname, "write", "arcname"),
             _optional_int(compress_type, "write", "compress_type"),
             _optional_int(compresslevel, "write", "compresslevel"),
@@ -514,10 +528,10 @@ class Path(Object, name="Path"):
     def _filed(self) -> Any:  # noqa: ANN401 — the native path
         """The native path, refused at the root of an archive with no name."""
         if not self._native.at:
-            self._named()
+            self.named()
         return past(self._native)
 
-    def _named(self) -> None:
+    def named(self) -> None:
         if self._native.root.filename is None:
             raise mirrors.TypeError(
                 "an archive opened from a file with no name has no path of its own"
@@ -544,7 +558,7 @@ class Path(Object, name="Path"):
 
     @property
     def filename(self) -> DiskPath:
-        self._named()
+        self.named()
         return DiskPath._of(past(self._native).filename)
 
     @property
@@ -596,8 +610,8 @@ class Path(Object, name="Path"):
                 "#relative_to's other must be a Zipfile.Path, "
                 f"got {article(type(other).__name__)}"
             )
-        self._named()
-        other._named()
+        self.named()
+        other.named()
         names = [a_path(each, "relative_to", "extra") for each in extra]
         return Str(self._sent("relative_to", other._native, *names))
 
@@ -646,7 +660,7 @@ class Path(Object, name="Path"):
         return hash((id(self._native.root), self._native.at))
 
     def __str__(self) -> str:
-        self._named()
+        self.named()
         return zipfile.Path.__str__(self._native)
 
     def __repr__(self) -> str:
@@ -699,4 +713,4 @@ class Zipfile(Object, name="Zipfile"):
 
     @staticmethod
     def is_zipfile(filename: object) -> Boolean:
-        return to_boolean(answer(zipfile.is_zipfile, archive(filename, "is_zipfile")))
+        return to_boolean(answer(zipfile.is_zipfile, named(filename, "is_zipfile")))

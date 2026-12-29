@@ -11,7 +11,7 @@ is reached with no sandbox, as `Path` reaches it (ADR 111).
 import os
 import pathlib
 import shutil
-from typing import TYPE_CHECKING, Any, Never, final
+from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, a_text, an_int
@@ -381,7 +381,7 @@ class Shutil(Object, name="Shutil"):
         found = shutil.which(
             _word(cmd, "which"),
             an_int(mode, "which", "mode"),
-            _optional_text(path, "which", "path"),
+            cast("Any", None if _is_absent(path) else _word(path, "which")),
         )
         return none if found is None else to_poop(found)
 

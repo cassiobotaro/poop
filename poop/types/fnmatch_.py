@@ -14,11 +14,13 @@ from poop.types import mirrors
 from poop.types._argument import a_collection
 from poop.types._bridge import to_poop
 from poop.types._message import article
+from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types.boolean import to_boolean
 from poop.types.list import List
 from poop.types.object import Object
+from poop.types.path_ import PurePath
 from poop.types.string import Str
 
 if TYPE_CHECKING:
@@ -46,6 +48,12 @@ def _text(value: object, selector: str, role: str) -> str | bytes:
         f"#{selector}'s {role} must be a str or a bytes, "
         f"got {article(type(value).__name__)}"
     )
+
+
+def _named(value: object, selector: str, role: str) -> str | bytes:
+    """`_text`, where Python normalizes the case and so takes a path as well."""
+    path = pathed(value)
+    return str(path) if isinstance(path, PurePath) else _text(value, selector, role)
 
 
 def _names(value: object, selector: str) -> list[str | bytes]:
@@ -88,8 +96,8 @@ class Fnmatch(Object, name="Fnmatch"):
         return to_boolean(
             _answer(
                 _fnmatch.fnmatch,
-                _text(name, "fnmatch", "name"),
-                _text(pat, "fnmatch", "pattern"),
+                _named(name, "fnmatch", "name"),
+                _named(pat, "fnmatch", "pattern"),
             )
         )
 
@@ -109,7 +117,7 @@ class Fnmatch(Object, name="Fnmatch"):
             _answer(
                 _fnmatch.filter,
                 _names(names, "filter"),
-                _text(pat, "filter", "pattern"),
+                _named(pat, "filter", "pattern"),
             )
         )
 
@@ -119,7 +127,7 @@ class Fnmatch(Object, name="Fnmatch"):
             _answer(
                 _fnmatch.filterfalse,
                 _names(names, "filterfalse"),
-                _text(pat, "filterfalse", "pattern"),
+                _named(pat, "filterfalse", "pattern"),
             )
         )
 
