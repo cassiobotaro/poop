@@ -146,7 +146,10 @@ def test_a_function_answers_what_heapq_answers(
             "write .nlargest(key=lambda item: …)",
         ),
         ("Heapq.merge([1], 2)", "#merge expects a collection, got an int"),
-        ("Heapq.merge([1], reverse=1)", "#merge expects a bool, got an int"),
+        (
+            "Heapq.merge([1], reverse=1.5)",
+            "#merge's reverse must be a bool, got a float",
+        ),
     ],
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(

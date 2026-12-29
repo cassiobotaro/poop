@@ -1,8 +1,8 @@
 from poop.transformers.base import BaseTransformer, BuiltinRewriter
 from poop.types import mirrors
 from poop.types._alias import builtin_alias
-from poop.types._unwrap import _is_absent
-from poop.types.boolean import Boolean
+from poop.types._unwrap import _is_absent, as_flag
+from poop.types.boolean import to_boolean
 from poop.types.zip import Zip
 
 
@@ -20,8 +20,9 @@ def _poop_zip(*sources: object, **kwargs: object) -> Zip:
 
     if _is_absent(strict):
         return Zip(*sources, strict=None)
-    if isinstance(strict, Boolean):
-        return Zip(*sources, strict=strict)
+    flag = as_flag(strict)
+    if flag is not None:
+        return Zip(*sources, strict=to_boolean(flag))
     raise mirrors.TypeError(f"strict must be bool, got {type(strict).__qualname__}")
 
 

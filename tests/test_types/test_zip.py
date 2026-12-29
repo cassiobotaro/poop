@@ -10,6 +10,7 @@ from poop.transformers.list import ListTransformer
 from poop.transformers.zip import ZipTransformer, _poop_zip
 from poop.types import mirrors
 from poop.types.boolean import false, true
+from poop.types.float import Float
 from poop.types.int import Int
 from poop.types.int import Int as _Int
 from poop.types.list import List
@@ -267,8 +268,8 @@ def test_a_value_error_met_while_zipping_strictly_is_left_as_it_is() -> None:
 
 
 def test_poop_zip_rejects_non_boolean_strict() -> None:
-    with pytest.raises(TypeError, match="strict must be bool, got int"):
-        _poop_zip(List(Int(1)), List(Int(2)), strict=Int(1))
+    with pytest.raises(TypeError, match="strict must be bool, got float"):
+        _poop_zip(List(Int(1)), List(Int(2)), strict=Float(1.0))
 
 
 def test_bare_zip_name_is_rewritten() -> None:

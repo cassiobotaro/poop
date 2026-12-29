@@ -7777,6 +7777,22 @@ e = Env({"a": 1}); c = ChainMap({"z": 0}, e); p(dict(c), c.at("a"), c.includes("
 Try(lambda: ChainMap(e).at_put("a", 2)).except_(TypeError, lambda _: p("no")).run()
 """,
     ),
+    "zip and Heapq.merge take a number for a flag": Pair(
+        python="""
+import heapq
+p = lambda *each: print(each)
+p(list(zip([1, 2], [3, 4], strict=1)), list(zip([1, 2], [3], strict=0)))
+try: list(zip([1, 2], [3], strict=1))
+except ValueError: p("uneven")
+p(list(heapq.merge([3, 1], [2], reverse=1)), list(heapq.merge([1, 3], [2], reverse=0)))
+""",
+        poop="""
+p = lambda *each: each.print()
+p(list(zip([1, 2], [3, 4], strict=1)), list(zip([1, 2], [3], strict=0)))
+Try(lambda: list(zip([1, 2], [3], strict=1))).except_(ValueError, lambda _: p("uneven")).run()
+p(list(Heapq.merge([3, 1], [2], reverse=1)), list(Heapq.merge([1, 3], [2], reverse=0)))
+""",
+    ),
 }
 
 

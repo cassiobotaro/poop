@@ -12,11 +12,11 @@ import heapq
 from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
-from poop.types._argument import a_boolean, a_collection, a_key, an_int
+from poop.types._argument import a_collection, a_key, an_int
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
-from poop.types._unwrap import _is_absent
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import false
 from poop.types.list import List
 from poop.types.none import none
@@ -174,10 +174,16 @@ class Heapq(Object, name="Heapq"):
     def merge(
         *iterables: Object, key: Key[Object] = None, reverse: Boolean = false
     ) -> Merge:
+        flag = as_flag(reverse)
+        if flag is None:
+            raise mirrors.TypeError(
+                "#merge's reverse must be a bool, "
+                f"got {article(type(reverse).__name__)}"
+            )
         return Merge(
             _heapq.merge(
                 *(a_collection(it, "merge") for it in iterables),
                 key=_key(key, "merge"),
-                reverse=bool(a_boolean(reverse, "merge")),
+                reverse=flag,
             )
         )
