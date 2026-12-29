@@ -8992,6 +8992,37 @@ p = lambda *each: each.print()
 With(lambda: Path("a.bin").open("wb")).do(lambda f: Try(lambda: Array("b").fromfile(f, 1)).except_(OSError, lambda e: p("no")).run())
 """,
     ),
+    "super is sent in a dataclass with slots": Pair(
+        python="""
+p = lambda *each: print(each)
+from dataclasses import dataclass, make_dataclass
+class Base:
+    def hi(self): return "hi"
+@dataclass(slots=True)
+class A(Base):
+    x: int
+    def hi(self): return super().hi() + "!"
+class B(A):
+    def hi(self): return super().hi() + "?"
+p(A(1).hi(), B(1).hi())
+P = make_dataclass("P", [("x", int)], namespace={"next_x": lambda self: self.x + 1})
+p(P(2).next_x())
+""",
+        poop="""
+p = lambda *each: each.print()
+class Base(Object):
+    def hi(self): return "hi"
+@Dataclasses.dataclass(slots=True)
+class A(Base):
+    x: int
+    def hi(self): return super().hi() + "!"
+class B(A):
+    def hi(self): return super().hi() + "?"
+p(A(1).hi(), B(1).hi())
+P = Dataclasses.make_dataclass("P", [("x", int)], namespace={"next_x": lambda self: self.x + 1})
+p(P(2).next_x())
+""",
+    ),
 }
 
 

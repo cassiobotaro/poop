@@ -4255,7 +4255,7 @@ Python's `dataclasses` module ([ADR 125](doc/adr/0125-dataclass-is-the-one-decor
 | `p.x`, `p.x = 1` | the same | a field is an attribute |
 | `dataclasses.replace(p, x=1)`, `copy.replace(p, x=1)` | `Dataclasses.replace(p, x=1)`, `p.replace(x=1)` | a new instance |
 | `fields(p)`, `asdict(p)`, `astuple(p)`, `is_dataclass(p)` | `Dataclasses.fields(p)`, `Dataclasses.asdict(p)`, … | a `tuple` of `Field`s, a `dict`, a `tuple`, a `bool` |
-| `make_dataclass("P", ["x", ("y", int)])` | `Dataclasses.make_dataclass("P", ["x", ("y", int)])` | a class built on `Object` |
+| `make_dataclass("P", ["x", ("y", int)])` | `Dataclasses.make_dataclass("P", ["x", ("y", int)])` | a class built on `Object`; `namespace` is a `dict` of its methods |
 | `FrozenInstanceError`, `MISSING`, `Field` | `Dataclasses.FrozenInstanceError`, `Dataclasses.MISSING`, `Dataclasses.Field` | `f.repr` and `f.hash` are a `Field`'s attributes, as in Python, so its text is `str(f)` |
 
 A field may have any name, `name` and `hash` included, though every class answers a message of that name ([ADR 333](doc/adr/0333-a-field-or-an-argument-is-the-program-s-under-any-name.md)). A generated comparison answers a POOP `bool`, and a dataclass prints as its `repr` unless the class defines `__str__`, as in Python. Assigning to a field of a frozen instance raises `Dataclasses.FrozenInstanceError`, an `AttributeError`, with `dataclasses`' sentence: `cannot assign to field 'x'`. `InitVar[int]` is refused by `no_subscript`; write `InitVar` bare, as Python also accepts.
