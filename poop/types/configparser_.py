@@ -563,11 +563,21 @@ class SectionProxy(_KeyedMixin, Object, name="SectionProxy"):
         return f"<Section: {self._native.name}>"
 
 
+def _natives(mapping: Dict) -> dict[object, object]:
+    """A `dict`'s entries as Python's, a section among them as the native one."""
+    return {
+        to_python(key): held._native
+        if isinstance(held, SectionProxy)
+        else to_python(held)
+        for key, held in mapping._data.items()
+    }
+
+
 def _equal(mine: Any, other: object) -> Boolean:  # noqa: ANN401 — a parser or a section
     """A parser or a section, compared with a mapping by what each holds."""
     if not isinstance(other, (RawConfigParser, SectionProxy, Dict)):
         return unequal(other)
-    theirs = to_python(other) if isinstance(other, Dict) else other._native
+    theirs = _natives(other) if isinstance(other, Dict) else other._native
     return to_boolean(answer(lambda: mine._native == theirs))
 
 
