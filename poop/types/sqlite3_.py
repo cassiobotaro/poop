@@ -34,11 +34,12 @@ from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 from poop.types._steps import Steps
 from poop.types._taken import positions
-from poop.types._unequal import unequal
+from poop.types._unequal import programs_own, unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.datetime_ import Date, DateTime, Time
+from poop.types.default_dict import DefaultDict
 from poop.types.exceptions import PoopExcMeta, module_mirror
 from poop.types.int import Int
 from poop.types.list import List
@@ -50,6 +51,7 @@ from poop.types.path_ import PurePath
 from poop.types.slice import _resolve_py_slice
 from poop.types.string import Str
 from poop.types.tuple import Tuple
+lazy from poop.types.dict import Dict
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -164,12 +166,27 @@ def _to_sql(value: object) -> object:
     return native
 
 
+class _Defaulting(dict[object, object]):
+    """Named parameters of a `dict` that answers for a name it does not hold."""
+
+    def __init__(self, given: dict[object, object], source: Dict) -> None:
+        super().__init__(given)
+        self._source = source
+
+    def __missing__(self, name: object) -> object:
+        return _to_sql(self._source.at(Str(cast("str", name))))
+
+
 def _parameters(value: object, selector: str) -> object:
     """The parameters as `sqlite3` takes them: a sequence, or a mapping by name."""
     if _is_absent(value):
         return ()
     if (entries := entries_of(value)) is not None:
-        return {to_python(k): _to_sql(v) for k, v in entries.items()}
+        given = {to_python(k): _to_sql(v) for k, v in entries.items()}
+        answers_missing = isinstance(value, DefaultDict) or programs_own(
+            type(value), "__missing__"
+        )
+        return _Defaulting(given, cast("Dict", value)) if answers_missing else given
     if (given := positions(value)) is not None:
         return tuple(map(_to_sql, given))
     raise mirrors.TypeError(

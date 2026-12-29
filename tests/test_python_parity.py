@@ -8943,6 +8943,31 @@ Operator.delitem(d, None)
 p(d)
 """,
     ),
+    "a dict answers for a named parameter it lacks": Pair(
+        python="""
+p = lambda *each: print(each)
+import sqlite3
+from collections import defaultdict
+class D(dict):
+    def __missing__(self, key): return "m" + key
+c = sqlite3.connect(":memory:")
+p(c.execute("select :a, :b", D(b=1)).fetchone())
+p(c.execute("select :a", defaultdict(lambda: 4)).fetchone())
+try: c.execute("select :a", {})
+except sqlite3.ProgrammingError: p("no")
+c.close()
+""",
+        poop="""
+p = lambda *each: each.print()
+class D(dict):
+    def __missing__(self, key): return "m" + key
+c = Sqlite3.connect(":memory:")
+p(c.execute("select :a, :b", D(b=1)).fetchone())
+p(c.execute("select :a", defaultdict(lambda: 4)).fetchone())
+Try(lambda: c.execute("select :a", {})).except_(Sqlite3.ProgrammingError, lambda e: p("no")).run()
+c.close()
+""",
+    ),
 }
 
 
