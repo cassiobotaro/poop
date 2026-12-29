@@ -2572,6 +2572,29 @@ True
 1
 ```
 
+## Selectors
+
+Python's `selectors` module is `Selectors`, in scope with no import. A selector watches a program's sockets and files, and answers the ones that are ready, each with the data the program attached to it; a block is the usual one, as in Python's own echo server ([ADR 352](adr/0352-selectors-mirrors-python-s-selectors-module.md)):
+
+```python
+a, b = Socket.socketpair()
+sel = Selectors.DefaultSelector()
+sel.register(a, Selectors.EVENT_READ, lambda sock: sock.recv(10).print())
+b.sendall(b"hello")
+sel.select(1.0).do(lambda ready: ready.at(0).data(ready.at(0).fileobj))
+sel.unregister(a)
+sel.get_map().len().print()
+sel.close()
+```
+
+```console
+$ poop watch.py
+b'hello'
+0
+```
+
+`select` answers a `list` of `(key, events)` tuples. A key is a named tuple of `fileobj`, `fd`, `events` and `data`, whose `fileobj` is the very object registered. `modify` changes the events or the data, `get_key` answers a file's key, and `With` closes the selector.
+
 ## Xmlrpc
 
 Python's `xmlrpc` package is `Xmlrpc`, in scope with no import; its two modules are `Xmlrpc.client` and `Xmlrpc.server`. A proxy sends a remote procedure call as a message: any message it does not understand is the server's method of that name.
