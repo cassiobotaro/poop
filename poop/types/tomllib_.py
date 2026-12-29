@@ -19,15 +19,16 @@ from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
+from poop.types.dict import Dict
 from poop.types.exceptions import module_mirror
 from poop.types.file import File
+from poop.types.list import List
 from poop.types.object import Object
 from poop.types.string import Str
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from poop.types.dict import Dict
     from poop.types.none import NoneClass
 
     type Parser = Callable[[Str], object] | NoneClass | None
@@ -69,7 +70,15 @@ def _parse_float(value: object, selector: str) -> Callable[[str], object]:
         "a block as its parse_float",
         spelt="parse_float=lambda text: …",
     )
-    return lambda text: block(Str(text))
+
+    def parsed(text: str) -> object:
+        value = block(Str(text))
+        # `tomllib` looks for a native one, which a `Dict` is not.
+        if isinstance(value, (Dict, List)):
+            raise mirrors.ValueError("parse_float must not return dicts or lists")
+        return value
+
+    return parsed
 
 
 @final

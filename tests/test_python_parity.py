@@ -7001,6 +7001,19 @@ With(lambda: Tempfile.NamedTemporaryFile(delete_on_close=False)).do(check.body)
 p(Os.path.exists(check.name_))
 """,
     ),
+    "a toml parse_float answers neither a dict nor a list": Pair(
+        python="""
+import tomllib
+p = lambda *each: print(each)
+for answer in ({}, []):
+    try: p(tomllib.loads("a = 1.5", parse_float=lambda text: answer))
+    except ValueError as e: p(type(e).__name__, e.args)
+""",
+        poop="""
+p = lambda *each: each.print()
+[{}, []].do(lambda answer: Try(lambda: p(Tomllib.loads("a = 1.5", parse_float=lambda text: answer))).except_(ValueError, lambda e: p(e.class_name(), e.args)).run())
+""",
+    ),
 }
 
 
