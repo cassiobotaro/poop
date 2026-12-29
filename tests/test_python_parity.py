@@ -7428,6 +7428,17 @@ p(Os.waitstatus_to_exitcode(Os.waitpid(pid, 0).at(1)))
 p(Os.pathconf(path="/", name="PC_NAME_MAX") > 0)
 """,
     ),
+    "a sqlite connection starts with an empty isolation level": Pair(
+        python="""
+import sqlite3
+p = lambda *each: print(each)
+p([sqlite3.connect(":memory:").isolation_level])
+""",
+        poop="""
+p = lambda *each: each.print()
+p([Sqlite3.connect(":memory:").isolation_level])
+""",
+    ),
 }
 
 

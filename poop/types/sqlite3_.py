@@ -1094,7 +1094,7 @@ class Sqlite3(Object, name="Sqlite3"):
         *,
         timeout: Float | Int | None = None,
         detect_types: Int | None = None,
-        isolation_level: object = Str("DEFERRED"),
+        isolation_level: object = Str(""),
         check_same_thread: Flag = None,
         cached_statements: Int | None = None,
         uri: Flag = None,
