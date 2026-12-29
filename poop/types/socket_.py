@@ -19,10 +19,10 @@ lazy import io
 
 from poop.types import mirrors
 from poop.types._argument import an_int
-from poop.types._bridge import to_poop, to_python
-from poop.types._hooked import crossing, hooked, past
+from poop.types._bridge import to_poop
+from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
-from poop.types._network import an_address, refuse_instances
+from poop.types._network import refuse_instances
 from poop.types._os_bridge import native as bridged_native
 from poop.types._os_bridge import reworded
 from poop.types._raised import reraise_programs_own
@@ -109,6 +109,7 @@ def answered(value: object) -> Any:  # noqa: ANN401 — one case per kind of ans
 def bridge_sent(
     name: str,
     fn: Callable[..., object],
+    /,
     *args: object,
     owner: str = "Socket",
     raw: bool = False,
@@ -243,11 +244,10 @@ class SocketObject(Object, name="socket"):
 
     _native: socket.socket
 
-    def __new__(cls, *args: object, **kwargs: Any) -> Self:  # noqa: ANN401 — handed to the native
-        sock = object.__new__(cls)
-        kind = hooked(socket.socket, sock, _HOOKS)
-        sock._native = bridge_sent("socket", kind, *args, raw=True, **kwargs)
-        return sock
+    # In `__init__`, as Python's: what a subclass is built with reaches its own.
+    def __init__(self, *args: object, **kwargs: Any) -> None:  # noqa: ANN401 — handed to the native
+        begin = begun(self, socket.socket, _HOOKS)
+        bridge_sent("socket", begin, *args, raw=True, **kwargs)
 
     @classmethod
     def _of(cls, native: socket.socket) -> Self:
@@ -272,11 +272,26 @@ class SocketObject(Object, name="socket"):
         answer(past(self._native).sendall, data(data_, "sendall"), flag)
         return none
 
-    def sendto(self, data_: Bytes, address_: object) -> Int:
-        native = to_python(address_)
-        if not isinstance(native, str):
-            native = an_address(address_, "sendto", "address")
-        return Int(answer(past(self._native).sendto, data(data_, "sendto"), native))
+    def sendto(self, data_: Bytes, *where: object) -> Int:
+        """`sendto(data, address)` or `sendto(data, flags, address)`, as Python's.
+
+        An address is the family's own: `recvfrom` answers four fields for
+        IPv6, and an abstract Unix socket's name is `bytes`.
+        """
+        if where:
+            native = bridge_native(where[-1])
+            if not isinstance(native, tuple | str | bytes):
+                raise mirrors.TypeError(
+                    "#sendto's address must be a (str, int) tuple, "
+                    f"got {article(type(where[-1]).__name__)}"
+                )
+        return bridge_sent(
+            "sendto",
+            past(self._native).sendto,
+            data(data_, "sendto"),
+            *where,
+            owner="socket",
+        )
 
     def getpeername(self) -> object:
         return address(answer(past(self._native).getpeername))

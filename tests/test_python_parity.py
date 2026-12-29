@@ -7123,6 +7123,46 @@ args = parser.parse_args(["a.txt", "--size", "3"])
 p(args, args.repr(), Argparse.Namespace())
 """,
     ),
+    "a socket subclass has its own arguments, and sendto takes flags": Pair(
+        python="""
+import os, socket, tempfile
+p = lambda *each: print(each)
+class Tagged(socket.socket):
+    def __init__(self, tag):
+        super().__init__(socket.AF_INET, socket.SOCK_DGRAM)
+        self.tag = tag
+a = Tagged("t"); b = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+b.bind(("127.0.0.1", 0)); b.settimeout(5)
+p(a.tag, a.sendto(b"hi", 0, b.getsockname()), b.recv(10))
+a.close(); b.close()
+with tempfile.TemporaryDirectory() as d:
+    path = os.path.join(d, "s").encode()
+    c = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM); c.bind(path); c.settimeout(5)
+    e = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    p(e.sendto(b"yo", path), c.recv(10))
+    c.close(); e.close()
+""",
+        poop="""
+p = lambda *each: each.print()
+class Tagged(Socket.socket):
+    def __init__(self, tag):
+        super().__init__(Socket.AF_INET, Socket.SOCK_DGRAM)
+        self.tag = tag
+a = Tagged("t"); b = Socket.socket(Socket.AF_INET, Socket.SOCK_DGRAM)
+b.bind(("127.0.0.1", 0)); b.settimeout(5)
+p(a.tag, a.sendto(b"hi", 0, b.getsockname()), b.recv(10))
+a.close(); b.close()
+class Check:
+    def all(self, d):
+        path = Os.path.join(d, "s").encode()
+        c = Socket.socket(Socket.AF_UNIX, Socket.SOCK_DGRAM); c.bind(path); c.settimeout(5)
+        e = Socket.socket(Socket.AF_UNIX, Socket.SOCK_DGRAM)
+        p(e.sendto(b"yo", path), c.recv(10))
+        c.close(); e.close()
+
+With(lambda: Tempfile.TemporaryDirectory()).do(Check().all)
+""",
+    ),
 }
 
 
