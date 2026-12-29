@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
+from poop.types._bridge import to_poop
 from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._pathlike import pathed
@@ -152,6 +153,11 @@ class SpooledFile(File, name="SpooledTemporaryFile"):
     """A temporary file kept in memory until it grows, or is told to move."""
 
     __slots__ = ()
+
+    @property
+    def name(self) -> Any:  # noqa: ANN401 — none while the file is in memory
+        native = cast("Any", self._file).name
+        return none if native is None else to_poop(native)
 
     def rollover(self) -> NoneClass:
         """Moves what is in memory to a file on the disk."""

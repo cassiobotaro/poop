@@ -8968,6 +8968,17 @@ Try(lambda: c.execute("select :a", {})).except_(Sqlite3.ProgrammingError, lambda
 c.close()
 """,
     ),
+    "a spooled file in memory has no name": Pair(
+        python="""
+p = lambda *each: print(each)
+import tempfile
+with tempfile.SpooledTemporaryFile() as f: p(f.name)
+""",
+        poop="""
+p = lambda *each: each.print()
+With(lambda: Tempfile.SpooledTemporaryFile()).do(lambda f: p(f.name))
+""",
+    ),
 }
 
 
