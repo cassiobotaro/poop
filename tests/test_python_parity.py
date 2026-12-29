@@ -8848,6 +8848,25 @@ p(a.compare(other=b), a.fma(third=Decimal("0.9"), other=b), a.max(other=b), a.mi
 p(a.copy_sign(other=b), a.remainder_near(other=b), a.same_quantum(other=b), b.scaleb(other=2))
 """,
     ),
+    "a cache's info is a named tuple": Pair(
+        python="""
+p = lambda *each: print(each)
+import functools
+f = functools.lru_cache(maxsize=4)(lambda x: x)
+f(1), f(1)
+hits, misses, maxsize, currsize = f.cache_info()
+p(hits, misses, maxsize, currsize, f.cache_info() == (1, 1, 4, 1), f.cache_info()[0])
+print(str(f.cache_info()))
+""",
+        poop="""
+p = lambda *each: each.print()
+f = Functools.lru_cache(maxsize=4)(lambda x: x)
+f(1), f(1)
+hits, misses, maxsize, currsize = f.cache_info()
+p(hits, misses, maxsize, currsize, f.cache_info() == (1, 1, 4, 1), f.cache_info().at(0))
+str(f.cache_info()).print()
+""",
+    ),
 }
 
 

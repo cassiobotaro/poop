@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._alias import unalias
 from poop.types._argument import a_block, a_class, a_collection
+from poop.types._bridge import to_poop
 from poop.types._live import Crossing, live
 from poop.types._message import article, cannot_be_hashed
 from poop.types._raised import reraise_programs_own
@@ -30,6 +31,7 @@ from poop.types.boolean import Boolean, to_boolean
 from poop.types.dict import Dict
 from poop.types.error import Error
 from poop.types.int import Int
+from poop.types.named_tuple import named_tuple_class
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -199,37 +201,15 @@ class KeyWrapper(Object, name="KeyWrapper"):
         return "<KeyWrapper>"
 
 
-@final
-class CacheInfo(Object, name="CacheInfo"):
-    """What `cache_info` answers: `hits`, `misses`, `maxsize`, `currsize`."""
-
-    __slots__ = ("_info",)
-
-    def __init__(self, info: functools._CacheInfo) -> None:
-        self._info = info
-
-    @property
-    def hits(self) -> Int:
-        return Int(self._info.hits)
-
-    @property
-    def misses(self) -> Int:
-        return Int(self._info.misses)
-
-    @property
-    def maxsize(self) -> Int | NoneClass:
-        return none if self._info.maxsize is None else Int(self._info.maxsize)
-
-    @property
-    def currsize(self) -> Int:
-        return Int(self._info.currsize)
-
-    def __str__(self) -> str:
-        maxsize = "None" if self._info.maxsize is None else self._info.maxsize
-        return (
-            f"CacheInfo(hits={self._info.hits}, misses={self._info.misses}, "
-            f"maxsize={maxsize}, currsize={self._info.currsize})"
-        )
+# What `cache_info` answers: `hits`, `misses`, `maxsize`, `currsize`, a named
+# tuple as Python's is.
+CacheInfo = named_tuple_class(
+    "CacheInfo",
+    ["hits", "misses", "maxsize", "currsize"],
+    [],
+    # Printed whole, with its names, and not as a row of four numbers.
+    namespace={"print": vars(Object)["print"]},
+)
 
 
 @final
@@ -265,8 +245,8 @@ class LruCacheWrapper(Object, name="lru_cache_wrapper"):
         # A method in a class body, as Python's binds its receiver.
         return self if obj is None else BoundBlock(MethodType(self, obj))
 
-    def cache_info(self) -> CacheInfo:
-        return CacheInfo(self._native.cache_info())
+    def cache_info(self) -> Tuple:
+        return CacheInfo(*cast("Any", map(to_poop, self._native.cache_info())))
 
     def cache_clear(self) -> NoneClass:
         self._native.cache_clear()
