@@ -7875,6 +7875,22 @@ m = Email.message.EmailMessage(); m.set_content(memoryview(b"hi"), "application"
 m.add_attachment(memoryview(b"yo"), maintype="image", subtype="png", filename="f"); p(list(m.iter_attachments().map(lambda a: a.get_content())))
 """,
     ),
+    "quantize, decodestring and unquote take what Python's do": Pair(
+        python="""
+import quopri, urllib.parse
+from decimal import Decimal
+p = lambda *each: print(each)
+p(Decimal("1.25").quantize(exp=Decimal("0.1")), Decimal("1.25").quantize(exp=Decimal("0.1"), rounding="ROUND_UP"))
+p(quopri.decodestring("a=20b"), quopri.decodestring("a_b", header=True))
+p(urllib.parse.unquote("a%20b", None, None), urllib.parse.unquote_plus("a+b%20", encoding=None, errors=None))
+""",
+        poop="""
+p = lambda *each: each.print()
+p(Decimal("1.25").quantize(exp=Decimal("0.1")), Decimal("1.25").quantize(exp=Decimal("0.1"), rounding="ROUND_UP"))
+p(Quopri.decodestring("a=20b"), Quopri.decodestring("a_b", header=True))
+p(Urllib.parse.unquote("a%20b", None, None), Urllib.parse.unquote_plus("a+b%20", encoding=None, errors=None))
+""",
+    ),
 }
 
 
