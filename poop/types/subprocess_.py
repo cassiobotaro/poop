@@ -25,7 +25,7 @@ from poop.types._message import article
 from poop.types._network import copied, mirror_of
 from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types._sentinel import MISSING
 from poop.types._taken import entered, walked
 from poop.types._unwrap import _is_absent
@@ -342,14 +342,18 @@ def _text_mode(natives: dict[str, Any]) -> bool:
     )
 
 
-def _input(value: object, text: bool, selector: str) -> str | bytes | None:
+def _input(value: object, text: bool, selector: str) -> str | Buffer | None:
     if _is_absent(value):
         return None
     raw = _faithful(value)
-    wanted = str if text else bytes
+    wanted = str if text else BUFFERS
     if isinstance(raw, wanted):
         return raw
-    expected = "a str, since text is True" if text else "a bytes, since text is False"
+    expected = (
+        "a str, since text is True"
+        if text
+        else "a bytes-like object, since text is False"
+    )
     raise mirrors.TypeError(
         f"#{selector}'s input must be {expected}, got {_kind(value)}"
     )

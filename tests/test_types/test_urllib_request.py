@@ -376,7 +376,7 @@ rp.parse("User-agent: *")
         ),
         (
             'Urllib.request.urlopen("http://x.org", "a")',
-            "#urlopen's data must be a bytes or none, got a str — encode a query first, as in Urllib.parse.urlencode(d).encode()",
+            "#urlopen's data must be a bytes-like object or none, got a str — encode a query first, as in Urllib.parse.urlencode(d).encode()",
         ),
         (
             'Urllib.request.urlopen("http://x.org", None, "a")',
@@ -390,7 +390,7 @@ rp.parse("User-agent: *")
         ("Urllib.request.Request(1)", "#Request's url must be a str, got an int"),
         (
             'Urllib.request.Request("http://x.org", headers=1)',
-            "#Request's headers must be a dict of str to str, got an int",
+            "#Request's headers must be a dict of str to str, bytes or int, got an int",
         ),
         (
             'Urllib.request.Request("http://x.org", method=1)',

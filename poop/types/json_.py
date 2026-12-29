@@ -22,6 +22,7 @@ from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
+from poop.types._taken import walked
 from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean
@@ -167,8 +168,9 @@ def _indent(value: object, selector: str = "dumps") -> int | str | None:
 def _separators(value: object, selector: str = "dumps") -> tuple[str, str] | None:
     if _is_absent(value):
         return None
-    if isinstance(value, (List, Tuple)) and len(value._items) == 2:
-        item, key = value._items
+    pair = list(walked(value) or ())
+    if len(pair) == 2:
+        item, key = pair
         if isinstance(item, Str) and isinstance(key, Str):
             return item._value, key._value
     raise mirrors.TypeError(

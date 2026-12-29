@@ -32,9 +32,9 @@ from poop.types._live import lent, live
 from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raised import mirrored_value_error, reraise_programs_own
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types._sentinel import MISSING
-from poop.types._taken import entered
+from poop.types._taken import entered, walked
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
@@ -73,15 +73,15 @@ def _a_str(value: object, selector: str, role: str) -> str:
     raise mirrors.TypeError(f"#{selector}'s {role} must be a str, got {_kind(value)}")
 
 
-def _data(value: object, selector: str) -> bytes | None:
-    """A request's body: `bytes`, as Python sends it, or none."""
+def _data(value: object, selector: str) -> Buffer | None:
+    """A request's body: bytes of any kind, as Python sends it, or none."""
     if _is_absent(value):
         return None
     raw = _faithful(value)
-    if isinstance(raw, bytes):
+    if isinstance(raw, BUFFERS):
         return raw
     raise mirrors.TypeError(
-        f"#{selector}'s data must be a bytes or none, got {_kind(value)} — "
+        f"#{selector}'s data must be a bytes-like object or none, got {_kind(value)} — "
         "encode a query first, as in Urllib.parse.urlencode(d).encode()"
     )
 
@@ -97,16 +97,27 @@ def _timeout(value: object, selector: str) -> object:
     )
 
 
-def _headers(value: object, selector: str) -> dict[str, str]:
+def _header(value: object, selector: str) -> Any:  # noqa: ANN401 — one of three kinds
+    """A header's value: `http.client` writes a `str`, a `bytes` or an `int`."""
+    raw = _faithful(value)
+    if isinstance(raw, str | bytes | int):
+        return raw
+    raise mirrors.TypeError(
+        f"#{selector}'s val must be a str, a bytes or an int, got {_kind(value)}"
+    )
+
+
+def _headers(value: object, selector: str) -> dict[str, Any]:
     if _is_absent(value):
         return {}
     native = entered(value)
     if native is not None and all(
-        isinstance(k, str) and isinstance(v, str) for k, v in native.items()
+        isinstance(k, str) and isinstance(v, str | bytes | int)
+        for k, v in native.items()
     ):
-        return cast("dict[str, str]", native)
+        return cast("dict[str, Any]", native)
     raise mirrors.TypeError(
-        f"#{selector}'s headers must be a dict of str to str, got {_kind(value)}"
+        f"#{selector}'s headers must be a dict of str to str, bytes or int, got {_kind(value)}"
     )
 
 
@@ -510,14 +521,14 @@ class Request(Object, name="Request"):
 
     def add_header(self, key: Str, val: Str) -> NoneClass:
         past(self._native).add_header(
-            _a_str(key, "add_header", "key"), _a_str(val, "add_header", "val")
+            _a_str(key, "add_header", "key"), _header(val, "add_header")
         )
         return none
 
     def add_unredirected_header(self, key: Str, val: Str) -> NoneClass:
         past(self._native).add_unredirected_header(
             _a_str(key, "add_unredirected_header", "key"),
-            _a_str(val, "add_unredirected_header", "val"),
+            _header(val, "add_unredirected_header"),
         )
         return none
 
@@ -534,7 +545,7 @@ class Request(Object, name="Request"):
         )
         if value is None:
             return none if _is_absent(default) else default
-        return Str(value)
+        return to_poop(value)
 
     def remove_header(self, header_name: Str) -> NoneClass:
         past(self._native).remove_header(
@@ -544,7 +555,7 @@ class Request(Object, name="Request"):
 
     def header_items(self) -> List:
         return List(
-            *(Tuple(Str(k), Str(v)) for k, v in past(self._native).header_items())
+            *(Tuple(Str(k), to_poop(v)) for k, v in past(self._native).header_items())
         )
 
     def set_proxy(self, host: Str, type: Str) -> NoneClass:  # noqa: A002 — Python's name
@@ -743,13 +754,15 @@ class RobotFileParser(Object, name="RobotFileParser"):
         native = to_python(lines)
         if isinstance(native, str):
             native = native.splitlines()
-        if not isinstance(native, list | tuple) or not all(
+        elif (each := walked(lines)) is not None:
+            native = [to_python(line) for line in each]
+        if not isinstance(native, list) or not all(
             isinstance(line, str) for line in native
         ):
             raise mirrors.TypeError(
                 f"#parse expects a str or a list of strs, got {_kind(lines)}"
             )
-        past(self._native).parse(list(native))
+        past(self._native).parse(native)
         return none
 
     def can_fetch(self, useragent: Str, url: Str) -> Boolean:

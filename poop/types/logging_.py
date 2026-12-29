@@ -20,7 +20,7 @@ import sys
 import time
 import traceback
 import weakref
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
@@ -50,6 +50,7 @@ from poop.types.file import File
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
 from poop.types.list import List
+from poop.types.mapping_proxy import entries_of
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath
@@ -1146,14 +1147,12 @@ def _a_dict(extra: object) -> Dict:
 
 
 def _extra(value: object) -> dict[str, object] | None:
-    return None if _is_absent(value) else _fields_of(_a_dict(value))
+    return None if _is_absent(value) else _fields_of(_a_dict(value)._data)
 
 
-def _fields_of(given: Dict) -> dict[str, object]:
+def _fields_of(given: Mapping[Any, Any]) -> dict[str, object]:
     """The fields a program gives a record, for the record to keep."""
-    return {
-        cast("str", to_python(key)): lent(value) for key, value in given._data.items()
-    }
+    return {cast("str", to_python(key)): lent(value) for key, value in given.items()}
 
 
 def _log_args(args: tuple[object, ...]) -> tuple[object, ...]:
@@ -1808,9 +1807,10 @@ class Logging(Object, name="Logging"):
 
     @staticmethod
     def makeLogRecord(dict: object) -> LogRecord:  # noqa: A002 — `logging`'s names
-        if not isinstance(dict, Dict):
+        entries = entries_of(dict)
+        if entries is None:
             raise mirrors.TypeError(f"#makeLogRecord expects a dict, got {_kind(dict)}")
-        return LogRecord._of(logging.makeLogRecord(cast("Any", _fields_of(dict))))
+        return LogRecord._of(logging.makeLogRecord(cast("Any", _fields_of(entries))))
 
     @staticmethod
     def getHandlerByName(name: Str) -> object:

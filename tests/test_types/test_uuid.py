@@ -190,7 +190,7 @@ def test_a_uuid_converts_compares_and_hashes_as_python_s(
         ),
         (
             "Uuid.UUID(fields=5)",
-            "TypeError: #UUID's fields must be a tuple of six ints, got an int",
+            "TypeError: #UUID's fields must be a sequence of six ints, got an int",
         ),
         ('Uuid.UUID(int="1")', "TypeError: #UUID's int must be an int, got a str"),
         (
