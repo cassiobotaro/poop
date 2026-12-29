@@ -2661,6 +2661,28 @@ Token:
 
 Without a terminal, as when standard input is a pipe, `getpass` reads standard input and writes `Warning: Password input may be echoed.` before its prompt. The prompt goes to the terminal, or to the `File` passed as `stream`. `echo_char="*"` shows a star for each character typed.
 
+## Pwd
+
+Python's `pwd` module is `Pwd`, in scope with no import, on the systems Python has it: Unix. It answers what the system knows of a user, found by name or by number ([ADR 353](adr/0353-pwd-mirrors-python-s-pwd-module.md)):
+
+```python
+root = Pwd.getpwnam("root")
+root.pw_uid.print()
+(Pwd.getpwuid(0) == root).print()
+Try(lambda: Pwd.getpwnam("nobody here")).except_(
+    KeyError, lambda e: "no such user".print()
+).run()
+```
+
+```console
+$ poop user.py
+0
+True
+no such user
+```
+
+An entry is a tuple that reads by name: `pw_name`, `pw_passwd`, `pw_uid`, `pw_gid`, `pw_gecos`, `pw_dir` and `pw_shell`. `Pwd.getpwall()` answers a `list` of every one.
+
 ## Contextvars
 
 Python's `contextvars` module is `Contextvars`, in scope with no import. A `ContextVar` holds one value per context: `set` answers a `Token`, which `reset` takes to put back the old value, and `With` resets it when the body ends. Each task `Async` starts runs in a copy of the context it was started from, so a value set in one task stays in that task:

@@ -1415,6 +1415,16 @@ def test_importing_selectors_names_selectors(source: str) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "source", ["import pwd", "from pwd import x", "import pwd, ast"]
+)
+def test_importing_pwd_names_pwd(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — pwd is already in scope as Pwd, "
+        'as in Pwd.getpwnam("root")'
+    )
+
+
 @pytest.mark.parametrize("source", ["import abc", "from abc import ABC"])
 def test_importing_abc_names_abc(source: str) -> None:
     assert _refusal(source) == (

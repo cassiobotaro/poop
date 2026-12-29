@@ -254,6 +254,8 @@ _MIRRORED: dict[str, str] = {
     'as in Fileinput.input("notes.txt")',
     "selectors": "import is forbidden — selectors is already in scope as Selectors, "
     "as in Selectors.DefaultSelector()",
+    "pwd": "import is forbidden — pwd is already in scope as Pwd, "
+    'as in Pwd.getpwnam("root")',
 }
 
 

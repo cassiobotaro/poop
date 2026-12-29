@@ -449,6 +449,7 @@ _RECIPES: dict[str, Recipe] = {
         files=(("notes.txt", "one\ntwo\n"),), show=("line",)
     ),
     "The `fileinput` module": Recipe(files=(("notes.txt", "one\ntwo\n"),)),
+    "The `pwd` module": Recipe(show=("home",)),
     "The `queue` module": Recipe(setup='job = "x"', show=("job",)),
     "The `mmap` module": Recipe(files=(("data.bin", "jello"),)),
     "The `threading` module": Recipe(
