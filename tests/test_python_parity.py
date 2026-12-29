@@ -7081,6 +7081,29 @@ p = lambda *each: each.print()
 With(lambda: Concurrent.futures.ThreadPoolExecutor(1)).do(lambda pool: p(pool.submit(lambda *a, **k: (a, k.sorted()), 1, self=2, fn=3).result()))
 """,
     ),
+    "a mailbox updates every message it has, whatever key it lacks": Pair(
+        python="""
+import mailbox, os, tempfile
+p = lambda *each: print(each)
+with tempfile.TemporaryDirectory() as d:
+    box = mailbox.mbox(os.path.join(d, "m"))
+    key = box.add("A: 1\\n\\nold\\n")
+    try: box.update([(99, "A: 2\\n\\nx\\n"), (key, "A: 1\\n\\nnew\\n")])
+    except KeyError as e: p(e.args)
+    p(box.get_string(key), len(box))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Check:
+    def all(self, d):
+        box = Mailbox.mbox(Os.path.join(d, "m"))
+        key = box.add("A: 1\\n\\nold\\n")
+        Try(lambda: box.update([(99, "A: 2\\n\\nx\\n"), (key, "A: 1\\n\\nnew\\n")])).except_(KeyError, lambda e: p(e.args)).run()
+        p(box.get_string(key), box.len())
+
+With(lambda: Tempfile.TemporaryDirectory()).do(Check().all)
+""",
+    ),
 }
 
 

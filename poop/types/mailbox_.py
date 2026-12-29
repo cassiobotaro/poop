@@ -563,13 +563,20 @@ class BaseMailbox(_IterableMixin[Object], Object, name="Mailbox"):
                 f"#update's arg must be a mailbox, a dict or a collection of "
                 f"pairs, got {_kind(arg)}"
             )
+        missing = False
         for pair in pairs:
             if not isinstance(pair, (Tuple, List)) or len(pair) != 2:
                 raise mirrors.TypeError(
                     f"#update's arg must hold (key, message) pairs, got {_kind(pair)}"
                 )
             key, message = pair
-            self.at_put(key, message)
+            # As in Python, a key the box lacks stops none of the others.
+            try:
+                self.at_put(key, message)
+            except KeyError:
+                missing = True
+        if missing:
+            raise mirrors.KeyError("No message with key(s)")
         return none
 
     def flush(self) -> NoneClass:
