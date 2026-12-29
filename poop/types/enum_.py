@@ -102,6 +102,9 @@ class _Body(enum.EnumDict):
             # A class written in the body stays a class, as in Python, where
             # `enum` reads `Outer.Inner` from the name POOP shortens.
             value = enum.nonmember(value)
+        elif key == "_order_":
+            # `enum` splits a native `str`, and compares a list of them.
+            value = to_python(value)
         super().__setitem__(key, value)
 
 
@@ -289,6 +292,20 @@ class EnumType(PoopMeta, enum.EnumType, name="EnumType"):
             qualname=str(value),
             start=cast("Any", to_python(start)),
         )
+
+    def _add_member_(cls, name: str, member: enum.Enum) -> None:
+        """Keep, under a member's name, what the member itself answers to it.
+
+        `class Field(Enum): name = "n"` has a member called `name`, and
+        `Field.name.name` is still its name. `enum` keeps the attribute for the
+        members it finds one in; a mirror's answers POOP values.
+        """
+        super()._add_member_(name, member)  # ty: ignore[missing-attribute]
+        redirect = vars(cls).get(name)
+        if isinstance(redirect, enum.property):
+            answer = next(vars(k)[name] for k in cls.__mro__[1:] if name in vars(k))
+            if hasattr(answer, "__get__"):
+                redirect.fget = lambda held: answer.__get__(held, type(held))
 
     find = _of_its_members("find")
     all = _of_its_members("all")
