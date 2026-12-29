@@ -8880,6 +8880,20 @@ p([3, 1, 2].sorted(key=Functools.cmp_to_key(lambda a, b: (a - b) / 2)))
 p([3, 1, 2].sorted(key=Functools.cmp_to_key(lambda a, b: a > b)))
 """,
     ),
+    "a group is built from any sequence of exceptions": Pair(
+        python="""
+p = lambda *each: print(each)
+from collections import deque
+p(len(ExceptionGroup("a", deque([ValueError("x"), KeyError("y")])).exceptions))
+try: ExceptionGroup("a", {ValueError("x")})
+except TypeError: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+p(ExceptionGroup("a", deque([ValueError("x"), KeyError("y")])).exceptions.len())
+Try(lambda: ExceptionGroup("a", {ValueError("x")})).except_(TypeError, lambda e: p("no")).run()
+""",
+    ),
 }
 
 
