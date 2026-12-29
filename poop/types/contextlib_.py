@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final, override
 
 from poop.types import mirrors
 from poop.types._argument import a_block
+from poop.types._filelike import filelike
 from poop.types._message import article, describe_operand
 from poop.types._pathlike import pathed
 from poop.types._unwrap import _is_absent
@@ -208,6 +209,8 @@ class chdir(AbstractContextManager, name="chdir"):  # noqa: N801 — contextlib'
 def _text_file(value: object, selector: str) -> Any:  # noqa: ANN401 — a native text file
     if isinstance(value, File) and not value._binary:
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(
         f"#{selector}'s new_target must be a file opened as text, "
         f"got {article(type(value).__name__)}"

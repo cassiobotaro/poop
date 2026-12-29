@@ -24,6 +24,7 @@ from poop.types._argument import an_int
 from poop.types._at import indexing, nothing_to_remove
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import copied, field
+from poop.types._filelike import filelike
 from poop.types._hooked import begun, crossing, past
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
@@ -155,6 +156,8 @@ def _source(value: object, selector: str, role: str = "source") -> object:
         return value._native
     if isinstance(value, File):
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raw = _faithful(value)
     if isinstance(raw, str | bytes):
         return raw
@@ -832,11 +835,11 @@ class ElementTree(Object, name="ElementTree"):
         data = None if _is_absent(xml_data) else _document(xml_data, "canonicalize")
         sink = None
         if not _is_absent(out):
-            if not isinstance(out, File):
+            sink = out._file if isinstance(out, File) else filelike(out, "write")
+            if sink is None:
                 raise mirrors.TypeError(
                     f"#canonicalize's out must be a file, got {_kind(out)}"
                 )
-            sink = out._file
         source = (
             None
             if _is_absent(from_file)

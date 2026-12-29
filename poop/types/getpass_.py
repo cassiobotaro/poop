@@ -12,6 +12,7 @@ import warnings
 from typing import TYPE_CHECKING, Never, cast, final
 
 from poop.types import mirrors
+from poop.types._filelike import filelike
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
@@ -44,6 +45,8 @@ def _stream(value: object) -> io.IOBase | None:
         return None
     if isinstance(value, File) and not value._binary:
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(
         "#getpass's stream must be a file opened as text, "
         f"got {article(type(value).__name__)}"

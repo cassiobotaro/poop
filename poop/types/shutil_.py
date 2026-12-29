@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Never, final
 from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, a_text, an_int
 from poop.types._bridge import to_poop
+from poop.types._filelike import filelike
 from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raw import _faithful
@@ -114,6 +115,8 @@ def _owner(value: object, selector: str, role: str) -> str | int | None:
 def _file(value: object, selector: str, role: str) -> object:
     if isinstance(value, File):
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a file, got {article(type(value).__name__)}"
     )

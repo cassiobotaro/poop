@@ -26,6 +26,7 @@ from poop.types._argument import (
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import python_s
 from poop.types._field import field
+from poop.types._filelike import filelike
 from poop.types._hooked import begun, copied, crossing, past
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._live import lent, live
@@ -624,12 +625,16 @@ class TarFile(_IterableMixin[TarInfo], Object, name="TarFile"):
     def addfile(self, tarinfo: TarInfo, fileobj: object = None) -> NoneClass:
         source = None
         if not _is_absent(fileobj):
-            if not isinstance(fileobj, File):
+            source = (
+                fileobj._file
+                if isinstance(fileobj, File)
+                else filelike(fileobj, "read")
+            )
+            if source is None:
                 raise mirrors.TypeError(
                     "#addfile's fileobj must be a file, "
                     f"got {article(type(fileobj).__name__)}"
                 )
-            source = fileobj._file
         answer(past(self._native).addfile, _info(tarinfo, "addfile", "tarinfo"), source)
         return none
 
@@ -638,12 +643,16 @@ class TarFile(_IterableMixin[TarInfo], Object, name="TarFile"):
     ) -> TarInfo:
         source = None
         if not _is_absent(fileobj):
-            if not isinstance(fileobj, File):
+            source = (
+                fileobj._file
+                if isinstance(fileobj, File)
+                else filelike(fileobj, "fileno")
+            )
+            if source is None:
                 raise mirrors.TypeError(
                     "#gettarinfo's fileobj must be a file, "
                     f"got {article(type(fileobj).__name__)}"
                 )
-            source = fileobj._file
         return TarInfo._of(
             answer(
                 past(self._native).gettarinfo,

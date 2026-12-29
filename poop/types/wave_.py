@@ -22,6 +22,7 @@ from poop.types._argument import (
     an_int,
     bytes_like,
 )
+from poop.types._filelike import filelike
 from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._mixin import _Mixin
@@ -80,6 +81,8 @@ def target(value: object, selector: str) -> object:
     value = pathed(value)
     if isinstance(value, File) and value._binary:
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     if isinstance(value, PurePath):
         return os.fspath(value._native)
     raw = getattr(value, "_value", value)

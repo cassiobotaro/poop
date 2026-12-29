@@ -21,6 +21,7 @@ from poop.types._argument import a_block, a_collection, a_text
 from poop.types._at import no_key, nothing_to_remove
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built, copied
+from poop.types._filelike import filelike
 from poop.types._hooked import begun, crossing, past
 from poop.types._keyed import _KeyedMixin
 from poop.types._live import lent, live
@@ -323,6 +324,8 @@ def _value(native: object) -> Object:
 def _text_file(value: object, selector: str, role: str) -> Any:  # noqa: ANN401 — a native text file
     if isinstance(value, File) and not value._binary:
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a file opened as text, "
         f"got {article(type(value).__name__)}"

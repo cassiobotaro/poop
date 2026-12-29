@@ -12,6 +12,7 @@ import quopri
 from typing import TYPE_CHECKING, Never, final
 
 from poop.types import mirrors
+from poop.types._filelike import filelike
 from poop.types._message import article
 from poop.types.base64_ import _answer, _data, _flag
 from poop.types.file import File
@@ -35,6 +36,8 @@ if TYPE_CHECKING:
 def _binary(value: object, selector: str, role: str) -> io.IOBase:
     if isinstance(value, File) and value._binary:
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a file opened as bytes, "
         f"got {article(type(value).__name__)}"

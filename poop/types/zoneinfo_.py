@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Self, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection
+from poop.types._filelike import filelike
 from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
@@ -97,13 +98,16 @@ class ZoneInfo(_Zone, Object, name="ZoneInfo"):
 
     @classmethod
     def from_file(cls, file_obj: File, /, key: Str | NoneClass | None = None) -> Self:
-        if not isinstance(file_obj, File) or not file_obj._binary:
+        native: Any = filelike(file_obj, "read")
+        if isinstance(file_obj, File) and file_obj._binary:
+            native = file_obj._file
+        if native is None:
             raise mirrors.TypeError(
                 "#from_file's file_obj must be a file opened as bytes, "
                 f'as in Path("UTC").open("rb"), got {_describe(file_obj)}'
             )
         name = None if _is_absent(key) else _key(key, "from_file")
-        return cls._of(_answer(zoneinfo.ZoneInfo.from_file, file_obj._file, key=name))
+        return cls._of(_answer(zoneinfo.ZoneInfo.from_file, native, key=name))
 
     @classmethod
     def clear_cache(cls, *, only_keys: Any = None) -> NoneClass:  # noqa: ANN401 — any collection of keys

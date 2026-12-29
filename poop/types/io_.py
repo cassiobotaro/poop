@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int, bytes_like
 from poop.types._bridge import to_python
+from poop.types._filelike import filelike
 from poop.types._hooked import crossing, hooked, past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
@@ -195,14 +196,17 @@ def _text_wrapper(  # noqa: PLR0913, PLR0917 — io's own parameters
 ) -> File:
     """A binary `File` read and written as text, as `io.TextIOWrapper` is."""
     selector = "TextIOWrapper"
-    if not isinstance(buffer, File) or not buffer._binary:
+    held = filelike(buffer)
+    if isinstance(buffer, File) and buffer._binary:
+        held = buffer._file
+    if held is None:
         raise mirrors.TypeError(
             f"#{selector} expects a file opened as bytes, "
             f"got {article(type(buffer).__name__)}"
         )
     native = _answer(
         io.TextIOWrapper,
-        buffer._file,
+        held,
         None if _is_absent(encoding) else a_text(encoding, selector, "encoding", ""),
         None if _is_absent(errors) else a_text(errors, selector, "errors", ""),
         None if _is_absent(newline) else a_text(newline, selector, "newline", ""),

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 from poop.types import mirrors
 from poop.types._argument import a_block, an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._filelike import filelike
 from poop.types._hooked import past
 from poop.types._network import (
     a_source,
@@ -72,6 +73,8 @@ def _callback(value: object, selector: str, item: str) -> Callable[[Any], None] 
 def _file(value: object, selector: str) -> Any:  # noqa: ANN401 — the file Python reads
     if isinstance(value, File) and value._binary:
         return value._file
+    if (own := filelike(value)) is not None:
+        return own
     raise mirrors.TypeError(
         f"#{selector}'s fp must be a file opened as bytes, got {_kind(value)} — "
         "a Path opens one with the mode rb, and Io.BytesIO holds one in memory"
