@@ -8,7 +8,7 @@ only, as Python's do.
 """
 
 import collections
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator, MutableMapping
 from reprlib import recursive_repr
 from typing import TYPE_CHECKING, Any, ClassVar, Self, cast, override
 
@@ -24,20 +24,94 @@ from poop.types.list import List
 from poop.types.mapping_proxy import _mapping_data, entries_of
 from poop.types.none import none
 from poop.types.tuple import Tuple
+lazy from poop.types.object import Object
 
 if TYPE_CHECKING:
-    from collections.abc import MutableMapping
-
     from poop.types.none import NoneClass
-    from poop.types.object import Object
 
 
-def _a_mapping(value: object) -> _MappingMixin:
+class _Asked(MutableMapping[Any, Any]):
+    """Any other mapping of a chain's, which is sent a message for each step.
+
+    `Os.environ`, a `Shelf`, a section of a configuration, a proxy, or an
+    object of a program's class.
+    """
+
+    def __init__(self, poop: Any) -> None:  # noqa: ANN401 — whatever answers `at`
+        self.poop = poop
+
+    @property
+    def _data(self) -> Self:
+        return self
+
+    @override
+    def __getitem__(self, key: Object) -> Object:
+        return self.poop.at(key)
+
+    @override
+    def __contains__(self, key: object) -> bool:
+        if hasattr(type(self.poop), "__contains__"):
+            return key in self.poop
+        return super().__contains__(key)
+
+    @override
+    def __iter__(self) -> Iterator[Any]:
+        walks = hasattr(type(self.poop), "__iter__")
+        return iter(self.poop if walks else self.poop.keys())
+
+    @override
+    def __len__(self) -> int:
+        return sum(1 for _ in self)
+
+    @override
+    def __setitem__(self, key: Object, value: Object) -> None:
+        self.at_put(key, value)
+
+    @override
+    def __delitem__(self, key: Object) -> None:
+        self.poop.pop(key)
+
+    def at_put(self, key: Object, value: Object) -> None:
+        if not hasattr(self.poop, "at_put"):
+            raise _unchanging(self.poop)
+        self.poop.at_put(key, value)
+
+    def copy(self) -> Any:  # noqa: ANN401 — the program's own copy
+        return self.poop.copy()
+
+
+def _unchanging(first: object) -> Exception:
+    return mirrors.TypeError(
+        f"ChainMap's first mapping is {article(type(first).__name__)}, "
+        "which cannot change"
+    )
+
+
+def _reads_by_key(value: object) -> bool:
+    # The class is not asked: it understands no message of its instances'.
+    # A sequence answers `at` too, and has no `keys`.
+    return hasattr(value, "at") and (
+        hasattr(value, "keys")
+        or (
+            type(value).__module__ == "__main__"
+            and not isinstance(value, (List, Tuple))
+        )
+    )
+
+
+def _a_mapping(value: object) -> _MappingMixin | _Asked:
     if isinstance(value, _MappingMixin):
         return value
+    if _reads_by_key(value):
+        return _Asked(value)
     raise mirrors.TypeError(
         f"ChainMap expects mappings, got {article(type(value).__name__)}"
     )
+
+
+def _checked(value: Object) -> Object:
+    _a_mapping(value)
+    return value
 
 
 class _Reading(collections.ChainMap[Any, Any]):
@@ -62,7 +136,7 @@ class ChainMap(_MappingMixin, name="ChainMap"):
     _walks_its_own_way: ClassVar[bool] = True
 
     def __init__(self, *maps: Object) -> None:
-        self._maps = List(*(_a_mapping(m) for m in maps)) if maps else List(Dict())
+        self._maps = List(*map(_checked, maps)) if maps else List(Dict())
 
     def __copy__(self) -> Self:
         # The first mapping is what a chain writes to; the rest stay shared.
@@ -94,15 +168,12 @@ class ChainMap(_MappingMixin, name="ChainMap"):
     def _first(self) -> MutableMapping[Object, Object]:
         return self._writable()._data
 
-    def _writable(self) -> Dict | ChainMap:
+    def _writable(self) -> Dict | ChainMap | _Asked:
         if not len(self._maps):
             raise mirrors.KeyError("ChainMap has no mapping to write to")
         first = _a_mapping(self._maps._items[0])
-        if not isinstance(first, (Dict, ChainMap)):
-            raise mirrors.TypeError(
-                f"ChainMap's first mapping is {article(type(first).__name__)}, "
-                "which cannot change"
-            )
+        if not isinstance(first, (Dict, ChainMap, _Asked)):
+            raise _unchanging(first)
         return first
 
     @classmethod
@@ -157,7 +228,7 @@ class ChainMap(_MappingMixin, name="ChainMap"):
     def new_child(self, m: Object | NoneClass | None = None, **pairs: Object) -> Self:
         # Python's own order: the keywords become the child, or update the
         # mapping handed in.
-        child = Dict() if _is_absent(m) else _a_mapping(m)
+        child = Dict() if _is_absent(m) else _checked(cast("Object", m))
         if pairs:
             if not isinstance(child, Dict):
                 raise mirrors.TypeError(
@@ -193,7 +264,12 @@ class ChainMap(_MappingMixin, name="ChainMap"):
         # Python's updates the first mapping with whatever `update` takes.
         if entries_of(other) is None and not isinstance(other, Iterable):
             return NotImplemented
-        self._writable().update(cast("Object", other))
+        first = self._writable()
+        if isinstance(first, _Asked):
+            for key, value in given(other, {}, "update"):
+                first.at_put(key, value)
+        else:
+            first.update(cast("Object", other))
         return self
 
     @override
