@@ -237,16 +237,16 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
     def canonical(self) -> Decimal:
         return self
 
-    def compare(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def compare(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("compare", other, context)
 
-    def compare_signal(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def compare_signal(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("compare_signal", other, context)
 
-    def compare_total(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def compare_total(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("compare_total", other, context)
 
-    def compare_total_mag(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def compare_total_mag(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("compare_total_mag", other, context)
 
     def conjugate(self) -> Decimal:
@@ -258,13 +258,13 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
     def copy_negate(self) -> Decimal:
         return Decimal(self._value.copy_negate())
 
-    def copy_sign(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def copy_sign(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("copy_sign", other, context)
 
     def exp(self, context: Ctx = None) -> Decimal:
         return self._decimal("exp", context=context)
 
-    def fma(self, other: Operand, third: Operand, /, context: Ctx = None) -> Decimal:
+    def fma(self, other: Operand, third: Operand, context: Ctx = None) -> Decimal:
         return self._decimal("fma", _operand(other), _operand(third), context=context)
 
     def is_canonical(self) -> Boolean:
@@ -306,28 +306,28 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
     def logb(self, context: Ctx = None) -> Decimal:
         return self._decimal("logb", context=context)
 
-    def logical_and(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def logical_and(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("logical_and", other, context)
 
     def logical_invert(self, context: Ctx = None) -> Decimal:
         return self._decimal("logical_invert", context=context)
 
-    def logical_or(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def logical_or(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("logical_or", other, context)
 
-    def logical_xor(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def logical_xor(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("logical_xor", other, context)
 
-    def max(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def max(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("max", other, context)
 
-    def max_mag(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def max_mag(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("max_mag", other, context)
 
-    def min(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def min(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("min", other, context)
 
-    def min_mag(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def min_mag(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("min_mag", other, context)
 
     def next_minus(self, context: Ctx = None) -> Decimal:
@@ -336,7 +336,7 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
     def next_plus(self, context: Ctx = None) -> Decimal:
         return self._decimal("next_plus", context=context)
 
-    def next_toward(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def next_toward(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("next_toward", other, context)
 
     def normalize(self, context: Ctx = None) -> Decimal:
@@ -366,21 +366,21 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
     def imag(self) -> Decimal:
         return Decimal(self._value.imag)
 
-    def remainder_near(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def remainder_near(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("remainder_near", other, context)
 
-    def rotate(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def rotate(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("rotate", other, context)
 
-    def same_quantum(self, other: Operand, /, context: Ctx = None) -> Boolean:
+    def same_quantum(self, other: Operand, context: Ctx = None) -> Boolean:
         return to_boolean(
             bool(self._call("same_quantum", _operand(other), context=context))
         )
 
-    def scaleb(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def scaleb(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("scaleb", other, context)
 
-    def shift(self, other: Operand, /, context: Ctx = None) -> Decimal:
+    def shift(self, other: Operand, context: Ctx = None) -> Decimal:
         return self._with("shift", other, context)
 
     def sqrt(self, context: Ctx = None) -> Decimal:
