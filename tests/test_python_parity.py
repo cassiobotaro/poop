@@ -7069,6 +7069,18 @@ c.read_string("[a]\\nx = 1\\n")
 p(c == {"DEFAULT": c.at("DEFAULT"), "a": c.at("a")}, {"DEFAULT": {}, "a": c.at("a")} == c, c == {"a": c.at("a")})
 """,
     ),
+    "an executor hands a block any argument name": Pair(
+        python="""
+from concurrent.futures import ThreadPoolExecutor
+p = lambda *each: print(each)
+with ThreadPoolExecutor(1) as pool:
+    p(pool.submit(lambda *a, **k: (a, sorted(k)), 1, self=2, fn=3).result())
+""",
+        poop="""
+p = lambda *each: each.print()
+With(lambda: Concurrent.futures.ThreadPoolExecutor(1)).do(lambda pool: p(pool.submit(lambda *a, **k: (a, k.sorted()), 1, self=2, fn=3).result()))
+""",
+    ),
 }
 
 
