@@ -25,6 +25,7 @@ from poop.types._numeric_compare import _NumericCompareMixin
 from poop.types._raised import reraise_programs_own
 from poop.types._reflected import exchanged
 from poop.types._unwrap import _is_absent
+from poop.types._value_first import value_first
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.decimal_context import Context, a_context, localcontext_manager
 from poop.types.decimal_signals import SIGNALS, mirror_of, native_answer
@@ -95,7 +96,7 @@ def _native(value: object, context: decimal.Context | None) -> decimal.Decimal:
                 f"{value._value!r} is not a valid Decimal"
             ) from None
     raw = to_python(value)
-    if isinstance(raw, int | float | tuple):
+    if isinstance(raw, int | float | tuple | list):
         return native_answer(decimal.Decimal, raw, context)
     raise mirrors.TypeError(
         f"conversion from {type(value).__name__} to Decimal is not supported"
@@ -114,6 +115,10 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
     """
 
     __slots__ = ("_value",)
+
+    def __init_subclass__(cls, *, name: str | None = None, **kwargs: object) -> None:
+        super().__init_subclass__(name=name, **kwargs)
+        value_first(cls, Decimal.__init__)
 
     def __init__(self, value: object = None, context: Ctx = None) -> None:
         if isinstance(value, decimal.Decimal):

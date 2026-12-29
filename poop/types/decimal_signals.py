@@ -44,15 +44,22 @@ _SIGNALS: tuple[tuple[type[ArithmeticError], type[BaseException]], ...] = (
 _MIRRORS: dict[type[BaseException], type[Mirror]] = {
     ArithmeticError: MIRRORS["ArithmeticError"],
 }
-# The other parent of the signals that have two.
-_ALSO: dict[type[BaseException], MirrorName] = {
-    decimal.DivisionByZero: "ZeroDivisionError",
-    decimal.DivisionUndefined: "ZeroDivisionError",
-    decimal.FloatOperation: "TypeError",
+# The other parents of the signals that have several.
+_ALSO: dict[type[BaseException], tuple[MirrorName | type[BaseException], ...]] = {
+    decimal.DivisionByZero: ("ZeroDivisionError",),
+    decimal.DivisionUndefined: ("ZeroDivisionError",),
+    decimal.FloatOperation: ("TypeError",),
+    decimal.Overflow: (decimal.Rounded,),
+    decimal.Underflow: (decimal.Rounded, decimal.Subnormal),
 }
 for _native, _parent in _SIGNALS:
     _MIRRORS[_native] = module_mirror(
-        _native, _MIRRORS[_parent], also=_ALSO.get(_native)
+        _native,
+        _MIRRORS[_parent],
+        also=tuple(
+            other if isinstance(other, str) else _MIRRORS[other]
+            for other in _ALSO.get(_native, ())
+        ),
     )
 
 SIGNALS: dict[str, type[Mirror]] = {
