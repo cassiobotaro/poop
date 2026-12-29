@@ -128,7 +128,10 @@ class _Reading(collections.ChainMap[Any, Any]):
 
 
 class ChainMap(_MappingMixin, name="ChainMap"):
-    __slots__ = ("_maps",)
+    __slots__ = (
+        "__weakref__",
+        "_maps",
+    )
 
     _kept_on_the_object: ClassVar[frozenset[str]] = frozenset({"maps"})
     __hash__ = None

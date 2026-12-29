@@ -281,7 +281,10 @@ class ZipFile(Object, name="ZipFile"):
     are attributes, as in Python, and `comment` is assigned as Python's is.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: zipfile.ZipFile
 

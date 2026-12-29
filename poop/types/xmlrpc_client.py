@@ -310,7 +310,10 @@ class ServerProxy(Object, name="ServerProxy"):
     A context manager for `With`, which closes it.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 
@@ -392,7 +395,10 @@ class MultiCall(Object, name="MultiCall"):
     of their results, where Python answers an iterator.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 

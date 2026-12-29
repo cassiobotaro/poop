@@ -59,7 +59,10 @@ class Deque(
     Object,
     name="deque",
 ):
-    __slots__ = ("_items",)
+    __slots__ = (
+        "__weakref__",
+        "_items",
+    )
     _items: collections.deque[Object]  # ty: ignore[incompatible-attribute-override] — the mixins only walk, measure and index it
     _eq_attr: ClassVar[str] = "_items"
     _eq_group: ClassVar[str | None] = "deque"

@@ -292,7 +292,7 @@ class SequenceMatcher(Object, name="SequenceMatcher"):
     `set_seq1` and `set_seq2` are how a program changes them.
     """
 
-    __slots__ = ("_a", "_b", "_isjunk", "_native")
+    __slots__ = ("__weakref__", "_a", "_b", "_isjunk", "_native")
 
     # typeshed leaves out the data attributes `difflib` documents (`b2j`,
     # `bjunk`, `bpopular`, …), which are what the properties below read.
@@ -450,7 +450,7 @@ class Differ(Object, name="Differ"):
     `linejunk` and `charjunk` are attributes, read and assigned as in Python.
     """
 
-    __slots__ = ("_charjunk", "_linejunk")
+    __slots__ = ("__weakref__", "_charjunk", "_linejunk")
 
     def __init__(self, linejunk: Junk = None, charjunk: Junk = None) -> None:
         self._linejunk: object = none
@@ -498,7 +498,10 @@ class HtmlDiff(Object, name="HtmlDiff"):
     Python keeps its settings private, so it has no attributes here either.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(
         self,

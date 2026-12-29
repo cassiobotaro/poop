@@ -92,7 +92,10 @@ def _native_class(cls: type[Template]) -> type[string.Template]:
 class Template(Object, name="Template"):
     """A `$`-substitution template: `String.Template("$who likes $what")`."""
 
-    __slots__ = ("_template",)
+    __slots__ = (
+        "__weakref__",
+        "_template",
+    )
 
     _kept_on_the_object: ClassVar[frozenset[str]] = frozenset({"template"})
 

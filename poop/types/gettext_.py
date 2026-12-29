@@ -124,7 +124,10 @@ class NullTranslations(Object, name="NullTranslations"):
     extends; `add_fallback` chains one catalog behind another.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: _gettext.NullTranslations
 

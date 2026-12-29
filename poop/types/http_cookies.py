@@ -84,7 +84,10 @@ _MORSEL_HOOKS = {name: crossing(name) for name in ("OutputString", "items", "upd
 class Morsel(_DictMixin, Object, name="Morsel"):
     """One cookie: its key, its value, and attributes such as `path` and `expires`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: http.cookies.Morsel[Any]
 
@@ -258,7 +261,10 @@ _HOOKS = {name: _coded(name) for name in ("value_decode", "value_encode")} | {
 class BaseCookie(_DictMixin, Object, name="BaseCookie"):
     """A jar of cookies, read from a header or built one key at a time."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: http.cookies.BaseCookie[Any]
     _native_class: type[http.cookies.BaseCookie[Any]] = http.cookies.BaseCookie

@@ -105,7 +105,10 @@ def _workers(value: object, selector: str) -> int | None:
 class Future(Object, name="Future"):
     """Python's `concurrent.futures.Future`: a call's answer, once it has one."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: futures.Future[Any]
 
@@ -225,7 +228,7 @@ class Executor(Object, name="Executor"):
     written in terms of it, as Python's are.
     """
 
-    __slots__ = ()
+    __slots__ = ("__weakref__",)
 
     def submit(self, fn: object, /, *args: object, **kwargs: object) -> Future:  # noqa: ARG002 — the subclass answers it
         raise mirrors.NotImplementedError("Executor#submit is the subclass's to answer")

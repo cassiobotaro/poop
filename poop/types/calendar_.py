@@ -259,7 +259,10 @@ class BaseCalendar(Object, name="Calendar"):
     date type for them to answer.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _kept_on_the_object: ClassVar[frozenset[str]] = frozenset({"firstweekday"})
 

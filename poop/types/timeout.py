@@ -21,7 +21,7 @@ class Timeout(Object, name="Timeout"):
     does not expose.
     """
 
-    __slots__ = ("_delay", "_raw")
+    __slots__ = ("__weakref__", "_delay", "_raw")
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(

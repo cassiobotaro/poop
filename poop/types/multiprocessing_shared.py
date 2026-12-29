@@ -250,7 +250,10 @@ def _named(base: type, name: str) -> type:
 class _Guarded(Object, name="SynchronizedBase"):
     """A shared value or array with the lock that guards it, as Python's wrappers."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 

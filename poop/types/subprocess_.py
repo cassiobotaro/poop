@@ -406,7 +406,7 @@ class CompletedProcess(Object, name="CompletedProcess"):
     unless `text` was true.
     """
 
-    __slots__ = ("_args", "_returncode", "_stderr", "_stdout")
+    __slots__ = ("__weakref__", "_args", "_returncode", "_stderr", "_stdout")
 
     def __init__(
         self,
@@ -484,7 +484,15 @@ class Popen(Object, name="Popen"):
     It is a context manager for `With`, which closes the pipes and waits.
     """
 
-    __slots__ = ("_args", "_native", "_stderr", "_stdin", "_stdout", "_text")
+    __slots__ = (
+        "__weakref__",
+        "_args",
+        "_native",
+        "_stderr",
+        "_stdin",
+        "_stdout",
+        "_text",
+    )
 
     _native: subprocess.Popen[Any]
 

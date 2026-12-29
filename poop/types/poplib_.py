@@ -72,7 +72,10 @@ _HOOKS = asking(
 class POP3(Object, name="POP3"):
     """A session with a mail server: `Poplib.POP3("mail.example.com")`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 

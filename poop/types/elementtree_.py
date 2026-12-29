@@ -489,7 +489,10 @@ class Tree(Object, name="ElementTree"):
     one around an element, to `write` it.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: ET.ElementTree
 

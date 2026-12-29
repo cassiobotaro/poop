@@ -8180,6 +8180,158 @@ told(lambda: Grp.getgrnam("no such"), KeyError); told(lambda: Grp.getgrgid("0"),
 p(Pwd.struct_passwd("abcdefg"), Grp.struct_group(["g", "x", 1, ["a"]])); told(lambda: Grp.struct_group([1]), TypeError)
 """,
     ),
+    "what Python refers to weakly is referred to weakly": Pair(
+        python="""
+import argparse, array, calendar, concurrent.futures, configparser, contextlib, contextvars, functools, graphlib, hashlib, io, ipaddress, itertools, json, mmap, plistlib, queue, random, re, sched, socket, sqlite3, string, struct, subprocess, tempfile, threading, time, uuid, weakref, zoneinfo
+from collections import ChainMap, Counter, OrderedDict, defaultdict, deque
+from datetime import date
+from decimal import Decimal
+from fractions import Fraction
+p = lambda *each: print(each)
+some = (
+    {1},
+    frozenset({1}),
+    deque([1]),
+    array.array('i', [1]),
+    functools.partial(p, 1),
+    io.BytesIO(b'a'),
+    io.StringIO('a'),
+    memoryview(b'ab'),
+    (lambda: 1),
+    OrderedDict(),
+    Counter(),
+    ChainMap(),
+    ipaddress.ip_address('1.1.1.1'),
+    ipaddress.ip_network('::/64'),
+    uuid.uuid4(),
+    random.Random(1),
+    threading.Lock(),
+    threading.Thread(),
+    threading.Event(),
+    queue.Queue(),
+    queue.SimpleQueue(),
+    argparse.ArgumentParser(),
+    argparse.Namespace(),
+    configparser.ConfigParser(),
+    string.Template('a'),
+    struct.Struct('i'),
+    sched.scheduler(),
+    json.JSONDecoder(),
+    socket.socket(),
+    graphlib.TopologicalSorter(),
+    contextvars.copy_context(),
+    sqlite3.connect(':memory:').cursor(),
+    concurrent.futures.Future(),
+    mmap.mmap(-1, 10),
+    calendar.Calendar(),
+    functools.lru_cache(lambda: 1),
+    contextlib.nullcontext(),
+    plistlib.UID(1),
+    tempfile.TemporaryFile(),
+    zoneinfo.ZoneInfo('UTC'),
+    subprocess.run(['true']),
+    itertools.tee([1])[0],
+)
+p([weakref.ref(each)() is each for each in some])
+def refused(each):
+    try: weakref.ref(each)
+    except TypeError: return True
+p([refused(each) for each in (
+    1,
+    'a',
+    1.5,
+    None,
+    [1],
+    {1: 2},
+    (1,),
+    b'a',
+    bytearray(b'a'),
+    defaultdict(list),
+    Decimal(1),
+    Fraction(1, 2),
+    range(3),
+    iter([1]),
+    re.match('a', 'a'),
+    time.gmtime(0),
+    date(2020, 1, 1),
+    hashlib.md5(),
+)])
+s = {1}; r = weakref.ref(s); d = weakref.WeakValueDictionary(a=s); p(r() == {1}, len(d)); del s; p(r(), len(d))
+t = threading.Thread(); seen = weakref.WeakSet([t]); p(t in seen)
+""",
+        poop="""
+p = lambda *each: each.print()
+some = (
+    {1},
+    frozenset({1}),
+    deque([1]),
+    Array('i', [1]),
+    Functools.partial(p, 1),
+    Io.BytesIO(b'a'),
+    Io.StringIO('a'),
+    memoryview(b'ab'),
+    (lambda: 1),
+    OrderedDict(),
+    Counter(),
+    ChainMap(),
+    Ipaddress.ip_address('1.1.1.1'),
+    Ipaddress.ip_network('::/64'),
+    Uuid.uuid4(),
+    Random.Random(1),
+    Threading.Lock(),
+    Threading.Thread(),
+    Threading.Event(),
+    Queue.Queue(),
+    Queue.SimpleQueue(),
+    Argparse.ArgumentParser(),
+    Argparse.Namespace(),
+    Configparser.ConfigParser(),
+    String.Template('a'),
+    Struct('i'),
+    Sched.scheduler(),
+    Json.JSONDecoder(),
+    Socket.socket(),
+    Graphlib.TopologicalSorter(),
+    Contextvars.copy_context(),
+    Sqlite3.connect(':memory:').cursor(),
+    Concurrent.futures.Future(),
+    Mmap.mmap(-1, 10),
+    Calendar.Calendar(),
+    Functools.lru_cache(lambda: 1),
+    Contextlib.nullcontext(),
+    Plistlib.UID(1),
+    Tempfile.TemporaryFile(),
+    ZoneInfo('UTC'),
+    Subprocess.run(['true']),
+    Itertools.tee([1]).at(0),
+)
+p(list(some.map(lambda each: Weakref.ref(each)().is_identical(each))))
+p(list((
+    1,
+    'a',
+    1.5,
+    None,
+    [1],
+    {1: 2},
+    (1,),
+    b'a',
+    bytearray(b'a'),
+    defaultdict(list),
+    Decimal(1),
+    Fraction(1, 2),
+    range(3),
+    [1].iter(),
+    Re.match('a', 'a'),
+    Time.gmtime(0),
+    Date(2020, 1, 1),
+    Hashlib.md5(),
+).map(
+    lambda each: Try(lambda: Weakref.ref(each).is_none()).except_(TypeError, lambda e: True).run()
+)))
+s = {1}; r = Weakref.ref(s); d = Weakref.WeakValueDictionary(a=s); p(r() == {1}, d.len()); del s; p(r(), d.len())
+t = Threading.Thread(); seen = Weakref.WeakSet([t]); p(seen.includes(t))
+""",
+    ),
 }
 
 

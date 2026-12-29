@@ -463,7 +463,7 @@ class Takewhile(_Itertool, name="takewhile"):
 class Tee(_Itertool, name="tee"):
     """One of the independent iterators `tee` answers."""
 
-    __slots__ = ()
+    __slots__ = ("__weakref__",)
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError("tee has no constructor — Itertools.tee answers one")

@@ -3656,7 +3656,7 @@ None
 0
 ```
 
-An instance of a program's class can be referenced weakly; an `int`, a `str`, a `list` or a `dict` cannot, and `Weakref.ref(5)` raises `TypeError`, as in Python. A proxy forwards every message to its object and raises `ReferenceError` once the object is gone.
+An instance of a program's class can be referenced weakly, and so can a `set`, a `deque`, a block, a `Thread` and whatever else Python refers to weakly; an `int`, a `str`, a `list` or a `dict` cannot, and `Weakref.ref(5)` raises `TypeError`, as in Python. A proxy forwards every message to its object and raises `ReferenceError` once the object is gone.
 
 ## Abc
 

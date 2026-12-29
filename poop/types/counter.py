@@ -86,7 +86,7 @@ _HOOKS = {
 
 
 class Counter(Dict, name="Counter"):
-    __slots__ = ()
+    __slots__ = ("__weakref__",)
 
     def __init__(
         self, other: Object | NoneClass | None = None, /, **pairs: Object

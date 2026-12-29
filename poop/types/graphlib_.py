@@ -115,7 +115,10 @@ _HOOKS = {name: crossing(name, _node, _node) for name in ("add", "done", "prepar
 class TopologicalSorter(Object, name="TopologicalSorter"):
     """A graph to sort: `Graphlib.TopologicalSorter({"b": ["a"]})`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: graphlib.TopologicalSorter[Any]
 

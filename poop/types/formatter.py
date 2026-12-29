@@ -123,7 +123,7 @@ class _Engine(string.Formatter):
 class Formatter(Object, name="Formatter"):
     """Python's custom string formatting: `String.Formatter().format("{}", 1)`."""
 
-    __slots__ = ()
+    __slots__ = ("__weakref__",)
 
     def format(self, format_string: Str, /, *args: Object, **kwargs: Object) -> Str:
         return self.vformat(format_string, Tuple(*args), to_poop(kwargs))

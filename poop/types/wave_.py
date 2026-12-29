@@ -193,7 +193,10 @@ class Wave_read(_WaveMixin, Object, name="Wave_read"):  # noqa: N801 — wave's 
     context manager for `With`, which closes it.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(self, f: object) -> None:
         file = target(f, "Wave_read")
@@ -233,7 +236,10 @@ class Wave_write(_WaveMixin, Object, name="Wave_write"):  # noqa: N801 — wave'
     for `With`, which closes it and so writes the header.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(self, f: object) -> None:
         file = target(f, "Wave_write")

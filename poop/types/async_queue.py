@@ -41,7 +41,10 @@ _HOOKS = {
 class Queue(Object, name="Queue"):
     """`asyncio.Queue`: first in, first out."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _NATIVE: type[asyncio.Queue[object]] = asyncio.Queue
     _native: asyncio.Queue[object]

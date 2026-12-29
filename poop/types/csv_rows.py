@@ -182,7 +182,10 @@ _WRITER_HOOKS = {"writerow": crossing("writerow")}
 class DictReader(_IteratorBase[Dict], name="DictReader"):
     """Each row a `dict` keyed by the header: `Csv.DictReader(lines)`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(
         self,
@@ -242,7 +245,10 @@ class DictReader(_IteratorBase[Dict], name="DictReader"):
 class DictWriter(Object, name="DictWriter"):
     """Writes `dict`s as rows: `Csv.DictWriter(f, ["name", "age"])`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(
         self,

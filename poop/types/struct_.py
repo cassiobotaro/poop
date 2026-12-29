@@ -206,7 +206,10 @@ class Struct(Object, metaclass=_StructModule, name="Struct"):
     Python adds fails the suite instead of going unmirrored.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: struct.Struct
 

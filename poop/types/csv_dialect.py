@@ -122,7 +122,10 @@ class Dialect(Object, name="Dialect"):
     `unix_dialect` carry Python's, and take the ones a program overrides.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: _csv.Dialect
     _base: ClassVar[type[csv.Dialect]] = csv.Dialect
@@ -270,7 +273,10 @@ _SNIFFER_HOOKS = {
 class Sniffer(Object, name="Sniffer"):
     """Guesses a sample's dialect: `Csv.Sniffer().sniff("a;b\\n1;2\\n")`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(self) -> None:
         begun(self, csv.Sniffer, _SNIFFER_HOOKS)()

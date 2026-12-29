@@ -94,7 +94,10 @@ def _unwinding_async(
 class AbstractContextManager(Object, name="AbstractContextManager"):
     """A native `contextlib` manager, entered and exited by `With`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: contextlib.AbstractContextManager[Any]
 
@@ -261,7 +264,10 @@ class ExitStack(Object, name="ExitStack"):
     unwinds it at once.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: contextlib.ExitStack
 
@@ -356,7 +362,10 @@ class AsyncExitStack(Object, name="AsyncExitStack"):
     coroutine for `await_` (ADR 170).
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: contextlib.AsyncExitStack
 
@@ -582,7 +591,10 @@ def _asynccontextmanager(
 class aclosing(Object, name="aclosing"):  # noqa: N801 — contextlib's own name
     """`thing`, handed to an `AsyncWith` body, sent `aclose` and awaited after it."""
 
-    __slots__ = ("_thing",)
+    __slots__ = (
+        "__weakref__",
+        "_thing",
+    )
 
     def __init__(self, thing: object) -> None:
         if not hasattr(thing, "aclose"):

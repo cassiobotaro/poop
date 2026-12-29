@@ -74,7 +74,10 @@ def _optional_int(value: object, selector: str, role: str) -> int | None:
 class mmap(_IterableMixin[Bytes], Object, name="mmap"):  # noqa: N801 — mmap's own name
     """A file, or memory, mapped as bytes: `Mmap.mmap(f, 0)`."""
 
-    __slots__ = ("_raw",)
+    __slots__ = (
+        "__weakref__",
+        "_raw",
+    )
 
     _raw: _mmap.mmap
 

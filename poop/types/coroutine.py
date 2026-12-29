@@ -19,7 +19,10 @@ class Coroutine(Object, name="coroutine"):
     (`doc/adr/0076-an-async-method-answers-a-coroutine-wrapped-where-the-class-is-built.md`).
     """
 
-    __slots__ = ("_raw",)
+    __slots__ = (
+        "__weakref__",
+        "_raw",
+    )
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         # CPython's own refusal for `type(coro)()`: only an async method makes

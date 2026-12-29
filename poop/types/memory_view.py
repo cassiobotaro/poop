@@ -35,7 +35,10 @@ def _element(raw: object) -> Any:  # noqa: ANN401 — an int, or what an `Array`
 
 
 class MemoryView(_ValueEqMixin, _IterableMixin[Int], Object, name="memoryview"):
-    __slots__ = ("_value",)
+    __slots__ = (
+        "__weakref__",
+        "_value",
+    )
     _eq_attr: ClassVar[str] = "_value"
     # CPython compares memoryview equal by value to bytes/bytearray (and
     # other memoryviews): `memoryview(b"abc") == b"abc"` is True. Share the

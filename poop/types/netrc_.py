@@ -58,7 +58,7 @@ class netrc(Object, name="netrc"):  # noqa: N801 — netrc's own name
     program may change, and `authenticators` reads `hosts` as it stands.
     """
 
-    __slots__ = ("_hosts", "_macros")
+    __slots__ = ("__weakref__", "_hosts", "_macros")
 
     _hosts: Dict
     _macros: Dict

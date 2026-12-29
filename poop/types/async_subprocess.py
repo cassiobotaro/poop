@@ -117,7 +117,10 @@ def _bytes_or_none(raw: bytes | None) -> Bytes | NoneClass:
 class Process(Object, name="Process"):
     """A running program, as `asyncio.subprocess.Process` is."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: asyncio.subprocess.Process
 

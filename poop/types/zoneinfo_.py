@@ -70,7 +70,10 @@ def _tzpath() -> Tuple:
 class ZoneInfo(_Zone, Object, name="ZoneInfo"):
     """Python's `zoneinfo.ZoneInfo`: `ZoneInfo("America/Sao_Paulo")`."""
 
-    __slots__ = ("_value",)
+    __slots__ = (
+        "__weakref__",
+        "_value",
+    )
 
     _native = zoneinfo.ZoneInfo
 

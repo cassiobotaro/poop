@@ -346,7 +346,10 @@ class Interpolation(Object, name="Interpolation"):
     POOP form; a parser is handed one of the three as it is.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: configparser.Interpolation
     _native_class: type[configparser.Interpolation] = configparser.Interpolation
@@ -393,7 +396,7 @@ def _interpolation(value: object, selector: str) -> object:
 class SectionProxy(_KeyedMixin, Object, name="SectionProxy"):
     """A parser's section, read and written as a mapping: `config.at("db")`."""
 
-    __slots__ = ("_native", "_parser")
+    __slots__ = ("__weakref__", "_native", "_parser")
 
     _native: configparser.SectionProxy
     _parser: RawConfigParser
@@ -602,7 +605,10 @@ class RawConfigParser(_KeyedMixin, Object, name="RawConfigParser"):
     `SectionProxy`, `at_put` replaces a section with a `Dict`'s options.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: configparser.RawConfigParser
     _native_class: type[configparser.RawConfigParser] = configparser.RawConfigParser

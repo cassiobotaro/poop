@@ -83,7 +83,10 @@ def _located[R](fn: Callable[[], R]) -> R:
 class BaseBrowser(Object, name="BaseBrowser"):
     """A browser `Webbrowser.get` found: `Webbrowser.get().open(url)`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: webbrowser.BaseBrowser
 

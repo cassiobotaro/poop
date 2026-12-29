@@ -240,7 +240,10 @@ class SocketObject(Object, name="socket"):
     answers comes back as POOP's.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: socket.socket
 

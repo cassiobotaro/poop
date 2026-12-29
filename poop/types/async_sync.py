@@ -64,7 +64,10 @@ class _Acquirable(Object, name="object"):
     """What `Lock`, `Condition` and the semaphores share: `acquire`, `release`,
     `locked`, and the asynchronous context manager protocol."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 
@@ -167,7 +170,10 @@ class Condition(_Acquirable, name="Condition"):
 class Event(Object, name="Event"):
     """`asyncio.Event`: a flag that tasks wait on until it is set."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(self) -> None:
         self._native = asyncio.Event()
@@ -190,7 +196,10 @@ class Event(Object, name="Event"):
 class Barrier(Object, name="Barrier"):
     """`asyncio.Barrier`: tasks wait until `parties` of them have arrived."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(self, parties: object = MISSING) -> None:
         if parties is MISSING:

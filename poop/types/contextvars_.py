@@ -196,7 +196,10 @@ class Context(_IterableMixin[ContextVar], Object, name="Context"):
     and what the block sets stays in the context.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: contextvars.Context
 

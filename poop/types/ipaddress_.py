@@ -172,7 +172,10 @@ _HOOKS = {
 class _IP(Object, name="object"):
     """What every address, network and interface answers alike."""
 
-    __slots__ = ("_value",)
+    __slots__ = (
+        "__weakref__",
+        "_value",
+    )
 
     _value: _Native
     _native: ClassVar[type]
