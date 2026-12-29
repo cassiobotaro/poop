@@ -236,8 +236,12 @@ class Fraction(_NumericCompareMixin, Object, name="Fraction"):
 
     __trunc__ = trunc
 
-    def pow(self, other: object) -> object:
-        return answered(exchanged(self, other, "pow"), "Fraction", "pow", other)
+    def pow(self, exp: object, mod: object = None) -> object:
+        if not _is_absent(mod):
+            raise mirrors.TypeError(
+                "pow's modulus is only defined when both operands are ints"
+            )
+        return answered(exchanged(self, exp, "pow"), "Fraction", "pow", exp)
 
     def divmod(self, other: object) -> Tuple:
         return answered(exchanged(self, other, "divmod"), "Fraction", "divmod", other)

@@ -440,16 +440,16 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
 
     __trunc__ = trunc
 
-    def pow(self, other: object, modulo: Int | NoneClass | None = None) -> object:
-        if _is_absent(modulo):
-            return answered(exchanged(self, other, "pow"), "Decimal", "pow", other)
-        exponent = _coerced(other)
+    def pow(self, exp: object, mod: Int | NoneClass | None = None) -> object:
+        if _is_absent(mod):
+            return answered(exchanged(self, exp, "pow"), "Decimal", "pow", exp)
+        exponent = _coerced(exp)
         if exponent is None:
             raise mirrors.TypeError(
                 "pow's modulus is only defined when every operand is an int or "
                 "a Decimal"
             )
-        return Decimal(native_answer(pow, self._value, exponent, _coerced(modulo)))
+        return Decimal(native_answer(pow, self._value, exponent, _coerced(mod)))
 
     def divmod(self, other: object) -> Tuple:
         return answered(exchanged(self, other, "divmod"), "Decimal", "divmod", other)

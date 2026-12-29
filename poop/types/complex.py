@@ -2,6 +2,7 @@ import decimal
 import operator
 from typing import TYPE_CHECKING, Any
 
+from poop.types import mirrors
 from poop.types._alias import wrapped_instance
 from poop.types._conversion import a_c_complex
 from poop.types._message import answered
@@ -124,11 +125,15 @@ class Complex(Object, name="complex"):
             return NotImplemented
         return self._arith(other, operator.pow, reflected=True)
 
-    def pow(self, other: object) -> Complex:
+    def pow(self, exp: object, mod: object = None) -> Complex:
+        if not _is_absent(mod):
+            raise mirrors.TypeError(
+                "pow's modulus is only defined when both operands are ints"
+            )
         # `no_pow` names `a.pow(b)` as the substitute for the builtin, so
         # `Complex` answers it as it answers `abs()` and `negated()`:
         # `complex(1, 1).pow(2)` computes what `complex(1, 1) ** 2` does.
-        return answered(exchanged(self, other, "pow"), "complex", "pow", other)
+        return answered(exchanged(self, exp, "pow"), "complex", "pow", exp)
 
     def negated(self) -> Complex:
         return Complex(-self._value)

@@ -177,8 +177,8 @@ class Boolean(_NumericCompareMixin, Object, name="bool"):
     def divmod(self, other: object) -> Tuple:
         return self._as_int().divmod(self._num(other))
 
-    def pow(self, other: object, modulus: Int | NoneClass | None = None) -> object:
-        return self._as_int().pow(self._num(other), modulus)
+    def pow(self, exp: object, mod: Int | NoneClass | None = None) -> object:
+        return self._as_int().pow(self._num(exp), mod)
 
     def round(self, ndigits: Int | NoneClass | None = None) -> Int:
         return self._as_int().round(ndigits)
