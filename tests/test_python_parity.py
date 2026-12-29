@@ -7793,6 +7793,32 @@ Try(lambda: list(zip([1, 2], [3], strict=1))).except_(ValueError, lambda _: p("u
 p(list(Heapq.merge([3, 1], [2], reverse=1)), list(Heapq.merge([1, 3], [2], reverse=0)))
 """,
     ),
+    "shuffle orders any sequence that can change": Pair(
+        python="""
+import array, random
+from collections import deque
+p = lambda *each: print(each)
+class Own:
+    def __init__(self, x): self.x = x
+    def __getitem__(self, i): return self.x[i]
+    def __setitem__(self, i, v): self.x[i] = v
+    def __len__(self): return len(self.x)
+d = deque([1, 2, 3, 4, 5]); random.Random(5).shuffle(d); p(d)
+a = array.array("i", [1, 2, 3, 4, 5]); random.Random(5).shuffle(a); p(a)
+o = Own([1, 2, 3, 4, 5]); random.Random(5).shuffle(o); p(o.x)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Own:
+    def __init__(self, x): self.x = x
+    def __getitem__(self, i): return self.x.at(i)
+    def __setitem__(self, i, v): self.x.at_put(i, v)
+    def __len__(self): return self.x.len()
+d = deque([1, 2, 3, 4, 5]); Random.Random(5).shuffle(d); p(d)
+a = Array("i", [1, 2, 3, 4, 5]); Random.Random(5).shuffle(a); p(a)
+o = Own([1, 2, 3, 4, 5]); Random.Random(5).shuffle(o); p(o.x)
+""",
+    ),
 }
 
 

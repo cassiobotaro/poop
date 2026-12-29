@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final, overl
 from poop.types import mirrors
 from poop.types._argument import a_collection, a_real_among_floats, an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._mapping import _MappingMixin
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._taken import positions
@@ -130,6 +131,29 @@ def _population(value: object, selector: str) -> Sequence[object]:
     raise mirrors.TypeError(
         f"#{selector} expects a sequence, got {article(type(value).__name__)}"
     )
+
+
+def _exchanges(value: object) -> bool:
+    # The class is not asked: it understands no message of its instances'.
+    return not isinstance(value, _MappingMixin) and all(
+        hasattr(value, message) for message in ("at", "at_put", "len")
+    )
+
+
+class _Exchanged:
+    """A sequence as `random.shuffle` asks it: its length, and two at a time."""
+
+    def __init__(self, poop: Any) -> None:  # noqa: ANN401 — whatever `_exchanges`
+        self._poop = poop
+
+    def __len__(self) -> int:
+        return int(self._poop.len())
+
+    def __getitem__(self, index: int) -> object:
+        return self._poop.at(Int(index))
+
+    def __setitem__(self, index: int, value: object) -> None:
+        self._poop.at_put(Int(index), value)
 
 
 def _reals(values: object, selector: str) -> list[Any]:
@@ -379,18 +403,21 @@ class RandomGenerator(Object, name="Random"):
         )
         return List(*drawn)
 
-    def shuffle(self, x: List | ByteArray) -> NoneClass:
+    def shuffle(self, x: object) -> NoneClass:
         # In place, as `random.shuffle` is, and answering `none` as `sort`
         # and `reverse` do.
         if isinstance(x, List):
-            self._own("shuffle")(x._items)
+            held: Any = x._items
         elif isinstance(x, ByteArray):
-            self._own("shuffle")(x._value)
+            held = x._value
+        elif _exchanges(x):
+            held = _Exchanged(x)
         else:
             kind = article(type(x).__name__)
             raise mirrors.TypeError(
-                f"#shuffle expects a list or a bytearray, got {kind}"
+                f"#shuffle expects a sequence that can change, got {kind}"
             )
+        self._own("shuffle")(held)
         return none
 
     # Discrete distributions.
