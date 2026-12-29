@@ -7409,6 +7409,25 @@ p(a.price == a.price, a.price == b.price, {a.price, a.price}.len())
 a.kind.register(str, lambda self, x: "str"); p(a.kind("a"), b.kind(1))
 """,
     ),
+    "a program is spawned with the whole environment, and pathconf takes a name": Pair(
+        python="""
+import os
+p = lambda *each: print(each)
+os.environ["R9"] = "7"
+r, w = os.pipe()
+pid = os.posix_spawn("/bin/sh", ["sh", "-c", "exit $R9"], os.environ)
+p(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
+p(os.pathconf(path="/", name="PC_NAME_MAX") > 0)
+""",
+        poop="""
+p = lambda *each: each.print()
+Os.environ.at_put("R9", "7")
+r, w = Os.pipe()
+pid = Os.posix_spawn("/bin/sh", ["sh", "-c", "exit $R9"], Os.environ)
+p(Os.waitstatus_to_exitcode(Os.waitpid(pid, 0).at(1)))
+p(Os.pathconf(path="/", name="PC_NAME_MAX") > 0)
+""",
+    ),
 }
 
 
