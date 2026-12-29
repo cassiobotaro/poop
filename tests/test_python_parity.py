@@ -7163,6 +7163,35 @@ class Check:
 With(lambda: Tempfile.TemporaryDirectory()).do(Check().all)
 """,
     ),
+    "an executor and a future subclass have their own arguments": Pair(
+        python="""
+from concurrent import futures
+p = lambda *each: print(each)
+class Named(futures.ThreadPoolExecutor):
+    def __init__(self, tag, *, n):
+        self.tag = tag
+        super().__init__(max_workers=n)
+class Kept(futures.Future):
+    def __init__(self, x):
+        super().__init__()
+        self.x = x
+with Named("a", n=2) as e: p(e.tag, e.submit(lambda: 5).result())
+f = Kept(3); f.set_result(4); p(f.x, f.result())
+""",
+        poop="""
+p = lambda *each: each.print()
+class Named(Concurrent.futures.ThreadPoolExecutor):
+    def __init__(self, tag, *, n):
+        self.tag = tag
+        super().__init__(max_workers=n)
+class Kept(Concurrent.futures.Future):
+    def __init__(self, x):
+        super().__init__()
+        self.x = x
+With(lambda: Named("a", n=2)).do(lambda e: p(e.tag, e.submit(lambda: 5).result()))
+f = Kept(3); f.set_result(4); p(f.x, f.result())
+""",
+    ),
 }
 
 
