@@ -11,7 +11,7 @@ import builtins
 import operator
 from functools import wraps
 from inspect import isasyncgenfunction, iscoroutinefunction, isgeneratorfunction
-from types import FunctionType, MemberDescriptorType, MethodType
+from types import DynamicClassAttribute, FunctionType, MemberDescriptorType, MethodType
 from typing import TYPE_CHECKING, Any, Never, Protocol, Self, cast, overload
 from weakref import WeakKeyDictionary
 
@@ -1377,6 +1377,9 @@ class PoopMeta(type):
         # program wrote may hold a plain value under the name, as a dataclass
         # does with a field's default (ADR 277).
         if not name.startswith("_"):
+            if vars(cls).get(name, _NOT_CLASS_SIDE) is value:
+                # `Os.environ |= {...}` changes the object and assigns it back.
+                return
             if class_side_named(type(cls), name) is not None and (
                 cls.__module__ == "builtins" or _is_message(value)
             ):
@@ -1388,7 +1391,12 @@ class PoopMeta(type):
             # composes the whole "did you mean", on every write.
             if isinstance(held, Setting):
                 value = held.assigned(value)
-            elif not _is_message(value) and (own := _mirrored_attribute(cls, name)):
+            elif (
+                not _is_message(value)
+                # What `enum` puts under a member named as an attribute is.
+                and not isinstance(value, DynamicClassAttribute)
+                and (own := _mirrored_attribute(cls, name))
+            ):
                 value = ClassValue(own, value)
                 value.__set_name__(cls, name)
         super().__setattr__(name, value)
