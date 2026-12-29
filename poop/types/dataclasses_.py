@@ -23,6 +23,7 @@ where Python falls back to the `repr`.
 
 import annotationlib
 import dataclasses
+import inspect
 from functools import wraps
 from types import FunctionType
 from typing import TYPE_CHECKING, Any, Never, cast, final
@@ -214,6 +215,24 @@ def _spell_out(cls: type) -> None:
             _set(cls, name, dataclasses.field())
 
 
+def _point_super_at(built: type, written: type) -> None:
+    """Give `super()` in `built`'s methods the class `slots=True` built over `written`.
+
+    `dataclasses` does it for the functions of a class body, and a public
+    method of POOP's is a `message` holding one.
+    """
+    for member in vars(built).values():
+        if not isinstance(member, message):
+            continue
+        method = inspect.unwrap(member.__func__)
+        if not isinstance(method, FunctionType) or method.__closure__ is None:
+            continue
+        held = zip(method.__code__.co_freevars, method.__closure__, strict=True)
+        for name, cell in held:
+            if name == "__class__" and cell.cell_contents is written:
+                cell.cell_contents = built
+
+
 def _decorate(cls: object, options: dict[str, object]) -> type:
     if not isinstance(cls, type) or not issubclass(cls, Object):
         raise mirrors.TypeError(f"@dataclass decorates a class, got {_kind(cls)}")
@@ -228,6 +247,8 @@ def _decorate(cls: object, options: dict[str, object]) -> type:
     except ValueError as exc:
         reraise_programs_own(exc)
         raise mirrored_value_error(exc) from None
+    if built is not cls:
+        _point_super_at(built, cls)
     return _adapt(built, before)
 
 
@@ -507,6 +528,18 @@ def _field_spec(entry: object) -> object:
     )
 
 
+def _namespace(value: object) -> dict[str, Any] | None:
+    """What `make_dataclass` writes in the class body beside its fields."""
+    if _is_absent(value):
+        return None
+    entries = entries_of(value)
+    if entries is None or not all(isinstance(name, Str) for name in entries):
+        raise mirrors.TypeError(
+            f"#make_dataclass expects namespace as a dict of names, got {_kind(value)}"
+        )
+    return {str(name): entry for name, entry in entries.items()}
+
+
 @final
 class Dataclasses(Object, name="Dataclasses"):
     """Python's `dataclasses`, as a class: `Dataclasses.asdict(point)`.
@@ -587,6 +620,7 @@ class Dataclasses(Object, name="Dataclasses"):
         fields: object,
         *,
         bases: object = None,
+        namespace: object = None,
         **options: object,
     ) -> type:
         """A dataclass built from a name and its fields, as a class body would."""
@@ -617,6 +651,7 @@ class Dataclasses(Object, name="Dataclasses"):
                 name,
                 cast("Any", specs),
                 bases=parents,
+                namespace=_namespace(namespace),
                 module="__main__",
                 decorator=lambda cls, **flags: _decorate(cls, {**flags, **options}),
             )
