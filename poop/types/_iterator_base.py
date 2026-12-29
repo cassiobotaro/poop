@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._peek import _PeekMixin
@@ -26,6 +26,9 @@ class _IteratorBase[T: Object](_PeekMixin[T], _IterableMixin[T], Object, name="o
     """
 
     __slots__ = ("_iter",)
+
+    # Whether `_iter` is a `map` that wraps the elements of a native iterator.
+    _wraps_each: ClassVar[bool] = False
 
     def __init_subclass__(
         cls,
@@ -57,6 +60,17 @@ class _IteratorBase[T: Object](_PeekMixin[T], _IterableMixin[T], Object, name="o
         # `self`, not the raw iterator: an element parked by `has_next` would
         # otherwise be skipped by whatever iterated next.
         return self
+
+    def __length_hint__(self) -> int:
+        # What the native iterator says is left, and the one `has_next` parked.
+        native: Any = self._iter
+        if self._wraps_each:
+            # `map(Int, range(3))`: the map gives no hint, what it reads does.
+            native = native.__reduce__()[1][1]
+        hint = getattr(type(native), "__length_hint__", None)
+        if hint is None:
+            return NotImplemented
+        return hint(native) + (self._peeked is not UNPEEKED)
 
     def iter(self) -> Self:
         """The iterator itself, as `iter(it) is it` in Python.

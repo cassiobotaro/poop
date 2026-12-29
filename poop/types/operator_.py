@@ -26,6 +26,7 @@ from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unequal import programs_own
+from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
@@ -33,6 +34,7 @@ from poop.types.counter import Counter
 from poop.types.deque import Deque
 from poop.types.int import Int
 from poop.types.list import List
+from poop.types.mapping_proxy import entries_of
 from poop.types.meta import PoopMeta, class_side
 from poop.types.none import none
 from poop.types.object import Object
@@ -399,6 +401,9 @@ class Operator(Object, metaclass=_OperatorMeta, name="Operator"):
             _op.delitem(cast("Any", a), b)
         elif isinstance(a, Counter) and b not in a:
             pass  # Python's `del counter[key]` lets a missing key be
+        elif _is_absent(b) and entries_of(a) is None:
+            # `pop` with no index takes the last; an index that is `None` is none.
+            an_int(b, "delitem", "b")
         else:
             _send(a, "pop", b)
         return none

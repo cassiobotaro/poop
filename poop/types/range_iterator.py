@@ -7,3 +7,4 @@ from poop.types.int import Int
 @final
 class RangeIterator(_IteratorBase[Int], name="range_iterator"):
     __slots__ = ()
+    _wraps_each = True

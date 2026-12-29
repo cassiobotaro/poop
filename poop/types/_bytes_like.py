@@ -161,7 +161,7 @@ class _BytesLikeMixin[B: Object](_Mixin, name="bytes"):
         )
 
     def __iter__(self) -> Iterator[Int]:
-        return (Int(b) for b in self._value)
+        return map(Int, self._value)
 
     def ord(self) -> Int:
         # `no_chr` forbids `ord(x)` and names `x.ord()`. CPython's `ord` takes

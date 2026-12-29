@@ -8915,6 +8915,34 @@ class Own(Object):
 p(Csv.reader(["a|b"], Own("|")).next())
 """,
     ),
+    "an iterator hints at what is left, and delitem refuses None": Pair(
+        python="""
+p = lambda *each: print(each)
+import operator
+i = iter([1, 2, 3])
+p(operator.length_hint(i), next(i), operator.length_hint(i))
+p(*(operator.length_hint(iter(x)) for x in (range(5), "abc", b"ab", (1,), {1: 2}, {1})))
+p(operator.length_hint(map(str, [1, 2])), operator.length_hint(reversed([1, 2])))
+xs = [1, 2, 3]
+try: operator.delitem(xs, None)
+except TypeError: p("no", xs)
+d = {None: 1}
+operator.delitem(d, None)
+p(d)
+""",
+        poop="""
+p = lambda *each: each.print()
+i = [1, 2, 3].iter()
+p(Operator.length_hint(i), i.next(), Operator.length_hint(i))
+p(*(range(5), "abc", b"ab", (1,), {1: 2}, {1}).map(lambda x: Operator.length_hint(x.iter())))
+p(Operator.length_hint([1, 2].map(lambda x: str(x))), Operator.length_hint([1, 2].reversed()))
+xs = [1, 2, 3]
+Try(lambda: Operator.delitem(xs, None)).except_(TypeError, lambda e: p("no", xs)).run()
+d = {None: 1}
+Operator.delitem(d, None)
+p(d)
+""",
+    ),
 }
 
 
