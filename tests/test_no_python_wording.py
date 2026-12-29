@@ -28,6 +28,7 @@ import unittest
 import wave
 import zipfile
 import zoneinfo
+from types import MethodType
 from typing import Any, cast
 lazy from collections.abc import AsyncIterator, Iterator
 
@@ -74,7 +75,7 @@ from poop.types.atexit_ import Atexit
 from poop.types.base64_ import Base64
 from poop.types.binascii_ import Binascii
 from poop.types.bisect_ import Bisect
-from poop.types.block import Block
+from poop.types.block import Block, BoundBlock
 from poop.types.boolean import false, true
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
@@ -1243,6 +1244,9 @@ def _receivers() -> dict[str, object]:
             "map": xs.map(lambda x: x),
             "filter": xs.filter(lambda x: x),
             "block": Block(lambda x: x),
+            "bound block": BoundBlock(
+                MethodType(Functools.cache(Block(lambda x: x)), Int(1))
+            ),
             "error": Error(mirrors.ValueError("boom")),
             "coroutine": _closed_coroutine(),
             # Not entered: entering needs a running event loop.

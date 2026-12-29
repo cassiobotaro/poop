@@ -25,7 +25,7 @@ from poop.types._message import article, cannot_be_hashed
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent
-from poop.types.block import Block
+from poop.types.block import Block, BoundBlock
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.dict import Dict
 from poop.types.error import Error
@@ -125,7 +125,7 @@ class Partial(Object, name="partial"):
     def __get__(self, obj: object, owner: object = None) -> object:
         # A method where it is a class attribute, as Python's is since 3.14:
         # the receiver goes after the arguments it holds.
-        return self if obj is None else Block(MethodType(self, obj))
+        return self if obj is None else BoundBlock(MethodType(self, obj))
 
     @property
     def func(self) -> object:
@@ -257,7 +257,7 @@ class LruCacheWrapper(Object, name="lru_cache_wrapper"):
 
     def __get__(self, obj: object, owner: object = None) -> object:
         # A method in a class body, as Python's binds its receiver.
-        return self if obj is None else Block(MethodType(self, obj))
+        return self if obj is None else BoundBlock(MethodType(self, obj))
 
     def cache_info(self) -> CacheInfo:
         return CacheInfo(self._native.cache_info())
@@ -348,7 +348,7 @@ class SingleDispatch(Object, name="singledispatch"):
     def __get__(self, obj: object, owner: object = None) -> object:
         # A method in a class body dispatches on its receiver, as Python's
         # does; `singledispatchmethod` dispatches on the argument after it.
-        return self if obj is None else Block(MethodType(self, obj))
+        return self if obj is None else BoundBlock(MethodType(self, obj))
 
     def register(self, cls: object, func: object = MISSING) -> object:
         if func is MISSING and isinstance(cls, FunctionType):
@@ -382,6 +382,25 @@ class SingleDispatch(Object, name="singledispatch"):
 
     def __str__(self) -> str:
         return "<singledispatch>"
+
+
+@final
+class _Dispatching(Block[..., object], name="block"):
+    """A `singledispatchmethod` read off an object or its class.
+
+    It registers too, as Python's does: `obj.message.register(str, block)`.
+    """
+
+    __slots__ = ("_method",)
+
+    def __init__(
+        self, method: SingleDispatchMethod, send: Callable[..., object]
+    ) -> None:
+        super().__init__(send)
+        self._method = method
+
+    def register(self, cls: object, method: object = MISSING) -> object:
+        return self._method.register(cls, method)
 
 
 @final
@@ -420,7 +439,7 @@ class SingleDispatchMethod(Object, name="singledispatchmethod"):
                 return cast("Any", chosen).__get__(obj, kind)(*args, **kwargs)
             return bound(*args, **kwargs)
 
-        return Block(send)
+        return _Dispatching(self, send)
 
     def __str__(self) -> str:
         return "<singledispatchmethod>"
