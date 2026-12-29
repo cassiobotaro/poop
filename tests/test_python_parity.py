@@ -8203,6 +8203,29 @@ p(Os.environb | {b"z": b"y"})
 (lambda: Os.environ | 5, lambda: [1] | Os.environ).do(lambda bad: Try(bad).except_(TypeError, lambda e: p("no")).run())
 """,
     ),
+    "Copy.replace changes a field of a struct sequence": Pair(
+        python="""
+import copy, grp, os, pwd, sys, time
+p = lambda *each: print(each)
+m = copy.replace(time.gmtime(0), tm_year=2000); p(m.tm_year, m[0], m.tm_zone, len(m), m == time.gmtime(0))
+s = copy.replace(os.terminal_size((80, 24)), columns=100); p(s.columns, s.lines, s[0])
+p(copy.replace(os.uname(), sysname="X").sysname, copy.replace(sys.version_info, minor=99)[:2])
+u = copy.replace(pwd.getpwuid(0), pw_name="me"); p(u.pw_name, u[0], u.pw_uid)
+p(copy.replace(grp.getgrgid(0), gr_mem=["a"]).gr_mem)
+for bad in lambda: copy.replace(time.gmtime(0), zz=1), lambda: copy.replace(os.stat("/"), st_size=1):
+    try: bad()
+    except TypeError: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+m = Copy.replace(Time.gmtime(0), tm_year=2000); p(m.tm_year, m.at(0), m.tm_zone, m.len(), m == Time.gmtime(0))
+s = Copy.replace(Os.terminal_size((80, 24)), columns=100); p(s.columns, s.lines, s.at(0))
+p(Copy.replace(Os.uname(), sysname="X").sysname, Copy.replace(Sys.version_info, minor=99).slice(None, 2))
+u = Copy.replace(Pwd.getpwuid(0), pw_name="me"); p(u.pw_name, u.at(0), u.pw_uid)
+p(Copy.replace(Grp.getgrgid(0), gr_mem=["a"]).gr_mem)
+(lambda: Copy.replace(Time.gmtime(0), zz=1), lambda: Copy.replace(Os.stat("/"), st_size=1)).do(lambda bad: Try(bad).except_(TypeError, lambda e: p("no")).run())
+""",
+    ),
     "an enum checks the order it is given": Pair(
         python="""
 from enum import Enum
