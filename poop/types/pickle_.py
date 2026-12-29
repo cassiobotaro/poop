@@ -1266,13 +1266,14 @@ class Pickler(Object, name="Pickler"):
     _native: _Pickler
     _memo: Memo
 
-    def __new__(
-        cls,
+    # In `__init__`, as Python's: what a subclass is built with reaches its own.
+    def __init__(
+        self,
         file: File,
         protocol: Int | int | NoneClass | None = None,
         fix_imports: Flag = True,
-    ) -> Self:
-        pickler = object.__new__(cls)
+    ) -> None:
+        cls = type(self)
         native = _binary(file, "Pickler")
         number = _protocol(protocol, "Pickler")
         flag = _flag(fix_imports, "Pickler", "fix_imports")
@@ -1282,15 +1283,11 @@ class Pickler(Object, name="Pickler"):
                     f"{cls.__name__} defines {hook}, which has no POOP form — "
                     "a pickler writes POOP's values and the program's classes"
                 )
-        consult = pickler if _overrides(cls, "persistent_id") else None
-        pickler._native = _guarded(
+        consult = self if _overrides(cls, "persistent_id") else None
+        self._native = _guarded(
             lambda: _Pickler(native, number, fix_imports=flag, consult=consult)
         )
-        pickler._memo = Memo(number)
-        return pickler
-
-    def __init__(self, *_args: object, **_kwargs: object) -> None:
-        pass
+        self._memo = Memo(number)
 
     def dump(self, obj: object) -> NoneClass:
         native = _native(obj, self._memo)
@@ -1323,34 +1320,28 @@ class Unpickler(Object, name="Unpickler"):
     _file: Any
     _options: dict[str, Any]
 
-    def __new__(
-        cls,
+    def __init__(
+        self,
         file: File,
         *,
         fix_imports: Flag = True,
         encoding: object = "ASCII",
         errors: object = "strict",
-    ) -> Self:
-        unpickler = object.__new__(cls)
-        unpickler._file = _binary(file, "Unpickler")
-        unpickler._options = {
+    ) -> None:
+        cls = type(self)
+        self._file = _binary(file, "Unpickler")
+        self._options = {
             "fix_imports": _flag(fix_imports, "Unpickler", "fix_imports"),
             "encoding": encoding_name(encoding, "Unpickler"),
             "errors": handler_name(errors, "Unpickler"),
         }
         consult = (
-            unpickler
+            self
             if _overrides(cls, "find_class") or _overrides(cls, "persistent_load")
             else None
         )
-        unpickler._native = _Unpickler(
-            unpickler._file, consult=consult, **unpickler._options
-        )
-        unpickler._memo = Memo()
-        return unpickler
-
-    def __init__(self, *_args: object, **_kwargs: object) -> None:
-        pass
+        self._native = _Unpickler(self._file, consult=consult, **self._options)
+        self._memo = Memo()
 
     def load(self) -> object:
         """The next value, read elsewhere from where it starts if it names a
