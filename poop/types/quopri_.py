@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Never, final
 from poop.types import mirrors
 from poop.types._filelike import filelike
 from poop.types._message import article
+from poop.types._raw import _faithful
 from poop.types.base64_ import _answer, _data, _flag
 from poop.types.file import File
 from poop.types.file import _answer as on_file
@@ -31,6 +32,12 @@ if TYPE_CHECKING:
 
     type Data = Bytes | ByteArray | MemoryView | bytes
     type Flag = Boolean | bool
+
+
+def _encoded(value: object) -> object:
+    """What `decodestring` reads, which may be ASCII text."""
+    raw = _faithful(value)
+    return raw if isinstance(raw, str) else _data(value, "decodestring", "s")
 
 
 def _binary(value: object, selector: str, role: str) -> io.IOBase:
@@ -74,7 +81,7 @@ class Quopri(Object, name="Quopri"):
     def decodestring(s: Data, header: Flag = False) -> Bytes:
         return _answer(
             quopri.decodestring,
-            _data(s, "decodestring", "s"),
+            _encoded(s),
             _flag(header, "decodestring", "header"),
         )
 

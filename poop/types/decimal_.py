@@ -341,7 +341,7 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
         return Str(str(self._call("number_class", context=context)))
 
     def quantize(
-        self, exp: Operand, /, rounding: Rounding = None, context: Ctx = None
+        self, exp: Operand, rounding: Rounding = None, context: Ctx = None
     ) -> Decimal:
         return self._decimal(
             "quantize",

@@ -23,7 +23,7 @@ from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types._sentinel import MISSING
-from poop.types._taken import walked
+from poop.types._taken import entered, listed, walked
 from poop.types._unwrap import _is_absent
 from poop.types.named_tuple import _NamedTuple, namedtuple
 from poop.types.object import Object
@@ -86,6 +86,14 @@ def _a_str(value: object, selector: str, role: str) -> str:
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a str, got {article(type(value).__name__)}"
     )
+
+
+def _pairs(value: object) -> object:
+    """A query: a mapping, or a sequence of pairs, as Python's values."""
+    if (entries := entered(value)) is not None:
+        return entries
+    pairs = listed(value)
+    return to_python(value) if pairs is None else [to_python(pair) for pair in pairs]
 
 
 def _option(value: object) -> object:
@@ -417,7 +425,7 @@ class Parse(Object, name="Urllib.parse"):
             "Str",
             _answer(
                 _parse.urlencode,
-                to_python(query),
+                _pairs(query),
                 bool(to_python(doseq)),
                 _text(safe, "urlencode", "safe"),
                 _option(encoding),
@@ -525,8 +533,8 @@ class Parse(Object, name="Urllib.parse"):
         return _answer(
             _parse.unquote,
             _text(string, "unquote", "string"),
-            _a_str(encoding, "unquote", "encoding"),
-            _a_str(errors, "unquote", "errors"),
+            _option(encoding),
+            _option(errors),
         )
 
     @staticmethod
@@ -538,8 +546,8 @@ class Parse(Object, name="Urllib.parse"):
             _answer(
                 _parse.unquote_plus,
                 _a_str(string, "unquote_plus", "string"),
-                _a_str(encoding, "unquote_plus", "encoding"),
-                _a_str(errors, "unquote_plus", "errors"),
+                _option(encoding),
+                _option(errors),
             ),
         )
 
