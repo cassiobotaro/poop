@@ -393,6 +393,12 @@ class SingleDispatch(Object, name="singledispatch"):
         return "<singledispatch>"
 
 
+def _a_method(value: object, selector: str) -> Any:  # noqa: ANN401 — a block, or what a class body wraps one in
+    if isinstance(value, (classmethod, staticmethod)):
+        return value
+    return a_block(value, selector)
+
+
 @final
 class _Dispatching(Block[..., object], name="block"):
     """A `singledispatchmethod` read off an object or its class.
@@ -424,12 +430,15 @@ class SingleDispatchMethod(Object, name="singledispatchmethod"):
 
     def __init__(self, func: object) -> None:
         self._native = functools.singledispatchmethod(
-            a_block(func, "singledispatchmethod")
+            _a_method(func, "singledispatchmethod")
         )
 
     def register(self, cls: object, method: object = MISSING) -> object:
-        if method is MISSING and isinstance(cls, FunctionType):
-            return self.register(_registered_class(cls), cls)
+        if method is MISSING and isinstance(
+            cls, (FunctionType, classmethod, staticmethod)
+        ):
+            written = cls if isinstance(cls, FunctionType) else cls.__func__
+            return self.register(_registered_class(cast("FunctionType", written)), cls)
         klass = a_class(unalias(cls), "register")
         if not isinstance(klass, type):
             raise mirrors.TypeError(
@@ -437,9 +446,9 @@ class SingleDispatchMethod(Object, name="singledispatchmethod"):
             )
         if method is MISSING:
             return Block(lambda block: self.register(klass, block))
-        block = a_block(method, "register")
-        self._native.register(klass, block)
-        return block
+        written = _a_method(method, "register")
+        self._native.register(klass, written)
+        return written
 
     def __get__(self, obj: object, owner: object = None) -> object:
         kind = cast("type | None", owner)
