@@ -7292,6 +7292,68 @@ p("a" == D("a"), DateTime(2020, 1, 2) == D("20200102T00:00:00"))
 p(B(b"a") == b"a", b"a" == B(b"a"), B(b"a") == b"b", B(None).data)
 """,
     ),
+    "an XML-RPC server reads the hooks and the docstrings of an instance": Pair(
+        python="""
+import threading, xmlrpc.client, xmlrpc.server
+p = lambda *each: print(each)
+class Bank:
+    def pay(self, n):
+        "pays"
+        return n
+    def broken(self): return self.nope
+class All:
+    def _dispatch(self, method, params): return [method, list(params)]
+class Told:
+    def _listMethods(self): return ["zz"]
+    def _methodHelp(self, method): return "help " + method
+def ask(instance, *calls):
+    s = xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 0), logRequests=False)
+    s.register_introspection_functions(); s.register_instance(instance)
+    c = xmlrpc.client.ServerProxy("http://127.0.0.1:" + str(s.server_address[1]))
+    for call in calls:
+        t = threading.Thread(target=s.handle_request); t.start()
+        try: p(call(c))
+        except xmlrpc.client.Fault as e: p(e.faultCode, "AttributeError" in e.faultString or e.faultString)
+        c("close")(); t.join()
+    s.server_close()
+ask(Bank(), lambda c: c.system.methodHelp("pay"), lambda c: c.broken(), lambda c: c.a.b())
+ask(All(), lambda c: c.any(1), lambda c: c.a.b(2))
+ask(Told(), lambda c: "zz" in c.system.listMethods(), lambda c: c.system.methodHelp("zz"))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Bank:
+    def pay(self, n):
+        "pays"
+        return n
+    def broken(self): return self.nope
+class All:
+    def _dispatch(self, method, params): return [method, list(params)]
+class Told:
+    def _listMethods(self): return ["zz"]
+    def _methodHelp(self, method): return "help " + method
+class Client:
+    def ask(self, instance, *calls):
+        s = Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 0), logRequests=False)
+        s.register_introspection_functions(); s.register_instance(instance)
+        url = "http://127.0.0.1:" + str(s.server_address.at(1))
+        calls.do(lambda call: self.one(s, url, call))
+        s.server_close()
+    def one(self, s, url, call):
+        t = Threading.Thread(target=s.handle_request); t.start()
+        With(lambda: Xmlrpc.client.ServerProxy(url)).do(
+            lambda c: Try(lambda: p(call(c))).except_(
+                Xmlrpc.client.Fault,
+                lambda e: p(e.faultCode, e.faultString.includes("AttributeError").or_(lambda: e.faultString)),
+            ).run()
+        )
+        t.join()
+ask = Client().ask
+ask(Bank(), lambda c: c.system.methodHelp("pay"), lambda c: c.broken(), lambda c: c.a.b())
+ask(All(), lambda c: c.any(1), lambda c: c.a.b(2))
+ask(Told(), lambda c: c.system.listMethods().includes("zz"), lambda c: c.system.methodHelp("zz"))
+""",
+    ),
 }
 
 

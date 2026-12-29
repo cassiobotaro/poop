@@ -8,9 +8,12 @@ An instance registered whole answers the methods its class defines; a name
 that starts with `_` is never called, as in Python.
 """
 
+import inspect
+import pydoc
 import xmlrpc.client
 import xmlrpc.server
-from typing import TYPE_CHECKING, Any, ClassVar, Never, final
+from contextlib import suppress
+from typing import TYPE_CHECKING, Any, ClassVar, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block
@@ -25,11 +28,12 @@ from poop.types._network import (
     an_optional_str,
     answer,
 )
+from poop.types._unequal import overrides
 from poop.types._unwrap import _is_absent
 from poop.types.http_server import BaseHTTPRequestHandler
 from poop.types.int import Int
 from poop.types.none import none
-from poop.types.object import Object
+from poop.types.object import MessageNotUnderstood, Object
 from poop.types.socketserver_ import TCPServer, _static
 from poop.types.urllib_request import _kind
 from poop.types.xmlrpc_client import ERRORS, Fault, native, poop
@@ -139,7 +143,15 @@ def _called(block: Callable[..., object]) -> Callable[..., object]:
         except Fault as exc:
             # The one error a server sends as it is, and reads as Python's.
             raise python_s(xmlrpc.client.Fault, exc) from None
+        except MessageNotUnderstood as exc:
+            # A server names an error's class to the client: the program's.
+            raise mirrors.AttributeError(str(exc)) from None
 
+    # What `system.methodHelp` and the documentation page read off it.
+    own = getattr(block, "_fn", block)
+    call.__doc__ = pydoc.getdoc(own)
+    with suppress(TypeError, ValueError):
+        cast("Any", call).__signature__ = inspect.signature(own)
     return call
 
 
@@ -157,28 +169,39 @@ def _own_methods(instance: object) -> list[str]:
     return sorted(names)
 
 
-class _Instance:
-    """What a server dispatches to for `register_instance`, over a POOP instance."""
+# What Python's server asks an instance that defines it: to answer every call
+# itself, and to describe what it answers.
+_DELEGATED = ("_dispatch", "_get_method_argstring", "_listMethods", "_methodHelp")
 
-    def __init__(self, instance: object, *, dotted: bool) -> None:
+
+class _Instance:
+    # What a server holds for `register_instance`, over a POOP instance. Python
+    # reads a method off it as off the program's object, so it answers the
+    # methods the program's classes define and nothing else.
+
+    def __init__(self, instance: object, *, dotted: bool, path: str = "") -> None:
         self._instance = instance
         self._dotted = dotted
+        self._path = path
+        for name in _DELEGATED:
+            if overrides(instance, name):
+                vars(self)[name] = _called(getattr(instance, name))
 
-    def _listMethods(self) -> list[str]:
+    def __dir__(self) -> list[str]:
         return _own_methods(self._instance)
 
-    def _dispatch(self, method: str, params: tuple[object, ...]) -> object:
-        """`method` sent to the instance: only a method a program's class defines."""
-        *path, last = method.split(".") if self._dotted else [method]
-        owner = self._instance
-        for part in path:
-            if part.startswith("_"):
-                break
-            owner = getattr(owner, part)
-        else:
-            if last in _own_methods(owner):
-                return _called(getattr(owner, last))(*params)
-        raise mirrors.Exception(f'method "{method}" is not supported')
+    def __getattr__(self, name: str) -> object:
+        if name.startswith("_"):
+            raise AttributeError(name)
+        if name in _own_methods(self._instance):
+            return _called(getattr(self._instance, name))
+        if not self._dotted:
+            raise AttributeError(name)
+        found = getattr(self._instance, name)
+        return _Instance(found, dotted=True, path=f"{self._path}{name}.")
+
+    def __call__(self, *_params: object) -> Never:
+        raise mirrors.Exception(f'method "{self._path[:-1]}" is not supported')
 
 
 # What the introspection methods ask the server, as `register_multicall_functions`
@@ -275,14 +298,8 @@ class SimpleXMLRPCServer(TCPServer, name="SimpleXMLRPCServer"):
         instance: object,
         allow_dotted_names: object = False,
     ) -> NoneClass:
-        self._native.register_instance(
-            _Instance(
-                instance,
-                dotted=a_flag(
-                    allow_dotted_names, "register_instance", "allow_dotted_names"
-                ),
-            )
-        )
+        dotted = a_flag(allow_dotted_names, "register_instance", "allow_dotted_names")
+        self._native.register_instance(_Instance(instance, dotted=dotted), dotted)
         return none
 
     def register_introspection_functions(self) -> NoneClass:
