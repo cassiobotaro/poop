@@ -8226,6 +8226,19 @@ p(Copy.replace(Grp.getgrgid(0), gr_mem=["a"]).gr_mem)
 (lambda: Copy.replace(Time.gmtime(0), zz=1), lambda: Copy.replace(Os.stat("/"), st_size=1)).do(lambda bad: Try(bad).except_(TypeError, lambda e: p("no")).run())
 """,
     ),
+    "a ParsingError takes more lines": Pair(
+        python="""
+import configparser
+p = lambda *each: print(each)
+e = configparser.ParsingError("s"); e.append(1, "one"); e.append(12, "two"); p(str(e), e.errors, e.source)
+f = configparser.ParsingError("t"); f.append(3, "three"); p(e.combine([f]) is e, str(e), len(e.errors))
+""",
+        poop="""
+p = lambda *each: each.print()
+e = Configparser.ParsingError("s"); e.append(1, "one"); e.append(12, "two"); p(str(e), e.errors, e.source)
+f = Configparser.ParsingError("t"); f.append(3, "three"); p(e.combine([f]).is_identical(e), str(e), e.errors.len())
+""",
+    ),
     "an enum checks the order it is given": Pair(
         python="""
 from enum import Enum
