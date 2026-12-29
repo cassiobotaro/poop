@@ -210,7 +210,7 @@ def test_shuffle_reorders_a_bytearray(capsys: pytest.CaptureFixture[str]) -> Non
         ("Random.choice([])", "IndexError: Cannot choose from an empty sequence"),
         (
             "Random.shuffle((1, 2))",
-            "TypeError: #shuffle expects a list or a bytearray, got a tuple",
+            "TypeError: #shuffle expects a sequence that can change, got a tuple",
         ),
         (
             "Random.randint(1.5, 6)",
