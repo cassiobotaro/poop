@@ -4434,7 +4434,7 @@ Python's `functools` module, as a class with no instances ([ADR 124](doc/adr/012
 | `functools.reduce(f, xs, initial)` | `Functools.reduce(block, xs, initial)` | the fold; `initial` may be left out |
 | `functools.partial(f, 1, k=2)`, `functools.Placeholder` | `Functools.partial(block, 1, k=2)`, `Functools.Placeholder` | a `partial`, with `func`, `args` and `keywords` as attributes, which prints as Python's, `functools.partial(<class 'int'>, base=2)` |
 | `functools.cmp_to_key(cmp)` | `Functools.cmp_to_key(block)` | a block for `key=`; it wraps an element in a `KeyWrapper` |
-| `@functools.cache`, `@functools.lru_cache(maxsize=32)` | `@Functools.cache`, `@Functools.lru_cache(maxsize=32)`, or `Functools.cache(block)` | a `lru_cache_wrapper`, with `cache_info()`, `cache_clear()` and `cache_parameters()` |
+| `@functools.cache`, `@functools.lru_cache(maxsize=32)` | `@Functools.cache`, `@Functools.lru_cache(maxsize=32)`, or `Functools.cache(block)` | a `lru_cache_wrapper`, with `cache_info()`, a named tuple, `cache_clear()` and `cache_parameters()` |
 | `@functools.singledispatch`, `@f.register` | `@Functools.singledispatch`, or `Functools.singledispatch(block)` and `f.register(int, block)` | a `singledispatch`, with `register`, `dispatch` and the attribute `registry` |
 | `@functools.cached_property` | `@Functools.cached_property` | an attribute computed once per instance |
 | `functools.partialmethod(m, 1)` | `Functools.partialmethod(block, 1)` | a method with its first arguments filled in |
