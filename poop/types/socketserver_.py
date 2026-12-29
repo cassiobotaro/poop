@@ -93,7 +93,10 @@ def _settings(poop_class: type, names: tuple[str, ...]) -> dict[str, object]:
 class BaseRequestHandler(Object, name="BaseRequestHandler"):
     """What a program subclasses to answer a request: `def handle(self): ...`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
     _native_base: ClassVar[type[socketserver.BaseRequestHandler]] = (
@@ -345,7 +348,10 @@ class Reporting:
 class BaseServer(Object, name="BaseServer"):
     """What every server answers; a program builds one of its subclasses."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
     _native_class: ClassVar[type | None] = None

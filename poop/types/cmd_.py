@@ -240,7 +240,15 @@ class Cmd(Object, name="Cmd"):
     and stops when a command answers a true value.
     """
 
-    __slots__ = ("_cmdqueue", "_intro", "_lastcmd", "_native", "_stdin", "_stdout")
+    __slots__ = (
+        "__weakref__",
+        "_cmdqueue",
+        "_intro",
+        "_lastcmd",
+        "_native",
+        "_stdin",
+        "_stdout",
+    )
 
     _kept_on_the_object: ClassVar[frozenset[str]] = frozenset(
         {"cmdqueue", "completekey", "intro", "lastcmd", "stdin", "stdout"}

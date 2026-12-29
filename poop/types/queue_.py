@@ -106,7 +106,10 @@ _HOOKS = {
 class Queue(Object, name="Queue"):
     """`queue.Queue`: first in, first out, bounded by `maxsize` when it is positive."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _NATIVE: type[queue.Queue[object]] = queue.Queue
     _native: queue.Queue[object]
@@ -187,7 +190,10 @@ class PriorityQueue(Queue, name="PriorityQueue"):
 class SimpleQueue(Object, name="SimpleQueue"):
     """`queue.SimpleQueue`: first in, first out, unbounded, with no task count."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(self) -> None:
         self._native: queue.SimpleQueue[object] = queue.SimpleQueue()

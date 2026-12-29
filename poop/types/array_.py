@@ -187,7 +187,10 @@ class Array(
     fails the suite instead of going unmirrored.
     """
 
-    __slots__ = ("_value",)
+    __slots__ = (
+        "__weakref__",
+        "_value",
+    )
     _value: _Native
     _eq_attr: ClassVar[str] = "_value"
     __hash__ = None

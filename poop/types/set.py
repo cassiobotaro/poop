@@ -27,7 +27,10 @@ if TYPE_CHECKING:
 
 
 class Set(_SetAlgebraMixin, _ValueEqMixin, _IterableMixin[Object], Object, name="set"):
-    __slots__ = ("_data",)
+    __slots__ = (
+        "__weakref__",
+        "_data",
+    )
     _data: set[Object]
     _eq_attr: ClassVar[str] = "_data"
     _eq_group: ClassVar[str | None] = "set"

@@ -26,7 +26,10 @@ class TaskGroup(Object, name="TaskGroup"):
     together as an `ExceptionGroup`, which `Try.except_star` takes apart.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: asyncio.TaskGroup
 

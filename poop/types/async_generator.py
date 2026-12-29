@@ -53,7 +53,10 @@ class AsyncGenerator(Object, name="async_generator"):
     is kept, so `asyncio` and a program's own `__aiter__` walk it too.
     """
 
-    __slots__ = ("_raw",)
+    __slots__ = (
+        "__weakref__",
+        "_raw",
+    )
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError("cannot create 'async_generator' instances")

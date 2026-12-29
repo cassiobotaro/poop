@@ -456,7 +456,10 @@ class TarFile(_IterableMixin[TarInfo], Object, name="TarFile"):
     `errorlevel` among them, a program may write in the body of its own.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: tarfile.TarFile
 

@@ -68,7 +68,10 @@ class Shelf(_KeyedMixin, Object, name="Shelf"):
     A context manager for `With`, which closes it.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: shelve.Shelf[Any]
 

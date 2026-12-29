@@ -471,7 +471,7 @@ class Cursor(_IteratorBase[Object], name="Cursor"):
     the rows it has left: `cur.execute("SELECT …").map(lambda row: …)`.
     """
 
-    __slots__ = ("_connection", "_native", "_row_factory")
+    __slots__ = ("__weakref__", "_connection", "_native", "_row_factory")
 
     _native: sqlite3.Cursor
     _connection: Connection
@@ -613,7 +613,10 @@ class Blob(Object, name="Blob"):
     on every POOP value; `With` closes it.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: sqlite3.Blob
 

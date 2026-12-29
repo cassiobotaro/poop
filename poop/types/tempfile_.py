@@ -104,7 +104,10 @@ class TemporaryDirectory(Object, name="TemporaryDirectory"):
     and removes the directory when the body ends.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: tempfile.TemporaryDirectory[Any]
 

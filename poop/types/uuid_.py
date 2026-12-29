@@ -150,7 +150,10 @@ class UUID(_OrderedMixin, _ValueEqMixin, Object, name="UUID"):
     value, and `int(u)` is its 128-bit integer.
     """
 
-    __slots__ = ("_value",)
+    __slots__ = (
+        "__weakref__",
+        "_value",
+    )
 
     _value: uuid.UUID
     _eq_attr: ClassVar[str] = "_value"

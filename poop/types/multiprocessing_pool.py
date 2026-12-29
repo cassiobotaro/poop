@@ -204,7 +204,7 @@ def _process_error() -> Any:  # noqa: ANN401 — the mirror class
 class AsyncResult(Object, name="AsyncResult"):
     """What an `_async` call answers: `get` waits for the answer and answers it."""
 
-    __slots__ = ("_answer", "_done", "_error", "_thread")
+    __slots__ = ("__weakref__", "_answer", "_done", "_error", "_thread")
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(
@@ -355,7 +355,14 @@ def _a_size(value: object) -> int:
 class Pool(Object, name="Pool"):
     """`multiprocessing.Pool`: `Pool(4).map(lambda n: n * n, range(10))`."""
 
-    __slots__ = ("_initargs", "_initializer", "_pending", "_size", "_state")
+    __slots__ = (
+        "__weakref__",
+        "_initargs",
+        "_initializer",
+        "_pending",
+        "_size",
+        "_state",
+    )
 
     _initargs: tuple[object, ...]
     _initializer: Callable[..., object] | None

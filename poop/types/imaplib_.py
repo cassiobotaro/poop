@@ -187,7 +187,10 @@ class IMAP4(Object, name="IMAP4"):
     A context manager for `With`, which logs out when the body ends.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 

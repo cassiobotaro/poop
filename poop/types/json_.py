@@ -270,6 +270,7 @@ class JSONEncoder(Object, name="JSONEncoder"):
     """
 
     __slots__ = (
+        "__weakref__",
         "_default",
         "_item_separator",
         "_key_separator",
@@ -394,7 +395,7 @@ class JSONDecoder(Object, name="JSONDecoder"):
     each time it decodes.
     """
 
-    __slots__ = (*_HOOKS, "strict")
+    __slots__ = ("__weakref__", *_HOOKS, "strict")
 
     def __init__(  # noqa: PLR0913 — json.JSONDecoder's own parameters
         self,

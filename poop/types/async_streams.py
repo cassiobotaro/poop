@@ -124,7 +124,10 @@ def _pair(natives: tuple[asyncio.StreamReader, asyncio.StreamWriter]) -> Tuple:
 class StreamReader(Object, name="StreamReader"):
     """The reading end of a connection; each read answers a coroutine."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: asyncio.StreamReader
 
@@ -182,7 +185,10 @@ class StreamReader(Object, name="StreamReader"):
 class StreamWriter(Object, name="StreamWriter"):
     """The writing end of a connection: writes are buffered, `drain` waits."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: asyncio.StreamWriter
 
@@ -287,7 +293,10 @@ def _handler(block: object, selector: str) -> Callable[..., Any]:
 class Server(Object, name="Server"):
     """What `Async.start_server` answers: a listening socket, entered with `AsyncWith`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: asyncio.Server
 

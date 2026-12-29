@@ -581,7 +581,10 @@ _RECORD_HOOKS = {"getMessage": crossing("getMessage")}
 class LogRecord(Object, name="LogRecord"):
     """One event a logger hands its handlers: `record.getMessage()`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: logging.LogRecord
 

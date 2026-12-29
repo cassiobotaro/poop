@@ -154,7 +154,10 @@ class FTP(Object, name="FTP"):
     A context manager for `With`, which sends `QUIT` when the body ends.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 

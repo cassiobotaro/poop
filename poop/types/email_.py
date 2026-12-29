@@ -844,7 +844,10 @@ class Policy(Object, name="Policy"):
     (`Email.policy.SMTP.linesep`); `clone` answers a copy with some changed.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 
@@ -1005,7 +1008,10 @@ class Parser(Object, name="Parser"):
     `policy=Email.policy.default` answers an `EmailMessage`.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 
@@ -1046,7 +1052,10 @@ class HeaderParser(Parser, name="HeaderParser"):
 class BytesParser(Object, name="BytesParser"):
     """Python's `email.parser.BytesParser`: a `Parser` over `bytes`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 

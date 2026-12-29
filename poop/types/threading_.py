@@ -196,7 +196,7 @@ class Thread(Object, name="Thread"):
     the target function's name, and a block has none.
     """
 
-    __slots__ = ("_args", "_kwargs", "_raw", "_target")
+    __slots__ = ("__weakref__", "_args", "_kwargs", "_raw", "_target")
 
     _raw: threading.Thread
 
@@ -466,7 +466,10 @@ class _Acquirable(Object, name="object"):
     binds `True`; leaving releases.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 
@@ -601,7 +604,10 @@ _EVENT = {"is_set": crossing("is_set")}
 class Event(Object, name="Event"):
     """`threading.Event`: a flag threads wait on until another sets it."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(self) -> None:
         begun(self, threading.Event, _EVENT)()
@@ -629,7 +635,10 @@ class Barrier(Object, name="Barrier"):
     `action`, when given, is a block one of them calls before all go on.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(
         self, parties: object = MISSING, action: object = None, timeout: object = None

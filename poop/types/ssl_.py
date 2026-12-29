@@ -244,7 +244,10 @@ class SSLContext(Object, name="SSLContext"):
     verification off, in the order Python requires.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: ssl.SSLContext
 

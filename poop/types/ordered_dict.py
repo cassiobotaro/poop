@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 
 class OrderedDict(Dict, name="OrderedDict"):
-    __slots__ = ()
+    __slots__ = ("__weakref__",)
     _walks_its_own_way: ClassVar[bool] = True
 
     def __init__(

@@ -277,7 +277,10 @@ def answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
 class _Response(_IteratorBase[Bytes], name="object"):
     """What `urlopen` answers: a file of `bytes` with a status and headers."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 
@@ -422,7 +425,10 @@ _REQUEST_HOOKS = {
 class Request(Object, name="Request"):
     """A request to open: `Request(url, data=b"...", headers={...}, method="POST")`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: urllib.request.Request
 
@@ -730,7 +736,10 @@ _ROBOT_HOOKS = {
 class RobotFileParser(Object, name="RobotFileParser"):
     """A `robots.txt`: `RobotFileParser(url)`, then `read()` and `can_fetch`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: urllib.robotparser.RobotFileParser
 

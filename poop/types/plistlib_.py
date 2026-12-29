@@ -177,7 +177,10 @@ class PlistFormat(Object, name="PlistFormat"):
 class UID(_ValueEqMixin, Object, name="UID"):
     """A keyed archive's reference, as `plistlib.UID` is: `Plistlib.UID(1)`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: plistlib.UID
     _eq_attr: ClassVar[str] = "_native"

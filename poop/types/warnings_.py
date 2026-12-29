@@ -126,7 +126,14 @@ def _frame(stacklevel: int) -> FrameType | None:
 class WarningMessage(Object, name="WarningMessage"):
     """A warning `catch_warnings(record=True)` kept, with where it was raised."""
 
-    __slots__ = ("_category", "_filename", "_line", "_lineno", "_message")
+    __slots__ = (
+        "__weakref__",
+        "_category",
+        "_filename",
+        "_line",
+        "_lineno",
+        "_message",
+    )
 
     def __init__(
         self,
@@ -177,7 +184,7 @@ class catch_warnings(Object, name="catch_warnings"):  # noqa: N801 — warnings'
     inside is appended to, as a `WarningMessage`, instead of being shown.
     """
 
-    __slots__ = ("_native", "_record")
+    __slots__ = ("__weakref__", "_native", "_record")
 
     def __init__(
         self,

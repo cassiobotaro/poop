@@ -113,7 +113,10 @@ _HOOKS = asking(
 class HTTPConnection(Object, name="HTTPConnection"):
     """A connection to one host: `Http.client.HTTPConnection("example.com")`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 

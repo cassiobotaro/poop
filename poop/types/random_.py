@@ -262,7 +262,10 @@ class RandomGenerator(Object, name="Random"):
     (`doc/adr/0295-random-random-and-systemrandom-are-generators-a-program-holds.md`).
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: NativeRandom
 

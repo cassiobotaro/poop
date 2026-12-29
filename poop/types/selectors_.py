@@ -134,7 +134,10 @@ class _Registered(_MappingMixin, name="dict"):
 class SelectorMapping(_IterableMixin[Object], Object, name="SelectorMapping"):
     """What is registered: a file, or its descriptor, to its key. Read-only and live."""
 
-    __slots__ = ("_registered",)
+    __slots__ = (
+        "__weakref__",
+        "_registered",
+    )
     # A `dict` compared with one asks it back, as Python's `Mapping` is asked.
     _compares: ClassVar[bool] = True
     __hash__ = None
@@ -202,7 +205,7 @@ class SelectorMapping(_IterableMixin[Object], Object, name="SelectorMapping"):
 class BaseSelector(ABC, name="BaseSelector"):
     """What every selector answers, and a program's own may extend."""
 
-    __slots__ = ()
+    __slots__ = ("__weakref__",)
 
     @abc.abstractmethod
     def register(self, fileobj: object, events: object, data: object = none) -> object:

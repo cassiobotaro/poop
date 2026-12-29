@@ -174,7 +174,7 @@ class TestCase(Object, name="TestCase"):
     print as Python's.
     """
 
-    __slots__ = ("_running", "_test")
+    __slots__ = ("__weakref__", "_running", "_test")
 
     # The native test this case runs as, which `subTest` reports through: none
     # for a case the runner did not build. Set here, since a program's
@@ -860,7 +860,10 @@ def _cases(namespace: dict[str, object]) -> list[type[TestCase]]:
 class TestResult(Object, name="TestResult"):
     """What `main(exit=False)` answers, as `TestProgram.result` in Python."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(self, native: unittest.TestResult) -> None:
         self._native = native
@@ -907,7 +910,10 @@ def _reports(pairs: list[tuple[unittest.TestCase, str]]) -> List:
 class TestProgram(Object, name="TestProgram"):
     """What `main(exit=False)` answers: the run, its `result` an attribute."""
 
-    __slots__ = ("_result",)
+    __slots__ = (
+        "__weakref__",
+        "_result",
+    )
 
     def __init__(self, result: TestResult) -> None:
         self._result = result

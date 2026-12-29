@@ -162,7 +162,7 @@ class Repr(Object, name="Repr"):
     answers the shortened text, and `repr1` the same at a given depth.
     """
 
-    __slots__ = ("_native", "_seen")
+    __slots__ = ("__weakref__", "_native", "_seen")
 
     _native: reprlib.Repr
 

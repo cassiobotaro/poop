@@ -45,7 +45,10 @@ def _text(value: object) -> object:
 class HTTPMessage(Object, name="HTTPMessage"):
     """Headers: `response.headers.get("Content-Type")`."""
 
-    __slots__ = ("_message",)
+    __slots__ = (
+        "__weakref__",
+        "_message",
+    )
 
     _message: email.message.Message
 

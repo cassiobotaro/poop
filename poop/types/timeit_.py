@@ -74,7 +74,7 @@ class Timer(Object, name="Timer"):
     program passes a block of its own that answers a number.
     """
 
-    __slots__ = ("_native", "_timer")
+    __slots__ = ("__weakref__", "_native", "_timer")
 
     # `timeit` names the message in this class.
     _native: Any

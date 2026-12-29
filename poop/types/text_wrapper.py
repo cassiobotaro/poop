@@ -119,7 +119,10 @@ def _setting(name: str) -> property:
 class TextWrapper(Object, name="TextWrapper"):
     """A text wrapper: `Textwrap.TextWrapper(width=40).fill(text)`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: textwrap.TextWrapper
 

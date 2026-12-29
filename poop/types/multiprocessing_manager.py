@@ -301,7 +301,7 @@ class BaseProxy(Object, name="BaseProxy"):
     of the value, and is refused if it would change it.
     """
 
-    __slots__ = ("_kind", "_typeid", "_wire")
+    __slots__ = ("__weakref__", "_kind", "_typeid", "_wire")
 
     _DATA = False
 
@@ -657,7 +657,10 @@ class SyncManager(Object, name="SyncManager"):
     value built on it can be any POOP value.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(self, *, ctx: object = None) -> None:
         from poop.types.multiprocessing_ import _context_of  # noqa: PLC0415 — circular

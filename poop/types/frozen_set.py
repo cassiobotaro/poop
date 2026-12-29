@@ -17,7 +17,10 @@ if TYPE_CHECKING:
 class FrozenSet(
     _SetAlgebraMixin, _ValueEqMixin, _IterableMixin[Object], Object, name="frozenset"
 ):
-    __slots__ = ("_data",)
+    __slots__ = (
+        "__weakref__",
+        "_data",
+    )
     _data: frozenset[Object]
     _eq_attr: ClassVar[str] = "_data"
     _eq_group: ClassVar[str | None] = "set"

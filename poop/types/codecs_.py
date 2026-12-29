@@ -397,7 +397,10 @@ class CodecInfo(Object, name="CodecInfo"):
 class IncrementalEncoder(Object, name="IncrementalEncoder"):
     """Encodes text handed in pieces: `Codecs.getincrementalencoder("utf-8")()`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: codecs.IncrementalEncoder
 
@@ -443,7 +446,10 @@ class IncrementalDecoder(Object, name="IncrementalDecoder"):
     it, as Python's is.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: codecs.IncrementalDecoder
 

@@ -98,7 +98,10 @@ class dircmp(Object, name="dircmp"):  # noqa: N801 — filecmp's own name
     `report`, `report_partial_closure` and `report_full_closure` print.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: filecmp.dircmp[str]
 

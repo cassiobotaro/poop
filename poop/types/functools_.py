@@ -94,7 +94,10 @@ class Partial(Object, name="partial"):
     `func`, `args` and `keywords` are attributes, as in Python.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(self, func: object, /, *args: object, **keywords: object) -> None:
         block = a_block(func, "partial")
@@ -237,7 +240,10 @@ class LruCacheWrapper(Object, name="lru_cache_wrapper"):
     because no class a program can hold answers a private name (ADR 15).
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(self, /, *_args: object, **_kwargs: object) -> None:
         raise mirrors.TypeError(
@@ -323,7 +329,10 @@ class SingleDispatch(Object, name="singledispatch"):
     gets, and `registry` is the mapping of every registration, as in Python.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(self, /, *_args: object, **_kwargs: object) -> None:
         raise mirrors.TypeError(
@@ -408,7 +417,10 @@ class SingleDispatchMethod(Object, name="singledispatchmethod"):
     """A message that runs the implementation registered for the class of its
     first argument after the receiver, as Python's `singledispatchmethod`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     def __init__(self, func: object) -> None:
         self._native = functools.singledispatchmethod(

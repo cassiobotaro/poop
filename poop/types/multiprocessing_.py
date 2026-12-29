@@ -169,7 +169,7 @@ class Process(Object, name="Process"):
     Python, and "fork" when the program chose none.
     """
 
-    __slots__ = ("_args", "_kwargs", "_raw", "_target")
+    __slots__ = ("__weakref__", "_args", "_kwargs", "_raw", "_target")
 
     _raw: multiprocessing.process.BaseProcess
 
@@ -378,7 +378,10 @@ class Queue(Object, name="Queue"):
     `Pickle.loads` reads it, so it crosses as a POOP value.
     """
 
-    __slots__ = ("_raw",)
+    __slots__ = (
+        "__weakref__",
+        "_raw",
+    )
 
     _raw: Any
 
@@ -493,7 +496,10 @@ class JoinableQueue(Object, name="JoinableQueue"):
 class SimpleQueue(Object, name="SimpleQueue"):
     """`multiprocessing.SimpleQueue`: an unbounded queue with `put`, `get` and `empty`."""
 
-    __slots__ = ("_raw",)
+    __slots__ = (
+        "__weakref__",
+        "_raw",
+    )
 
     _raw: Any
 
@@ -593,7 +599,10 @@ class Connection(Object, name="Connection"):
 class _Shared(Object, name="object"):
     """A lock or semaphore of `multiprocessing.synchronize`, entered with `With`."""
 
-    __slots__ = ("_raw",)
+    __slots__ = (
+        "__weakref__",
+        "_raw",
+    )
 
     _raw: Any
 
@@ -704,7 +713,10 @@ class Condition(_Shared, name="Condition"):
 class Event(Object, name="Event"):
     """`multiprocessing.Event`: a flag processes wait on until another sets it."""
 
-    __slots__ = ("_raw",)
+    __slots__ = (
+        "__weakref__",
+        "_raw",
+    )
 
     _raw: Any
 
@@ -731,7 +743,10 @@ class Event(Object, name="Event"):
 class Barrier(Object, name="Barrier"):
     """`multiprocessing.Barrier`: `parties` processes wait until all have arrived."""
 
-    __slots__ = ("_raw",)
+    __slots__ = (
+        "__weakref__",
+        "_raw",
+    )
 
     _raw: Any
 
@@ -799,7 +814,7 @@ def _pipe(duplex: object, ctx: object) -> Tuple:
 class _Context(Object, name="BaseContext"):
     """What `Multiprocessing.get_context` answers: the module, for one start method."""
 
-    __slots__ = ()
+    __slots__ = ("__weakref__",)
 
     _method: str
 

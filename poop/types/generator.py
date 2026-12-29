@@ -23,7 +23,10 @@ class Generator(_IteratorBase["Object"], name="generator"):
     (`doc/adr/0264-a-generator-is-an-iterator-answering-send-throw-and-close.md`).
     """
 
-    __slots__ = ("_returned",)
+    __slots__ = (
+        "__weakref__",
+        "_returned",
+    )
 
     @classmethod
     def _of(cls, raw: _Raw[Object, Any, object]) -> Self:

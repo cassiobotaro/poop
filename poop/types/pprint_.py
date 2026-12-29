@@ -338,7 +338,10 @@ class PrettyPrinter(Object, name="PrettyPrinter"):
     `format` the one a subclass overrides to change how each object is shown.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     # `pprint` names the message in this class.
     _native: Any

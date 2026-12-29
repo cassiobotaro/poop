@@ -354,7 +354,10 @@ class Action(Object, name="Action"):
     (`doc/adr/0323-a-program-s-action-is-the-one-argparse-runs.md`).
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: argparse.Action
 
@@ -454,7 +457,7 @@ def _optional_type(value: object) -> object:
 class _Container(_Mixin, name="ActionsContainer"):
     """`add_argument`, shared by a parser and its groups as `argparse` shares it."""
 
-    __slots__ = ()
+    __slots__ = ("__weakref__",)
 
     _native: Any
 
@@ -508,7 +511,10 @@ class ArgumentGroup(_Container, Object, name="ArgumentGroup"):
 class MutuallyExclusiveGroup(Object, name="MutuallyExclusiveGroup"):
     """Arguments of which at most one is given: `p.add_mutually_exclusive_group()`."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 
@@ -545,7 +551,10 @@ class MutuallyExclusiveGroup(Object, name="MutuallyExclusiveGroup"):
 class Namespace(Object, name="Namespace"):
     """What `parse_args` answers: each argument's value as an attribute."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: argparse.Namespace
 

@@ -129,7 +129,10 @@ class _Lines:
 class FileInput(_IteratorBase[Any], name="FileInput", iterating="files"):
     """`Fileinput.FileInput(["a.txt", "b.txt"])`: the lines of every file, in turn."""
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: fileinput.FileInput[Any]
 

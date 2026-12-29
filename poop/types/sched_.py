@@ -192,7 +192,7 @@ class Scheduler(Object, name="scheduler"):
     that a program advances itself runs the queue without waiting.
     """
 
-    __slots__ = ("_delayfunc", "_native", "_timefunc")
+    __slots__ = ("__weakref__", "_delayfunc", "_native", "_timefunc")
 
     def __init__(self, timefunc: object = None, delayfunc: object = None) -> None:
         self._timefunc: Callable[..., object] = (

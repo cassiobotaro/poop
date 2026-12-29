@@ -85,7 +85,10 @@ class Block[**P, R](Object, name="block"):
     one. A method read off an object is a `_MethodBlock`, below.
     """
 
-    __slots__ = ("_fn",)
+    __slots__ = (
+        "__weakref__",
+        "_fn",
+    )
 
     def __init__(self, fn: Callable[P, R]) -> None:
         self._fn = fn

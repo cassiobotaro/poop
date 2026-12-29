@@ -71,7 +71,7 @@ class File(_IteratorBase[Any], name="File"):
     add what Python's add (ADR 159).
     """
 
-    __slots__ = ("_binary", "_file")
+    __slots__ = ("__weakref__", "_binary", "_file")
 
     _file: io.IOBase
     _binary: bool

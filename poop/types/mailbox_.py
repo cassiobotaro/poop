@@ -381,7 +381,10 @@ class BaseMailbox(_IterableMixin[Object], Object, name="Mailbox"):
     messages walk the messages, as iterating a mailbox does in Python.
     """
 
-    __slots__ = ("_native",)
+    __slots__ = (
+        "__weakref__",
+        "_native",
+    )
 
     _native: Any
 
