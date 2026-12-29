@@ -48,6 +48,7 @@ lazy from poop.types.email_ import Email
 lazy from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
 lazy from poop.types.errno_ import Errno
 lazy from poop.types.filecmp_ import Filecmp
+lazy from poop.types.fileinput_ import Fileinput
 lazy from poop.types.fnmatch_ import Fnmatch
 lazy from poop.types.fraction import Fraction
 lazy from poop.types.ftplib_ import Ftplib

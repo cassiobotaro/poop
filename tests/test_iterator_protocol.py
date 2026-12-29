@@ -36,6 +36,7 @@ from poop.types.elementtree_ import ElementIterator, ElementTree
 from poop.types.email_ import MessageIterator
 from poop.types.enumerate import Enumerate
 from poop.types.file import File
+from poop.types.fileinput_ import FileInput
 from poop.types.filter import Filter
 from poop.types.frozen_set import FrozenSet
 from poop.types.generator import Generator
@@ -210,6 +211,7 @@ _RECEIVERS: list[tuple[str, object]] = [
     ("Path.open", File._of(io.StringIO("a\n"), binary=False)),
     ("Io.StringIO", StringIO(Str("a\n"))),
     ("Io.BytesIO", BytesIO(Bytes(b"a\n"))),
+    ("Fileinput.FileInput", FileInput(List())),
     # What `Os.popen` answers, over a file in memory so no command runs.
     (
         "Tempfile.SpooledTemporaryFile",

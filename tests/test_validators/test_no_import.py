@@ -1395,6 +1395,16 @@ def test_importing_weakref_names_weakref(source: str) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "source", ["import fileinput", "from fileinput import x", "import fileinput, ast"]
+)
+def test_importing_fileinput_names_fileinput(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — fileinput is already in scope as Fileinput, "
+        'as in Fileinput.input("notes.txt")'
+    )
+
+
 @pytest.mark.parametrize("source", ["import abc", "from abc import ABC"])
 def test_importing_abc_names_abc(source: str) -> None:
     assert _refusal(source) == (

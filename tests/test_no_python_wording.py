@@ -159,6 +159,7 @@ from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
 from poop.types.file import File
 from poop.types.filecmp_ import Filecmp, dircmp
+from poop.types.fileinput_ import FileInput, Fileinput
 from poop.types.float import Float
 from poop.types.fnmatch_ import Fnmatch
 from poop.types.formatter import Formatter
@@ -1714,6 +1715,8 @@ def _receivers() -> dict[str, object]:
             "WarningMessage": WarningMessage(
                 UserWarning("sweep"), UserWarning, "prog.py", 1, None
             ),
+            # Over no file at all, which `Fileinput` reads as standard input.
+            "FileInput": FileInput(List().iter()),
             # What `Shelve.open` answers, here over a `dict` in memory.
             # What `Wave.open` answers, over files in memory.
             "Wave_read": Wave_read(File._of(io.BytesIO(_sample_wav()), binary=True)),
@@ -2144,6 +2147,8 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Select,
         Poll,
         Epoll,
+        # Classes with no instances, whose functions their own tests pin.
+        Fileinput,
         # A class with no instances, whose functions `test_weakref.py` pins.
         Weakref,
         # A class with no instances, whose functions `test_abc.py` pins; its

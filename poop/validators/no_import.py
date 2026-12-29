@@ -250,6 +250,8 @@ _MIRRORED: dict[str, str] = {
     "as in count: Typing.Optional[int] = None",
     "sys": "import is forbidden — sys is already in scope as Sys, "
     'as in Sys.stderr.write("oops\\n")',
+    "fileinput": "import is forbidden — fileinput is already in scope as Fileinput, "
+    'as in Fileinput.input("notes.txt")',
 }
 
 

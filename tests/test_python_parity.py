@@ -448,6 +448,7 @@ _RECIPES: dict[str, Recipe] = {
     "The `linecache` module": Recipe(
         files=(("notes.txt", "one\ntwo\n"),), show=("line",)
     ),
+    "The `fileinput` module": Recipe(files=(("notes.txt", "one\ntwo\n"),)),
     "The `queue` module": Recipe(setup='job = "x"', show=("job",)),
     "The `mmap` module": Recipe(files=(("data.bin", "jello"),)),
     "The `threading` module": Recipe(
@@ -8013,6 +8014,72 @@ r = Urllib.request.Request("http://127.0.0.1:" + str(s.getsockname().at(1)), hea
 Os.environ.at_put("no_proxy", "*"); p(Urllib.request.urlopen(r).read()); t.join(); s.close()
 p(got.at(0).lower().includes(b"x-n: 5"), got.at(0).lower().includes(b"x-b: b"), got.at(0).lower().includes(b"x-a: 7"))
 """,
+    ),
+    "fileinput walks its files, and rewrites them in place": Pair(
+        python="""
+import fileinput, gzip, pathlib, sys
+p = lambda *each: print(each)
+pathlib.Path("a").write_text("one\\ntwo\\n"); pathlib.Path("b").write_text("three")
+with gzip.open("c.gz", "wt") as f: f.write("x\\ny\\n")
+b = pathlib.Path("b")
+f = fileinput.input(["a", b]); p(fileinput.filename(), fileinput.lineno())
+for line in f: p(line, fileinput.lineno(), fileinput.filelineno(), fileinput.isfirstline(), fileinput.isstdin())
+p(fileinput.filename() is b, fileinput.fileno(), f.readline()); fileinput.close()
+def told(block, *kinds):
+    try: p(block())
+    except kinds as e: p(type(e).__name__)
+told(fileinput.lineno, RuntimeError)
+fileinput.input("a").readline(); told(lambda: fileinput.input("b"), RuntimeError)
+fileinput.nextfile(); p(fileinput.filename(), fileinput.lineno()); fileinput.close()
+with fileinput.input(["a", "b"], inplace=True, backup=".old") as f:
+    for line in f: print(line.upper(), end="!")
+p(pathlib.Path("a").read_text(), pathlib.Path("a.old").read_text(), b.read_text())
+with fileinput.input(["c.gz", "a"], openhook=fileinput.hook_compressed, encoding="utf-8") as f: p(list(f))
+with fileinput.input("c.gz", mode="rb", openhook=fileinput.hook_compressed) as f: p(list(f))
+with fileinput.input("a", openhook=fileinput.hook_encoded("utf-8")) as f: p(list(f))
+with fileinput.input([b], openhook=lambda name, mode: name.open(mode)) as f: p(list(f))
+p(list(fileinput.FileInput([])), list(fileinput.FileInput(iter([]))), list(fileinput.FileInput(["-", "b"])))
+told(lambda: next(fileinput.FileInput("no")), OSError); told(lambda: next(fileinput.FileInput([[]])), TypeError)
+told(lambda: fileinput.FileInput(mode="w"), ValueError); told(lambda: fileinput.FileInput(openhook=4), ValueError)
+told(lambda: fileinput.FileInput("a", True, openhook=print), ValueError)
+left = []
+class Told(fileinput.FileInput):
+    def nextfile(self):
+        left.append(self.filename())
+        super().nextfile()
+f = Told(["a", "b"]); p(list(f), left); f.close(); p(left)
+""",
+        poop="""
+p = lambda *each: each.print()
+Path("a").write_text("one\\ntwo\\n"); Path("b").write_text("three")
+With(lambda: Gzip.open("c.gz", "wt")).do(lambda f: f.write("x\\ny\\n"))
+b = Path("b")
+f = Fileinput.input(["a", b]); p(Fileinput.filename(), Fileinput.lineno())
+f.do(lambda line: p(line, Fileinput.lineno(), Fileinput.filelineno(), Fileinput.isfirstline(), Fileinput.isstdin()))
+p(Fileinput.filename().is_identical(b), Fileinput.fileno(), f.readline()); Fileinput.close()
+told = lambda block, kind: Try(lambda: p(block())).except_(kind, lambda e: p(e.class_name())).run()
+told(Fileinput.lineno, RuntimeError)
+Fileinput.input("a").readline(); told(lambda: Fileinput.input("b"), RuntimeError)
+Fileinput.nextfile(); p(Fileinput.filename(), Fileinput.lineno()); Fileinput.close()
+With(lambda: Fileinput.input(["a", "b"], inplace=True, backup=".old")).do(
+    lambda f: f.do(lambda line: line.upper().print(end="!")))
+p(Path("a").read_text(), Path("a.old").read_text(), b.read_text())
+With(lambda: Fileinput.input(["c.gz", "a"], openhook=Fileinput.hook_compressed, encoding="utf-8")).do(lambda f: p(list(f)))
+With(lambda: Fileinput.input("c.gz", mode="rb", openhook=Fileinput.hook_compressed)).do(lambda f: p(list(f)))
+With(lambda: Fileinput.input("a", openhook=Fileinput.hook_encoded("utf-8"))).do(lambda f: p(list(f)))
+With(lambda: Fileinput.input([b], openhook=lambda name, mode: name.open(mode))).do(lambda f: p(list(f)))
+p(list(Fileinput.FileInput([])), list(Fileinput.FileInput([].iter())), list(Fileinput.FileInput(["-", "b"])))
+told(lambda: Fileinput.FileInput("no").next(), OSError); told(lambda: Fileinput.FileInput([[]]).next(), TypeError)
+told(lambda: Fileinput.FileInput(mode="w"), ValueError); told(lambda: Fileinput.FileInput(openhook=4), ValueError)
+told(lambda: Fileinput.FileInput("a", True, openhook=lambda: 1), ValueError)
+left = []
+class Told(Fileinput.FileInput):
+    def nextfile(self):
+        left.append(self.filename())
+        super().nextfile()
+f = Told(["a", "b"]); p(list(f), left); f.close(); p(left)
+""",
+        recipe=Recipe(stdin="typed\n"),
     ),
 }
 
