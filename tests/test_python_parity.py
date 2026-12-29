@@ -6949,6 +6949,35 @@ d = Xmlrpc.client.DateTime("20200101T00:00:00")
 p(str(b), f"{b}", str(d), d.repr().includes("<DateTime '20200101T00:00:00'"))
 """,
     ),
+    "an archive whose body fails is left without its end, and a closed one is not entered": Pair(
+        python="""
+import os, tarfile, tempfile
+p = lambda *each: print(each)
+with tempfile.TemporaryDirectory() as d:
+    path = os.path.join(d, "a.tar")
+    try:
+        with tarfile.open(path, "w") as tar: raise ValueError("x")
+    except ValueError as e: p(type(e).__name__, os.path.getsize(path))
+    with tarfile.open(path, "w") as tar: pass
+    p(os.path.getsize(path) > 0)
+    try:
+        with tar: p("entered")
+    except OSError as e: p(type(e).__name__)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Check:
+    def all(self, d):
+        path = Os.path.join(d, "a.tar")
+        Try(lambda: With(lambda: Tarfile.open(path, "w")).do(lambda tar: ValueError.raise_("x"))).except_(ValueError, lambda e: p(e.class_name(), Os.path.getsize(path))).run()
+        tar = Tarfile.open(path, "w")
+        With(lambda: tar).do(lambda _: None)
+        p(Os.path.getsize(path) > 0)
+        Try(lambda: With(lambda: tar).do(lambda _: p("entered"))).except_(OSError, lambda e: p(e.class_name())).run()
+
+With(lambda: Tempfile.TemporaryDirectory()).do(Check().all)
+""",
+    ),
 }
 
 
