@@ -7259,6 +7259,39 @@ Threading.excepthook = lambda args: p(args.exc_type.name(), args.exc_value.code,
 t = Threading.Thread(target=lambda: Sys.exit(3), name="q"); t.start(); t.join()
 """,
     ),
+    "what XML-RPC marshals, and what its values equal": Pair(
+        python="""
+import datetime, time, xmlrpc.client
+p = lambda *each: print(each)
+class Point:
+    def __init__(self): self.x = 1; self.y = "b"
+class Many(list): pass
+loop = [1]; loop.append(loop); knot = {}; knot["a"] = knot
+p(xmlrpc.client.dumps((Point(),)))
+for each in loop, knot, Many([1]):
+    try: xmlrpc.client.dumps((each,))
+    except TypeError as e: p(type(e).__name__)
+D = xmlrpc.client.DateTime; B = xmlrpc.client.Binary
+p(D((2020, 1, 2, 3, 4, 5, 0, 0, 0)).value, D(time.gmtime(0)).value)
+p("a" == D("a"), datetime.datetime(2020, 1, 2) == D("20200102T00:00:00"))
+p(B(b"a") == b"a", b"a" == B(b"a"), B(b"a") == b"b", B(None).data)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Point:
+    def __init__(self): self.x = 1; self.y = "b"
+class Many(list): pass
+loop = [1]; loop.append(loop); knot = {}; knot.at_put("a", knot)
+p(Xmlrpc.client.dumps((Point(),)))
+(loop, knot, Many([1])).do(
+    lambda each: Try(lambda: Xmlrpc.client.dumps((each,))).except_(TypeError, lambda e: p(e.class_name())).run()
+)
+D = Xmlrpc.client.DateTime; B = Xmlrpc.client.Binary
+p(D((2020, 1, 2, 3, 4, 5, 0, 0, 0)).value, D(Time.gmtime(0)).value)
+p("a" == D("a"), DateTime(2020, 1, 2) == D("20200102T00:00:00"))
+p(B(b"a") == b"a", b"a" == B(b"a"), B(b"a") == b"b", B(None).data)
+""",
+    ),
 }
 
 
