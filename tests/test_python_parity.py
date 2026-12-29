@@ -8833,6 +8833,21 @@ class B(Object): pass
 Try(lambda: Fraction(B())).except_(TypeError, lambda e: p("no")).run()
 """,
     ),
+    "a Decimal's operands are named": Pair(
+        python="""
+p = lambda *each: print(each)
+from decimal import Decimal
+a, b = Decimal("9.9"), Decimal(7)
+p(a.compare(other=b), a.fma(third=Decimal("0.9"), other=b), a.max(other=b), a.min(other=b))
+p(a.copy_sign(other=b), a.remainder_near(other=b), a.same_quantum(other=b), b.scaleb(other=2))
+""",
+        poop="""
+p = lambda *each: each.print()
+a, b = Decimal("9.9"), Decimal(7)
+p(a.compare(other=b), a.fma(third=Decimal("0.9"), other=b), a.max(other=b), a.min(other=b))
+p(a.copy_sign(other=b), a.remainder_near(other=b), a.same_quantum(other=b), b.scaleb(other=2))
+""",
+    ),
 }
 
 
