@@ -733,11 +733,11 @@ class Os(Object, metaclass=_OsMeta, name="Os"):
         return _flushed(os.execv, _word(path, "execv", "path"), _argv(args, "execv"))
 
     @staticmethod
-    def execve(path: object, args: object, env: object) -> Never:
+    def execve(path: object, argv: object, env: object) -> Never:
         return _flushed(
             os.execve,
             _word(path, "execve", "path"),
-            _argv(args, "execve"),
+            _argv(argv, "execve"),
             _environment(env, "execve"),
         )
 

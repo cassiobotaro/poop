@@ -27,6 +27,7 @@ from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import BUFFERS, _faithful
+from poop.types._taken import entered
 from poop.types.block import Block
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.int import Int
@@ -59,7 +60,10 @@ def native(value: object) -> object:
         return [native(item) for item in value]
     if type(value) is Tuple:
         return tuple(map(native, value))
-    return to_python(value)
+    converted = to_python(value)
+    # `Os.environ` and the like: what `posix_spawn` takes as an environment.
+    entries = entered(value) if converted is value else None
+    return converted if entries is None else entries
 
 
 def _callback(block: Block[..., object]) -> Callable[..., object]:
@@ -94,12 +98,16 @@ def answered(value: object) -> Any:  # noqa: ANN401 — one case per kind of ans
     return to_poop(value)
 
 
-def sent(name: str, fn: Callable[..., object], *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — a POOP value of any class
+def sent(
+    name: str, fn: Callable[..., object], /, *args: object, **kwargs: object
+) -> Any:  # noqa: ANN401 — a POOP value of any class
     """`fn` called with `args` as natives, its answer as POOP's."""
     return answered(called(name, fn, *args, **kwargs))
 
 
-def called(name: str, fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # noqa: ANN401 — the native's answer
+def called(
+    name: str, fn: Callable[..., Any], /, *args: object, **kwargs: object
+) -> Any:  # noqa: ANN401 — the native's answer
     """`fn`'s native answer for `args` sent as natives.
 
     A kind the native refuses is refused in POOP's words: CPython's own
