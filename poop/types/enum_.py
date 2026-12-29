@@ -103,8 +103,8 @@ class _Body(enum.EnumDict):
             # A class written in the body stays a class, as in Python, where
             # `enum` reads `Outer.Inner` from the name POOP shortens.
             value = enum.nonmember(value)
-        elif key == "_order_":
-            # `enum` splits a native `str`, and compares a list of them.
+        elif key in {"_order_", "_ignore_"}:
+            # `enum` splits a native `str`, and looks names up in a list of them.
             value = to_python(value)
         super().__setitem__(key, value)
 
@@ -139,6 +139,12 @@ def _member_builder(
         if wrapper is Tuple:
             # A `tuple` enum's value is the one argument, not several.
             args = (args,)
+        elif (
+            issubclass(cls, StrEnum) and len(args) == 1 and not isinstance(args[0], Str)
+        ):
+            raise mirrors.TypeError(
+                f"{args[0]!r} is not a str, as a StrEnum's value is"
+            )
         value = build(made, *map(_answer, args))
         if kept.__module__ == "__main__":
             value = kept(*map(_answer, args))

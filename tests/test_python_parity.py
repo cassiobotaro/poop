@@ -8762,6 +8762,43 @@ p(X.a + 1, str(X.a), str(X(2)))
 p(Enum("Y", {"a": "q"}, type=str).a.upper(), Enum("Z", "a b", type=Level).b.twice())
 """,
     ),
+    "an enum leaves out a list of names and a StrEnum refuses a number": Pair(
+        python="""
+p = lambda *each: print(each)
+from enum import Enum, StrEnum
+class X(Enum):
+    _ignore_ = ["x", "y"]
+    x = 3
+    y = 4
+    RED = 1
+p(list(X.__members__))
+class S(StrEnum):
+    A = b"x", "utf-8"
+p(str(S.A))
+def number():
+    class T(StrEnum):
+        A = 1
+try: number()
+except TypeError: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+class X(Enum):
+    _ignore_ = ["x", "y"]
+    x = 3
+    y = 4
+    RED = 1
+p(X.members())
+class S(StrEnum):
+    A = b"x", "utf-8"
+p(str(S.A))
+class N(Object):
+    def number(self):
+        class T(StrEnum):
+            A = 1
+Try(lambda: N().number()).except_(TypeError, lambda e: p("no")).run()
+""",
+    ),
 }
 
 
