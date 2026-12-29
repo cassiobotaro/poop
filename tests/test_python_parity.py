@@ -8239,6 +8239,22 @@ e = Configparser.ParsingError("s"); e.append(1, "one"); e.append(12, "two"); p(s
 f = Configparser.ParsingError("t"); f.append(3, "three"); p(e.combine([f]).is_identical(e), str(e), e.errors.len())
 """,
     ),
+    "a defaultdict is given another factory": Pair(
+        python="""
+from collections import defaultdict
+p = lambda *each: print(each)
+d = defaultdict(list); d["a"]; d.default_factory = int; p(d["b"], d.default_factory is int, d)
+d.default_factory = None; p(d.default_factory)
+try: d["c"]
+except KeyError: p("no", d)
+""",
+        poop="""
+p = lambda *each: each.print()
+d = defaultdict(list); d.at("a"); d.default_factory = int; p(d.at("b"), d.default_factory == int, d)
+d.default_factory = None; p(d.default_factory)
+Try(lambda: d.at("c")).except_(KeyError, lambda e: p("no", d)).run()
+""",
+    ),
     "an enum checks the order it is given": Pair(
         python="""
 from enum import Enum

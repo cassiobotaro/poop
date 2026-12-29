@@ -56,6 +56,10 @@ class DefaultDict(Dict, name="defaultdict"):
         factory = self._native().default_factory
         return none if factory is None else cast("Object", factory)
 
+    @default_factory.setter
+    def default_factory(self, value: object) -> None:
+        self._native().default_factory = _a_factory(value)
+
     def _native(self) -> collections.defaultdict[Object, Object]:
         return cast("collections.defaultdict[Object, Object]", self._data)
 
