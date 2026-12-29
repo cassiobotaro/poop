@@ -1425,6 +1425,16 @@ def test_importing_pwd_names_pwd(source: str) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "source", ["import grp", "from grp import x", "import grp, ast"]
+)
+def test_importing_grp_names_grp(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — grp is already in scope as Grp, "
+        'as in Grp.getgrnam("root")'
+    )
+
+
 @pytest.mark.parametrize("source", ["import abc", "from abc import ABC"])
 def test_importing_abc_names_abc(source: str) -> None:
     assert _refusal(source) == (

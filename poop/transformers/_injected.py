@@ -57,6 +57,7 @@ lazy from poop.types.getpass_ import Getpass
 lazy from poop.types.gettext_ import Gettext
 lazy from poop.types.glob_ import Glob
 lazy from poop.types.graphlib_ import Graphlib
+lazy from poop.types.grp_ import Grp
 lazy from poop.types.gzip_ import Gzip
 lazy from poop.types.hashlib_ import Hashlib
 lazy from poop.types.heapq_ import Heapq

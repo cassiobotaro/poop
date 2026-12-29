@@ -173,6 +173,7 @@ from poop.types.getpass_ import Getpass
 from poop.types.gettext_ import Gettext, GNUTranslations, NullTranslations
 from poop.types.glob_ import Glob, GlobIterator
 from poop.types.graphlib_ import Graphlib, TopologicalSorter
+from poop.types.grp_ import Grp, struct_group
 from poop.types.gzip_ import Gzip
 from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
@@ -1721,6 +1722,7 @@ def _receivers() -> dict[str, object]:
             "FileInput": FileInput(List().iter()),
             # What `Pwd` and `Grp` answer.
             "struct_passwd": struct_passwd(Str("abcdefg")),
+            "struct_group": struct_group(List(Str("g"), Str("x"), Int(1), List())),
             # A selector watching nothing, and its map.
             "SelectSelector": Selectors.SelectSelector(),
             "SelectorMapping": Selectors.SelectSelector().get_map(),
@@ -2157,6 +2159,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Epoll,
         # Classes with no instances, whose functions their own tests pin.
         Fileinput,
+        Grp,
         Pwd,
         Selectors,
         # A class with no instances, whose functions `test_weakref.py` pins.

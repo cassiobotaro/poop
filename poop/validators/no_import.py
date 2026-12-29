@@ -256,6 +256,8 @@ _MIRRORED: dict[str, str] = {
     "as in Selectors.DefaultSelector()",
     "pwd": "import is forbidden — pwd is already in scope as Pwd, "
     'as in Pwd.getpwnam("root")',
+    "grp": "import is forbidden — grp is already in scope as Grp, "
+    'as in Grp.getgrnam("root")',
 }
 
 
