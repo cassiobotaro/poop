@@ -29,6 +29,7 @@ from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
 from poop.types.tuple import Tuple
+lazy from poop.types._os_bridge import replaced
 
 if TYPE_CHECKING:
     from poop.types.boolean import Boolean
@@ -152,6 +153,9 @@ class StructTime(Tuple, name="struct_time"):
         moment._native = native
         Tuple.__init__(moment, *(Int(field) for field in native))
         return moment
+
+    def __replace__(self, /, **changes: object) -> StructTime:
+        return self._of(replaced(self._native, changes))
 
     @property
     def tm_year(self) -> Int:

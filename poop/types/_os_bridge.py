@@ -18,7 +18,8 @@ goes on into.
 
 import os
 import re
-from typing import TYPE_CHECKING, Any, ClassVar, Self, final
+from types import MemberDescriptorType
+from typing import TYPE_CHECKING, Any, ClassVar, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
@@ -162,6 +163,27 @@ def bridged(name: str) -> staticmethod[..., object]:
 # --- the struct sequences ----------------------------------------------------
 
 
+def replaced[S](value: S, changes: dict[str, object]) -> S:
+    """What `Copy.replace` answers for `value`, a struct sequence of Python's."""
+    kind = type(value).__name__
+    fields = {
+        name
+        for name, member in vars(type(value)).items()
+        if isinstance(member, MemberDescriptorType)
+    }
+    if unknown := changes.keys() - fields:
+        raise mirrors.TypeError(
+            f"#replace has no field {min(unknown)!r} to change on {article(kind)}"
+        )
+    natives = {name: native(change) for name, change in changes.items()}
+    try:
+        return cast("Any", value).__replace__(**natives)
+    except TypeError as exc:
+        # One with a field Python gives no name, as `stat_result` has.
+        reraise_programs_own(exc)
+        raise mirrors.TypeError(f"#replace cannot copy {article(kind)}") from None
+
+
 class StructResult(Tuple, name="struct_result"):
     """A struct sequence of `os`'s: a tuple whose fields read by name.
 
@@ -185,6 +207,9 @@ class StructResult(Tuple, name="struct_result"):
         made._native = value
         Tuple.__init__(made, *(answered(field) for field in value))  # ty: ignore[not-iterable]
         return made
+
+    def __replace__(self, /, **changes: object) -> Self:
+        return self._of(replaced(self._native, changes))
 
     def __str__(self) -> str:
         return repr(self._native)
