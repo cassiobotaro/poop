@@ -221,7 +221,9 @@ class File(_IteratorBase[Any], name="File"):
         return self
 
     def __exit__(self, *_exc: object) -> None:
-        self._file.close()
+        # The native's own exit: a named temporary file is deleted by it, and
+        # not by `close`, when `delete_on_close` is false.
+        self._file.__exit__(None, None, None)
 
     def __str__(self) -> str:
         return f"<File name={self.name._value!r} mode={self.mode._value!r}>"
