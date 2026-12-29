@@ -305,6 +305,7 @@ from poop.types.plistlib_ import Plistlib as _Plistlib
 from poop.types.poplib_ import POP3, POP3_SSL, Poplib
 from poop.types.pprint_ import Pprint, PrettyPrinter
 from poop.types.program_iterator import ProgramIterator
+from poop.types.pwd_ import Pwd, struct_passwd
 from poop.types.queue_ import LifoQueue as ThreadLifoQueue
 from poop.types.queue_ import PriorityQueue as ThreadPriorityQueue
 from poop.types.queue_ import Queue as ThreadQueue
@@ -1718,6 +1719,8 @@ def _receivers() -> dict[str, object]:
             ),
             # Over no file at all, which `Fileinput` reads as standard input.
             "FileInput": FileInput(List().iter()),
+            # What `Pwd` and `Grp` answer.
+            "struct_passwd": struct_passwd(Str("abcdefg")),
             # A selector watching nothing, and its map.
             "SelectSelector": Selectors.SelectSelector(),
             "SelectorMapping": Selectors.SelectSelector().get_map(),
@@ -2154,6 +2157,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Epoll,
         # Classes with no instances, whose functions their own tests pin.
         Fileinput,
+        Pwd,
         Selectors,
         # A class with no instances, whose functions `test_weakref.py` pins.
         Weakref,

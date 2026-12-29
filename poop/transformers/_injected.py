@@ -90,6 +90,7 @@ lazy from poop.types.platform_ import Platform
 lazy from poop.types.plistlib_ import Plistlib
 lazy from poop.types.poplib_ import Poplib
 lazy from poop.types.pprint_ import Pprint
+lazy from poop.types.pwd_ import Pwd
 lazy from poop.types.queue_ import QueueModule as Queue
 lazy from poop.types.quopri_ import Quopri
 lazy from poop.types.random_ import Random
