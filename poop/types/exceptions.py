@@ -50,6 +50,7 @@ from poop.types.object import MessageNotUnderstood, Object
 # circular: each module below imports exceptions
 lazy from poop.types._argument import a_collection, a_text
 lazy from poop.types._bridge import to_poop, to_python
+lazy from poop.types._taken import positions
 lazy from poop.types._unwrap import _unwrap_bool
 lazy from poop.types.block import _count
 lazy from poop.types.boolean import to_boolean
@@ -908,12 +909,15 @@ def _group_members(name: str, members: object) -> list[BaseException]:
     """
     natives = to_python(members)
     if not isinstance(natives, (list, tuple)):
+        # A `deque`, or a program's own sequence.
+        natives = positions(members)
+    if natives is None:
         raise MIRRORS["TypeError"](
             f"#{name}'s exceptions must be a list or a tuple, "
             f"got {describe_operand(members)}"
         )
     found: list[BaseException] = []
-    for member in natives:
+    for member in map(to_python, natives):
         exception = member._exception if isinstance(member, Error) else member
         if not isinstance(exception, BaseException):
             raise MIRRORS["TypeError"](
