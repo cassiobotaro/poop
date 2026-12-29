@@ -16,7 +16,7 @@ from poop.types import mirrors
 from poop.types._argument import an_int, bytes_like
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import article
-from poop.types._raised import reraise_programs_own
+from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types._value_eq import _ValueEqMixin
 from poop.types.byte_array import ByteArray
@@ -81,7 +81,7 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
         raise _mirrored(exc) from None
     except ValueError as exc:
         reraise_programs_own(exc)
-        raise mirrors.ValueError(str(exc)) from None
+        raise mirrored_value_error(exc) from None
 
 
 def _native(value: object) -> object:

@@ -108,6 +108,9 @@ def _mirrored(exc: Exception) -> Exception | None:
                 raised.sqlite_errorcode = Int(code)  # ty: ignore[missing-attribute]
                 raised.sqlite_errorname = Str(exc.sqlite_errorname)  # ty: ignore[missing-attribute]
             return raised
+    if isinstance(exc, UnicodeError):
+        # A `ValueError` with a mirror of its own (ADR 302): it goes on as it is.
+        return None
     for native, mirror in _NATIVE_ERRORS:
         if isinstance(exc, native):
             return mirror(str(exc))
