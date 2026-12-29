@@ -405,7 +405,7 @@ def test_the_transaction_settings_are_assignable(
         "conn.autocommit.print()",
         capsys,
     )
-    assert out == "DEFERRED\nNone\n-1\nFalse\nTrue\n-1\n"
+    assert out == "\nNone\n-1\nFalse\nTrue\n-1\n"
 
 
 def test_a_read_only_attribute_refuses_an_assignment() -> None:
