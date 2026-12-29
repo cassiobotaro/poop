@@ -17,10 +17,10 @@ from functools import partial
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
-from poop.types._argument import a_block, a_collection, a_text
+from poop.types._argument import a_block, a_collection, a_text, an_int, text_like
 from poop.types._at import no_key, nothing_to_remove
 from poop.types._bridge import to_poop, to_python
-from poop.types._error_fields import built, copied
+from poop.types._error_fields import built, copied, filled, python_s
 from poop.types._filelike import filelike
 from poop.types._hooked import begun, crossing, past
 from poop.types._keyed import _KeyedMixin
@@ -87,7 +87,40 @@ InterpolationMissingOptionError = _built(
 InterpolationSyntaxError = _built(
     configparser.InterpolationSyntaxError, InterpolationError, "option", "section"
 )
-ParsingError = _built(configparser.ParsingError, Error, "source", "errors")
+
+
+def _append(self: BaseException, lineno: object, line: object) -> NoneClass:
+    """One more line that broke the syntax, added to the sentence too."""
+    twin = python_s(configparser.ParsingError, self)
+    twin.append(
+        an_int(lineno, "append", "lineno"),
+        text_like(line, "append", "a line as a str", (str,)),
+    )
+    filled(self, twin)
+    return none
+
+
+def _combine(self: BaseException, others: object) -> BaseException:
+    twin = python_s(configparser.ParsingError, self)
+    twin.combine(
+        python_s(configparser.ParsingError, cast("BaseException", other))
+        for other in a_collection(others, "combine")
+    )
+    filled(self, twin)
+    return self
+
+
+ParsingError = module_mirror(
+    configparser.ParsingError,
+    Error,
+    built(
+        configparser.ParsingError,
+        "source",
+        "errors",
+        append=_append,
+        combine=_combine,
+    ),
+)
 MissingSectionHeaderError = _built(
     configparser.MissingSectionHeaderError,
     ParsingError,
