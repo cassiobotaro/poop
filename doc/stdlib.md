@@ -2683,6 +2683,24 @@ no such user
 
 An entry is a tuple that reads by name: `pw_name`, `pw_passwd`, `pw_uid`, `pw_gid`, `pw_gecos`, `pw_dir` and `pw_shell`. `Pwd.getpwall()` answers a `list` of every one.
 
+## Grp
+
+Python's `grp` module is `Grp`, in scope with no import, on the systems Python has it: Unix. It answers what the system knows of a group, found by name or by number ([ADR 354](adr/0354-grp-mirrors-python-s-grp-module.md)):
+
+```python
+group = Grp.getgrgid(Pwd.getpwnam("root").pw_gid)
+group.gr_gid.print()
+(Grp.getgrnam(group.gr_name) == group).print()
+```
+
+```console
+$ poop group.py
+0
+True
+```
+
+An entry is a tuple that reads by name: `gr_name`, `gr_passwd`, `gr_gid` and `gr_mem`, the `list` of its members' names. `Grp.getgrall()` answers a `list` of every one.
+
 ## Contextvars
 
 Python's `contextvars` module is `Contextvars`, in scope with no import. A `ContextVar` holds one value per context: `set` answers a `Token`, which `reset` takes to put back the old value, and `With` resets it when the body ends. Each task `Async` starts runs in a copy of the context it was started from, so a value set in one task stays in that task:

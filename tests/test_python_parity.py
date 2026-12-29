@@ -450,6 +450,7 @@ _RECIPES: dict[str, Recipe] = {
     ),
     "The `fileinput` module": Recipe(files=(("notes.txt", "one\ntwo\n"),)),
     "The `pwd` module": Recipe(show=("home",)),
+    "The `grp` module": Recipe(show=("name",)),
     "The `queue` module": Recipe(setup='job = "x"', show=("job",)),
     "The `mmap` module": Recipe(files=(("data.bin", "jello"),)),
     "The `threading` module": Recipe(
@@ -8150,6 +8151,33 @@ class Mine(Selectors.BaseSelector):
 m = Mine(); p(m.modify(1, 2), m.get_key(1), m.close(), m.select()); told(lambda: m.get_key(2), KeyError)
 told(Selectors.BaseSelector, TypeError)
 p(Selectors.SelectorKey(1, 2, 3, 4))
+""",
+    ),
+    "pwd and grp answer the system's accounts": Pair(
+        python="""
+import grp, pwd
+p = lambda *each: print(each)
+def told(block, *kinds):
+    try: p(block())
+    except kinds as e: p(type(e).__name__)
+root = pwd.getpwnam("root"); p(root, root.pw_dir, root[2], root == pwd.getpwuid(0), len(pwd.getpwall()))
+told(lambda: pwd.getpwnam("no such"), KeyError); told(lambda: pwd.getpwuid(-7), KeyError); told(lambda: pwd.getpwuid(1.5), TypeError)
+told(lambda: pwd.getpwnam(b"root"), TypeError); told(lambda: pwd.getpwnam("a\\0"), ValueError)
+staff = grp.getgrgid(id=0); p(staff, staff == grp.getgrnam(name=staff.gr_name), len(grp.getgrall()))
+staff.gr_mem.append("ana"); p(staff.gr_mem, staff, staff[3] is staff.gr_mem)
+told(lambda: grp.getgrnam("no such"), KeyError); told(lambda: grp.getgrgid("0"), TypeError)
+p(pwd.struct_passwd("abcdefg"), grp.struct_group(["g", "x", 1, ["a"]])); told(lambda: grp.struct_group([1]), TypeError)
+""",
+        poop="""
+p = lambda *each: each.print()
+told = lambda block, kind: Try(lambda: p(block())).except_(kind, lambda e: p(e.class_name())).run()
+root = Pwd.getpwnam("root"); p(root, root.pw_dir, root.at(2), root == Pwd.getpwuid(0), Pwd.getpwall().len())
+told(lambda: Pwd.getpwnam("no such"), KeyError); told(lambda: Pwd.getpwuid(-7), KeyError); told(lambda: Pwd.getpwuid(1.5), TypeError)
+told(lambda: Pwd.getpwnam(b"root"), TypeError); told(lambda: Pwd.getpwnam("a\\0"), ValueError)
+staff = Grp.getgrgid(id=0); p(staff, staff == Grp.getgrnam(name=staff.gr_name), Grp.getgrall().len())
+staff.gr_mem.append("ana"); p(staff.gr_mem, staff, staff.at(3).is_identical(staff.gr_mem))
+told(lambda: Grp.getgrnam("no such"), KeyError); told(lambda: Grp.getgrgid("0"), TypeError)
+p(Pwd.struct_passwd("abcdefg"), Grp.struct_group(["g", "x", 1, ["a"]])); told(lambda: Grp.struct_group([1]), TypeError)
 """,
     ),
 }
