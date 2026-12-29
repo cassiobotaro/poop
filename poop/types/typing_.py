@@ -26,14 +26,35 @@ from typing import Never, cast
 from poop.types import mirrors
 from poop.types._argument import a_collection, text_like
 from poop.types._bridge import to_python
+from poop.types._descriptor import message
 from poop.types._message import describe_operand
 from poop.types._network import refuse_instances
 from poop.types._raw import _faithful
 from poop.types._unwrap import _unwrap_bool
 from poop.types.boolean import false
-from poop.types.meta import PoopMeta
+from poop.types.meta import PoopMeta, _own_entry
 from poop.types.named_tuple import named_tuple_class
 from poop.types.object import Object
+
+
+def _runtime_checkable(cls: type) -> type:
+    """`cls`, whose members `is_instance` and `is_subclass` may ask for.
+
+    `typing` tells a method member from another by reading it off the class,
+    and a POOP class does not hand out what its instances answer.
+    """
+    typing.runtime_checkable(cls)
+    checked = cast("typing.Any", cls)
+    checked.__non_callable_proto_members__ = {
+        name
+        for name in checked.__protocol_attrs__
+        if not (
+            callable(entry := _own_entry(cls, name))
+            or isinstance(entry, (classmethod, staticmethod, message))
+        )
+    }
+    return cls
+
 
 # The names an annotation reads, held as `typing`'s own objects: they mean
 # something only to what evaluates the annotation.
@@ -331,7 +352,7 @@ class Typing(Object, name="Typing"):
 
     locals().update({name: getattr(typing, name) for name in _ANNOTATION_NAMES})
     # A function, which a class would otherwise bind to an instance.
-    runtime_checkable = staticmethod(typing.runtime_checkable)
+    runtime_checkable = staticmethod(_runtime_checkable)
     # A base in a class statement, through `__mro_entries__`, or a call.
     NamedTuple = _NAMED_TUPLE
     TypedDict = _TYPED_DICT
