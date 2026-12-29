@@ -7221,6 +7221,31 @@ f = Io.BytesIO(); o = Out("o", f); o.dump([1, "a"]); f.seek(0)
 i = In("i", f); p(o.tag, i.tag, i.load())
 """,
     ),
+    "select, poll and epoll watch an object with a fileno": Pair(
+        python="""
+import os, select
+p = lambda *each: print(each)
+class Watched:
+    def __init__(self, n): self.n = n
+    def fileno(self): return self.n
+r, w = os.pipe(); one = Watched(w)
+p([each is one for each in select.select([Watched(r)], [one], [], 0)[1]])
+poll = select.poll(); poll.register(one); p(len(poll.poll(0))); poll.unregister(one); p(poll.poll(0))
+epoll = select.epoll(); epoll.register(one, select.EPOLLOUT); p(len(epoll.poll(0)))
+epoll.modify(one, 0); p(len(epoll.poll(0))); epoll.unregister(one); epoll.close()
+""",
+        poop="""
+p = lambda *each: each.print()
+class Watched:
+    def __init__(self, n): self.n = n
+    def fileno(self): return self.n
+r, w = Os.pipe(); one = Watched(w)
+p(list(Select.select([Watched(r)], [one], [], 0).at(1).map(lambda each: each.is_identical(one))))
+poll = Select.poll(); poll.register(one); p(poll.poll(0).len()); poll.unregister(one); p(poll.poll(0))
+epoll = Select.epoll(); epoll.register(one, Select.EPOLLOUT); p(epoll.poll(0).len())
+epoll.modify(one, 0); p(epoll.poll(0).len()); epoll.unregister(one); epoll.close()
+""",
+    ),
 }
 
 
