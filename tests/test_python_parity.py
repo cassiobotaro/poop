@@ -8894,6 +8894,27 @@ p(ExceptionGroup("a", deque([ValueError("x"), KeyError("y")])).exceptions.len())
 Try(lambda: ExceptionGroup("a", {ValueError("x")})).except_(TypeError, lambda e: p("no")).run()
 """,
     ),
+    "a dialect is any class or object with its settings": Pair(
+        python="""
+p = lambda *each: print(each)
+import csv
+class Semi:
+    delimiter = ";"
+p(next(csv.reader(["a;b"], Semi)), next(csv.reader(["a;b"], Semi())))
+class Own:
+    def __init__(self, d): self.delimiter = d
+p(next(csv.reader(["a|b"], Own("|"))))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Semi(Object):
+    delimiter = ";"
+p(Csv.reader(["a;b"], Semi).next(), Csv.reader(["a;b"], Semi()).next())
+class Own(Object):
+    def __init__(self, d): self.delimiter = d
+p(Csv.reader(["a|b"], Own("|")).next())
+""",
+    ),
 }
 
 

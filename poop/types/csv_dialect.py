@@ -232,6 +232,21 @@ class unix_dialect(Dialect, name="unix_dialect"):  # noqa: N801 — Python's nam
     _base = csv.unix_dialect
 
 
+def _described(value: object) -> dict[str, object] | None:
+    """The settings a program's own object or class holds, or `None` for no dialect.
+
+    `csv` reads the attributes off whatever it is given, and takes a default for
+    each one that is missing.
+    """
+    given = {name: getattr(value, name) for name in SETTINGS if _holds(value, name)}
+    return given or None
+
+
+def _holds(value: object, name: str) -> bool:
+    cls = value if isinstance(value, type) else type(value)
+    return programs_own(cls, name) or name in getattr(value, "__dict__", ())
+
+
 def native_dialect(value: object, selector: str) -> object:
     """The native dialect or dialect name behind `value`, or POOP's refusal.
 
@@ -248,6 +263,9 @@ def native_dialect(value: object, selector: str) -> object:
     raw = _faithful(value)
     if isinstance(raw, str):
         return raw
+    if (described := _described(value)) is not None:
+        natives = settings(selector, described)
+        return answer(_csv.Dialect, type("dialect", (), natives))
     raise mirrors.TypeError(
         f"#{selector}'s dialect must be a Dialect or its name, "
         f"got {article(type(value).__name__)}"
