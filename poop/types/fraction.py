@@ -21,6 +21,7 @@ from poop.types._message import answered, article
 from poop.types._numeric_compare import _NumericCompareMixin
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._reflected import answers_itself, exchanged
+from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent
 from poop.types._value_first import value_first
 from poop.types.boolean import Boolean, to_boolean
@@ -56,6 +57,32 @@ def _rational(value: object) -> int | fractions.Fraction | None:
     if isinstance(value, Int):
         return value._value
     return None
+
+
+def _ratio(value: object) -> _Ratio | None:
+    """A program's object that answers `as_integer_ratio`, as Python 3.14 takes it."""
+    if not programs_own(type(value), "as_integer_ratio"):
+        return None
+    return _Ratio(cast("Any", value).as_integer_ratio())
+
+
+class _Ratio:
+    """What `fractions.Fraction` asks of a number it does not know."""
+
+    __slots__ = ("_pair",)
+
+    def __init__(self, pair: object) -> None:
+        items = getattr(pair, "_items", None)
+        natives = tuple(map(_rational, items or ()))
+        if len(natives) != 2 or None in natives:
+            raise mirrors.TypeError(
+                "#as_integer_ratio must answer a tuple of two ints, "
+                f"got {article(type(pair).__name__)}"
+            )
+        self._pair = natives
+
+    def as_integer_ratio(self) -> tuple[object, ...]:
+        return self._pair
 
 
 def _operand(value: object) -> int | float | complex | fractions.Fraction | None:
@@ -108,6 +135,8 @@ def _native(numerator: object, denominator: object) -> fractions.Fraction:
         if isinstance(numerator, (Decimal, Float)):
             return _answer(fractions.Fraction, to_python(numerator))
         rational = _rational(numerator)
+        if rational is None and (own := _ratio(numerator)) is not None:
+            return _answer(fractions.Fraction, own)
         if rational is None:
             raise mirrors.TypeError(
                 f"cannot convert {type(numerator).__name__} to Fraction"
@@ -166,6 +195,8 @@ class Fraction(_NumericCompareMixin, Object, name="Fraction"):
         native = _rational(number)
         if native is None and isinstance(number, (Float, Decimal)):
             native = to_python(number)
+        if native is None:
+            native = _ratio(number)
         if native is None:
             raise mirrors.TypeError(
                 f"#from_number expects a number, got {article(type(number).__name__)}"

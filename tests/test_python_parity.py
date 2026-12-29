@@ -8813,6 +8813,26 @@ With(lambda: Contextlib.redirect_stdout(None)).do(lambda t: t).print()
 With(lambda: Contextlib.redirect_stderr(None)).do(lambda t: t).print()
 """,
     ),
+    "a Fraction is built from an object with as_integer_ratio": Pair(
+        python="""
+p = lambda *each: print(each)
+from fractions import Fraction
+class R:
+    def as_integer_ratio(self): return (14, 6)
+p(Fraction(R()), Fraction.from_number(R()))
+class B: pass
+try: Fraction(B())
+except TypeError: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+class R(Object):
+    def as_integer_ratio(self): return (14, 6)
+p(Fraction(R()), Fraction.from_number(R()))
+class B(Object): pass
+Try(lambda: Fraction(B())).except_(TypeError, lambda e: p("no")).run()
+""",
+    ),
 }
 
 
