@@ -7439,6 +7439,48 @@ p = lambda *each: each.print()
 p([Sqlite3.connect(":memory:").isolation_level])
 """,
     ),
+    "arguments go by the names Python gives them": Pair(
+        python="""
+import asyncio, collections, configparser, gettext, io, pathlib, unittest
+import xml.etree.ElementTree as ET
+p = lambda *each: print(each)
+p(int.from_bytes(bytes=b"\\x01\\x02", byteorder="big"))
+p(gettext.ngettext(msgid1="a", msgid2="b", n=2), gettext.npgettext("c", msgid1="a", msgid2="b", n=1))
+p(gettext.dngettext("d", msgid1="a", msgid2="b", n=2), gettext.dnpgettext("d", "c", msgid1="a", msgid2="b", n=1))
+none = gettext.NullTranslations()
+p(none.ngettext(msgid1="a", msgid2="b", n=1), none.npgettext("c", msgid1="a", msgid2="b", n=2))
+c = configparser.ConfigParser(); c.read_string("[a]\\nb = 1\\n")
+f = io.StringIO(); c.write(fp=f); p(f.getvalue())
+x = [1]
+class Same(unittest.TestCase):
+    def test_it(self): self.assertIs(expr1=x, expr2=x); self.assertIsNot(expr1=x, expr2=[1])
+Same("test_it").test_it()
+p(collections.OrderedDict.fromkeys(iterable="ab", value=1), pathlib.Path("a/b.py").match(path_pattern="*.py"))
+class Go:
+    async def go(self): return 3
+p(asyncio.run(main=Go().go()))
+b = io.BytesIO(); ET.ElementTree(ET.Element("a")).write(file_or_filename=b); p(b.getvalue())
+""",
+        poop="""
+p = lambda *each: each.print()
+p(int.from_bytes(bytes=b"\\x01\\x02", byteorder="big"))
+p(Gettext.ngettext(msgid1="a", msgid2="b", n=2), Gettext.npgettext("c", msgid1="a", msgid2="b", n=1))
+p(Gettext.dngettext("d", msgid1="a", msgid2="b", n=2), Gettext.dnpgettext("d", "c", msgid1="a", msgid2="b", n=1))
+none = Gettext.NullTranslations()
+p(none.ngettext(msgid1="a", msgid2="b", n=1), none.npgettext("c", msgid1="a", msgid2="b", n=2))
+c = Configparser.ConfigParser(); c.read_string("[a]\\nb = 1\\n")
+f = Io.StringIO(); c.write(fp=f); p(f.getvalue())
+x = [1]
+class Same(Unittest.TestCase):
+    def test_it(self): self.assertIs(expr1=x, expr2=x); self.assertIsNot(expr1=x, expr2=[1])
+Same("test_it").test_it()
+p(OrderedDict.fromkeys(iterable="ab", value=1), Path("a/b.py").match(path_pattern="*.py"))
+class Go:
+    async def go(self): return 3
+p(Async.run(main=Go().go()))
+b = Io.BytesIO(); ElementTree.ElementTree(ElementTree.Element("a")).write(file_or_filename=b); p(b.getvalue())
+""",
+    ),
 }
 
 

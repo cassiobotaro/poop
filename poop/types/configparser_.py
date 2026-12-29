@@ -941,12 +941,10 @@ class RawConfigParser(_KeyedMixin, Object, name="RawConfigParser"):
         )
         return none
 
-    def write(
-        self, fileobject: object, space_around_delimiters: Flag = True
-    ) -> NoneClass:
+    def write(self, fp: object, space_around_delimiters: Flag = True) -> NoneClass:
         answer(
             past(self._native).write,
-            _text_file(fileobject, "write", "fileobject"),
+            _text_file(fp, "write", "fp"),
             a_flag(space_around_delimiters, "write", "space_around_delimiters"),
         )
         return none

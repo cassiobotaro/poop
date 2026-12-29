@@ -555,7 +555,7 @@ class Tree(Object, name="ElementTree"):
 
     def write(  # noqa: PLR0913 — Python's signature
         self,
-        file: object,
+        file_or_filename: object,
         encoding: object = None,
         xml_declaration: Flag = None,
         default_namespace: object = None,
@@ -565,7 +565,7 @@ class Tree(Object, name="ElementTree"):
     ) -> NoneClass:
         _answer(
             past(self._native).write,
-            _target(file, "write"),
+            _target(file_or_filename, "write"),
             _optional_str(encoding, "write", "encoding"),
             None
             if _is_absent(xml_declaration)

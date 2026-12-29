@@ -199,8 +199,8 @@ class StreamWriter(Object, name="StreamWriter"):
         self._native.write(_data(data, "write"))
         return none
 
-    def writelines(self, lines: object) -> NoneClass:
-        handed = a_collection(lines, "writelines")
+    def writelines(self, data: object) -> NoneClass:
+        handed = a_collection(data, "writelines")
         self._native.writelines([_data(line, "writelines") for line in handed])
         return none
 

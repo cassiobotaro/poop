@@ -142,11 +142,11 @@ class NullTranslations(Object, name="NullTranslations"):
     def gettext(self, message: Str) -> Str:
         return Str(past(self._native).gettext(_text(message, "gettext", "message")))
 
-    def ngettext(self, singular: Str, plural: Str, n: Int | int) -> Str:
+    def ngettext(self, msgid1: Str, msgid2: Str, n: Int | int) -> Str:
         return Str(
             past(self._native).ngettext(
-                _text(singular, "ngettext", "singular"),
-                _text(plural, "ngettext", "plural"),
+                _text(msgid1, "ngettext", "msgid1"),
+                _text(msgid2, "ngettext", "msgid2"),
                 _count(n, "ngettext"),
             )
         )
@@ -159,12 +159,12 @@ class NullTranslations(Object, name="NullTranslations"):
             )
         )
 
-    def npgettext(self, context: Str, singular: Str, plural: Str, n: Int | int) -> Str:
+    def npgettext(self, context: Str, msgid1: Str, msgid2: Str, n: Int | int) -> Str:
         return Str(
             past(self._native).npgettext(
                 _text(context, "npgettext", "context"),
-                _text(singular, "npgettext", "singular"),
-                _text(plural, "npgettext", "plural"),
+                _text(msgid1, "npgettext", "msgid1"),
+                _text(msgid2, "npgettext", "msgid2"),
                 _count(n, "npgettext"),
             )
         )
@@ -323,22 +323,22 @@ class Gettext(Object, name="Gettext"):
         )
 
     @staticmethod
-    def ngettext(singular: Str, plural: Str, n: Int | int) -> Str:
+    def ngettext(msgid1: Str, msgid2: Str, n: Int | int) -> Str:
         return Str(
             _gettext.ngettext(
-                _text(singular, "ngettext", "singular"),
-                _text(plural, "ngettext", "plural"),
+                _text(msgid1, "ngettext", "msgid1"),
+                _text(msgid2, "ngettext", "msgid2"),
                 _count(n, "ngettext"),
             )
         )
 
     @staticmethod
-    def dngettext(domain: Str, singular: Str, plural: Str, n: Int | int) -> Str:
+    def dngettext(domain: Str, msgid1: Str, msgid2: Str, n: Int | int) -> Str:
         return Str(
             _gettext.dngettext(
                 _text(domain, "dngettext", "domain"),
-                _text(singular, "dngettext", "singular"),
-                _text(plural, "dngettext", "plural"),
+                _text(msgid1, "dngettext", "msgid1"),
+                _text(msgid2, "dngettext", "msgid2"),
                 _count(n, "dngettext"),
             )
         )
@@ -363,26 +363,26 @@ class Gettext(Object, name="Gettext"):
         )
 
     @staticmethod
-    def npgettext(context: Str, singular: Str, plural: Str, n: Int | int) -> Str:
+    def npgettext(context: Str, msgid1: Str, msgid2: Str, n: Int | int) -> Str:
         return Str(
             _gettext.npgettext(
                 _text(context, "npgettext", "context"),
-                _text(singular, "npgettext", "singular"),
-                _text(plural, "npgettext", "plural"),
+                _text(msgid1, "npgettext", "msgid1"),
+                _text(msgid2, "npgettext", "msgid2"),
                 _count(n, "npgettext"),
             )
         )
 
     @staticmethod
     def dnpgettext(
-        domain: Str, context: Str, singular: Str, plural: Str, n: Int | int
+        domain: Str, context: Str, msgid1: Str, msgid2: Str, n: Int | int
     ) -> Str:
         return Str(
             _gettext.dnpgettext(
                 _text(domain, "dnpgettext", "domain"),
                 _text(context, "dnpgettext", "context"),
-                _text(singular, "dnpgettext", "singular"),
-                _text(plural, "dnpgettext", "plural"),
+                _text(msgid1, "dnpgettext", "msgid1"),
+                _text(msgid2, "dnpgettext", "msgid2"),
                 _count(n, "dnpgettext"),
             )
         )

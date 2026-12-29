@@ -294,8 +294,8 @@ class PurePath(Object, name="PurePath"):
             )
         )
 
-    def match(self, pattern: object, *, case_sensitive: Flag = None) -> Boolean:
-        native = a_segment(pattern, "match")
+    def match(self, path_pattern: object, *, case_sensitive: Flag = None) -> Boolean:
+        native = a_segment(path_pattern, "match")
         return to_boolean(
             answer(
                 past(self._native).match,
