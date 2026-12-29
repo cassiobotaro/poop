@@ -7671,6 +7671,56 @@ p(h.name, h.pre, h.l, h.q, h.cmd, h.w)
 k = Held(); p(a.parse_known_args(["--zz"], namespace=k).at(1), k.name)
 """,
     ),
+    "Pprint lays out a deque, a chain, a dataclass and a view": Pair(
+        python="""
+import pprint
+from collections import ChainMap, OrderedDict, deque
+from dataclasses import dataclass
+p = lambda *each: print(each)
+long = ["a" * 20] * 3
+@dataclass
+class Box:
+    a: list
+    b: int = 2
+@dataclass(frozen=True, slots=True)
+class Shut:
+    a: list
+@dataclass
+class Own:
+    a: list
+    def __repr__(self): return "own"
+class Row(deque): pass
+loop = deque([1]); loop.append(loop)
+chain = ChainMap({"b": long}, {"a": 1})
+for each in deque(long, maxlen=9), Row(long), chain, Box(long), [Shut(long)], Own(long), loop, {'b': 2, 'a': 1}.keys(), {'b': 2, 'a': 1}.values(), {'b': long, 'a': 1}.items(), {}.keys(), chain.keys(), OrderedDict(b=1, a=2).keys(), Box(Box(long)):
+    p(pprint.pformat(each, width=40)); p(pprint.pformat(each, width=30, sort_dicts=False, depth=1))
+    p(pprint.isrecursive(each))
+s = Box([]); s.a.append(s); p(pprint.isrecursive(s))
+""",
+        poop="""
+p = lambda *each: each.print()
+long = ["a" * 20] * 3
+@dataclass
+class Box:
+    a: list
+    b: int = 2
+@dataclass(frozen=True, slots=True)
+class Shut:
+    a: list
+@dataclass
+class Own:
+    a: list
+    def __repr__(self): return "own"
+class Row(deque): pass
+loop = deque([1]); loop.append(loop)
+chain = ChainMap({"b": long}, {"a": 1})
+(deque(long, maxlen=9), Row(long), chain, Box(long), [Shut(long)], Own(long), loop, {'b': 2, 'a': 1}.keys(), {'b': 2, 'a': 1}.values(), {'b': long, 'a': 1}.items(), {}.keys(), chain.keys(), OrderedDict(b=1, a=2).keys(), Box(Box(long))).do(lambda each: (
+    p(Pprint.pformat(each, width=40)), p(Pprint.pformat(each, width=30, sort_dicts=False, depth=1)),
+    p(Pprint.isrecursive(each))
+))
+s = Box([]); s.a.append(s); p(Pprint.isrecursive(s))
+""",
+    ),
     "the views of an OrderedDict and of a ChainMap have names of their own": Pair(
         python="""
 from collections import ChainMap, OrderedDict

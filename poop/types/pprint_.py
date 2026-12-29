@@ -15,8 +15,11 @@ laid out over lines.
 """
 
 import collections
+import dataclasses
 import pprint
 import re
+import types
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
@@ -29,17 +32,23 @@ from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
+from poop.types.chain_map import ChainMap
 from poop.types.complex import Complex
 from poop.types.counter import Counter
 from poop.types.decimal_ import Decimal
 from poop.types.default_dict import DefaultDict
+from poop.types.deque import Deque
 from poop.types.dict import Dict
+from poop.types.dict_items import DictItems
+from poop.types.dict_keys import DictKeys
+from poop.types.dict_values import DictValues
 from poop.types.float import Float
 from poop.types.fraction import Fraction
 from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
 from poop.types.list import List
+from poop.types.mapping_proxy import MappingProxy
 from poop.types.none import NoneClass, none
 from poop.types.object import Object
 from poop.types.ordered_dict import OrderedDict
@@ -76,7 +85,67 @@ def _crossing(value: object, memo: dict[int, object]) -> object:
         case List() | Dict() | Tuple() | Set() | FrozenSet() | FrozenDict():
             return _container(value, memo)
         case _:
-            return value
+            return _held(value, memo)
+
+
+def _held(value: object, memo: dict[int, object]) -> object:
+    """What is laid out by what it holds: a view, a chain, a dataclass."""
+    match value:
+        case Deque() | ChainMap():
+            return _collection(value, memo)
+        case MappingProxy():
+            held = _native(value._dict, memo)
+            return types.MappingProxyType(held) if isinstance(held, Mapping) else value
+        case DictKeys() | DictValues() | DictItems():
+            return _view(value, memo)
+        case _:
+            return _dataclass(value, memo) if _lays_out(value) else value
+
+
+def _collection(value: Deque | ChainMap, memo: dict[int, object]) -> object:
+    """A `deque` or a `ChainMap`, entered in the memo before what it holds."""
+    if id(value) in memo:
+        return memo[id(value)]
+    if isinstance(value, Deque):
+        kind = _named_as(collections.deque, value, Deque)
+        items = memo[id(value)] = kind(maxlen=value._items.maxlen)
+        items.extend(_native(item, memo) for item in value._items)
+        return items
+    chain = memo[id(value)] = _named_as(collections.ChainMap, value, ChainMap)()
+    chain.maps = [cast("dict[Any, Any]", _native(each, memo)) for each in value.maps]
+    return chain
+
+
+def _view(value: DictKeys | DictValues | DictItems, memo: dict[int, object]) -> object:
+    held = _native(value._dict, memo)
+    if not isinstance(held, Mapping):
+        return value
+    if isinstance(value, DictKeys):
+        return held.keys()
+    return held.values() if isinstance(value, DictValues) else held.items()
+
+
+def _lays_out(value: object) -> bool:
+    """Whether `pprint` lays `value` out field by field, as a dataclass.
+
+    One that shows itself another way is left to its own `repr`, as in Python.
+    """
+    if not dataclasses.is_dataclass(value) or isinstance(value, type):
+        return False
+    generated = getattr(type(value).__repr__, "__wrapped__", None)
+    return "__create_fn__" in getattr(generated, "__qualname__", "")
+
+
+def _dataclass(value: Any, memo: dict[int, object]) -> object:  # noqa: ANN401 — an instance of a program's dataclass
+    """An instance of the same class whose fields hold the natives."""
+    if id(value) in memo:
+        return memo[id(value)]
+    twin = memo[id(value)] = object.__new__(type(value))
+    for each in dataclasses.fields(value):
+        if hasattr(value, each.name):
+            held = _native(getattr(value, each.name), memo)
+            object.__setattr__(twin, each.name, held)
+    return twin
 
 
 # The types `_native` crosses, each before what it extends.
@@ -98,6 +167,12 @@ _CROSSED = (
     Str,
     Bytes,
     ByteArray,
+    Deque,
+    ChainMap,
+    MappingProxy,
+    DictKeys,
+    DictValues,
+    DictItems,
 )
 
 
