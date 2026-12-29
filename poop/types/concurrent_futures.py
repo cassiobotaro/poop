@@ -66,7 +66,7 @@ _RAISED: dict[type[BaseException], Any] = {
 }
 
 
-def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
+def _answer[R](fn: Callable[..., R], /, *args: object, **kwargs: object) -> R:
     """`fn`'s answer, with an error of Python's `concurrent.futures` raised as its mirror."""
     try:
         return fn(*args, **kwargs)
