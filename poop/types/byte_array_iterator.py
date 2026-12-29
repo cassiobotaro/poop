@@ -7,3 +7,4 @@ from poop.types.int import Int
 @final
 class ByteArrayIterator(_IteratorBase[Int], name="bytearray_iterator"):
     __slots__ = ()
+    _wraps_each = True

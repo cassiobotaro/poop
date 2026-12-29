@@ -9,3 +9,4 @@ if TYPE_CHECKING:
 @final
 class StrIterator(_IteratorBase["Str"], name="str_iterator"):
     __slots__ = ()
+    _wraps_each = True
