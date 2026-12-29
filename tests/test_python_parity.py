@@ -8285,6 +8285,51 @@ class Both(Flag):
 p((Both.name | Both.b).value, Both.name.name)
 """,
     ),
+    "a singledispatchmethod is written over a classmethod": Pair(
+        python="""
+import functools
+p = lambda *each: print(each)
+class Reader:
+    @functools.singledispatchmethod
+    @classmethod
+    def of(cls, x): return cls.__name__, x
+    @of.register
+    @classmethod
+    def _(cls, x: int): return cls.__name__, "int", x
+    @of.register(str)
+    @classmethod
+    def _(cls, x): return cls.__name__, "str", x
+    @functools.singledispatchmethod
+    @staticmethod
+    def neg(x): return "any", x
+    @neg.register
+    @staticmethod
+    def _(x: int): return -x
+class Sub(Reader): pass
+p(Reader.of(1.5), Reader.of(1), Reader.of("a"), Sub.of(1), Reader().of("a"), Reader.neg(1), Reader().neg("a"))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Reader:
+    @Functools.singledispatchmethod
+    @classmethod
+    def of(cls, x): return cls.name(), x
+    @of.register
+    @classmethod
+    def _(cls, x: int): return cls.name(), "int", x
+    @of.register(str)
+    @classmethod
+    def _(cls, x): return cls.name(), "str", x
+    @Functools.singledispatchmethod
+    @staticmethod
+    def neg(x): return "any", x
+    @neg.register
+    @staticmethod
+    def _(x: int): return x.negated()
+class Sub(Reader): pass
+p(Reader.of(1.5), Reader.of(1), Reader.of("a"), Sub.of(1), Reader().of("a"), Reader.neg(1), Reader().neg("a"))
+""",
+    ),
     "what Python refers to weakly is referred to weakly": Pair(
         python="""
 import argparse, array, calendar, concurrent.futures, configparser, contextlib, contextvars, functools, graphlib, hashlib, io, ipaddress, itertools, json, mmap, plistlib, queue, random, re, sched, socket, sqlite3, string, struct, subprocess, tempfile, threading, time, uuid, weakref, zoneinfo
