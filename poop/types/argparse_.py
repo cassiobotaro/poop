@@ -579,10 +579,14 @@ class Namespace(Object, name="Namespace"):
         raise mirrors.TypeError("unhashable type: 'Namespace'")
 
     def __str__(self) -> str:
-        shown = ", ".join(
-            f"{key}={live(value)!r}" for key, value in vars(self._native).items()
-        )
-        return f"{type(self).__name__}({shown})"
+        held = {key: live(value) for key, value in vars(self._native).items()}
+        shown = [
+            f"{key}={value!r}" for key, value in held.items() if key.isidentifier()
+        ]
+        # A name no keyword could spell, such as `in-file`, is shown in a dict.
+        if spread := {k: value for k, value in held.items() if not k.isidentifier()}:
+            shown.append(f"**{spread!r}")
+        return f"{type(self).__name__}({', '.join(shown)})"
 
     def __repr__(self) -> str:
         return str(self)

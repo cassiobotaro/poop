@@ -7104,6 +7104,25 @@ class Check:
 With(lambda: Tempfile.TemporaryDirectory()).do(Check().all)
 """,
     ),
+    "an argument no keyword could spell is shown in a dict": Pair(
+        python="""
+import argparse
+p = lambda *each: print(each)
+parser = argparse.ArgumentParser()
+parser.add_argument("in-file")
+parser.add_argument("--size", type=int)
+args = parser.parse_args(["a.txt", "--size", "3"])
+p(args, repr(args), argparse.Namespace())
+""",
+        poop="""
+p = lambda *each: each.print()
+parser = Argparse.ArgumentParser()
+parser.add_argument("in-file")
+parser.add_argument("--size", type=int)
+args = parser.parse_args(["a.txt", "--size", "3"])
+p(args, args.repr(), Argparse.Namespace())
+""",
+    ),
 }
 
 
