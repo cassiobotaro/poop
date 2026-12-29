@@ -7734,6 +7734,49 @@ x = OrderedDict(a=1, b=2); y = ChainMap({"b": 1}, {"a": 2})
 p(x.keys(), x.values(), x.items()); p(y.keys(), y.values(), y.items())
 """,
     ),
+    "a ChainMap reads and writes any mapping": Pair(
+        python="""
+import configparser, os, re
+from collections import ChainMap
+p = lambda *each: print(each)
+class Env:
+    def __init__(self, x): self.x = x
+    def keys(self): return self.x.keys()
+    def __getitem__(self, k): return self.x[k]
+    def __contains__(self, k): return k in self.x
+    def __iter__(self): return iter(self.x)
+    def __len__(self): return len(self.x)
+os.environ["R11"] = "env"
+c = ChainMap({"colour": "red"}, os.environ, {"R11": "x", "q": 1})
+p(c["R11"], c["colour"], c["q"], c.get("R11"), "R11" in c, c.maps[1] == os.environ)
+w = ChainMap(os.environ, {"q": 1}); w["R12"] = "a"; w.update({"R13": "b"}); p(os.environ["R12"], w.pop("R12"), "R12" in os.environ)
+w |= {"R14": "c"}; p(os.environ["R14"], os.environ["R13"])
+k = configparser.ConfigParser(); k.read_dict({"a": {"b": "1"}}); p(ChainMap(k["a"], {"b": 2, "z": 3})["b"], ChainMap(k["a"], {"z": 3})["z"])
+m = re.compile("(?P<a>.)").groupindex; c = ChainMap(m, {"b": 2}); p(dict(c), len(c), list(c))
+e = Env({"a": 1}); c = ChainMap({"z": 0}, e); p(dict(c), c["a"], "a" in c, "y" in c, c.maps[1] == e, dict(c.new_child(e)), dict(c.parents))
+try: ChainMap(e)["a"] = 2
+except TypeError: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+class Env:
+    def __init__(self, x): self.x = x
+    def keys(self): return self.x.keys()
+    def __getitem__(self, k): return self.x.at(k)
+    def __contains__(self, k): return self.x.includes(k)
+    def __iter__(self): return self.x.iter()
+    def __len__(self): return self.x.len()
+Os.environ.at_put("R11", "env")
+c = ChainMap({"colour": "red"}, Os.environ, {"R11": "x", "q": 1})
+p(c.at("R11"), c.at("colour"), c.at("q"), c.get("R11"), c.includes("R11"), c.maps.at(1) == Os.environ)
+w = ChainMap(Os.environ, {"q": 1}); w.at_put("R12", "a"); w.update({"R13": "b"}); p(Os.environ.at("R12"), w.pop("R12"), Os.environ.includes("R12"))
+w |= {"R14": "c"}; p(Os.environ.at("R14"), Os.environ.at("R13"))
+k = Configparser.ConfigParser(); k.read_dict({"a": {"b": "1"}}); p(ChainMap(k.at("a"), {"b": 2, "z": 3}).at("b"), ChainMap(k.at("a"), {"z": 3}).at("z"))
+m = Re.compile("(?P<a>.)").groupindex; c = ChainMap(m, {"b": 2}); p(dict(c), c.len(), list(c))
+e = Env({"a": 1}); c = ChainMap({"z": 0}, e); p(dict(c), c.at("a"), c.includes("a"), c.includes("y"), c.maps.at(1) == e, dict(c.new_child(e)), dict(c.parents))
+Try(lambda: ChainMap(e).at_put("a", 2)).except_(TypeError, lambda _: p("no")).run()
+""",
+    ),
 }
 
 
