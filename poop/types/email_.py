@@ -44,6 +44,7 @@ from poop.types.exceptions import PoopExcMeta, module_mirror
 from poop.types.file import File
 from poop.types.int import Int
 from poop.types.list import List
+from poop.types.memory_view import MemoryView
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -143,7 +144,7 @@ def _native(value: object) -> Any:  # noqa: ANN401 — whatever `email` takes
         return vars(value).get(RAISED, value)
     if isinstance(value, (List, Tuple)):
         return type(to_python(value))(_native(v) for v in value)
-    return to_python(value)
+    return value._value if isinstance(value, MemoryView) else to_python(value)
 
 
 def _poop(value: object) -> Any:  # noqa: ANN401 — whatever `email` answered
@@ -269,6 +270,8 @@ def _natives(kwargs: dict[str, object]) -> dict[str, Any]:
             natives[key] = _ContentManager(value)
         elif key in _CALLBACKS and not _is_absent(value):
             natives[key] = _CALLBACKS[key](value)
+        elif key == "headers" and (each := walked(value)) is not None:
+            natives[key] = [_native(header) for header in each]
         else:
             natives[key] = _native(value)
     return natives
@@ -521,28 +524,49 @@ class Message(_IterableMixin[Object], Object, name="Message"):
             return none if _is_absent(failobj) else failobj
         return _poop(found)
 
-    def set_param(self, param: Str, value: object, **kwargs: object) -> NoneClass:
+    def set_param(  # noqa: PLR0913, PLR0917 — Python's parameters
+        self,
+        param: Str,
+        value: object,
+        header: Str | str = "Content-Type",
+        requote: Boolean | bool = True,
+        charset: object = None,
+        language: Str | str = "",
+        replace: Boolean | bool = False,
+    ) -> NoneClass:
         _answer(
             past(self._native).set_param,
             _a_str(param, "set_param", "param"),
             _native(value),
-            **_natives(kwargs),
+            *map(_native, (header, requote, charset, language, replace)),
         )
         return none
 
-    def del_param(self, param: Str, **kwargs: object) -> NoneClass:
+    def del_param(
+        self,
+        param: Str,
+        header: Str | str = "content-type",
+        requote: Boolean | bool = True,
+    ) -> NoneClass:
         _answer(
             past(self._native).del_param,
             _a_str(param, "del_param", "param"),
-            **_natives(kwargs),
+            _native(header),
+            _native(requote),
         )
         return none
 
-    def set_type(self, type: Str, **kwargs: object) -> NoneClass:  # noqa: A002 — Python's name
+    def set_type(
+        self,
+        type: Str,  # noqa: A002 — Python's name
+        header: Str | str = "Content-Type",
+        requote: Boolean | bool = True,
+    ) -> NoneClass:
         _answer(
             past(self._native).set_type,
             _a_str(type, "set_type", "type"),
-            **_natives(kwargs),
+            _native(header),
+            _native(requote),
         )
         return none
 
