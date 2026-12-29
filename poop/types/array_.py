@@ -45,6 +45,7 @@ from poop.types.list import List
 from poop.types.memory_view import MemoryView
 from poop.types.none import none
 from poop.types.object import Object
+from poop.types.path_ import answer as on_disk
 from poop.types.slice import _resolve_py_slice
 from poop.types.string import Str
 from poop.types.tuple import Tuple
@@ -350,7 +351,7 @@ class Array(
         native = _binary_file(f, "fromfile")
         count = an_int(n, "fromfile", "n")
         try:
-            self._value.fromfile(cast("Any", native), count)
+            on_disk(self._value.fromfile, cast("Any", native), count)
         except EOFError as caught:
             # CPython: `read() didn't return enough bytes`, a call to a method
             # POOP's `File` answers as a message. The items read are kept, as
@@ -359,9 +360,6 @@ class Array(
             raise mirrors.EOFError(
                 f"#fromfile read fewer than {count} items — the file ended"
             ) from None
-        except ValueError as exc:
-            reraise_programs_own(exc)
-            raise mirrored_value_error(exc) from None
         return none
 
     def fromlist(self, list: List, /) -> NoneClass:  # noqa: A002 — array's own name
@@ -431,7 +429,7 @@ class Array(
         return Bytes(self._value.tobytes())
 
     def tofile(self, f: File, /) -> NoneClass:
-        self._value.tofile(cast("Any", _binary_file(f, "tofile")))
+        on_disk(self._value.tofile, cast("Any", _binary_file(f, "tofile")))
         return none
 
     def tolist(self) -> List:

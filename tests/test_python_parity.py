@@ -8979,6 +8979,19 @@ p = lambda *each: each.print()
 With(lambda: Tempfile.SpooledTemporaryFile()).do(lambda f: p(f.name))
 """,
     ),
+    "an Array read from a file opened to write fails as the file does": Pair(
+        python="""
+p = lambda *each: print(each)
+import array
+with open("a.bin", "wb") as f:
+    try: array.array("b").fromfile(f, 1)
+    except OSError: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+With(lambda: Path("a.bin").open("wb")).do(lambda f: Try(lambda: Array("b").fromfile(f, 1)).except_(OSError, lambda e: p("no")).run())
+""",
+    ),
 }
 
 
