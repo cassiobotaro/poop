@@ -7,7 +7,7 @@ from itertools import islice
 from types import CodeType, LazyImportType
 from typing import TYPE_CHECKING, Literal, cast
 
-from poop.errors import ExecutionError, Frame, Interrupted, Link
+from poop.errors import ExecutionError, Frame, Interrupted, Link, PoopError
 from poop.types._bridge import to_python
 from poop.types._message import too_deep
 from poop.types._name_hint import name_hint
@@ -23,7 +23,7 @@ from poop.types.quitter import exit as _exit
 from poop.types.quitter import quit as _quit
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Callable, Generator
     from types import FrameType
 
 # The only Python builtins user code may reach. `exec` hands a program
@@ -302,25 +302,41 @@ def execute(
     namespace: dict[str, object] | None = None,
     *,
     mode: Literal["exec", "single"] = "exec",
+    on_failure: Callable[[PoopError], None] | None = None,
 ) -> None:
+    """Run the program, and raise what it failed with as a `PoopError`.
+
+    `on_failure` is told of the failure before the wait for the program's
+    threads, so a report is not held back by one that never ends.
+    """
     code = _compile(tree, filename, mode)
     ns: dict[str, object] = namespace if namespace is not None else {}
     confine(ns)
-    try:
-        with _recursion_budget():
-            try:
+    with _recursion_budget():
+        try:
+            with _worded(filename, ns):
                 _load_named_modules(code, ns)
                 exec(code, ns)  # noqa: S102
-            finally:
-                # A program ends when its last thread that is not a daemon
-                # ends, as Python's interpreter waits for them before it
-                # exits, whether the main thread returned, failed or called
-                # `exit()`: inside the budget, so those threads recurse as
-                # deep as the program. The main thread's failure is reported
-                # once they end. The REPL's prompt returns at once, as
-                # Python's does.
-                if mode == "exec":
+        except PoopError as failure:
+            if on_failure is not None:
+                on_failure(failure)
+            raise
+        finally:
+            # A program ends when its last thread that is not a daemon ends,
+            # as Python's interpreter waits for them before it exits, whether
+            # the main thread returned, failed or called `exit()`: inside the
+            # budget, so those threads recurse as deep as the program. The
+            # REPL's prompt returns at once, as Python's does.
+            if mode == "exec":
+                with _worded(filename, ns):
                     wait_for_threads()
+
+
+@contextmanager
+def _worded(filename: str, ns: dict[str, object]) -> Generator[None]:
+    """Turn what the block raises into the `PoopError` that reports it."""
+    try:
+        yield
     except SystemExit as exc:
         # The program's exit, left to end the process with its status as
         # Python's does. A code built by `SystemExit.raise_(3)` is a POOP

@@ -10,8 +10,9 @@ from poop.validators import DEFAULT_VALIDATORS
 
 if TYPE_CHECKING:
     import ast
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
+    from poop.errors import PoopError
     from poop.transformers import Transformer
     from poop.validators import Validator
 
@@ -49,11 +50,17 @@ class Interpreter:
         """A fresh copy of the namespace programs run against."""
         return dict(self._namespace)
 
-    def run_source(self, source: str, filename: str = "<string>") -> None:
+    def run_source(
+        self,
+        source: str,
+        filename: str = "<string>",
+        *,
+        on_failure: Callable[[PoopError], None] | None = None,
+    ) -> None:
         tree = self.transform_source(source, filename)
         namespace = self.new_namespace()
         remember_source(namespace, filename, source)
-        execute(tree, filename=filename, namespace=namespace)
+        execute(tree, filename=filename, namespace=namespace, on_failure=on_failure)
 
     def validate_all(
         self, source: str, filename: str = "<string>"

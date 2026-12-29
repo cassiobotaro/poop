@@ -184,14 +184,32 @@ def test_cli_recursion_is_counted_not_printed(source_file: SourceFile) -> None:
     result = runner.invoke(app, [str(source_file(source))])
     lines = _plain(result.stderr).splitlines()
     assert result.exit_code == 4
-    assert sum(1 for line in lines if line.endswith(", in go")) == 3
-    assert sum(1 for line in lines if line.endswith(", in <block>")) == 3
+    # One more of either when the limit cuts the last pair in half.
+    assert sum(1 for line in lines if line.endswith(", in go")) in {3, 4}
+    assert sum(1 for line in lines if line.endswith(", in <block>")) in {3, 4}
     assert any(
         line.startswith("  [Previous 2 frames repeated ")
         and line.endswith(" more times]")
         for line in lines
     )
     assert lines[-1].startswith("RecursionError: this recursion went too deep")
+
+
+def test_cli_reports_a_failure_before_the_programs_threads_end(
+    source_file: SourceFile,
+) -> None:
+    # As Python does: a thread that never ends would hide why the program failed.
+    source = (
+        "Threading.Thread(target=lambda: (Time.sleep(0.5), "
+        '"late".print(file=Sys.stderr))).start()\n'
+        '"a".at(9)\n'
+    )
+    result = _run_main(str(source_file(source)), stdin=subprocess.DEVNULL)
+    assert result.returncode == 4
+    lines = result.stderr.splitlines()
+    assert lines[0].startswith("Traceback")
+    assert lines[-2].startswith("IndexError")
+    assert lines[-1] == "late"
 
 
 def test_cli_a_refused_program_keeps_its_one_line_report(
