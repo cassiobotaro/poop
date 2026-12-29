@@ -224,8 +224,8 @@ class Async(Object, name="Async"):
         )
 
     @staticmethod
-    def run(coroutine: Awaitable[object]) -> object:
-        awaitable = _awaitable(coroutine, "run", "a coroutine")
+    def run(main: Awaitable[object]) -> object:
+        awaitable = _awaitable(main, "run", "a coroutine")
         # Inside a running loop `asyncio.run` refuses, in CPython's words,
         # before it touches its argument, and leaves that argument unawaited.
         if _loop_is_running():

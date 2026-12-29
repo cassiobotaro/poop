@@ -174,15 +174,15 @@ class _MappingMixin(_ValueEqMixin, _IterableMixin[Object], Object, name="dict"):
 
     @classmethod
     def fromkeys(
-        cls, keys: Iterable[Object], value: Object | NoneClass | None = None
+        cls, iterable: Iterable[Object], value: Object | NoneClass | None = None
     ) -> Self:
         fill: Object = none if _is_absent(value) else value
         if stores(cls):
             made: Any = cls()
-            for key in a_collection(keys, "fromkeys"):
+            for key in a_collection(iterable, "fromkeys"):
                 made.at_put(key, fill)
             return made
-        return cls._wrapping(dict.fromkeys(a_collection(keys, "fromkeys"), fill))
+        return cls._wrapping(dict.fromkeys(a_collection(iterable, "fromkeys"), fill))
 
     def copy(self) -> Self:
         # Left to each class: a `Dict` copies, a `FrozenDict` answers itself.

@@ -215,7 +215,7 @@ class Counter(Dict, name="Counter"):
         return ListIterator(list(past(self._native()).elements()))
 
     @classmethod
-    def fromkeys(cls, keys: object, value: object = None) -> Never:  # noqa: ARG003 — refuses whatever it is handed
+    def fromkeys(cls, iterable: object, value: object = None) -> Never:  # noqa: ARG003 — refuses whatever it is handed
         raise mirrors.NotImplementedError(
             "Counter.fromkeys is undefined — use Counter(collection) instead"
         )

@@ -365,13 +365,13 @@ class TestCase(Object, name="TestCase"):
 
     # Identity is the POOP object's own: `to_python` builds a fresh `list`
     # for a `List`, so `assertIs(xs, xs)` would fail on the converted pair.
-    def assertIs(self, first: object, second: object, msg: object = None) -> NoneClass:
-        return self._check("assertIs", first, second, msg=msg)
+    def assertIs(self, expr1: object, expr2: object, msg: object = None) -> NoneClass:
+        return self._check("assertIs", expr1, expr2, msg=msg)
 
     def assertIsNot(
-        self, first: object, second: object, msg: object = None
+        self, expr1: object, expr2: object, msg: object = None
     ) -> NoneClass:
-        return self._check("assertIsNot", first, second, msg=msg)
+        return self._check("assertIsNot", expr1, expr2, msg=msg)
 
     def assertIsNone(self, obj: object, msg: object = None) -> NoneClass:
         return self._check("assertIsNone", None if obj is none else obj, msg=msg)

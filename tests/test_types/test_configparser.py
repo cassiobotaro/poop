@@ -344,7 +344,7 @@ Configparser.Error.is_subclass(Exception).print()
         ("c.read_file(5)", "#read_file's f must be a file opened as text, got an int"),
         (
             'With(lambda: Path("a").open("wb")).do(lambda f: c.write(f))',
-            "#write's fileobject must be a file opened as text, got a File",
+            "#write's fp must be a file opened as text, got a File",
         ),
         ("c.read_string(5)", "#read_string's string must be a str, got an int"),
         ("c.read_dict(5)", "#read_dict's dictionary must be a dict, got an int"),

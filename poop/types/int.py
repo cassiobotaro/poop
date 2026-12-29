@@ -150,7 +150,7 @@ class Int(_NumericCompareMixin, Object, name="int"):
     @classmethod
     def from_bytes(
         cls,
-        b: Bytes,
+        bytes: Bytes,  # noqa: A002 — the name Python gives it
         byteorder: Str | NoneClass | None = None,
         *,
         signed: Boolean | NoneClass | None = None,
@@ -158,7 +158,7 @@ class Int(_NumericCompareMixin, Object, name="int"):
         return wrapped_instance(
             cls,
             int.from_bytes(
-                byte_source(b, "from_bytes"),
+                byte_source(bytes, "from_bytes"),
                 byte_order(byteorder, "from_bytes"),
                 signed=_unwrap_bool(signed, False),
             ),
