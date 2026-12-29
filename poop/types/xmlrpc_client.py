@@ -11,22 +11,25 @@ POOP value; XML-RPC's own `DateTime` and `Binary` are POOP types.
 
 import datetime
 import operator
+import time
 import xmlrpc.client
-from typing import TYPE_CHECKING, Any, Never, Self, cast, final
+from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import built, python_s
 from poop.types._hooked import begun, crossing, past
 from poop.types._network import a_flag, a_str, answer
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, _faithful
 from poop.types._selectors import explain
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
+from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
 from poop.types.dict import Dict
 from poop.types.exceptions import module_mirror
+from poop.types.float import Float
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import none
@@ -35,6 +38,7 @@ from poop.types.ssl_ import a_context
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 from poop.types.urllib_request import _kind
+lazy from poop.types import datetime_
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -71,10 +75,12 @@ class Binary(Object, name="Binary"):
 
     __slots__ = ("_native",)
 
+    _compares: ClassVar[bool] = True
+
     _native: xmlrpc.client.Binary
 
-    def __init__(self, data: object = b"") -> None:
-        raw = _faithful(data)
+    def __init__(self, data: object = None) -> None:
+        raw = b"" if _is_absent(data) else _faithful(data)
         if not isinstance(raw, bytes | bytearray):
             raise mirrors.TypeError(
                 f"#Binary's data must be a bytes, got {_kind(data)}"
@@ -92,9 +98,11 @@ class Binary(Object, name="Binary"):
         return Bytes(self._native.data)
 
     def __eq__(self, other: object) -> Boolean:
-        if not isinstance(other, Binary):
+        # Python's compares its bytes with another's, and with any bytes.
+        raw = other._native.data if isinstance(other, Binary) else _faithful(other)
+        if not isinstance(raw, BUFFERS):
             return unequal(other)
-        return to_boolean(self._native == other._native)
+        return to_boolean(self._native.data == raw)
 
     # Unhashable, as Python's.
     __hash__ = None
@@ -111,24 +119,29 @@ class Binary(Object, name="Binary"):
 _MOMENT_HOOKS = {"timetuple": crossing("timetuple")}
 
 
+# What Python builds a moment from: its text, seconds, or its fields.
+_MOMENTS = (str, int, float, datetime.datetime, tuple, time.struct_time)
+
+
 @final
 class DateTime(Object, name="DateTime"):
     """XML-RPC's moment: `Xmlrpc.client.DateTime("20260101T10:00:00")`, as text in `value`."""
 
     __slots__ = ("_native",)
 
+    _compares: ClassVar[bool] = True
+
     _native: xmlrpc.client.DateTime
 
     def __init__(self, value: object = 0) -> None:
         native = to_python(value)
-        if not isinstance(native, str | int | float | datetime.datetime) or isinstance(
-            native, bool
-        ):
+        if not isinstance(native, _MOMENTS) or isinstance(native, bool):
             raise mirrors.TypeError(
-                f"#DateTime's value must be a str, a number or a DateTime, "
+                f"#DateTime's value must be a str, a number, a tuple or a DateTime, "
                 f"got {_kind(value)}"
             )
-        begun(self, xmlrpc.client.DateTime, _MOMENT_HOOKS)(cast("Any", native))
+        begin = begun(self, xmlrpc.client.DateTime, _MOMENT_HOOKS)
+        answer(ERRORS, begin, cast("Any", native))
 
     @classmethod
     def _of(cls, native: xmlrpc.client.DateTime) -> DateTime:
@@ -200,16 +213,40 @@ def poop(value: object) -> Any:  # noqa: ANN401 — whichever POOP value it unma
     return to_poop(value)
 
 
-def native(value: object) -> object:
-    """A POOP value as `xmlrpc` marshals it."""
-    if isinstance(value, (Binary, DateTime)):
-        return value._native
-    if isinstance(value, (List, Tuple)):
-        items = [native(v) for v in value]
-        return items if isinstance(value, List) else tuple(items)
-    if isinstance(value, Dict):
-        return {to_python(k): native(v) for k, v in value.items()}
-    return to_python(value)
+# The kinds Python writes, whose subclasses it refuses to.
+_MARSHALLED = (
+    *(Str, Int, Float, Bytes, ByteArray, Tuple, List, Dict, DateTime, Binary),
+)
+
+
+def native(value: object, held: frozenset[int] = frozenset()) -> object:
+    """A POOP value as `xmlrpc` marshals it, `held` the collections it is inside.
+
+    Python marshals a kind of its own and no subclass of one, and writes any
+    other object of a program's class as a struct of its attributes.
+    """
+    if type(value) in (Binary, DateTime):
+        return cast("Binary | DateTime", value)._native
+    if type(value) in (List, Tuple):
+        inside = _entered(value, held, "sequences")
+        items = [native(v, inside) for v in cast("List | Tuple", value)]
+        return items if type(value) is List else tuple(items)
+    if type(value) is Dict:
+        inside = _entered(value, held, "dictionaries")
+        return {to_python(k): native(v, inside) for k, v in value.items()}
+    if type(value).__module__ != "__main__":
+        return to_python(value)
+    fields = getattr(value, "__dict__", None)
+    if fields is None or isinstance(value, (*_MARSHALLED, datetime_.DateTime)):
+        raise mirrors.TypeError(f"cannot marshal {type(value)} objects")
+    inside = _entered(fields, held, "dictionaries")
+    return {name: native(field, inside) for name, field in fields.items()}
+
+
+def _entered(value: object, held: frozenset[int], kind: str) -> frozenset[int]:
+    if id(value) in held:
+        raise mirrors.TypeError(f"cannot marshal recursive {kind}")
+    return held | {id(value)}
 
 
 def _optional_str(value: object, selector: str, role: str) -> str | None:
