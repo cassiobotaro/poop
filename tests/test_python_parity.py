@@ -7031,6 +7031,29 @@ c = Sqlite3.connect(":memory:")
 [lambda: c.execute("select ?", (text,)), lambda: c.execute(text), lambda: Plistlib.dumps(text), lambda: Plistlib.loads(text)].do(lambda run: Try(run).except_(ValueError, lambda e: p(e.class_name())).run())
 """,
     ),
+    "a cookie compares with a dict, and takes pairs": Pair(
+        python="""
+import http.cookies
+p = lambda *each: print(each)
+m = http.cookies.SimpleCookie("a=1")["a"]
+p(m == dict(m), dict(m) == m, m != dict(m), m == {}, m == 1)
+m.update([("path", "/x")])
+p(m.OutputString())
+jar = http.cookies.SimpleCookie()
+jar.update([("b", 2)])
+p(jar["b"])
+""",
+        poop="""
+p = lambda *each: each.print()
+m = Http.cookies.SimpleCookie("a=1").at("a")
+p(m == dict(m), dict(m) == m, m != dict(m), m == {}, m == 1)
+m.update([("path", "/x")])
+p(m.OutputString())
+jar = Http.cookies.SimpleCookie()
+jar.update([("b", 2)])
+p(jar.at("b"))
+""",
+    ),
 }
 
 

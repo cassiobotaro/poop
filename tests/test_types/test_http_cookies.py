@@ -166,7 +166,7 @@ Http.cookies.CookieError.superclass().is_identical(Exception).print()
         ),
         (
             "Http.cookies.Morsel().update(1)",
-            "#update's values must be a dict, got an int",
+            "#update expects a collection, got an int",
         ),
         ("Http.cookies.Morsel().at(1)", "#at's K must be a str, got an int"),
     ],
