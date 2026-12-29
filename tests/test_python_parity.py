@@ -7054,6 +7054,21 @@ jar.update([("b", 2)])
 p(jar.at("b"))
 """,
     ),
+    "a configuration compares with a dict of its sections": Pair(
+        python="""
+import configparser
+p = lambda *each: print(each)
+c = configparser.ConfigParser()
+c.read_string("[a]\\nx = 1\\n")
+p(c == {"DEFAULT": c["DEFAULT"], "a": c["a"]}, {"DEFAULT": {}, "a": c["a"]} == c, c == {"a": c["a"]})
+""",
+        poop="""
+p = lambda *each: each.print()
+c = Configparser.ConfigParser()
+c.read_string("[a]\\nx = 1\\n")
+p(c == {"DEFAULT": c.at("DEFAULT"), "a": c.at("a")}, {"DEFAULT": {}, "a": c.at("a")} == c, c == {"a": c.at("a")})
+""",
+    ),
 }
 
 
