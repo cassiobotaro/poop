@@ -716,7 +716,7 @@ def _make(
     native: type[BaseException],
     parent: MirrorName | type[Mirror] | None,
     namespace: dict[str, object] | None = None,
-    second: tuple[MirrorName, ...] = (),
+    second: tuple[MirrorName | type[Mirror], ...] = (),
 ) -> type[Mirror]:
     # A root also inherits Object, so a user's `class MyError(Exception)`
     # lands inside the Object tree and answers print()/class_name().
@@ -725,7 +725,10 @@ def _make(
     else:
         bases = (
             MIRRORS[parent] if isinstance(parent, str) else parent,
-            *(MIRRORS[name] for name in _SECOND_PARENTS.get(native, second)),
+            *(
+                MIRRORS[other] if isinstance(other, str) else other
+                for other in _SECOND_PARENTS.get(native, second)
+            ),
             native,
         )
     # Cast, not a wider annotation: a metaclass call answers `PoopExcMeta`, and
@@ -1089,11 +1092,11 @@ _NAMESPACES: dict[str, dict[str, object]] = {
             # Python's sentence, which reads the fields, not `Exception`'s, which
             # would print the five arguments as a tuple.
             "__str__": native.__str__,
-            **{name: _coded_attribute(native, name) for name in _CODED},
+            **{name: _coded_attribute(native, name, writable=True) for name in _CODED},
         }
         for native in (UnicodeEncodeError, UnicodeDecodeError, UnicodeTranslateError)
     },
-    "SystemExit": {"code": _coded_attribute(SystemExit, "code")},
+    "SystemExit": {"code": _coded_attribute(SystemExit, "code", writable=True)},
     # What a generator's `return` answers, carried by the `StopIteration` that
     # ends it (ADR 264).
     "StopIteration": {"value": _coded_attribute(StopIteration, "value", writable=True)},
@@ -1146,7 +1149,7 @@ def module_mirror(
     parent: MirrorName | type[Mirror],
     namespace: dict[str, object] | None = None,
     *,
-    also: MirrorName | None = None,
+    also: MirrorName | tuple[MirrorName | type[Mirror], ...] = (),
 ) -> type[Mirror]:
     """A mirror of an exception a mirrored module defines, such as `re.PatternError`.
 
@@ -1162,12 +1165,12 @@ def module_mirror(
     `namespace` adds what the module's exception answers beyond every
     exception, as `urllib.error.HTTPError` is also a response. `also` names
     the second parent of one that has two, as `calendar.IllegalMonthError`
-    is an `IndexError` too.
+    is an `IndexError` too, or is a tuple of the others of one with more.
     """
     if issubclass(native, OSError) and native.__str__ is OSError.__str__:
         # Handed down by hand, as the builtins of the family have it.
         namespace = {"__str__": _os_error_str, **(namespace or {})}
-    return _make(native, parent, namespace, () if also is None else (also,))
+    return _make(native, parent, namespace, (also,) if isinstance(also, str) else also)
 
 
 def _install_refusals() -> None:
