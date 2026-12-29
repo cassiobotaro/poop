@@ -238,17 +238,15 @@ class Int(_NumericCompareMixin, Object, name="int"):
             raise mirrors.ValueError("pow's modulus cannot be 0")
         return Int(pow(self._value, other._value, raw_modulus))
 
-    def pow(
-        self, other: object, modulus: Int | Boolean | NoneClass | None = None
-    ) -> object:
+    def pow(self, exp: object, mod: Int | Boolean | NoneClass | None = None) -> object:
         # The reflected half is part of the operation, not an extra: `__pow__`
         # answers `NotImplemented` for a `Complex` *on purpose*, so `pow` falls
         # through to `Complex.__rpow__` as the `**` operator does, and computes
         # what the operator and the builtin it replaces compute. A modulus goes
         # along, as Python 3.14 sends it
         # (`doc/adr/0039-substitutes-mirror-the-full-builtin-signature-accessors-are-methods.md`).
-        rest = () if _is_absent(modulus) else (modulus,)
-        return answered(exchanged(self, other, "pow", *rest), "int", "pow", other)
+        rest = () if _is_absent(mod) else (mod,)
+        return answered(exchanged(self, exp, "pow", *rest), "int", "pow", exp)
 
     def __divmod__(self, other: object) -> Tuple:
         v = _num_value(other)

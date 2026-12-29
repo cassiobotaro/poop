@@ -8681,6 +8681,20 @@ d = deque([1]); p(Operator.iconcat(d, [2]).is_identical(d), d)
 (lambda: Operator.concat(1, 2), lambda: Operator.concat({1}, {2})).do(lambda bad: Try(bad).except_(TypeError, lambda e: p("no")).run())
 """,
     ),
+    "pow takes its exponent and its modulus by name": Pair(
+        python="""
+p = lambda *each: print(each)
+p(pow(3, 4, mod=5), pow(3, exp=4, mod=5), pow(True, 2, mod=5), pow(2.0, exp=2))
+from decimal import Decimal
+from fractions import Fraction
+p(pow(Decimal(3), 4, mod=5), pow(Fraction(1, 2), 2, None), pow(1j, 2, None))
+""",
+        poop="""
+p = lambda *each: each.print()
+p((3).pow(4, mod=5), (3).pow(exp=4, mod=5), True.pow(2, mod=5), (2.0).pow(exp=2))
+p(Decimal(3).pow(4, mod=5), Fraction(1, 2).pow(2, None), (1j).pow(2, None))
+""",
+    ),
 }
 
 

@@ -151,7 +151,7 @@ class Float(_NumericCompareMixin, Object, name="float"):
             return NotImplemented  # let other.__rpow__ run (Boolean, Complex)
         return to_poop(self._value**other._value)
 
-    def pow(self, other: object, modulus: Int | NoneClass | None = None) -> object:
+    def pow(self, exp: object, mod: Int | NoneClass | None = None) -> object:
         # The third slot exists so the message has the same shape on every
         # rung: without it `(2.0).pow(3, 5)` would answer CPython's *signature*
         # error — `float.pow() takes 2 positional arguments but 3 were given`,
@@ -161,14 +161,14 @@ class Float(_NumericCompareMixin, Object, name="float"):
         #
         # In `pow`, not `__pow__`: the operator never carries a third operand
         # (`a ** b % m` is two operations, and the builtin `pow` is banned).
-        if not _is_absent(modulus):
+        if not _is_absent(mod):
             raise mirrors.TypeError(
                 "pow's modulus is only defined when both operands are ints"
             )
         # See `Int.pow`: `__pow__` answers `NotImplemented` for a `Complex` so
         # the operator can fall through to `Complex.__rpow__`, and the message
         # has to complete the same protocol or it refuses what `**` computes.
-        return answered(exchanged(self, other, "pow"), "float", "pow", other)
+        return answered(exchanged(self, exp, "pow"), "float", "pow", exp)
 
     def __divmod__(self, other: object) -> Tuple:
         v = _num_value(other)
