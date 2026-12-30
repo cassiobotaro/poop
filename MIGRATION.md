@@ -4255,7 +4255,7 @@ Python's `dataclasses` module ([ADR 125](doc/adr/0125-dataclass-is-the-one-decor
 | `field(default=…, default_factory=…, repr=False, …)`, `x: KW_ONLY`, `y: InitVar` | the same, in the class body | |
 | `p.x`, `p.x = 1` | the same | a field is an attribute |
 | `dataclasses.replace(p, x=1)`, `copy.replace(p, x=1)` | `Dataclasses.replace(p, x=1)`, `p.replace(x=1)` | a new instance |
-| `fields(p)`, `asdict(p)`, `astuple(p)`, `is_dataclass(p)` | `Dataclasses.fields(p)`, `Dataclasses.asdict(p)`, … | a `tuple` of `Field`s, a `dict`, a `tuple`, a `bool` |
+| `fields(p)`, `asdict(p)`, `astuple(p)`, `is_dataclass(p)` | `Dataclasses.fields(p)`, `Dataclasses.asdict(p)`, … | a `tuple` of `Field`s, whose `metadata` is a read-only mapping, a `dict`, a `tuple`, a `bool` |
 | `make_dataclass("P", ["x", ("y", int)])` | `Dataclasses.make_dataclass("P", ["x", ("y", int)])` | a class built on `Object`; `namespace` is a `dict` of its methods |
 | `FrozenInstanceError`, `MISSING`, `Field` | `Dataclasses.FrozenInstanceError`, `Dataclasses.MISSING`, `Dataclasses.Field` | `f.repr` and `f.hash` are a `Field`'s attributes, as in Python, so its text is `str(f)` |
 

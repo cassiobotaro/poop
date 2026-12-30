@@ -47,7 +47,7 @@ from poop.types.error import held_by
 from poop.types.exceptions import module_mirror
 from poop.types.frozen_dict import FrozenDict
 from poop.types.list import List
-from poop.types.mapping_proxy import entries_of
+from poop.types.mapping_proxy import MappingProxy, entries_of
 from poop.types.meta import class_side_answers
 from poop.types.named_tuple import _NamedTuple
 from poop.types.none import none
@@ -420,8 +420,11 @@ class Field(Object, name="Field"):
         return to_boolean(self._field.compare)
 
     @property
-    def metadata(self) -> Dict:
-        return Dict._wrapping(dict(self._field.metadata))
+    def metadata(self) -> FrozenDict | MappingProxy:
+        entries = self._field.metadata
+        if isinstance(entries, frozendict):
+            return FrozenDict._wrapping(entries)
+        return MappingProxy(Dict._wrapping(dict(entries)))
 
     @property
     def kw_only(self) -> object:
