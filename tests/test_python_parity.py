@@ -9188,6 +9188,40 @@ p(given.a, given.b, given.c)
 Try(lambda: parser.add_argument_group("i", conflict_handler="none")).except_(ValueError, lambda e: p(e.message())).run()
 """,
     ),
+    "math multiplies a program's own numbers": Pair(
+        python="""
+p = lambda *each: print(each)
+import math
+class Vat:
+    def __init__(self, v): self.v = v
+    def __mul__(self, k): return Vat(self.v * k)
+    def __rmul__(self, k): return Vat(k * self.v)
+    def __add__(self, other): return Vat(self.v + other.v)
+    def __radd__(self, k): return Vat(k + self.v)
+class Odd(int):
+    def __mul__(self, other): return "odd"
+p(math.prod([Vat(2), 3, 4]).v, math.prod([3, Vat(2)]).v, math.prod([2, 3], start=Vat(1)).v)
+p(math.prod([Odd(2)], start=Odd(3)), math.prod([]))
+p(math.sumprod([Vat(2), Vat(3)], [4, 5]).v, math.sumprod([4, 5], [Vat(2), Vat(3)]).v)
+try: math.sumprod([Vat(2)], [])
+except ValueError as e: p(str(e))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Vat(Object):
+    def __init__(self, v): self.v = v
+    def __mul__(self, k): return Vat(self.v * k)
+    def __rmul__(self, k): return Vat(k * self.v)
+    def __add__(self, other): return Vat(self.v + other.v)
+    def __radd__(self, k): return Vat(k + self.v)
+class Odd(int):
+    def __mul__(self, other): return "odd"
+p(Math.prod([Vat(2), 3, 4]).v, Math.prod([3, Vat(2)]).v, Math.prod([2, 3], start=Vat(1)).v)
+p(Math.prod([Odd(2)], start=Odd(3)), Math.prod([]))
+p(Math.sumprod([Vat(2), Vat(3)], [4, 5]).v, Math.sumprod([4, 5], [Vat(2), Vat(3)]).v)
+Try(lambda: Math.sumprod([Vat(2)], [])).except_(ValueError, lambda e: p(e.message())).run()
+""",
+    ),
 }
 
 

@@ -3800,7 +3800,7 @@ Python's `math` module, as a class with no instances ([ADR 94](doc/adr/0094-math
 |---|---|---|
 | `math.pi`, `math.e`, `math.tau`, `math.inf`, `math.nan` | `Math.pi`, `Math.e`, `Math.tau`, `Math.inf`, `Math.nan` | a `float` attribute; reassigning one is refused |
 | `math.sqrt(x)`, `math.log(x, base)`, `math.sin(x)`, … | `Math.sqrt(x)`, `Math.log(x, base)`, `Math.sin(x)`, … | every public function of `math` but the `integer` namespace, with `math`'s parameters; a `float`, an `int`, a `bool` or a `tuple`, as `math` answers |
-| `math.fsum(xs)`, `math.prod(xs, start=1)`, `math.dist(p, q)`, `math.sumprod(p, q)` | the same, on `Math` | any collection of numbers: `Math.fsum([0.1, 0.2, 0.3])` is `0.6` |
+| `math.fsum(xs)`, `math.prod(xs, start=1)`, `math.dist(p, q)`, `math.sumprod(p, q)` | the same, on `Math` | any collection of numbers: `Math.fsum([0.1, 0.2, 0.3])` is `0.6`; `prod` and `sumprod` also take objects whose class defines `__mul__` or `__rmul__` |
 | `math.floor(Fraction(7, 2))`, `math.sqrt(Decimal("2"))` | the same, on `Math` | a `Decimal` and a `Fraction` are real numbers, as in Python: `Math.floor(Fraction(7, 2))` is `3`, `Math.prod([Fraction(1, 2), Fraction(2, 3)])` is `1/3` |
 | `math.isclose(a, b, rel_tol=…, abs_tol=…)` | `Math.isclose(a, b, rel_tol=…, abs_tol=…)` | a `Boolean`; the tolerances are keyword-only, as in Python |
 
