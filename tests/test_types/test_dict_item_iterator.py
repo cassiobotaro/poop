@@ -1,3 +1,6 @@
+from collections import OrderedDict
+from operator import length_hint
+
 import pytest
 
 from poop.types.dict_item_iterator import DictItemIterator
@@ -68,3 +71,14 @@ def test_do_refuses_a_missing_block() -> None:
 
 def test_str_repr() -> None:
     assert str(DictItemIterator([])) == "<dict_itemiterator>"
+
+
+def test_length_hint_counts_the_pair_has_next_parked() -> None:
+    pairs = DictItemIterator({Int(1): Int(2), Int(3): Int(4)}.items())
+    pairs.has_next()
+    assert length_hint(pairs) == 2
+
+
+def test_length_hint_is_absent_where_the_native_iterator_gives_none() -> None:
+    pairs = DictItemIterator(OrderedDict({Int(1): Int(2)}).items())
+    assert length_hint(pairs, -1) == -1
