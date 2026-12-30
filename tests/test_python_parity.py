@@ -9160,6 +9160,34 @@ p(parser.format_help())
 Try(lambda: parser.parse_args(["--name", "green"])).except_(Argparse.ArgumentError, lambda e: p("no")).run()
 """,
     ),
+    "an argument group has a default and a conflict handler": Pair(
+        python="""
+p = lambda *each: print(each)
+import argparse
+parser = argparse.ArgumentParser(prog="paint")
+parser.add_argument("--a")
+group = parser.add_argument_group("g", argument_default=5, conflict_handler="resolve")
+group.add_argument("--a", type=int)
+group.add_argument("--b")
+parser.add_argument_group("h", argument_default=None).add_argument("--c")
+given = parser.parse_args(["--a", "1"])
+p(given.a, given.b, given.c)
+try: parser.add_argument_group("i", conflict_handler="none")
+except ValueError as e: p(str(e))
+""",
+        poop="""
+p = lambda *each: each.print()
+parser = Argparse.ArgumentParser(prog="paint")
+parser.add_argument("--a")
+group = parser.add_argument_group("g", argument_default=5, conflict_handler="resolve")
+group.add_argument("--a", type=int)
+group.add_argument("--b")
+parser.add_argument_group("h", argument_default=None).add_argument("--c")
+given = parser.parse_args(["--a", "1"])
+p(given.a, given.b, given.c)
+Try(lambda: parser.add_argument_group("i", conflict_handler="none")).except_(ValueError, lambda e: p(e.message())).run()
+""",
+    ),
 }
 
 

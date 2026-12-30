@@ -4271,7 +4271,7 @@ Python's `argparse` module, as a class with no instances ([ADR 143](doc/adr/0143
 | `p.add_argument(*names, action=, nargs=, const=, default=, type=, choices=, required=, help=, metavar=, dest=, version=, deprecated=)` | the same | answers an `Action` whose settings are assignable attributes; `type` is a block or a class called with the `str`; `action` is a name, `Argparse.BooleanOptionalAction` or a subclass of `Argparse.Action` |
 | `p.parse_args(args=None, namespace=None)` | the same | a `Namespace`; with no `args`, the words after the program's file |
 | `p.parse_known_args`, `parse_intermixed_args`, `parse_known_intermixed_args` | the same | the known ones answer a `(namespace, rest)` tuple |
-| `p.add_argument_group`, `add_mutually_exclusive_group`, `add_subparsers` → `add_parser` | the same | `ArgumentGroup`, `MutuallyExclusiveGroup`, `SubParsersAction`; `required` is assigned on the last two |
+| `p.add_argument_group`, `add_mutually_exclusive_group`, `add_subparsers` → `add_parser` | the same | `ArgumentGroup`, `MutuallyExclusiveGroup`, `SubParsersAction`; `required` is assigned on the last two, and a group takes an `argument_default` and a `conflict_handler` of its own |
 | `p.set_defaults(**kw)`, `p.get_default(dest)` | the same | |
 | `p.format_usage()`, `format_help()`, `print_usage(file)`, `print_help(file)` | the same | `file` is a `File`, or standard output |
 | `p.error(message)` | the same | prints the usage and ends the program with status 2 |
