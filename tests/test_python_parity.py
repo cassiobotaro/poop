@@ -9884,6 +9884,30 @@ class Half(Fraction): pass
 p(Pprint.pformat([Half(1, 2)]))
 """,
     ),
+    "an empty Counter copies a mapping's counts as they are": Pair(
+        python="""
+p = lambda *each: print(each)
+from collections import Counter, deque, namedtuple
+from enum import Enum
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money:
+    def __str__(self): return "R$ 3"
+c = Counter({"a": Level.LOW})
+p(c["a"].name, c + Counter("a"))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money(Object):
+    def __str__(self): return "R$ 3"
+c = Counter({"a": Level.LOW})
+p(c.at("a").name, c + Counter("a"))
+""",
+    ),
 }
 
 
