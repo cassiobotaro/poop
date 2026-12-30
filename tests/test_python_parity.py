@@ -9540,6 +9540,23 @@ p(Tag.fromhex("61").name)
 Try(lambda: Tag.fromhex("62")).except_(ValueError, lambda e: p(e.args.at(0))).run()
 """,
     ),
+    "get_body takes one kind of body as text": Pair(
+        python="""
+p = lambda *each: print(each)
+from email.message import EmailMessage
+m = EmailMessage()
+m.set_content("hi")
+m.add_alternative("<p>hi</p>", subtype="html")
+p(m.get_body("plain").get_content(), m.get_body("html").get_content(), m.get_body("related") is None)
+""",
+        poop="""
+p = lambda *each: each.print()
+m = Email.message.EmailMessage()
+m.set_content("hi")
+m.add_alternative("<p>hi</p>", subtype="html")
+p(m.get_body("plain").get_content(), m.get_body("html").get_content(), m.get_body("related").is_none())
+""",
+    ),
 }
 
 

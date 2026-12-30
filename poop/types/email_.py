@@ -696,8 +696,12 @@ class MIMEPart(Message, name="MIMEPart"):
         return [_native(a) for a in args], _natives(kwargs)
 
     def get_body(self, preferencelist: object = None) -> Message | NoneClass:
-        prefs: tuple[str, ...] = ("related", "html", "plain")
-        if not _is_absent(preferencelist):
+        prefs: tuple[str, ...] | str = ("related", "html", "plain")
+        if isinstance(preferencelist, Str):
+            # Python looks each subtype up in what it is given, and finds
+            # "plain" in the text "plain".
+            prefs = preferencelist._value
+        elif not _is_absent(preferencelist):
             if not isinstance(preferencelist, Iterable):
                 raise mirrors.TypeError(
                     "#get_body's preferencelist must be a collection, got "
