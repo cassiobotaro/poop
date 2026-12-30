@@ -17,12 +17,11 @@ from poop.types import mirrors
 from poop.types._argument import a_text, an_int, bytes_like
 from poop.types._bridge import to_python
 from poop.types._filelike import filelike
-from poop.types._hooked import crossing, hooked, past
+from poop.types._hooked import crossing, hooked
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent, as_flag
-from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.exceptions import module_mirror
 from poop.types.file import File, _answer, _Lines
@@ -33,7 +32,7 @@ from poop.types.object import Object
 from poop.types.string import Str
 
 if TYPE_CHECKING:
-    from poop.types.byte_array import ByteArray
+    from poop.types.boolean import Boolean
     from poop.types.none import NoneClass
 
     type Text = Str | NoneClass | None
@@ -105,6 +104,7 @@ def _in_memory[F: File](cls: type[F], native: type[io.IOBase]) -> F:
     file = object.__new__(cls)
     file._file = hooked(native, file, _HOOKS)()
     file._binary = native is io.BytesIO
+    file._under = None
     _IteratorBase.__init__(file, _Lines(file))
     return file
 
@@ -132,21 +132,6 @@ class StringIO(File, name="StringIO"):
 
     def getvalue(self) -> Str:
         return Str(_answer(self._memory.getvalue))
-
-    @property
-    def newlines(self) -> Str | Object:
-        seen = cast("io.StringIO", self._file).newlines
-        if seen is None:
-            return none
-        if isinstance(seen, tuple):
-            from poop.types.tuple import Tuple  # noqa: PLC0415 — only here
-
-            return Tuple(*(Str(s) for s in seen))
-        return Str(seen)
-
-    @property
-    def line_buffering(self) -> Boolean:
-        return to_boolean(cast("io.StringIO", self._file).line_buffering)
 
     def __str__(self) -> str:
         return f"<{type(self).__name__}>"
@@ -176,12 +161,6 @@ class BytesIO(File, name="BytesIO"):
 
     def getbuffer(self) -> MemoryView:
         return MemoryView(_answer(self._memory.getbuffer))
-
-    def read1(self, size: Int | None = None) -> Bytes:
-        return Bytes(_answer(past(self._file).read1, an_int(size, "read1", "size", -1)))
-
-    def readinto1(self, b: ByteArray | MemoryView) -> Int | NoneClass:
-        return self._filled("readinto1", b)
 
     def __str__(self) -> str:
         return f"<{type(self).__name__}>"
@@ -214,7 +193,10 @@ def _text_wrapper(  # noqa: PLR0913, PLR0917 — io's own parameters
         _flag(line_buffering, selector, "line_buffering"),
         _flag(write_through, selector, "write_through"),
     )
-    return File._of(native, binary=False)
+    made = File._of(native, binary=False)
+    # `buffer` and `detach` answer the program's own object back.
+    made._under = (held, buffer)
+    return made
 
 
 @final

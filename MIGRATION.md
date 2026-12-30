@@ -4978,15 +4978,19 @@ Python's `io` module, as a class with no instances ([ADR 159](doc/adr/0159-io-is
 |---|---|---|
 | `io.StringIO(initial_value, newline)` | `Io.StringIO(...)`, with the same parameters | a `File` of text kept in memory; a subclass's own `write`, `read`, `readline`, `flush` or `close` is the one `print(file=...)`, `Csv`, `Json` and the rest use ([ADR 317](doc/adr/0317-what-a-mirror-s-object-sends-itself-reaches-the-override.md)) |
 | `io.BytesIO(initial_bytes)` | `Io.BytesIO(...)` | a `File` of bytes kept in memory |
-| `s.getvalue()`, `s.newlines`, `s.line_buffering` | the same | a `str`; `None`, a `str` or a `tuple`; a `bool` |
-| `b.getvalue()`, `b.getbuffer()`, `b.read1(size)` | the same | a `bytes`, a `memoryview`, a `bytes` |
-| `f.readinto(buffer)`, on any binary file, and `b.readinto1(buffer)` | the same; `buffer` a `bytearray`, an `Array` or a writable `memoryview` | how many bytes it wrote there |
+| `s.getvalue()` | the same | a `str` |
+| `b.getvalue()`, `b.getbuffer()` | the same | a `bytes`, a `memoryview` |
+| `f.buffer`, `f.errors`, `f.newlines`, `f.line_buffering`, `f.write_through`, on a file of text | the same ([ADR 356](doc/adr/0356-a-file-answers-every-message-of-python-s-files.md)) | the `File` of bytes under it; a `str`; `None`, a `str` or a `tuple`; a `bool`; a `bool` |
+| `sys.stdout.reconfigure(encoding=None, errors=None, newline, line_buffering=None, write_through=None)`, on any file of text | `Sys.stdout.reconfigure(...)`, the same | none |
+| `f.peek(size)`, `f.read1(size)`, `f.raw`, on a file of bytes; `f.readall()`, `f.closefd`, on one opened with `buffering=0` | the same | a `bytes`, a `bytes`, the `File` with no buffer under it; a `bytes`, a `bool` |
+| `f.detach()` | the same | the file under it: what `Io.TextIOWrapper` was given, or a `File` |
+| `f.readinto(buffer)`, `f.readinto1(buffer)`, on any binary file | the same; `buffer` a `bytearray`, an `Array` or a writable `memoryview` | how many bytes it wrote there |
 | `io.TextIOWrapper(buffer, encoding, errors, newline, line_buffering, write_through)` | `Io.TextIOWrapper(...)`, `buffer` a `File` opened as bytes | a `File` opened as text |
 | `io.text_encoding(encoding, stacklevel)` | `Io.text_encoding(...)` | a `str` |
 | `io.SEEK_SET`, `SEEK_CUR`, `SEEK_END`, `DEFAULT_BUFFER_SIZE` | `Io.SEEK_SET`, and so on | an `int` |
 | `io.UnsupportedOperation`, `BlockingIOError` | `Io.UnsupportedOperation`, `Io.BlockingIOError` | the classes of the failures, both under `OSError` |
 
-A stream in memory answers every message a `File` does, and goes wherever a `File` goes: `Csv.writer`, `Contextlib.redirect_stdout`, `Configparser`'s `write`. Reading a file opened only to write is `UnsupportedOperation: not readable`, which `OSError` also catches; Python's also derives from `ValueError`, which POOP's does not. `open`, `open_code`, `FileIO`, `BufferedReader`, `BufferedWriter`, `BufferedRWPair` and `BufferedRandom` open a file by its name, which only `Path` does; `IOBase`, `RawIOBase`, `BufferedIOBase`, `TextIOBase`, `Reader`, `Writer` and `IncrementalNewlineDecoder` are what a Python class builds on.
+A stream in memory answers every message a `File` does, and goes wherever a `File` goes: `Csv.writer`, `Contextlib.redirect_stdout`, `Configparser`'s `write`. A message Python's file of that kind lacks is refused: `File does not understand #peek — Python's file of this kind does not answer it`. Reading a file opened only to write is `UnsupportedOperation: not readable`, which `OSError` also catches; Python's also derives from `ValueError`, which POOP's does not. `open`, `open_code`, `FileIO`, `BufferedReader`, `BufferedWriter`, `BufferedRWPair` and `BufferedRandom` open a file by its name, which only `Path` does; `IOBase`, `RawIOBase`, `BufferedIOBase`, `TextIOBase`, `Reader`, `Writer` and `IncrementalNewlineDecoder` are what a Python class builds on.
 
 ### `Filecmp`
 

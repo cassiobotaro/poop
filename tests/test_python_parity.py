@@ -7351,6 +7351,104 @@ c, d = Socket.socketpair(); Subprocess.run(["echo", "hi"], stdout=c); p(d.recv(9
 u = Urllib.request.urlopen(Path("top/a.txt").resolve().as_uri()); p(Os.fstat(u.fileno()).st_size)
 """,
     ),
+    "a file answers the file under it, and what it read ahead": Pair(
+        python="""
+import pathlib
+p = lambda *each: print(each)
+def t(f):
+    try: p(f())
+    except Exception as e: p(type(e).__name__, str(e) if not isinstance(e, AttributeError) else "")
+path = pathlib.Path("a.txt"); path.write_bytes(b"one\\r\\ntwo\\nthree")
+f = path.open(encoding="utf-8", errors="replace"); p(f.errors, f.newlines, f.line_buffering, f.write_through)
+p(f.buffer is f.buffer, f.buffer.peek(3)[:3], f.buffer.read1(4)); t(lambda: f.raw); t(lambda: f.peek(1)); t(lambda: f.read1(1))
+f.read(); p(f.newlines); b = f.detach(); p(b.read(), b.tell()); t(f.read); t(f.detach); t(lambda: f.closed); t(lambda: f.encoding); t(lambda: f.name); t(lambda: f.buffer); t(lambda: f.errors); t(f.close); t(f.flush)
+b.seek(0); r = b.raw; buf = bytearray(3); p(b.readinto1(buf), buf, r is b.raw, r.closefd); t(lambda: r.peek(1)); r.seek(0); p(r.readall()); r2 = b.detach(); p(r2 is r, r2.closed); t(b.read); t(lambda: b.closed); t(b.detach); r.seek(1); p(r.read(2)); r.close(); t(r.readall); t(lambda: r.detach())
+""",
+        poop="""
+p = lambda *each: each.print()
+t = lambda f: Try(lambda: p(f())).except_(Exception, lambda e: p(e.kind().name(), e.is_instance(AttributeError).if_true_if_false(lambda: "", lambda: e.message()))).run()
+path = Path("a.txt"); path.write_bytes(b"one\\r\\ntwo\\nthree")
+f = path.open(encoding="utf-8", errors="replace"); p(f.errors, f.newlines, f.line_buffering, f.write_through)
+p(f.buffer.is_identical(f.buffer), f.buffer.peek(3).slice(0, 3), f.buffer.read1(4)); t(lambda: f.raw); t(lambda: f.peek(1)); t(lambda: f.read1(1))
+f.read(); p(f.newlines); b = f.detach(); p(b.read(), b.tell()); t(f.read); t(f.detach); t(lambda: f.closed); t(lambda: f.encoding); t(lambda: f.name); t(lambda: f.buffer); t(lambda: f.errors); t(f.close); t(f.flush)
+b.seek(0); r = b.raw; buf = bytearray(3); p(b.readinto1(buf), buf, r.is_identical(b.raw), r.closefd); t(lambda: r.peek(1)); r.seek(0); p(r.readall()); r2 = b.detach(); p(r2.is_identical(r), r2.closed); t(b.read); t(lambda: b.closed); t(b.detach); r.seek(1); p(r.read(2)); r.close(); t(r.readall); t(lambda: r.detach())
+""",
+    ),
+    "a file of text is configured again": Pair(
+        python="""
+import pathlib
+p = lambda *each: print(each)
+def t(f):
+    try: p(f())
+    except Exception as e: p(type(e).__name__, str(e) if not isinstance(e, AttributeError) else "")
+path = pathlib.Path("a.txt"); path.write_bytes(b"one\\r\\ntwo\\nthree")
+g = path.open(); p(g.reconfigure(encoding="latin-1", errors="ignore", newline="", line_buffering=True, write_through=True)); p(g.encoding, g.errors, g.line_buffering, g.write_through, repr(g.read())); t(lambda: g.reconfigure(encoding="utf-8")); g.close()
+g = path.open(newline=""); g.reconfigure(newline=None); p(repr(g.read()), g.newlines); g.close(); t(lambda: g.reconfigure(errors="x"))
+w = path.open("wb"); t(lambda: w.peek(1)); t(lambda: w.errors); t(lambda: w.newlines); t(lambda: w.line_buffering); t(lambda: w.buffer); w.raw.write(b"q"); w.write(b"z"); w.close(); p(path.read_bytes())
+""",
+        poop="""
+p = lambda *each: each.print()
+t = lambda f: Try(lambda: p(f())).except_(Exception, lambda e: p(e.kind().name(), e.is_instance(AttributeError).if_true_if_false(lambda: "", lambda: e.message()))).run()
+path = Path("a.txt"); path.write_bytes(b"one\\r\\ntwo\\nthree")
+g = path.open(); p(g.reconfigure(encoding="latin-1", errors="ignore", newline="", line_buffering=True, write_through=True)); p(g.encoding, g.errors, g.line_buffering, g.write_through, g.read().repr()); t(lambda: g.reconfigure(encoding="utf-8")); g.close()
+g = path.open(newline=""); g.reconfigure(newline=None); p(g.read().repr(), g.newlines); g.close(); t(lambda: g.reconfigure(errors="x"))
+w = path.open("wb"); t(lambda: w.peek(1)); t(lambda: w.errors); t(lambda: w.newlines); t(lambda: w.line_buffering); t(lambda: w.buffer); w.raw.write(b"q"); w.write(b"z"); w.close(); p(path.read_bytes())
+""",
+    ),
+    "a stream in memory is under a file of text": Pair(
+        python="""
+import io
+p = lambda *each: print(each)
+def t(f):
+    try: p(f())
+    except Exception as e: p(type(e).__name__, str(e) if not isinstance(e, AttributeError) else "")
+m = io.BytesIO(b"ab\\ncd"); x = io.TextIOWrapper(m, encoding="ascii"); p(x.buffer is m, x.read(), x.detach() is m, m.getvalue()); t(m.detach); t(io.StringIO().detach); t(lambda: io.StringIO().errors); t(lambda: io.StringIO().buffer); t(lambda: m.peek(1)); t(lambda: m.raw); t(lambda: io.StringIO().write_through); t(lambda: io.StringIO().reconfigure())
+class Mine(io.BytesIO): pass
+n = Mine(b"k"); x = io.TextIOWrapper(n); p(x.buffer is n); x.detach()
+""",
+        poop="""
+p = lambda *each: each.print()
+t = lambda f: Try(lambda: p(f())).except_(Exception, lambda e: p(e.kind().name(), e.is_instance(AttributeError).if_true_if_false(lambda: "", lambda: e.message()))).run()
+m = Io.BytesIO(b"ab\\ncd"); x = Io.TextIOWrapper(m, encoding="ascii"); p(x.buffer.is_identical(m), x.read(), x.detach().is_identical(m), m.getvalue()); t(m.detach); t(Io.StringIO().detach); t(lambda: Io.StringIO().errors); t(lambda: Io.StringIO().buffer); t(lambda: m.peek(1)); t(lambda: m.raw); t(lambda: Io.StringIO().write_through); t(lambda: Io.StringIO().reconfigure())
+class Mine(Io.BytesIO): pass
+n = Mine(b"k"); x = Io.TextIOWrapper(n); p(x.buffer.is_identical(n)); x.detach()
+""",
+    ),
+    "a file of gzip's and of tempfile's answers as Python's": Pair(
+        python="""
+import gzip, tempfile
+p = lambda *each: print(each)
+def t(f):
+    try: p(f())
+    except Exception as e: p(type(e).__name__, str(e) if not isinstance(e, AttributeError) else "")
+z = gzip.open("a.gz", "wt"); z.write("hey"); z.close(); z = gzip.open("a.gz"); p(z.peek(2)[:2], z.read1(1), z.read()); t(lambda: z.raw); t(z.detach); z.close(); z = gzip.open("a.gz", "rt"); p(z.buffer.read()); z.close()
+h = tempfile.NamedTemporaryFile("w+"); h.write("t"); h.flush(); p(h.buffer.tell(), h.errors); h.close(); h = tempfile.SpooledTemporaryFile(); h.write(b"abc"); h.seek(0); p(h.read1(2)); t(lambda: h.peek(1)); h.close(); h = tempfile.SpooledTemporaryFile(mode="w+"); p(h.errors, h.newlines); t(lambda: h.buffer); h.close()
+""",
+        poop="""
+p = lambda *each: each.print()
+t = lambda f: Try(lambda: p(f())).except_(Exception, lambda e: p(e.kind().name(), e.is_instance(AttributeError).if_true_if_false(lambda: "", lambda: e.message()))).run()
+z = Gzip.open("a.gz", "wt"); z.write("hey"); z.close(); z = Gzip.open("a.gz"); p(z.peek(2).slice(0, 2), z.read1(1), z.read()); t(lambda: z.raw); t(z.detach); z.close(); z = Gzip.open("a.gz", "rt"); p(z.buffer.read()); z.close()
+h = Tempfile.NamedTemporaryFile("w+"); h.write("t"); h.flush(); p(h.buffer.tell(), h.errors); h.close(); h = Tempfile.SpooledTemporaryFile(); h.write(b"abc"); h.seek(0); p(h.read1(2)); t(lambda: h.peek(1)); h.close(); h = Tempfile.SpooledTemporaryFile(mode="w+"); p(h.errors, h.newlines); t(lambda: h.buffer); h.close()
+""",
+    ),
+    "standard output is written as bytes and configured again": Pair(
+        python="""
+import sys, io, contextlib
+p = lambda *each: print(each)
+sys.stdout.reconfigure(errors="backslashreplace", line_buffering=True); p(sys.stdout.errors, sys.stdout.line_buffering)
+p(sys.stdout.buffer is sys.stdout.buffer)
+with contextlib.redirect_stdout(io.TextIOWrapper(io.BytesIO())) as out: sys.stdout.buffer.write(b"raw")
+p(out.buffer.getvalue())
+""",
+        poop="""
+p = lambda *each: each.print()
+Sys.stdout.reconfigure(errors="backslashreplace", line_buffering=True); p(Sys.stdout.errors, Sys.stdout.line_buffering)
+p(Sys.stdout.buffer.is_identical(Sys.stdout.buffer))
+out = Io.TextIOWrapper(Io.BytesIO())
+With(lambda: Contextlib.redirect_stdout(out)).do(lambda _: Sys.stdout.buffer.write(b"raw"))
+p(out.buffer.getvalue())
+""",
+    ),
     "a hook of the program is told of a SystemExit in a thread": Pair(
         python="""
 import sys, threading

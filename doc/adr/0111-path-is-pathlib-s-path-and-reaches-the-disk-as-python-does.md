@@ -10,6 +10,8 @@ Amends [79. TimeoutError is mirrored under an OSError kept only as its parent](0
 
 Amended by [334. Every mirror's object sends itself what a program overrides](0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)
 
+Amended by [356. A file answers every message of Python's files](0356-a-file-answers-every-message-of-python-s-files.md)
+
 ## Context
 
 A POOP program has no way to read or write a file. Its only channels are `"prompt".input()` and `obj.print()`. `no_open` refuses `open` (ADR 9), `import pathlib` is refused, and `MIGRATION.md` listed `open(...)`, `pathlib` and `io` under *What has no recipe*. ADR 100 left `json.dump` and `json.load` out for the same reason.

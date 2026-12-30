@@ -295,3 +295,38 @@ f.close()
 def test_readinto_refuses_what_it_cannot_fill(source: str, refusal: str) -> None:
     with pytest.raises(ExecutionError, match=refusal):
         Interpreter().run_source(source)
+
+
+@pytest.mark.parametrize(
+    ("source", "refusal"),
+    [
+        (
+            'Io.StringIO("a").peek()',
+            "AttributeError: StringIO does not understand #peek — Python's file "
+            "of this kind does not answer it",
+        ),
+        (
+            "Io.TextIOWrapper(Io.BytesIO()).reconfigure(encoding=5)",
+            "TypeError: #reconfigure's encoding must be a str, got an int",
+        ),
+        (
+            'Io.TextIOWrapper(Io.BytesIO()).reconfigure(write_through="x")',
+            "TypeError: #reconfigure's write_through must be a bool, got a str",
+        ),
+        (
+            'Io.BytesIO(b"a").read1("x")',
+            "TypeError: #read1's size must be an int, got a str",
+        ),
+    ],
+)
+def test_a_file_refuses_what_its_kind_does_not_answer(
+    source: str, refusal: str
+) -> None:
+    with pytest.raises(ExecutionError) as exc_info:
+        Interpreter().run_source(source)
+    assert refusal in str(exc_info.value)
+
+
+def test_a_detached_file_prints(capsys: pytest.CaptureFixture[str]) -> None:
+    source = "f = Io.TextIOWrapper(Io.BytesIO())\nf.detach()\nf.print()"
+    assert _printed(source, capsys) == "<File name='' mode=''>\n"
