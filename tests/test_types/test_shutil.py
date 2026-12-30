@@ -260,6 +260,14 @@ Shutil.SpecialFileError.is_subclass(OSError).print()
             'Shutil.chown("a.txt", 1.5)',
             "#chown's user must be a str or an int, got a float",
         ),
+        (
+            'Shutil.chown("a.txt", 0, dir_fd="d")',
+            "#chown's dir_fd must be an int, got a str",
+        ),
+        (
+            'Shutil.rmtree("d", dir_fd="d")',
+            "#rmtree's dir_fd must be an int, got a str",
+        ),
         ('Shutil.which("sh", "1")', "#which's mode must be an int, got a str"),
         (
             'Shutil.get_terminal_size(["a", 1])',

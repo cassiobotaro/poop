@@ -24,12 +24,9 @@ _OS_NAMES = {name for name in os.__all__ if not name.startswith("_")} | {"path"}
 # POOP program of its own, so pytest is never forked, replaced or aborted.
 _POOP = [sys.executable, "-m", "poop"]
 
-# `os.path`'s names left out: a descriptor and a stat result POOP does not
-# hand out, `commonprefix`, deprecated in 3.15, and `realpath`'s third and
-# fourth kinds of strictness.
+# `os.path`'s names left out: `commonprefix`, deprecated in 3.15, and
+# `realpath`'s third and fourth kinds of strictness.
 _PATH_LEFT_OUT = {
-    "sameopenfile",
-    "samestat",
     "commonprefix",
     "ALLOW_MISSING",
     "ALL_BUT_LAST",
@@ -197,6 +194,11 @@ def test_mkdir_on_an_existing_directory(
 @pytest.mark.parametrize(
     ("source", "sentence"),
     [
+        ('Os.remove("a", dir_fd="b")', "#remove's dir_fd must be an int, got a str"),
+        (
+            "Os.path.samestat(1, 2)",
+            "#samestat expects what Os.stat answers, got an int",
+        ),
         ("Os.remove(1)", "#remove expects a str, a bytes or a path, got an int"),
         ('Os.mkdir("d", "rw")', "#mkdir's mode must be an int, got a str"),
         ('Os.path.join("a", 1)', "#join expects a str, a bytes or a path, got an int"),

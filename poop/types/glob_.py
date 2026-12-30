@@ -12,6 +12,7 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
+from poop.types._argument import an_int
 from poop.types._bridge import to_poop
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
@@ -131,14 +132,12 @@ class Glob(Object, name="Glob"):
             'as in Glob.glob("*.txt")'
         )
 
-    # `dir_fd` is left out: it takes a file descriptor, and POOP has no way to
-    # open one.
-
     @staticmethod
     def glob(
         pathname: Str,
         *,
         root_dir: object = None,
+        dir_fd: object = None,
         recursive: Flag = None,
         include_hidden: Flag = None,
     ) -> List:
@@ -146,6 +145,7 @@ class Glob(Object, name="Glob"):
             _glob.glob,
             _pattern(pathname, "glob"),
             root_dir=_root(root_dir, "glob"),
+            dir_fd=an_int(dir_fd, "glob", "dir_fd", None),
             recursive=_unwrap_bool(recursive, False),
             include_hidden=_unwrap_bool(include_hidden, False),
         )
@@ -156,6 +156,7 @@ class Glob(Object, name="Glob"):
         pathname: Str,
         *,
         root_dir: object = None,
+        dir_fd: object = None,
         recursive: Flag = None,
         include_hidden: Flag = None,
     ) -> GlobIterator:
@@ -163,6 +164,7 @@ class Glob(Object, name="Glob"):
             _glob.iglob,
             _pattern(pathname, "iglob"),
             root_dir=_root(root_dir, "iglob"),
+            dir_fd=an_int(dir_fd, "iglob", "dir_fd", None),
             recursive=_unwrap_bool(recursive, False),
             include_hidden=_unwrap_bool(include_hidden, False),
         )

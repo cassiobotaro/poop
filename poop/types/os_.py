@@ -27,6 +27,7 @@ from poop.types._message import article
 from poop.types._os_bridge import (
     STRUCTS,
     DirEntry,
+    StructResult,
     Walk,
     bridged,
     walked,
@@ -78,6 +79,12 @@ def _path(value: object, selector: str) -> str | bytes | pathlib.PurePath:
     raise mirrors.TypeError(
         f"#{selector} expects a str, a bytes or a path, got {_kind(value)}"
     )
+
+
+def _path_or_fd(value: object, selector: str) -> str | bytes | pathlib.PurePath | int:
+    """A path, or the descriptor of a file already open, where Python takes both."""
+    raw = _faithful(value)
+    return int(raw) if isinstance(raw, int) else _path(value, selector)
 
 
 def _name(native: str | bytes) -> Str | Bytes:
@@ -246,6 +253,14 @@ def _strict(value: object) -> bool:
     raise mirrors.TypeError(f"#realpath's strict must be a bool, got {_kind(value)}")
 
 
+def _stat(value: object) -> os.stat_result:
+    if isinstance(value, StructResult) and isinstance(value._native, os.stat_result):
+        return value._native
+    raise mirrors.TypeError(
+        f"#samestat expects what Os.stat answers, got {_kind(value)}"
+    )
+
+
 def _paths(value: object, selector: str) -> list[str | bytes | pathlib.PurePath]:
     return [_path(p, selector) for p in a_collection(value, selector)]
 
@@ -254,10 +269,8 @@ def _paths(value: object, selector: str) -> list[str | bytes | pathlib.PurePath]
 class OsPath(Object, name="Os.path"):
     """Python's `os.path`, as a class: `Os.path.join("a", "b.txt")`.
 
-    Every name in Python 3.15's `posixpath.__all__` but `sameopenfile` and
-    `samestat`, which take a descriptor and a stat result POOP does not hand
-    out, `commonprefix`, which 3.15 deprecates for `commonpath`, and
-    `ALLOW_MISSING` and `ALL_BUT_LAST`, `realpath`'s third and fourth kinds
+    Every name in Python 3.15's `posixpath.__all__` but `commonprefix`,
+    which 3.15 deprecates for `commonpath`, and `ALLOW_MISSING` and `ALL_BUT_LAST`, `realpath`'s third and fourth kinds
     of strictness. `tests/test_types/test_os.py` holds the class to it.
     """
 
@@ -297,7 +310,7 @@ class OsPath(Object, name="Os.path"):
 
     @staticmethod
     def exists(path: object) -> Boolean:
-        return to_boolean(os.path.exists(_path(path, "exists")))
+        return to_boolean(os.path.exists(_path_or_fd(path, "exists")))
 
     @staticmethod
     def lexists(path: object) -> Boolean:
@@ -309,11 +322,11 @@ class OsPath(Object, name="Os.path"):
 
     @staticmethod
     def isdir(s: object) -> Boolean:
-        return to_boolean(os.path.isdir(_path(s, "isdir")))
+        return to_boolean(os.path.isdir(_path_or_fd(s, "isdir")))
 
     @staticmethod
     def isfile(path: object) -> Boolean:
-        return to_boolean(os.path.isfile(_path(path, "isfile")))
+        return to_boolean(os.path.isfile(_path_or_fd(path, "isfile")))
 
     @staticmethod
     def islink(path: object) -> Boolean:
@@ -333,25 +346,39 @@ class OsPath(Object, name="Os.path"):
 
     @staticmethod
     def getsize(filename: object) -> Int:
-        return Int(on_disk(os.path.getsize, _path(filename, "getsize")))
+        return Int(on_disk(os.path.getsize, _path_or_fd(filename, "getsize")))
 
     @staticmethod
     def getatime(filename: object) -> object:
-        return to_poop(on_disk(os.path.getatime, _path(filename, "getatime")))
+        return to_poop(on_disk(os.path.getatime, _path_or_fd(filename, "getatime")))
 
     @staticmethod
     def getmtime(filename: object) -> object:
-        return to_poop(on_disk(os.path.getmtime, _path(filename, "getmtime")))
+        return to_poop(on_disk(os.path.getmtime, _path_or_fd(filename, "getmtime")))
 
     @staticmethod
     def getctime(filename: object) -> object:
-        return to_poop(on_disk(os.path.getctime, _path(filename, "getctime")))
+        return to_poop(on_disk(os.path.getctime, _path_or_fd(filename, "getctime")))
 
     @staticmethod
     def samefile(f1: object, f2: object) -> Boolean:
         return to_boolean(
-            on_disk(os.path.samefile, _path(f1, "samefile"), _path(f2, "samefile"))
+            on_disk(
+                os.path.samefile,
+                _path_or_fd(f1, "samefile"),
+                _path_or_fd(f2, "samefile"),
+            )
         )
+
+    @staticmethod
+    def sameopenfile(fp1: object, fp2: object) -> Boolean:
+        first = an_int(fp1, "sameopenfile", "fp1")
+        second = an_int(fp2, "sameopenfile", "fp2")
+        return to_boolean(on_disk(os.path.sameopenfile, first, second))
+
+    @staticmethod
+    def samestat(s1: object, s2: object) -> Boolean:
+        return to_boolean(os.path.samestat(_stat(s1), _stat(s2)))
 
     @staticmethod
     def join(a: object, *p: object) -> Str | Bytes:
@@ -623,21 +650,46 @@ class Os(Object, metaclass=_OsMeta, name="Os"):
 
     @staticmethod
     def listdir(path: object = ".") -> List:
-        return List(*(_name(n) for n in on_disk(os.listdir, _path(path, "listdir"))))
+        return List(
+            *(_name(n) for n in on_disk(os.listdir, _path_or_fd(path, "listdir")))
+        )
 
     @staticmethod
-    def mkdir(path: object, mode: object = 0o777) -> NoneClass:
-        on_disk(os.mkdir, _path(path, "mkdir"), an_int(mode, "mkdir", "mode"))
+    def mkdir(
+        path: object, mode: object = 0o777, *, dir_fd: object = None
+    ) -> NoneClass:
+        on_disk(
+            os.mkdir,
+            _path(path, "mkdir"),
+            an_int(mode, "mkdir", "mode"),
+            dir_fd=an_int(dir_fd, "mkdir", "dir_fd", None),
+        )
         return none
 
     @staticmethod
-    def remove(path: object) -> NoneClass:
-        on_disk(os.remove, _path(path, "remove"))
+    def remove(path: object, *, dir_fd: object = None) -> NoneClass:
+        on_disk(
+            os.remove,
+            _path(path, "remove"),
+            dir_fd=an_int(dir_fd, "remove", "dir_fd", None),
+        )
         return none
 
     @staticmethod
-    def rename(src: object, dst: object) -> NoneClass:
-        on_disk(os.rename, _path(src, "rename"), _path(dst, "rename"))
+    def rename(
+        src: object,
+        dst: object,
+        *,
+        src_dir_fd: object = None,
+        dst_dir_fd: object = None,
+    ) -> NoneClass:
+        on_disk(
+            os.rename,
+            _path(src, "rename"),
+            _path(dst, "rename"),
+            src_dir_fd=an_int(src_dir_fd, "rename", "src_dir_fd", None),
+            dst_dir_fd=an_int(dst_dir_fd, "rename", "dst_dir_fd", None),
+        )
         return none
 
     # --- the process ---
@@ -892,13 +944,16 @@ class Os(Object, metaclass=_OsMeta, name="Os"):
     # --- file descriptors ---
 
     @staticmethod
-    def open(path: object, flags: object, mode: object = 0o777) -> Int:
+    def open(
+        path: object, flags: object, mode: object = 0o777, *, dir_fd: object = None
+    ) -> Int:
         return Int(
             on_disk(
                 os.open,
                 _path(path, "open"),
                 an_int(flags, "open", "flags"),
                 an_int(mode, "open", "mode"),
+                dir_fd=an_int(dir_fd, "open", "dir_fd", None),
             )
         )
 

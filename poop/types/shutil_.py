@@ -276,11 +276,14 @@ class Shutil(Object, name="Shutil"):
         )
 
     @staticmethod
-    def rmtree(path: Name, ignore_errors: Flag = False) -> NoneClass:
+    def rmtree(
+        path: Name, ignore_errors: Flag = False, *, dir_fd: object = None
+    ) -> NoneClass:
         on_disk(
             shutil.rmtree,
             _word(path, "rmtree"),
             ignore_errors=_flag(ignore_errors, "rmtree", "ignore_errors"),
+            dir_fd=an_int(dir_fd, "rmtree", "dir_fd", None),
         )
         return none
 
@@ -361,6 +364,7 @@ class Shutil(Object, name="Shutil"):
         user: Str | Int | NoneClass | None = None,
         group: Str | Int | NoneClass | None = None,
         *,
+        dir_fd: object = None,
         follow_symlinks: Flag = True,
     ) -> NoneClass:
         on_disk(
@@ -368,6 +372,7 @@ class Shutil(Object, name="Shutil"):
             _word(path, "chown"),
             _owner(user, "chown", "user"),
             _owner(group, "chown", "group"),
+            dir_fd=an_int(dir_fd, "chown", "dir_fd", None),
             follow_symlinks=_flag(follow_symlinks, "chown", "follow_symlinks"),
         )
         return none
