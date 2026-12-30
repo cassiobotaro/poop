@@ -48,7 +48,10 @@ _A_PROCESS = {"Subprocess.Popen"}
 
 
 # What each object has its own of, whatever its class says.
-_VARIES = {"Tempfile.TemporaryDirectory.name"}
+_VARIES = {
+    "Tempfile.TemporaryDirectory.name",
+    "Xmlrpc.client.DateTime.value",  # the second it was made in
+}
 
 
 def _another(value: object) -> str | None:
