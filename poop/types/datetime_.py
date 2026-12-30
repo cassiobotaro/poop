@@ -13,6 +13,7 @@ native value in `_value`, hands natives to `datetime` and answers POOP values.
 """
 
 import datetime as dt
+import enum
 import operator
 import re
 import zoneinfo
@@ -233,6 +234,10 @@ class _Temporal(_ValueFirst):
         if programs_own(cls, "__init__"):
             arguments, keywords = _fields(native)
             return cls(*arguments, **keywords)
+        if isinstance(cls, enum.EnumType):
+            # Python calls the class with the fields, which an enum looks up as
+            # one tuple.
+            return cast("Any", cls)(Tuple(*_fields(native)[0]))
         value = object.__new__(cls)
         object.__setattr__(value, "_value", native)
         return value

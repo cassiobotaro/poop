@@ -9496,6 +9496,32 @@ class Rate(Decimal, Enum):
 p(str(Rate.LOW + 1), Rate.LOW.label)
 """,
     ),
+    "a date made from an enum's member is looked up as one": Pair(
+        python="""
+p = lambda *each: print(each)
+from datetime import date, timedelta
+from enum import Enum
+class Day(date, Enum):
+    A = 2024, 1, 2
+try: Day.A.replace(year=2020)
+except ValueError as e: p(e.args[0])
+try: Day.A + timedelta(days=1)
+except ValueError as e: p(e.args[0])
+try: Day.fromordinal(5)
+except ValueError as e: p(e.args[0])
+try: Day.fromisoformat("2024-01-02")
+except ValueError as e: p(e.args[0])
+""",
+        poop="""
+p = lambda *each: each.print()
+class Day(Date, Enum):
+    A = 2024, 1, 2
+Try(lambda: Day.A.replace(year=2020)).except_(ValueError, lambda e: p(e.args.at(0))).run()
+Try(lambda: Day.A + TimeDelta(days=1)).except_(ValueError, lambda e: p(e.args.at(0))).run()
+Try(lambda: Day.fromordinal(5)).except_(ValueError, lambda e: p(e.args.at(0))).run()
+Try(lambda: Day.fromisoformat("2024-01-02")).except_(ValueError, lambda e: p(e.args.at(0))).run()
+""",
+    ),
 }
 
 
