@@ -91,7 +91,10 @@ def _mirrored(exc: OSError) -> Mirror:
         made = mirror(str(exc))
     else:
         names = [
-            repr(os.fsdecode(n)) for n in (exc.filename, exc.filename2) if n is not None
+            # A call sent a descriptor names it where another names the path.
+            repr(n if isinstance(n, int) else os.fsdecode(n))
+            for n in (exc.filename, exc.filename2)
+            if n is not None
         ]
         text = exc.strerror if not names else f"{exc.strerror}: {' -> '.join(names)}"
         made = mirror(text)
