@@ -3970,6 +3970,7 @@ Python's `enum` module, as the six names a program imports from it ([ADR 103](do
 | `str(Color.RED)`, `repr(Color.RED)` | `Color.RED.print()`, `Color.RED.repr()` | `Color.RED` for both; an `IntEnum`, `StrEnum` or `IntFlag` member prints as its value |
 | `Color(1)` | the same | the member holding `1`; a value no member holds raises `ValueError: 5 is not a valid Color`. `Planet((3, 4))` and `Planet(3, 4)` find the member of a `tuple` |
 | `class Color(str, Enum): RED = "r"` | the same | a member that is a `str` too, `Color.RED == "r"`, and prints as `Color.RED`; so with `int`, `float` or any other type of value ([ADR 306](doc/adr/0306-an-enum-mixes-in-a-type-of-value-and-is-found-by-a-tuple.md)) |
+| `class Day(date, Enum): FIRST = 2020, 1, 1` | `class Day(Date, Enum): FIRST = 2020, 1, 1` | a member that is a `Date` too, whose value is `Date(2020, 1, 1)`; so with `Decimal`, `Counter` or any other class of the library, and with a dataclass |
 | `_generate_next_value_`, `_missing_` | the same | the hooks `auto()` and a failed lookup call, handed POOP values |
 | `Color["RED"]` | `Color.at("RED")` | the member, aliases included; a missing name raises `KeyError` |
 | `len(Color)`, `list(Color)`, `for c in Color:` | `Color.len()`, `Color.list()`, `Color.do(lambda c: …)`, `Color.iter()` | the canonical members, in definition order |
