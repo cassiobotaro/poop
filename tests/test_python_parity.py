@@ -9870,6 +9870,20 @@ jar.at_put("a", Level.LOW)
 p(jar.at("a").value, jar.output())
 """,
     ),
+    "pprint names a subclass of Fraction": Pair(
+        python="""
+p = lambda *each: print(each)
+from fractions import Fraction
+from pprint import pformat
+class Half(Fraction): pass
+p(pformat([Half(1, 2)]))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Half(Fraction): pass
+p(Pprint.pformat([Half(1, 2)]))
+""",
+    ),
 }
 
 
