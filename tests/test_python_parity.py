@@ -10085,6 +10085,25 @@ attempt(lambda: list(Long()).sorted())
 p({*Long()})
 """,
     ),
+    "an iterator over a dict's items tells how many are left": Pair(
+        python="""
+p = lambda *each: print(each)
+import operator
+d = {1: 2, 3: 4}
+pairs = iter(d.items())
+p(operator.length_hint(pairs), operator.length_hint(reversed(d.items())))
+next(pairs)
+p(operator.length_hint(pairs))
+""",
+        poop="""
+p = lambda *each: each.print()
+d = {1: 2, 3: 4}
+pairs = d.items().iter()
+p(Operator.length_hint(pairs), Operator.length_hint(d.items().reversed()))
+pairs.next()
+p(Operator.length_hint(pairs))
+""",
+    ),
 }
 
 

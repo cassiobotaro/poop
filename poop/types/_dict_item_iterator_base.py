@@ -1,11 +1,13 @@
 from itertools import starmap
+from operator import length_hint
 from typing import TYPE_CHECKING
 
 from poop.types._iterator_base import _IteratorBase
+from poop.types._sentinel import UNPEEKED
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Iterator
 
     from poop.types.object import Object
 
@@ -23,7 +25,16 @@ class _DictItemIteratorBase(_IteratorBase[Tuple], name="object"):
     keeps ``_IteratorBase``'s default name.
     """
 
-    __slots__ = ()
+    __slots__ = ("_pairs",)
 
     def __init__(self, pairs: Iterable[tuple[Object, Object]]) -> None:
-        super().__init__(starmap(Tuple, pairs))
+        self._pairs: Iterator[tuple[Object, Object]] = iter(pairs)
+        super().__init__(starmap(Tuple, self._pairs))
+
+    def __length_hint__(self) -> int:
+        # The `starmap` gives no hint, what it reads does; and the one
+        # `has_next` parked is still to come.
+        left = length_hint(self._pairs, -1)
+        if left < 0:
+            return NotImplemented  # an `OrderedDict`'s, as in Python
+        return left + (self._peeked is not UNPEEKED)
