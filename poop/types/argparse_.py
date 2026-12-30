@@ -19,6 +19,7 @@ instead, which `Try` catches.
 """
 
 import argparse
+import enum
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
@@ -246,6 +247,9 @@ def _choices(value: object) -> Any:  # noqa: ANN401 — whatever `argparse` look
         type(choice).__module__ == "__main__" for choice in value._items
     ):
         # A choice of a program's own class compares with POOP's objects.
+        return LentWalk(value)
+    if isinstance(value, enum.EnumType):
+        # Its members are POOP's, as the value `type` built is.
         return LentWalk(value)
     given = lent(value)
     own = given is value and not isinstance(value, type)
