@@ -7249,6 +7249,25 @@ epoll = Select.epoll(); epoll.register(one, Select.EPOLLOUT); p(epoll.poll(0).le
 epoll.modify(one, 0); p(epoll.poll(0).len()); epoll.unregister(one); epoll.close()
 """,
     ),
+    "a signal is written to a descriptor, and sent through one": Pair(
+        python="""
+import os, signal
+p = lambda *each: print(each)
+def t(f):
+    try: p(f())
+    except Exception as e: p(type(e).__name__, getattr(e, "errno", None))
+r, w = os.pipe(); t(lambda: signal.set_wakeup_fd(w)); os.set_blocking(w, False); p(signal.set_wakeup_fd(w))
+signal.signal(signal.SIGUSR1, lambda s, f: p("got", s)); me = os.pidfd_open(os.getpid()); p(signal.pidfd_send_signal(me, signal.SIGUSR1)); p(list(os.read(r, 9)) == [signal.SIGUSR1])
+p(signal.set_wakeup_fd(-1, warn_on_full_buffer=False) == w); t(lambda: signal.set_wakeup_fd(999)); t(lambda: signal.pidfd_send_signal(me, 0, None, 1 << 30))
+""",
+        poop="""
+p = lambda *each: each.print()
+t = lambda f: Try(lambda: p(f())).except_(Exception, lambda e: p(e.kind().name(), e.get_attr("errno", None))).run()
+r, w = Os.pipe(); t(lambda: Signal.set_wakeup_fd(w)); Os.set_blocking(w, False); p(Signal.set_wakeup_fd(w))
+Signal.signal(Signal.SIGUSR1, lambda s, f: p("got", s)); me = Os.pidfd_open(Os.getpid()); p(Signal.pidfd_send_signal(me, Signal.SIGUSR1)); p(list(Os.read(r, 9)) == [Signal.SIGUSR1])
+p(Signal.set_wakeup_fd(-1, warn_on_full_buffer=False) == w); t(lambda: Signal.set_wakeup_fd(999)); t(lambda: Signal.pidfd_send_signal(me, 0, None, 1 << 30))
+""",
+    ),
     "a socket is a program's output, and a response has a descriptor": Pair(
         python="""
 import os, pathlib, socket, subprocess, urllib.request

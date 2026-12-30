@@ -3748,7 +3748,7 @@ TypeError: #signal's handler must be Signal.SIG_IGN, Signal.SIG_DFL or a block t
 
 An error a handler raises reaches the program as raised, with its class and its cause, whatever call it interrupted: a `Time.sleep`, an `Os.read` or a `Subprocess.run`.
 
-`Signal.SIG_IGN` and `Signal.SIG_DFL` ignore a signal or put its default back, and `Signal.default_int_handler` is the one that turns Ctrl-C into `KeyboardInterrupt`. `Signals`, `Handlers` and `Sigmasks` are Python's enums, and every member is also an attribute of `Signal`. The masks, the waits and the interval timers are Python's too; `set_wakeup_fd` and `pidfd_send_signal`, which take a file descriptor, are left out.
+`Signal.SIG_IGN` and `Signal.SIG_DFL` ignore a signal or put its default back, and `Signal.default_int_handler` is the one that turns Ctrl-C into `KeyboardInterrupt`. `Signals`, `Handlers` and `Sigmasks` are Python's enums, and every member is also an attribute of `Signal`. The masks, the waits and the interval timers are Python's too, and so are `set_wakeup_fd` and `pidfd_send_signal`, which take a file descriptor ([ADR 355](adr/0355-a-descriptor-goes-where-python-takes-one.md)).
 
 ## Multiprocessing
 

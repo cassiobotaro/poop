@@ -12,10 +12,6 @@ from poop.types.signal_ import SignalModule, StructSiginfo
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-# What `Signal` leaves out of `signal`'s public names: the two that take a
-# file descriptor, which a POOP program never holds (ADR 228).
-_LEFT_OUT = {"set_wakeup_fd", "pidfd_send_signal"}
-
 _TOUCHED = (signal.SIGUSR1, signal.SIGUSR2, signal.SIGALRM, signal.SIGINT)
 
 
@@ -42,10 +38,10 @@ def _refusal(source: str) -> str:
     return str(exc_info.value)
 
 
-def test_signal_mirrors_signal_s_names_but_the_descriptor_ones() -> None:
+def test_signal_mirrors_signal_s_names() -> None:
     mirrored = {name for name in vars(SignalModule) if is_message(name)}
     public = {name for name in vars(signal) if not name.startswith("_")}
-    assert mirrored == public - _LEFT_OUT
+    assert mirrored == public
 
 
 def test_signal_is_named_signal(capsys: pytest.CaptureFixture[str]) -> None:
@@ -258,6 +254,18 @@ info = Signal.struct_siginfo([1, 2, 3, 4, 5, 6, 7])
         (
             "Signal.signal('x', 0)",
             "TypeError: #signal's signal number must be an int, got a str",
+        ),
+        (
+            "Signal.set_wakeup_fd('x')",
+            "TypeError: #set_wakeup_fd's fd must be an int, got a str",
+        ),
+        (
+            "Signal.set_wakeup_fd(-1, warn_on_full_buffer='x')",
+            "TypeError: #set_wakeup_fd's warn_on_full_buffer must be a bool, got a str",
+        ),
+        (
+            "Signal.pidfd_send_signal(3, 0, 5)",
+            "TypeError: #pidfd_send_signal's siginfo must be none, got an int",
         ),
         (
             "Signal.alarm(1.5)",
