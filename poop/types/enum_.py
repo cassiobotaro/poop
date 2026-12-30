@@ -27,6 +27,7 @@ from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._taken import entered
 from poop.types._unwrap import _is_absent
+from poop.types._value_first import give_value, holds_value_first
 from poop.types.boolean import to_boolean
 from poop.types.int import Int
 from poop.types.list import List
@@ -170,6 +171,8 @@ def _instance_builder(bases: tuple[type, ...]) -> Callable[..., object] | None:
         build: Any = kind.__new__ if own else object.__new__
         made = build(cls, *given) if own else build(cls)
         made._value_ = kind(*given)
+        if holds_value_first(kind):
+            give_value(made, kind, *given)
         return made
 
     return __new__
