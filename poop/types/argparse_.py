@@ -34,6 +34,7 @@ from poop.types._message import article
 from poop.types._mixin import _Mixin
 from poop.types._raised import mirrored_value_error
 from poop.types._raw import _faithful
+from poop.types._sentinel import MISSING
 from poop.types._unequal import overrides, unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -845,12 +846,26 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
     # --- building ---
 
     def add_argument_group(
-        self, title: Str | None = None, description: Str | None = None
+        self,
+        title: Str | None = None,
+        description: Str | None = None,
+        *,
+        argument_default: object = MISSING,
+        conflict_handler: Str | MISSING = MISSING,
     ) -> ArgumentGroup:
+        given: dict[str, object] = {}
+        if argument_default is not MISSING:
+            given["argument_default"] = lent(argument_default)
+        if conflict_handler is not MISSING:
+            given["conflict_handler"] = _text(
+                conflict_handler, "add_argument_group", "conflict_handler"
+            )
         return ArgumentGroup._of(
-            past(self._native).add_argument_group(
+            _answer(
+                past(self._native).add_argument_group,
                 _optional_text(title, "add_argument_group", "title"),
                 _optional_text(description, "add_argument_group", "description"),
+                **given,
             )
         )
 
