@@ -2383,7 +2383,10 @@ def _sweep(receivers: dict[str, object]) -> list[tuple[str, str, str]]:
         for name in sorted(dir(receiver)):
             if not is_message(name) or name in _UNSENDABLE:
                 continue
-            message = getattr(receiver, name, None)
+            try:
+                message = getattr(receiver, name, None)
+            except ValueError:  # `sentinel`, of a process that has not started
+                continue
             if not callable(message):
                 continue
             for bad in _wrong_arguments():
