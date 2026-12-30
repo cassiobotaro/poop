@@ -45,7 +45,7 @@ class _NamedTuple(Tuple, name="tuple"):
         super().__init_subclass__(name=name, **kwargs)
         made = next(k for k in cls.__mro__ if "_field_names" in vars(k))
         if made is not cls:
-            value_first(cls, vars(made)["__init__"])
+            value_first(cls)
 
     @classmethod
     def make(cls, iterable: Object) -> Self:

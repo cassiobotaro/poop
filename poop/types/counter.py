@@ -11,7 +11,7 @@ import collections
 import operator
 import threading
 from reprlib import recursive_repr
-from typing import TYPE_CHECKING, Any, Never, Self, cast, override
+from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, override
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, an_int
@@ -20,6 +20,7 @@ from poop.types._hooked import crossing, hooked, past
 from poop.types._mapping import stores
 from poop.types._unequal import programs_own, written_by_program
 from poop.types._unwrap import _is_absent
+from poop.types._value_first import _ValueFirst
 from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
 from poop.types.list import List
@@ -85,8 +86,9 @@ _HOOKS = {
 }
 
 
-class Counter(Dict, name="Counter"):
+class Counter(_ValueFirst, Dict, name="Counter"):
     __slots__ = ("__weakref__",)
+    _made_from_arguments: ClassVar[bool] = False
 
     def __init__(
         self, other: Object | NoneClass | None = None, /, **pairs: Object

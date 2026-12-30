@@ -25,6 +25,7 @@ from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import BUFFERS, Buffer, _faithful
+from poop.types._value_first import _ValueFirst
 from poop.types.bytes import Bytes
 from poop.types.exceptions import module_mirror
 from poop.types.int import Int
@@ -195,7 +196,7 @@ def _records(native: Iterator[tuple[object, ...]]) -> UnpackIterator:
 
 
 @final
-class Struct(Object, metaclass=_StructModule, name="Struct"):
+class Struct(_ValueFirst, Object, metaclass=_StructModule, name="Struct"):
     """Python's `struct.Struct`, and on its class side, Python's `struct`.
 
     `Struct(">I").pack(1)` and `Struct.pack(">I", 1)` both answer

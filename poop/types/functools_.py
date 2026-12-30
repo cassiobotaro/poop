@@ -27,6 +27,7 @@ from poop.types._numeric_compare import _num_value
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING, NOT_NUMERIC
 from poop.types._unwrap import _is_absent
+from poop.types._value_first import _ValueFirst
 from poop.types.block import Block, BoundBlock
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.dict import Dict
@@ -91,7 +92,7 @@ _AS_IT_IS = Crossing(lambda value: value, lambda value: value)
 
 
 @final
-class Partial(Object, name="partial"):
+class Partial(_ValueFirst, Object, name="partial"):
     """`partial(block, 1)`: `block` with its first arguments already given.
 
     `func`, `args` and `keywords` are attributes, as in Python.

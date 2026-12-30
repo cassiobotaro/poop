@@ -3490,6 +3490,8 @@ These tables list what each type answers, message by message. The reasoning behi
 
 `class Loud(Zipfile.ZipFile)` overrides the messages Python's `zipfile.ZipFile` answers, under their names and with their parameters, and `super()` reaches Python's. Python's class sends itself its own messages, and a program's override is the one that runs: an `open` written by `Loud` is what `write` and `read` use, as in Python. That holds for every class of an injected module ([ADR 334](doc/adr/0334-every-mirror-s-object-sends-itself-what-a-program-overrides.md)). An override is handed POOP values and answers one, and what it raises reaches the program as raised. It may also be set later, on one object of a program's class, `parser.error = lambda message: ...`, or on the class ([ADR 336](doc/adr/0336-an-override-may-be-set-on-the-object.md)).
 
+A subclass with an `__init__` of its own keeps its value where Python's class makes it in `__new__`, whatever that `__init__` sends up: `class Release(Date)` is the date `Release(2024, 1, 2)` names, and a `Counter` or a `deque` starts empty. A program writes no `__new__`, so an `__init__` that takes its arguments in another order passes them to `super().__init__`.
+
 ### The class side (`PoopMeta`)
 
 | Smalltalk message | Method | Behavior |

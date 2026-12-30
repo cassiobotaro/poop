@@ -23,7 +23,6 @@ from poop.types import mirrors
 from poop.types._conversion import seconds_of, whole_of
 from poop.types._hooked import crossing, hooked, past
 from poop.types._message import answered, article
-from poop.types._mixin import _Mixin
 from poop.types._numeric_compare import _num_value
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
@@ -31,6 +30,7 @@ from poop.types._reflected import answers_itself
 from poop.types._sentinel import MISSING, NOT_NUMERIC
 from poop.types._unequal import programs_own, unequal
 from poop.types._unwrap import _is_absent
+from poop.types._value_first import _ValueFirst
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.exceptions import PoopExcMeta
 from poop.types.float import Float
@@ -211,7 +211,7 @@ def _fields(native: object) -> tuple[list[Any], dict[str, Any]]:
 _HOOKS = {name: crossing(name) for name in ("isoformat", "strftime", "timetuple")}
 
 
-class _Temporal(_Mixin):
+class _Temporal(_ValueFirst):
     """What the five share: a native payload, its text, and its hash.
 
     Mixins, as the shared bases of the other wrappers are: each concrete class

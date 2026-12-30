@@ -14,7 +14,7 @@ until another thread acts when `block` is true and `timeout` none, and
 """
 
 import queue
-from typing import TYPE_CHECKING, Never, final
+from typing import TYPE_CHECKING, ClassVar, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
@@ -24,6 +24,7 @@ from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, as_flag
+from poop.types._value_first import _ValueFirst
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.exceptions import module_mirror
 from poop.types.none import none
@@ -187,13 +188,14 @@ class PriorityQueue(Queue, name="PriorityQueue"):
 
 
 @final
-class SimpleQueue(Object, name="SimpleQueue"):
+class SimpleQueue(_ValueFirst, Object, name="SimpleQueue"):
     """`queue.SimpleQueue`: first in, first out, unbounded, with no task count."""
 
     __slots__ = (
         "__weakref__",
         "_native",
     )
+    _made_from_arguments: ClassVar[bool] = False
 
     def __init__(self) -> None:
         self._native: queue.SimpleQueue[object] = queue.SimpleQueue()
