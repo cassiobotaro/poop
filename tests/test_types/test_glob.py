@@ -41,7 +41,6 @@ def _caught(send: str, capsys: pytest.CaptureFixture[str]) -> str:
     )
 
 
-# `dir_fd` takes a file descriptor, and POOP has no way to open one.
 def test_glob_mirrors_every_name_of_the_glob_module() -> None:
     # A later Python's new function fails here rather than going unmirrored.
     mirrored = {name for name in vars(Glob) if is_message(name)}
@@ -121,6 +120,7 @@ def test_a_function_answers_what_glob_answers(
             'Glob.glob("*", root_dir=1)',
             "#glob's root_dir must be a str, a bytes or a path, got an int",
         ),
+        ('Glob.glob("*", dir_fd="src")', "#glob's dir_fd must be an int, got a str"),
         (
             'Glob.iglob("*", root_dir=1.5)',
             "#iglob's root_dir must be a str, a bytes or a path, got a float",

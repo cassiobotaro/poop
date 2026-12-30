@@ -7249,6 +7249,50 @@ epoll = Select.epoll(); epoll.register(one, Select.EPOLLOUT); p(epoll.poll(0).le
 epoll.modify(one, 0); p(epoll.poll(0).len()); epoll.unregister(one); epoll.close()
 """,
     ),
+    "a file answers its descriptor, and what takes one takes it": Pair(
+        python="""
+import io, mmap, os
+p = lambda *each: print(each)
+def t(f):
+    try: p(f())
+    except Exception as e: p(type(e).__name__, getattr(e, "errno", None))
+os.makedirs("top/sub"); f = open("top/a.txt", "w+b"); f.write(b"hello"); f.flush()
+p(f.fileno() == f.fileno(), os.fstat(f.fileno()).st_size, os.path.getsize(f.fileno()), os.path.exists(f.fileno()), os.path.isfile(f.fileno()), os.path.isdir(f.fileno()))
+g = open("top/a.txt"); p(os.path.sameopenfile(f.fileno(), g.fileno()), os.path.samestat(os.stat("top"), os.fstat(f.fileno())), os.path.samefile("top/a.txt", g.fileno()))
+m = mmap.mmap(f.fileno(), 0); m[0] = 72; m.close(); p(g.read()); g.close(); t(g.fileno); t(io.StringIO().fileno); t(io.BytesIO().fileno); t(lambda: mmap.mmap(999, 4)); t(lambda: mmap.mmap(-2, 4)); t(lambda: os.path.exists(999)); t(lambda: os.path.getsize(999))
+""",
+        poop="""
+p = lambda *each: each.print()
+t = lambda f: Try(lambda: p(f())).except_(Exception, lambda e: p(e.kind().name(), e.get_attr("errno", None))).run()
+Os.makedirs("top/sub"); f = Path("top/a.txt").open("w+b"); f.write(b"hello"); f.flush()
+p(f.fileno() == f.fileno(), Os.fstat(f.fileno()).st_size, Os.path.getsize(f.fileno()), Os.path.exists(f.fileno()), Os.path.isfile(f.fileno()), Os.path.isdir(f.fileno()))
+g = Path("top/a.txt").open(); p(Os.path.sameopenfile(f.fileno(), g.fileno()), Os.path.samestat(Os.stat("top"), Os.fstat(f.fileno())), Os.path.samefile("top/a.txt", g.fileno()))
+m = Mmap.mmap(f.fileno(), 0); m.at_put(0, 72); m.close(); p(g.read()); g.close(); t(g.fileno); t(Io.StringIO().fileno); t(Io.BytesIO().fileno); t(lambda: Mmap.mmap(999, 4)); t(lambda: Mmap.mmap(-2, 4)); t(lambda: Os.path.exists(999)); t(lambda: Os.path.getsize(999))
+""",
+    ),
+    "a directory's descriptor is where a relative path starts": Pair(
+        python="""
+import glob, os, shutil
+p = lambda *each: print(each)
+def t(f):
+    try: p(f())
+    except Exception as e: p(type(e).__name__, getattr(e, "errno", None))
+os.makedirs("top/sub"); open("top/a.txt", "w").close(); top = os.open("top", os.O_RDONLY)
+p(sorted(glob.glob("*", dir_fd=top)), list(glob.iglob("*.txt", dir_fd=top)), glob.glob("*", dir_fd=999), sorted(os.listdir(top)))
+os.mkdir("made", dir_fd=top); os.rename("made", "moved", src_dir_fd=top, dst_dir_fd=top); p(sorted(os.listdir("top")))
+fd = os.open("n.txt", os.O_CREAT | os.O_WRONLY, dir_fd=top); os.close(fd); os.remove("n.txt", dir_fd=top); shutil.chown("a.txt", os.getuid(), dir_fd=top); shutil.rmtree("moved", dir_fd=top); p(sorted(os.listdir("top")))
+t(lambda: shutil.rmtree("nope", dir_fd=999)); t(lambda: os.mkdir("x", dir_fd=999))
+""",
+        poop="""
+p = lambda *each: each.print()
+t = lambda f: Try(lambda: p(f())).except_(Exception, lambda e: p(e.kind().name(), e.get_attr("errno", None))).run()
+Os.makedirs("top/sub"); Path("top/a.txt").touch(); top = Os.open("top", Os.O_RDONLY)
+p(Glob.glob("*", dir_fd=top).sorted(), list(Glob.iglob("*.txt", dir_fd=top)), Glob.glob("*", dir_fd=999), Os.listdir(top).sorted())
+Os.mkdir("made", dir_fd=top); Os.rename("made", "moved", src_dir_fd=top, dst_dir_fd=top); p(Os.listdir("top").sorted())
+fd = Os.open("n.txt", Os.O_CREAT | Os.O_WRONLY, dir_fd=top); Os.close(fd); Os.remove("n.txt", dir_fd=top); Shutil.chown("a.txt", Os.getuid(), dir_fd=top); Shutil.rmtree("moved", dir_fd=top); p(Os.listdir("top").sorted())
+t(lambda: Shutil.rmtree("nope", dir_fd=999)); t(lambda: Os.mkdir("x", dir_fd=999))
+""",
+    ),
     "a signal is written to a descriptor, and sent through one": Pair(
         python="""
 import os, signal

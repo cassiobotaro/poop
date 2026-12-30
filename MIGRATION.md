@@ -1004,7 +1004,7 @@ Glob.glob("*.py").print()
 Glob.glob("**/*.txt", recursive=True).print()
 ```
 
-> `Glob` is in scope in every program, with no import, and reads the disk as `Path` does, with no sandbox. Every `glob` function is a message of the class, under its name and with its parameters, except `dir_fd`. `import glob` is refused with `import is forbidden — glob is already in scope as Glob, as in Glob.glob("*.txt")`.
+> `Glob` is in scope in every program, with no import, and reads the disk as `Path` does, with no sandbox. Every `glob` function is a message of the class, under its name and with its parameters. `import glob` is refused with `import is forbidden — glob is already in scope as Glob, as in Glob.glob("*.txt")`.
 
 ## The `xml.etree.ElementTree` module
 
@@ -4132,7 +4132,7 @@ Python's `glob` module, as a class with no instances ([ADR 127](doc/adr/0127-glo
 | `glob.iglob(pathname, …)` | `Glob.iglob(pathname, …)` | a one-shot iterator over the same names |
 | `glob.escape(pathname)` | `Glob.escape(pathname)` | the name with its pattern characters escaped |
 | `glob.translate(pat, *, recursive=False, include_hidden=False, seps=None)` | `Glob.translate(pat, …)` | a `str`, the `re` pattern `Re` takes |
-| `glob.glob(p, dir_fd=fd)` | none | `dir_fd` is not mirrored yet |
+| `glob.glob(p, dir_fd=fd)`, `iglob` | `Glob.glob(p, dir_fd=fd)`, `iglob` | the names under the directory `fd` is open on, `Os.open(path, Os.O_RDONLY)` ([ADR 355](doc/adr/0355-a-descriptor-goes-where-python-takes-one.md)) |
 
 The pattern is a `str` or a `bytes`, as in Python, and never a `Path`, which Python's `glob` refuses too; `str(p)` is the pattern to write. A wrong kind of argument is refused in POOP's words: `Glob.glob("*", root_dir=1)` answers `#glob's root_dir must be a str, a bytes or a path, got an int`, and `Glob.translate(b"*")` answers `#translate's pattern must be a str, got a bytes`.
 
@@ -4869,17 +4869,17 @@ Python's `shutil` module, as a class with no instances ([ADR 154](doc/adr/0154-s
 | `shutil.copytree(src, dst, symlinks, ignore, copy_function, ignore_dangling_symlinks, dirs_exist_ok)` | `Shutil.copytree(...)`, with the same parameters | the destination |
 | `shutil.ignore_patterns(*patterns)` | `Shutil.ignore_patterns(*patterns)` | a block over a directory and its names, answering the `set` of names to leave out |
 | `shutil.move(src, dst, copy_function=copy2)` | `Shutil.move(...)` | the destination |
-| `shutil.rmtree(path, ignore_errors=False)` | `Shutil.rmtree(path, ignore_errors=False)` | `None` |
+| `shutil.rmtree(path, ignore_errors=False, *, dir_fd=None)` | `Shutil.rmtree(path, ignore_errors=False, dir_fd=None)` | `None` |
 | `shutil.make_archive(base_name, format, root_dir, base_dir, verbose, dry_run, owner, group)` | `Shutil.make_archive(...)` | a `str`, the archive's name |
 | `shutil.unpack_archive(filename, extract_dir, format, *, filter)` | `Shutil.unpack_archive(...)` | `None`; `Shutil.ReadError` for what is no archive |
 | `shutil.get_archive_formats()`, `get_unpack_formats()` | the same, on `Shutil` | a `list` of `tuple`s |
 | `shutil.which(cmd, mode, path)` | `Shutil.which(...)` | a `str`, or `None` |
-| `shutil.chown(path, user, group, *, follow_symlinks=True)` | `Shutil.chown(...)` | `None` |
+| `shutil.chown(path, user, group, *, dir_fd=None, follow_symlinks=True)` | `Shutil.chown(...)` | `None` |
 | `shutil.disk_usage(path)` | `Shutil.disk_usage(path)` | a named tuple with `total`, `used` and `free` |
 | `shutil.get_terminal_size(fallback=(80, 24))` | `Shutil.get_terminal_size(...)` | a named tuple with `columns` and `lines` |
 | `shutil.Error`, `SameFileError`, `SpecialFileError` | `Shutil.Error`, and so on | the classes of `shutil`'s failures, each an `OSError` |
 
-A path is a `str` or a `Path`, and a copy, a move, `rmtree`, `chown`, `which` and `disk_usage` take a `bytes` path as well, answering `bytes` for one, as `Shutil.copy(b"a.txt", b"b.txt")` answers `b'b.txt'`; the disk is reached with no sandbox, as `Path` reaches it. `ignore` is a block over a directory and the `list` of its names, answering a collection of the names to leave out; `copy_function` is a block over a source and a destination. A wrong kind is refused in POOP's words: `Shutil.copy(5, "x")` answers `#copy expects a str, a bytes or a path, got an int`. A failure on the disk is worded as `Path`'s are, and `shutil`'s own keep their sentences: `Shutil.copy("a.txt", "a.txt")` is `SameFileError: 'a.txt' and 'a.txt' are the same file`. `rmtree`'s `onerror`, `onexc` and `dir_fd`, `chown`'s `dir_fd`, `make_archive`'s `logger` and the four functions that register and unregister archive formats have no POOP form.
+A path is a `str` or a `Path`, and a copy, a move, `rmtree`, `chown`, `which` and `disk_usage` take a `bytes` path as well, answering `bytes` for one, as `Shutil.copy(b"a.txt", b"b.txt")` answers `b'b.txt'`; the disk is reached with no sandbox, as `Path` reaches it. `ignore` is a block over a directory and the `list` of its names, answering a collection of the names to leave out; `copy_function` is a block over a source and a destination. A wrong kind is refused in POOP's words: `Shutil.copy(5, "x")` answers `#copy expects a str, a bytes or a path, got an int`. A failure on the disk is worded as `Path`'s are, and `shutil`'s own keep their sentences: `Shutil.copy("a.txt", "a.txt")` is `SameFileError: 'a.txt' and 'a.txt' are the same file`. `rmtree`'s `onerror` and `onexc`, `make_archive`'s `logger` and the four functions that register and unregister archive formats have no POOP form.
 
 ### `Zipfile`
 
@@ -5628,9 +5628,9 @@ Python's `os` module, as a class with no instances ([ADR 195](doc/adr/0195-os-is
 | Python | POOP | Answers |
 |---|---|---|
 | `os.getcwd()` | `Os.getcwd()` | a `str` |
-| `os.listdir(path=".")` | `Os.listdir(path=".")` | a `list` of `str`s |
-| `os.mkdir(path, mode=0o777)` | `Os.mkdir(path, mode=0o777)` | none |
-| `os.remove(path)`, `os.rename(src, dst)` | `Os.remove(path)`, `Os.rename(src, dst)` | none |
+| `os.listdir(path=".")` | `Os.listdir(path=".")`; `path` may be a descriptor | a `list` of `str`s |
+| `os.mkdir(path, mode=0o777, *, dir_fd=None)` | `Os.mkdir(path, mode=0o777, dir_fd=None)` | none |
+| `os.remove(path, *, dir_fd=None)`, `os.rename(src, dst, *, src_dir_fd=None, dst_dir_fd=None)` | `Os.remove(...)`, `Os.rename(...)`, the same | none |
 | `os.environ[key]`, `os.environ[key] = value` | `Os.environ.at(key)`, `Os.environ.at_put(key, value)` | a `str` |
 | `os.environ.get`, `setdefault`, `pop`, `update`, `keys`, `values`, `items`, `copy`, `len(os.environ)`, `key in os.environ`, `sorted(os.environ)` | `Os.environ.get`, and so on, `Os.environ.len()`, `Os.environ.includes(key)`, `Os.environ.sorted()` | `keys`, `values` and `items` answer `list`s, `copy` a `dict` |
 | `os.path.join`, `split`, `splitext`, `basename`, `dirname`, `exists`, `isdir`, `getsize`, and the rest of `os.path` | `Os.path.join`, and so on | `str`s, `tuple`s of `str`s, `bool`s or numbers, as `os.path` answers; `bytes` for a `bytes` path |
@@ -5643,7 +5643,7 @@ Python's `os` module, as a class with no instances ([ADR 195](doc/adr/0195-os-is
 | `os.kill(pid, sig)`, `os.killpg(pgid, sig)` | `Os.kill(...)`, `Os.killpg(...)` | none |
 | `os.wait()`, `os.waitpid(pid, options)`; `os.WNOHANG`, `WUNTRACED`, `WCONTINUED` | `Os.wait()`, `Os.waitpid(...)`; `Os.WNOHANG`, and so on | a `tuple` of the pid and the wait status |
 | `os.WIFEXITED(status)`, `WEXITSTATUS`, `WIFSIGNALED`, `WTERMSIG`, `WIFSTOPPED`, `WSTOPSIG`, `WCOREDUMP`, `WIFCONTINUED`, `waitstatus_to_exitcode` | `Os.WIFEXITED(status)`, and so on | a `bool` or an `int` |
-| `os.open(path, flags, mode=0o777)`, `os.close(fd)`, `os.read(fd, n)`, `os.write(fd, data)`, `os.pipe()`; `os.O_RDONLY`, `O_WRONLY`, `O_RDWR`, `O_APPEND`, `O_CREAT`, `O_EXCL`, `O_TRUNC`, `O_NONBLOCK`, `O_CLOEXEC`, `O_NOCTTY`, `O_SYNC` | `Os.open(...)`, and so on | a descriptor, an `int`; `read` answers `bytes`, `pipe` a `tuple` of two descriptors |
+| `os.open(path, flags, mode=0o777, *, dir_fd=None)`, `os.close(fd)`, `os.read(fd, n)`, `os.write(fd, data)`, `os.pipe()`; `os.O_RDONLY`, `O_WRONLY`, `O_RDWR`, `O_APPEND`, `O_CREAT`, `O_EXCL`, `O_TRUNC`, `O_NONBLOCK`, `O_CLOEXEC`, `O_NOCTTY`, `O_SYNC` | `Os.open(...)`, and so on | a descriptor, an `int`; `read` answers `bytes`, `pipe` a `tuple` of two descriptors |
 | `os.fdopen(fd, mode="r", buffering=-1, encoding=None, errors=None, newline=None, closefd=True)` | `Os.fdopen(...)`, the same | a `File` |
 | `os.getenv(key, default=None)`, `putenv`, `unsetenv`, `makedirs`, `removedirs`, `rmdir`, `unlink`, `replace`, `renames`, `chdir`, `chmod`, `chown`, `symlink`, `link`, `readlink`, `truncate`, `utime`, `access`, `umask`, `uname`, `urandom`, `cpu_count`, `dup`, `dup2`, `lseek`, `fsync`, `posix_spawn`, `wait3`, `wait4`, `waitid`, the uid and gid calls, the `sched_*` calls and every other function of `os.__all__` | `Os.getenv(...)`, and so on, with Python's parameters | what Python's answers, as POOP's values |
 | `os.stat(path)`, `lstat`, `fstat`, `statvfs`, `times()`, `uname()`, `get_terminal_size()`; `os.stat_result`, `uname_result`, `terminal_size`, `times_result`, `statvfs_result`, `waitid_result`, `sched_param` | `Os.stat(path)`, and so on; `Os.stat_result`, and so on | a `tuple` whose fields read by name: `Os.stat("a.txt").st_size` |
@@ -5652,7 +5652,7 @@ Python's `os` module, as a class with no instances ([ADR 195](doc/adr/0195-os-is
 | `os.environb`, `os.error`, `os.sep`, `os.linesep`, `os.devnull`, `os.SEEK_SET` and every other constant of `os.__all__` | `Os.environb`, `Os.error`, `Os.sep`, and so on | Python's values; `environb` is the environment with `bytes` keys and values; `error` is `OSError` |
 | `os.name` | `Os.name` | `"posix"` or `"nt"`; `Os.name()` answers `"Os"`, as every class answers its name |
 
-A path is a `str`, a `bytes` or a `Path`, and a `bytes` path answers `bytes`, as `Os.listdir(b".")` answers `[b'a.txt']` ([ADR 253](doc/adr/0253-os-and-shutil-take-a-bytes-path.md)). A failure is `OSError`'s mirror, as in `No such file or directory: 'notes.txt'`, and a missing variable is `KeyError`, as in `Os.environ has no key 'HOME'`. The environment's keys and values are `str`s: `Os.environ.at_put("X", 1)` answers `#at_put's value must be a str, got an int`. A program, its arguments and its environment are `str`s or `Path`s: `Os.execv("/bin/true", "true")` answers `#execv's args must be a list of strs, got a str`. POOP flushes what the program printed before `Os.fork`, `Os.system`, `Os.popen` or an `exec*` or `spawn*` call, so it is printed once and before the child's output. A function from the last rows takes what Python's takes and refuses another kind in POOP's words, naming the message and the kinds it was sent: `Os.chmod(".", "x")` answers `#chmod cannot take a str and a str`. A block it is handed, such as `walk`'s `onerror`, receives POOP's values. `os._exit` and `os._clearenv` are `_private` names, which no program sends; a forked child that must not run the rest of the program replaces itself with an `exec*` call. `os.path`'s `sameopenfile`, `samestat` and the deprecated `commonprefix`, `realpath`'s `ALLOW_MISSING` and `ALL_BUT_LAST`, and `dir_fd` on the functions of the first rows are not mirrored.
+A path is a `str`, a `bytes` or a `Path`, and a `bytes` path answers `bytes`, as `Os.listdir(b".")` answers `[b'a.txt']` ([ADR 253](doc/adr/0253-os-and-shutil-take-a-bytes-path.md)). A failure is `OSError`'s mirror, as in `No such file or directory: 'notes.txt'`, and a missing variable is `KeyError`, as in `Os.environ has no key 'HOME'`. The environment's keys and values are `str`s: `Os.environ.at_put("X", 1)` answers `#at_put's value must be a str, got an int`. A program, its arguments and its environment are `str`s or `Path`s: `Os.execv("/bin/true", "true")` answers `#execv's args must be a list of strs, got a str`. POOP flushes what the program printed before `Os.fork`, `Os.system`, `Os.popen` or an `exec*` or `spawn*` call, so it is printed once and before the child's output. A function from the last rows takes what Python's takes and refuses another kind in POOP's words, naming the message and the kinds it was sent: `Os.chmod(".", "x")` answers `#chmod cannot take a str and a str`. A block it is handed, such as `walk`'s `onerror`, receives POOP's values. `os._exit` and `os._clearenv` are `_private` names, which no program sends; a forked child that must not run the rest of the program replaces itself with an `exec*` call. `Os.path`'s `exists`, `isfile`, `isdir`, `samefile`, `getsize` and the three times take a descriptor in place of a path ([ADR 355](doc/adr/0355-a-descriptor-goes-where-python-takes-one.md)). `os.path`'s deprecated `commonprefix`, and `realpath`'s `ALLOW_MISSING` and `ALL_BUT_LAST`, are not mirrored.
 
 ### `Unittest`
 
