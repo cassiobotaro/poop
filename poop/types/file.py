@@ -7,20 +7,33 @@ file is its own iterator.
 """
 
 import io
+from functools import partial
 from typing import TYPE_CHECKING, Any, Never, Self
 
 from poop.types import mirrors
-from poop.types._argument import a_buffer_to_fill, a_collection, an_int, bytes_like
+from poop.types._argument import (
+    a_buffer_to_fill,
+    a_collection,
+    a_text,
+    an_int,
+    bytes_like,
+)
 from poop.types._hooked import past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
+from poop.types._raised import reraise_programs_own
 from poop.types._raw import Buffer, _faithful
+from poop.types._selectors import not_understood
+from poop.types._sentinel import MISSING
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import none
+from poop.types.object import MessageNotUnderstood
 from poop.types.string import Str
+from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -36,6 +49,9 @@ def _answer(fn: Callable[..., Any], *args: object) -> Any:  # noqa: ANN401 — t
     from poop.types.path_ import answer  # noqa: PLC0415
 
     return answer(fn, *args)
+
+
+_OF_ANOTHER_KIND = "Python's file of this kind does not answer it"
 
 
 class _Lines:
@@ -71,10 +87,12 @@ class File(_IteratorBase[Any], name="File"):
     add what Python's add (ADR 159).
     """
 
-    __slots__ = ("__weakref__", "_binary", "_file")
+    __slots__ = ("__weakref__", "_binary", "_file", "_under")
 
     _file: io.IOBase
     _binary: bool
+    # The native this one reads through, and the object that stands for it.
+    _under: tuple[object, object] | None
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(
@@ -86,6 +104,7 @@ class File(_IteratorBase[Any], name="File"):
         file = object.__new__(cls)
         file._file = native
         file._binary = binary
+        file._under = None
         _IteratorBase.__init__(file, _Lines(file))
         return file
 
@@ -134,6 +153,68 @@ class File(_IteratorBase[Any], name="File"):
         # A stream that would block has read nothing, as Python says it.
         return none if count is None else Int(count)
 
+    def read1(self, size: Int | None = None) -> Bytes:
+        """What one read of the file under this one answers, or what is held."""
+        read = self._own("read1")
+        return Bytes(_answer(read, an_int(size, "read1", "size", -1)))
+
+    def readinto1(self, b: ByteArray | MemoryView) -> Int | NoneClass:
+        self._own("readinto1")
+        return self._filled("readinto1", b)
+
+    def readall(self) -> Bytes | NoneClass:
+        rest = _answer(self._own("readall"))
+        return none if rest is None else Bytes(rest)
+
+    def peek(self, size: Int | None = None) -> Bytes:
+        """The bytes read ahead, which the next read answers again."""
+        peek = self._own("peek")
+        return Bytes(_answer(peek, an_int(size, "peek", "size", 0)))
+
+    # --- the file under this one ---
+
+    def _own(self, name: str) -> Any:  # noqa: ANN401 — the native's method or value
+        """What the native holds under `name`.
+
+        Python has a class for text, for bytes and for a file with no buffer,
+        each with messages the others lack, where POOP has `File`: one the
+        native lacks is refused as a message no `File` answers.
+        """
+        try:
+            return _answer(getattr, past(self._file), name)
+        except AttributeError as exc:
+            reraise_programs_own(exc)
+        raise MessageNotUnderstood(
+            not_understood(type(self).__name__, name, _OF_ANOTHER_KIND),
+            name=name,
+            obj=self,
+        )
+
+    def _standing_for(self, native: Any) -> object:  # noqa: ANN401 — a native file
+        """The object for the file under this one: the same at each send.
+
+        Python answers `None` once it was detached.
+        """
+        if native is None:
+            return none
+        if self._under is None or self._under[0] is not native:
+            self._under = (native, File._of(native, binary=True))
+        return self._under[1]
+
+    @property
+    def buffer(self) -> object:
+        """The bytes under a file of text: `Sys.stdout.buffer.write(b"a")`."""
+        return self._standing_for(self._own("buffer"))
+
+    @property
+    def raw(self) -> object:
+        """The file with no buffer under one of bytes."""
+        return self._standing_for(self._own("raw"))
+
+    def detach(self) -> object:
+        """The file under this one, which is of no use from then on."""
+        return self._standing_for(_answer(self._own("detach")))
+
     # --- writing ---
 
     def write(self, data: object) -> Int:
@@ -181,7 +262,7 @@ class File(_IteratorBase[Any], name="File"):
 
     @property
     def closed(self) -> Boolean:
-        return to_boolean(self._file.closed)
+        return to_boolean(_answer(getattr, self._file, "closed"))
 
     def readable(self) -> Boolean:
         return to_boolean(_answer(past(self._file).readable))
@@ -200,7 +281,7 @@ class File(_IteratorBase[Any], name="File"):
 
     @property
     def name(self) -> Str:
-        return Str(str(getattr(self._file, "name", "")))
+        return Str(str(_answer(getattr, self._file, "name", "")))
 
     @property
     def mode(self) -> Str:
@@ -211,10 +292,65 @@ class File(_IteratorBase[Any], name="File"):
         encoding = getattr(self._file, "encoding", None)
         return none if encoding is None else Str(encoding)
 
+    @property
+    def errors(self) -> Str | NoneClass:
+        errors = self._own("errors")
+        return none if errors is None else Str(errors)
+
+    @property
+    def newlines(self) -> Str | Tuple | NoneClass:
+        """The line endings read so far: none, one, or a tuple of them."""
+        seen = self._own("newlines")
+        if isinstance(seen, tuple):
+            return Tuple(*map(Str, seen))
+        return none if seen is None else Str(seen)
+
+    @property
+    def line_buffering(self) -> Boolean:
+        return to_boolean(self._own("line_buffering"))
+
+    @property
+    def write_through(self) -> Boolean:
+        return to_boolean(self._own("write_through"))
+
+    @property
+    def closefd(self) -> Boolean:
+        return to_boolean(self._own("closefd"))
+
+    def reconfigure(
+        self,
+        *,
+        encoding: object = None,
+        errors: object = None,
+        newline: object = MISSING,
+        line_buffering: object = None,
+        write_through: object = None,
+    ) -> NoneClass:
+        """Changes how a file of text is coded: `Sys.stdout.reconfigure(errors="replace")`."""
+        reconfigure = self._own("reconfigure")
+        given: dict[str, object] = {}
+        texts = {"encoding": encoding, "errors": errors}
+        if newline is not MISSING:
+            texts["newline"] = newline
+        for role, value in texts.items():
+            given[role] = (
+                None if _is_absent(value) else a_text(value, "reconfigure", role, "")
+            )
+        flags = {"line_buffering": line_buffering, "write_through": write_through}
+        for role, value in flags.items():
+            given[role] = None if _is_absent(value) else as_flag(value)
+            if given[role] is None and not _is_absent(value):
+                raise mirrors.TypeError(
+                    f"#reconfigure's {role} must be a bool, "
+                    f"got {article(type(value).__name__)}"
+                )
+        _answer(partial(reconfigure, **given))
+        return none
+
     # --- `With` ---
 
     def __enter__(self) -> Self:
-        if self._file.closed:
+        if self.closed:
             raise mirrors.ValueError("I/O operation on closed file")
         return self
 
@@ -224,4 +360,8 @@ class File(_IteratorBase[Any], name="File"):
         self._file.__exit__(None, None, None)
 
     def __str__(self) -> str:
-        return f"<File name={self.name._value!r} mode={self.mode._value!r}>"
+        try:
+            name = self.name._value
+        except mirrors.ValueError:  # detached from the file that has the name
+            name = ""
+        return f"<File name={name!r} mode={self.mode._value!r}>"
