@@ -20,8 +20,12 @@ from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.block import Block
+from poop.types.boolean import Boolean
+from poop.types.decimal_ import Decimal
 from poop.types.exceptions import NATIVE_TO_POOP, PoopExcMeta
 from poop.types.float import Float
+from poop.types.fraction import Fraction
+from poop.types.int import Int
 from poop.types.list import List
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
@@ -30,9 +34,7 @@ from poop.types.tuple import Tuple
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from poop.types.boolean import Boolean
     from poop.types.exceptions import Mirror
-    from poop.types.int import Int
     from poop.types.none import NoneClass
     from poop.types.string import Str
 
@@ -121,6 +123,41 @@ def _a_middle(
     # Asked for the refusal of no data and of elements with no order.
     _ordered(fn, items, selector)
     return _middle(items, [to_python(item) for item in items], low=low)
+
+
+class _Term:
+    """An element that is not a number, such as a `TimeDelta`.
+
+    `statistics` averages whatever adds, and multiplies and divides by an
+    `int`; its own are natives, which a POOP object is not divided by.
+    """
+
+    __slots__ = ("value",)
+
+    def __init__(self, value: Any) -> None:  # noqa: ANN401 — any object of the program's
+        self.value = value
+
+    def __lt__(self, other: _Term) -> bool:
+        return bool(self.value < other.value)
+
+    def __add__(self, other: _Term) -> _Term:
+        return _Term(self.value + other.value)
+
+    def __mul__(self, count: int) -> _Term:
+        return _Term(self.value * Int(count))
+
+    def __truediv__(self, count: int) -> _Term:
+        return _Term(self.value / Int(count))
+
+
+def _is_a_number(value: object) -> bool:
+    return isinstance(value, (Int, Float, Decimal, Fraction, bool, Boolean))
+
+
+def _terms(items: list[Object], selector: str) -> list[_Term]:
+    # Asked for the refusal of elements with no order.
+    _ordered(sorted, items, selector)
+    return [_Term(item) for item in items]
 
 
 def _weights(weights: object, selector: str) -> list[int | float] | None:
@@ -258,6 +295,9 @@ class Statistics(Object, name="Statistics"):
     @staticmethod
     def median(data: object, /) -> Object:
         items = list(a_collection(data, "median"))
+        if not all(map(_is_a_number, items)):
+            middle = answer(statistics.median, _terms(items, "median"))
+            return cast("Object", middle.value)
         numbers = [a_real(item, "median") for item in items]
         halfway = answer(statistics.median, numbers)
         if len(items) % 2:
@@ -295,14 +335,15 @@ class Statistics(Object, name="Statistics"):
         n: Int | MISSING = MISSING,
         method: Str | MISSING = MISSING,
     ) -> Object:
-        return to_poop(
-            answer(
-                statistics.quantiles,
-                reals(data, "quantiles"),
-                n=4 if n is MISSING else an_int(n, "quantiles", "n"),
-                method="exclusive" if method is MISSING else _word(method, "quantiles"),
-            )
+        items = list(a_collection(data, "quantiles"))
+        numbers = all(map(_is_a_number, items))
+        cuts = answer(
+            statistics.quantiles,
+            reals(items, "quantiles") if numbers else _terms(items, "quantiles"),
+            n=4 if n is MISSING else an_int(n, "quantiles", "n"),
+            method="exclusive" if method is MISSING else _word(method, "quantiles"),
         )
+        return to_poop(cuts) if numbers else List(*(cut.value for cut in cuts))
 
     # Measures of spread.
 

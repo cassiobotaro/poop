@@ -9252,6 +9252,42 @@ Try(lambda: slice(1) < slice(1, 2)).except_(TypeError, lambda e: p("no")).run()
 Try(lambda: slice(1, 2) < 3).except_(TypeError, lambda e: p("no")).run()
 """,
     ),
+    "a median and quantiles take durations and a program's own amounts": Pair(
+        python="""
+p = lambda *each: print(each)
+import statistics
+from datetime import timedelta
+class Money:
+    def __init__(self, v): self.v = v
+    def __lt__(self, other): return self.v < other.v
+    def __add__(self, other): return Money(self.v + other.v)
+    def __mul__(self, k): return Money(self.v * k)
+    def __truediv__(self, k): return Money(self.v / k)
+spans = [timedelta(8), timedelta(1), timedelta(3)]
+p(str(statistics.median(spans)), str(statistics.median([timedelta(1), timedelta(2)])), statistics.median(["c", "a", "b"]))
+p([str(cut) for cut in statistics.quantiles(spans, n=4)], [str(cut) for cut in statistics.quantiles(spans, n=2, method="inclusive")])
+p(statistics.median([Money(3), Money(1)]).v, statistics.quantiles([Money(3), Money(1)], n=2)[0].v)
+try: statistics.median(["a", "b"])
+except TypeError: p("no")
+try: statistics.median([1, "a"])
+except TypeError: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+class Money(Object):
+    def __init__(self, v): self.v = v
+    def __lt__(self, other): return self.v < other.v
+    def __add__(self, other): return Money(self.v + other.v)
+    def __mul__(self, k): return Money(self.v * k)
+    def __truediv__(self, k): return Money(self.v / k)
+spans = [TimeDelta(8), TimeDelta(1), TimeDelta(3)]
+p(str(Statistics.median(spans)), str(Statistics.median([TimeDelta(1), TimeDelta(2)])), Statistics.median(["c", "a", "b"]))
+p(list(Statistics.quantiles(spans, n=4).map(lambda cut: str(cut))), list(Statistics.quantiles(spans, n=2, method="inclusive").map(lambda cut: str(cut))))
+p(Statistics.median([Money(3), Money(1)]).v, Statistics.quantiles([Money(3), Money(1)], n=2).at(0).v)
+Try(lambda: Statistics.median(["a", "b"])).except_(TypeError, lambda e: p("no")).run()
+Try(lambda: Statistics.median([1, "a"])).except_(TypeError, lambda e: p("no")).run()
+""",
+    ),
 }
 
 
