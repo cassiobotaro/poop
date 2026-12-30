@@ -5,7 +5,8 @@ The module is injected as the six names a Python program imports from it
 because an enum is declared by subclassing, and a base class read off a module
 object (`class Color(Enums.Enum)`) has no Python equivalent. `Enum` also
 answers for the module, `@Enum.unique` as `@enum.unique`
-(`doc/adr/0357-enum-answers-unique-verify-member-and-nonmember.md`).
+(`doc/adr/0357-enum-answers-unique-verify-member-and-nonmember.md`), all but
+`global_enum`, which binds names for the program (ADR 358).
 
 Each base is a real `enum` class, built through a metaclass that is both
 `PoopMeta` and `enum.EnumType`: members are the instances `enum` makes, so
@@ -412,6 +413,7 @@ class EnumType(_AliasMeta, enum.EnumType, name="EnumType"):
         *values: object,
         type: object = None,  # noqa: A002 — `enum`'s own parameter name
         start: object = 1,
+        boundary: object = None,
     ) -> Any:  # noqa: ANN401 — a member, or a new enum class
         """`Color(2)` finds a member by value; `Enum("Color", "RED GREEN")` builds one.
 
@@ -426,7 +428,9 @@ class EnumType(_AliasMeta, enum.EnumType, name="EnumType"):
                     *cast("tuple[Object, ...]", (names, *values)),
                 )
             try:
-                return enum.EnumType.__call__(cls, _native_key(cls, value))
+                found = enum.EnumType.__call__(cls, _native_key(cls, value))
+                # A flag that ejects answers the number, which is no member.
+                return found if isinstance(found, enum.Enum) else to_poop(found)
             except ValueError as exc:
                 reraise_programs_own(exc)
                 raise mirrored_value_error(exc) from None
@@ -443,6 +447,7 @@ class EnumType(_AliasMeta, enum.EnumType, name="EnumType"):
             qualname=str(value),
             type=None if _is_absent(type) else _mixed_in(type),
             start=cast("Any", to_python(start)),
+            boundary=_native_boundary(boundary),
         )
 
     def _add_member_(cls, name: str, member: enum.Enum) -> None:
@@ -507,6 +512,40 @@ class EnumType(_AliasMeta, enum.EnumType, name="EnumType"):
     @_module_attribute
     def NAMED_FLAGS(cls) -> object:
         return EnumCheck.NAMED_FLAGS
+
+    @_module_message
+    def show_flag_values(cls, value: object, /) -> List:
+        """`Enum.show_flag_values(flags)`: the powers of two `flags` is made of."""
+        number = to_python(value._value_ if isinstance(value, enum.Enum) else value)
+        if not isinstance(number, int):
+            raise mirrors.TypeError(
+                f"#show_flag_values expects a flag or an int, got {_described(value)}"
+            )
+        try:
+            return List(*map(Int, enum.show_flag_values(number)))
+        except ValueError as exc:
+            reraise_programs_own(exc)
+            raise mirrored_value_error(exc) from None
+
+    @_module_attribute
+    def FlagBoundary(cls) -> type:
+        return FlagBoundary
+
+    @_module_attribute
+    def STRICT(cls) -> object:
+        return FlagBoundary.STRICT
+
+    @_module_attribute
+    def CONFORM(cls) -> object:
+        return FlagBoundary.CONFORM
+
+    @_module_attribute
+    def EJECT(cls) -> object:
+        return FlagBoundary.EJECT
+
+    @_module_attribute
+    def KEEP(cls) -> object:
+        return FlagBoundary.KEEP
 
     find = _of_its_members("find")
     all = _of_its_members("all")
@@ -624,6 +663,14 @@ def _print_as_member(cls: EnumType) -> None:
                 method,
             )
             type.__setattr__(cls, slot, written)
+
+
+def _native_boundary(boundary: object) -> Any:  # noqa: ANN401 — `enum` tells a boundary by identity
+    if _is_absent(boundary):
+        return None
+    if isinstance(boundary, FlagBoundary):
+        return enum.FlagBoundary[boundary._name_]
+    return boundary
 
 
 def _names(names: object) -> object:
@@ -925,6 +972,17 @@ class EnumCheck(StrEnum, name="EnumCheck"):
     CONTINUOUS = Str(enum.CONTINUOUS.value)
     NAMED_FLAGS = Str(enum.NAMED_FLAGS.value)
     UNIQUE = Str(enum.UNIQUE.value)
+
+
+class FlagBoundary(StrEnum, name="FlagBoundary"):
+    """What a flag does with the bits no member names."""
+
+    __slots__ = ()
+
+    STRICT = Str(enum.STRICT.value)
+    CONFORM = Str(enum.CONFORM.value)
+    EJECT = Str(enum.EJECT.value)
+    KEEP = Str(enum.KEEP.value)
 
 
 @final

@@ -610,6 +610,20 @@ $ poop levels.py
 duplicate values found in <enum 'Size'>: SMALL -> S
 ```
 
+A flag built by a call takes a `boundary`, which says what becomes of the bits no member names, and `Enum.show_flag_values` answers the bits of a flag:
+
+```python
+Loose = Flag("Loose", "R W", boundary=Enum.CONFORM)
+Loose(9).print()
+Enum.show_flag_values(Loose.R | Loose.W).print()
+```
+
+```console
+$ poop flags.py
+Loose.R
+1 2
+```
+
 ## Heapq
 
 Python's `heapq` module is `Heapq`, in scope with no import. A heap is a plain `list`, and `Heapq`'s messages change it in place:

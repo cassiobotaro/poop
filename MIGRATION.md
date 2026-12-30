@@ -3986,7 +3986,10 @@ Python's `enum` module, as the six names a program imports from it ([ADR 103](do
 | `Enum("Color", "RED GREEN")`, `Enum("Level", "LOW HIGH", type=int)` | the same | an enum built from a `str`, a `list` of names or of `(name, value)` pairs, or a `dict`; `type` is a class its members extend |
 | `@unique`, `@verify(UNIQUE, CONTINUOUS)` | `@Enum.unique`, `@Enum.verify(Enum.UNIQUE, Enum.CONTINUOUS)` | the enum, or a `ValueError` naming its aliases, the values it skips or, for `Enum.NAMED_FLAGS`, the bits no member names; `Enum.EnumCheck` holds the three checks ([ADR 357](doc/adr/0357-enum-answers-unique-verify-member-and-nonmember.md)) |
 | `LIMIT = nonmember(10)`, `@member` over a `def` or a class | `LIMIT = Enum.nonmember(10)`, `@Enum.member` | a value of the class body that is no member, or a method or a class that is one |
-| `class F(Flag, boundary=STRICT)`, `@global_enum`, `show_flag_values` | none | `no_class_keyword` refuses the class keyword, and the rest of the module is not mirrored yet |
+| `Flag("F", "A B", boundary=CONFORM)` | `Flag("F", "A B", boundary=Enum.CONFORM)` | a flag that drops the bits no member names; `Enum.STRICT` refuses them, `Enum.EJECT` answers an `int` and `Enum.KEEP` keeps them ([ADR 358](doc/adr/0358-enum-answers-the-boundary-of-a-flag-and-its-values.md)) |
+| `class F(Flag, boundary=CONFORM)` | `class F(Flag("Base", [], boundary=Enum.CONFORM))` | the same boundary, from a base with no members: `no_class_keyword` refuses the class keyword |
+| `show_flag_values(flags)` | `Enum.show_flag_values(flags)` | the powers of two a flag or an `int` is made of, as a `list` |
+| `@global_enum` | none | it binds each member as a global, and a program binds its own names: `NORTH = Compass.NORTH` |
 
 ### `Heapq`
 

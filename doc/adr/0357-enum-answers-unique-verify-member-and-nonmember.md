@@ -8,6 +8,8 @@ Accepted
 
 Amends [103. Enum is injected as the six names a program imports from it](0103-enum-is-injected-as-the-six-names-a-program-imports-from-it.md)
 
+Amended by [358. Enum answers the boundary of a flag and its values](0358-enum-answers-the-boundary-of-a-flag-and-its-values.md)
+
 ## Context
 
 ADR 103 left the decorators `unique`, `verify`, `member` and `nonmember` out because a class took no decorator. ADR 259 made any expression one, and left the four unmirrored until a program asked for them. ADR 286 makes what a mirror lacks and Python's module has a bug, and the project owner asked for the known gaps to be filled.

@@ -322,6 +322,11 @@ def test_an_enum_of_a_mirrored_module_is_walked(
             "Enum.verify(Enum.UNIQUE)(int)",
             "TypeError: #verify expects an enum, got the class int",
         ),
+        (
+            'Enum.show_flag_values("a")',
+            "TypeError: #show_flag_values expects a flag or an int, got a str",
+        ),
+        ("Color.STRICT", "Color does not understand #STRICT"),
         ("Color.unique", "Color does not understand #unique"),
         ("Color.RED.verify", "Color does not understand #verify"),
         ("Flag.member", "Flag does not understand #member"),
