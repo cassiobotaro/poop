@@ -26,7 +26,7 @@ to `name()`, and SHALL refuse to be instantiated.
 
 ### Requirement: Every glob function is a message of Glob
 `Glob` SHALL answer every name in Python 3.15's `glob.__all__` as a message
-under the same name and parameters, except `dir_fd`, reading the disk as
+under the same name and parameters, reading the disk as
 `Path` does and answering what `glob` answers as a POOP value.
 
 #### Scenario: Matching in the current directory
@@ -48,6 +48,10 @@ under the same name and parameters, except `dir_fd`, reading the disk as
 #### Scenario: Translating to a regular expression
 - **WHEN** a program runs `Re.match(Glob.translate("src/*.py"), "src/c.py").is_none().print()`
 - **THEN** it prints `False`
+
+#### Scenario: Under a directory's descriptor
+- **WHEN** `src` holds `c.py` and a program runs `Glob.glob("*.py", dir_fd=Os.open("src", Os.O_RDONLY)).repr().print()`
+- **THEN** it prints `['c.py']`
 
 ### Requirement: A wrong kind is refused in POOP's words
 `Glob` SHALL refuse a pattern that is not a `str` or a `bytes`, a `root_dir`
