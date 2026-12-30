@@ -177,6 +177,14 @@ def test_a_missing_file_is_oserrors_mirror(  # noqa: PLR0913, PLR0917 — the ca
     assert _caught(send, kind, capsys) == f"No such file or directory: {sentence}\n"
 
 
+def test_a_failed_call_names_the_descriptor_it_was_sent(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert (
+        _caught("Os.stat(99999)", "OSError", capsys) == "Bad file descriptor: 99999\n"
+    )
+
+
 def test_mkdir_on_an_existing_directory(
     tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
