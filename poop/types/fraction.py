@@ -172,13 +172,13 @@ class Fraction(_NumericCompareMixin, Object, name="Fraction"):
         self._value = _native(numerator, denominator)
 
     @classmethod
-    def from_float(cls, f: object, /) -> Fraction:
+    def from_float(cls, f: object) -> Fraction:
         return wrapped_instance(
             cls, _answer(fractions.Fraction.from_float, _a_real(f, "from_float"))
         )
 
     @classmethod
-    def from_decimal(cls, dec: object, /) -> Fraction:
+    def from_decimal(cls, dec: object) -> Fraction:
         if isinstance(dec, Decimal):
             native: object = dec._value
         else:
@@ -191,7 +191,7 @@ class Fraction(_NumericCompareMixin, Object, name="Fraction"):
         return wrapped_instance(cls, _answer(fractions.Fraction.from_decimal, native))
 
     @classmethod
-    def from_number(cls, number: object, /) -> Fraction:
+    def from_number(cls, number: object) -> Fraction:
         native = _rational(number)
         if native is None and isinstance(number, (Float, Decimal)):
             native = to_python(number)

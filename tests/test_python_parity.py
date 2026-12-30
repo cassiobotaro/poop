@@ -9222,6 +9222,18 @@ p(Math.sumprod([Vat(2), Vat(3)], [4, 5]).v, Math.sumprod([4, 5], [Vat(2), Vat(3)
 Try(lambda: Math.sumprod([Vat(2)], [])).except_(ValueError, lambda e: p(e.message())).run()
 """,
     ),
+    "a Fraction's constructors take their argument by name": Pair(
+        python="""
+p = lambda *each: print(each)
+from decimal import Decimal
+from fractions import Fraction
+p(str(Fraction.from_float(f=0.5)), str(Fraction.from_decimal(dec=Decimal("0.5"))), str(Fraction.from_number(number=3)))
+""",
+        poop="""
+p = lambda *each: each.print()
+p(str(Fraction.from_float(f=0.5)), str(Fraction.from_decimal(dec=Decimal("0.5"))), str(Fraction.from_number(number=3)))
+""",
+    ),
 }
 
 
