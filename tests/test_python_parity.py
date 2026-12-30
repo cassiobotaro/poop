@@ -7449,6 +7449,149 @@ With(lambda: Contextlib.redirect_stdout(out)).do(lambda _: Sys.stdout.buffer.wri
 p(out.buffer.getvalue())
 """,
     ),
+    "an enum is checked by unique and by verify": Pair(
+        python="""
+import enum
+from enum import *
+p = lambda *each: print(each)
+def t(f):
+    try: p(f())
+    except Exception as e: p(type(e).__name__, "" if isinstance(e, AttributeError) else str(e))
+v = lambda check, kind, names: t(lambda: verify(check)(kind("V", names)).__name__)
+t(lambda: unique(Enum("V", {"A": 1, "B": 1, "C": 2, "D": 1}))); t(lambda: unique(Flag("V", "A B")).__name__)
+v(UNIQUE, Enum, {"A": 1, "B": 1}); v(UNIQUE, IntEnum, {"A": 1, "B": 2})
+v(CONTINUOUS, Enum, {"A": 1, "B": 4}); v(CONTINUOUS, IntEnum, {"A": 1, "B": 3}); v(CONTINUOUS, Enum, {"A": 2, "B": 1}); v(CONTINUOUS, Enum, {"A": 7})
+v(CONTINUOUS, Enum, {"A": "a", "B": "c"}); v(CONTINUOUS, Enum, {"A": 1.5, "B": 4.0})
+v(CONTINUOUS, Flag, {"A": 1, "B": 8}); v(CONTINUOUS, IntFlag, {"A": 1, "B": 2})
+v(NAMED_FLAGS, Flag, {"A": 1, "B": 2, "C": 15}); v(NAMED_FLAGS, IntFlag, {"A": 1, "C": 7, "D": 9}); v(NAMED_FLAGS, Flag, {"A": 1, "B": 2, "C": 3})
+v("other", Enum, {"A": 1, "B": 1})
+t(lambda: unique(5)); t(lambda: verify(UNIQUE)(5));
+@verify(UNIQUE, CONTINUOUS)
+@unique
+class Ok(IntEnum):
+    A = auto()
+    B = auto()
+p(Ok.B + 1, str(UNIQUE), UNIQUE.name, EnumCheck("one name per value") is UNIQUE, len(EnumCheck), verify(UNIQUE, CONTINUOUS).checks[1] is CONTINUOUS)
+""",
+        poop="""
+p = lambda *each: each.print()
+t = lambda f: Try(lambda: p(f())).except_(Exception, lambda e: p(e.kind().name(), e.is_instance(AttributeError).if_true_if_false(lambda: "", lambda: e.message()))).run()
+v = lambda check, kind, names: t(lambda: Enum.verify(check)(kind("V", names)).name())
+t(lambda: Enum.unique(Enum("V", {"A": 1, "B": 1, "C": 2, "D": 1}))); t(lambda: Enum.unique(Flag("V", "A B")).name())
+v(Enum.UNIQUE, Enum, {"A": 1, "B": 1}); v(Enum.UNIQUE, IntEnum, {"A": 1, "B": 2})
+v(Enum.CONTINUOUS, Enum, {"A": 1, "B": 4}); v(Enum.CONTINUOUS, IntEnum, {"A": 1, "B": 3}); v(Enum.CONTINUOUS, Enum, {"A": 2, "B": 1}); v(Enum.CONTINUOUS, Enum, {"A": 7})
+v(Enum.CONTINUOUS, Enum, {"A": "a", "B": "c"}); v(Enum.CONTINUOUS, Enum, {"A": 1.5, "B": 4.0})
+v(Enum.CONTINUOUS, Flag, {"A": 1, "B": 8}); v(Enum.CONTINUOUS, IntFlag, {"A": 1, "B": 2})
+v(Enum.NAMED_FLAGS, Flag, {"A": 1, "B": 2, "C": 15}); v(Enum.NAMED_FLAGS, IntFlag, {"A": 1, "C": 7, "D": 9}); v(Enum.NAMED_FLAGS, Flag, {"A": 1, "B": 2, "C": 3})
+v("other", Enum, {"A": 1, "B": 1})
+t(lambda: Enum.unique(5)); t(lambda: Enum.verify(Enum.UNIQUE)(5))
+@Enum.verify(Enum.UNIQUE, Enum.CONTINUOUS)
+@Enum.unique
+class Ok(IntEnum):
+    A = auto()
+    B = auto()
+p(Ok.B + 1, str(Enum.UNIQUE), Enum.UNIQUE.name, Enum.EnumCheck("one name per value").is_identical(Enum.UNIQUE), Enum.EnumCheck.len(), Enum.verify(Enum.UNIQUE, Enum.CONTINUOUS).checks.at(1).is_identical(Enum.CONTINUOUS))
+""",
+    ),
+    "a class body says what is a member of an enum": Pair(
+        python="""
+from enum import *
+p = lambda *each: print(each)
+class C(Enum):
+    X = 1
+    Z = member((auto(), "z"))
+    LIMIT = nonmember(0.5)
+    PAIR = nonmember((1, 2))
+    M = member((3, "a"))
+    double = member(lambda x: x * 2)
+    @member
+    def go(x): return x + 7
+    @member
+    @staticmethod
+    def st(x): return x - 1
+    @member
+    def walk():
+        yield 1
+        yield 2
+    @member
+    class In:
+        q = 3
+    @nonmember
+    class Out:
+        q = 4
+    @nonmember
+    def plain(self): return self.name + "!"
+p([m.name for m in C], C.Z.value, C.LIMIT, C.X.LIMIT, C.PAIR, C.M.value)
+p(C.double.value(4), C.go.value(1), C.st.value(1), list(C.walk.value()), C.In.value.q, C.Out.q, C.X.plain(), C.M.plain())
+class F(Flag):
+    R = member(1)
+    W = auto()
+    N = nonmember(9)
+    Z = member(auto())
+p([m.name for m in F], F.N, F.Z.value, str(F.R | F.W))
+class S(str, Enum):
+    A = member("a")
+    B = nonmember("b")
+p(S.A + "x", S.B, len(S), member(5).value, nonmember(6).value)
+class Base(Enum):
+    k = nonmember(3)
+class Sub(Base):
+    q = 1
+p(Base.k, Sub.k, Sub.q.k, len(Sub))
+class Role(Enum):
+    member = "m"
+    unique = "u"
+p(str(Role.member), Role.unique.value, str(Role.member.unique), str(Role("m")), hasattr(C, "unique"), hasattr(Flag, "verify"))
+""",
+        poop="""
+p = lambda *each: each.print()
+class C(Enum):
+    X = 1
+    Z = Enum.member((auto(), "z"))
+    LIMIT = Enum.nonmember(0.5)
+    PAIR = Enum.nonmember((1, 2))
+    M = Enum.member((3, "a"))
+    double = Enum.member(lambda x: x * 2)
+    @Enum.member
+    def go(x): return x + 7
+    @Enum.member
+    @staticmethod
+    def st(x): return x - 1
+    @Enum.member
+    def walk():
+        yield 1
+        yield 2
+    @Enum.member
+    class In:
+        q = 3
+    @Enum.nonmember
+    class Out:
+        q = 4
+    @Enum.nonmember
+    def plain(self): return self.name + "!"
+p(list(C.map(lambda m: m.name)), C.Z.value, C.LIMIT, C.X.LIMIT, C.PAIR, C.M.value)
+p(C.double.value(4), C.go.value(1), C.st.value(1), list(C.walk.value()), C.In.value.q, C.Out.q, C.X.plain(), C.M.plain())
+class F(Flag):
+    R = Enum.member(1)
+    W = auto()
+    N = Enum.nonmember(9)
+    Z = Enum.member(auto())
+p(list(F.map(lambda m: m.name)), F.N, F.Z.value, str(F.R | F.W))
+class S(str, Enum):
+    A = Enum.member("a")
+    B = Enum.nonmember("b")
+p(S.A + "x", S.B, S.len(), Enum.member(5).value, Enum.nonmember(6).value)
+class Base(Enum):
+    k = Enum.nonmember(3)
+class Sub(Base):
+    q = 1
+p(Base.k, Sub.k, Sub.q.k, Sub.len())
+class Role(Enum):
+    member = "m"
+    unique = "u"
+p(str(Role.member), Role.unique.value, str(Role.member.unique), str(Role("m")), C.has_attr("unique"), Flag.has_attr("verify"))
+""",
+    ),
     "a hook of the program is told of a SystemExit in a thread": Pair(
         python="""
 import sys, threading

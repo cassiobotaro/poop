@@ -153,7 +153,18 @@ from poop.types.email_ import (
     PolicyModule,
     UtilsModule,
 )
-from poop.types.enum_ import Enum, Flag, IntEnum, IntFlag, StrEnum, auto
+from poop.types.enum_ import (
+    Enum,
+    EnumCheck,
+    Flag,
+    IntEnum,
+    IntFlag,
+    StrEnum,
+    auto,
+    member,
+    nonmember,
+    verify,
+)
 from poop.types.errno_ import Errno
 from poop.types.error import Error
 from poop.types.exceptions import MIRRORS, PoopExcMeta
@@ -1408,6 +1419,7 @@ def _receivers() -> dict[str, object]:
             "StrEnum": _member(StrEnum, "Mode", "READ", "READ"),
             "Flag": _member(Flag, "Perm", "R W", "R"),
             "IntFlag": _member(IntFlag, "Bits", "A B", "B"),
+            "EnumCheck": EnumCheck.UNIQUE,
             "partial": Functools.partial(Block(lambda x: x)),
             "PlaceholderType": Functools.Placeholder,
             "KeyWrapper": Functools.cmp_to_key(Block(lambda a, b: Int(0)))(Int(1)),
@@ -1947,7 +1959,7 @@ def _closed_coroutine() -> Coroutine:
 # `test_colorsys.py`, `test_calendar.py`, `test_unicodedata.py` and
 # `test_difflib.py`. An `auto` lives only in a class body, where `enum`
 # replaces it with the member's value as it is assigned; its refusals are
-# pinned in `test_enum.py`. `Itertools` has no instances either, and
+# pinned in `test_enum.py`, with those of `member`, `nonmember` and `verify`. `Itertools` has no instances either, and
 # `Itertools.count` never ends, so every consuming message the sweep sends it
 # would walk forever; both are pinned in `test_itertools.py`. `Dataclasses`
 # has no instances, and a `Field` is answered only by `Dataclasses.fields`;
@@ -2084,6 +2096,9 @@ _UNSAMPLED: frozenset[type] = frozenset(
         String,
         Heapq,
         auto,
+        member,
+        nonmember,
+        verify,
         Itertools,
         Count,
         Bisect,
