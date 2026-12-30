@@ -9711,6 +9711,49 @@ parser.add_argument("--pay", default=Money(), help="pays %(default)s")
 p(parser.format_help(), parser.parse_args([]).at.x)
 """,
     ),
+    "a logged Counter and a named tuple print themselves": Pair(
+        python="""
+p = lambda *each: print(each)
+from collections import Counter, deque, namedtuple
+from enum import Enum
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money:
+    def __str__(self): return "R$ 3"
+import io, logging
+out = io.StringIO()
+handler = logging.StreamHandler(out)
+line = logging.getLogger("line")
+line.setLevel(logging.DEBUG)
+line.propagate = False
+line.addHandler(handler)
+line.debug("%s %s %s %s", Counter("aab"), Point(1, 2), Money(), deque([Point(3, 4)]))
+line.debug(Counter("a"))
+line.debug("%(at)s %(n)d", {"at": Point(1, 2), "n": 2})
+line.debug("%s %s", Level.LOW, frozenset([Point(5, 6)]))
+p(out.getvalue())
+""",
+        poop="""
+p = lambda *each: each.print()
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money(Object):
+    def __str__(self): return "R$ 3"
+out = Io.StringIO()
+handler = Logging.StreamHandler(out)
+line = Logging.getLogger("line")
+line.setLevel(Logging.DEBUG)
+line.propagate = False
+line.addHandler(handler)
+line.debug("%s %s %s %s", Counter("aab"), Point(1, 2), Money(), deque([Point(3, 4)]))
+line.debug(Counter("a"))
+line.debug("%(at)s %(n)d", {"at": Point(1, 2), "n": 2})
+line.debug("%s %s", Level.LOW, frozenset([Point(5, 6)]))
+p(out.getvalue())
+""",
+    ),
 }
 
 
