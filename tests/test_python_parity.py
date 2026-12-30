@@ -10051,6 +10051,40 @@ c = Counter({"a": Level.LOW})
 p(c.at("a").name, c + Counter("a"))
 """,
     ),
+    "a list asks for a length before it takes the first element": Pair(
+        python="""
+p = lambda *each: print(each)
+class Long:
+    def __iter__(self):
+        yield p("read")
+
+    def __length_hint__(self): return 10 ** 30
+
+def attempt(block):
+    try: block()
+    except OverflowError: p("too long")
+attempt(lambda: list(Long()))
+attempt(lambda: [*Long()])
+attempt(lambda: (*Long(),))
+attempt(lambda: sorted(Long()))
+p({*Long()})
+""",
+        poop="""
+p = lambda *each: each.print()
+class Long(Object):
+    def __iter__(self):
+        yield p("read")
+
+    def __length_hint__(self): return 10 ** 30
+
+attempt = lambda block: Try(block).except_(OverflowError, lambda e: p("too long")).run()
+attempt(lambda: list(Long()))
+attempt(lambda: [*Long()])
+attempt(lambda: (*Long(),))
+attempt(lambda: list(Long()).sorted())
+p({*Long()})
+""",
+    ),
 }
 
 

@@ -78,7 +78,7 @@ class Tuple(
     ) -> Tuple:
         # Keyword-only, as on `List.sorted` — CPython's `sorted` takes only the
         # iterable positionally.
-        return Tuple(*_sorted(self._iter_items(), key, reverse))
+        return Tuple(*_sorted(self, key, reverse))
 
     def reversed(self) -> Tuple:
         return Tuple(*builtins.reversed(self._items))

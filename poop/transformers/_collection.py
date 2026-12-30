@@ -27,6 +27,16 @@ if TYPE_CHECKING:
     from poop.types.object import Object
 
 
+def read_whole[T](source: Iterable[T]) -> list[T]:
+    """The elements of `source`, read as Python's `list` reads them.
+
+    A `list` asks how many elements there are before it takes the first, so
+    `list(range(10**14))` is a `MemoryError` at once. `List(*source)` does not
+    ask: it takes elements until there is no memory left.
+    """
+    return [*source]
+
+
 def spread(value: object, kind: str) -> object:
     """`value`, or a refusal naming the literal the reader actually wrote.
 
@@ -40,7 +50,8 @@ def spread(value: object, kind: str) -> object:
     must be an iterable, not int`, naming the receiver in POOP's own spelling.
     """
     if isinstance(value, Iterable):
-        return value
+        # A `set` never asks for the length, in Python either.
+        return value if kind == "set" else read_whole(value)
 
     raise mirrors.TypeError(
         f"a {kind} literal can only spread a collection, "
