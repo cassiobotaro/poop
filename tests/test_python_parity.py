@@ -9119,6 +9119,47 @@ p(Tagged.NEW.count, str(Tagged.NEW.value))
 p(str(Corner.A), Corner.A.value.repr(), Corner.B.total(), str(Corner(Point(1, 3))))
 """,
     ),
+    "an argument's choices are an enum": Pair(
+        python="""
+p = lambda *each: print(each)
+import argparse
+from enum import Enum, IntEnum, StrEnum
+class Color(Enum):
+    RED = "red"
+class Size(StrEnum):
+    BIG = "big"
+class Level(IntEnum):
+    LOW = 1
+parser = argparse.ArgumentParser(prog="paint", exit_on_error=False)
+parser.add_argument("--color", type=Color, choices=Color)
+parser.add_argument("--name", choices=Color)
+parser.add_argument("--size", type=Size, choices=Size)
+parser.add_argument("--level", type=int, choices=Level)
+given = parser.parse_args(["--color", "red", "--name", "red", "--size", "big", "--level", "1"])
+p(str(given.color), given.name, str(given.size), given.level)
+p(parser.format_help())
+try: parser.parse_args(["--name", "green"])
+except argparse.ArgumentError as e: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+class Color(Enum):
+    RED = "red"
+class Size(StrEnum):
+    BIG = "big"
+class Level(IntEnum):
+    LOW = 1
+parser = Argparse.ArgumentParser(prog="paint", exit_on_error=False)
+parser.add_argument("--color", type=Color, choices=Color)
+parser.add_argument("--name", choices=Color)
+parser.add_argument("--size", type=Size, choices=Size)
+parser.add_argument("--level", type=int, choices=Level)
+given = parser.parse_args(["--color", "red", "--name", "red", "--size", "big", "--level", "1"])
+p(str(given.color), given.name, str(given.size), given.level)
+p(parser.format_help())
+Try(lambda: parser.parse_args(["--name", "green"])).except_(Argparse.ArgumentError, lambda e: p("no")).run()
+""",
+    ),
 }
 
 
