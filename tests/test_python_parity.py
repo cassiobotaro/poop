@@ -9814,6 +9814,35 @@ p(Urllib.parse.urlencode({"a": Money(), "b": Level.LOW, "c": [Point(1, 2)]}))
 p(Urllib.parse.urlencode([("c", [Level.LOW, Money()]), (Money(), "x")], doseq=True))
 """,
     ),
+    "a parser keeps the str of a value it reads from a dict": Pair(
+        python="""
+p = lambda *each: print(each)
+from collections import Counter, deque, namedtuple
+from enum import Enum
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money:
+    def __str__(self): return "R$ 3"
+import configparser
+ini = configparser.ConfigParser()
+ini.read_dict({"s": {"a": Money(), "b": Level.LOW}})
+ini.update({"t": {"at": Point(1, 2)}})
+p(ini.get("s", "a"), ini.get("s", "b"), ini.get("t", "at"))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money(Object):
+    def __str__(self): return "R$ 3"
+ini = Configparser.ConfigParser()
+ini.read_dict({"s": {"a": Money(), "b": Level.LOW}})
+ini.update({"t": {"at": Point(1, 2)}})
+p(ini.get("s", "a"), ini.get("s", "b"), ini.get("t", "at"))
+""",
+    ),
 }
 
 

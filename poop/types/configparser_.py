@@ -30,7 +30,8 @@ from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
-from poop.types._taken import entered, walked
+from poop.types._shown import shown
+from poop.types._taken import entries_of, walked
 from poop.types._unequal import programs_own, unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
@@ -211,11 +212,28 @@ def _mapping(value: object, selector: str, role: str) -> Any:  # noqa: ANN401 �
         return None
     if isinstance(value, (RawConfigParser, SectionProxy)):
         return value._native
-    if (entries := entered(value)) is not None:
-        return entries
+    if (entries := entries_of(value)) is not None:
+        # A parser keeps the `str` of each option and value.
+        return {shown(key): shown(held) for key, held in entries.items()}
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be a dict, got {article(type(value).__name__)}"
     )
+
+
+def _sections(value: object) -> Any:  # noqa: ANN401 — a dict, or whatever Python is to refuse
+    """A mapping of sections, each a mapping of options."""
+    if isinstance(value, (RawConfigParser, SectionProxy)):
+        return value._native
+    entries = entries_of(value)
+    if entries is None:
+        return to_python(value)
+    return {to_python(key): _options(held) for key, held in entries.items()}
+
+
+def _options(value: object) -> Any:  # noqa: ANN401 — as `_sections`
+    if isinstance(value, SectionProxy) or entries_of(value) is not None:
+        return _mapping(value, "read_dict", "dictionary")
+    return to_python(value)
 
 
 def _option(value: object, selector: str) -> str:
@@ -829,7 +847,7 @@ class RawConfigParser(_KeyedMixin, Object, name="RawConfigParser"):
     def read_dict(self, dictionary: object, source: Str | str = "<dict>") -> NoneClass:
         answer(
             past(self._native).read_dict,
-            _mapping(dictionary, "read_dict", "dictionary") or {},
+            _mapping(dictionary, "read_dict", "dictionary") and _sections(dictionary),
             a_text(source, "read_dict", "source", "<dict>"),
         )
         return none
@@ -1032,7 +1050,10 @@ class RawConfigParser(_KeyedMixin, Object, name="RawConfigParser"):
         return value
 
     def update(self, /, *others: object, **sections: object) -> NoneClass:
-        taken, named = _changes("update", others, sections)
+        taken, _ = _changes("update", others, {})
+        if taken and isinstance(taken[0], dict):
+            taken = [_sections(others[0])]
+        named = {name: _options(value) for name, value in sections.items()}
         answer(self._native.update, *taken, **named)
         return none
 
