@@ -157,8 +157,12 @@ class Counter(_ValueFirst, Dict, name="Counter"):
     def update(
         self, other: Object | NoneClass | None = None, /, **pairs: Object
     ) -> NoneClass:
+        held = None if self._data or pairs else _mapping_data(other)
         if self._asks():
             self._stored("update", other, pairs, 1)
+        elif held is not None:
+            # Python copies a mapping into an empty counter, its counts as they are.
+            self._data.update(held)
         else:
             self._counted("update", other, pairs, collections.Counter.update)
         return none
