@@ -9754,6 +9754,41 @@ line.debug("%s %s", Level.LOW, frozenset([Point(5, 6)]))
 p(out.getvalue())
 """,
     ),
+    "a csv field is written as str has it": Pair(
+        python="""
+p = lambda *each: print(each)
+from collections import Counter, deque, namedtuple
+from enum import Enum
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money:
+    def __str__(self): return "R$ 3"
+import csv, io
+out = io.StringIO()
+sheet = csv.writer(out, quoting=csv.QUOTE_NONNUMERIC)
+sheet.writerow([Level.LOW, Point(1, 2), Money(), 1.5, "a", None])
+rows = csv.DictWriter(out, ["a", "b", "c"], restval=Money())
+rows.writerow({"a": Level.LOW, "b": Point(1, 2)})
+p(out.getvalue())
+p(next(csv.DictReader(["1"], ["a", "b"], restval=Level.LOW))["b"].name)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money(Object):
+    def __str__(self): return "R$ 3"
+out = Io.StringIO()
+sheet = Csv.writer(out, quoting=Csv.QUOTE_NONNUMERIC)
+sheet.writerow([Level.LOW, Point(1, 2), Money(), 1.5, "a", None])
+rows = Csv.DictWriter(out, ["a", "b", "c"], restval=Money())
+rows.writerow({"a": Level.LOW, "b": Point(1, 2)})
+p(out.getvalue())
+p(Csv.DictReader(["1"], ["a", "b"], restval=Level.LOW).next().at("b").name)
+""",
+    ),
 }
 
 
