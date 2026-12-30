@@ -27,6 +27,7 @@ from poop.types._lookup import a_lookup
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
+from poop.types._template_field import as_field
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.int import Int
@@ -156,7 +157,7 @@ class Template(Object, name="Template"):
         An invalid placeholder keeps CPython's `Invalid placeholder in string:
         line 1, col 5`, which names nothing POOP forbids.
         """
-        named: dict[str, object] = {name: to_python(v) for name, v in kws.items()}
+        named: dict[str, object] = {name: as_field(v) for name, v in kws.items()}
         offered: list[object] = list(named)
         values: Any = named
         if not (mapping is MISSING or _is_absent(mapping)):
