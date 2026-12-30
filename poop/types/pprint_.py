@@ -16,6 +16,7 @@ laid out over lines.
 
 import collections
 import dataclasses
+import fractions
 import pprint
 import re
 import types
@@ -80,7 +81,7 @@ def _crossing(value: object, memo: dict[int, object]) -> object:
             return bool(value)
         case ByteArray():
             return bytearray(value._value)
-        case Int() | Float() | Complex() | Decimal() | Fraction() | Str() | Bytes():
+        case Int() | Float() | Complex() | Decimal() | Str() | Bytes():
             return value._value
         case List() | Dict() | Tuple() | Set() | FrozenSet() | FrozenDict():
             return _container(value, memo)
@@ -89,8 +90,10 @@ def _crossing(value: object, memo: dict[int, object]) -> object:
 
 
 def _held(value: object, memo: dict[int, object]) -> object:
-    """What is laid out by what it holds: a view, a chain, a dataclass."""
+    """What is shown by its class's name or by what it holds: a view, a dataclass."""
     match value:
+        case Fraction():
+            return _named_as(fractions.Fraction, value, Fraction)(value._value)
         case Deque() | ChainMap():
             return _collection(value, memo)
         case MappingProxy():
