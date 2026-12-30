@@ -1,7 +1,8 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from poop.types import mirrors
 from poop.types._argument import an_int
+from poop.types._ordered import _OrderedMixin
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -13,11 +14,15 @@ from poop.types.object import Object
 lazy from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from _typeshed import SupportsRichComparison
+
     from poop.types._index import Index
     from poop.types.boolean import Boolean
 
 
-class Slice(Object, name="slice"):
+class Slice(_OrderedMixin, Object, name="slice"):
     __slots__ = ("_start", "_step", "_stop")
 
     def __init__(
@@ -84,6 +89,16 @@ class Slice(Object, name="slice"):
         if not isinstance(other, Slice):
             return unequal(other)
         return to_boolean(self._fields() == other._fields())
+
+    @override
+    def _compare(
+        self,
+        other: object,
+        op: Callable[[SupportsRichComparison, SupportsRichComparison], object],
+    ) -> Boolean:
+        if not isinstance(other, Slice):
+            return NotImplemented
+        return to_boolean(op(self._fields(), other._fields()))
 
     def __hash__(self) -> int:
         return hash(self._fields())

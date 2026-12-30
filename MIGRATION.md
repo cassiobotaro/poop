@@ -3669,7 +3669,7 @@ A `StopIteration` raised by a block is never read as the end of the collection. 
 | `.step` | `Int \| NoneClass` | an attribute; POOP `none` when not set |
 | `.indices(length)` | `Tuple(Int, Int, Int)` | Normalised start/stop/step for a sequence of the given length; mirrors Python's `slice.indices()` |
 
-A slice is immutable, hashable, comparable with `==`/`!=`, and reusable across collections. `obj.slice(s, stop)`, a slice followed by a bound, is refused. What `obj.slice(...)` answers, by receiver:
+A slice is immutable, hashable, comparable with `==`/`!=` and, by its start, stop and step, with `<`/`<=`/`>`/`>=`, and reusable across collections. `obj.slice(s, stop)`, a slice followed by a bound, is refused. What `obj.slice(...)` answers, by receiver:
 
 | Type | Returns |
 |---|---|
