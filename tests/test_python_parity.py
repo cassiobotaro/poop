@@ -9655,6 +9655,33 @@ m.add_alternative("<p>hi</p>", subtype="html")
 p(m.get_body("plain").get_content(), m.get_body("html").get_content(), m.get_body("related").is_none())
 """,
     ),
+    "a template writes each keyword as str has it": Pair(
+        python="""
+p = lambda *each: print(each)
+from collections import Counter, deque, namedtuple
+from enum import Enum
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money:
+    def __str__(self): return "R$ 3"
+
+from string import Template
+p(Template("$a $b $c $d $e").substitute(a=Counter("aab"), b=Point(1, 2), c=Level.LOW, d=Money(), e=[Point(3, 4)]))
+p(Template("$a $z").safe_substitute(a=Point(1, 2)))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money(Object):
+    def __str__(self): return "R$ 3"
+
+p(String.Template("$a $b $c $d $e").substitute(a=Counter("aab"), b=Point(1, 2), c=Level.LOW, d=Money(), e=[Point(3, 4)]))
+p(String.Template("$a $z").safe_substitute(a=Point(1, 2)))
+""",
+    ),
 }
 
 
