@@ -291,7 +291,7 @@ class _IterableMixin[T: Object](_Mixin):
         return _minmax(builtins.max, "#max", self._walked(), key, default)
 
     def sorted(self, *, key: Key[T] = None, reverse: Boolean = false) -> List:
-        return List(*_sorted(self._iter_items(), key, reverse))
+        return List(*_sorted(self, key, reverse))
 
     def all(self, block: Callable[[T], object] | MISSING = MISSING) -> Boolean:
         block = a_block(block, "all")

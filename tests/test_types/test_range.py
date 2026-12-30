@@ -1,4 +1,4 @@
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -10,6 +10,9 @@ from poop.types.list import List
 from poop.types.none import none
 from poop.types.range import Range
 from poop.types.string import Str
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 
 def _range(start: int, stop: int) -> Range:
@@ -507,3 +510,15 @@ def test_the_native_length_slot_still_fails_past_a_native_length() -> None:
     # reads a range's length through it.
     with pytest.raises(OverflowError):
         len(Range(Int(0), Int(_HUGE - 1)))
+
+
+def test_sorting_a_range_too_long_for_a_list_reads_none_of_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Read first, it would fill the memory of the machine running the suite.
+    def refused(_range: Range) -> Iterator[Int]:
+        yield pytest.fail("an element was read before the length was asked for")
+
+    monkeypatch.setattr(Range, "__iter__", refused)
+    with pytest.raises(OverflowError):
+        Range(Int(0), Int(_HUGE - 1)).sorted()

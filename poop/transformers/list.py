@@ -1,11 +1,15 @@
 import ast
 
-from poop.transformers._collection import LiteralRewriter, make_iterable_from
+from poop.transformers._collection import (
+    LiteralRewriter,
+    make_iterable_from,
+    read_whole,
+)
 from poop.transformers.base import BaseTransformer
 from poop.types._alias import builtin_alias
 from poop.types.list import List
 
-_poop_list_from = make_iterable_from(List, copy=True)
+_poop_list_from = make_iterable_from(List, copy=True, walk=read_whole)
 
 
 class _ListRewriter(LiteralRewriter):
