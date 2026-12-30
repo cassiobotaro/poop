@@ -9843,6 +9843,33 @@ ini.update({"t": {"at": Point(1, 2)}})
 p(ini.get("s", "a"), ini.get("s", "b"), ini.get("t", "at"))
 """,
     ),
+    "a cookie's value is the str of what it is given": Pair(
+        python="""
+p = lambda *each: print(each)
+from collections import Counter, deque, namedtuple
+from enum import Enum
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money:
+    def __str__(self): return "R$ 3"
+from http.cookies import SimpleCookie
+jar = SimpleCookie()
+jar["a"] = Level.LOW
+p(jar["a"].value, jar.output())
+""",
+        poop="""
+p = lambda *each: each.print()
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money(Object):
+    def __str__(self): return "R$ 3"
+jar = Http.cookies.SimpleCookie()
+jar.at_put("a", Level.LOW)
+p(jar.at("a").value, jar.output())
+""",
+    ),
 }
 
 
