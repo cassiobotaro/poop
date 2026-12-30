@@ -9682,6 +9682,35 @@ p(String.Template("$a $b $c $d $e").substitute(a=Counter("aab"), b=Point(1, 2), 
 p(String.Template("$a $z").safe_substitute(a=Point(1, 2)))
 """,
     ),
+    "a help text writes a named tuple's default as str has it": Pair(
+        python="""
+p = lambda *each: print(each)
+from collections import Counter, deque, namedtuple
+from enum import Enum
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money:
+    def __str__(self): return "R$ 3"
+import argparse
+parser = argparse.ArgumentParser(prog="p", add_help=False)
+parser.add_argument("--at", default=Point(1, 2), help="starts at %(default)s")
+parser.add_argument("--pay", default=Money(), help="pays %(default)s")
+p(parser.format_help(), parser.parse_args([]).at.x)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money(Object):
+    def __str__(self): return "R$ 3"
+parser = Argparse.ArgumentParser(prog="p", add_help=False)
+parser.add_argument("--at", default=Point(1, 2), help="starts at %(default)s")
+parser.add_argument("--pay", default=Money(), help="pays %(default)s")
+p(parser.format_help(), parser.parse_args([]).at.x)
+""",
+    ),
 }
 
 

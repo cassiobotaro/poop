@@ -318,6 +318,14 @@ class LentItems(_Listed):
     def insert(self, index: int, value: Any) -> None:
         self.poop._items.insert(index, live(value))
 
+    @override
+    def __repr__(self) -> str:
+        return repr(self.poop)
+
+    @override
+    def __str__(self) -> str:
+        return str(self.poop)
+
 
 class LentEntries(_Mapped):
     """A POOP `dict` as Python reads the one it was given."""
@@ -346,6 +354,14 @@ class LentEntries(_Mapped):
     @override
     def __len__(self) -> int:
         return len(self.poop._data)
+
+    @override
+    def __repr__(self) -> str:
+        return repr(self.poop)
+
+    @override
+    def __str__(self) -> str:
+        return str(self.poop)
 
 
 class LentMembers(MutableSet[Any]):
@@ -383,7 +399,11 @@ class LentMembers(MutableSet[Any]):
 
     @override
     def __repr__(self) -> str:
-        return repr(set(self))
+        return repr(self.poop)
+
+    @override
+    def __str__(self) -> str:
+        return str(self.poop)
 
 
 class LentText(str):
@@ -392,6 +412,14 @@ class LentText(str):
     __slots__ = ("poop",)
 
     poop: Str
+
+    @override
+    def __repr__(self) -> str:
+        return repr(self.poop)
+
+    @override
+    def __str__(self) -> str:
+        return str(self.poop)
 
 
 class LentTuple(tuple[Any, ...]):
@@ -402,6 +430,10 @@ class LentTuple(tuple[Any, ...]):
     @override
     def __repr__(self) -> str:
         return repr(self.poop)
+
+    @override
+    def __str__(self) -> str:
+        return str(self.poop)
 
 
 def _held(value: Any) -> object:  # noqa: ANN401 — any of the views
@@ -427,7 +459,10 @@ def lent(value: object) -> Any:  # noqa: ANN401 — as Python has it
             own = type(value) is kind and _values(storage)
             return cast("LiveItems", storage).native if own else view(value)
     if type(value).__module__ != "__main__":
-        return to_python(value)
+        native = to_python(value)
+        if not (isinstance(value, Tuple) and type(native) is tuple):
+            return native
+        # A named tuple, which prints its fields' names.
     if isinstance(value, Tuple):
         own = LentTuple(map(lent, value._items))
         own.poop = value
