@@ -9522,6 +9522,24 @@ Try(lambda: Day.fromordinal(5)).except_(ValueError, lambda e: p(e.args.at(0))).r
 Try(lambda: Day.fromisoformat("2024-01-02")).except_(ValueError, lambda e: p(e.args.at(0))).run()
 """,
     ),
+    "fromhex on a bytes enum names the value no member holds": Pair(
+        python="""
+p = lambda *each: print(each)
+from enum import Enum
+class Tag(bytes, Enum):
+    A = b"a"
+p(Tag.fromhex("61").name)
+try: Tag.fromhex("62")
+except ValueError as e: p(e.args[0])
+""",
+        poop="""
+p = lambda *each: each.print()
+class Tag(bytes, Enum):
+    A = b"a"
+p(Tag.fromhex("61").name)
+Try(lambda: Tag.fromhex("62")).except_(ValueError, lambda e: p(e.args.at(0))).run()
+""",
+    ),
 }
 
 

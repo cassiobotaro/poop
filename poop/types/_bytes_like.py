@@ -86,12 +86,14 @@ def _from_hex[B](cls: type[B], native: type[bytes | bytearray], s: object) -> B:
     takes exactly one.
     """
     try:
-        return wrapped_instance(cls, native.fromhex(text_like(s, "fromhex", "a str")))
+        raw = native.fromhex(text_like(s, "fromhex", "a str"))
     except ValueError as exc:
         reraise_programs_own(exc)
         raise mirrors.ValueError(
             f"{s!r} is not hexadecimal — #fromhex reads pairs of hex digits"
         ) from None
+    # Outside the `try`: an enum refuses good digits that no member holds.
+    return wrapped_instance(cls, raw)
 
 
 class _BytesLikeMixin[B: Object](_Mixin, name="bytes"):
