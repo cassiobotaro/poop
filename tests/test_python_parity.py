@@ -9234,6 +9234,24 @@ p = lambda *each: each.print()
 p(str(Fraction.from_float(f=0.5)), str(Fraction.from_decimal(dec=Decimal("0.5"))), str(Fraction.from_number(number=3)))
 """,
     ),
+    "slices are ordered": Pair(
+        python="""
+p = lambda *each: print(each)
+p(slice(1, 2) < slice(1, 3), slice(1, 2) >= slice(1, 2), slice(2) <= slice(2), slice(1, 2) > slice(0, 5))
+p(repr(sorted([slice(3, 4), slice(1, 2)])))
+try: slice(1) < slice(1, 2)
+except TypeError: p("no")
+try: slice(1, 2) < 3
+except TypeError: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+p(slice(1, 2) < slice(1, 3), slice(1, 2) >= slice(1, 2), slice(2) <= slice(2), slice(1, 2) > slice(0, 5))
+p([slice(3, 4), slice(1, 2)].sorted().repr())
+Try(lambda: slice(1) < slice(1, 2)).except_(TypeError, lambda e: p("no")).run()
+Try(lambda: slice(1, 2) < 3).except_(TypeError, lambda e: p("no")).run()
+""",
+    ),
 }
 
 
