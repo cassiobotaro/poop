@@ -9415,6 +9415,60 @@ p(x.metadata.repr(), y.metadata.repr(), y.metadata.at("unit"), y.metadata.get("s
 Try(lambda: y.metadata.at_put("unit", "m")).except_(AttributeError, lambda e: p("no")).run()
 """,
     ),
+    "a subclass whose __init__ sends nothing up keeps its value": Pair(
+        python="""
+p = lambda *each: print(each)
+from collections import Counter, deque
+from datetime import date, timedelta
+from itertools import count
+class Release(date):
+    def __init__(self, *given): self.label = "v1"
+r = Release(2024, 1, 2)
+p(r.isoformat(), r.label, (r + timedelta(days=1)).isoformat())
+class Span(timedelta):
+    def __init__(self, days): self.label = "v2"
+p(Span(3).days, Span(3).label)
+class Ids(count):
+    def __init__(self, start): self.label = "v3"
+p(next(Ids(5)), Ids(5).label)
+class Words(Counter):
+    def __init__(self, title): self.title = title
+w = Words("ab")
+w.update("aab")
+p(w.title, w["a"])
+class Line(deque):
+    def __init__(self, title): self.title = title
+l = Line([1])
+l.append(2)
+p(list(l), l.title)
+try: Release(2024, 13, 1)
+except ValueError: p("no month 13")
+""",
+        poop="""
+p = lambda *each: each.print()
+class Release(Date):
+    def __init__(self, *given): self.label = "v1"
+r = Release(2024, 1, 2)
+p(r.isoformat(), r.label, (r + TimeDelta(days=1)).isoformat())
+class Span(TimeDelta):
+    def __init__(self, days): self.label = "v2"
+p(Span(3).days, Span(3).label)
+class Ids(Itertools.count):
+    def __init__(self, start): self.label = "v3"
+p(Ids(5).next(), Ids(5).label)
+class Words(Counter):
+    def __init__(self, title): self.title = title
+w = Words("ab")
+w.update("aab")
+p(w.title, w.at("a"))
+class Line(deque):
+    def __init__(self, title): self.title = title
+l = Line([1])
+l.append(2)
+p(list(l), l.title)
+Try(lambda: Release(2024, 13, 1)).except_(ValueError, lambda e: p("no month 13")).run()
+""",
+    ),
 }
 
 

@@ -25,6 +25,7 @@ from poop.types._sentinel import NOT_A_COUNT
 from poop.types._sequence import _SequenceMixin
 from poop.types._unwrap import _is_absent
 from poop.types._value_eq import _ValueEqMixin
+from poop.types._value_first import _ValueFirst
 from poop.types.boolean import to_boolean
 from poop.types.int import Int
 from poop.types.none import none
@@ -56,6 +57,7 @@ class Deque(
     _OrderedMixin,
     _ValueEqMixin,
     _IterableMixin[Object],
+    _ValueFirst,
     Object,
     name="deque",
 ):
@@ -64,6 +66,7 @@ class Deque(
         "_items",
     )
     _items: collections.deque[Object]  # ty: ignore[incompatible-attribute-override] — the mixins only walk, measure and index it
+    _made_from_arguments: ClassVar[bool] = False
     _eq_attr: ClassVar[str] = "_items"
     _eq_group: ClassVar[str | None] = "deque"
     _order_group: ClassVar[str | None] = "deque"

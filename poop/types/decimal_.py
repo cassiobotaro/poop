@@ -25,7 +25,7 @@ from poop.types._numeric_compare import _NumericCompareMixin
 from poop.types._raised import reraise_programs_own
 from poop.types._reflected import exchanged
 from poop.types._unwrap import _is_absent
-from poop.types._value_first import value_first
+from poop.types._value_first import _ValueFirst
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.decimal_context import Context, a_context, localcontext_manager
 from poop.types.decimal_signals import SIGNALS, mirror_of, native_answer
@@ -106,7 +106,7 @@ def _native(value: object, context: decimal.Context | None) -> decimal.Decimal:
 _DecimalTuple = named_tuple_class("DecimalTuple", ["sign", "digits", "exponent"], [])
 
 
-class Decimal(_NumericCompareMixin, Object, name="Decimal"):
+class Decimal(_NumericCompareMixin, _ValueFirst, Object, name="Decimal"):
     """Python's `Decimal`: an exact decimal number, `Decimal("1.10")`.
 
     The class also carries the `decimal` module's names, so a program needs
@@ -115,10 +115,6 @@ class Decimal(_NumericCompareMixin, Object, name="Decimal"):
     """
 
     __slots__ = ("_value",)
-
-    def __init_subclass__(cls, *, name: str | None = None, **kwargs: object) -> None:
-        super().__init_subclass__(name=name, **kwargs)
-        value_first(cls, Decimal.__init__)
 
     def __init__(self, value: object = None, context: Ctx = None) -> None:
         if isinstance(value, decimal.Decimal):

@@ -36,6 +36,7 @@ from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
 from poop.types._unwrap import _is_absent, _searched
 from poop.types._value_eq import _ValueEqMixin
+from poop.types._value_first import _ValueFirst
 from poop.types.boolean import false, to_boolean
 from poop.types.byte_array import ByteArray
 from poop.types.bytes import Bytes
@@ -175,6 +176,7 @@ class Array(
     _OrderedMixin,
     _ValueEqMixin,
     _IterableMixin[Object],
+    _ValueFirst,
     Object,
     name="array",
 ):

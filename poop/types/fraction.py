@@ -23,7 +23,7 @@ from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._reflected import answers_itself, exchanged
 from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent
-from poop.types._value_first import value_first
+from poop.types._value_first import _ValueFirst
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.int import Int
 from poop.types.object import Object
@@ -154,14 +154,10 @@ def _native(numerator: object, denominator: object) -> fractions.Fraction:
     return fractions.Fraction(top, bottom)
 
 
-class Fraction(_NumericCompareMixin, Object, name="Fraction"):
+class Fraction(_NumericCompareMixin, _ValueFirst, Object, name="Fraction"):
     """Python's `Fraction`: `Fraction(3, 4)`, an exact rational number."""
 
     __slots__ = ("_value",)
-
-    def __init_subclass__(cls, *, name: str | None = None, **kwargs: object) -> None:
-        super().__init_subclass__(name=name, **kwargs)
-        value_first(cls, Fraction.__init__)
 
     def __init__(self, numerator: object = None, denominator: object = None) -> None:
         if isinstance(numerator, fractions.Fraction):

@@ -35,6 +35,7 @@ from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING, UNPEEKED
 from poop.types._steps import Steps
 from poop.types._unwrap import _is_absent, _unwrap_bool
+from poop.types._value_first import _ValueFirst
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.tuple import Tuple
@@ -85,7 +86,7 @@ def _tuples(native: Iterator[tuple[Object, ...]]) -> Iterator[Tuple]:
     return itertools.starmap(Tuple, native)
 
 
-class _Itertool(_IteratorBase[Object], name="object"):
+class _Itertool(_ValueFirst, _IteratorBase[Object], name="object"):
     """Base of the iterators `Itertools` answers.
 
     `iterating=` is the mutation refusal's subject: what changed is the

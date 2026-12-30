@@ -16,6 +16,7 @@ from poop.types._mapping import given, stores
 from poop.types._raised import reraise_programs_own
 from poop.types._unequal import programs_own
 from poop.types._unwrap import _unwrap_bool
+from poop.types._value_first import _ValueFirst
 from poop.types.dict import Dict
 from poop.types.mapping_proxy import _mapping_data, _read_by_key, merge_operand
 from poop.types.none import none
@@ -27,8 +28,9 @@ if TYPE_CHECKING:
     from poop.types.object import Object
 
 
-class OrderedDict(Dict, name="OrderedDict"):
+class OrderedDict(_ValueFirst, Dict, name="OrderedDict"):
     __slots__ = ("__weakref__",)
+    _made_from_arguments: ClassVar[bool] = False
     _walks_its_own_way: ClassVar[bool] = True
 
     def __init__(

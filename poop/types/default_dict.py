@@ -9,12 +9,13 @@ it, as Python's do not.
 
 import collections
 from reprlib import recursive_repr
-from typing import TYPE_CHECKING, Self, cast, override
+from typing import TYPE_CHECKING, ClassVar, Self, cast, override
 
 from poop.types import mirrors
 from poop.types._at import at_key
 from poop.types._message import article
 from poop.types._unwrap import _is_absent
+from poop.types._value_first import _ValueFirst
 from poop.types.dict import Dict
 from poop.types.mapping_proxy import _mapping_data, merge_operand
 from poop.types.none import none
@@ -37,8 +38,9 @@ def _a_factory(value: object) -> Callable[[], Object] | None:
     )
 
 
-class DefaultDict(Dict, name="defaultdict"):
+class DefaultDict(_ValueFirst, Dict, name="defaultdict"):
     __slots__ = ()
+    _made_from_arguments: ClassVar[bool] = False
 
     def __init__(
         self,
