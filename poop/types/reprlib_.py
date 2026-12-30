@@ -14,7 +14,8 @@ import collections
 import enum
 import reprlib
 from functools import partial
-from typing import TYPE_CHECKING, Any, Never, cast, final
+from itertools import islice
+from typing import TYPE_CHECKING, Any, NamedTuple, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_text, an_int
@@ -38,21 +39,49 @@ from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Collection, Iterable
 
     from poop.types.none import NoneClass
 
 
-def _native(value: object, memo: dict[int, tuple[object, object]]) -> object:
+# The twins made so far, each beside the value it is of, which stays alive as
+# long as it does: one for a value at each level it is met at.
+type _Memo = dict[tuple[int, int | None], tuple[object, object]]
+
+
+class _Limits(NamedTuple):
+    """How much of a value `reprlib` reads: `None` for all of it."""
+
+    level: int | None
+    by: reprlib.Repr
+
+    def under(self) -> _Limits:
+        return self if self.level is None else self._replace(level=self.level - 1)
+
+    def cut(self) -> bool:
+        """Whether only the fact that a collection holds anything is read."""
+        return self.level is not None and self.level <= 0
+
+    def head[T](self, items: Collection[T], most: int) -> Iterable[T]:
+        """The items read of a collection shortened to `most`.
+
+        One more than are shown, since that is what adds the `...`, and never
+        a single one of several, since a tuple of one prints a comma.
+        """
+        return items if self.level is None else islice(items, max(most, 1) + 1)
+
+
+def _native(value: object, memo: _Memo, limits: _Limits) -> object:
     """`value` as what `reprlib` shortens: its Python twin, or itself.
 
     `reprlib` goes by the name of a value's type, and shortens the `repr` of
     one it has no message for: a program's subclass, an enum's member, a named
     tuple, a `Counter`. Each of those stays the POOP value it is.
     """
-    if id(value) not in memo and _shortened_by_its_repr(value):
-        memo[id(value)] = value, value
-    return _twin(value, memo)
+    if _shortened_by_its_repr(value):
+        memo[id(value), limits.level] = value, value
+        return value
+    return _twin(value, memo, limits)
 
 
 def _shortened_by_its_repr(value: object) -> bool:
@@ -67,45 +96,66 @@ def _shortened_by_its_repr(value: object) -> bool:
     )
 
 
-def _twin(value: object, memo: dict[int, tuple[object, object]]) -> object:
+def _twin(value: object, memo: _Memo, limits: _Limits) -> object:
     """`value` as its Python twin, even where its class is a subclass.
 
-    Walked as `deepcopy` walks, with a memo, so a list that holds itself
-    becomes a Python list that holds itself, which `reprlib` shortens. The memo
-    keeps each value beside its twin, both alive for as long as it is.
+    Only as deep and as wide as `limits` shows: `reprlib` answers for a long
+    list or a deeply nested one without reading the rest of it. The memo lets
+    a list that holds itself become a Python list that holds itself where all
+    of the value is read.
     """
-    if id(value) in memo:
-        return memo[id(value)][1]
+    at = id(value), limits.level
+    if at in memo:
+        return memo[at][1]
+    if isinstance(value, (List, Deque, Dict, Tuple)) and limits.cut():
+        twin = _filled(value)
+        memo[at] = value, twin
+        return twin
+    under = limits.under()
     if isinstance(value, (List, Deque)):
         native: list[object] | collections.deque[object] = (
             [] if isinstance(value, List) else collections.deque()
         )
-        memo[id(value)] = value, native
-        native.extend(_native(item, memo) for item in value)
+        memo[at] = value, native
+        most = limits.by.maxlist if isinstance(value, List) else limits.by.maxdeque
+        native.extend(
+            _native(item, memo, under) for item in limits.head(value._items, most)
+        )
         return native
     if isinstance(value, Dict):
         mapping: dict[object, object] = {}
-        memo[id(value)] = value, mapping
+        memo[at] = value, mapping
         for key, item in value._data.items():
-            mapping[to_python(key)] = _native(item, memo)
+            mapping[to_python(key)] = _native(item, memo, under)
         return mapping
     twin: object
     if isinstance(value, Tuple):
-        twin = tuple(_native(item, memo) for item in value)
+        items = limits.head(value._items, limits.by.maxtuple)
+        twin = tuple(_native(item, memo, under) for item in items)
     elif isinstance(value, Array):
         # It has no twin the bridge crosses to, and `repr_array` shortens it.
         twin = value._value
     else:
         twin = to_python(value)
-    memo[id(value)] = value, twin
+    memo[at] = value, twin
     return twin
+
+
+def _filled(value: List | Deque | Dict | Tuple) -> object:
+    """A twin that is empty where `value` is, and holds a stand-in where not."""
+    if isinstance(value, Dict):
+        return dict.fromkeys([None] if value._data else [])
+    items = [None] if value._items else []
+    if isinstance(value, List):
+        return items
+    return tuple(items) if isinstance(value, Tuple) else collections.deque(items)
 
 
 def _of_a_type(name: str, kind: type = object) -> Callable[[Repr, object, Int], Str]:
     """`repr_list` and its siblings: a value of one type, shortened to `level`."""
 
     def shorten(self: Repr, x: object, level: Int) -> Str:
-        if not isinstance(_twin(x, {}), kind):
+        if not isinstance(_twin(x, {}, _Limits(0, past(self._native))), kind):
             raise mirrors.TypeError(
                 f"#{name} expects {article(kind.__name__)}, "
                 f"got {article(type(x).__name__)}"
@@ -189,10 +239,15 @@ class Repr(Object, name="Repr"):
         return self._shortened("repr1", x, an_int(level, "repr1", "level"))
 
     def _shortened(self, name: str, value: object, *args: object) -> Str:
-        memo: dict[int, tuple[object, object]] = {}
+        memo: _Memo = {}
         # `repr_list` is sent a `list` of any class, and `repr` goes by the class.
         by_kind = name.startswith("repr_") and name != "repr_instance"
-        native = _twin(value, memo) if by_kind else _native(value, memo)
+        # `repr_instance` reads all of a value, and shortens the text.
+        level = args[0] if args else self._native.maxlevel
+        limits = _Limits(
+            None if name == "repr_instance" else cast("int", level), self._native
+        )
+        native = (_twin if by_kind else _native)(value, memo, limits)
         outer = self._seen
         self._seen = outer | {id(twin): own for own, twin in memo.values()}
         try:
@@ -283,7 +338,9 @@ class _ReprlibMeta(PoopMeta):
 
     @class_side
     def repr(cls, x: object, /) -> Str:  # noqa: N805  # ty: ignore[incompatible-attribute-override] — takes the value, as `reprlib`'s does
-        return Str(reprlib.repr(_native(x, {})))
+        return Str(
+            reprlib.repr(_native(x, {}, _Limits(reprlib.aRepr.maxlevel, reprlib.aRepr)))
+        )
 
 
 @final

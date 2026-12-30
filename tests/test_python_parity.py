@@ -10104,6 +10104,30 @@ pairs.next()
 p(Operator.length_hint(pairs))
 """,
     ),
+    "a shortened repr reads no deeper than it shows": Pair(
+        python="""
+p = lambda *each: print(each)
+import functools
+import reprlib
+nested = functools.reduce(lambda inner, _: [inner], range(3000), [])
+p(reprlib.repr(nested))
+p(reprlib.repr({"a": nested, "b": (1, (2, [nested] * 9))}))
+p(reprlib.Repr(maxlist=1, maxlevel=2).repr([[1, 2], nested]))
+nested = [1]
+nested.append(nested)
+p(reprlib.repr(nested))
+""",
+        poop="""
+p = lambda *each: each.print()
+nested = Functools.reduce(lambda inner, _: [inner], range(3000), [])
+p(Reprlib.repr(nested))
+p(Reprlib.repr({"a": nested, "b": (1, (2, [nested] * 9))}))
+p(Reprlib.Repr(maxlist=1, maxlevel=2).repr([[1, 2], nested]))
+nested = [1]
+nested.append(nested)
+p(Reprlib.repr(nested))
+""",
+    ),
 }
 
 
