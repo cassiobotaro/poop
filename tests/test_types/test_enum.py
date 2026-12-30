@@ -304,3 +304,48 @@ def test_an_enum_of_a_mirrored_module_is_walked(
 ) -> None:
     source = "HTTPStatus.find(lambda status: status.is_client_error).name.print()\n"
     assert _printed(source, capsys) == "BAD_REQUEST\n"
+
+
+@pytest.mark.parametrize(
+    ("send", "refusal"),
+    [
+        ("Enum.unique(5)", "AttributeError: #unique expects an enum, got an int"),
+        (
+            "Enum.unique(int)",
+            "AttributeError: #unique expects an enum, got the class int",
+        ),
+        (
+            "Enum.verify(Enum.UNIQUE)(5)",
+            "AttributeError: #verify expects an enum, got an int",
+        ),
+        (
+            "Enum.verify(Enum.UNIQUE)(int)",
+            "TypeError: #verify expects an enum, got the class int",
+        ),
+        ("Color.unique", "Color does not understand #unique"),
+        ("Color.RED.verify", "Color does not understand #verify"),
+        ("Flag.member", "Flag does not understand #member"),
+    ],
+)
+def test_a_name_of_the_enum_module_refuses(send: str, refusal: str) -> None:
+    assert refusal in _refusal(f"{_COLOR}\n{send}")
+
+
+def test_only_enum_lists_the_names_of_the_module(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        f"{_COLOR}\n"
+        'Enum.dir().includes("unique").print()\n'
+        'Color.dir().includes("unique").print()\n'
+        "class Role(Enum):\n    member = 1\n"
+        'Role.dir().includes("member").print()\n'
+    )
+    assert _printed(source, capsys) == "True\nFalse\nTrue\n"
+
+
+def test_a_program_may_name_a_variable_as_the_module_does(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "member = 1\nunique = 2\n(member + unique).print()"
+    assert _printed(source, capsys) == "3\n"

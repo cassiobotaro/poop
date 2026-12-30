@@ -3,7 +3,9 @@
 The module is injected as the six names a Python program imports from it
 (`doc/adr/0103-enum-is-injected-as-the-six-names-a-program-imports-from-it.md`),
 because an enum is declared by subclassing, and a base class read off a module
-object (`class Color(Enums.Enum)`) has no Python equivalent.
+object (`class Color(Enums.Enum)`) has no Python equivalent. `Enum` also
+answers for the module, `@Enum.unique` as `@enum.unique`
+(`doc/adr/0357-enum-answers-unique-verify-member-and-nonmember.md`).
 
 Each base is a real `enum` class, built through a metaclass that is both
 `PoopMeta` and `enum.EnumType`: members are the instances `enum` makes, so
@@ -16,22 +18,31 @@ text and answers that type's messages.
 import enum
 import operator
 from functools import wraps
-from typing import TYPE_CHECKING, Any, cast, override
+from types import FunctionType
+from typing import TYPE_CHECKING, Any, cast, final, override
 
 from poop.types import mirrors
 from poop.types._alias import _AliasMeta, unalias, value_builder
 from poop.types._bridge import to_poop, to_python
 from poop.types._iterable_mixin import _IterableMixin
+from poop.types._message import article
 from poop.types._mixin import _Mixin
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
 from poop.types._taken import entered
 from poop.types._unwrap import _is_absent
 from poop.types._value_first import give_value, holds_value_first
+from poop.types.block import Block
 from poop.types.boolean import to_boolean
 from poop.types.int import Int
 from poop.types.list import List
-from poop.types.meta import class_side, written_qualname
+from poop.types.meta import (
+    _answering_a_coroutine,
+    _answering_a_generator,
+    class_side,
+    class_side_attribute,
+    written_qualname,
+)
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -84,8 +95,18 @@ class _Body(enum.EnumDict):
     written above it, so the hook is adapted where it is assigned.
     """
 
+    def __init__(self, cls_name: str) -> None:
+        super().__init__(cls_name)
+        # The names given an `Enum.nonmember`, which `enum` unwraps as it
+        # stores: `_write_body` could not tell them from members otherwise.
+        self._left_out: set[str] = set()
+
     @override
     def __setitem__(self, key: str, value: Any) -> None:
+        if isinstance(value, enum.nonmember):
+            self._left_out.add(key)
+        elif isinstance(value, enum.member):
+            value = enum.member(_as_member(value.value))
         # A program's alone: the ones above are written for `enum`.
         if key in _HOOKS and self.get("__module__") == "__poop__":
             adapted = _HOOKS[key]
@@ -93,11 +114,8 @@ class _Body(enum.EnumDict):
                 value = type(value)(adapted(value.__func__))
             elif callable(value):
                 value = adapted(value)
-        elif isinstance(value, Tuple) and any(
-            isinstance(item, enum.auto) for item in value
-        ):
-            # `auto(), "label"`: `enum` replaces the one inside a `tuple`.
-            value = value._items
+        elif isinstance(value, Tuple):
+            value = _native_autos(value)
         elif isinstance(value, type) and _written_inside(
             value, cast("Any", self)._cls_name
         ):
@@ -108,6 +126,26 @@ class _Body(enum.EnumDict):
             # `enum` splits a native `str`, and looks names up in a list of them.
             value = to_python(value)
         super().__setitem__(key, value)
+
+
+def _native_autos(value: object) -> object:
+    """`auto(), "label"` as a `tuple`, inside which `enum` replaces the `auto`."""
+    if isinstance(value, Tuple) and any(isinstance(item, enum.auto) for item in value):
+        return value._items
+    return value
+
+
+def _as_member(value: object) -> object:
+    """What `Enum.member` was handed, as the value of a member.
+
+    A method is one as a block: the rest of the class body's methods are
+    adapted once it is written, and `enum` refuses a second write to a member.
+    """
+    if isinstance(value, (FunctionType, staticmethod)):
+        function = getattr(value, "__func__", value)
+        adapted = _answering_a_generator(_answering_a_coroutine(function))
+        return Block(cast("Callable[..., object]", adapted))
+    return _native_autos(value)
 
 
 def _written_inside(value: type, enum_name: str) -> bool:
@@ -210,9 +248,12 @@ def _write_body(
     builder = _member_builder(bases, flag=flag) if program else None
     for key, entry in body.items():
         if key in body._member_names:
-            fresh[key] = _member_value(entry, flag=flag and builder is None)
-        elif isinstance(entry, type):
-            # A class left out of the members once is left out again.
+            # Marked, since a function or a class is one only by `Enum.member`.
+            fresh[key] = enum.member(
+                _member_value(entry, flag=flag and builder is None)
+            )
+        elif isinstance(entry, type) or key in body._left_out:
+            # What was left out of the members once is left out again.
             fresh[key] = enum.nonmember(entry)
         else:
             fresh[key] = entry
@@ -254,6 +295,46 @@ def _of_its_members(name: str) -> class_side[Any, ..., Any]:
         return getattr(_members(cls), name)(*args, **kwargs)
 
     return class_side(send)
+
+
+# `list` is a message of the class below.
+type _Names = list[str]
+
+
+def _inherited(cls: type, name: str) -> object:
+    """What an enum other than `Enum` answers to a name of the `enum` module.
+
+    `Enum` is what a program has in `enum`'s place, and an enum that extends it
+    inherits none of the module's names, as in Python: it answers a member or
+    a value of its own, or nothing.
+    """
+    if any(name in vars(klass) for klass in cls.__mro__):
+        return type.__getattribute__(cls, name)
+    raise mirrors.AttributeError(name)
+
+
+class _module_message[C, **P, R](class_side[C, P, R]):  # noqa: N801 — as `class_side`
+    """A function of the `enum` module, answered by `Enum` alone."""
+
+    __slots__ = ()
+
+    @override
+    def __get__(self, cls: Any, metacls: type) -> Any:
+        if cls is None or cls is Enum:
+            return super().__get__(cls, metacls)
+        return _inherited(cls, self._name)
+
+
+class _module_attribute[C, R](class_side_attribute[C, R]):  # noqa: N801 — as `class_side`
+    """A class or a constant of the `enum` module, answered by `Enum` alone."""
+
+    __slots__ = ()
+
+    @override
+    def __get__(self, cls: Any, metacls: type) -> Any:
+        if cls is None or cls is Enum:
+            return super().__get__(cls, metacls)
+        return _inherited(cls, self._name)
 
 
 class EnumType(_AliasMeta, enum.EnumType, name="EnumType"):
@@ -377,6 +458,55 @@ class EnumType(_AliasMeta, enum.EnumType, name="EnumType"):
             answer = next(vars(k)[name] for k in cls.__mro__[1:] if name in vars(k))
             if hasattr(answer, "__get__"):
                 redirect.fget = lambda held: answer.__get__(held, type(held))
+
+    def __dir__(cls) -> _Names:
+        names = super().__dir__()
+        if cls is Enum:
+            return names
+        absent = {
+            name
+            for name, entry in vars(EnumType).items()
+            if isinstance(entry, (_module_message, _module_attribute))
+        }
+        return [name for name in names if name not in absent or name in vars(cls)]
+
+    @_module_message
+    def unique(cls, enumeration: object, /) -> object:
+        """`@Enum.unique`: refuse an enum in which two names share a value."""
+        if not isinstance(enumeration, enum.EnumType):
+            raise mirrors.AttributeError(
+                f"#unique expects an enum, got {_described(enumeration)}"
+            )
+        _refuse_aliases(enumeration, "duplicate values")
+        return enumeration
+
+    @_module_attribute
+    def verify(cls) -> type:
+        return verify
+
+    @_module_attribute
+    def member(cls) -> type:
+        return member
+
+    @_module_attribute
+    def nonmember(cls) -> type:
+        return nonmember
+
+    @_module_attribute
+    def EnumCheck(cls) -> type:
+        return EnumCheck
+
+    @_module_attribute
+    def UNIQUE(cls) -> object:
+        return EnumCheck.UNIQUE
+
+    @_module_attribute
+    def CONTINUOUS(cls) -> object:
+        return EnumCheck.CONTINUOUS
+
+    @_module_attribute
+    def NAMED_FLAGS(cls) -> object:
+        return EnumCheck.NAMED_FLAGS
 
     find = _of_its_members("find")
     all = _of_its_members("all")
@@ -526,6 +656,45 @@ def _answer(value: object) -> object:
     if type(value) is tuple:
         return Tuple(*(cast("Object", to_poop(element)) for element in value))
     return to_poop(value)
+
+
+def _described(value: object) -> str:
+    """`value` as a refusal names it: a class by its own name."""
+    if isinstance(value, type):
+        return f"the class {value.__name__}"
+    return article(type(value).__name__)
+
+
+def _refuse_aliases(enumeration: enum.EnumType, found: str) -> None:
+    """Refuse a second name for a member, in the words of `enum`.
+
+    Its own check compares a name with `member.name`, a `str` of POOP's that no
+    native one equals.
+    """
+    aliases = [
+        f"{name} -> {canonical}"
+        for name, held in enumeration.__members__.items()
+        if name != (canonical := cast("enum.Enum", held)._name_)
+    ]
+    if aliases:
+        raise mirrors.ValueError(
+            f"{found} found in {enumeration!r}: {', '.join(aliases)}"
+        )
+
+
+def _of_natives(enumeration: enum.EnumType) -> Any:  # noqa: ANN401 — `verify` takes a class of its own type
+    """An enum of Python's with the names and values of `enumeration`.
+
+    `enum` counts through the values with `range` and tells the missing ones
+    by their hash, so it checks the numbers rather than POOP's.
+    """
+    members = {
+        name: enum.member(to_python(cast("enum.Enum", held)._value_))
+        for name, held in enumeration.__members__.items()
+    }
+    if issubclass(enumeration, enum.Flag):
+        return enum.Flag(enumeration.__name__, cast("Any", members), boundary=enum.KEEP)
+    return enum.Enum(enumeration.__name__, cast("Any", members))
 
 
 def _kind(value: object) -> str:
@@ -731,3 +900,58 @@ class auto(Object, enum.auto, name="auto"):  # noqa: N801 — Python's spelling
     """`auto()`: the member's value, chosen by the enum it is assigned in."""
 
     __slots__ = ()
+
+
+class member(Object, enum.member, name="member"):  # noqa: N801 — Python's spelling
+    """`Enum.member(value)`: a value of the class body that is a member.
+
+    Written over a function or a class, which `enum` leaves out of the members.
+    """
+
+    __slots__ = ()
+
+
+class nonmember(Object, enum.nonmember, name="nonmember"):  # noqa: N801 — Python's spelling
+    """`Enum.nonmember(value)`: a value of the class body that is no member."""
+
+    __slots__ = ()
+
+
+class EnumCheck(StrEnum, name="EnumCheck"):
+    """What `Enum.verify` checks an enum for."""
+
+    __slots__ = ()
+
+    CONTINUOUS = Str(enum.CONTINUOUS.value)
+    NAMED_FLAGS = Str(enum.NAMED_FLAGS.value)
+    UNIQUE = Str(enum.UNIQUE.value)
+
+
+@final
+class verify(Object, name="verify"):  # noqa: N801 — Python's spelling
+    """`@Enum.verify(Enum.UNIQUE)`: refuse an enum that fails a check."""
+
+    __slots__ = ("checks",)
+
+    def __init__(self, *checks: object) -> None:
+        self.checks = Tuple(*cast("tuple[Object, ...]", checks))
+
+    def __call__(self, enumeration: object, /) -> object:
+        if not isinstance(enumeration, enum.EnumType):
+            refusal = (
+                mirrors.TypeError
+                if isinstance(enumeration, type)
+                else mirrors.AttributeError
+            )
+            raise refusal(f"#verify expects an enum, got {_described(enumeration)}")
+        for check in self.checks:
+            if check is EnumCheck.UNIQUE:
+                _refuse_aliases(enumeration, "aliases")
+            elif isinstance(check, EnumCheck):
+                native = enum.EnumCheck[check._name_]
+                try:
+                    enum.verify(native)(_of_natives(enumeration))
+                except ValueError as exc:
+                    reraise_programs_own(exc)
+                    raise mirrored_value_error(exc) from None
+        return enumeration

@@ -578,6 +578,38 @@ Perm.R|W
 False
 ```
 
+`Enum` also answers the rest a class body or a decorator takes from the module: `Enum.unique` and `Enum.verify` check an enum as it is defined, and `Enum.nonmember` and `Enum.member` say what of the class body is a member:
+
+```python
+@Enum.verify(Enum.UNIQUE, Enum.CONTINUOUS)
+class Level(IntEnum):
+    LOW = 1
+    HIGH = 2
+    LIMIT = Enum.nonmember(10)
+
+
+class Shape(Enum):
+    @Enum.member
+    def square(side):
+        return side * side
+
+
+Level.list().print()
+Level.LIMIT.print()
+Shape.square.value(3).print()
+Try(lambda: Enum.unique(Enum("Size", {"S": 1, "SMALL": 1}))).except_(
+    ValueError, lambda e: e.message().print()
+).run()
+```
+
+```console
+$ poop levels.py
+1 2
+10
+9
+duplicate values found in <enum 'Size'>: SMALL -> S
+```
+
 ## Heapq
 
 Python's `heapq` module is `Heapq`, in scope with no import. A heap is a plain `list`, and `Heapq`'s messages change it in place:

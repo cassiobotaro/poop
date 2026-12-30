@@ -3984,7 +3984,9 @@ Python's `enum` module, as the six names a program imports from it ([ADR 103](do
 | `Perm.R in flags`, `len(flags)`, `for p in flags:`, `~flags` | `flags.includes(Perm.R)`, `flags.len()`, `flags.do(lambda p: …)`, `flags.bit_invert()` | the canonical members `flags` combines |
 | `[c.name for c in Color]`, `sorted(Color, key=…)`, `reversed(Color)`, `any(… for p in flags)` | `Color.map(lambda c: c.name)`, `Color.sorted(key=…)`, `Color.reversed()`, `flags.any(lambda p: …)` | an enum and a flag answer the collection protocol; a member under a message's name stands in front of it ([ADR 344](doc/adr/0344-an-enum-and-a-flag-answer-the-collection-protocol.md)) |
 | `Enum("Color", "RED GREEN")`, `Enum("Level", "LOW HIGH", type=int)` | the same | an enum built from a `str`, a `list` of names or of `(name, value)` pairs, or a `dict`; `type` is a class its members extend |
-| `@unique`, `@verify(…)`, `member(…)`, `nonmember(…)`, `class F(Flag, boundary=STRICT)` | none | the four names are not mirrored yet, and `no_class_keyword` refuses the class keyword |
+| `@unique`, `@verify(UNIQUE, CONTINUOUS)` | `@Enum.unique`, `@Enum.verify(Enum.UNIQUE, Enum.CONTINUOUS)` | the enum, or a `ValueError` naming its aliases, the values it skips or, for `Enum.NAMED_FLAGS`, the bits no member names; `Enum.EnumCheck` holds the three checks ([ADR 357](doc/adr/0357-enum-answers-unique-verify-member-and-nonmember.md)) |
+| `LIMIT = nonmember(10)`, `@member` over a `def` or a class | `LIMIT = Enum.nonmember(10)`, `@Enum.member` | a value of the class body that is no member, or a method or a class that is one |
+| `class F(Flag, boundary=STRICT)`, `@global_enum`, `show_flag_values` | none | `no_class_keyword` refuses the class keyword, and the rest of the module is not mirrored yet |
 
 ### `Heapq`
 

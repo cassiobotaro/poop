@@ -33,11 +33,13 @@ def test_class_declares_slots(index: int, cls: type) -> None:
 # one by CPython's own design (`BaseException` keeps its notes and traceback
 # state there), and a mirror subclasses its native twin on purpose. The enum
 # bases are left out for the same reason: `enum` keeps a member's name and
-# value in its `__dict__`, and `enum.auto` its value (ADR 103).
+# value in its `__dict__`, and `enum.auto`, `enum.member` and `enum.nonmember`
+# their value (ADRs 103 and 357).
 _VALUES = [
     cls
     for cls in _classes()
-    if not isinstance(cls, PoopExcMeta) and not issubclass(cls, (enum.Enum, enum.auto))
+    if not isinstance(cls, PoopExcMeta)
+    and not issubclass(cls, (enum.Enum, enum.auto, enum.member, enum.nonmember))
 ]
 
 
