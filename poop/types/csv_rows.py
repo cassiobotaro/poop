@@ -20,8 +20,9 @@ from poop.types._live import LentWalk, lent, live
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._shown import shown
 from poop.types._steps import Steps
-from poop.types._taken import entered
+from poop.types._taken import entries_of
 from poop.types._unwrap import _is_absent
 from poop.types.csv_dialect import Dialect, Error, answer, native_dialect, settings
 from poop.types.dict import Dict
@@ -94,7 +95,7 @@ def _fields(row: object, selector: str) -> list[object]:
     except TypeError as exc:
         reraise_programs_own(exc)
         raise Error(f"#{selector} expects a row of fields, got {_kind(row)}") from None
-    return [to_python(field) for field in items]
+    return [shown(field, keep_text=True) for field in items]
 
 
 def _rows(native: Iterator[Any]) -> Iterator[Any]:
@@ -200,8 +201,8 @@ class DictReader(_IteratorBase[Dict], name="DictReader"):
             begun(self, csv.DictReader, _READER_HOOKS),
             lines(f, "DictReader"),
             _names(fieldnames, "DictReader"),
-            to_python(restkey),
-            to_python(restval),
+            lent(restkey),
+            lent(restval),
             native_dialect(dialect, "DictReader") or "excel",
             **settings("DictReader", fmtparams),
         )
@@ -222,7 +223,7 @@ class DictReader(_IteratorBase[Dict], name="DictReader"):
 
     @restkey.setter
     def restkey(self, value: object) -> None:
-        self._native.restkey = to_python(value)
+        self._native.restkey = lent(value)
 
     @property
     def restval(self) -> object:
@@ -230,7 +231,7 @@ class DictReader(_IteratorBase[Dict], name="DictReader"):
 
     @restval.setter
     def restval(self, value: object) -> None:
-        self._native.restval = to_python(value)
+        self._native.restval = lent(value)
 
     @property
     def line_num(self) -> Int:
@@ -266,7 +267,7 @@ class DictWriter(Object, name="DictWriter"):
             begun(self, csv.DictWriter, _WRITER_HOOKS),
             _Sink(f, "DictWriter"),
             names,
-            "" if _is_absent(restval) else to_python(restval),
+            "" if _is_absent(restval) else shown(restval, keep_text=True),
             "raise" if _is_absent(extrasaction) else to_python(extrasaction),
             native_dialect(dialect, "DictWriter") or "excel",
             **settings("DictWriter", fmtparams),
@@ -302,7 +303,7 @@ class DictWriter(Object, name="DictWriter"):
 
     @restval.setter
     def restval(self, value: object) -> None:
-        self._native.restval = to_python(value)
+        self._native.restval = shown(value, keep_text=True)
 
     @property
     def extrasaction(self) -> Str:
@@ -324,7 +325,7 @@ class DictWriter(Object, name="DictWriter"):
 
 
 def _record(value: object) -> dict[object, object]:
-    record = entered(value)
-    if record is not None:
-        return record
+    entries = entries_of(value)
+    if entries is not None:
+        return {to_python(k): shown(v, keep_text=True) for k, v in entries.items()}
     raise mirrors.TypeError(f"#writerow expects a dict, got {_kind(value)}")
