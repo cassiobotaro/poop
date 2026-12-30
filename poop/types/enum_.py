@@ -124,8 +124,8 @@ def _member_builder(
     as in Python: `A = "10", 2` is the `int` 2 in an `int` enum.
     """
     found = next(filter(None, map(value_builder, bases)), None)
-    if found is None:
-        return None
+    if found is None or any(map(_instance_kind, bases)):
+        return _instance_builder(bases)
     wrapper, build = found
     # `class Level(Celsius, Enum)` over a program's `class Celsius(int)`: the
     # value is a `Celsius`, as in Python.
@@ -154,6 +154,48 @@ def _member_builder(
     return __new__
 
 
+def _instance_builder(bases: tuple[type, ...]) -> Callable[..., object] | None:
+    """The `__new__` of an enum over a class such as `Date` or a dataclass.
+
+    The value is an instance of that class, built from what the member is
+    assigned, as in Python: `NEW_YEAR = 2020, 1, 1` is a `Date`.
+    """
+    kind = next(filter(None, map(_instance_kind, bases)), None)
+    if kind is None:
+        return None
+
+    def __new__(cls: type, *args: object) -> object:  # noqa: N807 — installed as the enum's
+        given = tuple(map(_answer, args))
+        own = kind.__new__ is not object.__new__
+        build: Any = kind.__new__ if own else object.__new__
+        made = build(cls, *given) if own else build(cls)
+        made._value_ = kind(*given)
+        return made
+
+    return __new__
+
+
+def _instance_kind(base: type) -> type | None:
+    """The class `enum` takes for the type of the members' values, or `None`.
+
+    A class of the library that is built, or a program's dataclass; or else
+    the program's class that extends one.
+    """
+    above = None
+    holder = value_builder(base)
+    for klass in base.__mro__:
+        if klass in Object.__mro__ or isinstance(klass, enum.EnumType):
+            break
+        if holder is not None and klass is holder[0]:
+            # A builtin, which `value_builder` builds.
+            break
+        above = above or klass
+        library = klass.__module__ == "builtins" and "__init__" in vars(klass)
+        if library or (holder is None and "__dataclass_fields__" in vars(klass)):
+            return above
+    return None
+
+
 def _write_body(
     fresh: enum.EnumDict,
     body: Any,  # noqa: ANN401 — enum's private `_EnumDict`
@@ -173,7 +215,8 @@ def _write_body(
             fresh[key] = entry
     if builder is not None and "__new__" not in body:
         fresh["__new__"] = builder
-        if not _initialized_by_program(bases, body):
+        built = not any(map(_instance_kind, bases)) and any(map(value_builder, bases))
+        if built and not _initialized_by_program(bases, body):
             fresh["__init__"] = _built_already
 
 
@@ -407,7 +450,9 @@ def _mixes_a_value(bases: tuple[type, ...]) -> bool:
 
 
 def _holds_a_value(cls: type) -> bool:
-    return not isinstance(cls, enum.EnumType) and value_builder(cls) is not None
+    return not isinstance(cls, enum.EnumType) and (
+        value_builder(cls) is not None or _instance_kind(cls) is not None
+    )
 
 
 def _mixed_in(value: object) -> Any:  # noqa: ANN401 — `enum` takes a class and its stubs say more

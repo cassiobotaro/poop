@@ -9050,6 +9050,75 @@ g.required = True
 p(g.required)
 """,
     ),
+    "an enum extends a class of the library or a dataclass": Pair(
+        python="""
+p = lambda *each: print(each)
+from collections import Counter, OrderedDict
+from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import Decimal
+from enum import Enum
+class Day(date, Enum):
+    FIRST = 2020, 1, 1
+    SECOND = 2020, 1, 2
+class Wait(timedelta, Enum):
+    LONG = 2
+class Rate(Decimal, Enum):
+    LOW = "1.5"
+class Votes(Counter, Enum):
+    ALL = "aab"
+class Order(OrderedDict, Enum):
+    ONE = {"a": 1}
+class Tagged(date, Enum):
+    NEW = 2021, 1, 1
+    def __init__(self, *given): self.count = len(given)
+@dataclass
+class Point:
+    x: int
+    y: int = 2
+class Corner(Point, Enum):
+    A = 1
+    B = 1, 3
+    def total(self): return self.x + self.y
+p(str(Day.FIRST), str(Day.FIRST.value), Day.FIRST.year, Day.FIRST < Day.SECOND)
+p(str(Day(date(2020, 1, 2))), Day.FIRST == date(2020, 1, 1), Day.FIRST.isoformat())
+p(str(Wait.LONG), str(Wait.LONG.value), str(Rate.LOW), Rate.LOW + 1)
+p(repr(Votes.ALL.value), Votes.ALL["a"], repr(Order.ONE.value))
+p(Tagged.NEW.count, str(Tagged.NEW.value))
+p(str(Corner.A), repr(Corner.A.value), Corner.B.total(), str(Corner(Point(1, 3))))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Day(Date, Enum):
+    FIRST = 2020, 1, 1
+    SECOND = 2020, 1, 2
+class Wait(TimeDelta, Enum):
+    LONG = 2
+class Rate(Decimal, Enum):
+    LOW = "1.5"
+class Votes(Counter, Enum):
+    ALL = "aab"
+class Order(OrderedDict, Enum):
+    ONE = {"a": 1}
+class Tagged(Date, Enum):
+    NEW = 2021, 1, 1
+    def __init__(self, *given): self.count = given.len()
+@dataclass
+class Point(Object):
+    x: int
+    y: int = 2
+class Corner(Point, Enum):
+    A = 1
+    B = 1, 3
+    def total(self): return self.x + self.y
+p(str(Day.FIRST), str(Day.FIRST.value), Day.FIRST.year, Day.FIRST < Day.SECOND)
+p(str(Day(Date(2020, 1, 2))), Day.FIRST == Date(2020, 1, 1), Day.FIRST.isoformat())
+p(str(Wait.LONG), str(Wait.LONG.value), str(Rate.LOW), Rate.LOW + 1)
+p(Votes.ALL.value.repr(), Votes.ALL.at("a"), Order.ONE.value.repr())
+p(Tagged.NEW.count, str(Tagged.NEW.value))
+p(str(Corner.A), Corner.A.value.repr(), Corner.B.total(), str(Corner(Point(1, 3))))
+""",
+    ),
 }
 
 
