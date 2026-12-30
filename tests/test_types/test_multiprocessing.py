@@ -495,6 +495,11 @@ def test_queue_mirrors_are_the_queue_module_s(native: type, mirror: type) -> Non
             "ValueError: cannot find context for 'x'",
         ),
         (
+            "Multiprocessing.Pipe().at(0).recv_bytes_into(b'abc')",
+            "TypeError: #recv_bytes_into writes to a bytearray or to a memoryview of one, got a bytes",
+        ),
+        ("Multiprocessing.Process().sentinel", "ValueError: process not started"),
+        (
             "Multiprocessing.get_context(5)",
             "TypeError: #get_context's method must be a str, got an int",
         ),

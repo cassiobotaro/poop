@@ -92,7 +92,10 @@ def _written() -> Iterator[tuple[str, str, str, str]]:
         for name in dir(made):
             if not is_message(name) or not any(name in vars(k) for k in mirror.__mro__):
                 continue
-            value = _another(getattr(made, name, None))
+            try:
+                value = _another(getattr(made, name, None))
+            except ValueError:  # `sentinel`, of a process that has not started
+                continue
             if value is not None and f"{path}.{name}" not in _VARIES:
                 yield path, making, name, value
 

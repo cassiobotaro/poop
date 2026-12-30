@@ -24,7 +24,7 @@ import weakref
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
-from poop.types._argument import a_block, an_int, bytes_like
+from poop.types._argument import a_block, a_buffer_to_fill, an_int, bytes_like
 from poop.types._bridge import to_python
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
@@ -316,6 +316,11 @@ class Process(Object, name="Process"):
         return none if found is None else Int(found)
 
     @property
+    def sentinel(self) -> Int:
+        """A descriptor that is ready to read once the process has ended."""
+        return Int(_answer(lambda: self._native("sentinel").sentinel))
+
+    @property
     def authkey(self) -> Bytes:
         return Bytes(bytes(self._native("authkey").authkey))
 
@@ -565,6 +570,15 @@ class Connection(Object, name="Connection"):
             else an_int(maxlength, "recv_bytes", "maxlength")
         )
         return Bytes(_answer(lambda: self._raw.recv_bytes(most)))
+
+    def recv_bytes_into(self, buf: object, offset: object = 0) -> Int:
+        """Fills `buf` from `offset` on with the bytes sent: how many there are."""
+        buffer = a_buffer_to_fill(buf, "recv_bytes_into")
+        start = an_int(offset, "recv_bytes_into", "offset")
+        return Int(_answer(lambda: self._raw.recv_bytes_into(buffer, start)))
+
+    def fileno(self) -> Int:
+        return Int(_answer(self._raw.fileno))
 
     def poll(self, timeout: object = 0.0) -> Boolean:
         seconds = a_timeout(timeout, "poll", None)

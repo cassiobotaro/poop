@@ -7268,6 +7268,30 @@ Signal.signal(Signal.SIGUSR1, lambda s, f: p("got", s)); me = Os.pidfd_open(Os.g
 p(Signal.set_wakeup_fd(-1, warn_on_full_buffer=False) == w); t(lambda: Signal.set_wakeup_fd(999)); t(lambda: Signal.pidfd_send_signal(me, 0, None, 1 << 30))
 """,
     ),
+    "a pipe and a process answer their descriptors": Pair(
+        python="""
+import multiprocessing, select
+p = lambda *each: print(each)
+def t(f):
+    try: p(f())
+    except Exception as e: p(type(e).__name__, getattr(e, "errno", None))
+a, b = multiprocessing.Pipe(); buf = bytearray(8); b.send_bytes(b"abc"); p(a.recv_bytes_into(buf, 2), buf)
+b.send_bytes(b"abcdefghi")
+try: a.recv_bytes_into(buf)
+except multiprocessing.BufferTooShort as e: p(e.args[0])
+t(lambda: a.recv_bytes_into(buf, -1)); t(lambda: a.recv_bytes_into(buf, 9)); p(select.select([a], [], [], 0)[0] == []); b.send("x"); p(select.select([a], [], [], 0)[0] == [a]); a.close(); t(a.fileno)
+q = multiprocessing.get_context("fork").Process(target=lambda: None); t(lambda: q.sentinel); q.start(); p(select.select([q.sentinel], [], [], 9)[0] == [q.sentinel]); q.join(); q.close(); t(lambda: q.sentinel)
+""",
+        poop="""
+p = lambda *each: each.print()
+t = lambda f: Try(lambda: p(f())).except_(Exception, lambda e: p(e.kind().name(), e.get_attr("errno", None))).run()
+a, b = Multiprocessing.Pipe(); buf = bytearray(8); b.send_bytes(b"abc"); p(a.recv_bytes_into(buf, 2), buf)
+b.send_bytes(b"abcdefghi")
+Try(lambda: a.recv_bytes_into(buf)).except_(Multiprocessing.BufferTooShort, lambda e: p(e.args.at(0))).run()
+t(lambda: a.recv_bytes_into(buf, -1)); t(lambda: a.recv_bytes_into(buf, 9)); p(Select.select([a], [], [], 0).at(0) == []); b.send("x"); p(Select.select([a], [], [], 0).at(0) == [a]); a.close(); t(a.fileno)
+q = Multiprocessing.get_context("fork").Process(target=lambda: None); t(lambda: q.sentinel); q.start(); p(Select.select([q.sentinel], [], [], 9).at(0) == [q.sentinel]); q.join(); q.close(); t(lambda: q.sentinel)
+""",
+    ),
     "a socket is a program's output, and a response has a descriptor": Pair(
         python="""
 import os, pathlib, socket, subprocess, urllib.request
