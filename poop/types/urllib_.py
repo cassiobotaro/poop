@@ -23,11 +23,13 @@ from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types._sentinel import MISSING
-from poop.types._taken import entered, listed, walked
+from poop.types._taken import entered, entries_of, listed, walked
 from poop.types._unwrap import _is_absent
+from poop.types.list import List
 from poop.types.named_tuple import _NamedTuple, namedtuple
 from poop.types.object import Object
 from poop.types.string import Str
+from poop.types.tuple import Tuple
 from poop.types.urllib_request import ErrorModule, RequestModule, RobotParserModule
 
 if TYPE_CHECKING:
@@ -35,7 +37,6 @@ if TYPE_CHECKING:
 
     from poop.types.bytes import Bytes
     from poop.types.dict import Dict
-    from poop.types.list import List
 
 # Gradual on purpose: typeshed's `urllib.parse` overloads every function on
 # `str` against `bytes`, and which one a POOP value holds is known only when it
@@ -94,6 +95,34 @@ def _pairs(value: object) -> object:
         return entries
     pairs = listed(value)
     return to_python(value) if pairs is None else [to_python(pair) for pair in pairs]
+
+
+def _written(value: object, *, doseq: bool) -> object:
+    """A key or a value as `urlencode` writes it: `bytes`, or its `str`.
+
+    With `doseq` a value that is no text and has a length is one per element.
+    """
+    native = to_python(value)
+    if isinstance(native, bytes) or (doseq and isinstance(native, str)):
+        return native
+    if doseq and hasattr(native, "__len__"):
+        return [_written(each, doseq=False) for each in cast("Any", value)]
+    return str(value)
+
+
+def _query(value: object, *, doseq: bool) -> object:
+    """`_pairs`, each key and value as it will read in the query."""
+    entries = entries_of(value)
+    pairs = listed(value) if entries is None else entries.items()
+    if pairs is None:
+        return to_python(value)
+    taken = []
+    for pair in pairs:
+        if not isinstance(pair, (tuple, Tuple, List)) or len(pair) != 2:
+            return _pairs(value)
+        key, held = pair
+        taken.append((_written(key, doseq=False), _written(held, doseq=doseq)))
+    return taken
 
 
 def _option(value: object) -> object:
@@ -425,7 +454,7 @@ class Parse(Object, name="Urllib.parse"):
             "Str",
             _answer(
                 _parse.urlencode,
-                _pairs(query),
+                _query(query, doseq=bool(to_python(doseq))),
                 bool(to_python(doseq)),
                 _text(safe, "urlencode", "safe"),
                 _option(encoding),

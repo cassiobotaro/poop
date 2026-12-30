@@ -9789,6 +9789,31 @@ p(out.getvalue())
 p(Csv.DictReader(["1"], ["a", "b"], restval=Level.LOW).next().at("b").name)
 """,
     ),
+    "urlencode writes each key and value as str has it": Pair(
+        python="""
+p = lambda *each: print(each)
+from collections import Counter, deque, namedtuple
+from enum import Enum
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money:
+    def __str__(self): return "R$ 3"
+from urllib.parse import urlencode
+p(urlencode({"a": Money(), "b": Level.LOW, "c": [Point(1, 2)]}))
+p(urlencode([("c", [Level.LOW, Money()]), (Money(), "x")], doseq=True))
+""",
+        poop="""
+p = lambda *each: each.print()
+class Level(int, Enum):
+    LOW = 1
+Point = namedtuple("Point", ["x", "y"])
+class Money(Object):
+    def __str__(self): return "R$ 3"
+p(Urllib.parse.urlencode({"a": Money(), "b": Level.LOW, "c": [Point(1, 2)]}))
+p(Urllib.parse.urlencode([("c", [Level.LOW, Money()]), (Money(), "x")], doseq=True))
+""",
+    ),
 }
 
 
