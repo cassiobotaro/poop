@@ -8,7 +8,9 @@ arguments' kinds in POOP's words, hands the natives to `math`, and answers a
 POOP value.
 """
 
+import functools
 import math
+import operator
 from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
@@ -72,6 +74,15 @@ def _logged(value: object, selector: str) -> Any:  # noqa: ANN401 — a native r
 
 def _reals(values: object, selector: str) -> list[Any]:
     return [_real(v, selector) for v in a_collection(values, selector)]
+
+
+def _multiplies(value: object) -> bool:
+    """Whether the program says how `value` is multiplied."""
+    return any(programs_own(type(value), name) for name in ("__mul__", "__rmul__"))
+
+
+def _times(left: Any, right: Any) -> Any:  # noqa: ANN401 — whatever the program's `*` answers
+    return left * right
 
 
 def _answer[R](fn: Callable[..., R], *args: object, **kwargs: object) -> R:
@@ -361,20 +372,28 @@ class Math(Object, name="Math"):
 
     @staticmethod
     def prod(iterable: object, /, *, start: Number | MISSING = MISSING) -> Object:
-        factors = [
-            a_real_or_exact(f, "prod", real=False)
-            for f in a_collection(iterable, "prod")
-        ]
+        given = list(a_collection(iterable, "prod"))
+        if any(map(_multiplies, (start, *given))):
+            first_given = Int(1) if start is MISSING else start
+            return functools.reduce(_times, given, first_given)
+        factors = [a_real_or_exact(f, "prod", real=False) for f in given]
         first = 1 if start is MISSING else a_real_or_exact(start, "prod", real=False)
         return to_poop(_answer(math.prod, factors, start=first))
 
     @staticmethod
     def sumprod(p: object, q: object, /) -> Object:
+        lefts = list(a_collection(p, "sumprod"))
+        rights = list(a_collection(q, "sumprod"))
+        if any(map(_multiplies, (*lefts, *rights))):
+            if len(lefts) != len(rights):
+                raise mirrors.ValueError("Inputs are not the same length")
+            products = map(_times, lefts, rights, strict=True)
+            return functools.reduce(operator.add, products, cast("Any", Int(0)))
         return to_poop(
             _answer(
                 math.sumprod,
-                [a_real_or_exact(v, "sumprod") for v in a_collection(p, "sumprod")],
-                [a_real_or_exact(v, "sumprod") for v in a_collection(q, "sumprod")],
+                [a_real_or_exact(v, "sumprod") for v in lefts],
+                [a_real_or_exact(v, "sumprod") for v in rights],
             )
         )
 
