@@ -3571,7 +3571,7 @@ b'Hello'
 b'Hello world'
 ```
 
-A map is built from a file opened as bytes, where Python takes the file's descriptor, or from `-1` for memory no file backs. It answers `at`, `at_put` and `slice` where Python subscripts it, and Python's `read`, `write`, `seek`, `find`, `resize` and the rest. `With(lambda: m)` closes it.
+A map is built from a file opened as bytes, from a descriptor such as `f.fileno()`, as Python's is, or from `-1` for memory no file backs ([ADR 355](adr/0355-a-descriptor-goes-where-python-takes-one.md)). It answers `at`, `at_put` and `slice` where Python subscripts it, and Python's `read`, `write`, `seek`, `find`, `resize` and the rest. `With(lambda: m)` closes it.
 
 ## Threading
 

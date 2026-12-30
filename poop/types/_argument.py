@@ -425,6 +425,17 @@ def max_split(value: object, selector: str) -> int:
     return an_int(value, selector, "maxsplit", -1)
 
 
+def a_buffer_to_fill(value: object, selector: str) -> Buffer:
+    """The memory behind an argument a message writes to, or POOP's refusal."""
+    buffer = bytes_like(value, selector)
+    if memoryview(buffer).readonly:
+        raise mirrors.TypeError(
+            f"#{selector} writes to a bytearray or to a memoryview of one, "
+            f"got {article(type(value).__name__)}"
+        )
+    return buffer
+
+
 @overload
 def an_int(value: object, selector: str, role: str) -> int: ...
 @overload

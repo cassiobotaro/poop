@@ -203,9 +203,9 @@ Try(lambda: r.write(b"x")).except_(TypeError, lambda e: "refused".print()).run()
         ('Mmap.mmap(-1, 4).at("x")', "TypeError: mmap.at expects an int index"),
         ("m = Mmap.mmap(-1, 4)\nm.close()\nm.read()", "ValueError: mmap closed"),
         (
-            "Mmap.mmap(5, 4)",
-            "TypeError: #mmap's file must be a file opened as bytes, or -1 for "
-            "memory no file backs, got an int",
+            'Mmap.mmap("data.bin", 4)',
+            "TypeError: #mmap's file must be a descriptor, a file opened as "
+            "bytes, or -1 for memory no file backs, got a str",
         ),
         (
             'Mmap.mmap(-1, "4")',

@@ -87,6 +87,7 @@ Select.PIPE_BUF.print()
             "Select()",
             "Select has no instances — send its functions to the class, as in Select.select([sock], [], [], 1.0)",
         ),
+        ("Select.select([Io.StringIO()], [], [])", "UnsupportedOperation: fileno"),
         ("Select.select(3, [], [])", "#select expects a collection, got an int"),
         (
             "Select.select([3.5], [], [])",

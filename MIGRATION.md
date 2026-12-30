@@ -3111,13 +3111,13 @@ with open("data.bin", "r+b") as f:
 ```python
 # POOP
 f = Path("data.bin").open("r+b")
-m = Mmap.mmap(f, 0)
+m = Mmap.mmap(f.fileno(), 0)
 m.at_put(0, 72)
 m.close()
 f.close()
 ```
 
-> `Mmap` is in scope in every program, with no import, and holds `Mmap.mmap`. A map is built from the file itself, opened as bytes, or from `-1`; a descriptor is not taken yet ([ADR 245](doc/adr/0245-the-thread-and-descriptor-reasons-no-longer-hold.md)). `m[i]`, `m[i] = b` and `m[a:b]` are `m.at(i)`, `m.at_put(i, b)` and `m.slice(a, b)`. `import mmap` is refused with `import is forbidden — mmap is already in scope as Mmap, as in Mmap.mmap(Path("data.bin").open("r+b"), 0)`.
+> `Mmap` is in scope in every program, with no import, and holds `Mmap.mmap`. A map is built from a file's descriptor, from the file itself, opened as bytes, or from `-1` ([ADR 355](doc/adr/0355-a-descriptor-goes-where-python-takes-one.md)). `m[i]`, `m[i] = b` and `m[a:b]` are `m.at(i)`, `m.at_put(i, b)` and `m.slice(a, b)`. `import mmap` is refused with `import is forbidden — mmap is already in scope as Mmap, as in Mmap.mmap(Path("data.bin").open("r+b"), 0)`.
 
 ## The `threading` module
 
@@ -4114,7 +4114,7 @@ Python's `pathlib.Path`, with the rest of `pathlib` on its class side ([ADR 111]
 | `Path.cwd()`, `Path.home()`, `Path.from_uri(uri)` | the same | a `Path` |
 | `class P(Path): def with_segments(self, *segments): ...` | the same | what builds every path made from the receiver, as in Python; `p.parent`, `p / "b"` and the rest answer the program's class |
 | `p.read_text()`, `p.write_text(s)`, `p.read_bytes()`, `p.write_bytes(b)` | the same, with Python's parameters | a `str`, an `int`, a `bytes`, an `int`; text the encoding cannot carry raises `UnicodeDecodeError` or `UnicodeEncodeError`, here as in every file ([ADR 302](doc/adr/0302-text-a-file-cannot-code-is-a-unicodeerror.md)) |
-| `with p.open("w") as f: f.write(s)` | `With(lambda: p.open("w")).do(lambda f: f.write(s))` | a `File`: `read`, `readline`, `readlines`, `write`, `writelines`, `seek`, `tell`, `truncate`, `flush`, `close`, the attributes `name`, `mode`, `encoding` and `closed`, and every collection message over its lines |
+| `with p.open("w") as f: f.write(s)` | `With(lambda: p.open("w")).do(lambda f: f.write(s))` | a `File`: `read`, `readline`, `readlines`, `write`, `writelines`, `seek`, `tell`, `truncate`, `flush`, `fileno`, `close`, the attributes `name`, `mode`, `encoding` and `closed`, and every collection message over its lines |
 | `p.iterdir()`, `p.glob("*.py")`, `p.rglob("*.py")`, `p.walk()` | the same | a one-shot iterator; `walk` answers `(dirpath, dirnames, filenames)` tuples, pruned top-down through `dirnames` |
 | `p.stat().st_size` | the same | a `stat_result`, whose fields are read-only attributes |
 | `p.mkdir(parents=True)`, `p.touch()`, `p.unlink()`, `p.rmdir()`, `p.rename(t)`, `p.copy(t)`, `p.move(t)` | the same | what Python's answer, as POOP values |
@@ -4689,7 +4689,7 @@ An element is an `int`, a `float`, a `complex` or a one-character `str`, by the 
 | `r.read(n)`, `r.readline()`, `r.readlines()`, `for line in r` | the same, and `r.do(...)` | `bytes`; a response walks its lines with every collection message |
 | `with urlopen(url) as r:` | `With(lambda: Urllib.request.urlopen(url)).do(lambda r: ...)` | the response, closed after the block |
 | `r.status`, `r.reason`, `r.version`, `r.length`, `r.headers`, `r.url`, `r.closed` | the same | attributes |
-| `r.getheader(name, default)`, `r.getheaders()`, `r.getcode()`, `r.geturl()`, `r.info()` | the same | a `str`, a `list` of pairs, an `int`, a `str`, an `HTTPMessage` |
+| `r.getheader(name, default)`, `r.getheaders()`, `r.getcode()`, `r.geturl()`, `r.info()`, `r.fileno()` | the same | a `str`, a `list` of pairs, an `int`, a `str`, an `HTTPMessage`, an `int` |
 | `r.headers["Content-Type"]`, `name in r.headers` | `r.headers.at("Content-Type")`, `r.headers.includes(name)` | any case; a missing name answers `None`, and `get_all` answers every value of a repeated one |
 | `Request(url, data, headers, origin_req_host, unverifiable, method)` | `Urllib.request.Request(...)` | a request; `full_url`, `type`, `host`, `selector`, `data`, `method`, `headers` are attributes, `headers` the `dict` the request keeps, and `full_url`, `data`, `method` and `headers` may be assigned; a subclass's own `get_method` is the method sent |
 | `urlretrieve(url, filename, reporthook, data)` | the same | a tuple of the file's name and its `HTTPMessage`; `filename` is a `str` or a `Path`, `reporthook` a block of three arguments |
@@ -5277,7 +5277,7 @@ Python's `select` module, as a class with no instances ([ADR 256](doc/adr/0256-s
 
 | Python | POOP | Answers |
 |---|---|---|
-| `select.select(rlist, wlist, xlist, timeout=None)` | `Select.select([sock], [], [], 1.0)`; the lists hold sockets, files and descriptors | a `tuple` of three `list`s of the program's own objects |
+| `select.select(rlist, wlist, xlist, timeout=None)` | `Select.select([sock], [], [], 1.0)`; the lists hold sockets, files, descriptors and any object that answers `fileno` | a `tuple` of three `list`s of the program's own objects |
 | `select.poll()`; `p.register(fd, eventmask)`, `modify`, `unregister`, `poll(timeout)` | the same; `fd` a socket, a file or an `int` | a `poll`; `None`; a `list` of `(fd, event)` tuples |
 | `select.epoll(sizehint=-1, flags=0)`, `epoll.fromfd(fd)`; `register`, `modify`, `unregister`, `poll`, `close`, `fileno`, `closed` | the same; `With` closes it | an `epoll` |
 | `POLLIN`, `EPOLLIN`, `PIPE_BUF` and every other constant; `select.error` | `Select.POLLIN`, and so on; `Select.error` (`OSError`) | an `int`; the class |
@@ -5619,7 +5619,7 @@ Python's `subprocess` module, as a class with no instances ([ADR 194](doc/adr/01
 | `subprocess.CompletedProcess(args, returncode, stdout=None, stderr=None)` | `Subprocess.CompletedProcess(...)` | its `args`, `returncode`, `stdout` and `stderr` as attributes, and `check_returncode()` |
 | `subprocess.SubprocessError`, `CalledProcessError`, `TimeoutExpired` | `Subprocess.SubprocessError`, and so on | exceptions with `returncode`, `cmd`, `output`, `stdout`, `stderr` and `timeout` as attributes, which a program builds as Python's: `Subprocess.CalledProcessError(3, cmd)` |
 
-`args` is a `str`, a `Path`, or a `list` or `tuple` of them, the program first, as in Python: without `shell` a lone `str` is a program's name, and with `shell=True` it is a line `/bin/sh` reads. A stream argument is `Subprocess.PIPE`, `STDOUT`, `DEVNULL`, a file descriptor, a `File` or none, and `preexec_fn` is a block. A program that is not found is `FileNotFoundError`. A wrong kind is refused in POOP's words: `Subprocess.Popen(["ls"], stdout="x")` answers `#Popen's stdout must be none, an int or a file, got a str`.
+`args` is a `str`, a `Path`, or a `list` or `tuple` of them, the program first, as in Python: without `shell` a lone `str` is a program's name, and with `shell=True` it is a line `/bin/sh` reads. A stream argument is `Subprocess.PIPE`, `STDOUT`, `DEVNULL`, a file descriptor, a `File`, any object that answers `fileno`, or none, and `preexec_fn` is a block. A program that is not found is `FileNotFoundError`. A wrong kind is refused in POOP's words: `Subprocess.Popen(["ls"], stdout="x")` answers `#Popen's stdout must be none, an int or a file, got a str`.
 
 ### `Os`
 
@@ -5790,7 +5790,7 @@ Python's `mmap` module, as a class with no instances that holds `Mmap.mmap` ([AD
 
 | Python | POOP | Answers |
 |---|---|---|
-| `mmap.mmap(fileno, length, access=ACCESS_DEFAULT, offset=0)` | `Mmap.mmap(file, length, access=Mmap.ACCESS_DEFAULT, offset=0)`; `file` a file opened as bytes, or `-1` | an `mmap` |
+| `mmap.mmap(fileno, length, access=ACCESS_DEFAULT, offset=0)` | `Mmap.mmap(file, length, access=Mmap.ACCESS_DEFAULT, offset=0)`; `file` a descriptor, a file opened as bytes, or `-1` | an `mmap` |
 | `mmap.ACCESS_DEFAULT`, `ACCESS_READ`, `ACCESS_WRITE`, `ACCESS_COPY`, `PAGESIZE`, `ALLOCATIONGRANULARITY` | `Mmap.ACCESS_DEFAULT` and so on | an `int` |
 | `mmap.error` | `Mmap.error` | `OSError` |
 | `len(m)`, `m[i]`, `m[i] = b`, `m[a:b]` | `m.len()`, `m.at(i)`, `m.at_put(i, b)`, `m.slice(a, b)` | an `int`, an `int`, the map, a `bytes` |
@@ -5801,7 +5801,7 @@ Python's `mmap` module, as a class with no instances that holds `Mmap.mmap` ([AD
 | `m.flush(offset=0, size=-1)`, `m.move(dest, src, count)`, `m.resize(newsize)`, `m.close()` | the same | none |
 | `m.closed`, `with m:` | `m.closed`, `With(lambda: m)` | a `bool`; the map, closed after |
 
-The Unix constructor's `flags` and `prot`, and the `MAP_*`, `PROT_*`, `MADV_*` and `MS_*` constants, `madvise` and `set_name`, are not mirrored: `access` says what a program needs, on every system. The disk is reached with no sandbox (ADR 111). `Mmap.mmap(5, 4)` answers `#mmap's file must be a file opened as bytes, or -1 for memory no file backs, got an int`.
+The Unix constructor's `flags` and `prot`, and the `MAP_*`, `PROT_*`, `MADV_*` and `MS_*` constants, `madvise` and `set_name`, are not mirrored: `access` says what a program needs, on every system. The disk is reached with no sandbox (ADR 111). `Mmap.mmap("data.bin", 4)` answers `#mmap's file must be a descriptor, a file opened as bytes, or -1 for memory no file backs, got a str`.
 
 ### `Threading`
 

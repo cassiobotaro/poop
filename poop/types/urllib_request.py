@@ -333,6 +333,9 @@ class _Response(_IteratorBase[Bytes], name="object"):
     def info(self) -> HTTPMessage:
         return HTTPMessage._of(self._native.info())
 
+    def fileno(self) -> Int:
+        return Int(answer(self._native.fileno))
+
     def close(self) -> NoneClass:
         self._native.close()
         return none

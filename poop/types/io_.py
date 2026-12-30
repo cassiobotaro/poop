@@ -94,6 +94,7 @@ _HOOKS = {
             "writable",
             "seekable",
             "isatty",
+            "fileno",
         )
     },
 }
