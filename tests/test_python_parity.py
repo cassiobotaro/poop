@@ -7592,6 +7592,41 @@ class Role(Enum):
 p(str(Role.member), Role.unique.value, str(Role.member.unique), str(Role("m")), C.has_attr("unique"), Flag.has_attr("verify"))
 """,
     ),
+    "a flag keeps, ejects or drops the bits no member names": Pair(
+        python="""
+from enum import *
+p = lambda *each: print(each)
+def t(f):
+    try: p(f())
+    except Exception as e: p(type(e).__name__, str(e))
+s = lambda v: (type(v).__name__, str(v))
+C = Flag("C", "A B", boundary=CONFORM); E = Flag("E", "A B", boundary=EJECT); K = Flag("K", "A B", boundary=KEEP); S = Flag("S", "A B", boundary=STRICT); D = Flag("D", "A B")
+t(lambda: s(C(9))); t(lambda: s(C(8))); t(lambda: s(E(9))); t(lambda: s(E(1) | E(2))); t(lambda: E(9) + 1); t(lambda: s(K(9))); t(lambda: K(9).value); t(lambda: s(S(9))); t(lambda: s(D(9))); t(lambda: s(C(-1))); t(lambda: s(E(-1))); t(lambda: s(K(-9)))
+I = IntFlag("I", "A B", boundary=CONFORM); J = IntFlag("J", "A B", boundary=EJECT); L = IntFlag("L", "A B", boundary=STRICT); M = IntFlag("M", "A B")
+t(lambda: s(I.A | 8)); t(lambda: s(J.A | 8)); t(lambda: J.A | 2 | 4); t(lambda: s(L.A | 8)); t(lambda: s(M.A | 8)); t(lambda: s(I(9) & 3))
+class Conforming(Flag("Base", [], boundary=CONFORM)):
+    A = 1
+    B = 2
+t(lambda: s(Conforming(9))); t(lambda: s(Enum("P", "A B", boundary=KEEP).B)); t(lambda: s(Flag("Q", "A B", boundary=None)(3)))
+t(lambda: show_flag_values(13)); t(lambda: show_flag_values(K(9))); t(lambda: show_flag_values(M.B)); t(lambda: show_flag_values(0)); t(lambda: show_flag_values(-3)); t(lambda: show_flag_values(True))
+p(str(EJECT), EJECT.name, len(FlagBoundary), FlagBoundary("keep") is KEEP)
+""",
+        poop="""
+p = lambda *each: each.print()
+t = lambda f: Try(lambda: p(f())).except_(Exception, lambda e: p(e.kind().name(), e.message())).run()
+s = lambda v: (v.class_name(), str(v))
+C = Flag("C", "A B", boundary=Enum.CONFORM); E = Flag("E", "A B", boundary=Enum.EJECT); K = Flag("K", "A B", boundary=Enum.KEEP); S = Flag("S", "A B", boundary=Enum.STRICT); D = Flag("D", "A B")
+t(lambda: s(C(9))); t(lambda: s(C(8))); t(lambda: s(E(9))); t(lambda: s(E(1) | E(2))); t(lambda: E(9) + 1); t(lambda: s(K(9))); t(lambda: K(9).value); t(lambda: s(S(9))); t(lambda: s(D(9))); t(lambda: s(C(-1))); t(lambda: s(E(-1))); t(lambda: s(K(-9)))
+I = IntFlag("I", "A B", boundary=Enum.CONFORM); J = IntFlag("J", "A B", boundary=Enum.EJECT); L = IntFlag("L", "A B", boundary=Enum.STRICT); M = IntFlag("M", "A B")
+t(lambda: s(I.A | 8)); t(lambda: s(J.A | 8)); t(lambda: J.A | 2 | 4); t(lambda: s(L.A | 8)); t(lambda: s(M.A | 8)); t(lambda: s(I(9) & 3))
+class Conforming(Flag("Base", [], boundary=Enum.CONFORM)):
+    A = 1
+    B = 2
+t(lambda: s(Conforming(9))); t(lambda: s(Enum("P", "A B", boundary=Enum.KEEP).B)); t(lambda: s(Flag("Q", "A B", boundary=None)(3)))
+t(lambda: Enum.show_flag_values(13)); t(lambda: Enum.show_flag_values(K(9))); t(lambda: Enum.show_flag_values(M.B)); t(lambda: Enum.show_flag_values(0)); t(lambda: Enum.show_flag_values(-3)); t(lambda: Enum.show_flag_values(True))
+p(str(Enum.EJECT), Enum.EJECT.name, Enum.FlagBoundary.len(), Enum.FlagBoundary("keep").is_identical(Enum.KEEP))
+""",
+    ),
     "a hook of the program is told of a SystemExit in a thread": Pair(
         python="""
 import sys, threading
