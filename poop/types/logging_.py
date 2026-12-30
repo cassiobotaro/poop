@@ -37,16 +37,19 @@ from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 from poop.types._settings import Setting, settled
+from poop.types._shown import shown
 from poop.types._taken import entered
 from poop.types._unequal import overrides
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.block import _MethodBlock
 from poop.types.boolean import false, to_boolean, true
 from poop.types.datetime_ import Time
+from poop.types.deque import Deque
 from poop.types.dict import Dict
 from poop.types.error import Error
 from poop.types.exceptions import with_notes
 from poop.types.file import File
+from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
 from poop.types.list import List
@@ -610,7 +613,7 @@ class LogRecord(Object, name="LogRecord"):
             _an_int_level(level, "LogRecord"),
             _text(pathname, "LogRecord", "pathname"),
             _an_int(lineno, "LogRecord", "lineno"),
-            lent(msg),
+            _told(msg),
             cast("Any", _args(args)),
             None,
             _optional_text(func, "LogRecord", "func"),
@@ -1155,7 +1158,14 @@ def _extra(value: object) -> dict[str, object] | None:
 
 def _fields_of(given: Mapping[Any, Any]) -> dict[str, object]:
     """The fields a program gives a record, for the record to keep."""
-    return {cast("str", to_python(key)): lent(value) for key, value in given.items()}
+    return {cast("str", to_python(key)): _told(value) for key, value in given.items()}
+
+
+def _told(value: object) -> Any:  # noqa: ANN401 — as Python has it
+    """What a message is told of: read by key or by position, or written whole."""
+    if isinstance(value, (Deque, FrozenDict, FrozenSet)):
+        return shown(value)
+    return lent(value)
 
 
 def _log_args(args: tuple[object, ...]) -> tuple[object, ...]:
@@ -1164,7 +1174,7 @@ def _log_args(args: tuple[object, ...]) -> tuple[object, ...]:
     A POOP `Int` would format under `%d` through its slots anyway; a `Dict`
     has to be a native mapping for `%(key)s`, so every argument crosses.
     """
-    return tuple(map(lent, args))
+    return tuple(map(_told, args))
 
 
 class Logger(_Filterer, Object, name="Logger"):
@@ -1225,7 +1235,7 @@ class Logger(_Filterer, Object, name="Logger"):
             level,
             fn,
             lno,
-            lent(msg),
+            _told(msg),
             _log_args(args),
             info,
             func,
@@ -1420,7 +1430,7 @@ class Logger(_Filterer, Object, name="Logger"):
             _an_int_level(level, "makeRecord"),
             _text(fn, "makeRecord", "fn"),
             _an_int(lno, "makeRecord", "lno"),
-            lent(msg),
+            _told(msg),
             _args(args),
             _exc_triple(_exc_info(exc_info, default=False)),
             _optional_text(func, "makeRecord", "func"),
