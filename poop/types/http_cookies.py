@@ -23,6 +23,7 @@ from poop.types._mapping import given
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
+from poop.types._shown import shown
 from poop.types._taken import entered, walked
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
@@ -241,7 +242,7 @@ def _morsel(native: object) -> Any:  # noqa: ANN401 — a morsel, or a plain val
 
 
 def _native_morsel(value: object) -> Any:  # noqa: ANN401 — a morsel, or a plain value
-    return value._native if isinstance(value, Morsel) else to_python(value)
+    return value._native if isinstance(value, Morsel) else shown(value)
 
 
 def _native_morsels(pairs: object) -> list[tuple[object, object]]:
@@ -295,7 +296,7 @@ class BaseCookie(_DictMixin, Object, name="BaseCookie"):
         name = _a_str(key, "at_put", "key")
         # Any value that is not a morsel is kept as its text, which Python's
         # `value_encode` asks `str` for.
-        native = value._native if isinstance(value, Morsel) else _faithful(value)
+        native = value._native if isinstance(value, Morsel) else shown(value)
         _cookie_answer(self._native.__setitem__, name, native)
         return value
 
