@@ -9367,6 +9367,33 @@ p(list(l), l.title)
 Try(lambda: Release(2024, 13, 1)).except_(ValueError, lambda e: p("no month 13")).run()
 """,
     ),
+    "an enum over a date or a Decimal writes its own __init__": Pair(
+        python="""
+p = lambda *each: print(each)
+from datetime import date
+from decimal import Decimal
+from enum import Enum
+class Release(date, Enum):
+    FIRST = 2024, 1, 2
+    def __init__(self, year, month, day): self.quarter = (month + 2) // 3
+p(Release.FIRST.isoformat(), Release.FIRST.quarter, Release.FIRST < date(2025, 1, 1))
+class Rate(Decimal, Enum):
+    LOW = "1.5"
+    def __init__(self, text): self.label = "low"
+p(str(Rate.LOW + 1), Rate.LOW.label)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Release(Date, Enum):
+    FIRST = 2024, 1, 2
+    def __init__(self, year, month, day): self.quarter = (month + 2) // 3
+p(Release.FIRST.isoformat(), Release.FIRST.quarter, Release.FIRST < Date(2025, 1, 1))
+class Rate(Decimal, Enum):
+    LOW = "1.5"
+    def __init__(self, text): self.label = "low"
+p(str(Rate.LOW + 1), Rate.LOW.label)
+""",
+    ),
 }
 
 
