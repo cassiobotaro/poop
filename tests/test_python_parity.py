@@ -9288,6 +9288,31 @@ Try(lambda: Statistics.median(["a", "b"])).except_(TypeError, lambda e: p("no"))
 Try(lambda: Statistics.median([1, "a"])).except_(TypeError, lambda e: p("no")).run()
 """,
     ),
+    "a field's metadata is read, not written": Pair(
+        python="""
+p = lambda *each: print(each)
+import dataclasses
+from dataclasses import dataclass, field
+@dataclass
+class Point:
+    x: int = 1
+    y: int = field(default=1, metadata={"unit": "cm"})
+x, y = dataclasses.fields(Point)
+p(repr(x.metadata), repr(y.metadata), y.metadata["unit"], y.metadata.get("scale", 1), y.metadata == {"unit": "cm"})
+try: y.metadata["unit"] = "m"
+except TypeError: p("no")
+""",
+        poop="""
+p = lambda *each: each.print()
+@dataclass
+class Point(Object):
+    x: int = 1
+    y: int = field(default=1, metadata={"unit": "cm"})
+x, y = Dataclasses.fields(Point)
+p(x.metadata.repr(), y.metadata.repr(), y.metadata.at("unit"), y.metadata.get("scale", 1), y.metadata == {"unit": "cm"})
+Try(lambda: y.metadata.at_put("unit", "m")).except_(AttributeError, lambda e: p("no")).run()
+""",
+    ),
 }
 
 
