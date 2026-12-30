@@ -19,7 +19,7 @@ from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
 from poop.types._conversion import seconds_of
 from poop.types._error_fields import built, field
-from poop.types._filelike import filelike
+from poop.types._filelike import Filelike
 from poop.types._hooked import begun, crossing, past
 from poop.types._message import article
 from poop.types._network import copied, mirror_of
@@ -206,13 +206,13 @@ def _a_place(value: object, selector: str, role: str) -> Word | None:
 
 
 def _a_stream(value: object, selector: str, role: str) -> int | io.IOBase | None:
-    """`PIPE`, `STDOUT`, `DEVNULL`, a descriptor, a `File`, or none."""
+    """`PIPE`, `STDOUT`, `DEVNULL`, a descriptor, what answers one, or none."""
     if _is_absent(value):
         return None
     if isinstance(value, File):
         return value._file
-    if (own := filelike(value, "fileno")) is not None:
-        return own
+    if isinstance(value, Object) and hasattr(value, "fileno"):
+        return cast("io.IOBase", Filelike(value))
     raw = _faithful(value)
     if isinstance(raw, int) and not isinstance(raw, bool):
         return raw

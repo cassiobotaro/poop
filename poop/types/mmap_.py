@@ -4,9 +4,8 @@ Built as `Cmd` is
 (`doc/adr/0204-mmap-maps-a-file-opened-as-bytes.md`): the class holds
 `mmap.mmap`, the four `ACCESS_*` modes, `PAGESIZE` and
 `ALLOCATIONGRANULARITY`, and `error`, which is `OSError` as in Python. A map
-is built from a `File` opened as bytes, where Python takes the file's
-descriptor, which POOP never hands a program, or from `-1` for memory no file
-backs. It answers Python's messages, with `at`, `at_put` and `slice` where
+is built from a file's descriptor, as Python's is, from the `File` itself,
+opened as bytes, or from `-1` for memory no file backs. It answers Python's messages, with `at`, `at_put` and `slice` where
 Python subscripts it.
 """
 
@@ -19,6 +18,7 @@ from poop.types._at import at_index, indexing
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
+from poop.types._raw import _faithful
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import to_boolean
 from poop.types.bytes import Bytes
@@ -54,15 +54,16 @@ def _answer(fn: Any, *args: object, **kwargs: object) -> Any:  # noqa: ANN401 â€
 
 
 def _descriptor(file: object) -> int:
-    """The descriptor behind `file`: a `File` opened as bytes, or `-1`."""
+    """The descriptor `file` is, or the one behind a `File` opened as bytes."""
     if isinstance(file, File) and file._binary:
         # A closed file has no descriptor: `I/O operation on closed file`.
         return _answer(file._file.fileno)
-    if isinstance(file, (int, Int)) and not isinstance(file, bool) and int(file) == -1:
-        return -1
+    raw = _faithful(file)
+    if isinstance(raw, int):
+        return int(raw)
     raise mirrors.TypeError(
-        "#mmap's file must be a file opened as bytes, or -1 for memory no file "
-        f"backs, got {article(type(file).__name__)}"
+        "#mmap's file must be a descriptor, a file opened as bytes, or -1 for "
+        f"memory no file backs, got {article(type(file).__name__)}"
     )
 
 

@@ -14,6 +14,8 @@ Amends [228. Signal runs a block when a signal arrives](0228-signal-runs-a-block
 
 Amends [229. Multiprocessing runs a block in a forked process](0229-multiprocessing-runs-a-block-in-a-forked-process.md)
 
+Amended by [355. A descriptor goes where Python takes one](0355-a-descriptor-goes-where-python-takes-one.md)
+
 ## Context
 
 Four ADRs left names out for reasons that later ADRs made untrue.

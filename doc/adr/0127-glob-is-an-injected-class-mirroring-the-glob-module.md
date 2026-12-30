@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [355. A descriptor goes where Python takes one](0355-a-descriptor-goes-where-python-takes-one.md)
+
 ## Context
 
 ADR 94 made `Math` an injected class mirroring Python's `math` module, and later ADRs did the same for other modules; every other module is its own decision. ADR 111 gave POOP the disk through `Path`, with no sandbox, as Python has it. `Path.glob` and `Path.rglob` match names under one directory and answer paths, but a program that ports `glob.glob("**/*.py", recursive=True)` has to rewrite it, and `import glob` is refused (ADR 9).

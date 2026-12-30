@@ -7249,6 +7249,21 @@ epoll = Select.epoll(); epoll.register(one, Select.EPOLLOUT); p(epoll.poll(0).le
 epoll.modify(one, 0); p(epoll.poll(0).len()); epoll.unregister(one); epoll.close()
 """,
     ),
+    "a socket is a program's output, and a response has a descriptor": Pair(
+        python="""
+import os, pathlib, socket, subprocess, urllib.request
+p = lambda *each: print(each)
+pathlib.Path("top").mkdir(); pathlib.Path("top/a.txt").write_text("hello")
+c, d = socket.socketpair(); subprocess.run(["echo", "hi"], stdout=c); p(d.recv(9))
+u = urllib.request.urlopen(pathlib.Path("top/a.txt").resolve().as_uri()); p(os.fstat(u.fileno()).st_size)
+""",
+        poop="""
+p = lambda *each: each.print()
+Path("top").mkdir(); Path("top/a.txt").write_text("hello")
+c, d = Socket.socketpair(); Subprocess.run(["echo", "hi"], stdout=c); p(d.recv(9))
+u = Urllib.request.urlopen(Path("top/a.txt").resolve().as_uri()); p(Os.fstat(u.fileno()).st_size)
+""",
+    ),
     "a hook of the program is told of a SystemExit in a thread": Pair(
         python="""
 import sys, threading

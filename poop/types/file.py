@@ -10,7 +10,7 @@ import io
 from typing import TYPE_CHECKING, Any, Never, Self
 
 from poop.types import mirrors
-from poop.types._argument import a_collection, an_int, bytes_like
+from poop.types._argument import a_buffer_to_fill, a_collection, an_int, bytes_like
 from poop.types._hooked import past
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
@@ -129,12 +129,7 @@ class File(_IteratorBase[Any], name="File"):
             raise mirrors.TypeError(
                 f"#{name} reads bytes — open the file in binary mode"
             )
-        buffer = bytes_like(b, name)
-        if memoryview(buffer).readonly:
-            raise mirrors.TypeError(
-                f"#{name} writes to a bytearray or to a memoryview of one, "
-                f"got {article(type(b).__name__)}"
-            )
+        buffer = a_buffer_to_fill(b, name)
         count = _answer(getattr(past(self._file), name), buffer)
         # A stream that would block has read nothing, as Python says it.
         return none if count is None else Int(count)
@@ -199,6 +194,9 @@ class File(_IteratorBase[Any], name="File"):
 
     def isatty(self) -> Boolean:
         return to_boolean(_answer(past(self._file).isatty))
+
+    def fileno(self) -> Int:
+        return Int(_answer(past(self._file).fileno))
 
     @property
     def name(self) -> Str:
