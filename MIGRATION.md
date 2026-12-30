@@ -3180,7 +3180,7 @@ Signal.raise_signal(Signal.SIGTERM)
 stopping.is_set().print()
 ```
 
-> `Signal` is in scope in every program, with no import, and holds `signal`'s public names but `set_wakeup_fd` and `pidfd_send_signal`, which take a file descriptor. A handler is a block, called with the signal's number and `None` where Python passes the frame. An error it raises reaches the program as raised, with its class and its cause, whatever call it interrupted. `import signal` is refused with `import is forbidden — signal is already in scope as Signal, as in Signal.signal(Signal.SIGTERM, lambda signum, frame: "bye".print())`.
+> `Signal` is in scope in every program, with no import, and holds every public name of `signal`. A handler is a block, called with the signal's number and `None` where Python passes the frame. An error it raises reaches the program as raised, with its class and its cause, whatever call it interrupted. `import signal` is refused with `import is forbidden — signal is already in scope as Signal, as in Signal.signal(Signal.SIGTERM, lambda signum, frame: "bye".print())`.
 
 ## The `multiprocessing` module
 
@@ -5920,9 +5920,10 @@ Python's `signal` module, as a class with no instances that holds its functions,
 | `signal.strsignal(n)`, `valid_signals()`, `siginterrupt(n, flag)` | the same | a `str` or none, a `set`, none |
 | `signal.pthread_kill(thread_id, n)`, `pthread_sigmask(how, mask)`, `sigpending()` | the same; `thread_id` from `Threading.get_ident()` | none, a `set`, a `set` |
 | `signal.sigwait(sigset)`, `sigwaitinfo(sigset)`, `sigtimedwait(sigset, timeout)` | the same | a `Signals` member, a `struct_siginfo`, a `struct_siginfo` or none |
+| `signal.set_wakeup_fd(fd, *, warn_on_full_buffer=True)`, `pidfd_send_signal(pidfd, n, siginfo=None, flags=0)` | the same; the descriptors from `Os.pipe()` and `Os.pidfd_open(pid)` ([ADR 355](doc/adr/0355-a-descriptor-goes-where-python-takes-one.md)) | the `int` it replaced, none |
 | `signal.struct_siginfo`, `ItimerError`, `NSIG`, `ITIMER_REAL` | `Signal.struct_siginfo` and so on | a `tuple` with named fields, the exception `except_` catches, `int`s |
 
-`set_wakeup_fd` and `pidfd_send_signal` are not mirrored yet ([ADR 245](doc/adr/0245-the-thread-and-descriptor-reasons-no-longer-hold.md)). A handler runs on the main thread, and an error it raises surfaces where the signal arrived. Python's refusals are raised as their mirrors: `Signal.signal(Signal.SIGKILL, Signal.SIG_IGN)` answers `OSError: Invalid argument`, and `Signal.signal(Signal.SIGUSR1, 5)` answers `#signal's handler must be Signal.SIG_IGN, Signal.SIG_DFL or a block taking the signal number and the frame, got an int`.
+A handler runs on the main thread, and an error it raises surfaces where the signal arrived. Python's refusals are raised as their mirrors: `Signal.signal(Signal.SIGKILL, Signal.SIG_IGN)` answers `OSError: Invalid argument`, and `Signal.signal(Signal.SIGUSR1, 5)` answers `#signal's handler must be Signal.SIG_IGN, Signal.SIG_DFL or a block taking the signal number and the frame, got an int`.
 
 ### `Multiprocessing`
 

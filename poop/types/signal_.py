@@ -18,6 +18,7 @@ from poop.types._argument import a_collection, an_int
 from poop.types._message import article
 from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
+from poop.types._unwrap import _is_absent, as_flag
 from poop.types.block import Block
 from poop.types.boolean import Boolean
 from poop.types.enum_ import EnumType, IntEnum
@@ -235,10 +236,8 @@ def _timer(answered: tuple[float, float]) -> Tuple:
 class SignalModule(Object, name="Signal"):
     """Python's `signal`, as a class: `Signal.signal(Signal.SIGTERM, handler)`.
 
-    Every public name of Python 3.15's `signal` on the platform POOP runs on,
-    but `set_wakeup_fd` and `pidfd_send_signal`, which take a file descriptor
-    a POOP program never holds. `tests/test_types/test_signal.py` holds the
-    class to it.
+    Every public name of Python 3.15's `signal` on the platform POOP runs on.
+    `tests/test_types/test_signal.py` holds the class to it.
     """
 
     __slots__ = ()
@@ -317,6 +316,37 @@ class SignalModule(Object, name="Signal"):
                 f"got {article(type(flag).__name__)}"
             )
         answer(signal.siginterrupt, number, bool(raw))
+        return none
+
+    @staticmethod
+    def set_wakeup_fd(fd: object, /, *, warn_on_full_buffer: object = True) -> Int:
+        number = an_int(fd, "set_wakeup_fd", "fd")
+        warns = as_flag(warn_on_full_buffer)
+        if warns is None:
+            raise mirrors.TypeError(
+                "#set_wakeup_fd's warn_on_full_buffer must be a bool, "
+                f"got {article(type(warn_on_full_buffer).__name__)}"
+            )
+        return Int(answer(signal.set_wakeup_fd, number, warn_on_full_buffer=warns))
+
+    @staticmethod
+    def pidfd_send_signal(
+        pidfd: object,
+        signalnum: object,
+        siginfo: object = None,
+        flags: object = 0,
+        /,
+    ) -> NoneClass:
+        selector = "pidfd_send_signal"
+        process = an_int(pidfd, selector, "pidfd")
+        number = _a_signal(signalnum, selector)
+        if not _is_absent(siginfo):
+            raise mirrors.TypeError(
+                f"#{selector}'s siginfo must be none, "
+                f"got {article(type(siginfo).__name__)}"
+            )
+        options = an_int(flags, selector, "flags")
+        answer(signal.pidfd_send_signal, process, number, None, options)
         return none
 
     @staticmethod
