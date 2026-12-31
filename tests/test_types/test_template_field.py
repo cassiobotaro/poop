@@ -19,6 +19,31 @@ def test_a_collection_in_a_template_prints_itself(
 
 
 @pytest.mark.parametrize(
+    "value",
+    [
+        "TimeDelta(1)",
+        "Date(2026, 1, 2)",
+        "DateTime(2026, 1, 2, tzinfo=TimeZone.utc)",
+        'ZoneInfo("UTC")',
+        "HTTPStatus.OK",
+        "Re.I | Re.M",
+    ],
+)
+def test_a_template_shows_the_repr_a_value_answers(
+    value: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(
+        f"x = {value}\n"
+        '(x.repr(), f"{x!r}", "{!r}".format(x), "%r" % x, "%a" % (x,)).do('
+        "lambda text: text.print())\n"
+        'f"{x=}".removeprefix("x=").print()\n'
+    )
+    shown = capsys.readouterr().out.splitlines()
+    assert len(shown) == 6
+    assert set(shown) == {shown[0]}
+
+
+@pytest.mark.parametrize(
     ("source", "sentence"),
     [
         ("'b' % deque('a')", "not all arguments converted"),
