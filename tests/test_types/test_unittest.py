@@ -82,12 +82,14 @@ def test_unittest_mirrors_part_of_unittest_s_all() -> None:
         "IsolatedAsyncioTestCase",
         "SkipTest",
         "main",
+        "mock",
         "skip",
         "skipIf",
         "skipUnless",
         "expectedFailure",
     }
-    assert mirrored | _LEFT_OUT == set(unittest.__all__)
+    # `unittest.mock` is a module of the package, which `__all__` leaves out.
+    assert mirrored - {"mock"} | _LEFT_OUT == set(unittest.__all__)
 
 
 def test_every_assert_is_one_of_unittest_s() -> None:

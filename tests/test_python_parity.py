@@ -11022,6 +11022,495 @@ class Form:
 (Urllib.parse.urlencode(Sorted(b=2, a=1)), Urllib.parse.urlencode(Form())).print()
 """,
     ),
+    "mocks, their calls and what they answer (ADR 362)": Pair(
+        python="""
+from unittest.mock import ANY, DEFAULT, Mock, MagicMock, NonCallableMock, PropertyMock, call, create_autospec, seal, sentinel
+
+m = Mock(return_value=3)
+print(m(1, b="x"), m.called, m.call_count, m.call_args, m.call_args.args, m.call_args.kwargs)
+m.save.return_value = "saved"
+print(m.save("a"), m.save.call_args_list, m.method_calls)
+m.db.open("w").write(5)
+print(m.mock_calls == [call(1, b="x"), call.save("a"), call.db.open("w"), call.db.open().write(5)])
+print(call.db.open("w").write(5).call_list())
+m.assert_has_calls([call.save(ANY), call.db.open("w")])
+m.save.assert_called_once_with("a")
+for check in (
+    lambda: m.save.assert_called_with("b", c=[1]),
+    lambda: m.save.assert_not_called(),
+    lambda: m.other.assert_called_once(),
+    lambda: m.assert_has_calls([call.gone()]),
+    lambda: m.save.assert_any_call(2),
+):
+    try:
+        check()
+    except AssertionError as e:
+        print(e)
+for name in ("asert_called", "assert_foo"):
+    try:
+        getattr(m, name)
+    except AttributeError as e:
+        print(e)
+m.side_effect = [1, ValueError("bad"), DEFAULT]
+print(m())
+try:
+    m()
+except ValueError as e:
+    print(e)
+print(m())
+m.side_effect = lambda *a: len(a) or DEFAULT
+print(m(1, 2), m())
+m.reset_mock(return_value=True, side_effect=True)
+print(m.called, m.side_effect, m.mock_calls)
+m.configure_mock(**{"size": 4, "save.return_value": 9, "save.side_effect": None})
+print(m.size, m.save())
+del m.size
+print(hasattr(m, "size"), hasattr(m, "anything"))
+
+class Store:
+    limit = 3
+    def __init__(self, path):
+        self.path = path
+    def put(self, key, value=None):
+        return key
+    @staticmethod
+    def make(path):
+        return Store(path)
+
+s = Mock(spec=Store)
+print(isinstance(s, Store), s.put("k") is s.put.return_value)
+for bad in (lambda: s.nope, lambda: setattr(Mock(spec_set=Store), "nope", 1), lambda: Mock(spec=["a"]).b):
+    try:
+        bad()
+    except AttributeError as e:
+        print(e)
+blueprint = create_autospec(Store)
+made = blueprint("p")
+made.put("k", value=1)
+made.put.assert_called_once_with("k", 1)
+for bad in (lambda: made.put(), lambda: blueprint(), lambda: blueprint.make(), lambda: made.put("k", other=1)):
+    try:
+        bad()
+    except TypeError as e:
+        print(e)
+one = create_autospec(Store("here"))
+print(isinstance(one, Store), isinstance(one.path, str))
+double = create_autospec(lambda x, y=1: x)
+double.return_value = 8
+print(double(2))
+double.assert_called_once_with(2)
+seal(s)
+try:
+    s.make
+except AttributeError as e:
+    print(e)
+
+g = MagicMock(**{"__add__.return_value": 7, "__len__.return_value": 2, "__iter__.return_value": [1, 2], "__str__.return_value": "me"})
+print(g + 1, list(g), str(g), g == g, g != 1)
+with MagicMock(**{"__enter__.return_value": "in"}) as entered:
+    print(entered)
+print(sentinel.a, sentinel.a is sentinel.a, sentinel.a == sentinel.b)
+print(ANY == 3, 3 == ANY, [1, ANY] == [1, 2])
+
+class Counted(Mock):
+    def twice(self):
+        return self.call_count * 2
+
+c = Counted()
+c()
+c.child()
+c.child()
+print(c.twice(), c.child.twice(), type(c.child).__name__)
+
+class Real:
+    def go(self, x):
+        return x + 1
+w = Mock(wraps=Real())
+print(w.go(2), w.go.call_args)
+parent = Mock()
+first = Mock(return_value=1)
+parent.attach_mock(first, "first")
+first(5)
+print(parent.mock_calls)
+print(NonCallableMock(name="quiet").x.call_count)
+""",
+        poop="""
+M = Unittest.mock
+ANY = M.ANY
+call = M.call
+m = M.Mock(return_value=3)
+(m(1, b="x"), m.called, m.call_count, m.call_args, m.call_args.args, m.call_args.kwargs).print()
+m.save.return_value = "saved"
+(m.save("a"), m.save.call_args_list, m.method_calls).print()
+m.db.open("w").write(5)
+(m.mock_calls == [call(1, b="x"), call.save("a"), call.db.open("w"), call.db.open().write(5)]).print()
+call.db.open("w").write(5).call_list().print()
+m.assert_has_calls([call.save(ANY), call.db.open("w")])
+m.save.assert_called_once_with("a")
+(
+    lambda: m.save.assert_called_with("b", c=[1]),
+    lambda: m.save.assert_not_called(),
+    lambda: m.other.assert_called_once(),
+    lambda: m.assert_has_calls([call.gone()]),
+    lambda: m.save.assert_any_call(2),
+).do(lambda check: Try(check).except_(AssertionError, lambda e: e.message().print()).run())
+("asert_called", "assert_foo").do(
+    lambda name: Try(lambda: m.get_attr(name)).except_(AttributeError, lambda e: e.message().print()).run()
+)
+m.side_effect = [1, ValueError("bad"), M.DEFAULT]
+m().print()
+Try(lambda: m()).except_(ValueError, lambda e: e.message().print()).run()
+m().print()
+m.side_effect = lambda *a: (a.len() == 0).if_true_if_false(lambda: M.DEFAULT, lambda: a.len())
+(m(1, 2), m()).print()
+m.reset_mock(return_value=True, side_effect=True)
+(m.called, m.side_effect, m.mock_calls).print()
+m.configure_mock(**{"size": 4, "save.return_value": 9, "save.side_effect": None})
+(m.size, m.save()).print()
+del m.size
+(m.has_attr("size"), m.has_attr("anything")).print()
+
+class Store:
+    limit = 3
+    def __init__(self, path):
+        self.path = path
+    def put(self, key, value=None):
+        return key
+    @staticmethod
+    def make(path):
+        return Store(path)
+
+s = M.Mock(spec=Store)
+(s.is_instance(Store), s.put("k").is_identical(s.put.return_value)).print()
+(lambda: s.nope, lambda: M.Mock(spec_set=Store).set_attr("nope", 1), lambda: M.Mock(spec=["a"]).b).do(
+    lambda bad: Try(bad).except_(AttributeError, lambda e: e.message().print()).run()
+)
+blueprint = M.create_autospec(Store)
+made = blueprint("p")
+made.put("k", value=1)
+made.put.assert_called_once_with("k", 1)
+(lambda: made.put(), lambda: blueprint(), lambda: blueprint.make(), lambda: made.put("k", other=1)).do(
+    lambda bad: Try(bad).except_(TypeError, lambda e: e.message().print()).run()
+)
+one = M.create_autospec(Store("here"))
+(one.is_instance(Store), one.path.is_instance(str)).print()
+double = M.create_autospec(lambda x, y=1: x)
+double.return_value = 8
+double(2).print()
+double.assert_called_once_with(2)
+M.seal(s)
+Try(lambda: s.make).except_(AttributeError, lambda e: e.message().print()).run()
+
+g = M.MagicMock(**{"__add__.return_value": 7, "__len__.return_value": 2, "__iter__.return_value": [1, 2], "__str__.return_value": "me"})
+(g + 1, list(g), g.format(), g == g, g != 1).print()
+With(lambda: M.MagicMock(**{"__enter__.return_value": "in"})).do(lambda entered: entered.print())
+(M.sentinel.a, M.sentinel.a.is_identical(M.sentinel.a), M.sentinel.a == M.sentinel.b).print()
+(ANY == 3, 3 == ANY, [1, ANY] == [1, 2]).print()
+
+class Counted(M.Mock):
+    def twice(self):
+        return self.call_count * 2
+
+c = Counted()
+c()
+c.child()
+c.child()
+(c.twice(), c.child.twice(), c.child.class_name()).print()
+
+class Real:
+    def go(self, x):
+        return x + 1
+w = M.Mock(wraps=Real())
+(w.go(2), w.go.call_args).print()
+parent = M.Mock()
+first = M.Mock(return_value=1)
+parent.attach_mock(first, "first")
+first(5)
+parent.mock_calls.print()
+M.NonCallableMock(name="quiet").x.call_count.print()
+""",
+    ),
+    "patches of a program and of a module, put back after (ADR 363)": Pair(
+        python="""
+import os
+import unittest
+from pathlib import Path
+from unittest.mock import DEFAULT, MagicMock, PropertyMock, mock_open, patch
+
+class Shop:
+    tax = 2
+    def price(self, item):
+        return 10
+    @property
+    def size(self):
+        return 1
+
+def fetch(url):
+    return "real " + url
+
+def report():
+    return fetch("u")
+
+with patch("__main__.fetch", return_value="fake") as f:
+    print(report(), f.call_args)
+print(report())
+with patch.object(Shop, "price", return_value=9) as p:
+    print(Shop().price("tea"), p.call_args)
+with patch.object(Shop, "price", autospec=True) as p:
+    p.return_value = 5
+    shop = Shop()
+    print(shop.price("tea"), p.call_args == ((shop, "tea"), {}))
+    shop.price.assert_called_once_with(shop, "tea")
+    try:
+        shop.price()
+    except TypeError as e:
+        print(e)
+with patch.object(Shop, "size", new_callable=PropertyMock, return_value=4) as p:
+    print(Shop().size, p.call_count)
+print(Shop().size, Shop().price("x"))
+with patch.object(os, "getcwd", return_value="/nowhere"):
+    print(os.getcwd())
+with patch("os.path.exists") as p:
+    p.return_value = True
+    print(os.path.exists("/no/such"))
+print(os.getcwd() == "/nowhere", os.path.exists("/no/such"))
+with patch.object(Path, "open", mock_open(read_data="one\\ntwo\\n")) as o:
+    with Path("notes").open("w") as f:
+        print(f.readline().strip(), f.read().strip())
+        f.write("x")
+    o.assert_called_once_with("w")
+    o().write.assert_called_once_with("x")
+prices = {"tea": 1}
+with patch.dict(prices, {"pie": 2}, jam=3):
+    print(prices)
+with patch.dict(prices, clear=True):
+    print(prices)
+print(prices)
+with patch.multiple(Shop, tax=7, price=DEFAULT) as made:
+    print(Shop.tax, list(made), Shop().price is made["price"])
+print(Shop.tax)
+p = patch.object(Shop, "tax", 1)
+print(p.start(), Shop.tax)
+try:
+    p.start()
+except RuntimeError as e:
+    print(e)
+patch.stopall()
+print(Shop.tax)
+for bad in (lambda: patch.object(Shop, "gone").start(), lambda: patch.object(Shop, "tax", 1, return_value=2).start()):
+    try:
+        bad()
+    except (AttributeError, TypeError) as e:
+        print(str(e).replace("<class '__main__.Shop'>", "Shop"))
+with patch.object(Shop, "gone", 5, create=True):
+    print(Shop.gone)
+print(hasattr(Shop, "gone"))
+
+class TestShop(unittest.TestCase):
+    @patch.object(Shop, "price")
+    def test_price(self, price):
+        price.return_value = 1
+        self.assertEqual(Shop().price("a"), 1)
+        price.assert_called_once_with("a")
+    def test_failure(self):
+        MagicMock(name="pay").assert_called_once()
+
+result = unittest.main(exit=False, verbosity=0).result
+print(result.testsRun, len(result.failures))
+""",
+        poop="""
+M = Unittest.mock
+patch = M.patch
+
+class Shop:
+    tax = 2
+    def price(self, item):
+        return 10
+    @property
+    def size(self):
+        return 1
+
+fetch = lambda url: "real " + url
+report = lambda: fetch("u")
+
+With(lambda: patch("__main__.fetch", return_value="fake")).do(lambda f: (report(), f.call_args).print())
+report().print()
+With(lambda: patch.object(Shop, "price", return_value=9)).do(lambda p: (Shop().price("tea"), p.call_args).print())
+
+class Check:
+    def run(self, p):
+        p.return_value = 5
+        shop = Shop()
+        (shop.price("tea"), p.call_args == ((shop, "tea"), {})).print()
+        shop.price.assert_called_once_with(shop, "tea")
+        Try(lambda: shop.price()).except_(TypeError, lambda e: e.message().print()).run()
+
+With(lambda: patch.object(Shop, "price", autospec=True)).do(lambda p: Check().run(p))
+With(lambda: patch.object(Shop, "size", new_callable=M.PropertyMock, return_value=4)).do(lambda p: (Shop().size, p.call_count).print())
+(Shop().size, Shop().price("x")).print()
+With(lambda: patch.object(Os, "getcwd", return_value="/nowhere")).do(lambda p: Os.getcwd().print())
+
+class Exists:
+    def run(self, p):
+        p.return_value = True
+        Os.path.exists("/no/such").print()
+
+With(lambda: patch("os.path.exists")).do(lambda p: Exists().run(p))
+(Os.getcwd() == "/nowhere", Os.path.exists("/no/such")).print()
+
+class Notes:
+    def run(self, o):
+        With(lambda: Path("notes").open("w")).do(lambda f: self.use(f))
+        o.assert_called_once_with("w")
+        o().write.assert_called_once_with("x")
+    def use(self, f):
+        (f.readline().strip(), f.read().strip()).print()
+        f.write("x")
+
+With(lambda: patch.object(Path, "open", M.mock_open(read_data="one\\ntwo\\n"))).do(lambda o: Notes().run(o))
+prices = {"tea": 1}
+With(lambda: patch.dict(prices, {"pie": 2}, jam=3)).do(lambda d: prices.print())
+With(lambda: patch.dict(prices, clear=True)).do(lambda d: prices.print())
+prices.print()
+With(lambda: patch.multiple(Shop, tax=7, price=M.DEFAULT)).do(
+    lambda made: (Shop.tax, list(made), Shop().price.is_identical(made.at("price"))).print()
+)
+Shop.tax.print()
+p = patch.object(Shop, "tax", 1)
+(p.start(), Shop.tax).print()
+Try(lambda: p.start()).except_(RuntimeError, lambda e: e.message().print()).run()
+patch.stopall()
+Shop.tax.print()
+(lambda: patch.object(Shop, "gone").start(), lambda: patch.object(Shop, "tax", 1, return_value=2).start()).do(
+    lambda bad: Try(bad).except_((AttributeError, TypeError), lambda e: e.message().print()).run()
+)
+With(lambda: patch.object(Shop, "gone", 5, create=True)).do(lambda x: Shop.gone.print())
+Shop.has_attr("gone").print()
+
+class TestShop(Unittest.TestCase):
+    def test_price(self, price):
+        price.return_value = 1
+        self.assertEqual(Shop().price("a"), 1)
+        price.assert_called_once_with("a")
+    test_price = patch.object(Shop, "price")(test_price)
+    def test_failure(self):
+        M.MagicMock(name="pay").assert_called_once()
+
+result = Unittest.main(exit=False, verbosity=0).result
+(result.testsRun, result.failures.len()).print()
+""",
+    ),
+    "mocks that are awaited, and one another thread calls (ADR 362)": Pair(
+        python="""
+import asyncio
+import threading
+from unittest.mock import AsyncMock, MagicMock, ThreadingMock, call, create_autospec, patch
+
+class Api:
+    async def get(self, path):
+        return "real"
+    def close(self):
+        pass
+
+async def double(x):
+    return x * 2
+
+async def main():
+    m = AsyncMock(return_value=3)
+    print(await m(1), m.await_count, m.await_args, m.await_args_list)
+    m.assert_awaited_once_with(1)
+    m.side_effect = double
+    print(await m(4))
+    m.side_effect = [1, KeyError("k")]
+    print(await m())
+    try:
+        await m()
+    except KeyError as e:
+        print(e.args[0])
+    try:
+        await m()
+    except StopAsyncIteration:
+        print("no more")
+    api = create_autospec(Api, instance=True)
+    api.get.return_value = "fake"
+    print(await api.get("/"), type(api.close).__name__)
+    api.get.assert_awaited_once_with("/")
+    m.assert_has_awaits([call(1), call(4)])
+    with patch.object(Api, "get", return_value="patched"):
+        print(await Api().get("/x"))
+    print(await Api().get("/x"))
+    unused = AsyncMock(name="unused")
+    try:
+        unused.assert_awaited()
+    except AssertionError as e:
+        print(e)
+    async with MagicMock(**{"__aenter__.return_value": "in"}) as entered:
+        print(entered)
+
+asyncio.run(main())
+t = ThreadingMock(timeout=5)
+threading.Thread(target=lambda: t.ready(1)).start()
+t.ready.wait_until_called()
+t.ready.wait_until_any_call_with(1)
+print(t.mock_calls)
+try:
+    t.never.wait_until_called(timeout=0.01)
+except AssertionError as e:
+    print(e)
+""",
+        poop="""
+M = Unittest.mock
+
+class Api:
+    async def get(self, path):
+        return "real"
+    def close(self):
+        pass
+
+class Main:
+    async def double(self, x):
+        return x * 2
+    async def fails(self, m, kind, block):
+        coro = m()
+        await_try = Try(lambda: coro).except_(kind, block)
+        await_try.await_()
+    async def seen(self, value):
+        value.print()
+    async def patched(self):
+        Api().get("/x").await_().print()
+    async def run(self):
+        m = M.AsyncMock(return_value=3)
+        (m(1).await_(), m.await_count, m.await_args, m.await_args_list).print()
+        m.assert_awaited_once_with(1)
+        m.side_effect = self.double
+        m(4).await_().print()
+        m.side_effect = [1, KeyError("k")]
+        m().await_().print()
+        self.fails(m, KeyError, lambda e: e.message().print()).await_()
+        self.fails(m, StopAsyncIteration, lambda e: "no more".print()).await_()
+        api = M.create_autospec(Api, instance=True)
+        api.get.return_value = "fake"
+        (api.get("/").await_(), api.close.class_name()).print()
+        api.get.assert_awaited_once_with("/")
+        m.assert_has_awaits([M.call(1), M.call(4)])
+        p = M.patch.object(Api, "get", return_value="patched")
+        p.start()
+        self.patched().await_()
+        p.stop()
+        self.patched().await_()
+        unused = M.AsyncMock(name="unused")
+        Try(lambda: unused.assert_awaited()).except_(AssertionError, lambda e: e.message().print()).run()
+        AsyncWith(lambda: M.MagicMock(**{"__aenter__.return_value": "in"})).do(lambda entered: self.seen(entered)).await_()
+
+Async.run(Main().run())
+t = M.ThreadingMock(timeout=5)
+Threading.Thread(target=lambda: t.ready(1)).start()
+t.ready.wait_until_called()
+t.ready.wait_until_any_call_with(1)
+t.mock_calls.print()
+Try(lambda: t.never.wait_until_called(timeout=0.01)).except_(AssertionError, lambda e: e.message().print()).run()
+""",
+    ),
 }
 
 

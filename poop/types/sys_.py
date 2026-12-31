@@ -20,7 +20,7 @@ from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._filelike import filelike
-from poop.types._live import live
+from poop.types._live import adopted, live
 from poop.types._message import article
 from poop.types._os_bridge import StructResult, struct_type
 from poop.types._raised import mirrored_value_error, reraise_programs_own
@@ -105,6 +105,17 @@ class _SysMeta(PoopMeta):
             )
         setattr(sys, name, native)
         _wrapped[name] = (native, value)
+
+    def _patched(cls, name: str, value: object) -> None:  # noqa: N805 — a metaclass method
+        """What `Unittest.mock.patch` writes: `argv` too, which it puts back."""
+        if name != "argv":
+            setattr(cls, name, value)
+            return
+        if not isinstance(value, List):
+            raise mirrors.TypeError(
+                f"Sys.argv must be a list, got {article(type(value).__name__)}"
+            )
+        sys.argv = adopted(value)
 
 
 @final

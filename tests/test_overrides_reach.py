@@ -350,8 +350,11 @@ def test_it_reaches_an_override_set_on_the_object(path: str) -> None:
     # a program sets once it is made stands in front of its class (ADR 336).
     missed = _missed(path, in_the_class=False)
     # A policy refuses to be written to, in Python too: `clone` makes another.
-    policy = {"header_factory"} if path == "Email.policy.EmailPolicy" else set()
-    assert missed == _SENT_BY_THE_MIRROR.get(path, set()) | policy
+    # A mock sends `configure_mock` as it is made, before an object can hold one.
+    never = {"header_factory"} if path == "Email.policy.EmailPolicy" else set()
+    if path.startswith("Unittest.mock."):
+        never = {"configure_mock"}
+    assert missed == _SENT_BY_THE_MIRROR.get(path, set()) | never
 
 
 # A class, what is set on its object or on the class afterwards, and a message

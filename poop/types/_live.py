@@ -250,7 +250,7 @@ _VIEWS: weakref.WeakValueDictionary[int, LiveItems | LiveEntries] = (
 )
 
 
-def _viewed(native: object, crossing: Crossing | None) -> Any:  # noqa: ANN401 — a List or a Dict
+def viewed(native: object, crossing: Crossing | None) -> Any:  # noqa: ANN401 — a List or a Dict
     view = _VIEWS.get(id(native))
     if view is None:
         mapping = isinstance(native, (dict, _Mapped))
@@ -273,7 +273,7 @@ def live(native: object, crossing: Crossing | None = None) -> Any:  # noqa: ANN4
     """
     kind = type(native)
     if kind is list or kind is dict:
-        return _viewed(native, crossing)
+        return viewed(native, crossing)
     if kind is tuple:
         return Tuple(*map(live, cast("tuple", native)))
     return to_poop(native)

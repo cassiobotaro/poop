@@ -1256,6 +1256,7 @@ _MIRRORED_IN: dict[str, str] = {
     "threading": "threading_",
     "tomllib": "tomllib_",
     "unittest.case": "unittest_",
+    "unittest.mock": "unittest_mock",
     "urllib.error": "urllib_request",
     "wave": "wave_",
     "webbrowser": "webbrowser_",

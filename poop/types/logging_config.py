@@ -12,7 +12,6 @@ import logging.config
 import logging.handlers
 import os
 import pathlib
-from types import LazyImportType
 from typing import Any, Never, cast, final
 lazy from collections.abc import Callable
 
@@ -22,9 +21,8 @@ from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
-from poop.types._scope import program_namespace
+from poop.types._scope import resolved
 from poop.types._selectors import is_message
-from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.configparser_ import RawConfigParser
 from poop.types.dict import Dict
@@ -52,38 +50,6 @@ from poop.types.object import Object
 from poop.types.path_ import PurePath
 from poop.types.queue_ import Queue
 from poop.types.tuple import Tuple
-
-# --- what a text names --------------------------------------------------------
-
-
-def _resolved(text: str) -> object:
-    """What `text` names among what the program has in scope.
-
-    A module goes by Python's name or by POOP's, `logging.StreamHandler` or
-    `Logging.StreamHandler`, so a file written for Python configures a POOP
-    program, and `__main__` is the program itself.
-    """
-    first, *rest = text.split(".")
-    names = program_namespace() or {}
-    if first == "__main__" and rest:
-        first, *rest = rest
-    elif first not in names:
-        first = first.capitalize()
-    if first not in names or not is_message(first):
-        missing = text.removeprefix("__main__.").partition(".")[0]
-        raise mirrors.ValueError(
-            f"Cannot resolve {text!r}: this program has no {missing} in scope"
-        )
-    found = names[first]
-    if isinstance(found, LazyImportType):
-        found = found.resolve()
-    for name in rest:
-        held = getattr(found, name, MISSING) if is_message(name) else MISSING
-        if held is MISSING:
-            raise mirrors.ValueError(f"Cannot resolve {text!r}: {first} has no {name}")
-        found = held
-    return found
-
 
 # --- between the configuration and the program's objects ----------------------
 
@@ -168,7 +134,7 @@ class _Configurator(logging.config.DictConfigurator):
             raise mirrors.TypeError(
                 f"a class is named by a str, got {article(type(s).__name__)}"
             )
-        return _natives(_resolved(s))
+        return _natives(resolved(s))
 
     def _called(self, config: Any) -> object:  # noqa: ANN401 — a configuration's own `dict`
         """What the factory under `()` answers, given the rest of `config`."""
@@ -202,7 +168,7 @@ class _Configurator(logging.config.DictConfigurator):
         defaults = config.get("defaults", None)
         named = {} if defaults is None else {"defaults": defaults}
         name = config.get("class", None)
-        made = _resolved(name) if name else Formatter
+        made = resolved(name) if name else Formatter
         return _built(cast("Callable[..., object]", made), tuple(given), named)
 
     def configure_filter(self, config: Any) -> object:  # noqa: ANN401 — as above
@@ -285,9 +251,9 @@ def _value_of(node: ast.expr) -> Any:  # noqa: ANN401 — a value of any kind, o
 def _named(text: str) -> object:
     """`text` as `fileConfig` reads it: a name of `Logging`'s, or one in scope."""
     try:
-        return _resolved(f"Logging.{text}")
+        return resolved(f"Logging.{text}")
     except ValueError:
-        return _resolved(text)
+        return resolved(text)
 
 
 def _listed(section: Any) -> list[str]:  # noqa: ANN401 — a section of Python's parser
@@ -306,7 +272,7 @@ def _formatters(parser: configparser.RawConfigParser) -> dict[str, Any]:
         named = {} if defaults is None else {"defaults": _worth(defaults)}
         written = parser[section].get("class")
         made[name] = _built(
-            cast("Callable[..., object]", _resolved(written) if written else Formatter),
+            cast("Callable[..., object]", resolved(written) if written else Formatter),
             (read("format"), read("datefmt"), read("style", "%")),
             named,
         )
