@@ -24,6 +24,7 @@ from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types._sentinel import MISSING
 from poop.types._taken import entered, entries_of, listed, walked
+from poop.types._unequal import programs_own
 from poop.types._unwrap import _is_absent
 from poop.types.list import List
 from poop.types.named_tuple import _NamedTuple, namedtuple
@@ -112,6 +113,9 @@ def _written(value: object, *, doseq: bool) -> object:
 
 def _query(value: object, *, doseq: bool) -> object:
     """`_pairs`, each key and value as it will read in the query."""
+    if programs_own(type(value), "items"):
+        # Python sends `items` to whatever answers it, and walks the answer.
+        value = List(*cast("Any", value).items())
     entries = entries_of(value)
     pairs = listed(value) if entries is None else entries.items()
     if pairs is None:
