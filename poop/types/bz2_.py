@@ -105,7 +105,7 @@ class BZ2Decompressor(Object, name="BZ2Decompressor"):
     def __init__(self) -> None:
         self._native = bz2.BZ2Decompressor()
 
-    def decompress(self, data: object, /, max_length: Int | int = -1) -> Bytes:
+    def decompress(self, data: object, max_length: Int | int = -1) -> Bytes:
         return Bytes(
             answer(
                 self._native.decompress,

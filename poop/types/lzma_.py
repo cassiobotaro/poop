@@ -145,7 +145,7 @@ class LZMADecompressor(Object, name="LZMADecompressor"):
             _filters(filters, selector),
         )
 
-    def decompress(self, data: object, /, max_length: Int | int = -1) -> Bytes:
+    def decompress(self, data: object, max_length: Int | int = -1) -> Bytes:
         return Bytes(
             answer(
                 self._native.decompress,

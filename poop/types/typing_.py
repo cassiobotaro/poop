@@ -409,7 +409,7 @@ class Typing(Object, name="Typing"):
         return typing.NewType(_name(name, "NewType"), tp)  # ty: ignore[invalid-newtype] — a program's own name
 
     @staticmethod
-    def cast(typ: object, val: object, /) -> object:  # noqa: ARG004 — `typ` is for a checker
+    def cast(typ: object, val: object) -> object:  # noqa: ARG004 — `typ` is for a checker
         return val
 
     @staticmethod

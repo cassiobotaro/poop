@@ -100,11 +100,11 @@ class Copy(Object, name="Copy"):
         )
 
     @staticmethod
-    def copy(x: object, /) -> object:
+    def copy(x: object) -> object:
         return _answer(shallow, "copy", x)
 
     @staticmethod
-    def deepcopy(x: object, memo: object = None, /) -> object:
+    def deepcopy(x: object, memo: object = None) -> object:
         """`memo` is what a `__deepcopy__` was handed, passed on to its parts."""
         if _is_absent(memo):
             return _answer(copy.deepcopy, "deepcopy", x)
