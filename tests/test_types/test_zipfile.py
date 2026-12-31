@@ -183,6 +183,23 @@ def test_printdir_prints_the_table(capsys: pytest.CaptureFixture[str]) -> None:
     assert "b/c.txt" in printed
 
 
+def test_printdir_writes_to_the_file_it_is_given(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+out = Io.StringIO()
+z = Zipfile.ZipFile("a.zip")
+z.printdir(out)
+z.printdir(file=out)
+out.getvalue().count("b/c.txt").print()
+Try(lambda: z.printdir(5)).except_(TypeError, lambda e: e.print()).run()
+"""
+    assert _printed(source, capsys) == (
+        "2\nTypeError: #printdir's file must be a file opened as text or none, "
+        "got an int\n"
+    )
+
+
 @pytest.mark.parametrize(
     ("kind", "send", "sentence"),
     [

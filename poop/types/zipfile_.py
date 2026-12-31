@@ -100,6 +100,19 @@ def archive(value: object, selector: str) -> object:
     )
 
 
+def _printed_to(value: object) -> Any:  # noqa: ANN401 — a native text file
+    if _is_absent(value):
+        return None
+    if isinstance(value, File) and not value._binary:
+        return value._file
+    if (own := filelike(value)) is not None:
+        return own
+    raise mirrors.TypeError(
+        "#printdir's file must be a file opened as text or none, "
+        f"got {article(type(value).__name__)}"
+    )
+
+
 def named(value: object, selector: str) -> object:
     """`archive`, and a `bytes` name, which only the questions about one take."""
     raw = _faithful(pathed(value))
@@ -366,8 +379,8 @@ class ZipFile(Object, name="ZipFile"):
         bad = answer(past(self._native).testzip)
         return none if bad is None else Str(bad)
 
-    def printdir(self) -> NoneClass:
-        answer(past(self._native).printdir)
+    def printdir(self, file: object = None) -> NoneClass:
+        answer(past(self._native).printdir, _printed_to(file))
         return none
 
     def setpassword(self, pwd: object) -> NoneClass:

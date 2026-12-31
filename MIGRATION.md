@@ -4899,7 +4899,7 @@ Python's `zipfile` module, as a class with no instances ([ADR 155](doc/adr/0155-
 | `z.read(name, pwd)`, `z.open(name, mode, pwd, *, force_zip64)` | the same | a `bytes`; a binary `File` |
 | `z.write(filename, arcname, compress_type, compresslevel)`, `z.writestr(zinfo_or_arcname, data, ...)`, `z.mkdir(name, mode)` | the same | `None` |
 | `z.extract(member, path, pwd)`, `z.extractall(path, members, pwd)` | the same | the path written, a `str`; `None` |
-| `z.testzip()`, `z.printdir()`, `z.setpassword(pwd)`, `z.close()` | the same | the first bad member's name or `None`; `None` |
+| `z.testzip()`, `z.printdir(file)`, `z.setpassword(pwd)`, `z.close()` | the same | the first bad member's name or `None`; `None` |
 | `z.comment`, `z.filename`, `z.mode` | the same; `comment` is assigned as Python's is | a `bytes`; a `str` |
 | `zipfile.ZipInfo(filename, date_time)`, `ZipInfo.from_file(filename, arcname)` | `Zipfile.ZipInfo(...)`, `Zipfile.ZipInfo.from_file(...)` | a `ZipInfo`, whose `filename`, `date_time`, `file_size`, `compress_size`, `CRC`, `compress_type` and other fields are attributes, read and assigned as Python's are, and which answers `is_dir()` |
 | `zipfile.Path(root, at="")`, `p / "docs"`, `p.joinpath(*names)`, `p.iterdir()`, `p.glob(pattern)`, `p.rglob(pattern)` | `Zipfile.Path(root, at="")`, and the same | a `Path` over the archive's members; an iterator of them ([ADR 346](doc/adr/0346-zipfile-holds-path.md)) |
