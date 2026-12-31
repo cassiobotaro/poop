@@ -316,6 +316,23 @@ def test_dumps_refuses_a_program_class_over_a_builtin(
     )
 
 
+@pytest.mark.parametrize(
+    "value", ["zone", "DateTime(2020, 1, 1, tzinfo=zone)", "[Time(1, tzinfo=zone)]"]
+)
+def test_dumps_refuses_a_program_zone_alone_or_in_a_moment(
+    value: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(
+        'class Office(ZoneInfo):\n    pass\nzone = Office("UTC")\n'
+        f"Try(lambda: Pickle.dumps({value})).except_(Pickle.PicklingError, "
+        "lambda e: e.message().print()).run()",
+        capsys,
+    ) == (
+        "cannot pickle an Office — only POOP's values and the program's own "
+        "classes are pickled\n"
+    )
+
+
 def test_dumps_refuses_a_class_made_in_a_method(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
