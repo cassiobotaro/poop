@@ -3,6 +3,7 @@
 
 import pytest
 
+from poop.errors import ExecutionError
 from poop.interpreter import Interpreter
 
 _CLASSES = """
@@ -125,3 +126,14 @@ xs.repr().print()
 def test_what_still_has_no_answer(expression: str, sentence: str) -> None:
     with pytest.raises(Exception, match=sentence):
         Interpreter().run_source(f"{_CLASSES}\n{expression}")
+
+
+def test_pop_with_no_key_needs_a_builtin_that_has_one() -> None:
+    source = (
+        "class Slots:\n"
+        "    def __delitem__(self, key):\n"
+        "        key.print()\n"
+        "Slots().pop()\n"
+    )
+    with pytest.raises(ExecutionError, match="#pop expects the key to remove, got 0"):
+        Interpreter().run_source(source)
