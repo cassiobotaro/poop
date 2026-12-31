@@ -3480,6 +3480,105 @@ Ran 1 test in 0.001s
 FAILED (failures=1)
 ```
 
+`Unittest.mock` is Python's `unittest.mock`. A mock answers every message with another mock, records what it was sent, and checks it afterwards ([ADR 362](adr/0362-unittest-holds-mock.md)):
+
+```python
+charge = lambda gateway, amount: gateway.send(amount, currency="EUR")
+
+gateway = Unittest.mock.Mock()
+gateway.send.return_value = "paid"
+charge(gateway, 5).print()
+gateway.send.assert_called_once_with(5, currency="EUR")
+gateway.mock_calls.print()
+Try(lambda: gateway.send.assert_called_with(6)).except_(
+    AssertionError, lambda e: e.message().print()
+).run()
+```
+
+```text
+paid
+call.send(5, currency='EUR')
+expected call not found.
+Expected: send(6)
+  Actual: send(5, currency='EUR')
+```
+
+A `side_effect` is a block, an error or a list of answers, one a call. A `MagicMock` also answers operators, `With` and a walk, each configured by its Python name. `patch.dict` puts back what a dict held:
+
+```python
+prices = {"tea": 1}
+With(lambda: Unittest.mock.patch.dict(prices, pie=2)).do(lambda _: prices.print())
+prices.print()
+
+basket = Unittest.mock.MagicMock(**{"__len__.return_value": 3})
+basket.total.side_effect = [10, ValueError("closed")]
+(basket + 1).print()
+basket.total().print()
+Try(lambda: basket.total()).except_(ValueError, lambda e: e.message().print()).run()
+```
+
+```text
+{'tea': 1, 'pie': 2}
+{'tea': 1}
+<MagicMock name='mock.__add__()'>
+10
+closed
+```
+
+`patch` puts a mock where the program finds something, and takes it out when the block ends. It may replace a message of a mirrored module, such as `Os.getcwd`, which a program cannot assign. Sent a test, it runs that test with the patch in place ([ADR 363](adr/0363-a-patch-replaces-a-message-of-a-mirrored-module.md)):
+
+```python
+class Mail:
+    def send(self, to, text):
+        "over the network".print()
+
+
+class Report:
+    def run(self):
+        Mail().send("ana", Os.getcwd())
+
+
+class TestReport(Unittest.TestCase):
+    def test_send(self):
+        With(lambda: Unittest.mock.patch.object(Os, "getcwd", return_value="/srv")).do(
+            lambda _: self.sends("/srv")
+        )
+
+    def sends(self, text):
+        With(lambda: Unittest.mock.patch("__main__.Mail", autospec=True)).do(
+            lambda mail: (
+                Report().run(),
+                mail.return_value.send.assert_called_once_with("ana", text),
+            )
+        )
+
+    def test_read(self):
+        self.assertEqual(Path("notes").open().read(), "tea")
+
+    test_read = Unittest.mock.patch.object(
+        Path, "open", Unittest.mock.mock_open(read_data="tea")
+    )(test_read)
+
+
+Unittest.main()
+```
+
+An `AsyncMock` answers a coroutine:
+
+```python
+class Poll:
+    async def run(self, fetch):
+        fetch().await_().print()
+        fetch.assert_awaited_once_with()
+
+
+Async.run(Poll().run(Unittest.mock.AsyncMock(return_value="ready")))
+```
+
+```text
+ready
+```
+
 ## Cmd
 
 Python's `cmd` module is `Cmd`, in scope with no import. A program builds a line-oriented shell as a Python program does: it subclasses `Cmd.Cmd` and answers one `do_*` method per command. The rest of the line reaches the method as a `str`, a command's docstring is its help, and a command that answers `True` ends the loop:

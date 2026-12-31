@@ -6,6 +6,8 @@ Date: 2026-12-13
 
 Accepted
 
+Amended by [363. A patch replaces a message of a mirrored module](0363-a-patch-replaces-a-message-of-a-mirrored-module.md)
+
 ## Context
 
 A POOP program had no way to read its own command-line arguments, to read all of its standard input, or to write to standard error. `import sys` was refused with the general sentence, and no mirror held `sys.argv`, `sys.stdin` or `sys.stderr`. `"prompt".input()` reads one line, but a filter that reads every line, a tool that takes arguments and a program that reports an error apart from its output all need `sys`. `#print` took `end` and `flush`, and lists `sep`, but not `file`, so `print("oops", file=sys.stderr)` had no POOP form either.

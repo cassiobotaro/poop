@@ -50,6 +50,7 @@ from poop.types.re_ import Pattern
 from poop.types.string import Str
 from poop.types.traceback_ import _lines, _program_namespace
 from poop.types.tuple import Tuple
+from poop.types.unittest_patch import MockModule
 from poop.types.with_ import protocol_of
 
 if TYPE_CHECKING:
@@ -927,8 +928,8 @@ class TestProgram(Object, name="TestProgram"):
 class Unittest(Object, name="Unittest"):
     """Python's `unittest`, as a class: `class TestSum(Unittest.TestCase): ...`.
 
-    `TestCase`, `IsolatedAsyncioTestCase`, `SkipTest`, `main`, and the four decorators as messages that
-    answer a block or take the test. `tests/test_types/test_unittest.py`
+    `TestCase`, `IsolatedAsyncioTestCase`, `SkipTest`, `main`, `mock`, and the
+    four decorators as messages that answer a block or take the test. `tests/test_types/test_unittest.py`
     holds the class to `unittest.__all__`, less what ADR 196 leaves out.
     """
 
@@ -937,6 +938,7 @@ class Unittest(Object, name="Unittest"):
     TestCase = TestCase
     IsolatedAsyncioTestCase = IsolatedAsyncioTestCase
     SkipTest = SkipTest
+    mock = MockModule
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(

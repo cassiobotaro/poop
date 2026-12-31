@@ -427,6 +427,21 @@ from poop.types.unittest_ import TestCase as UnittestTestCase
 from poop.types.unittest_ import TestProgram as UnittestTestProgram
 from poop.types.unittest_ import TestResult as UnittestTestResult
 from poop.types.unittest_ import Unittest
+from poop.types.unittest_mock import (
+    ANY,
+    SENTINEL,
+    AsyncMock,
+    Call,
+    MagicMock,
+    Mock,
+    NonCallableMagicMock,
+    NonCallableMock,
+    PropertyMock,
+    SentinelObject,
+    SpecdFunction,
+    ThreadingMock,
+)
+from poop.types.unittest_patch import MockModule, Patcher, PatchMaker
 from poop.types.urllib_ import Parse, Urllib
 from poop.types.urllib_request import (
     ErrorModule,
@@ -911,6 +926,8 @@ _EXEMPT: tuple[str, ...] = (
     "as in Timeit.timeit(lambda: 2 ** 10, number=1000)",
     # And `Unittest`'s, and the block its `assertRaises` asks for.
     "as in Unittest.main()",
+    "as in Unittest.mock.Mock(return_value=3)",
+    'as in Unittest.mock.patch("__main__.fetch")',
     "(ZeroDivisionError, lambda: 1 / 0)",
     "obj.get_attr(...) / obj.at(...)",
     # `Slice` answers a message spelt `indices`; a refusal has to name it.
@@ -2261,6 +2278,24 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Warnings,
         Timeit,
         Unittest,
+        # A mock answers whatever it is sent, and no refusal of its own;
+        # `test_unittest_mock.py` pins the ones it has.
+        MockModule,
+        type(ANY),
+        AsyncMock,
+        Call,
+        MagicMock,
+        Mock,
+        NonCallableMagicMock,
+        NonCallableMock,
+        PropertyMock,
+        SentinelObject,
+        type(SENTINEL),
+        SpecdFunction,
+        ThreadingMock,
+        # A patch writes on what it is sent, and nothing puts it back here.
+        PatchMaker,
+        Patcher,
         UnittestAsyncTestCase,
         UnittestTestCase,
         Ipaddress,
