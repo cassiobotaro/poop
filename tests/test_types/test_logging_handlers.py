@@ -30,6 +30,9 @@ def _fresh_logging() -> Iterator[None]:
         for logger in root.manager.loggerDict.values()
         if isinstance(logger, logging.Logger)
     }
+    # A configuration closes every handler `logging` still lists, and one that
+    # another test left there may print as it closes.
+    held["_handlerList"].clear()
     yield
     root.handlers[:] = handlers
     root.setLevel(level)
@@ -258,8 +261,8 @@ h.close()
     [
         ("os.Nothing", "Cannot resolve 'os.Nothing': Os has no Nothing"),
         ("nowhere.Thing", "Cannot resolve 'nowhere.Thing': this program has no"),
-        ("__main__._poop_int", "Cannot resolve '__main__._poop_int'"),
-        ("logging.StreamHandler.__init__", "Cannot resolve"),
+        ("__main__._poop_int", "this program has no _poop_int in scope"),
+        ("logging.StreamHandler.__init__", "Logging has no __init__"),
         ("builtins.eval", "Cannot resolve 'builtins.eval'"),
     ],
 )
