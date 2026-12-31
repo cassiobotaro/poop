@@ -10377,6 +10377,30 @@ class Frame(bytearray):
 (Pprint.pformat(Frame(b"ab")), Pprint.pformat([Frame(b"c" * 90)])).print()
 """,
     ),
+    "urlencode reads the items a program's class answers": Pair(
+        python="""
+from urllib.parse import urlencode
+
+class Sorted(dict):
+    def items(self):
+        return sorted(super().items())
+
+class Form:
+    def items(self):
+        return [("q", "a b"), ("n", 1)]
+print(urlencode(Sorted(b=2, a=1)), urlencode(Form()))
+""",
+        poop="""
+class Sorted(dict):
+    def items(self):
+        return list(super().items()).sorted()
+
+class Form:
+    def items(self):
+        return [("q", "a b"), ("n", 1)]
+(Urllib.parse.urlencode(Sorted(b=2, a=1)), Urllib.parse.urlencode(Form())).print()
+""",
+    ),
 }
 
 
