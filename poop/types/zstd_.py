@@ -299,7 +299,7 @@ class ZstdCompressor(Object, name="ZstdCompressor"):
         )
 
     def compress(
-        self, data: object, /, mode: Int | int = zstd.ZstdCompressor.CONTINUE
+        self, data: object, mode: Int | int = zstd.ZstdCompressor.CONTINUE
     ) -> Bytes:
         return Bytes(
             answer(
@@ -345,7 +345,7 @@ class ZstdDecompressor(Object, name="ZstdDecompressor"):
             _options(options, selector),
         )
 
-    def decompress(self, data: object, /, max_length: Int | int = -1) -> Bytes:
+    def decompress(self, data: object, max_length: Int | int = -1) -> Bytes:
         return Bytes(
             answer(
                 self._native.decompress,

@@ -292,10 +292,10 @@ class WeakSet(_IterableMixin[Object], Object, name="WeakSet"):
     __hash__ = None
     _data: weakref.WeakSet[Any]
 
-    def __init__(self, items: object = None, /) -> None:
+    def __init__(self, data: object = None) -> None:
         self._data = weakref.WeakSet()
-        if not _is_absent(items):
-            self.update(items)
+        if not _is_absent(data):
+            self.update(data)
 
     def add(self, item: object) -> NoneClass:
         _weakly(lambda: self._data.add(item))

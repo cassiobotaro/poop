@@ -197,7 +197,6 @@ class Cmath(Object, name="Cmath"):
     def isclose(
         a: Number,
         b: Number,
-        /,
         *,
         rel_tol: Real | MISSING = MISSING,
         abs_tol: Real | MISSING = MISSING,

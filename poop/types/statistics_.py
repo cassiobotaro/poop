@@ -221,11 +221,11 @@ class Statistics(Object, name="Statistics"):
     # Averages and measures of central location.
 
     @staticmethod
-    def mean(data: object, /) -> Object:
+    def mean(data: object) -> Object:
         return to_poop(answer(statistics.mean, reals(data, "mean")))
 
     @staticmethod
-    def fmean(data: object, /, weights: object = None) -> Float:
+    def fmean(data: object, weights: object = None) -> Float:
         return Float(
             answer(
                 statistics.fmean,
@@ -235,11 +235,11 @@ class Statistics(Object, name="Statistics"):
         )
 
     @staticmethod
-    def geometric_mean(data: object, /) -> Float:
+    def geometric_mean(data: object) -> Float:
         return Float(answer(statistics.geometric_mean, reals(data, "geometric_mean")))
 
     @staticmethod
-    def harmonic_mean(data: object, /, weights: object = None) -> Object:
+    def harmonic_mean(data: object, weights: object = None) -> Object:
         return to_poop(
             answer(
                 statistics.harmonic_mean,
@@ -251,7 +251,6 @@ class Statistics(Object, name="Statistics"):
     @staticmethod
     def kde(
         data: object,
-        /,
         h: Real,
         kernel: Str | MISSING = MISSING,
         *,
@@ -273,7 +272,6 @@ class Statistics(Object, name="Statistics"):
     @staticmethod
     def kde_random(
         data: object,
-        /,
         h: Real,
         kernel: Str | MISSING = MISSING,
         *,
@@ -293,7 +291,7 @@ class Statistics(Object, name="Statistics"):
         return Block(sample)
 
     @staticmethod
-    def median(data: object, /) -> Object:
+    def median(data: object) -> Object:
         items = list(a_collection(data, "median"))
         if not all(map(_is_a_number, items)):
             middle = answer(statistics.median, _terms(items, "median"))
@@ -305,32 +303,31 @@ class Statistics(Object, name="Statistics"):
         return to_poop(halfway)
 
     @staticmethod
-    def median_low(data: object, /) -> Object:
+    def median_low(data: object) -> Object:
         return _a_middle(statistics.median_low, data, "median_low", low=True)
 
     @staticmethod
-    def median_high(data: object, /) -> Object:
+    def median_high(data: object) -> Object:
         return _a_middle(statistics.median_high, data, "median_high", low=False)
 
     @staticmethod
-    def median_grouped(data: object, /, interval: Real | MISSING = MISSING) -> Float:
+    def median_grouped(data: object, interval: Real | MISSING = MISSING) -> Float:
         width = 1.0 if interval is MISSING else a_double(interval, "median_grouped")
         return Float(
             answer(statistics.median_grouped, reals(data, "median_grouped"), width)
         )
 
     @staticmethod
-    def mode(data: object, /) -> Object:
+    def mode(data: object) -> Object:
         return cast("Object", answer(statistics.mode, a_collection(data, "mode")))
 
     @staticmethod
-    def multimode(data: object, /) -> Object:
+    def multimode(data: object) -> Object:
         return List(*answer(statistics.multimode, a_collection(data, "multimode")))
 
     @staticmethod
     def quantiles(
         data: object,
-        /,
         *,
         n: Int | MISSING = MISSING,
         method: Str | MISSING = MISSING,
@@ -348,7 +345,7 @@ class Statistics(Object, name="Statistics"):
     # Measures of spread.
 
     @staticmethod
-    def pstdev(data: object, /, mu: object = None) -> Object:
+    def pstdev(data: object, mu: object = None) -> Object:
         return to_poop(
             answer(
                 statistics.pstdev,
@@ -358,7 +355,7 @@ class Statistics(Object, name="Statistics"):
         )
 
     @staticmethod
-    def pvariance(data: object, /, mu: object = None) -> Object:
+    def pvariance(data: object, mu: object = None) -> Object:
         return to_poop(
             answer(
                 statistics.pvariance,
@@ -368,7 +365,7 @@ class Statistics(Object, name="Statistics"):
         )
 
     @staticmethod
-    def stdev(data: object, /, xbar: object = None) -> Object:
+    def stdev(data: object, xbar: object = None) -> Object:
         return to_poop(
             answer(
                 statistics.stdev,
@@ -378,7 +375,7 @@ class Statistics(Object, name="Statistics"):
         )
 
     @staticmethod
-    def variance(data: object, /, xbar: object = None) -> Object:
+    def variance(data: object, xbar: object = None) -> Object:
         return to_poop(
             answer(
                 statistics.variance,

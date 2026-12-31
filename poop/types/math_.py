@@ -250,7 +250,6 @@ class Math(Object, name="Math"):
     def isclose(
         a: Real,
         b: Real,
-        /,
         *,
         rel_tol: Real | MISSING = MISSING,
         abs_tol: Real | MISSING = MISSING,
