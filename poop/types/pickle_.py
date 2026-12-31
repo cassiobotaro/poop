@@ -44,6 +44,7 @@ from poop.types._argument import an_int, bytes_like
 from poop.types._bridge import to_poop, to_python
 from poop.types._codec import encoding_name, handler_name
 from poop.types._filelike import filelike
+from poop.types._hooked import stands_for
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._unequal import programs_own
@@ -259,6 +260,9 @@ def _native_whole(value: object) -> object:
     # would come back as something else, or not at all.
     if isinstance(native, Object) or isinstance(value, (List, Dict, Tuple, type)):
         _refused(value)
+    # A moment holds the native zone alone, built for the program's object.
+    if (zone := stands_for(getattr(native, "tzinfo", None))) is not None:
+        _refused(zone)
     return native
 
 

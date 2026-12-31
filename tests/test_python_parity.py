@@ -10150,6 +10150,57 @@ p(noon.astimezone(brt).tzinfo.is_identical(brt), noon.replace(tzinfo=tokyo).tzin
 p(TimeZone(TimeDelta(0)).is_identical(TimeZone.utc), TimeZone(TimeDelta(0), "Z").is_identical(TimeZone.utc))
 """,
     ),
+    "a program's ZoneInfo keeps its class, state and overrides in a moment": Pair(
+        python="""
+import copy
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+p = lambda *each: print(each)
+class Office(ZoneInfo):
+    def __init__(self, key):
+        self.city = key.rpartition("/")[2]
+
+    def tzname(self, dt):
+        return "office " + super().tzname(dt)
+
+office = Office("America/Sao_Paulo")
+noon = datetime(2020, 1, 1, 12, tzinfo=office)
+p(noon.tzinfo is office, noon.tzinfo.city, noon.tzname(), noon.strftime("%Z"))
+p(Office("America/Sao_Paulo") is office, ZoneInfo("America/Sao_Paulo") is office)
+p(copy.copy(office) is office, copy.deepcopy(noon).tzinfo is office)
+p(type(Office.no_cache("UTC")).__name__, Office.no_cache("UTC") is Office("UTC"))
+Office.clear_cache(only_keys=["America/Sao_Paulo"])
+again = Office("America/Sao_Paulo")
+p(again is office, str(noon.utcoffset()))
+Office.clear_cache()
+p(Office("America/Sao_Paulo") is again)
+utc = ZoneInfo("UTC")
+p(ZoneInfo("UTC") is utc, ZoneInfo.no_cache("UTC") is utc)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Office(ZoneInfo):
+    def __init__(self, key):
+        self.city = key.rpartition("/").at(2)
+
+    def tzname(self, dt):
+        return "office " + super().tzname(dt)
+
+office = Office("America/Sao_Paulo")
+noon = DateTime(2020, 1, 1, 12, tzinfo=office)
+p(noon.tzinfo.is_identical(office), noon.tzinfo.city, noon.tzname(), noon.strftime("%Z"))
+p(Office("America/Sao_Paulo").is_identical(office), ZoneInfo("America/Sao_Paulo").is_identical(office))
+p(Copy.copy(office).is_identical(office), Copy.deepcopy(noon).tzinfo.is_identical(office))
+p(Office.no_cache("UTC").class_().name(), Office.no_cache("UTC").is_identical(Office("UTC")))
+Office.clear_cache(only_keys=["America/Sao_Paulo"])
+again = Office("America/Sao_Paulo")
+p(again.is_identical(office), str(noon.utcoffset()))
+Office.clear_cache()
+p(Office("America/Sao_Paulo").is_identical(again))
+utc = ZoneInfo("UTC")
+p(ZoneInfo("UTC").is_identical(utc), ZoneInfo.no_cache("UTC").is_identical(utc))
+""",
+    ),
 }
 
 

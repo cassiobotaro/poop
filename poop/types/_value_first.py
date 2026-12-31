@@ -26,6 +26,10 @@ class _ValueFirst(_Mixin):
     # ignores them, and leaves an empty one for `__init__` to fill.
     _made_from_arguments: ClassVar[bool] = True
 
+    # Whether the wrapper has a `__new__` of its own, which finds the object
+    # Python would answer again.
+    _found_again: ClassVar[bool] = False
+
     def __init_subclass__(cls, *, name: str | None = None, **kwargs: object) -> None:
         super().__init_subclass__(name=name, **kwargs)
         value_first(cls)
@@ -48,7 +52,7 @@ def give_value(made: object, kind: type, *args: object, **kwargs: object) -> Non
         _librarys_init(kind)(made)
 
 
-def _passes_up(cls: type) -> bool:
+def passes_up(cls: type) -> bool:
     """Whether the program's `__init__` sends `super()` its own."""
     written: Any = next(
         vars(k)["__init__"] for k in cls.__mro__ if "__init__" in vars(k)
@@ -62,13 +66,15 @@ def value_first(cls: type) -> None:
     # An enum makes its members itself, and keeps `__new__` for the look-up.
     if isinstance(cls, enum.EnumType) or not programs_own(cls, "__init__"):
         return
+    if getattr(cls, "_found_again", False):
+        return
 
     def __new__(klass: type, /, *args: object, **kwargs: object) -> object:  # noqa: N807 — installed as the class's
         made = object.__new__(klass)
         try:
             give_value(made, klass, *args, **kwargs)
         except TypeError, ValueError, ArithmeticError, mirrors.TypeError:
-            if not _passes_up(klass):
+            if not passes_up(klass):
                 raise
             # Arguments of the program's own, for its `__init__` to pass up.
             return object.__new__(klass)
