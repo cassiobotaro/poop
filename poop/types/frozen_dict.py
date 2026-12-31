@@ -1,5 +1,5 @@
 from reprlib import recursive_repr
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING
 
 from poop.types import mirrors
 from poop.types._mapping import _MappingMixin
@@ -36,10 +36,11 @@ class FrozenDict(_MappingMixin, name="frozendict"):
     def __init__(self) -> None:
         self._data: dict[Object, Object] = {}
 
-    def copy(self) -> Self:
+    def copy(self) -> FrozenDict:
         # CPython answers the receiver itself — a frozendict is immutable, so
-        # copying it is pointless and ``fd.copy() is fd`` is True.
-        return self
+        # copying it is pointless and ``fd.copy() is fd`` is True. A subclass's
+        # is a plain `frozendict` of the same entries.
+        return self if type(self) is FrozenDict else FrozenDict._wrapping(self._data)
 
     def __hash__(self) -> int:
         # Order-blind, as equality is: two frozendicts that compare equal hash

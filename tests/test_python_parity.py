@@ -10350,6 +10350,20 @@ scores.pop("ann")
 p(rows, scores)
 """,
     ),
+    "a copy of a frozendict's subclass is a plain frozendict": Pair(
+        python="""
+class Config(frozendict):
+    pass
+config = Config(debug=True)
+print(type(config.copy()).__name__, config.copy() == config, type(config).__name__)
+""",
+        poop="""
+class Config(frozendict):
+    pass
+config = Config(debug=True)
+(config.copy().class_().name(), config.copy() == config, config.class_().name()).print()
+""",
+    ),
 }
 
 
