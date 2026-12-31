@@ -233,6 +233,23 @@ from poop.types.logging_ import (
     StreamHandler,
 )
 from poop.types.logging_ import Formatter as LogFormatter
+from poop.types.logging_config import ConfigModule
+from poop.types.logging_handlers import (
+    BaseRotatingHandler,
+    BufferingHandler,
+    DatagramHandler,
+    HandlersModule,
+    HTTPHandler,
+    MemoryHandler,
+    QueueHandler,
+    QueueListener,
+    RotatingFileHandler,
+    SMTPHandler,
+    SocketHandler,
+    SysLogHandler,
+    TimedRotatingFileHandler,
+    WatchedFileHandler,
+)
 from poop.types.lzma_ import Lzma, LZMACompressor, LZMADecompressor
 from poop.types.mailbox_ import (
     MH,
@@ -941,6 +958,8 @@ _EXEMPT: tuple[str, ...] = (
     'as in ElementTree.fromstring("<a/>")',
     # And `Logging`'s.
     'as in Logging.getLogger("app")',
+    'as in Logging.handlers.RotatingFileHandler("app.log")',
+    'as in Logging.config.dictConfig({"version": 1})',
     'as in Urllib.request.urlopen("https://example.com")',
     "as in Urllib.parse.urlencode(d).encode()",
     "as in Try(...).except_(Urllib.error.HTTPError, lambda e: e.code.print())",
@@ -1507,6 +1526,25 @@ def _receivers() -> dict[str, object]:
             "StreamHandler": StreamHandler(),
             "FileHandler": FileHandler(Str(str(_SWEEP_DIR / "sweep.log"))),
             "NullHandler": NullHandler(),
+            "BaseRotatingHandler": BaseRotatingHandler(_sweep_log("base"), Str("a")),
+            "RotatingFileHandler": RotatingFileHandler(_sweep_log("size")),
+            "TimedRotatingFileHandler": TimedRotatingFileHandler(_sweep_log("time")),
+            "WatchedFileHandler": WatchedFileHandler(_sweep_log("watched")),
+            # Port 9 of this machine, where nothing listens.
+            "SocketHandler": SocketHandler(Str("127.0.0.1"), Int(9)),
+            "DatagramHandler": DatagramHandler(Str("127.0.0.1"), Int(9)),
+            "SysLogHandler": SysLogHandler(Tuple(Str("127.0.0.1"), Int(9))),
+            "SMTPHandler": SMTPHandler(
+                Tuple(Str("127.0.0.1"), Int(9)),
+                Str("a@x.org"),
+                List(Str("b@x.org")),
+                Str("hi"),
+            ),
+            "HTTPHandler": HTTPHandler(Str("127.0.0.1:9"), Str("/")),
+            "BufferingHandler": BufferingHandler(Int(2)),
+            "MemoryHandler": MemoryHandler(Int(2)),
+            "QueueHandler": QueueHandler(ThreadQueue()),
+            "QueueListener": QueueListener(_stocked(ThreadQueue())),
             "logging.Formatter": LogFormatter(),
             "Filter": Filter(),
             "LogRecord": LogRecord(
@@ -1751,6 +1789,10 @@ def _receivers() -> dict[str, object]:
         }
     )
     return _SAMPLES
+
+
+def _sweep_log(name: str) -> Str:
+    return Str(str(_SWEEP_DIR / f"{name}.log"))
 
 
 def _stocked[Q: ThreadQueue | SimpleQueue](sample: Q) -> Q:
@@ -2127,6 +2169,8 @@ _UNSAMPLED: frozenset[type] = frozenset(
         ArgumentDefaultsHelpFormatter,
         MetavarTypeHelpFormatter,
         Logging,
+        HandlersModule,
+        ConfigModule,
         Dataclasses,
         Field,
         Operator,

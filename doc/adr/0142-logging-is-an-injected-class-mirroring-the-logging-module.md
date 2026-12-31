@@ -20,6 +20,10 @@ Amended by [339. A class body and a record hold what Python lets them hold](0339
 
 Amended by [340. An argument takes every kind Python takes](0340-an-argument-takes-every-kind-python-takes.md)
 
+Amended by [359. Logging holds handlers](0359-logging-holds-handlers.md)
+
+Amended by [360. Logging.config finds what a text names in the program](0360-logging-config-finds-what-a-text-names-in-the-program.md)
+
 ## Context
 
 A POOP program can print, but it cannot log: `import logging` is refused (ADR 9), so it has no levels, no named loggers, and no handler that sends a message to a file or to standard error. ADR 94 mirrored `math` as an injected class, and ADR 96 put `statistics`'s classes on its mirror as attributes. ADR 114 made what is an attribute in Python an attribute in POOP.
