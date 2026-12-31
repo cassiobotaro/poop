@@ -46,7 +46,8 @@ class ParityProbe(Object):
         Json.dumps([str(value), value.repr()]).print(file=file, flush=True)
 """
 
-_ADDRESS = re.compile(r"0x[0-9a-f]+")
+# On its own, as in `at 0x7f3a`: a random token may hold `0x7` among its letters.
+_ADDRESS = re.compile(r"(?<![\w-])0x[0-9a-f]+(?![\w-])")
 
 
 @dataclass(frozen=True)
