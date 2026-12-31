@@ -9,6 +9,7 @@ over, and its `__getitem__` handed a native key. That one crosses as a `Field`
 
 import builtins
 import decimal
+import enum
 import fractions
 import operator
 from functools import cache
@@ -34,10 +35,8 @@ lazy from poop.types.set import Set
 lazy from poop.types.string import Str
 lazy from poop.types.tuple import Tuple
 
-# What a program's class can write that an engine asks for.
-_ASKED_BY_AN_ENGINE = (
-    "__str__",
-    "__repr__",
+# What a program's class can write that reads its value another way.
+_READ_BY_AN_ENGINE = (
     "__format__",
     "__getitem__",
     "__int__",
@@ -45,6 +44,7 @@ _ASKED_BY_AN_ENGINE = (
     "__index__",
     "__bytes__",
 )
+_SCALARS = frozenset({int, str, float, bytes})
 
 
 class _Whole:
@@ -117,6 +117,36 @@ class Field(_Whole):
         return as_field(cast("Any", self._value).at(to_poop(key)))
 
 
+class _Scalar:
+    """A native scalar that prints as `_value`, and has its attributes.
+
+    `%c`, `%*d` and a `%` with nothing to fill take only Python's own kind, or
+    a subclass of it, so what stands for an `IntEnum` member is an `int`.
+    """
+
+    _value: object
+
+    def __str__(self) -> str:
+        return str(self._value)
+
+    def __repr__(self) -> str:
+        return repr(self._value)
+
+    def __getattr__(self, name: str) -> object:
+        return as_field(builtins.getattr(self._value, name))
+
+
+@cache
+def _scalar_kind(native: type, name: str) -> type:
+    return type(name, (_Scalar, native), {"__module__": "builtins"})
+
+
+def _scalar(value: object, native: object) -> object:
+    made = _scalar_kind(type(native), type(value).__name__)(native)
+    made._value = value
+    return made
+
+
 def _bytes(whole: _Whole) -> bytes:
     # Python copies what is bytes already and asks anything else.
     if isinstance(whole._native, BUFFERS):
@@ -146,6 +176,21 @@ def _field(value: object, native: object) -> _Whole:
     return _standing_for(Field, value, native)
 
 
+def _standing_in(value: object, native: object) -> object:
+    """What prints as `value` and formats as `native`, the value it wraps."""
+    kind = type(value)
+    changed = kind.__module__ == "__main__" or isinstance(value, enum.Enum)
+    if not changed and not isinstance(value, _Temporal):
+        return native
+    # The native value has neither the attributes nor the `repr` of a member or
+    # of a program's subclass, and a `Date`'s names the module, `datetime.date`.
+    if type(native) in _SCALARS and not any(
+        programs_own(kind, slot) for slot in _READ_BY_AN_ENGINE
+    ):
+        return _scalar(value, native)
+    return _field(value, native)
+
+
 def as_field(value: object) -> object:
     """`value` as a template engine reads it: Python's own, or a `Field`."""
     kind = type(value)
@@ -164,13 +209,7 @@ def as_field(value: object) -> object:
         # A program's subclass of a scalar crosses as itself; what it wraps
         # is what a spec formats.
         return _field(value, _faithful(value))
-    # Python's own `repr` of these two names the program's class.
-    renamed = isinstance(native, (fractions.Fraction, bytearray)) and (
-        type(value).__module__ == "__main__"
-    )
-    if renamed or any(programs_own(type(value), slot) for slot in _ASKED_BY_AN_ENGINE):
-        return _field(value, native)
-    return native
+    return _standing_in(value, native)
 
 
 def as_fields(values: object) -> object:

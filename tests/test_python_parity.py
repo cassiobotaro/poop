@@ -10250,6 +10250,56 @@ Point = namedtuple("Point", "x y")
 Try(lambda: Point(1, 2).replace(z=3)).except_(TypeError, lambda e: e.message().print()).run()
 """,
     ),
+    "a template reads a member's and a subclass's own attributes": Pair(
+        python="""
+from enum import IntEnum, StrEnum
+
+p = lambda *each: print(each)
+
+class Level(IntEnum):
+    LOW = 1
+
+class Mode(StrEnum):
+    READ = "r"
+
+class Metres(float):
+    unit = "m"
+
+class Code(int):
+    def __repr__(self):
+        return f"Code {self + 0}"
+
+p("{0.name} {0.value} {0} {0:03d}".format(Level.LOW))
+p("{0.name} {0.value} {0} {0:>3}".format(Mode.READ))
+p("{0.unit} {0} {0:.2f}".format(Metres(2.5)))
+p("%s %.1f %d" % (Metres(2.5), Metres(2.5), Metres(2.5)))
+p("%*d %c %c %x" % (Code(4), Level.LOW, Mode.READ, Code(65), Level.LOW))
+p(f"{Code(7)!r} {Code(7)} {Code(7):03d}", "%r" % Code(7))
+""",
+        poop="""
+p = lambda *each: each.print()
+
+class Level(IntEnum):
+    LOW = 1
+
+class Mode(StrEnum):
+    READ = "r"
+
+class Metres(float):
+    unit = "m"
+
+class Code(int):
+    def __repr__(self):
+        return f"Code {self + 0}"
+
+p("{0.name} {0.value} {0} {0:03d}".format(Level.LOW))
+p("{0.name} {0.value} {0} {0:>3}".format(Mode.READ))
+p("{0.unit} {0} {0:.2f}".format(Metres(2.5)))
+p("%s %.1f %d" % (Metres(2.5), Metres(2.5), Metres(2.5)))
+p("%*d %c %c %x" % (Code(4), Level.LOW, Mode.READ, Code(65), Level.LOW))
+p(f"{Code(7)!r} {Code(7)} {Code(7):03d}", "%r" % Code(7))
+""",
+    ),
 }
 
 
