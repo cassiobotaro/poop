@@ -19,10 +19,11 @@ import re
 import zoneinfo
 from types import MethodType
 from typing import TYPE_CHECKING, Any, ClassVar, Self, cast, final
+from weakref import WeakValueDictionary
 
 from poop.types import mirrors
 from poop.types._conversion import seconds_of, whole_of
-from poop.types._hooked import crossing, hooked, past
+from poop.types._hooked import crossing, hooked, past, stands_for
 from poop.types._message import answered, article
 from poop.types._numeric_compare import _num_value
 from poop.types._raised import mirrored_value_error, reraise_programs_own
@@ -885,10 +886,28 @@ class TimeDelta(_Temporal, Object, name="TimeDelta"):
         return bool(self._value)
 
 
+# The object each native zone is held by, for as long as the program holds it.
+# A moment keeps the native one alone, and `moment.tzinfo` answers the object it
+# was given, as Python's does: `moment.tzinfo.is_identical(TimeZone.utc)`.
+_HELD: WeakValueDictionary[int, _Zone] = WeakValueDictionary()
+
+
 class _Zone(_Temporal):
     """The messages `timezone` and `ZoneInfo` share: Python's `tzinfo` protocol."""
 
     __slots__ = ()
+
+    @classmethod
+    def _of(cls, native: object) -> Self:
+        own = stands_for(native)
+        held = _HELD.get(id(native)) if own is None else own
+        if held is None:
+            held = super()._of(native)._held()
+        return cast("Self", held)
+
+    def _held(self) -> Self:
+        """The object that stands for the native zone `self` holds."""
+        return cast("Self", _HELD.setdefault(id(self._value), self))
 
     def _moment(self, value: object, selector: str) -> dt.datetime | None:
         if _is_absent(value):
@@ -896,15 +915,15 @@ class _Zone(_Temporal):
         return _one(value, DateTime, selector, "dt", "a DateTime or none")._value
 
     def utcoffset(self, dt: DateTime | NoneClass) -> TimeDelta | NoneClass:
-        offset = self._value.utcoffset(self._moment(dt, "utcoffset"))
+        offset = past(self._value).utcoffset(self._moment(dt, "utcoffset"))
         return none if offset is None else TimeDelta._of(offset)
 
     def dst(self, dt: DateTime | NoneClass) -> TimeDelta | NoneClass:
-        offset = self._value.dst(self._moment(dt, "dst"))
+        offset = past(self._value).dst(self._moment(dt, "dst"))
         return none if offset is None else TimeDelta._of(offset)
 
     def tzname(self, dt: DateTime | NoneClass) -> Str | NoneClass:
-        name = self._value.tzname(self._moment(dt, "tzname"))
+        name = past(self._value).tzname(self._moment(dt, "tzname"))
         return none if name is None else Str(name)
 
     def fromutc(self, dt: DateTime) -> DateTime:
@@ -914,7 +933,7 @@ class _Zone(_Temporal):
             raise mirrors.ValueError(
                 f"#fromutc's dt must have this {type(self).__name__} as tzinfo"
             )
-        return DateTime._of(self._value.fromutc(moment))
+        return DateTime._of(past(self._value).fromutc(moment))
 
     def _order(
         self,
@@ -933,9 +952,15 @@ class _Zone(_Temporal):
 class TimeZone(_Zone, Object, name="TimeZone"):
     """Python's `datetime.timezone`: `TimeZone(TimeDelta(hours=-3), "BRT")`."""
 
-    __slots__ = ("_value",)
+    __slots__ = ("__weakref__", "_value")
 
     _native = dt.timezone
+
+    def __new__(cls, offset: object = MISSING, name: object = MISSING) -> Self:
+        if name is MISSING and isinstance(offset, TimeDelta) and not offset._value:
+            # `timezone(timedelta(0)) is timezone.utc` in Python.
+            return cls._of(dt.UTC)
+        return object.__new__(cls)
 
     def __init__(self, offset: TimeDelta, name: Str | MISSING = MISSING) -> None:
         delta = _one(offset, TimeDelta, "TimeZone", "offset", "a TimeDelta")._value
@@ -949,6 +974,7 @@ class TimeZone(_Zone, Object, name="TimeZone"):
             self._value = dt.timezone(delta)
         else:
             self._value = dt.timezone(delta, _text(name, "TimeZone", "name"))
+        self._held()
 
 
 _WRAPPERS: tuple[tuple[type, type[_Temporal]], ...] = (

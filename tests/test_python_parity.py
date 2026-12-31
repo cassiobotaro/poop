@@ -10128,6 +10128,28 @@ nested.append(nested)
 p(Reprlib.repr(nested))
 """,
     ),
+    "a moment answers the zone it was given": Pair(
+        python="""
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+p = lambda *each: print(each)
+noon = datetime(2020, 1, 1, 12, tzinfo=timezone.utc)
+brt = timezone(timedelta(hours=-3), "BRT")
+tokyo = ZoneInfo("Asia/Tokyo")
+p(noon.tzinfo is timezone.utc, noon.time().tzinfo, noon.timetz().tzinfo is timezone.utc)
+p(noon.astimezone(brt).tzinfo is brt, noon.replace(tzinfo=tokyo).tzinfo is tokyo)
+p(timezone(timedelta(0)) is timezone.utc, timezone(timedelta(0), "Z") is timezone.utc)
+""",
+        poop="""
+p = lambda *each: each.print()
+noon = DateTime(2020, 1, 1, 12, tzinfo=TimeZone.utc)
+brt = TimeZone(TimeDelta(hours=-3), "BRT")
+tokyo = ZoneInfo("Asia/Tokyo")
+p(noon.tzinfo.is_identical(TimeZone.utc), noon.time().tzinfo, noon.timetz().tzinfo.is_identical(TimeZone.utc))
+p(noon.astimezone(brt).tzinfo.is_identical(brt), noon.replace(tzinfo=tokyo).tzinfo.is_identical(tokyo))
+p(TimeZone(TimeDelta(0)).is_identical(TimeZone.utc), TimeZone(TimeDelta(0), "Z").is_identical(TimeZone.utc))
+""",
+    ),
 }
 
 

@@ -85,6 +85,7 @@ class ZoneInfo(_Zone, Object, name="ZoneInfo"):
         # Python answers the zone it already built for this key, so two
         # `ZoneInfo("UTC")` are the same zone and compare equal.
         self._value = _found(zoneinfo.ZoneInfo, _key(key, "ZoneInfo"))
+        self._held()
 
     @property
     def key(self) -> Str | NoneClass:
