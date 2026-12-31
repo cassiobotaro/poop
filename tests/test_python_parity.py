@@ -10236,6 +10236,20 @@ utc = ZoneInfo("UTC")
 p(ZoneInfo("UTC").is_identical(utc), ZoneInfo.no_cache("UTC").is_identical(utc))
 """,
     ),
+    "a named tuple refuses to replace a field it lacks": Pair(
+        python="""
+from collections import namedtuple
+Point = namedtuple("Point", "x y")
+try:
+    Point(1, 2)._replace(z=3)
+except TypeError as e:
+    print(e)
+""",
+        poop="""
+Point = namedtuple("Point", "x y")
+Try(lambda: Point(1, 2).replace(z=3)).except_(TypeError, lambda e: e.message().print()).run()
+""",
+    ),
 }
 
 
