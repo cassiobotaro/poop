@@ -1460,6 +1460,33 @@ $ poop page.py
 <p>café & crème</p>
 ```
 
+`Html.parser.HTMLParser` reads a page and sends itself a message for each tag, text and comment it finds. A program extends it and overrides the ones it cares about. The page can arrive in pieces, cut anywhere, and `Html.entities` holds the tables of named characters ([ADR 361](adr/0361-html-holds-parser-and-entities.md)):
+
+```python
+class Links(Html.parser.HTMLParser):
+    def reset(self):
+        super().reset()
+        self.found = []
+
+    def handle_starttag(self, tag, attrs):
+        (tag == "a").if_true(lambda: self.found.append(dict(attrs).get("href")))
+
+
+page = Links()
+page.feed('<p>See <a href="/docs?a=1&amp;b=2">the docs</a> or <a hr')
+page.feed('ef="/faq">the FAQ</a>.</p>')
+page.close()
+page.found.do(lambda link: link.print())
+Html.entities.name2codepoint.at("eacute").chr().print()
+```
+
+```console
+$ poop links.py
+/docs?a=1&b=2
+/faq
+é
+```
+
 ## Shlex
 
 Python's `shlex` module is `Shlex`, in scope with no import. `split` reads a command line as a shell does, keeping a quoted name whole, and `quote` and `join` write one back:

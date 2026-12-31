@@ -525,6 +525,120 @@ def _ftp(line: str, _session: Session) -> bytes:
 
 
 _PROGRAMS: dict[str, Pair] = {
+    "pages read by a parser and its overrides (ADR 361)": Pair(
+        python="""
+from html.parser import HTMLParser
+from html import entities
+
+class Outline(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+    def reset(self):
+        super().reset()
+        self.seen = []
+    def handle_starttag(self, tag, attrs):
+        print("start", tag, attrs, self.getpos(), self.get_starttag_text())
+    def handle_endtag(self, tag):
+        print("end", tag)
+    def handle_data(self, data):
+        self.seen.append(data)
+        print("data", "[" + data + "]")
+    def handle_entityref(self, name):
+        print("named", name, chr(entities.name2codepoint[name]))
+    def handle_charref(self, name):
+        print("numbered", name)
+    def handle_comment(self, data):
+        print("comment", data)
+    def handle_decl(self, decl):
+        print("decl", decl)
+    def handle_pi(self, data):
+        print("pi", data)
+    def unknown_decl(self, data):
+        print("unknown", data)
+
+p = Outline()
+p.feed("<!DOCTYPE html><!-- hi --><?php x ?><![CDATA[raw]]>")
+p.feed('<p class="a b" hidden>caf&eacute; &#233;\\n<br/><a hre')
+print(p.rawdata, p.lasttag)
+p.feed('f=/x>y</a><script>1 < 2 && "<b>"</script><title>a &lt; b</title></p>')
+p.close()
+print(p.seen, p.getpos(), p.cdata_elem)
+p.reset()
+print(p.seen, p.rawdata == "")
+
+class Text(HTMLParser):
+    CDATA_CONTENT_ELEMENTS = ("code",)
+    def handle_startendtag(self, tag, attrs):
+        print("empty", tag)
+        super().handle_startendtag(tag, attrs)
+    def handle_starttag(self, tag, attrs):
+        print("start", tag, dict(attrs))
+        if tag == "raw":
+            self.set_cdata_mode(tag)
+    def handle_data(self, data):
+        print("data", "[" + data + "]")
+
+t = Text(scripting=True)
+print(t.convert_charrefs, t.scripting, Text.CDATA_CONTENT_ELEMENTS, HTMLParser.RCDATA_CONTENT_ELEMENTS)
+t.feed('<hr a="&amp;"/><code><i></code><raw><i>&lt;</raw><noscript><i></noscript>a &amp; b')
+t.close()
+print(entities.html5["eacute;"], entities.codepoint2name[233], entities.entitydefs["lt"], len(entities.html5))
+""",
+        poop="""
+class Outline(Html.parser.HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+    def reset(self):
+        super().reset()
+        self.seen = []
+    def handle_starttag(self, tag, attrs):
+        ("start", tag, attrs, self.getpos(), self.get_starttag_text()).print()
+    def handle_endtag(self, tag):
+        ("end", tag).print()
+    def handle_data(self, data):
+        self.seen.append(data)
+        ("data", "[" + data + "]").print()
+    def handle_entityref(self, name):
+        ("named", name, Html.entities.name2codepoint.at(name).chr()).print()
+    def handle_charref(self, name):
+        ("numbered", name).print()
+    def handle_comment(self, data):
+        ("comment", data).print()
+    def handle_decl(self, decl):
+        ("decl", decl).print()
+    def handle_pi(self, data):
+        ("pi", data).print()
+    def unknown_decl(self, data):
+        ("unknown", data).print()
+
+p = Outline()
+p.feed("<!DOCTYPE html><!-- hi --><?php x ?><![CDATA[raw]]>")
+p.feed('<p class="a b" hidden>caf&eacute; &#233;\\n<br/><a hre')
+(p.rawdata, p.lasttag).print()
+p.feed('f=/x>y</a><script>1 < 2 && "<b>"</script><title>a &lt; b</title></p>')
+p.close()
+(p.seen, p.getpos(), p.cdata_elem).print()
+p.reset()
+(p.seen, p.rawdata == "").print()
+
+class Text(Html.parser.HTMLParser):
+    CDATA_CONTENT_ELEMENTS = ("code",)
+    def handle_startendtag(self, tag, attrs):
+        ("empty", tag).print()
+        super().handle_startendtag(tag, attrs)
+    def handle_starttag(self, tag, attrs):
+        ("start", tag, dict(attrs)).print()
+        (tag == "raw").if_true(lambda: self.set_cdata_mode(tag))
+    def handle_data(self, data):
+        ("data", "[" + data + "]").print()
+
+t = Text(scripting=True)
+(t.convert_charrefs, t.scripting, Text.CDATA_CONTENT_ELEMENTS, Html.parser.HTMLParser.RCDATA_CONTENT_ELEMENTS).print()
+t.feed('<hr a="&amp;"/><code><i></code><raw><i>&lt;</raw><noscript><i></noscript>a &amp; b')
+t.close()
+(Html.entities.html5.at("eacute;"), Html.entities.codepoint2name.at(233), Html.entities.entitydefs.at("lt"), Html.entities.html5.len()).print()
+""",
+    ),
     "log files that rotate, and the overrides that move them (ADR 359)": Pair(
         python="""
 import logging, logging.handlers, os, re, datetime

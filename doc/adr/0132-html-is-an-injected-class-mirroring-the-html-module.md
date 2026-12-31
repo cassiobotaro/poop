@@ -8,6 +8,8 @@ Accepted
 
 Amended by [252. A flag takes an int, as Python's do](0252-a-flag-takes-an-int-as-python-s-do.md)
 
+Amended by [361. Html holds parser and entities](0361-html-holds-parser-and-entities.md)
+
 ## Context
 
 ADRs 94 to 112 made a set of Python's modules injected mirrors; every other module is its own decision. A POOP program that writes a page, a fragment of one or an RSS item has no way to escape the text it puts between tags: `"<b>".replace("<", "&lt;")` by hand misses `&` and the quotes, and `import html` is refused (ADR 9).

@@ -23,6 +23,7 @@ import email.policy
 import enum
 import fractions
 import hashlib
+import html.parser
 import http
 import http.client
 import http.cookies
@@ -89,6 +90,7 @@ from poop.types.file import File
 from poop.types.float import Float
 from poop.types.fraction import Fraction
 from poop.types.hashlib_ import HASH, HASHXOF, blake2b, blake2s
+from poop.types.html_parser import HTMLParser
 from poop.types.http_ import HTTPMethod, HTTPStatus
 from poop.types.http_client import HTTPConnection
 from poop.types.http_cookies import BaseCookie, Morsel
@@ -176,6 +178,7 @@ _MIRRORS: list[tuple[type, object]] = [
     (DefragResult, urllib.parse.urldefrag("https://x.org/a#b")),
     (Request, urllib.request.Request("http://x.org/a")),
     (HTTPResponse, native_http_response()),
+    (HTMLParser, html.parser.HTMLParser()),
     (RobotFileParser, urllib.robotparser.RobotFileParser()),
     (HTTPConnection, http.client.HTTPConnection("127.0.0.1")),
     (BaseCookie, http.cookies.SimpleCookie("a=1")),

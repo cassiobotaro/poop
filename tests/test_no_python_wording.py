@@ -191,6 +191,9 @@ from poop.types.hashlib_ import Hashlib
 from poop.types.heapq_ import Heapq, Merge
 from poop.types.hmac_ import Hmac
 from poop.types.html_ import Html
+from poop.types.html_entities import EntitiesModule
+from poop.types.html_parser import HTMLParser
+from poop.types.html_parser import ParserModule as HtmlParserModule
 from poop.types.http_ import Http, HTTPMethod, HTTPStatus
 from poop.types.http_client import ClientModule, HTTPConnection, HTTPSConnection
 from poop.types.http_cookies import BaseCookie, CookiesModule, SimpleCookie
@@ -956,6 +959,9 @@ _EXEMPT: tuple[str, ...] = (
     "as in Email.policy.default.clone(max_line_length=100)",
     # And `ElementTree`'s.
     'as in ElementTree.fromstring("<a/>")',
+    # And `Html`'s, and its submodules'.
+    "as in class Links(Html.parser.HTMLParser)",
+    'as in Html.entities.html5.at("eacute;")',
     # And `Logging`'s.
     'as in Logging.getLogger("app")',
     'as in Logging.handlers.RotatingFileHandler("app.log")',
@@ -1557,6 +1563,7 @@ def _receivers() -> dict[str, object]:
             "HTTPMessage": HTTPResponse._of(native_http_response()).headers,
             "Request": Request(Str("http://x.org/a")),
             "RobotFileParser": RobotFileParser(),
+            "HTMLParser": HTMLParser(),
             "RequestRate": RequestRate(Int(1), Int(2)),
             # A connection is built without reaching the network: it
             # connects on its first request.
@@ -2169,6 +2176,8 @@ _UNSAMPLED: frozenset[type] = frozenset(
         ArgumentDefaultsHelpFormatter,
         MetavarTypeHelpFormatter,
         Logging,
+        HtmlParserModule,
+        EntitiesModule,
         HandlersModule,
         ConfigModule,
         Dataclasses,

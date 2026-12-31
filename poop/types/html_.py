@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING, Never, final
 from poop.types import mirrors
 from poop.types._message import article
 from poop.types._unwrap import as_flag
+from poop.types.html_entities import EntitiesModule
+from poop.types.html_parser import ParserModule
 from poop.types.object import Object
 from poop.types.string import Str
 from poop.types.text_wrapper import a_str
@@ -37,13 +39,16 @@ def _flag(value: object, selector: str, role: str) -> bool:
 class Html(Object, name="Html"):
     """Python's `html`, as a class: `Html.escape("<b>")`.
 
-    Every name in Python 3.15's `html.__all__`. `html.parser` and
-    `html.entities` are modules of their own and are left out.
+    Every name in Python 3.15's `html.__all__`, and the package's two modules,
+    `Html.parser` and `Html.entities`, as classes of their own.
     `tests/test_types/test_html.py` holds the class to `html.__all__`, so a
     function a later Python adds fails the suite instead of going unmirrored.
     """
 
     __slots__ = ()
+
+    parser = ParserModule
+    entities = EntitiesModule
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(
