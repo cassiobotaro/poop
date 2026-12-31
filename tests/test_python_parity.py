@@ -525,6 +525,513 @@ def _ftp(line: str, _session: Session) -> bytes:
 
 
 _PROGRAMS: dict[str, Pair] = {
+    "log files that rotate, and the overrides that move them (ADR 359)": Pair(
+        python="""
+import logging, logging.handlers, os, re, datetime
+
+log = logging.getLogger("rot")
+log.setLevel("INFO")
+log.propagate = False
+h = logging.handlers.RotatingFileHandler("app.log", maxBytes=20, backupCount=2)
+h.namer = lambda name: name.replace(".log", ".txt")
+log.addHandler(h)
+for i in range(6):
+    log.info("line %d", i)
+print(h.maxBytes, h.backupCount, h.rotation_filename("a.log"), h.rotator)
+h.doRollover()
+h.close()
+
+class Mine(logging.handlers.RotatingFileHandler):
+    def rotator(self, source, dest):
+        print("moving", os.path.basename(dest))
+        os.replace(source, dest)
+    def shouldRollover(self, record):
+        return record.levelno > 20 and super().shouldRollover(record)
+
+m = Mine("mine.log", maxBytes=1, backupCount=1)
+log.handlers.clear()
+log.addHandler(m)
+log.info("one")
+log.info("two")
+log.warning("three")
+m.close()
+
+t = logging.handlers.TimedRotatingFileHandler("t.log", when="midnight", utc=True, backupCount=3, atTime=datetime.time(3, 0))
+print(t.when, t.interval, t.suffix, t.utc, t.atTime.hour, t.computeRollover(0), t.computeRollover(20000))
+print(t.extMatch.fullmatch("2026-01-31") is not None, t.getFilesToDelete())
+w = logging.handlers.TimedRotatingFileHandler("w.log", when="w2", delay=True)
+print(w.when, w.dayOfWeek, w.interval)
+for bad in ("w9", "x"):
+    try:
+        logging.handlers.TimedRotatingFileHandler("t.log", when=bad, delay=True)
+    except ValueError as e:
+        print(e)
+t.close()
+log.handlers.clear()
+f = logging.handlers.WatchedFileHandler("seen.log")
+log.addHandler(f)
+log.info("before")
+os.replace("seen.log", "moved.log")
+log.info("after")
+f.close()
+""",
+        poop="""
+log = Logging.getLogger("rot")
+log.setLevel("INFO")
+log.propagate = False
+h = Logging.handlers.RotatingFileHandler("app.log", maxBytes=20, backupCount=2)
+h.namer = lambda name: name.replace(".log", ".txt")
+log.addHandler(h)
+range(6).do(lambda i: log.info("line %d", i))
+(h.maxBytes, h.backupCount, h.rotation_filename("a.log"), h.rotator).print()
+h.doRollover()
+h.close()
+
+class Mine(Logging.handlers.RotatingFileHandler):
+    def rotator(self, source, dest):
+        ("moving", Os.path.basename(dest)).print()
+        Os.replace(source, dest)
+    def shouldRollover(self, record):
+        should = super().shouldRollover(record)
+        return (record.levelno > 20).and_(lambda: should)
+
+m = Mine("mine.log", maxBytes=1, backupCount=1)
+log.handlers.clear()
+log.addHandler(m)
+log.info("one")
+log.info("two")
+log.warning("three")
+m.close()
+
+t = Logging.handlers.TimedRotatingFileHandler("t.log", when="midnight", utc=True, backupCount=3, atTime=Time(3, 0))
+(t.when, t.interval, t.suffix, t.utc, t.atTime.hour, t.computeRollover(0), t.computeRollover(20000)).print()
+(t.extMatch.fullmatch("2026-01-31").not_none(), t.getFilesToDelete()).print()
+w = Logging.handlers.TimedRotatingFileHandler("w.log", when="w2", delay=True)
+(w.when, w.dayOfWeek, w.interval).print()
+("w9", "x").do(lambda bad: Try(
+    lambda: Logging.handlers.TimedRotatingFileHandler("t.log", when=bad, delay=True)
+).except_(ValueError, lambda e: e.message().print()).run())
+t.close()
+log.handlers.clear()
+f = Logging.handlers.WatchedFileHandler("seen.log")
+log.addHandler(f)
+log.info("before")
+Os.replace("seen.log", "moved.log")
+log.info("after")
+f.close()
+""",
+    ),
+    "records held in memory and on a queue (ADR 359)": Pair(
+        python="""
+import logging, logging.handlers, queue, sys
+
+log = logging.getLogger("held")
+log.setLevel("DEBUG")
+log.propagate = False
+out = logging.StreamHandler(sys.stdout)
+out.setFormatter(logging.Formatter("%(levelname)s %(message)s"))
+memory = logging.handlers.MemoryHandler(3, target=out)
+log.addHandler(memory)
+log.info("one")
+log.info("two")
+print(len(memory.buffer), memory.buffer[0].getMessage(), memory.target is out)
+log.error("three")
+print(len(memory.buffer), memory.flushLevel, memory.flushOnClose)
+memory.setTarget(None)
+log.error("kept")
+print(len(memory.buffer))
+memory.close()
+
+class Batch(logging.handlers.BufferingHandler):
+    def flush(self):
+        print([r.getMessage() for r in self.buffer])
+        self.buffer = []
+
+log.handlers.clear()
+batch = Batch(2)
+log.addHandler(batch)
+log.info("a")
+log.info("b")
+log.info("c")
+batch.close()
+
+q = queue.Queue()
+handler = logging.handlers.QueueHandler(q)
+log.handlers.clear()
+log.addHandler(handler)
+log.info("to %s", "queue")
+r = q.get()
+print(r.msg, r.args, r.getMessage(), handler.queue is q, handler.listener)
+
+class Tagged(logging.handlers.QueueListener):
+    def prepare(self, record):
+        record.msg = "tagged " + record.msg
+        return record
+
+out.setLevel("INFO")
+listener = Tagged(q, out, respect_handler_level=True)
+listener.start()
+try:
+    listener.start()
+except RuntimeError as e:
+    print(e)
+log.debug("dropped")
+log.info("said")
+listener.stop()
+with logging.handlers.QueueListener(q, out) as again:
+    log.info("in a block")
+print(q.empty(), len(again.handlers), again.respect_handler_level)
+""",
+        poop="""
+log = Logging.getLogger("held")
+log.setLevel("DEBUG")
+log.propagate = False
+out = Logging.StreamHandler(Sys.stdout)
+out.setFormatter(Logging.Formatter("%(levelname)s %(message)s"))
+memory = Logging.handlers.MemoryHandler(3, target=out)
+log.addHandler(memory)
+log.info("one")
+log.info("two")
+(memory.buffer.len(), memory.buffer.at(0).getMessage(), memory.target.is_identical(out)).print()
+log.error("three")
+(memory.buffer.len(), memory.flushLevel, memory.flushOnClose).print()
+memory.setTarget(None)
+log.error("kept")
+memory.buffer.len().print()
+memory.close()
+
+class Batch(Logging.handlers.BufferingHandler):
+    def flush(self):
+        list(self.buffer.map(lambda r: r.getMessage())).repr().print()
+        self.buffer = []
+
+log.handlers.clear()
+batch = Batch(2)
+log.addHandler(batch)
+log.info("a")
+log.info("b")
+log.info("c")
+batch.close()
+
+q = Queue.Queue()
+handler = Logging.handlers.QueueHandler(q)
+log.handlers.clear()
+log.addHandler(handler)
+log.info("to %s", "queue")
+r = q.get()
+(r.msg, r.args, r.getMessage(), handler.queue.is_identical(q), handler.listener).print()
+
+class Tagged(Logging.handlers.QueueListener):
+    def prepare(self, record):
+        record.msg = "tagged " + record.msg
+        return record
+
+out.setLevel("INFO")
+listener = Tagged(q, out, respect_handler_level=True)
+listener.start()
+Try(lambda: listener.start()).except_(RuntimeError, lambda e: e.message().print()).run()
+log.debug("dropped")
+log.info("said")
+listener.stop()
+again = Logging.handlers.QueueListener(q, out)
+With(lambda: again).do(lambda listener: log.info("in a block"))
+(q.empty(), again.handlers.len(), again.respect_handler_level).print()
+""",
+    ),
+    "records sent over a socket (ADR 359)": Pair(
+        python="""
+import logging, logging.handlers, pickle, socket, struct
+
+log = logging.getLogger("net")
+log.setLevel("INFO")
+log.propagate = False
+server = socket.create_server(("127.0.0.1", 0))
+h = logging.handlers.SocketHandler("127.0.0.1", server.getsockname()[1])
+print(h.host, h.sock, h.closeOnError, h.retryStart, h.retryMax, h.retryFactor)
+log.addHandler(h)
+log.info("over %s", "tcp", extra={"who": "ana"})
+conn, _ = server.accept()
+size = struct.unpack(">L", conn.recv(4))[0]
+got = logging.makeLogRecord(pickle.loads(conn.recv(size)))
+print(got.getMessage(), got.levelname, got.who)
+h.close()
+conn.close()
+print(h.sock)
+server.close()
+
+udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+udp.bind(("127.0.0.1", 0))
+s = logging.handlers.SysLogHandler(udp.getsockname(), facility="local1")
+s.ident = "app: "
+log.handlers.clear()
+log.addHandler(s)
+log.warning("odd")
+print(udp.recv(100))
+print(s.encodePriority("user", "info"), s.encodePriority(s.LOG_MAIL, s.LOG_ERR), s.mapPriority("ERROR"), s.mapPriority("ODD"))
+s.close()
+
+class Plain(logging.handlers.DatagramHandler):
+    def makePickle(self, record):
+        return self.format(record).encode()
+
+log.handlers.clear()
+d = Plain(*udp.getsockname())
+log.addHandler(d)
+log.info("bare")
+print(udp.recv(100))
+d.close()
+udp.close()
+""",
+        poop="""
+log = Logging.getLogger("net")
+log.setLevel("INFO")
+log.propagate = False
+server = Socket.create_server(("127.0.0.1", 0))
+h = Logging.handlers.SocketHandler("127.0.0.1", server.getsockname().at(1))
+(h.host, h.sock, h.closeOnError, h.retryStart, h.retryMax, h.retryFactor).print()
+log.addHandler(h)
+log.info("over %s", "tcp", extra={"who": "ana"})
+conn = server.accept().at(0)
+size = Struct.unpack(">L", conn.recv(4)).at(0)
+got = Logging.makeLogRecord(Pickle.loads(conn.recv(size)))
+(got.getMessage(), got.levelname, got.who).print()
+h.close()
+conn.close()
+h.sock.print()
+server.close()
+
+udp = Socket.socket(Socket.AF_INET, Socket.SOCK_DGRAM)
+udp.bind(("127.0.0.1", 0))
+s = Logging.handlers.SysLogHandler(udp.getsockname(), facility="local1")
+s.ident = "app: "
+log.handlers.clear()
+log.addHandler(s)
+log.warning("odd")
+udp.recv(100).print()
+(s.encodePriority("user", "info"), s.encodePriority(s.LOG_MAIL, s.LOG_ERR), s.mapPriority("ERROR"), s.mapPriority("ODD")).print()
+s.close()
+
+class Plain(Logging.handlers.DatagramHandler):
+    def makePickle(self, record):
+        return self.format(record).encode()
+
+log.handlers.clear()
+d = Plain(*udp.getsockname())
+log.addHandler(d)
+log.info("bare")
+udp.recv(100).print()
+d.close()
+udp.close()
+""",
+    ),
+    "logging configured by a dict (ADR 360)": Pair(
+        python="""
+import logging, logging.config
+
+class Tee(logging.Handler):
+    def __init__(self, prefix, options=None):
+        super().__init__()
+        self.prefix = prefix
+        self.options = options
+    def emit(self, record):
+        print(self.prefix + self.format(record))
+
+class Quiet(logging.Filter):
+    def filter(self, record):
+        return "secret" not in record.getMessage()
+
+def only(word):
+    return lambda record: word in record.getMessage()
+
+old = logging.getLogger("old")
+logging.config.dictConfig({
+    "version": 1,
+    "formatters": {
+        "short": {"format": "%(levelname)s:%(message)s"},
+        "made": {"()": "logging.Formatter", "format": "made %(message)s"},
+        "braces": {"format": "{app} {message}", "style": "{", "defaults": {"app": "web"}},
+    },
+    "filters": {"quiet": {"()": Quiet}, "web": {"name": "web"}, "only": {"()": only, "word": "o"}},
+    "handlers": {
+        "tee": {"class": "__main__.Tee", "prefix": "> ", "options": ["a", {"b": 1}], "formatter": "short", "filters": ["quiet"]},
+        "out": {"class": "logging.StreamHandler", "stream": "ext://sys.stdout", "formatter": "made", "level": "ERROR", ".": {"terminator": "!\\n"}},
+        "braces": {"()": Tee, "prefix": "cfg://names.brace", "formatter": "braces", "filters": ["web", "only"]},
+        "all": {"class": "logging.handlers.MemoryHandler", "capacity": 1, "target": "out"},
+        "queued": {"class": "logging.handlers.QueueHandler", "queue": {"()": "queue.Queue", "maxsize": 5}, "handlers": ["tee"]},
+    },
+    "names": {"brace": "~ "},
+    "root": {"level": "INFO", "handlers": ["tee", "all"]},
+    "loggers": {"web": {"handlers": ["braces"], "propagate": False}, "q": {"handlers": ["queued"], "propagate": False}},
+})
+log = logging.getLogger("app")
+log.debug("no")
+log.info("a secret")
+log.info("yes")
+log.error("bad")
+logging.getLogger("web").info("ok")
+logging.getLogger("web").info("nil")
+print(old.disabled, logging.getHandlerByName("tee").options, logging.getHandlerByName("tee").name)
+queued = logging.getHandlerByName("queued")
+queued.listener.start()
+logging.getLogger("q").info("through")
+queued.listener.stop()
+print(queued.queue.maxsize)
+logging.config.dictConfig({"version": 1, "incremental": True, "handlers": {"tee": {"level": "ERROR"}}, "root": {"level": "DEBUG"}})
+print(logging.getHandlerByName("tee").level, logging.root.level)
+for bad in ({}, {"version": 2}, {"version": 1, "root": {"handlers": ["none"]}}, {"version": 1, "handlers": {"h": {"class": "logging.StreamHandler", "formatter": "f"}}}):
+    try:
+        logging.config.dictConfig(bad)
+    except ValueError as e:
+        print(e)
+""",
+        poop="""
+class Tee(Logging.Handler):
+    def __init__(self, prefix, options=None):
+        super().__init__()
+        self.prefix = prefix
+        self.options = options
+    def emit(self, record):
+        (self.prefix + self.format(record)).print()
+
+class Quiet(Logging.Filter):
+    def filter(self, record):
+        return record.getMessage().includes("secret").not_()
+
+only = lambda word: lambda record: record.getMessage().includes(word)
+
+old = Logging.getLogger("old")
+Logging.config.dictConfig({
+    "version": 1,
+    "formatters": {
+        "short": {"format": "%(levelname)s:%(message)s"},
+        "made": {"()": "logging.Formatter", "format": "made %(message)s"},
+        "braces": {"format": "{app} {message}", "style": "{", "defaults": {"app": "web"}},
+    },
+    "filters": {"quiet": {"()": Quiet}, "web": {"name": "web"}, "only": {"()": only, "word": "o"}},
+    "handlers": {
+        "tee": {"class": "__main__.Tee", "prefix": "> ", "options": ["a", {"b": 1}], "formatter": "short", "filters": ["quiet"]},
+        "out": {"class": "logging.StreamHandler", "stream": "ext://sys.stdout", "formatter": "made", "level": "ERROR", ".": {"terminator": "!\\n"}},
+        "braces": {"()": Tee, "prefix": "cfg://names.brace", "formatter": "braces", "filters": ["web", "only"]},
+        "all": {"class": "logging.handlers.MemoryHandler", "capacity": 1, "target": "out"},
+        "queued": {"class": "logging.handlers.QueueHandler", "queue": {"()": "queue.Queue", "maxsize": 5}, "handlers": ["tee"]},
+    },
+    "names": {"brace": "~ "},
+    "root": {"level": "INFO", "handlers": ["tee", "all"]},
+    "loggers": {"web": {"handlers": ["braces"], "propagate": False}, "q": {"handlers": ["queued"], "propagate": False}},
+})
+log = Logging.getLogger("app")
+log.debug("no")
+log.info("a secret")
+log.info("yes")
+log.error("bad")
+Logging.getLogger("web").info("ok")
+Logging.getLogger("web").info("nil")
+(old.disabled, Logging.getHandlerByName("tee").options, Logging.getHandlerByName("tee").name).print()
+queued = Logging.getHandlerByName("queued")
+queued.listener.start()
+Logging.getLogger("q").info("through")
+queued.listener.stop()
+queued.queue.maxsize.print()
+Logging.config.dictConfig({"version": 1, "incremental": True, "handlers": {"tee": {"level": "ERROR"}}, "root": {"level": "DEBUG"}})
+(Logging.getHandlerByName("tee").level, Logging.root.level).print()
+({}, {"version": 2}, {"version": 1, "root": {"handlers": ["none"]}}, {"version": 1, "handlers": {"h": {"class": "logging.StreamHandler", "formatter": "f"}}}).do(
+    lambda bad: Try(lambda: Logging.config.dictConfig(bad)).except_(ValueError, lambda e: e.message().print()).run()
+)
+""",
+    ),
+    "logging configured by a file (ADR 360)": Pair(
+        python="""
+import configparser, logging, logging.config
+
+class Tee(logging.Handler):
+    def __init__(self, prefix, times=1):
+        super().__init__()
+        self.prefix = prefix
+        self.times = times
+    def emit(self, record):
+        print((self.prefix + self.format(record)) * self.times)
+
+logging.config.fileConfig("log.ini", defaults={"greeting": "hello"})
+logging.info("root")
+logging.getLogger("a.b").warning("child")
+print(not logging.getLogger("a.b").propagate)
+parser = configparser.ConfigParser({"greeting": "again"})
+parser.read("log.ini")
+logging.config.fileConfig(parser, disable_existing_loggers=False)
+logging.info("root")
+for bad in ("none.ini", "empty.ini"):
+    try:
+        logging.config.fileConfig(bad)
+    except (FileNotFoundError, RuntimeError) as e:
+        print(e)
+""",
+        poop="""
+class Tee(Logging.Handler):
+    def __init__(self, prefix, times=1):
+        super().__init__()
+        self.prefix = prefix
+        self.times = times
+    def emit(self, record):
+        ((self.prefix + self.format(record)) * self.times).print()
+
+Logging.config.fileConfig("log.ini", defaults={"greeting": "hello"})
+Logging.info("root")
+Logging.getLogger("a.b").warning("child")
+Logging.getLogger("a.b").propagate.not_().print()
+parser = Configparser.ConfigParser({"greeting": "again"})
+parser.read("log.ini")
+Logging.config.fileConfig(parser, disable_existing_loggers=False)
+Logging.info("root")
+("none.ini", "empty.ini").do(lambda bad: Try(
+    lambda: Logging.config.fileConfig(bad)
+).except_((FileNotFoundError, RuntimeError), lambda e: e.message().print()).run())
+""",
+        recipe=Recipe(
+            files=(
+                ("empty.ini", ""),
+                (
+                    "log.ini",
+                    """[loggers]
+keys=root,ab
+
+[handlers]
+keys=out,tee,mem
+
+[formatters]
+keys=short
+
+[logger_root]
+level=INFO
+handlers=out,mem
+
+[logger_ab]
+qualname=a.b
+propagate=0
+handlers=tee
+
+[handler_out]
+class=StreamHandler
+formatter=short
+args=(sys.stdout,)
+
+[handler_tee]
+class=__main__.Tee
+level=WARNING
+args=('%(greeting)s ',)
+kwargs={'times': 2}
+
+[handler_mem]
+class=handlers.MemoryHandler
+args=(1, ERROR)
+target=out
+
+[formatter_short]
+format=%(levelname)s %(message)s
+""",
+                ),
+            )
+        ),
+    ),
     "a mail session's overrides (ADR 332)": Pair(
         python="""
 import smtplib

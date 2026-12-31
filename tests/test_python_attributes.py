@@ -30,7 +30,9 @@ import http.server
 import inspect
 import io
 import logging
+import logging.handlers
 import pathlib
+import queue
 import re
 import sqlite3
 import statistics
@@ -101,6 +103,20 @@ from poop.types.logging_ import (
     StreamHandler,
 )
 from poop.types.logging_ import Formatter as LogFormatter
+from poop.types.logging_handlers import (
+    BaseRotatingHandler,
+    BufferingHandler,
+    HTTPHandler,
+    MemoryHandler,
+    QueueHandler,
+    QueueListener,
+    RotatingFileHandler,
+    SMTPHandler,
+    SocketHandler,
+    SysLogHandler,
+    TimedRotatingFileHandler,
+    WatchedFileHandler,
+)
 from poop.types.memory_view import MemoryView
 from poop.types.normal_dist import NormalDist
 from poop.types.object import Object
@@ -200,6 +216,24 @@ _MIRRORS: list[tuple[type, object]] = [
     (Handler, logging.Handler()),
     (StreamHandler, logging.StreamHandler()),
     (FileHandler, logging.FileHandler(__file__, delay=True)),
+    (
+        BaseRotatingHandler,
+        logging.handlers.BaseRotatingHandler(__file__, "a", delay=True),
+    ),
+    (RotatingFileHandler, logging.handlers.RotatingFileHandler(__file__, delay=True)),
+    (
+        TimedRotatingFileHandler,
+        logging.handlers.TimedRotatingFileHandler(__file__, delay=True),
+    ),
+    (WatchedFileHandler, logging.handlers.WatchedFileHandler(__file__, delay=True)),
+    (SocketHandler, logging.handlers.SocketHandler("localhost", 9)),
+    (SysLogHandler, logging.handlers.SysLogHandler(("127.0.0.1", 9))),
+    (SMTPHandler, logging.handlers.SMTPHandler("localhost", "a", ["b"], "c")),
+    (HTTPHandler, logging.handlers.HTTPHandler("localhost", "/")),
+    (BufferingHandler, logging.handlers.BufferingHandler(1)),
+    (MemoryHandler, logging.handlers.MemoryHandler(1)),
+    (QueueHandler, logging.handlers.QueueHandler(queue.Queue())),
+    (QueueListener, logging.handlers.QueueListener(queue.Queue())),
     (LogFormatter, logging.Formatter()),
     (Filter, logging.Filter()),
     (LogRecord, logging.makeLogRecord({})),

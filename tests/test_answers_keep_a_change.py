@@ -36,6 +36,8 @@ _MADE = [
     'Logging.LoggerAdapter(Logging.getLogger("kept"), {"a": 1})',
     'Logging.getLogger("kept")',
     "Logging.StreamHandler()",
+    "Logging.handlers.BufferingHandler(2)",
+    'Logging.handlers.SMTPHandler("localhost", "a@x.org", ["b@x.org"], "hi")',
     "Mailbox.MaildirMessage()",
     'Netrc.netrc("netrc")',
     'Subprocess.CalledProcessError(1, ["a"])',
@@ -54,6 +56,7 @@ _CHANGE = {"list": "append('zz')", "dict": "at_put('zz', 1)", "set": "add('zz')"
 
 # What a collection takes where it does not take a `str`.
 _ADDED = {
+    "buffer": "append(Logging.makeLogRecord({}))",
     "filters": "append(Logging.Filter('zz'))",
     "handlers": "append(Logging.NullHandler())",
 }

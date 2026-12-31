@@ -47,6 +47,7 @@ from poop.types._filelike import filelike
 from poop.types._hooked import stands_for
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
+from poop.types._scope import program_namespace
 from poop.types._unequal import programs_own
 from poop.types._unwrap import as_flag
 from poop.types.bytes import Bytes
@@ -68,6 +69,9 @@ from poop.types.string import Str
 from poop.types.tuple import Tuple
 lazy from poop.types.boolean import Boolean
 
+# startup: a program that pickles need not log
+lazy from poop.types.logging_base import LogRecord
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -83,9 +87,7 @@ PickleError = module_mirror(pickle.PickleError, "Exception")
 PicklingError = module_mirror(pickle.PicklingError, PickleError)
 UnpicklingError = module_mirror(pickle.UnpicklingError, PickleError)
 
-# A program's frame runs under builtins named `__poop__`, and the classes it
-# builds are renamed `__main__` once built (ADR 83).
-_PROGRAM = "__poop__"
+# The classes a program builds are renamed `__main__` once built (ADR 83).
 _MAIN = "__main__"
 
 # A program class was written as this and its name, a reference, before it
@@ -233,6 +235,9 @@ def _native(value: object, memo: Memo) -> object:
         return _native_container(value, memo)
     if _by_name(value):
         native: object = value
+    elif (python := vars(kind).get("_pickled_as")) is not None:
+        native = _Saved(python)
+        native.state = _native_state(cast("Any", value).__getstate__(), memo)
     elif _enum_class(kind):
         native = _Reduced(kind, (_native(value._value_, memo),))  # ty: ignore[missing-attribute]
     elif isinstance(value, _NamedTuple):
@@ -496,19 +501,8 @@ def _named(key: object, instance: object) -> None:
         )
 
 
-def _program_namespace() -> dict[str, Any] | None:
-    """The globals of the program whose message is running, found on the stack."""
-    frame = sys._getframe(1)
-    while frame is not None:
-        builtins = frame.f_globals.get("__builtins__")
-        if isinstance(builtins, dict) and builtins.get("__name__") == _PROGRAM:
-            return frame.f_globals
-        frame = frame.f_back
-    return None
-
-
 def _program_class_named(name: object) -> type:
-    namespace = _program_namespace()
+    namespace = program_namespace()
     found = (
         namespace.get(name) if namespace is not None and isinstance(name, str) else None
     )
@@ -575,7 +569,7 @@ class _Pickler(pickle._Pickler):
             super().save_global(obj, name)  # ty: ignore[missing-attribute]
             return
         named = cast("type", obj).__name__
-        namespace = _program_namespace()
+        namespace = program_namespace()
         if namespace is not None and namespace.get(named) is not obj:
             raise PicklingError(
                 f"cannot pickle the class {named} — only a class "
@@ -760,14 +754,14 @@ _NATIVES: dict[str, object] = {
 }
 
 
-def _loadable(
+def _loadable(  # noqa: PLR0911 — one answer for each class read here
     module: str, name: str, foreign: Callable[[str], object]
 ) -> object | None:
     """What the data's `module.name` is read as here, or `None` if not here.
 
     The classes are immutable, so the data's `BUILD` cannot change them. The
-    two Python functions, and `Fraction` and `Random`, Python classes, are answered by
-    stand-ins made for this one name, so a change the data makes to one
+    two Python functions, and `Fraction`, `Random` and `LogRecord`, Python classes,
+    are answered by stand-ins made for this one name, so a change the data makes to one
     reaches nothing else.
     """
     if name in _LOADABLE.get(module, ()):
@@ -780,6 +774,9 @@ def _loadable(
         return _Sealed("Fraction", (), {"__slots__": (), "__new__": _fraction})
     if (module, name) == ("random", "Random"):
         return _Sealed("Random", (random.Random,), {"__slots__": ()})
+    if (module, name) == ("logging", "LogRecord"):
+        body = {"__slots__": (), "_cls": LogRecord, "_records": False}
+        return _Sealed("LogRecord", (_Ghost,), body)
     return None
 
 

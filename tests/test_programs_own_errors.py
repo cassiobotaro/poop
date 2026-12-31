@@ -31,6 +31,9 @@ _LET_THROUGH = {
 
 # `file:function` -> why its handler takes the program's error on purpose.
 _EXEMPT: dict[str, str] = {
+    "poop/types/logging_config.py:add_filters": (
+        "names the filter that failed and keeps the error as the cause, as Python does"
+    ),
     "poop/types/unittest_.py:_raised": (
         "assertRaises catches the program's error to check it, as Python's does"
     ),

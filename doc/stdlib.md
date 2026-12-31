@@ -1110,7 +1110,7 @@ set.py: error: argument --set: write KEY=VALUE
 
 ## Logging
 
-Python's `logging` module is `Logging`, in scope with no import. Its functions are messages of the class, its levels are attributes (`Logging.INFO`), and its classes are attributes a program builds and subclasses: `Logging.Handler`, `Logging.StreamHandler`, `Logging.FileHandler`, `Logging.Formatter`, `Logging.Filter`, `Logging.LoggerAdapter`. A record names the program's own line, and a logged exception shows the program's own frames:
+Python's `logging` module is `Logging`, in scope with no import. Its functions are messages of the class, its levels are attributes (`Logging.INFO`), and its classes are attributes a program builds and subclasses: `Logging.Handler`, `Logging.StreamHandler`, `Logging.FileHandler`, `Logging.Formatter`, `Logging.Filter`, `Logging.LoggerAdapter`. `Logging.handlers` and `Logging.config` hold the names of Python's two submodules. A record names the program's own line, and a logged exception shows the program's own frames:
 
 ```python
 Logging.basicConfig(level=Logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -1192,6 +1192,89 @@ log.warning("slow")
 $ poop web.py
 INFO [7f3] GET /home
 WARNING [7f3] slow
+```
+
+`Logging.handlers` holds the handlers of Python's `logging.handlers` ([ADR 359](adr/0359-logging-holds-handlers.md)). A `RotatingFileHandler` starts another file before this one grows past `maxBytes`, and keeps the last `backupCount`:
+
+```python
+log = Logging.getLogger("app")
+log.propagate = False
+rotating = Logging.handlers.RotatingFileHandler("app.log", maxBytes=40, backupCount=2)
+rotating.setFormatter(Logging.Formatter("%(levelname)s %(message)s"))
+log.addHandler(rotating)
+range(5).do(lambda n: log.warning("request %d", n))
+rotating.close()
+("app.log", "app.log.1", "app.log.2").do(
+    lambda name: (name, Path(name).read_text().splitlines()).print()
+)
+```
+
+```console
+$ poop rotate.py
+app.log ['WARNING request 4']
+app.log.1 ['WARNING request 2', 'WARNING request 3']
+app.log.2 ['WARNING request 0', 'WARNING request 1']
+```
+
+A `QueueHandler` leaves each record on a queue, and a `QueueListener` writes it on a thread of its own, so a slow handler never holds the program back:
+
+```python
+queue = Queue.Queue()
+log = Logging.getLogger("web")
+log.propagate = False
+log.addHandler(Logging.handlers.QueueHandler(queue))
+listener = Logging.handlers.QueueListener(queue, Logging.FileHandler("web.log"))
+With(lambda: listener).do(lambda _: log.warning("written by the listener's thread"))
+Path("web.log").read_text().strip().print()
+```
+
+```console
+$ poop web.py
+written by the listener's thread
+```
+
+`Logging.config.dictConfig` builds the handlers a configuration describes. A text names a class the program has in scope, by Python's name or by POOP's, and `__main__` is the program itself ([ADR 360](adr/0360-logging-config-finds-what-a-text-names-in-the-program.md)). `fileConfig` reads the same from an INI file:
+
+```python
+class Shout(Logging.Handler):
+    def __init__(self, mark):
+        super().__init__()
+        self.mark = mark
+
+    def emit(self, record):
+        (self.format(record).upper() + self.mark).print()
+
+
+Logging.config.dictConfig(
+    {
+        "version": 1,
+        "formatters": {"short": {"format": "%(name)s: %(message)s"}},
+        "handlers": {
+            "out": {
+                "class": "logging.StreamHandler",
+                "stream": "ext://sys.stdout",
+                "formatter": "short",
+            },
+            "loud": {
+                "class": "__main__.Shout",
+                "mark": "!",
+                "formatter": "short",
+                "level": "ERROR",
+            },
+        },
+        "root": {"level": "INFO", "handlers": ["out", "loud"]},
+    }
+)
+log = Logging.getLogger("db")
+log.info("connected")
+log.error("lost")
+```
+
+```console
+$ poop db.py
+db: connected
+db: lost
+DB: LOST!
 ```
 
 ## Gzip
