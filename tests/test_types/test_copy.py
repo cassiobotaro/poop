@@ -181,9 +181,7 @@ def test_a_named_tuple_keeps_its_own_sentence(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     send = 'Copy.replace(namedtuple("Pt", "x y")(1, 2), z=1)'
-    assert _caught("ValueError", send, capsys) == (
-        "Got unexpected field names: ['z']\n"
-    )
+    assert _caught("TypeError", send, capsys) == ("Got unexpected field names: ['z']\n")
 
 
 def test_a_program_s_own_type_error_is_not_reworded() -> None:
