@@ -1516,7 +1516,7 @@ Html.escape("it's", quote=False).print()
 Html.unescape("&lt;b&gt;").print()
 ```
 
-> `Html` is in scope in every program, with no import. `escape` and `unescape` are messages of the class, under their names and with their parameters. `html.parser` and `html.entities` have no POOP form. `import html` is refused with `import is forbidden — html is already in scope as Html, as in Html.escape("<b>")`.
+> `Html` is in scope in every program, with no import. `escape` and `unescape` are messages of the class, under their names and with their parameters. `html.parser` and `html.entities` are `Html.parser` and `Html.entities`. `import html` is refused with `import is forbidden — html is already in scope as Html, as in Html.escape("<b>")`.
 
 ## The `shlex` module
 
@@ -4495,10 +4495,13 @@ Python's `html` module, as a class with no instances ([ADR 132](doc/adr/0132-htm
 |---|---|---|
 | `html.escape(s)`, `html.escape(s, quote=False)` | `Html.escape(s)`, `Html.escape(s, quote=False)` | a `str` with `&`, `<` and `>` replaced, and `"` and `'` too unless `quote` is `False` |
 | `html.unescape(s)` | `Html.unescape(s)` | a `str` with every named and numeric character reference replaced |
+| `class P(html.parser.HTMLParser)` | `class P(Html.parser.HTMLParser)` | a parser that sends itself `handle_starttag(tag, attrs)`, `handle_endtag`, `handle_startendtag`, `handle_data`, `handle_entityref`, `handle_charref`, `handle_comment`, `handle_decl`, `handle_pi` and `unknown_decl`; `attrs` is a `list` of `(name, value)` tuples, `value` `None` for an attribute without one ([ADR 361](doc/adr/0361-html-holds-parser-and-entities.md)) |
+| `p.feed(data)`, `p.close()`, `p.reset()`, `p.getpos()`, `p.get_starttag_text()`, `p.set_cdata_mode(elem)`, `p.clear_cdata_mode()` | the same | `None`; `getpos` a `(line, column)` tuple; `get_starttag_text` a `str` |
+| `html.entities.html5`, `name2codepoint`, `codepoint2name`, `entitydefs` | the same on `Html.entities` | Python's tables, as a `dict` |
 
 A wrong kind of argument is refused in POOP's words: `Html.escape(5)` answers `#escape expects a str, got an int`, and `Html.escape("<", quote="yes")` answers `#escape's quote must be a bool, got a str`; an `int` is taken as Python takes one ([ADR 252](doc/adr/0252-a-flag-takes-an-int-as-python-s-do.md)).
 
-`html.parser.HTMLParser` and the tables of `html.entities` have no POOP form.
+`goahead`, `updatepos` and the `parse_*` methods of `HTMLParser` have no POOP form: Python's source marks them internal.
 
 ### `Shlex`
 

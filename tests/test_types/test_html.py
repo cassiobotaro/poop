@@ -1,4 +1,6 @@
 import html
+import html.entities
+import html.parser
 
 import pytest
 
@@ -22,7 +24,7 @@ def _refusal(source: str) -> str:
 def test_html_mirrors_every_function_of_the_html_module() -> None:
     # A later Python's new function fails here rather than going unmirrored.
     mirrored = {name for name in vars(Html) if is_message(name)}
-    assert mirrored == set(html.__all__)
+    assert mirrored == {*html.__all__, "parser", "entities"}
 
 
 def test_html_is_named_html(capsys: pytest.CaptureFixture[str]) -> None:
@@ -82,3 +84,59 @@ def test_the_answers_are_strs(send: str, capsys: pytest.CaptureFixture[str]) -> 
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, refusal: str) -> None:
     assert refusal in _refusal(send)
+
+
+def test_the_submodules_mirror_html_s() -> None:
+    assert {name for name in vars(Html.parser) if is_message(name)} == {"HTMLParser"}
+    assert {name for name in vars(Html.entities) if is_message(name)} == set(
+        html.entities.__all__
+    )
+
+
+def test_a_parser_answers_every_message_python_does_not_call_internal() -> None:
+    internal = {
+        # Python's source marks these `Internal`: each reads the text at an index.
+        "check_for_whole_start_tag",
+        "goahead",
+        "parse_bogus_comment",
+        "parse_comment",
+        "parse_declaration",
+        "parse_endtag",
+        "parse_html_declaration",
+        "parse_marked_section",
+        "parse_pi",
+        "parse_starttag",
+        "updatepos",
+    }
+    native = {name for name in dir(html.parser.HTMLParser) if is_message(name)}
+    answered = {name for name in vars(Html.parser.HTMLParser) if is_message(name)}
+    assert native - internal <= answered
+
+
+@pytest.mark.parametrize(
+    ("send", "refusal"),
+    [
+        ("Html.parser()", "TypeError: Html.parser has no instances"),
+        ("Html.entities()", "TypeError: Html.entities has no instances"),
+        (
+            "Html.parser.HTMLParser().feed(b'a')",
+            "TypeError: #feed expects a str, got a bytes",
+        ),
+    ],
+)
+def test_the_submodules_refuse_in_poop_s_words(send: str, refusal: str) -> None:
+    assert refusal in _refusal(send)
+
+
+def test_a_parser_that_overrides_nothing_only_reads(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+p = Html.parser.HTMLParser(convert_charrefs=False)
+p.feed("<!DOCTYPE html><!--c--><?x><![CDATA[y]]><a>&lt;&#33;b</a><br/>")
+p.set_cdata_mode("xmp", escapable=True)
+p.cdata_elem.print()
+p.clear_cdata_mode()
+(p.cdata_elem, p.getpos(), p.get_starttag_text()).print()
+"""
+    assert _printed(source, capsys) == "xmp\nNone (1, 62) <br/>\n"
