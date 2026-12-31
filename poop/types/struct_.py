@@ -20,12 +20,14 @@ import struct
 from typing import TYPE_CHECKING, cast, final
 
 from poop.types import mirrors
+from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import BUFFERS, Buffer, _faithful
 from poop.types._value_first import _ValueFirst
+from poop.types.boolean import Boolean
 from poop.types.bytes import Bytes
 from poop.types.exceptions import module_mirror
 from poop.types.int import Int
@@ -102,12 +104,9 @@ def _writable(value: object, selector: str) -> Buffer:
 
 
 def _offset(value: object, selector: str) -> int:
-    raw = _faithful(value)
-    if isinstance(raw, bool) or not isinstance(raw, int):
-        raise mirrors.TypeError(
-            f"#{selector}'s offset must be an int, got {article(type(value).__name__)}"
-        )
-    return raw
+    if isinstance(value, Boolean):
+        raise mirrors.TypeError(f"#{selector}'s offset must be an int, got a bool")
+    return an_int(value, selector, "offset")
 
 
 def _natives(values: tuple[object, ...]) -> list[object]:
