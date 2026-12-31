@@ -10364,6 +10364,19 @@ config = Config(debug=True)
 (config.copy().class_().name(), config.copy() == config, config.class_().name()).print()
 """,
     ),
+    "pprint names a program's bytearray subclass": Pair(
+        python="""
+from pprint import pformat
+class Frame(bytearray):
+    pass
+print(pformat(Frame(b"ab")), pformat([Frame(b"c" * 90)]))
+""",
+        poop="""
+class Frame(bytearray):
+    pass
+(Pprint.pformat(Frame(b"ab")), Pprint.pformat([Frame(b"c" * 90)])).print()
+""",
+    ),
 }
 
 

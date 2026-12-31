@@ -80,7 +80,7 @@ def _crossing(value: object, memo: dict[int, object]) -> object:
         case Boolean():
             return bool(value)
         case ByteArray():
-            return bytearray(value._value)
+            return _named_as(bytearray, value, ByteArray)(value._value)
         case Int() | Float() | Complex() | Decimal() | Str() | Bytes():
             return value._value
         case List() | Dict() | Tuple() | Set() | FrozenSet() | FrozenDict():
