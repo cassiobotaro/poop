@@ -24,6 +24,7 @@ from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._scope import program_namespace
 from poop.types._selectors import is_message
+from poop.types._sentinel import MISSING
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.configparser_ import RawConfigParser
 from poop.types.dict import Dict
@@ -68,22 +69,19 @@ def _resolved(text: str) -> object:
         first, *rest = rest
     elif first not in names:
         first = first.capitalize()
-    if first not in names or not all(map(is_message, (first, *rest))):
+    if first not in names or not is_message(first):
+        missing = text.removeprefix("__main__.").partition(".")[0]
         raise mirrors.ValueError(
-            f"Cannot resolve {text!r}: this program has no {text.partition('.')[0]} "
-            "in scope"
+            f"Cannot resolve {text!r}: this program has no {missing} in scope"
         )
     found = names[first]
     if isinstance(found, LazyImportType):
         found = found.resolve()
     for name in rest:
-        try:
-            found = getattr(found, name)
-        except AttributeError as exc:
-            reraise_programs_own(exc)
-            raise mirrors.ValueError(
-                f"Cannot resolve {text!r}: {first} has no {name}"
-            ) from None
+        held = getattr(found, name, MISSING) if is_message(name) else MISSING
+        if held is MISSING:
+            raise mirrors.ValueError(f"Cannot resolve {text!r}: {first} has no {name}")
+        found = held
     return found
 
 
