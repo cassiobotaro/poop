@@ -185,6 +185,8 @@ _REST = [
     ("index", "1", "Zlib.compress(b'a', {})"),
     ("index", "1", "'a,b,c'.split(',', {})"),
     ("index", "1", "Random.Random(1).randrange({}, 9)"),
+    ("index", "1", "Struct('b').unpack_from(b'abc', {})"),
+    ("index", "1", "Struct('b').pack_into(bytearray(3), {}, 5)"),
 ]  # fmt: skip
 
 _HOLES = [("bytes", "b'abcd'", call) for call in _BYTES] + _REST
