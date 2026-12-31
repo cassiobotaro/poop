@@ -817,14 +817,37 @@ def _backwards_message(self: Any) -> ProgramIterator:  # noqa: ANN401 — any pr
     )
 
 
-def _pop_message(self: Any, key: object) -> object:  # noqa: ANN401 — any program class
+def _inherited_pop(cls: type) -> Callable[..., object] | None:
+    """The `pop` below the class that was given `_pop_message`: its builtin's."""
+    holders: list[Any] = [
+        vars(klass)["pop"] for klass in cls.__mro__ if "pop" in vars(klass)
+    ]
+    last = max(
+        i
+        for i, entry in enumerate(holders)
+        if getattr(entry, "__func__", entry) is _pop_message
+    )
+    if last + 1 == len(holders):
+        return None
+    return getattr(holders[last + 1], "__func__", holders[last + 1])
+
+
+def _pop_message(self: Any, *args: object) -> object:  # noqa: ANN401 — any program class
     """`pop` for a class that declared `__delitem__`, as `del obj[key]` removes.
 
     Answers the entry removed, as `List.pop` and `Dict.pop` do, where the
-    class can be read by key.
+    class can be read by key. With no key, or with a default, it is the `pop`
+    of the builtin the class extends, which in Python calls no `__delitem__`.
     """
-    entry = none if _own_entry(type(self), "__getitem__") is None else self.at(key)
-    operator.delitem(self, key)
+    if len(args) != 1:
+        inherited = _inherited_pop(type(self))
+        if inherited is None:
+            raise mirrors.TypeError(
+                f"#pop expects the key to remove, got {len(args)} arguments"
+            )
+        return inherited(self, *args)
+    entry = none if _own_entry(type(self), "__getitem__") is None else self.at(args[0])
+    operator.delitem(self, cast("Any", args[0]))
     return entry
 
 

@@ -10300,6 +10300,56 @@ p("%*d %c %c %x" % (Code(4), Level.LOW, Mode.READ, Code(65), Level.LOW))
 p(f"{Code(7)!r} {Code(7)} {Code(7):03d}", "%r" % Code(7))
 """,
     ),
+    "a list or a dict with its own __delitem__ still pops": Pair(
+        python="""
+p = lambda *each: print(each)
+class Rows(list):
+    def __delitem__(self, i):
+        p("removed", i)
+        super().pop(i)
+
+class Kept(Rows):
+    def pop(self, *key):
+        return ("kept", super().pop(*key))
+
+class Scores(dict):
+    def __delitem__(self, key):
+        p("removed", key)
+        super().pop(key)
+
+rows = Rows([1, 2, 3])
+p(rows.pop(), rows, Kept([4, 5]).pop())
+scores = Scores({"ann": 1, "bo": 2})
+p(scores.pop("bo", 0), scores.pop("cy", 0), scores)
+del rows[0]
+del scores["ann"]
+p(rows, scores)
+""",
+        poop="""
+p = lambda *each: each.print()
+class Rows(list):
+    def __delitem__(self, i):
+        p("removed", i)
+        super().pop(i)
+
+class Kept(Rows):
+    def pop(self, *key):
+        return ("kept", super().pop(*key))
+
+class Scores(dict):
+    def __delitem__(self, key):
+        p("removed", key)
+        super().pop(key)
+
+rows = Rows([1, 2, 3])
+p(rows.pop(), rows, Kept([4, 5]).pop())
+scores = Scores({"ann": 1, "bo": 2})
+p(scores.pop("bo", 0), scores.pop("cy", 0), scores)
+rows.pop(0)
+scores.pop("ann")
+p(rows, scores)
+""",
+    ),
 }
 
 
