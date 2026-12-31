@@ -68,6 +68,8 @@ _KEYWORD_CALLS = [
     "Zstd.ZstdDecompressor().decompress(data=Zstd.compress(b'a'))",
     "Zstd.ZstdCompressor().compress(data=b'a')",
     "Weakref.WeakSet(data=[])",
+    "Calendar.HTMLCalendar().formatmonthpage(2026, 5, 0)",
+    "Calendar.HTMLCalendar().formatmonthpage(2026, 5, 3, 'x.css', 'ascii')",
 ]
 
 
