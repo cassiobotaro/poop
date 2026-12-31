@@ -378,3 +378,15 @@ def test_a_field_is_a_read_only_attribute(capsys: pytest.CaptureFixture[str]) ->
     assert "Path computes #suffix — it cannot be assigned" in _refusal(
         'p = Path("a.txt")\np.suffix = ".md"'
     )
+
+
+def test_mkdir_gives_the_parents_it_makes_their_own_mode(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'Path("a/b/c").mkdir(0o750, parents=True, parent_mode=0o700)\n'
+        '["a", "a/b", "a/b/c"].do(\n'
+        "    lambda p: (Path(p).stat().st_mode & 0o777).format('o').print()\n"
+        ")\n"
+    )
+    assert _printed(source, capsys) == "700\n700\n750\n"

@@ -793,13 +793,19 @@ class Path(PurePath, name="Path"):
             yield self._again(native)
 
     def mkdir(
-        self, mode: Int | None = None, parents: Flag = None, exist_ok: Flag = None
+        self,
+        mode: Int | None = None,
+        parents: Flag = None,
+        exist_ok: Flag = None,
+        *,
+        parent_mode: Int | None = None,
     ) -> NoneClass:
         answer(
             past(self._native).mkdir,
             an_int(mode, "mkdir", "mode", 0o777),
             parents=_unwrap_bool(parents, False),
             exist_ok=_unwrap_bool(exist_ok, False),
+            parent_mode=an_int(parent_mode, "mkdir", "parent_mode", None),
         )
         return none
 
