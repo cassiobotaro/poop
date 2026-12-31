@@ -102,3 +102,11 @@ name, so that the Python program that defines the same class reads it.
 #### Scenario: Python reads it
 - **WHEN** a POOP program writes `Pickle.dumps(Point(1, 2))` and a Python script that defines `class Point` reads the bytes with `pickle.loads`
 - **THEN** it answers a `Point` whose `x` is `1`
+
+### Requirement: A LogRecord is written as Python writes one
+`Pickle.dumps` SHALL write a `Logging.LogRecord` as the `logging.LogRecord`
+Python writes, and `Pickle.loads` SHALL answer a `Logging.LogRecord` for one.
+
+#### Scenario: A round trip
+- **WHEN** a program runs `Pickle.loads(Pickle.dumps(Logging.makeLogRecord({"msg": "m %d", "args": (1,)}))).getMessage().print()`
+- **THEN** it prints `m 1`
