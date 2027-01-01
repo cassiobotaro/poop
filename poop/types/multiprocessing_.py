@@ -207,6 +207,10 @@ class Process(Object, name="Process"):
             name=None if _is_absent(name) else str(name),
             daemon=None if _is_absent(daemon) else _flag(daemon, selector, "daemon"),
         )
+        if _is_absent(name):
+            # Python names it after its class: `Worker-1`, for a `Worker`.
+            number = self._raw.name.removeprefix(type(self._raw).__name__)
+            self._raw.name = type(self).__name__ + number
         _OWNERS[self._raw] = self
 
     @classmethod
