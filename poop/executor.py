@@ -267,13 +267,12 @@ def release_at_exit(namespace: dict[str, object]) -> None:
     Called before the program runs: `atexit` runs its hooks last registered
     first, so the program's own handlers run before this.
     """
-    atexit.register(_release, [namespace])
-
-
-def _release(held: list[dict[str, object]]) -> None:
-    gc.collect()
-    # The interpreter's own collection, which comes next, frees it.
-    held.clear()
+    held = [namespace]
+    # Runs second. The interpreter's own collection, after it, frees the names.
+    atexit.register(held.clear)
+    # Sent by `atexit`, not by a function here: a warning for what it finds, as
+    # of a coroutine never awaited, would name this file as the line at fault.
+    atexit.register(gc.collect)
 
 
 def _compile(
