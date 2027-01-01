@@ -223,18 +223,24 @@ class ZipInfo(Object, name="ZipInfo"):
     def from_file(
         cls, filename: object, arcname: object = None, *, strict_timestamps: Flag = True
     ) -> ZipInfo:
-        return cls._of(
-            answer(
-                zipfile.ZipInfo.from_file,
-                a_file_name(filename, "from_file", "filename"),
-                None
-                if _is_absent(arcname)
-                else a_path(arcname, "from_file", "arcname"),
-                strict_timestamps=a_flag(
-                    strict_timestamps, "from_file", "strict_timestamps"
-                ),
-            )
+        native = answer(
+            zipfile.ZipInfo.from_file,
+            a_file_name(filename, "from_file", "filename"),
+            None if _is_absent(arcname) else a_path(arcname, "from_file", "arcname"),
+            strict_timestamps=a_flag(
+                strict_timestamps, "from_file", "strict_timestamps"
+            ),
         )
+        if cls.__module__ != "__main__":
+            return cls._of(native)
+        # Python calls the class with the two, and fills in the rest.
+        info = cls(Str(native.filename), to_poop(native.date_time))
+        if not hasattr(info, "_native"):
+            # Its `__init__` sent nothing up.
+            info._native = native
+        info._native.external_attr = native.external_attr
+        info._native.file_size = native.file_size
+        return info
 
     def is_dir(self) -> Boolean:
         return to_boolean(past(self._native).is_dir())

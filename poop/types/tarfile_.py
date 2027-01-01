@@ -255,14 +255,23 @@ class TarInfo(Object, name="TarInfo"):
         cls, buf: object, encoding: Str | str, errors: Str | str = "surrogateescape"
     ) -> TarInfo:
         """The member a header of 512 bytes describes, as `tobuf` writes it."""
-        return cls._of(
-            answer(
-                tarfile.TarInfo.frombuf,
-                bytes(bytes_like(buf, "frombuf")),
-                a_text(encoding, "frombuf", "encoding", ""),
-                a_text(errors, "frombuf", "errors", "surrogateescape"),
-            )
+        native = answer(
+            tarfile.TarInfo.frombuf,
+            bytes(bytes_like(buf, "frombuf")),
+            a_text(encoding, "frombuf", "encoding", ""),
+            a_text(errors, "frombuf", "errors", "surrogateescape"),
         )
+        if cls.__module__ != "__main__":
+            return cls._of(native)
+        # Python calls the class with nothing, and fills in what it makes.
+        info = cls()
+        if not hasattr(info, "_native"):
+            # Its `__init__` sent nothing up.
+            info._native = native
+        for name in tarfile.TarInfo.__slots__:
+            if hasattr(native, name):
+                setattr(info._native, name, getattr(native, name))
+        return info
 
     def replace(self, **changes: object) -> TarInfo:
         natives = {
