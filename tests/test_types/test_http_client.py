@@ -11,9 +11,15 @@ import pytest
 
 from poop.errors import ExecutionError
 from poop.interpreter import Interpreter
+from poop.types import mirrors
 from poop.types._selectors import is_message
-from poop.types.http_client import ClientModule
+from poop.types.boolean import true
+from poop.types.bytes import Bytes
+from poop.types.http_client import ClientModule, HTTPConnection
 from poop.types.http_errors import client_error
+from poop.types.int import Int
+from poop.types.none import none
+from poop.types.string import Str
 from tests._servers import free_port
 
 
@@ -330,3 +336,13 @@ c.getresponse().read().decode().print()
 c.close()
 """
     assert _printed(source, capsys) == f"127.0.0.1:{source_port}\n"
+
+
+def test_putheader_takes_a_bytes_name_and_int_values() -> None:
+    connection = HTTPConnection(Str("localhost"))
+    connection.putrequest(Str("GET"), Str("/"), skip_accept_encoding=true)
+    connection.putheader(Str("Content-length"), Int(42))
+    connection.putheader(Bytes(b"X-Two"), Bytes(b"a"), Int(5))
+    assert connection._native._buffer[2:] == [b"Content-length: 42", b"X-Two: a\r\n\t5"]
+    with pytest.raises(mirrors.TypeError, match="value must be a str, a bytes or an"):
+        connection.putheader(Str("X"), none)
