@@ -281,6 +281,17 @@ def test_refusals(source: str, refusal: str) -> None:
     assert refusal in _refusal(source)
 
 
+def test_a_block_that_answers_none_puts_nothing_in_the_match_s_place(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+known = {"a": "1"}
+Re.sub("[a-z]", lambda m: known.get(m.group()), "a-b").print()
+Re.subn(b"a", lambda m: None, b"ab").print()
+"""
+    assert _printed(source, capsys) == "1-\nb'b' 1\n"
+
+
 def test_split_takes_maxsplit_by_keyword_only() -> None:
     assert "takes 2 positional arguments" in _refusal('Re.split(",", "a,b", 1)')
 

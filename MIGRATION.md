@@ -3882,7 +3882,7 @@ Python's `re` module, as a class with no instances ([ADR 99](doc/adr/0099-re-is-
 | `re.search`, `re.match`, `re.prefixmatch`, `re.fullmatch` | the same, on `Re` | a `Match`, or `None` |
 | `re.findall(p, s)`, `re.split(p, s, maxsplit=0)` | `Re.findall(p, s)`, `Re.split(p, s, maxsplit=0)` | a `list`; `maxsplit` and `flags` by keyword only |
 | `re.finditer(p, s)` | `Re.finditer(p, s)` | a lazy `callable_iterator` of `Match`es |
-| `re.sub(p, repl, s, count=0)`, `re.subn(...)` | the same, on `Re` | a `str`, or a `tuple` of it and the count; `repl` may be a block that takes the `Match`; `count` and `flags` by keyword only |
+| `re.sub(p, repl, s, count=0)`, `re.subn(...)` | the same, on `Re` | a `str`, or a `tuple` of it and the count; `repl` may be a block that takes the `Match`, and an answer of `None` puts nothing in its place; `count` and `flags` by keyword only |
 | `re.escape(p)`, `re.purge()` | `Re.escape(p)`, `Re.purge()` | a `str`; `None` |
 | `p.pattern`, `p.flags`, `p.groups`, `p.groupindex` | the same | attributes, as in Python |
 | `m.pos`, `m.endpos`, `m.lastindex`, `m.lastgroup`, `m.re`, `m.string` | the same | attributes, as in Python; `string` is the very value searched |
