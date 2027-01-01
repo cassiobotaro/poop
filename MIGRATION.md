@@ -4772,7 +4772,7 @@ Python's `http.server`, as an attribute of `Http` ([ADR 146](doc/adr/0146-http-s
 | `class H(BaseHTTPRequestHandler): def do_GET(self): ...` | `class H(Http.server.BaseHTTPRequestHandler): ...` | a handler; a method the class lacks answers `501`, as in Python |
 | `HTTPServer(address, H)`, `ThreadingHTTPServer(address, H)` | `Http.server.HTTPServer(address, H)`, ... | a server, listening; `address` is a `(str, int)` tuple; a context manager for `With` |
 | `serve_forever(poll_interval)`, `handle_request()`, `shutdown()`, `server_close()`, `fileno()` | the same; `shutdown` waits until a `serve_forever` running on a `Threading.Thread` stops, as in Python (ADR 231) | none, or the socket's number |
-| `server.server_address`, `server_name`, `server_port`, `timeout` | the same | attributes; `timeout` may be assigned |
+| `server.server_address`, `server_name`, `server_port`, `timeout`, `socket`, `RequestHandlerClass` | the same | attributes; the last three may be assigned |
 | `self.command`, `path`, `request_version`, `requestline`, `headers`, `client_address`, `close_connection`, `server`, `request` | the same | attributes; `headers` is an `HTTPMessage`; the first four and `close_connection` may be assigned, as in `self.path = "/index.html"` before `super().do_GET()` |
 | `self.rfile.read(n)`, `self.wfile.write(b)` | the same | `rfile` and `wfile` are binary `File`s |
 | `send_response(code, message)`, `send_response_only`, `send_header(k, v)`, `end_headers()`, `flush_headers()`, `send_error(code, message, explain)` | the same | none; a header value is a `str` or an `int` |
@@ -5286,7 +5286,7 @@ Python's `socketserver` module, as a class with no instances ([ADR 175](doc/adr/
 | `class S(ForkingMixIn, TCPServer): ...` | `class S(Socketserver.ForkingMixIn, Socketserver.TCPServer)` | a server that handles each request in a child process |
 | `class S(TCPServer): allow_reuse_address = True` | the same, on the class or the server; also `address_family`, `socket_type`, `allow_reuse_port`, `request_queue_size`, `timeout`, `max_packet_size`, `daemon_threads`, `block_on_close`, `max_children` | a server class |
 | `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `server_bind()`, `server_activate()`, `fileno()` | the same; `With` closes it; `shutdown` waits until a `serve_forever` running on a `Threading.Thread` stops, as in Python (ADR 231) | `None`; an `int` |
-| `server.server_address`, `server.timeout` | the same | attributes |
+| `server.server_address`, `server.timeout`, `server.socket`, `server.RequestHandlerClass` | the same | attributes; the last three may be assigned |
 | `class S(TCPServer): def verify_request(self, request, client_address): ...`, and `process_request`, `finish_request`, `handle_error`, `shutdown_request`, `close_request`, `handle_timeout`, `service_actions`, `get_request`, `process_request_thread`, `server_bind`, `server_activate`, `server_close` | the same; `super()` reaches Python's ([ADR 240](doc/adr/0240-a-server-s-hooks-reach-the-program-s-overrides.md)) | called by the server, as in Python |
 | `class H(BaseRequestHandler): def handle(self): ...`, and `setup`, `finish` | the same, with `StreamRequestHandler` and `DatagramRequestHandler` | a handler class |
 | `self.request`, `self.client_address`, `self.server` | the same | a `socket`, or a `(bytes, socket)` tuple for a datagram; the address; the server |
@@ -5357,7 +5357,7 @@ Python's `xmlrpc` package, as a class with no instances holding `client` and `se
 | `xmlrpc.server.SimpleXMLRPCServer(addr, requestHandler=None, logRequests=True, allow_none=False, encoding=None, bind_and_activate=True, use_builtin_types=False)`, `DocXMLRPCServer` | `Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 8000))`, and so on | a server, listening |
 | `server.register_function(f, name)`, `register_instance(obj, allow_dotted_names=False)`, `register_introspection_functions()`, `register_multicall_functions()` | the same; `name` required for a lambda | the block; `None` |
 | `server.serve_forever(poll_interval=0.5)`, `handle_request()`, `shutdown()`, `server_close()`, `fileno()` | the same; `With` closes it; `shutdown` waits until a `serve_forever` running on a `Threading.Thread` stops, as in Python (ADR 231) | `None`; an `int` |
-| `server.server_address`, `server.timeout` | the same | attributes |
+| `server.server_address`, `server.timeout`, `server.socket`, `server.RequestHandlerClass` | the same | attributes; the last three may be assigned |
 | `set_server_title(t)`, `set_server_name(n)`, `set_server_documentation(d)` | the same, on a `DocXMLRPCServer` | `None` |
 | `class H(SimpleXMLRPCRequestHandler): rpc_paths = ("/api",)` | the same, with `DocXMLRPCRequestHandler` too | a handler class, under `Http.server.BaseHTTPRequestHandler`; it overrides `do_POST`, `decode_request_content`, `is_rpc_path_valid`, `report_404`, `accept_encodings` and every message of its parent |
 | `class S(SimpleXMLRPCServer): ...` | the same | a server class, under `Socketserver.TCPServer`, with its hooks and settings; `system_listMethods`, `system_methodHelp`, `system_methodSignature` and `system_multicall` are its messages |
