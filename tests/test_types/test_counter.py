@@ -234,3 +234,38 @@ def test_a_mapping_is_copied_into_an_empty_counter_and_added_to_any_other(
     expected.update({"x": True})
     expected.update(y=2)
     assert capsys.readouterr().out == f"{expected!r}\n"
+
+
+def test_keys_are_counted_as_an_iterator_answers_them(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+seen = Counter()
+seen.update("abab".iter().filter(lambda key: seen.at(key) == 0))
+seen.print()
+class Words(Object):
+    def __iter__(self):
+        yield "x"
+        1 / 0
+Try(lambda: seen.update(Words())).except_(ZeroDivisionError, lambda e: None).run()
+Try(lambda: seen.subtract(Words())).except_(ZeroDivisionError, lambda e: None).run()
+seen.print()
+"""
+    assert (
+        _printed(source, capsys)
+        == "Counter({'a': 1, 'b': 1})\nCounter({'a': 1, 'b': 1, 'x': 0})\n"
+    )
+
+
+def test_an_empty_counter_keeps_the_keywords_as_they_are(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+Counter(k=OrderedDict(a=1)).print()
+counts = Counter()
+counts.update("ab", a=2, c=1)
+counts.print()
+"""
+    assert _printed(source, capsys) == (
+        "Counter({'k': OrderedDict({'a': 1})})\nCounter({'a': 3, 'b': 1, 'c': 1})\n"
+    )

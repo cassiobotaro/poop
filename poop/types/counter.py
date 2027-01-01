@@ -11,6 +11,7 @@ import collections
 import operator
 import threading
 from reprlib import recursive_repr
+from types import GeneratorType
 from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, override
 
 from poop.types import mirrors
@@ -27,6 +28,7 @@ from poop.types.list import List
 from poop.types.list_iterator import ListIterator
 from poop.types.mapping_proxy import _mapping_data
 from poop.types.none import none
+from poop.types.object import Object
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 lazy from poop.types.frozen_dict import FrozenDict
@@ -37,7 +39,6 @@ if TYPE_CHECKING:
     from poop.types.boolean import Boolean
     from poop.types.int import Int
     from poop.types.none import NoneClass
-    from poop.types.object import Object
 
 
 type _Native = collections.Counter[Object]
@@ -128,9 +129,23 @@ class Counter(_ValueFirst, Dict, name="Counter"):
         if other_data is not None:
             sources.append(_counts(other_data))
         elif not _is_absent(other):
-            sources.append(list(a_collection(other, selector)))
+            walk = iter(a_collection(other, selector))
+            if isinstance(walk, (Object, GeneratorType)):
+                # A program's own code may answer each key, and Python has
+                # counted the ones before it by then.
+                for key in walk:
+                    self._tallied([[key]], apply)
+            else:
+                sources.append(list(walk))
         if pairs:
             sources.append(_counts({Str(k): v for k, v in pairs.items()}))
+        self._tallied(sources, apply)
+
+    def _tallied(
+        self,
+        sources: list[Mapping[Object, object] | Iterable[Object]],
+        apply: Callable[[_Native, Mapping[Object, object] | Iterable[Object]], None],
+    ) -> None:
         with _COUNTING:
             # Only what is counted now crosses, or each word added to a large
             # count would cost as much as all of them.
@@ -157,6 +172,13 @@ class Counter(_ValueFirst, Dict, name="Counter"):
     def update(
         self, other: Object | NoneClass | None = None, /, **pairs: Object
     ) -> NoneClass:
+        if pairs and not self._data and not self._asks():
+            # Python counts the pairs after, as one more mapping.
+            self.update(other)
+            other = None
+            if not self._data:
+                self._data.update({Str(k): v for k, v in pairs.items()})
+                return none
         held = None if self._data or pairs else _mapping_data(other)
         if self._asks():
             self._stored("update", other, pairs, 1)
@@ -338,6 +360,12 @@ class Counter(_ValueFirst, Dict, name="Counter"):
         except TypeError:
             # Counts of kinds that do not order, shown as they were added.
             counts = list(native.items())
-        shown = {k: to_poop(v) for k, v in counts}
-        body = ", ".join(f"{k!r}: {v!r}" for k, v in shown.items())
+        body = ", ".join(f"{k!r}: {self._held(k, v)!r}" for k, v in counts)
         return f"{type(self).__name__}({{{body}}})"
+
+    def _held(self, key: Object, count: object) -> object:
+        """The count as the program gave it, unless its `most_common` answers another."""
+        held = self._data.get(key)
+        if held is None or to_python(held) != count:
+            return to_poop(count)
+        return held
