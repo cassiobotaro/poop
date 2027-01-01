@@ -693,3 +693,37 @@ def test_pop_refuses_a_name_that_is_not_a_str(
         "Try(lambda: m.pop(5)).except_(TypeError, lambda e: e.message().print()).run()\n"
     )
     assert _printed(source, capsys) == "#pop's name must be a str, got an int\n"
+
+
+@pytest.mark.parametrize(
+    "send",
+    [
+        "Email.message_from_string(raw, Mail)",
+        "Email.message_from_bytes(raw.encode(), Mail)",
+        "Email.message_from_file(Io.StringIO(raw), Mail)",
+        "Email.message_from_binary_file(Io.BytesIO(raw.encode()), Mail)",
+        "Email.parser.Parser(Mail).parsestr(raw)",
+        "Email.parser.BytesParser(Mail, policy=Email.policy.default)"
+        ".parsebytes(raw.encode())",
+    ],
+)
+def test_a_parser_makes_each_message_of_the_class_given(
+    send: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f"""
+class Mail(Email.message.EmailMessage):
+    def __init__(self, policy=None):
+        super().__init__(policy)
+        self.note = "n"
+
+raw = "Subject: x\\nContent-Type: multipart/mixed; boundary=B\\n\\n--B\\n\\na\\n--B--\\n"
+made = {send}
+(made.note, made.at("Subject"), made.get_payload(0).note).repr().print()
+"""
+    assert _printed(source, capsys) == "('n', 'x', 'n')\n"
+
+
+def test_a_parsers_class_of_the_wrong_kind_is_refused() -> None:
+    assert "#message_from_string expects a block" in _refusal(
+        'Email.message_from_string("a: b", 5)'
+    )

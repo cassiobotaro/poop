@@ -20,7 +20,7 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, ClassVar, Never, cast, final
 
 from poop.types import mirrors
-from poop.types._argument import an_int
+from poop.types._argument import a_block, an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._error_fields import RAISED
 from poop.types._filelike import filelike
@@ -199,6 +199,13 @@ def _policy(value: object, selector: str) -> Any:  # noqa: ANN401 — a native p
 def _policy_kw(value: object, selector: str) -> dict[str, Any]:
     """`policy=` as a keyword to pass on: left out when absent."""
     return {} if _is_absent(value) else {"policy": _policy(value, selector)}
+
+
+def _class_kw(value: object, selector: str) -> dict[str, Any]:
+    """`_class=` as a keyword to pass on: what a parser makes each message of."""
+    if _is_absent(value):
+        return {}
+    return {"_class": _CalledBack(a_block(value, selector))}
 
 
 def _a_file(value: object, selector: str) -> Any:  # noqa: ANN401 — the native file
@@ -1021,9 +1028,10 @@ class Parser(Object, name="Parser"):
 
     _NATIVE: Any = email.parser.Parser
 
-    def __init__(self, *, policy: object = None) -> None:
+    def __init__(self, _class: object = None, *, policy: object = None) -> None:
+        name = type(self).__name__
         start = begun(self, self._NATIVE, _PARSER_HOOKS)
-        start(**_policy_kw(policy, type(self).__name__))
+        start(**_class_kw(_class, name), **_policy_kw(policy, name))
 
     def parse(self, fp: File, headersonly: Flag = None) -> Message:
         return Message._of(
@@ -1065,9 +1073,10 @@ class BytesParser(Object, name="BytesParser"):
 
     _NATIVE: Any = email.parser.BytesParser
 
-    def __init__(self, *, policy: object = None) -> None:
+    def __init__(self, _class: object = None, *, policy: object = None) -> None:
+        name = type(self).__name__
         start = begun(self, self._NATIVE, _PARSER_HOOKS)
-        start(**_policy_kw(policy, type(self).__name__))
+        start(**_class_kw(_class, name), **_policy_kw(policy, name))
 
     def parse(self, fp: File, headersonly: Flag = None) -> Message:
         return Message._of(
@@ -1339,41 +1348,53 @@ class Email(Object, name="Email"):
         )
 
     @staticmethod
-    def message_from_string(s: Str, *, policy: object = None) -> Message:
+    def message_from_string(
+        s: Str, _class: object = None, *, policy: object = None
+    ) -> Message:
         return Message._of(
             _answer(
                 _email.message_from_string,
                 _a_str(s, "message_from_string", "s"),
+                **_class_kw(_class, "message_from_string"),
                 **_policy_kw(policy, "message_from_string"),
             )
         )
 
     @staticmethod
-    def message_from_bytes(s: Bytes, *, policy: object = None) -> Message:
+    def message_from_bytes(
+        s: Bytes, _class: object = None, *, policy: object = None
+    ) -> Message:
         return Message._of(
             _answer(
                 _email.message_from_bytes,
                 _a_bytes(s, "message_from_bytes", "s"),
+                **_class_kw(_class, "message_from_bytes"),
                 **_policy_kw(policy, "message_from_bytes"),
             )
         )
 
     @staticmethod
-    def message_from_file(fp: File, *, policy: object = None) -> Message:
+    def message_from_file(
+        fp: File, _class: object = None, *, policy: object = None
+    ) -> Message:
         return Message._of(
             _answer(
                 _email.message_from_file,
                 _a_file(fp, "message_from_file"),
+                **_class_kw(_class, "message_from_file"),
                 **_policy_kw(policy, "message_from_file"),
             )
         )
 
     @staticmethod
-    def message_from_binary_file(fp: File, *, policy: object = None) -> Message:
+    def message_from_binary_file(
+        fp: File, _class: object = None, *, policy: object = None
+    ) -> Message:
         return Message._of(
             _answer(
                 _email.message_from_binary_file,
                 _a_file(fp, "message_from_binary_file"),
+                **_class_kw(_class, "message_from_binary_file"),
                 **_policy_kw(policy, "message_from_binary_file"),
             )
         )
