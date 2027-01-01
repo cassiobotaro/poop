@@ -101,3 +101,12 @@ def test_what_answers_a_defaultdict(capsys: pytest.CaptureFixture[str]) -> None:
 )
 def test_refusals(source: str, sentence: str) -> None:
     assert sentence in _refusal(source)
+
+
+def test_a_default_dict_inside_itself_names_its_class(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = 'd = defaultdict(int)\nd.at_put("d", d)\nd.print()\n'
+    assert _printed(source, capsys) == (
+        "defaultdict(<class 'int'>, {'d': defaultdict(<class 'int'>, {...})})\n"
+    )
