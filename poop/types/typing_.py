@@ -25,6 +25,7 @@ from typing import Never, cast
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, text_like
+from poop.types._bases import refuse_none
 from poop.types._bridge import to_python
 from poop.types._descriptor import message
 from poop.types._message import describe_operand
@@ -53,6 +54,9 @@ def _runtime_checkable(cls: type) -> type:
             or isinstance(entry, (classmethod, staticmethod, message))
         )
     }
+    if not checked.__non_callable_proto_members__:
+        # One with an attribute is never asked of a class.
+        refuse_none(cls)
     return cls
 
 
