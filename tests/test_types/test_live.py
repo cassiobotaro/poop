@@ -253,3 +253,13 @@ def test_a_library_s_enum_member_is_kept_as_itself(
 ) -> None:
     Interpreter().run_source(f"{send}.is_identical(HTTPStatus.OK).print()")
     assert capsys.readouterr().out == "True\n"
+
+
+def test_a_formatter_s_default_prints_as_itself(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        'form = Logging.Formatter("%(held)s", defaults={"held": Counter("a")})\n'
+        'form.format(Logging.makeLogRecord({"msg": ""})).print()'
+    )
+    assert capsys.readouterr().out == "Counter({'a': 1})\n"
