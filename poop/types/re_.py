@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
-from poop.types._bridge import to_poop
+from poop.types._bridge import _to_poop, to_poop
 from poop.types._error_fields import built, copied
 from poop.types._iterator_base import _IteratorBase
 from poop.types._message import article
@@ -329,6 +329,10 @@ class Pattern(Object, name="Pattern"):
 
     def __str__(self) -> str:
         return repr(self._native)
+
+
+# `String.Template`'s refusal of a pattern holds it in its `args`.
+_to_poop.register(re.Pattern, Pattern._of)
 
 
 @final

@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import counted_as
-from poop.types._bridge import to_poop, to_python
+from poop.types._bridge import _to_poop, to_poop, to_python
 from poop.types._error_fields import built, copied
 from poop.types._filelike import filelike
 from poop.types._hooked import begun, past
@@ -398,10 +398,12 @@ class Action(Object, name="Action"):
 
     @classmethod
     def _of(cls, native: argparse.Action) -> Action:
-        if isinstance(native, _ActionShim):
-            return native._poop
+        held = getattr(native, "_poop", None)
+        if held is not None:
+            return held
         action = object.__new__(cls)
         action._native = native
+        cast("Any", native)._poop = action
         return action
 
     def __call__(
@@ -453,6 +455,8 @@ class Action(Object, name="Action"):
 
 
 counted_as(Action, BooleanOptionalAction)
+# An `ArgumentError` holds the one it is about in its `args`.
+_to_poop.register(argparse.Action, Action._of)
 
 
 def _optional_type(value: object) -> object:
@@ -1063,6 +1067,7 @@ class SubParsersAction(Object, name="SubParsersAction"):
         action = object.__new__(cls)
         action._native = native
         action._parser_class = parser_class
+        cast("Any", native)._poop = action
         return action
 
     def add_parser(self, name: Str, **kwargs: object) -> ArgumentParser:
