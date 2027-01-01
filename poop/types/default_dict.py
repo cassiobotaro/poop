@@ -110,8 +110,12 @@ class DefaultDict(_ValueFirst, Dict, name="defaultdict"):
             return NotImplemented
         return self._merged(cast("Object", other), self)
 
-    @recursive_repr(fillvalue="...")
     def __str__(self) -> str:
         factory = self._native().default_factory
         shown = "None" if factory is None else repr(factory)
-        return f"{type(self).__name__}({shown}, {{{self._pairs()}}})"
+        return f"{type(self).__name__}({shown}, {self._braced()})"
+
+    # Python marks the pairs alone, so a dict inside itself still names its class.
+    @recursive_repr(fillvalue="{...}")
+    def _braced(self) -> str:
+        return f"{{{self._pairs()}}}"
