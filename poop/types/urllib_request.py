@@ -167,8 +167,8 @@ def _response_side(native: type) -> dict[str, object]:
     def geturl(self: urllib.error.HTTPError) -> Str:
         return Str(self.url)
 
-    def info(self: urllib.error.HTTPError) -> HTTPMessage:
-        return HTTPMessage._of(self.hdrs)
+    def info(self: urllib.error.HTTPError) -> object:
+        return self.headers
 
     def close(self: urllib.error.HTTPError) -> NoneClass:
         cast("Any", native).close(self)

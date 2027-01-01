@@ -212,3 +212,23 @@ jar.load()
 jar.do(lambda c: (c.name, c.expires).print())
 """
     assert _printed(source, capsys) == "a 4000000000\n"
+
+
+def test_a_response_of_the_program_s_answers_an_email_message(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Response:
+    def info(self):
+        headers = Email.message.Message()
+        headers.at_put("Set-Cookie", "a=1; Path=/")
+        headers.at_put("Set-Cookie", "b=2")
+        return headers
+
+
+jar = J.CookieJar()
+jar.extract_cookies(Response(), request)
+jar.add_cookie_header(request)
+request.get_header("Cookie").print()
+"""
+    assert _printed(source, capsys) == "a=1; b=2\n"
