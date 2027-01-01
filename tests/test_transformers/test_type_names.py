@@ -412,15 +412,15 @@ def test_super_init_refuses_over_supply_the_way_the_call_does() -> None:
         ("tuple", "[1, 2]", "(1, 2)"),
         ("frozenset", "[1, 2]", "Sub({1, 2})"),
         ("frozendict", '({"a": 1})', "Sub({'a': 1})"),
-        # The mutable four are filled by `__init__` in CPython too, which is
-        # why they agreed all along — they are here so the row stays pinned.
-        ("list", "[1, 2]", "[1, 2]"),
-        ("dict", '({"a": 1})', "{'a': 1}"),
-        ("set", "[1, 2]", "Sub({1, 2})"),
-        ("bytearray", "[65]", "Sub(b'A')"),
+        # The mutable four are filled by `__init__` in CPython, so one that
+        # ignores its argument leaves them empty (ADR 366).
+        ("list", "([1, 2])", "[]"),
+        ("dict", '({"a": 1})', "{}"),
+        ("set", "([1, 2])", "Sub()"),
+        ("bytearray", "([65])", "Sub(b'')"),
     ],
 )
-def test_an_init_that_ignores_its_argument_still_gets_the_value(
+def test_an_init_that_ignores_its_argument_has_what_python_gives(
     lowercase: str, argument: str, expected: str
 ) -> None:
     ns = dict(DEFAULT_NAMESPACE)
@@ -437,8 +437,7 @@ def test_an_init_that_ignores_its_argument_still_gets_the_value(
 
 
 def test_a_subclass_with_its_own_signature_is_left_to_its_init() -> None:
-    # Two arguments are not the shape a converter takes, so nothing is
-    # pre-filled and `super()` does the work from inside `__init__`.
+    # Nothing is pre-filled in a mutable builtin, and `super()` does the work from inside `__init__`.
     ns = dict(DEFAULT_NAMESPACE)
     tree = Interpreter().transform_source(
         "class Tagged(list):\n"
@@ -451,6 +450,50 @@ def test_a_subclass_with_its_own_signature_is_left_to_its_init() -> None:
     exec(compile(tree, "<test>", "exec"), ns)  # noqa: S102
     assert str(ns["made"]) == "[1, 2]"
     assert str(ns["tag"]) == "x"
+
+
+@pytest.mark.parametrize("base", ["list", "dict", "set", "bytearray"])
+def test_a_mutable_subclass_takes_an_argument_that_is_no_collection(
+    base: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(f"""
+class Sub({base}):
+    def __init__(self, size):
+        (self.len(), size).print()
+        super().__init__()
+        self.size = size
+
+
+(Sub(5).size, Sub(5).len()).print()
+""")
+    assert capsys.readouterr().out == "0 5\n0 5\n5 0\n"
+
+
+@pytest.mark.parametrize(
+    ("base", "built", "printed"),
+    [
+        ("int", 'Sub("12", base=8)', "10 {'base': 8}"),
+        ("int", "Sub()", "0 {}"),
+        ("str", 'Sub(b"ab", "utf-8")', "ab {}"),
+        ("complex", "Sub(1, 2)", "(1+2j) {}"),
+        ("float", 'Sub("2.5", unit="m")', "2.5 {'unit': 'm'}"),
+        ("tuple", "Sub([1, 2], unit=3)", "(1, 2) {'unit': 3}"),
+        ("tuple", "Sub(1, 2)", "() {}"),
+    ],
+)
+def test_an_immutable_subclass_is_built_from_every_argument(
+    base: str, built: str, printed: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(f"""
+class Sub({base}):
+    def __init__(self, *args, **named):
+        self.named = named
+
+
+made = {built}
+f"{{made}} {{made.named}}".print()
+""")
+    assert capsys.readouterr().out == f"{printed}\n"
 
 
 def test_a_builtin_with_no_empty_cannot_be_built_without_a_value() -> None:

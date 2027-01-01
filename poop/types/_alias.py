@@ -52,6 +52,7 @@ from typing import TYPE_CHECKING, overload
 
 from poop.types import mirrors
 from poop.types._cloak import cloak
+from poop.types._raised import reraise_programs_own
 from poop.types.meta import PoopMeta
 
 # circular: _bridge imports the wrappers, whose constructors come here
@@ -100,6 +101,10 @@ def _fill(made: object, converted: object, slots: tuple[str, ...]) -> None:
         setattr(made, slot, copy(getattr(converted, slot)))
 
 
+# The builtins whose `__new__` leaves the keywords to a subclass's `__init__`.
+_POSITIONAL = frozenset({"float", "frozenset", "tuple"})
+
+
 def _endow(
     made: object,
     cls: type,
@@ -120,25 +125,35 @@ def _endow(
     payload at all, and its first message would answer `#_value` — the
     internal slot name.
 
-    One positional argument and no keywords is the shape every converter
-    takes, so it converts. Otherwise the arguments are the subclass's own and
-    the wrapper's empty value stands in — and when there is none to stand in
-    (an `int` has no empty), the object cannot be built at all, which is what
-    CPython answers there too.
+    The first family converts every argument it is given. Arguments it does
+    not take leave the empty value for `super().__init__` to fill, where there
+    is one: a program writes no `__new__`. The second family starts empty
+    whatever it is given
+    (`doc/adr/0366-a-mutable-builtin-s-subclass-starts-empty.md`).
     """
     # Read off the alias like `_converter` and `_empty` beside it, rather
-    # than handed in: three facts about one alias, found one way.
+    # than handed in: facts about one alias, found one way.
     slots = alias.__dict__["_slots"]
-    if len(args) == 1 and not kwargs:
-        _fill(made, alias.__dict__["_converter"](*args), slots)
+    if alias.__dict__["_wrapped"].__hash__ is None:
+        # What can change has no hash: the value `__init__` fills.
+        _fill(made, alias.__dict__["_empty"], slots)
         return
-    empty = alias.__dict__["_empty"]
-    if empty is None:
-        raise mirrors.TypeError(
-            f"this {cls.__name__} was built without its value — "
-            "a class built on a builtin must pass one up from its constructor"
-        )
-    _fill(made, empty, slots)
+    if alias.__name__ in _POSITIONAL:
+        # A subclass's `__init__` may take a keyword the builtin has none of.
+        kwargs = {}
+    try:
+        converted = alias.__dict__["_converter"](*args, **kwargs)
+    except mirrors.TypeError as exc:
+        reraise_programs_own(exc)
+        if len(args) == 1 and not kwargs:
+            raise
+        converted = alias.__dict__["_empty"]
+        if converted is None:
+            raise mirrors.TypeError(
+                f"this {cls.__name__} was built without its value — "
+                "a class built on a builtin must pass one up from its constructor"
+            ) from None
+    _fill(made, converted, slots)
 
 
 # Each wrapper's alias, for `value_builder`, which is handed the wrapper.
@@ -222,8 +237,8 @@ class _AliasMeta(PoopMeta):
             return converter(*args, **kwargs)
         if _own_init(cls, alias):
             # The `__new__` step Python has and POOP does not — `_endow` says
-            # why, and why one positional argument converts while any other
-            # shape is the subclass's own signature for `__init__` to read.
+            # why, and which builtins convert the arguments and which leave
+            # them to the subclass's `__init__`.
             #
             # Every wrapper reachable here has a payload: the one that does
             # not, `Boolean`, cannot be subclassed at all — `__new__` above
