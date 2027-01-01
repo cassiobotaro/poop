@@ -30,7 +30,7 @@ from poop.types._at import at_index, no_element_equal_to
 from poop.types._codec import decoded
 from poop.types._mixin import _Mixin
 from poop.types._raised import reraise_programs_own
-from poop.types._raw import BUFFERS
+from poop.types._raw import BUFFERS, _faithful
 from poop.types._reflected import repeated
 from poop.types._repeat import _repeat_count
 from poop.types._sentinel import NOT_A_COUNT
@@ -85,8 +85,10 @@ def _from_hex[B](cls: type[B], native: type[bytes | bytearray], s: object) -> B:
     0` — the message spelt as a call, with an argument index for a message that
     takes exactly one.
     """
+    given = _faithful(s)
+    digits = given if isinstance(given, BUFFERS) else text_like(s, "fromhex", "a str")
     try:
-        raw = native.fromhex(text_like(s, "fromhex", "a str"))
+        raw = native.fromhex(digits)
     except ValueError as exc:
         reraise_programs_own(exc)
         raise mirrors.ValueError(
