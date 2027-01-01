@@ -14,6 +14,7 @@ response, as in Python, and answers `code`, `reason`, `headers` and `read`.
 """
 
 import http.client
+import io
 import os
 import socket
 import ssl
@@ -52,6 +53,9 @@ from poop.types.tuple import Tuple
 
 # circular: ssl_ reaches _network, which imports this module
 lazy from poop.types.ssl_ import ssl_error
+
+# circular: urllib_crossing imports this module
+lazy from poop.types.urllib_crossing import seen
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -124,17 +128,19 @@ def _headers(value: object, selector: str) -> dict[str, Any]:
 # --- errors --------------------------------------------------------------
 
 
-def _attribute(name: str, native: type) -> property:
+def _attribute(name: str, native: type, stored: str | None = None) -> property:
     """A Python attribute of an error, answered as a POOP value.
 
     `urllib.error`'s classes set their attributes in `__init__`, so the
     property writes through to the instance's own dict and reads it back,
     falling back to the native class's own property (`HTTPError.reason`).
+    `stored` is the name Python keeps it under, where that is another.
     """
+    key = stored or name
 
     def read(self: BaseException) -> object:
-        if name in vars(self):
-            value = vars(self)[name]
+        if key in vars(self):
+            value = vars(self)[key]
         else:
             value = getattr(native, name).__get__(self)
         if isinstance(value, http.client.HTTPMessage):
@@ -142,7 +148,7 @@ def _attribute(name: str, native: type) -> property:
         return to_poop(value)
 
     def write(self: BaseException, value: object) -> None:
-        vars(self)[name] = value
+        vars(self)[key] = value
 
     read.__name__ = name
     return property(read, write)
@@ -155,11 +161,18 @@ def _crossed(value: object) -> object:
     return value._file if isinstance(value, File) else to_python(value)
 
 
+def _a_file(value: object) -> object:
+    """An error's `fp`: the program's own file, or the response Python read."""
+    if isinstance(value, io.IOBase) and not isinstance(value, http.client.HTTPResponse):
+        return File._of(value, binary=True)
+    return seen(value)
+
+
 def _response_side(native: type) -> dict[str, object]:
     def read(self: urllib.error.HTTPError, amt: object = None) -> Bytes:
         size = an_int(amt, "read", "amt", None)
-        fp = self.fp
-        return Bytes(b"" if fp is None else cast("Any", fp).read(size))
+        # Python reads the file it was built with, whatever `fp` names since.
+        return Bytes(vars(self)["file"].read(size))
 
     def getcode(self: urllib.error.HTTPError) -> Int:
         return Int(self.code)
@@ -181,6 +194,9 @@ def _response_side(native: type) -> dict[str, object]:
         except TypeError as exc:
             reraise_programs_own(exc)
             raise mirrors.TypeError(str(exc)) from None
+        given = kwargs.get("fp", args[4] if len(args) > 4 else None)
+        if isinstance(given, File):
+            self.fp = cast("Any", given)
 
     return {
         "__init__": init,
@@ -189,7 +205,13 @@ def _response_side(native: type) -> dict[str, object]:
         "__str__": native.__str__,
         "code": _attribute("code", native),
         "reason": _attribute("reason", native),
-        "headers": _attribute("headers", native),
+        "msg": _attribute("msg", native),
+        "headers": _attribute("headers", native, "hdrs"),
+        "hdrs": _attribute("hdrs", native),
+        "fp": property(
+            lambda self: _a_file(vars(self)["fp"]),
+            lambda self, value: vars(self).update(fp=value),
+        ),
         "url": _attribute("url", native),
         "read": read,
         "getcode": getcode,

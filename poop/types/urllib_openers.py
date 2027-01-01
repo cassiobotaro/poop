@@ -8,12 +8,13 @@ handlers do the work, and send a program's object what its class overrides
 
 import re
 import urllib.request
-from typing import TYPE_CHECKING, Any, ClassVar, Never, final
+from typing import TYPE_CHECKING, Any, ClassVar, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
 from poop.types._live import lent, live
+from poop.types._sentinel import MISSING
 from poop.types._settings import Setting
 from poop.types._taken import entered, walked
 from poop.types._unwrap import _is_absent
@@ -456,10 +457,28 @@ class _Authenticating(_Handler, name="object"):
         self._native.passwd = _a_manager(manager, "passwd")
 
     def add_password(
-        self, realm: object, uri: object, user: Str, passwd: Str
+        self,
+        realm: object,
+        uri: object,
+        user: Str,
+        passwd: Str,
+        is_authenticated: object = MISSING,
     ) -> NoneClass:
-        """`add_password`, sent to the manager."""
-        return self._ask("add_password", *_password(realm, uri, user, passwd))
+        """`add_password`, sent to the manager.
+
+        `is_authenticated` is for one that keeps it, as
+        `HTTPPasswordMgrWithPriorAuth` does.
+        """
+        manager = cast("Any", self.passwd)
+        if is_authenticated is MISSING:
+            return manager.add_password(realm, uri, user, passwd)
+        if type(manager) in (HTTPPasswordMgr, HTTPPasswordMgrWithDefaultRealm):
+            raise mirrors.TypeError(
+                "#add_password takes is_authenticated for an "
+                "HTTPPasswordMgrWithPriorAuth, and this handler's manager is "
+                f"{_kind(manager)}"
+            )
+        return manager.add_password(realm, uri, user, passwd, is_authenticated)
 
 
 class AbstractBasicAuthHandler(_Authenticating, name="AbstractBasicAuthHandler"):

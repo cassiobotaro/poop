@@ -364,3 +364,34 @@ def test_a_file_that_is_not_there_is_named(
         ".except_(Urllib.error.URLError, lambda e: e.filename.print()).run()"
     )
     assert _printed(source, capsys) == f"{missing}\n"
+
+
+def test_an_http_error_answers_its_parts(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+body = Io.BytesIO(b"gone")
+error = Urllib.error.HTTPError("http://a/", 404, "Gone", {"A": "b"}, body)
+(error.msg == "Gone").print()
+(error.hdrs == {"A": "b"}).print()
+error.fp.is_identical(body).print()
+error.read().print()
+error.msg = "Lost"
+error.reason.print()
+error.headers = {"C": "d"}
+error.hdrs.print()
+error.fp = None
+error.fp.print()
+"""
+    assert _printed(source, capsys) == (
+        "True\nTrue\nTrue\nb'gone'\nLost\n{'C': 'd'}\nNone\n"
+    )
+
+
+def test_an_http_error_built_without_a_file_reads_nothing(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+error = Urllib.error.HTTPError("http://a/", 404, "Gone", None, None)
+error.fp.read().print()
+error.read().print()
+"""
+    assert _printed(source, capsys) == "b''\nb''\n"
