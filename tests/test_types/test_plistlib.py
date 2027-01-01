@@ -184,3 +184,30 @@ Try(lambda: Plistlib.load(f)).except_(OSError, lambda e: e.message().print()).ru
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, sentence: str) -> None:
     assert sentence in _refusal(send)
+
+
+def test_a_binary_property_list_holds_a_shared_list_once(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    shared = ["a", 1]
+    expected = len(plistlib.dumps([shared] * 9, fmt=plistlib.FMT_BINARY))
+    source = """
+shared = ["a", 1]
+data = Plistlib.dumps([shared] * 9, fmt=Plistlib.FMT_BINARY)
+data.len().print()
+read = Plistlib.loads(data)
+read.at(0).is_identical(read.at(8)).print()
+"""
+    assert _printed(source, capsys) == f"{expected}\nTrue\n"
+
+
+def test_a_binary_property_list_may_hold_itself(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+outer = {"n": 1}
+outer.at_put("self", outer)
+read = Plistlib.loads(Plistlib.dumps(outer, fmt=Plistlib.FMT_BINARY))
+read.at("self").is_identical(read).print()
+"""
+    assert _printed(source, capsys) == "True\n"
