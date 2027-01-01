@@ -155,7 +155,7 @@ def test_a_text_file_refuses_bytes() -> None:
     ("answer", "sentence"),
     [
         ("stat()", "stat_result has no constructor — Path.stat answers one"),
-        ("info()", "PathInfo has no constructor — Path.info answers one"),
+        ("info", "PathInfo has no constructor — Path.info answers one"),
     ],
     ids=["stat", "info"],
 )
@@ -249,7 +249,7 @@ def test_the_class_side_answers_paths_on_this_machine(
 def test_info_answers_the_kind(capsys: pytest.CaptureFixture[str]) -> None:
     source = (
         'Path("t").touch()\n'
-        'i = Path("t").info()\n'
+        'i = Path("t").info\n'
         "i.exists().print()\n"
         "i.is_file().print()\n"
         "i.is_dir().print()\n"

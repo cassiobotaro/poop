@@ -1546,7 +1546,7 @@ def _receivers() -> dict[str, object]:
             "struct_time": _gmtime(Int(0)),
             "ClockInfo": _get_clock_info(Str("time")),
             "stat_result": _sample_file().stat(),
-            "PathInfo": _sample_file().info(),
+            "PathInfo": _sample_file().info,
             # What `Argparse` hands out. `parse_args` and `error` end the
             # program on a usage error, so the parser never raises on parsing:
             # `exit_on_error` is off.

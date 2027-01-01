@@ -4124,6 +4124,7 @@ Python's `pathlib.Path`, with the rest of `pathlib` on its class side ([ADR 111]
 | `with p.open("w") as f: f.write(s)` | `With(lambda: p.open("w")).do(lambda f: f.write(s))` | a `File`: `read`, `readline`, `readlines`, `write`, `writelines`, `seek`, `tell`, `truncate`, `flush`, `fileno`, `close`, the attributes `name`, `mode`, `encoding` and `closed`, and every collection message over its lines |
 | `p.iterdir()`, `p.glob("*.py")`, `p.rglob("*.py")`, `p.walk()` | the same | a one-shot iterator; `walk` answers `(dirpath, dirnames, filenames)` tuples, pruned top-down through `dirnames` |
 | `p.stat().st_size` | the same | a `stat_result`, whose fields are read-only attributes |
+| `p.info` | the same, a read-only attribute | a `PathInfo`, which answers `exists`, `is_dir`, `is_file` and `is_symlink` |
 | `p.mkdir(parents=True)`, `p.touch()`, `p.unlink()`, `p.rmdir()`, `p.rename(t)`, `p.copy(t)`, `p.move(t)` | the same | what Python's answer, as POOP values |
 | `PurePath`, `PurePosixPath`, `PureWindowsPath` | `Path.PurePath`, `Path.PurePosixPath`, `Path.PureWindowsPath` | a path that never touches the disk |
 
