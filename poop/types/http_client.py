@@ -55,6 +55,15 @@ def _body(value: object, selector: str, role: str) -> str | bytes | None:
     )
 
 
+def _header_value(value: object) -> str | bytes | int:
+    raw = _faithful(value)
+    if isinstance(raw, str | bytes | int) and not isinstance(raw, bool):
+        return raw
+    raise mirrors.TypeError(
+        f"#putheader's value must be a str, a bytes or an int, got {_kind(value)}"
+    )
+
+
 def _bytes(value: object, selector: str, role: str) -> bytes:
     """What goes on the socket as it is: `bytes`, as Python's `send` takes."""
     raw = _faithful(value)
@@ -221,11 +230,12 @@ class HTTPConnection(Object, name="HTTPConnection"):
         )
         return none
 
-    def putheader(self, header: Str, *values: object) -> NoneClass:
+    def putheader(self, header: Str | Bytes, *values: object) -> NoneClass:
+        name = _faithful(header)
         answer(
             past(self._native).putheader,
-            _a_str(header, "putheader", "header"),
-            *(_body(v, "putheader", "value") for v in values),
+            name if isinstance(name, bytes) else _a_str(header, "putheader", "header"),
+            *(_header_value(v) for v in values),
         )
         return none
 
