@@ -34,7 +34,6 @@ from poop.types._raw import _faithful
 from poop.types._sentinel import MISSING
 from poop.types._settings import Setting, settled
 from poop.types._shown import shown
-from poop.types._taken import entered
 from poop.types._unequal import overrides
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.block import _MethodBlock
@@ -49,6 +48,7 @@ from poop.types.frozen_dict import FrozenDict
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
 from poop.types.list import List
+from poop.types.mapping_proxy import entries_of
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath
@@ -812,11 +812,12 @@ class Formatter(Object, name="Formatter"):
     ) -> None:
         native_defaults = None
         if not _is_absent(defaults):
-            native_defaults = entered(defaults)
-            if native_defaults is None:
+            entries = entries_of(defaults)
+            if entries is None:
                 raise mirrors.TypeError(
                     f"#Formatter's defaults must be a dict, got {_kind(defaults)}"
                 )
+            native_defaults = _fields_of(entries)
         chosen = _style(style, "Formatter")
         self._native = _answer(
             settled(type(self), _FormatterShim),
