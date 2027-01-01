@@ -54,30 +54,38 @@ def _answer(fn: Callable[..., Any], *args: object) -> Any:  # noqa: ANN401 — t
 _OF_ANOTHER_KIND = "Python's file of this kind does not answer it"
 
 
+def _wrapped(native: str | bytes) -> Str | Bytes:
+    return Bytes(native) if isinstance(native, bytes) else Str(native)
+
+
 class _Lines:
     """A file's lines from where it stands, asked for one at a time.
 
     Not a generator, which stays spent: a file at its end that is sent `seek`,
     or that grew, has lines again, as Python's has.
+
+    It holds the native file and not the `File`, which holds it: a file the
+    program lets go of must be closed then, with what it wrote saved, and one
+    in a cycle is only closed when Python next looks for cycles.
     """
 
-    __slots__ = ("_of",)
+    __slots__ = ("_file",)
 
-    def __init__(self, of: File) -> None:
-        self._of = of
+    def __init__(self, file: io.IOBase) -> None:
+        self._file = file
 
     def __iter__(self) -> Self:
         return self
 
     def __next__(self) -> Str | Bytes:
-        file = self._of._file
+        file = self._file
         # Python's `BytesIO` finds its next line without sending `readline`.
         if isinstance(file, io.BytesIO):
             file = past(file)
         line = _answer(file.readline)
         if not line:
             raise mirrors.StopIteration
-        return self._of._wrap(line)
+        return _wrapped(line)
 
 
 class File(_IteratorBase[Any], name="File"):
@@ -105,11 +113,8 @@ class File(_IteratorBase[Any], name="File"):
         file._file = native
         file._binary = binary
         file._under = None
-        _IteratorBase.__init__(file, _Lines(file))
+        _IteratorBase.__init__(file, _Lines(native))
         return file
-
-    def _wrap(self, native: str | bytes) -> Str | Bytes:
-        return Bytes(native) if isinstance(native, bytes) else Str(native)
 
     def _data(self, value: object, selector: str) -> str | Buffer:
         if self._binary:
@@ -124,12 +129,12 @@ class File(_IteratorBase[Any], name="File"):
     # --- reading ---
 
     def read(self, size: Int | None = None) -> Str | Bytes:
-        return self._wrap(
+        return _wrapped(
             _answer(past(self._file).read, an_int(size, "read", "size", -1))
         )
 
     def readline(self, size: Int | None = None) -> Str | Bytes:
-        return self._wrap(
+        return _wrapped(
             _answer(past(self._file).readline, an_int(size, "readline", "size", -1))
         )
 
@@ -137,7 +142,7 @@ class File(_IteratorBase[Any], name="File"):
         lines = _answer(
             past(self._file).readlines, an_int(hint, "readlines", "hint", -1)
         )
-        return List(*(self._wrap(line) for line in lines))
+        return List(*(_wrapped(line) for line in lines))
 
     def readinto(self, b: ByteArray | MemoryView) -> Int | NoneClass:
         """Fills a `bytearray` with what the file holds next: how many bytes."""
