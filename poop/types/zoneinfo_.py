@@ -127,6 +127,10 @@ class ZoneInfo(_Zone, Object, name="ZoneInfo"):
         """The native class, asking `self` for what its own class overrides."""
         return hooked(zoneinfo.ZoneInfo, self, _ASKED)
 
+    def _asking(self) -> zoneinfo.ZoneInfo:
+        # Made to ask already, and its state is not what its class takes.
+        return self._value
+
     @classmethod
     def _made(cls, how: str, *args: object, **kwargs: object) -> Self:
         """The zone Python's class message `how` answers for `cls`."""

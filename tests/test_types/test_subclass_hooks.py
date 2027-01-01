@@ -233,3 +233,20 @@ Functools.partial(int, "3").print()
     assert _printed(source, capsys) == (
         "Later(<class 'int'>, '3')\nfunctools.partial(<class 'int'>, '3')\n"
     )
+
+
+def test_a_zone_of_a_programs_class_fills_a_template(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Zone(ZoneInfo):
+    note = "n"
+
+class Named(ZoneInfo):
+    def __str__(self):
+        return "mine"
+
+f"{Zone('UTC')} {Named('UTC')}".print()
+"{} {!r}".format(Zone("UTC"), Zone("UTC")).print()
+"""
+    assert _printed(source, capsys) == "UTC mine\nUTC Zone(key='UTC')\n"
