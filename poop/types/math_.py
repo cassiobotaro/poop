@@ -49,9 +49,11 @@ def _real(value: object, selector: str) -> Any:  # noqa: ANN401 — a native rea
 def _own_slot(value: object, slot: str) -> Callable[[], Any] | None:
     """What a program's class writes for `floor`, `ceil` or `trunc`.
 
-    It is answered as it is: Python's `floor` is an `int` by custom alone.
+    It is answered as it is: Python's `floor` is an `int` by custom alone. A
+    `MagicMock` answers as a program's own.
     """
-    if programs_own(type(value), slot):
+    cls = type(value)
+    if programs_own(cls, slot) or hasattr(cls, "_converts"):
         return cast("Callable[[], Any]", getattr(value, slot))
     return None
 
