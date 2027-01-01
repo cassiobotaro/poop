@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._bridge import to_poop, to_python
-from poop.types._error_fields import built, python_s
+from poop.types._error_fields import built, fields_of, python_s
 from poop.types._hooked import begun, crossing, past
 from poop.types._network import a_flag, a_str, answer
 from poop.types._raw import BUFFERS, _faithful
@@ -234,12 +234,15 @@ def native(value: object, held: frozenset[int] = frozenset()) -> object:
     if type(value) is Dict:
         inside = _entered(value, held, "dictionaries")
         return {to_python(k): native(v, inside) for k, v in value.items()}
-    if type(value).__module__ != "__main__":
+    if type(value).__module__ != "__main__" and not fields_of(value):
         return to_python(value)
     fields = getattr(value, "__dict__", None)
     if fields is None or isinstance(value, (*_MARSHALLED, datetime_.DateTime)):
         raise mirrors.TypeError(f"cannot marshal {type(value)} objects")
     inside = _entered(fields, held, "dictionaries")
+    if parts := fields_of(value):
+        # A `Fault` keeps Python's own fields beside what a program gave it.
+        fields = {**parts, **{k: v for k, v in fields.items() if v is not parts}}
     return {name: native(field, inside) for name, field in fields.items()}
 
 
