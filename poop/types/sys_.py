@@ -24,6 +24,7 @@ from poop.types._live import adopted, live
 from poop.types._message import article
 from poop.types._os_bridge import StructResult, struct_type
 from poop.types._raised import mirrored_value_error, reraise_programs_own
+from poop.types._unwrap import _is_absent
 from poop.types.error import Error
 from poop.types.file import File
 from poop.types.int import Int
@@ -58,8 +59,11 @@ _STRUCTS: dict[str, type[StructResult]] = {
 _wrapped: dict[str, tuple[object, Any]] = {}
 
 
-def _stream(name: str) -> File:
+def _stream(name: str) -> File | NoneClass:
     native = getattr(sys, name)
+    if native is None:
+        # The program was started with the stream closed, or let go of it.
+        return none
     held = _wrapped.get(name)
     if held is not None and held[0] is native:
         return held[1]
@@ -80,20 +84,24 @@ class _SysMeta(PoopMeta):
         return live(sys.orig_argv)
 
     @property
-    def stdin(cls) -> File:  # noqa: N805 — a metaclass property
+    def stdin(cls) -> File | NoneClass:  # noqa: N805 — a metaclass property
         return _stream("stdin")
 
     @property
-    def stdout(cls) -> File:  # noqa: N805 — a metaclass property
+    def stdout(cls) -> File | NoneClass:  # noqa: N805 — a metaclass property
         return _stream("stdout")
 
     @property
-    def stderr(cls) -> File:  # noqa: N805 — a metaclass property
+    def stderr(cls) -> File | NoneClass:  # noqa: N805 — a metaclass property
         return _stream("stderr")
 
     def __setattr__(cls, name: str, value: object) -> None:  # noqa: N805 — a metaclass method
         if name not in _STREAMS:
             super().__setattr__(name, value)
+            return
+        if _is_absent(value):
+            # What is printed goes nowhere, as in Python.
+            setattr(sys, name, None)
             return
         native = filelike(value, "read" if name == "stdin" else "write")
         if isinstance(value, File) and not value._binary:

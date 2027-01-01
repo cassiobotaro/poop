@@ -6013,7 +6013,7 @@ Python's `sys` module, as a class with no instances ([ADR 254](doc/adr/0254-sys-
 |---|---|---|
 | `sys.argv`, `sys.orig_argv` | `Sys.argv`, `Sys.orig_argv` | a `list` of `str`s, read when sent |
 | `sys.stdin`, `sys.stdout`, `sys.stderr` | the same | a `File` opened as text, the stream in place when sent |
-| `sys.stdout = f` | `Sys.stdout = f`; `f` a `File` opened as text | puts the stream in place; another kind is refused |
+| `sys.stdout = f` | `Sys.stdout = f`; `f` a `File` opened as text, or `None` | puts the stream in place; `None`, which is also what a closed stream answers, drops what is written; another kind is refused |
 | `print(x, file=f)` | `x.print(file=f)` | none, after writing to `f` |
 | `sys.exit(status=None)` | `Sys.exit(status)` | raises `SystemExit`, which `except_(SystemExit, …)` catches |
 | `sys.exception()` | `Sys.exception()` | the exception a handler holds, or none |
