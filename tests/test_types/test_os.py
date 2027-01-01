@@ -881,3 +881,18 @@ def test_a_str_and_a_bytes_do_not_mix_as_in_python(
     assert _caught('Os.path.join(b"a", "b")', "TypeError", capsys) == (
         "Can't mix strings and bytes in path components\n"
     )
+
+
+def test_getenv_answers_the_very_default_it_was_given(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'Os.getenv("POOP_NO_SUCH_VARIABLE", Counter("a")).repr().print()\n'
+        "kept = [1]\n"
+        'Os.getenv("POOP_NO_SUCH_VARIABLE", kept).append(2)\n'
+        'Os.getenvb(b"POOP_NO_SUCH_VARIABLE", kept).append(3)\n'
+        "kept.repr().print()\n"
+        'Os.getenv("POOP_NO_SUCH_VARIABLE").repr().print()'
+    )
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "Counter({'a': 1})\n[1, 2, 3]\nNone\n"
