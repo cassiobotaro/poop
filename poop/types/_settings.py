@@ -14,7 +14,7 @@ from poop.types import mirrors
 from poop.types._bridge import to_poop
 from poop.types._descriptor import message
 from poop.types._error_fields import fields_of
-from poop.types._hooked import begun
+from poop.types._hooked import begun, stands_for
 from poop.types._message import is_computed
 from poop.types._sentinel import MISSING
 from poop.types._unequal import programs_own
@@ -102,12 +102,17 @@ class _Default:
         self.name = name
         self.native_class = native_class
 
-    def __get__(self, _native: object, _owner: type | None = None) -> object:
+    def __get__(self, native: object, _owner: type | None = None) -> object:
         cls = self.cls()
         if cls is None:
             return getattr(self.native_class, self.name)
         holder = next(k for k in cls.__mro__ if self.name in vars(k))
         setting = vars(holder)[self.name]
+        if not isinstance(setting, Setting):
+            # A method or a property the program wrote under the setting's name.
+            poop = stands_for(native)
+            answered = getattr(cls if poop is None else poop, self.name)
+            return _settings_of(cls)[self.name].crossing(answered, self.name)
         if holder.__module__ == "__main__" and setting.default is not MISSING:
             return setting.crossing(setting.default, self.name)
         return getattr(self.native_class, self.name)
