@@ -1192,6 +1192,8 @@ def module_mirror(
     the second parent of one that has two, as `calendar.IllegalMonthError`
     is an `IndexError` too, or is a tuple of the others of one with more.
     """
+    "NameError": {"name": _coded_attribute(NameError, "name", writable=True)},
+    "AttributeError": {"name": _coded_attribute(AttributeError, "name", writable=True)},
     if issubclass(native, OSError) and native.__str__ is OSError.__str__:
         # Handed down by hand, as the builtins of the family have it.
         namespace = {"__str__": _os_error_str, **(namespace or {})}

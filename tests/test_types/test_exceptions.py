@@ -843,3 +843,16 @@ Busy(11, "busy", 7).filename.print()
 BlockingIOError(11, "busy", 7).characters_written.print()
 """)
     assert capsys.readouterr().out == "7\n7\n"
+
+
+def test_the_name_an_error_is_about_is_a_str(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source("""
+AttributeError("gone", name="size").name.upper().print()
+NameError("gone").name.print()
+error = NameError("gone", name="x")
+error.name = "y"
+error.name.upper().print()
+""")
+    assert capsys.readouterr().out == "SIZE\nNone\nY\n"
