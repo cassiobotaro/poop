@@ -548,3 +548,34 @@ server.handle_request()
 server.server_close()
 """
     assert _printed(source, capsys) == refusal + "\n"
+
+
+def test_a_handlers_responses_word_each_code(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Plain(Http.server.BaseHTTPRequestHandler):\n"
+        "    def log_message(self, *args):\n"
+        "        None\n"
+        "class Gone(Plain):\n"
+        "    def do_GET(self):\n"
+        "        self.responses.at(404).at(0).print()\n"
+        "        self.send_error(404)\n"
+        "class Fishing(Gone):\n"
+        '    responses = {404: ("Gone Fishing", "Back at noon")}\n'
+        "class Main:\n"
+        "    def ask(self, server):\n"
+        "        client = Socket.create_connection(server.server_address)\n"
+        '        client.sendall(b"GET / HTTP/1.0\\r\\n\\r\\n")\n'
+        "        server.handle_request()\n"
+        "        client.recv(26).print()\n"
+        "        client.close()\n"
+        "[Gone, Fishing].do(lambda kind: With(\n"
+        '    lambda: Http.server.HTTPServer(("127.0.0.1", 0), kind)\n'
+        ").do(lambda server: Main().ask(server)))\n"
+    )
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == (
+        "Not Found\nb'HTTP/1.0 404 Not Found\\r\\nSe'\n"
+        "Gone Fishing\nb'HTTP/1.0 404 Gone Fishing\\r'\n"
+    )
