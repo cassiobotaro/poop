@@ -105,7 +105,7 @@ def _in_memory[F: File](cls: type[F], native: type[io.IOBase]) -> F:
     file._file = hooked(native, file, _HOOKS)()
     file._binary = native is io.BytesIO
     file._under = None
-    _IteratorBase.__init__(file, _Lines(file))
+    _IteratorBase.__init__(file, _Lines(file._file))
     return file
 
 

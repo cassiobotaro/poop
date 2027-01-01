@@ -41,3 +41,12 @@ def test_entering_a_closed_file_is_caught_as_a_value_error(
     assert _printed(source, capsys) == (
         "ValueError: I/O operation on closed file\nafter\n"
     )
+
+
+def test_a_file_let_go_of_is_closed_at_once(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'Path("t.txt").open("w").write("kept")\nPath("t.txt").read_text().print()\n'
+    )
+    assert _printed(source, capsys) == "kept\n"

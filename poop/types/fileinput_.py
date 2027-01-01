@@ -114,16 +114,16 @@ class _Lines:
     lines again.
     """
 
-    __slots__ = ("_of",)
+    __slots__ = ("_native",)
 
-    def __init__(self, of: FileInput) -> None:
-        self._of = of
+    def __init__(self, native: fileinput.FileInput[Any]) -> None:
+        self._native = native
 
     def __iter__(self) -> Self:
         return self
 
     def __next__(self) -> Any:  # noqa: ANN401 — a `str` or a `bytes`, as the mode says
-        return to_poop(answer(past(self._of._native).__next__))
+        return to_poop(answer(past(self._native).__next__))
 
 
 class FileInput(_IteratorBase[Any], name="FileInput", iterating="files"):
@@ -147,7 +147,6 @@ class FileInput(_IteratorBase[Any], name="FileInput", iterating="files"):
         encoding: object = None,
         errors: object = None,
     ) -> None:
-        super().__init__(_Lines(self))
         rewriting = bool(inplace)
         # Read before the native object is made: Python's closes itself as it
         # goes, which one that was never begun cannot.
@@ -165,6 +164,7 @@ class FileInput(_IteratorBase[Any], name="FileInput", iterating="files"):
             "errors": an_optional_str(errors, "input", "errors"),
         }
         answer(begun(self, fileinput.FileInput, _HOOKS), *natives, **named)
+        super().__init__(_Lines(self._native))
 
     def readline(self) -> Str | Bytes:
         parked: Any = self._buffered()
