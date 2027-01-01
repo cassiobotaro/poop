@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection, an_int, bytes_like
-from poop.types._at import no_key
+from poop.types._at import no_key, nothing_to_remove
 from poop.types._bridge import to_poop
 from poop.types._keyed import _KeyedMixin
 from poop.types._mapping import given
@@ -176,6 +176,17 @@ class Environ(_KeyedMixin, Object, name="Os.environ"):
                 raise no_key(self, native)
             return none if default is None else default
         return self._wrap(self._map.pop(native))
+
+    def popitem(self) -> Tuple:
+        """Takes the first entry away, as Python's does."""
+        key = next(iter(self._map), None)
+        if key is None:
+            raise nothing_to_remove(self)
+        return Tuple(self._wrap(key), self._wrap(self._map.pop(key)))
+
+    def clear(self) -> NoneClass:
+        self._map.clear()
+        return none
 
     def update(self, other: object = None, /, **pairs: object) -> NoneClass:
         """Stores each entry of a mapping, of pairs or of the keywords."""

@@ -896,3 +896,19 @@ def test_getenv_answers_the_very_default_it_was_given(
     )
     Interpreter().run_source(source)
     assert capsys.readouterr().out == "Counter({'a': 1})\n[1, 2, 3]\nNone\n"
+
+
+def test_environ_gives_up_its_first_entry_and_then_all(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(os, "environ", {"A": "1", "B": "2", "C": "3"})
+    source = (
+        "Os.environ.popitem().repr().print()\n"
+        "Os.environ.clear().print()\n"
+        "Os.environ.len().print()\n"
+        "Try(lambda: Os.environ.popitem()).except_(KeyError, lambda e: e.print()).run()\n"
+    )
+    assert _printed(source, capsys) == (
+        "('A', '1')\nNone\n0\n"
+        "KeyError: Os.environ has no element to remove — it is empty\n"
+    )

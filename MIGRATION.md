@@ -5673,7 +5673,7 @@ Python's `os` module, as a class with no instances ([ADR 195](doc/adr/0195-os-is
 | `os.mkdir(path, mode=0o777, *, dir_fd=None)` | `Os.mkdir(path, mode=0o777, dir_fd=None)` | none |
 | `os.remove(path, *, dir_fd=None)`, `os.rename(src, dst, *, src_dir_fd=None, dst_dir_fd=None)` | `Os.remove(...)`, `Os.rename(...)`, the same | none |
 | `os.environ[key]`, `os.environ[key] = value` | `Os.environ.at(key)`, `Os.environ.at_put(key, value)` | a `str` |
-| `os.environ.get`, `setdefault`, `pop`, `update`, `keys`, `values`, `items`, `copy`, `len(os.environ)`, `key in os.environ`, `sorted(os.environ)` | `Os.environ.get`, and so on, `Os.environ.len()`, `Os.environ.includes(key)`, `Os.environ.sorted()` | `keys`, `values` and `items` answer `list`s, `copy` a `dict` |
+| `os.environ.get`, `setdefault`, `pop`, `popitem`, `clear`, `update`, `keys`, `values`, `items`, `copy`, `len(os.environ)`, `key in os.environ`, `sorted(os.environ)` | `Os.environ.get`, and so on, `Os.environ.len()`, `Os.environ.includes(key)`, `Os.environ.sorted()` | `keys`, `values` and `items` answer `list`s, `copy` a `dict` |
 | `os.path.join`, `split`, `splitext`, `basename`, `dirname`, `exists`, `isdir`, `getsize`, and the rest of `os.path` | `Os.path.join`, and so on | `str`s, `tuple`s of `str`s, `bool`s or numbers, as `os.path` answers; `bytes` for a `bytes` path |
 | `os.getpid()`, `os.getppid()` | `Os.getpid()`, `Os.getppid()` | an `int` |
 | `os.system(command)` | `Os.system(command)` | an `int`, the wait status |
