@@ -692,6 +692,14 @@ class Os(Object, metaclass=_OsMeta, name="Os"):
         )
         return none
 
+    @staticmethod
+    def getenv(key: object, default: object = None) -> object:
+        return Os.environ.get(key, default)
+
+    @staticmethod
+    def getenvb(key: object, default: object = None) -> object:
+        return Os.environb.get(key, default)
+
     # --- the process ---
 
     @staticmethod
