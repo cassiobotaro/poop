@@ -235,7 +235,7 @@ def _mirrored(exc: BaseException) -> BaseException:  # noqa: C901, PLR0911 — o
         reason = exc.reason
         if isinstance(reason, BaseException):
             reason = _mirrored(reason)
-        return URLError(reason)
+        return URLError(reason, exc.filename)
     if isinstance(exc, http.client.HTTPException):
         # Before `OSError`: `RemoteDisconnected` is both, and caught as itself.
         return client_error(exc)

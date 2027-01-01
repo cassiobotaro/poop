@@ -1,6 +1,7 @@
 import http.client
 import urllib.parse
 from typing import Any
+lazy from pathlib import Path
 
 import pytest
 
@@ -352,3 +353,14 @@ def test_a_url_split_without_its_empty_parts_cannot_keep_them() -> None:
     )
     with pytest.raises(ExecutionError, match="ValueError: Cannot distinguish"):
         Interpreter().run_source(source)
+
+
+def test_a_file_that_is_not_there_is_named(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    missing = tmp_path / "none.txt"
+    source = (
+        f"Try(lambda: Urllib.request.urlopen({missing.as_uri()!r}))"
+        ".except_(Urllib.error.URLError, lambda e: e.filename.print()).run()"
+    )
+    assert _printed(source, capsys) == f"{missing}\n"
