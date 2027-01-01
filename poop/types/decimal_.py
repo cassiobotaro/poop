@@ -439,13 +439,13 @@ class Decimal(_NumericCompareMixin, _ValueFirst, Object, name="Decimal"):
     def pow(self, exp: object, mod: Int | NoneClass | None = None) -> object:
         if _is_absent(mod):
             return answered(exchanged(self, exp, "pow"), "Decimal", "pow", exp)
-        exponent = _coerced(exp)
-        if exponent is None:
+        exponent, modulus = _coerced(exp), _coerced(mod)
+        if exponent is None or modulus is None:
             raise mirrors.TypeError(
                 "pow's modulus is only defined when every operand is an int or "
                 "a Decimal"
             )
-        return Decimal(native_answer(pow, self._value, exponent, _coerced(mod)))
+        return Decimal(native_answer(pow, self._value, exponent, modulus))
 
     def divmod(self, other: object) -> Tuple:
         return answered(exchanged(self, other, "divmod"), "Decimal", "divmod", other)

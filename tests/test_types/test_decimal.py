@@ -593,3 +593,7 @@ def test_a_nan_compared_is_refused_in_poop_s_words(comparison: str) -> None:
     sentence = "InvalidOperation: the operation is invalid for these operands"
     with pytest.raises(ExecutionError, match=sentence):
         Interpreter().run_source(comparison)
+
+
+def test_pow_refuses_a_modulus_that_is_no_number() -> None:
+    assert "every operand is an int or a Decimal" in _refusal('Decimal(7).pow(2, "3")')
