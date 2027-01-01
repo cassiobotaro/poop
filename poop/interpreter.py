@@ -55,10 +55,12 @@ class Interpreter:
         source: str,
         filename: str = "<string>",
         *,
+        namespace: dict[str, object] | None = None,
         on_failure: Callable[[PoopError], None] | None = None,
     ) -> None:
         tree = self.transform_source(source, filename)
-        namespace = self.new_namespace()
+        if namespace is None:
+            namespace = self.new_namespace()
         remember_source(namespace, filename, source)
         execute(tree, filename=filename, namespace=namespace, on_failure=on_failure)
 
