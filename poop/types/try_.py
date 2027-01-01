@@ -8,6 +8,7 @@ from poop.types._sentinel import MISSING
 from poop.types.block import _require_block
 from poop.types.coroutine import refuse_awaitable
 from poop.types.error import Error
+from poop.types.exceptions import group_parts
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -81,7 +82,7 @@ def _star_parts(
         # The native's own, not the mirror's, which answers POOP values.
         # A predicate, as the mirror's `split` uses: `isinstance` asks the
         # mirror, where CPython's subtype test would miss a native member.
-        part, rest = BaseExceptionGroup.split(
+        part, rest = group_parts(
             cast("BaseExceptionGroup", rest),
             lambda member, kind=kind: isinstance(member, kind),
         )

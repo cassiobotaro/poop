@@ -26,7 +26,7 @@ from poop.types.async_with import _slot
 from poop.types.block import Block
 from poop.types.coroutine import Coroutine, discard
 from poop.types.error import Error
-from poop.types.exceptions import poop_class_of
+from poop.types.exceptions import group_parts, poop_class_of
 from poop.types.file import File
 from poop.types.generator import Generator
 from poop.types.none import none
@@ -143,9 +143,7 @@ class suppress(AbstractContextManager, name="suppress"):  # noqa: N801 — conte
         if not isinstance(group, BaseExceptionGroup) or isinstance(group, self._kinds):
             return super().__exit__(kind, error, trace)
         # Split here: `contextlib` reads what a program's `split` answers.
-        _, rest = BaseExceptionGroup.split(
-            group, lambda member: isinstance(member, self._kinds)
-        )
+        _, rest = group_parts(group, lambda member: isinstance(member, self._kinds))
         if rest is None:
             return True
         raise rest
