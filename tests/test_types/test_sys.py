@@ -218,3 +218,20 @@ Try(lambda: Sys.set_int_max_str_digits(5)).except_(
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(source: str, sentence: str) -> None:
     assert sentence in _refusal(source)
+
+
+def test_a_stream_is_none_when_it_is_closed_or_let_go_of(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "stdin", None)
+    monkeypatch.setattr(sys, "stdout", sys.stdout)
+    source = """
+Sys.stdin.print()
+shown = Sys.stdout
+Sys.stdout = None
+"dropped".print()
+gone = Sys.stdout.is_none()
+Sys.stdout = shown
+gone.print()
+"""
+    assert _printed(source, capsys) == "None\nTrue\n"
