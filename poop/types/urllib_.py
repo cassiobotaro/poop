@@ -31,7 +31,8 @@ from poop.types.named_tuple import _NamedTuple, namedtuple
 from poop.types.object import Object
 from poop.types.string import Str
 from poop.types.tuple import Tuple
-from poop.types.urllib_request import ErrorModule, RequestModule, RobotParserModule
+from poop.types.urllib_openers import RequestModule
+from poop.types.urllib_request import ErrorModule, RobotParserModule
 
 if TYPE_CHECKING:
     from collections.abc import Callable

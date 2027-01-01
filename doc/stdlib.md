@@ -1730,6 +1730,21 @@ PUT
 False
 ```
 
+An opener asks its handlers, in turn, to change a request, open it and look at the response. `build_opener` makes one of Python's own handlers and of those it is given: `HTTPCookieProcessor` keeps the cookies in an [`Http.cookiejar`](#http) jar, `HTTPBasicAuthHandler` answers a server that asks for a password, and `ProxyHandler` names a proxy. A program extends `BaseHandler`, and is asked by the name of its messages: `kitchen_open` opens `kitchen:`, and `http_error_404` answers a page that is missing ([ADR 364](adr/0364-urllib-request-holds-openers-a-program-extends.md)):
+
+```python
+class Kitchen(Urllib.request.BaseHandler):
+    def kitchen_open(self, request):
+        return Io.BytesIO("a pot of {}".format(request.selector).encode())
+
+
+Urllib.request.build_opener(Kitchen).open("kitchen:tea").read().print()
+```
+
+```text
+b'a pot of tea'
+```
+
 ## Struct
 
 Python's `struct` module is `Struct`, in scope with no import. `Struct(">IH")` compiles a format, whose `pack` answers a `bytes` and whose `unpack` answers a `tuple`; the class answers the module's functions under the same names, with the format first:
@@ -1802,6 +1817,38 @@ Created
 ```
 
 A request is `conn.request("GET", "/")`, then `conn.getresponse().read()`; a failure raises the mirror of `http.client`'s class, such as `Http.client.RemoteDisconnected`.
+
+`Http.cookiejar` keeps the cookies of a site from one request to the next. A jar is a collection of cookies, and an opener of `Urllib.request` fills it and sends back what its policy allows. `LWPCookieJar` and `MozillaCookieJar` also `save` and `load` a file ([ADR 365](adr/0365-http-holds-cookiejar.md)):
+
+```python
+class Page(Http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Set-Cookie", "theme=dark")
+        self.end_headers()
+        self.wfile.write(self.headers.get("Cookie", "no cookie").encode())
+
+    def log_message(self, *args):
+        pass
+
+
+server = Http.server.HTTPServer(("127.0.0.1", 0), Page)
+Threading.Thread(target=lambda: server.serve_forever(), daemon=True).start()
+url = "http://127.0.0.1:{}/".format(server.server_address.at(1))
+
+jar = Http.cookiejar.CookieJar()
+opener = Urllib.request.build_opener(Urllib.request.HTTPCookieProcessor(jar))
+opener.addheaders = [("User-agent", "poop")]
+opener.open(url).read().print()
+opener.open(url).read().print()
+jar.do(lambda cookie: cookie.print())
+```
+
+```text
+b'no cookie'
+b'theme=dark'
+<Cookie theme=dark for 127.0.0.1/>
+```
 
 ### Serving requests
 

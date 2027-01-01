@@ -26,6 +26,7 @@ import hashlib
 import html.parser
 import http
 import http.client
+import http.cookiejar
 import http.cookies
 import http.server
 import inspect
@@ -93,6 +94,12 @@ from poop.types.hashlib_ import HASH, HASHXOF, blake2b, blake2s
 from poop.types.html_parser import HTMLParser
 from poop.types.http_ import HTTPMethod, HTTPStatus
 from poop.types.http_client import HTTPConnection
+from poop.types.http_cookiejar import (
+    CookieJar,
+    DefaultCookiePolicy,
+    LWPCookieJar,
+    MozillaCookieJar,
+)
 from poop.types.http_cookies import BaseCookie, Morsel
 from poop.types.http_server import HTTPServer
 from poop.types.int import Int
@@ -135,6 +142,7 @@ from poop.types.text_wrapper import TextWrapper
 from poop.types.time_ import ClockInfo, StructTime
 from poop.types.unicodedata_ import UCD, Segment
 from poop.types.urllib_ import DefragResult, ParseResultBytes, SplitResult
+from poop.types.urllib_openers import RequestModule
 from poop.types.urllib_request import HTTPResponse, Request, RobotFileParser
 from poop.types.uuid_ import UUID
 from poop.types.zoneinfo_ import ZoneInfo
@@ -177,6 +185,15 @@ _MIRRORS: list[tuple[type, object]] = [
     (SplitResult, urllib.parse.urlsplit("https://u@x.org:8/a")),
     (DefragResult, urllib.parse.urldefrag("https://x.org/a#b")),
     (Request, urllib.request.Request("http://x.org/a")),
+    *(
+        (getattr(RequestModule, name), getattr(urllib.request, name)())
+        for name in urllib.request.__all__
+        if name.endswith(("Handler", "Director", "Processor", "Mgr", "Realm", "Auth"))
+    ),
+    (CookieJar, http.cookiejar.CookieJar()),
+    (LWPCookieJar, http.cookiejar.LWPCookieJar()),
+    (MozillaCookieJar, http.cookiejar.MozillaCookieJar()),
+    (DefaultCookiePolicy, http.cookiejar.DefaultCookiePolicy()),
     (HTTPResponse, native_http_response()),
     (HTMLParser, html.parser.HTMLParser()),
     (RobotFileParser, urllib.robotparser.RobotFileParser()),

@@ -17,6 +17,7 @@ from poop.types import mirrors
 from poop.types.boolean import to_boolean
 from poop.types.enum_ import EnumType, IntEnum, StrEnum
 from poop.types.http_client import ClientModule
+from poop.types.http_cookiejar import CookiejarModule
 from poop.types.http_cookies import CookiesModule
 from poop.types.http_server import ServerModule
 from poop.types.int import Int
@@ -129,4 +130,5 @@ class Http(Object, name="Http"):
     HTTPMethod = HTTPMethod
     client = ClientModule
     cookies = CookiesModule
+    cookiejar = CookiejarModule
     server = ServerModule

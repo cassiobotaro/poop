@@ -196,6 +196,16 @@ from poop.types.html_parser import HTMLParser
 from poop.types.html_parser import ParserModule as HtmlParserModule
 from poop.types.http_ import Http, HTTPMethod, HTTPStatus
 from poop.types.http_client import ClientModule, HTTPConnection, HTTPSConnection
+from poop.types.http_cookiejar import (
+    Cookie,
+    CookieJar,
+    CookiejarModule,
+    CookiePolicy,
+    DefaultCookiePolicy,
+    FileCookieJar,
+    LWPCookieJar,
+    MozillaCookieJar,
+)
 from poop.types.http_cookies import BaseCookie, CookiesModule, SimpleCookie
 from poop.types.http_server import (
     BaseHTTPRequestHandler,
@@ -446,11 +456,11 @@ from poop.types.unittest_mock import (
 )
 from poop.types.unittest_patch import MockModule, Patcher, PatchMaker
 from poop.types.urllib_ import Parse, Urllib
+from poop.types.urllib_openers import OpenerDirector, RequestModule
 from poop.types.urllib_request import (
     ErrorModule,
     HTTPResponse,
     Request,
-    RequestModule,
     RequestRate,
     RobotFileParser,
     RobotParserModule,
@@ -921,6 +931,11 @@ _EXEMPT: tuple[str, ...] = (
     'as in Os.environ.at("HOME")',
     # `Platform`\'s.
     "as in Platform.system()",
+    # And the openers' and `Http.cookiejar`'s.
+    "as in Urllib.request.build_opener(handler)",
+    "as in Http.cookiejar.CookieJar()",
+    'as in Http.cookiejar.LWPCookieJar("cookies.txt")',
+    "as in jar.add_cookie_header(request)",
     # And `Traceback`'s.
     "as in Traceback.format_exc()",
     # And `Warnings`'.
@@ -1443,6 +1458,14 @@ def _receivers() -> dict[str, object]:
             "Cmd": Cmd(),
             # What `Subprocess.run` answers.
             "CompletedProcess": CompletedProcess(List(Str("true")), Int(0)),
+            # The openers' machinery, and `Http.cookiejar`'s.
+            "Cookie": _cookie(),
+            "CookieJar": CookieJar(),
+            "FileCookieJar": FileCookieJar(),
+            "CookiePolicy": CookiePolicy(),
+            "DefaultCookiePolicy": DefaultCookiePolicy(),
+            "OpenerDirector": OpenerDirector(),
+            **{f"Urllib.{kind.__name__}": kind() for kind in _HANDLERS},
             # What `Unittest.main(exit=False)` answers, and its result.
             "TestResult": UnittestTestResult(unittest.TestResult()),
             "SubTest": UnittestTestCase().subTest(),
@@ -2310,6 +2333,11 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Ipaddress,
         Errno,
         Zstd,
+        CookiejarModule,
+        # The sweep's `"zz"` would be a file they write; `test_http_cookiejar.py`
+        # pins their refusals.
+        LWPCookieJar,
+        MozillaCookieJar,
         XmlrpcClientModule,
         XmlrpcServerModule,
         ServerProxy,
@@ -2361,6 +2389,40 @@ def _wrapper_classes() -> dict[type, str]:
             ):
                 found.setdefault(cls, f"{module.name}.{name}")
     return found
+
+
+_HANDLERS = (
+    RequestModule.HTTPPasswordMgr,
+    RequestModule.HTTPPasswordMgrWithDefaultRealm,
+    RequestModule.HTTPPasswordMgrWithPriorAuth,
+    RequestModule.BaseHandler,
+    RequestModule.HTTPErrorProcessor,
+    RequestModule.HTTPDefaultErrorHandler,
+    RequestModule.HTTPRedirectHandler,
+    RequestModule.HTTPCookieProcessor,
+    RequestModule.ProxyHandler,
+    RequestModule.AbstractBasicAuthHandler,
+    RequestModule.HTTPBasicAuthHandler,
+    RequestModule.ProxyBasicAuthHandler,
+    RequestModule.AbstractDigestAuthHandler,
+    RequestModule.HTTPDigestAuthHandler,
+    RequestModule.ProxyDigestAuthHandler,
+    RequestModule.HTTPHandler,
+    RequestModule.HTTPSHandler,
+    RequestModule.FileHandler,
+    RequestModule.FTPHandler,
+    RequestModule.CacheFTPHandler,
+    RequestModule.DataHandler,
+    RequestModule.UnknownHandler,
+)
+
+
+def _cookie() -> Cookie:
+    no, name = false, Str("a")
+    return Cookie(
+        *(Int(0), name, Str("1"), none, no, name, no, no, Str("/"), no, no),
+        *(none, no, none, none, Dict()),
+    )
 
 
 # Alive for the whole sweep, so the `Weakref` samples have an object.
