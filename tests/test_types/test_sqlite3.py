@@ -826,3 +826,14 @@ def test_the_objects_print_their_class(capsys: pytest.CaptureFixture[str]) -> No
 def test_import_sqlite3_names_sqlite3() -> None:
     with pytest.raises(ValidationError, match="sqlite3 is already in scope as Sqlite3"):
         Interpreter().run_source("import sqlite3")
+
+
+def test_a_collation_answers_a_bool(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+c = Sqlite3.connect(":memory:")
+c.create_collation("down", lambda a, b: a < b)
+c.execute(
+    "select * from (select 'a' as q union select 'b') order by q collate down"
+).fetchall().repr().print()
+"""
+    assert _printed(source, capsys) == "[('b',), ('a',)]\n"
