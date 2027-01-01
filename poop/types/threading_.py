@@ -424,6 +424,16 @@ class ExceptHookArgs(Tuple, name="ExceptHookArgs"):
     def thread(self) -> object:
         return self._items[3]
 
+    def __str__(self) -> str:
+        return (
+            f"{type(self).__name__}(exc_type={self.exc_type!r}, "
+            f"exc_value={self.exc_value!r}, exc_traceback={self.exc_traceback!r}, "
+            f"thread={self.thread!r})"
+        )
+
+    def __repr__(self) -> str:
+        return str(self)
+
 
 def _default_excepthook(args: object) -> NoneClass:
     """Print a thread's error on standard error, as Python's hook prints it."""
