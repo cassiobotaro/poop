@@ -59,7 +59,9 @@ def test_invalid_tz_path_warning_is_a_runtime_warning(
     source = (
         "ZoneInfo.InvalidTZPathWarning.superclass().print()\n"
         "With(lambda: Warnings.catch_warnings(record=True)).do(lambda log: [\n"
-        '    Warnings.simplefilter("always"),\n'
+        # Any other, such as a `ResourceWarning` of an earlier test's, is not recorded.
+        '    Warnings.simplefilter("ignore"),\n'
+        '    Warnings.simplefilter("always", ZoneInfo.InvalidTZPathWarning),\n'
         '    Warnings.warn("bad path", ZoneInfo.InvalidTZPathWarning),\n'
         "    log.at(0).category.print(),\n"
         "])\n"
