@@ -643,6 +643,7 @@ class Path(PurePath, name="Path"):
     def is_char_device(self) -> Boolean:
         return to_boolean(answer(past(self._native).is_char_device))
 
+    @property
     def info(self) -> PathInfo:
         return PathInfo._of(past(self._native).info)
 
