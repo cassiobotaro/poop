@@ -307,6 +307,19 @@ def test_disable_silences_every_logger(capsys: pytest.CaptureFixture[str]) -> No
     assert _logged(source, capsys) == "shown\n"
 
 
+def test_disable_takes_a_level_by_its_name(capsys: pytest.CaptureFixture[str]) -> None:
+    source = (
+        'Logging.basicConfig(format="%(message)s", force=True)\n'
+        'Logging.disable("ERROR")\n'
+        'Logging.error("hidden")\n'
+        'Logging.critical("shown")\n'
+        'Try(lambda: Logging.disable("LOUD")).except_(\n'
+        "    ValueError, lambda e: Logging.critical(e)\n"
+        ").run()\n"
+    )
+    assert _logged(source, capsys) == "shown\nValueError: Unknown level: 'LOUD'\n"
+
+
 def test_a_wrong_kind_is_refused_in_poops_words(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
