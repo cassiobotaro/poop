@@ -250,7 +250,7 @@ _VIEWS: weakref.WeakValueDictionary[int, LiveItems | LiveEntries] = (
 )
 
 
-def viewed(native: object, crossing: Crossing | None) -> Any:  # noqa: ANN401 — a List or a Dict
+def viewed(native: object, crossing: Crossing | None, listed: type[List] = List) -> Any:  # noqa: ANN401 — a List or a Dict
     view = _VIEWS.get(id(native))
     if view is None:
         mapping = isinstance(native, (dict, _Mapped))
@@ -258,7 +258,7 @@ def viewed(native: object, crossing: Crossing | None) -> Any:  # noqa: ANN401 �
         if mapping:
             view.poop = Dict._wrapping(cast("dict", view))
         else:
-            view.poop = List()
+            view.poop = listed()
             view.poop._items = cast("list", view)
         # `setdefault`: two threads may both have found nothing.
         view = _VIEWS.setdefault(id(native), view)

@@ -1265,6 +1265,7 @@ def _receivers() -> dict[str, object]:
     _SAMPLES.update(
         {
             "int": Int(5),
+            "the calls of a mock": Mock().mock_calls,
             "generator": Generator._of(value for value in (Int(1), Int(2))),
             "float": Float(2.5),
             "complex": Complex(complex(1, 2)),

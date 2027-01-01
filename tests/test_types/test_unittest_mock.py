@@ -495,3 +495,37 @@ class Main:
 Async.run(Main().run())
 """
     assert _printed(source, capsys) == "1\nb\n"
+
+
+def test_calls_that_do_not_fit_a_line_are_written_one_to_a_line(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+m = M.Mock()
+range(3).do(lambda i: m.save(i, name="a fairly long value"))
+m.mock_calls.repr().print()
+m.save.call_args_list.repr().print()
+"""
+    native = unittest.mock.Mock()
+    for i in range(3):
+        native.save(i, name="a fairly long value")
+    expected = f"{native.mock_calls!r}\n{native.save.call_args_list!r}\n"
+    assert _printed(source, capsys) == expected
+    assert expected.count("\n") == 6
+
+
+@pytest.mark.parametrize(
+    ("sought", "found"),
+    [
+        ("[M.call(1), M.call(2)]", True),
+        ("[M.call(1), M.call(3)]", False),
+        ("M.call(2)", True),
+        ("[]", True),
+        ("[M.call(3), M.call(4), M.call(5)]", False),
+    ],
+)
+def test_a_run_of_calls_is_found_among_them(
+    sought: str, found: bool, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f"m = M.Mock()\n[1, 2, 3].do(m)\nm.mock_calls.includes({sought}).print()"
+    assert _printed(source, capsys) == f"{found}\n"
