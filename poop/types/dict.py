@@ -36,7 +36,7 @@ class Dict(_MappingMixin, name="dict"):
         return none
 
     def copy(self) -> Dict:
-        return Dict._wrapping(self._data.copy())
+        return Dict._wrapping(dict(entries_of(self) or {}))
 
     def __or__(self, other: object) -> Dict:
         # `dict | frozendict` is a dict in CPython: the left operand's kind.
@@ -44,7 +44,7 @@ class Dict(_MappingMixin, name="dict"):
         # declines it and `ChainMap.__ror__` answers a `ChainMap`.
         if not isinstance(other, _MappingMixin) or other._reflects_or:
             return NotImplemented
-        return Dict._wrapping(self._data | other._data)
+        return Dict._wrapping({**(entries_of(self) or {}), **(entries_of(other) or {})})
 
     def __ior__(self, other: object) -> Self:
         # CPython's ``dict.__ior__`` is ``dict.update``: any mapping, or a

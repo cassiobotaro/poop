@@ -26,7 +26,7 @@ from poop.types.boolean import to_boolean
 from poop.types.dict import Dict
 from poop.types.list import List
 from poop.types.list_iterator import ListIterator
-from poop.types.mapping_proxy import _mapping_data
+from poop.types.mapping_proxy import _mapping_data, entries_of
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -179,7 +179,9 @@ class Counter(_ValueFirst, Dict, name="Counter"):
             if not self._data:
                 self._data.update({Str(k): v for k, v in pairs.items()})
                 return none
-        held = None if self._data or pairs else _mapping_data(other)
+        held = None
+        if not (self._data or pairs) and _mapping_data(other) is not None:
+            held = entries_of(other)
         if self._asks():
             self._stored("update", other, pairs, 1)
         elif held is not None:
