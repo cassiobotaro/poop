@@ -747,3 +747,21 @@ def test_a_daemon_thread_keeps_its_names_while_the_process_ends(
     )
     result = _run_main(str(source_file(source)))
     assert (result.returncode, result.stderr) == (0, "")
+
+
+def test_a_warning_at_the_exit_names_no_file_of_poop_s(
+    source_file: SourceFile,
+) -> None:
+    # In a cycle, so that a collection finds it and not the end of the names.
+    source = (
+        "class Page(Object):\n"
+        "    async def fetch(self):\n"
+        "        return 1\n"
+        "held = []\n"
+        "held.append(held)\n"
+        "held.append(Page().fetch())\n"
+        "held = None\n"
+    )
+    result = _run_main(str(source_file(source)))
+    assert "coroutine 'Page.fetch' was never awaited" in result.stderr
+    assert "executor.py" not in result.stderr
