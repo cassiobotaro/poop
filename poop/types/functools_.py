@@ -147,7 +147,11 @@ class Partial(_ValueFirst, Object, name="partial"):
         return live(self._native.keywords, _AS_IT_IS)
 
     def __str__(self) -> str:
-        return repr(self._native)
+        shown = repr(self._native)
+        if type(self).__module__ != "__main__":
+            return shown
+        # Python names a subclass by its own name.
+        return type(self).__name__ + shown[shown.index("(") :]
 
 
 @final
