@@ -335,3 +335,9 @@ Dice(3).roll().print()
 Coin().heads().print()
 """
     assert _printed(source, capsys) == f"{native.randint(1, 6)}\n1\n"
+
+
+def test_randrange_takes_a_step_only_with_a_stop() -> None:
+    assert "takes a step other than 1 only beside a stop" in _refusal(
+        "Random.randrange(1000, step=100)"
+    )

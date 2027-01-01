@@ -353,6 +353,11 @@ class RandomGenerator(Object, name="Random"):
         first = an_int(start, "randrange", "start")
         stride = an_int(step, "randrange", "step")
         if _is_absent(stop):
+            if stride != 1:
+                raise mirrors.TypeError(
+                    "#randrange takes a step other than 1 only beside a stop, "
+                    "and was sent a start alone"
+                )
             _span("randrange", 0, first, stride, f"stop {first}")
             return Int(_answer(self._own("randrange"), 0, first, stride))
         last = an_int(stop, "randrange", "stop")
