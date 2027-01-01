@@ -14,6 +14,7 @@ lazy from rich.syntax import Syntax
 
 from poop.console import ERR, OUT, error_line, in_colour
 from poop.errors import ExitCode, PoopError, ValidationError
+from poop.executor import forget_at_exit
 from poop.interpreter import Interpreter
 lazy from poop.repl import Repl
 lazy from poop.report import report
@@ -150,8 +151,10 @@ def _run(interpreter: Interpreter, source: str, filename: str) -> None:
         report(failure, source, ERR)
         told.append(failure)
 
+    namespace = interpreter.new_namespace()
+    forget_at_exit(namespace)
     try:
-        interpreter.run_source(source, filename, on_failure=tell)
+        interpreter.run_source(source, filename, namespace=namespace, on_failure=tell)
     except PoopError as exc:
         if exc not in told:
             tell(exc)

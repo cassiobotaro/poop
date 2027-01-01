@@ -1,6 +1,8 @@
 import ast
+import atexit
 import builtins
 import sys
+import threading
 import traceback
 from contextlib import contextmanager
 from itertools import islice
@@ -19,6 +21,7 @@ from poop.types.exceptions import (
     describe_uncaught,
     with_notes,
 )
+from poop.types.none import none
 from poop.types.quitter import exit as _exit
 from poop.types.quitter import quit as _quit
 
@@ -249,6 +252,32 @@ def confine(namespace: dict[str, object]) -> None:
     # setdefault, not assignment: the REPL reuses one namespace across inputs,
     # and a program is free to have been handed its own (tests do).
     namespace.setdefault("__builtins__", dict(_ALLOWED_BUILTINS))
+
+
+def forget_at_exit(namespace: dict[str, object]) -> None:
+    """Let go of what the program bound in `namespace` when the process exits.
+
+    Python clears a module's names one by one before it ends, so a file left
+    open is closed with what it wrote saved, and a `__del__` runs. A program's
+    namespace is no module, and one that holds a block or a class is in a
+    cycle with it: Python would clear it as garbage, in no order, closing the
+    file under a text file before the text reached it.
+
+    Called before the program runs: `atexit` runs its hooks last registered
+    first, so every handler the program registers still finds its names.
+    """
+    atexit.register(_forget, namespace, frozenset(namespace))
+
+
+def _forget(namespace: dict[str, object], given: frozenset[str]) -> None:
+    # A daemon thread still runs here, and would find its names gone. Python
+    # stops it first, which nothing but the interpreter's own exit can do.
+    if any(thread.daemon for thread in threading.enumerate()):
+        return
+    own = [name for name in namespace if name not in given | {SOURCES, "__builtins__"}]
+    # Python's order: the names with an underscore in front, then the others.
+    for name in sorted(own, key=lambda name: not name.startswith("_")):
+        namespace[name] = none
 
 
 def _compile(

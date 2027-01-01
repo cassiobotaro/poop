@@ -685,3 +685,60 @@ def test_a_hint_inside_brackets_keeps_the_caret_under_the_receiver() -> None:
     ) in result.stderr
     assert "  1 | f(x print)" in result.stderr
     assert "    |   ^" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("last", "status"),
+    [
+        ("", 0),
+        ("exit(3)\n", 3),
+        ("1 / 0\n", ExitCode.FAILED),
+    ],
+    ids=["ends", "exits", "fails"],
+)
+def test_a_file_left_open_is_saved_when_the_program_ends(
+    source_file: SourceFile, tmp_path: Path, last: str, status: int
+) -> None:
+    # The block puts the program's names in a cycle with it.
+    out = tmp_path / "out.txt"
+    source = (
+        "show = lambda: 1\n"
+        f'f = Path("{out.as_posix()}").open("w")\n'
+        'f.write("kept")\n'
+        f"{last}"
+    )
+    result = _run_main(str(source_file(source)))
+    assert result.returncode == status
+    assert out.read_text(encoding="utf-8") == "kept"
+
+
+def test_a_program_s_objects_go_in_python_s_order_after_its_exit_handlers(
+    source_file: SourceFile,
+) -> None:
+    source = (
+        "class Told(Object):\n"
+        "    def __init__(self, name):\n"
+        "        self.name = name\n"
+        "    def __del__(self):\n"
+        "        self.name.print()\n"
+        'a = Told("a")\n'
+        'b = Told("b")\n'
+        '_c = Told("_c")\n'
+        "Atexit.register(lambda: (a.name, b.name).print())\n"
+    )
+    result = _run_main(str(source_file(source)))
+    assert result.stdout == "a b\n_c\na\nb\n"
+
+
+def test_a_daemon_thread_keeps_its_names_while_the_process_ends(
+    source_file: SourceFile,
+) -> None:
+    source = (
+        "count = 0\n"
+        "class Busy(Object):\n"
+        "    def run(self):\n"
+        "        (lambda: count == 0).while_true(lambda: Time.sleep(0))\n"
+        "Threading.Thread(target=Busy().run, daemon=True).start()\n"
+    )
+    result = _run_main(str(source_file(source)))
+    assert (result.returncode, result.stderr) == (0, "")
