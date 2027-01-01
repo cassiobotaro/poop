@@ -401,3 +401,24 @@ out.joinpath("b.txt").exists().print()
 """
     printed = _printed(_archive(tmp_path) + source, capsys)
     assert printed == "{'comment': 'hey'}\nNone\nTrue\nTrue\n"
+
+
+def test_a_program_s_class_writes_the_filter_and_computes_a_setting(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = """
+class Careful(Tarfile.TarFile):
+    @property
+    def errorlevel(self):
+        return 2
+
+    def extraction_filter(self, info, path):
+        (info.name, self.errorlevel).print()
+        return info
+
+
+t = Careful.open(t.name)
+t.extractall(out)
+out.joinpath("a.txt").exists().print()
+"""
+    assert _printed(_archive(tmp_path) + source, capsys) == "a.txt 2\nTrue\n"
