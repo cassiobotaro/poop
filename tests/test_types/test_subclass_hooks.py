@@ -250,3 +250,25 @@ f"{Zone('UTC')} {Named('UTC')}".print()
 "{} {!r}".format(Zone("UTC"), Zone("UTC")).print()
 """
     assert _printed(source, capsys) == "UTC mine\nUTC Zone(key='UTC')\n"
+
+
+def test_a_dict_that_walks_its_own_way_is_copied_by_its_keys(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Sorted(dict):
+    def __iter__(self):
+        return super().keys().sorted().iter()
+    def keys(self):
+        return list(self.iter())
+d = Sorted(b=1, a=2)
+(dict(d), {**d}, {} | d, d | {}, d.copy()).do(lambda copied: copied.print())
+Counter(d).keys().print()
+class Plain(dict):
+    def keys(self):
+        return ["other"]
+dict(Plain(b=1)).print()
+"""
+    assert _printed(source, capsys) == (
+        "{'a': 2, 'b': 1}\n" * 5 + "dict_keys(['a', 'b'])\n{'b': 1}\n"
+    )

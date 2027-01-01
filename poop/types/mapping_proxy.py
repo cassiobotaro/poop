@@ -84,15 +84,14 @@ def entries_of(value: object) -> dict[Object, Object] | None:
 def _read_by_key(value: MappingProxy | _MappingMixin) -> dict[Object, Object]:
     """A mapping's entries, as `dict(value)` reads them.
 
-    Python copies a `dict` whole, whatever its class overrides. An
-    `OrderedDict` and a `ChainMap` walk in their own way, so it asks those for
-    their `keys` and for each value.
+    Python copies a `dict` whole, whatever else its class overrides, until the
+    class writes an `__iter__`. An `OrderedDict` and a `ChainMap` walk in their
+    own way too, and it asks all of those for their `keys` and for each value.
     """
     mapping = cast("_MappingMixin", _behind(value))
     kind = type(mapping)
-    if kind._walks_its_own_way and (
-        programs_own(kind, "keys") or programs_own(kind, "at")
-    ):
+    walks = kind._walks_its_own_way or programs_own(kind, "__iter__")
+    if walks and (programs_own(kind, "keys") or programs_own(kind, "at")):
         return _keyed(mapping)
     return mapping._data
 
