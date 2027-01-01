@@ -4959,7 +4959,7 @@ Python's `tarfile` module, as a class with no instances ([ADR 156](doc/adr/0156-
 | `tarfile.fully_trusted_filter`, `tar_filter`, `data_filter` | `Tarfile.data_filter(member, path)`, and so on | a `TarInfo` |
 | `tarfile.is_tarfile(name)` | `Tarfile.is_tarfile(name)` | a `bool` |
 | `tarfile.ENCODING`, `USTAR_FORMAT`, `GNU_FORMAT`, `PAX_FORMAT`, `DEFAULT_FORMAT` | `Tarfile.ENCODING`, and so on | a `str`; an `int` |
-| `tarfile.TarError` and its subclasses, `FilterError` and its six | `Tarfile.TarError`, and so on | the classes of `tarfile`'s failures |
+| `tarfile.TarError` and its subclasses, `FilterError` and its six | `Tarfile.TarError`, and so on | the classes of `tarfile`'s failures; a filter's holds the member it refused as `tarinfo` |
 
 An archive is a `str` or a `Path`, or a `File` already open passed as `fileobj`. The disk is reached with no sandbox, as `Path` reaches it. A wrong kind is refused in POOP's words: `Tarfile.open(fileobj=5)` answers `#open expects a str, a path or a file, got an int`. `tarfile`'s own failures keep their sentences: `Tarfile.open("x.tar", "w:nope")` is `CompressionError: unknown compression type 'nope'`. `Tarfile.TarFile` refuses a compressed mode, which `Tarfile.open` takes. A `ZipInfo`'s fields and a `ZipFile`'s `comment` are assigned as Python's are, from the same ADR.
 

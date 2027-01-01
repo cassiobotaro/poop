@@ -422,3 +422,16 @@ t.extractall(out)
 out.joinpath("a.txt").exists().print()
 """
     assert _printed(_archive(tmp_path) + source, capsys) == "a.txt 2\nTrue\n"
+
+
+def test_a_filter_error_holds_the_member_it_refused(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'info = Tarfile.TarInfo("../a")\n'
+        'Try(lambda: Tarfile.data_filter(info, "/tmp")).except_(\n'
+        "    Tarfile.FilterError, lambda e: e.tarinfo.name.print()\n"
+        ").run()\n"
+        'Tarfile.FilterError("a").tarinfo.print()\n'
+    )
+    assert _printed(source, capsys) == "../a\nNone\n"
