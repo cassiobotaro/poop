@@ -552,6 +552,9 @@ class Condition(_Acquirable, name="Condition"):
                 f"got {article(type(lock).__name__)}"
             )
 
+    def locked(self) -> Boolean:
+        return to_boolean(_natively(self._native.locked))
+
     def wait(self, timeout: object = None) -> Boolean:
         seconds = a_timeout(timeout, "wait", None)
         return to_boolean(_natively(lambda: past(self._native).wait(seconds)))

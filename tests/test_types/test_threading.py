@@ -667,3 +667,16 @@ def test_what_a_thread_s_hook_is_handed_shows_its_fields(
     assert _printed(source, capsys) == (
         "ExceptHookArgs(exc_type=1, exc_value=2, exc_traceback=None, thread=None)\n"
     )
+
+
+def test_a_condition_tells_if_its_lock_is_held(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "lock = Threading.Lock()\n"
+        "c = Threading.Condition(lock)\n"
+        "c.locked().print()\n"
+        "With(lambda: c).do(lambda _: (c.locked(), lock.locked()).print())\n"
+        "c.locked().print()\n"
+    )
+    assert _printed(source, capsys) == "False\nTrue True\nFalse\n"
