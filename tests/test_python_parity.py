@@ -310,7 +310,9 @@ _RECIPES: dict[str, Recipe] = {
     "The `argparse` module": Recipe(argv=("ana", "-n", "3")),
     "The `logging` module": Recipe(errors=slice(None)),
     "The `tomllib` module": Recipe(files=(("app.toml", "debug = true\n"),)),
-    "The `http` module": Recipe(differs=(Differs(103, "<HTTPMethod.GET>", "'GET'"),)),
+    "The `http` module": Recipe(
+        differs=(Differs(103, "<HTTPMethod.GET>", "HTTPMethod.GET"),)
+    ),
     "The `http.client` and `http.cookies` modules": Recipe(
         server=lambda: LineServer(b"", _http),
         swap=(('"example.com"', '"127.0.0.1", {port}'),),

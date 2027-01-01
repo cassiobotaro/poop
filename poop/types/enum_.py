@@ -836,6 +836,10 @@ class StrEnum(Str, Enum, name="StrEnum"):
 
     __slots__ = ()
 
+    def __repr__(self) -> str:
+        # `Str` writes its own, which `Int` leaves to what follows it.
+        return Enum.__repr__(self)
+
     @staticmethod
     def _generate_next_value_(name: str, *_: object) -> object:
         return Str(name.lower())

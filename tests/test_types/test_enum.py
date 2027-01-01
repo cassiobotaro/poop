@@ -393,3 +393,23 @@ def test_an_enum_built_by_a_call_keeps_each_value(
         'Enum("Made", {"A": HTTPStatus.OK}).A.value.repr().print()'
     )
     assert _printed(source, capsys) == "Counter({'a': 1})\nTrue\nHTTPStatus.OK\n"
+
+
+@pytest.mark.parametrize(
+    ("member", "shown"),
+    [
+        ("Mode.READ", "Mode.READ"),
+        ("HTTPMethod.GET", "HTTPMethod.GET"),
+        ("Enum.EnumCheck.UNIQUE", "EnumCheck.UNIQUE"),
+    ],
+)
+def test_a_str_enum_s_member_shows_which_it_is(
+    member: str, shown: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        f"{_MODE}\n{member}.repr().print()\n[{member}].repr().print()\n"
+        f"({member} + '!').print()\n({member}.value + '!').print()"
+    )
+    shown_alone, shown_listed, printed, value = _printed(source, capsys).splitlines()
+    assert (shown_alone, shown_listed) == (shown, f"[{shown}]")
+    assert printed == value
