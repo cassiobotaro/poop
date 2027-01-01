@@ -4200,7 +4200,7 @@ Python's `email` package, as a class with no instances ([ADR 145](doc/adr/0145-e
 
 | Python | POOP | Answers |
 |---|---|---|
-| `email.message_from_string(s, policy=…)`, `message_from_bytes`, `message_from_file(fp)`, `message_from_binary_file(fp)` | `Email.message_from_string(s, policy=…)`, … | a `Message` under `compat32`, the default, or an `EmailMessage` under `Email.policy.default` |
+| `email.message_from_string(s, policy=…)`, `message_from_bytes`, `message_from_file(fp)`, `message_from_binary_file(fp)` | `Email.message_from_string(s, policy=…)`, … | a `Message` under `compat32`, the default, or an `EmailMessage` under `Email.policy.default`; each takes a message class after its first argument, as in `Email.message_from_string(s, Mail)`, and so do the parsers |
 | `EmailMessage()`, `MIMEPart()`, `Message()` | `Email.message.EmailMessage()`, … | a message |
 | `msg["To"]`, `msg["To"] = v`, `len(msg)`, `"To" in msg` | `msg.at("To")`, `msg.at_put("To", v)`, `msg.len()`, `msg.includes("To")` | the header's text, or `None` |
 | `get`, `get_all`, `keys`, `values`, `items`, `add_header`, `replace_header`, `get_content_type`, `get_param`, `set_param`, `get_filename`, `walk`, `get_payload`, `as_string`, `as_bytes`, … | the same | Python's answers, as POOP values |
