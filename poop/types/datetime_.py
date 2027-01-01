@@ -421,9 +421,16 @@ class _Calendar(_Temporal):
         return cls._of(cls._native.today())
 
     @classmethod
+    def _on(cls, native: object) -> Self:
+        """A `cls` at a day alone, which Python builds with no clock."""
+        if not programs_own(cls, "__init__"):
+            return cls._of(native)
+        return cls(*_fields(native)[0][:3])
+
+    @classmethod
     def fromordinal(cls, ordinal: Int, /) -> Self:
         n = _int(ordinal, "fromordinal", "ordinal")
-        return cls._of(_answer(cls._native.fromordinal, n))
+        return cls._on(_answer(cls._native.fromordinal, n))
 
     @classmethod
     def fromisoformat(cls, date_string: Str, /) -> Self:
@@ -432,7 +439,7 @@ class _Calendar(_Temporal):
 
     @classmethod
     def fromisocalendar(cls, year: Int, week: Int, day: Int) -> Self:
-        return cls._of(
+        return cls._on(
             _answer(
                 cls._native.fromisocalendar,
                 _int(year, "fromisocalendar", "year"),

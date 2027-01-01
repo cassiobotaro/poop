@@ -12,6 +12,7 @@ the numeric tower as CPython's does: with an `int` or a `bool` it answers a
 
 import fractions
 import operator
+from enum import EnumType
 from typing import TYPE_CHECKING, Any, ClassVar, Final, cast
 
 from poop.types import mirrors
@@ -154,6 +155,19 @@ def _native(numerator: object, denominator: object) -> fractions.Fraction:
     return fractions.Fraction(top, bottom)
 
 
+def _made(cls: type[Fraction], native: fractions.Fraction) -> Fraction:
+    """`native` as a `cls`, past the `__init__` a program's class writes.
+
+    Python's three constructors fill in the fraction without calling it, where
+    a `Decimal`'s call the class.
+    """
+    if not programs_own(cls, "__init__") or isinstance(cls, EnumType):
+        return wrapped_instance(cls, native)
+    made = object.__new__(cls)
+    made._value = native
+    return made
+
+
 class Fraction(_NumericCompareMixin, _ValueFirst, Object, name="Fraction"):
     """Python's `Fraction`: `Fraction(3, 4)`, an exact rational number."""
 
@@ -169,7 +183,7 @@ class Fraction(_NumericCompareMixin, _ValueFirst, Object, name="Fraction"):
 
     @classmethod
     def from_float(cls, f: object) -> Fraction:
-        return wrapped_instance(
+        return _made(
             cls, _answer(fractions.Fraction.from_float, _a_real(f, "from_float"))
         )
 
@@ -184,7 +198,7 @@ class Fraction(_NumericCompareMixin, _ValueFirst, Object, name="Fraction"):
                 f"#from_decimal expects a Decimal or an int, "
                 f"got {article(type(dec).__name__)}"
             )
-        return wrapped_instance(cls, _answer(fractions.Fraction.from_decimal, native))
+        return _made(cls, _answer(fractions.Fraction.from_decimal, native))
 
     @classmethod
     def from_number(cls, number: object) -> Fraction:
@@ -197,7 +211,7 @@ class Fraction(_NumericCompareMixin, _ValueFirst, Object, name="Fraction"):
             raise mirrors.TypeError(
                 f"#from_number expects a number, got {article(type(number).__name__)}"
             )
-        return wrapped_instance(cls, _answer(fractions.Fraction.from_number, native))
+        return _made(cls, _answer(fractions.Fraction.from_number, native))
 
     @property
     def numerator(self) -> Int:

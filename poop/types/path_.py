@@ -555,16 +555,23 @@ class Path(PurePath, name="Path"):
     # --- the class side ---
 
     @classmethod
+    def _at(cls, native: pathlib.Path) -> Self:
+        """The path a message of the class answers, built by the program's class."""
+        if cls.__module__ != "__main__":
+            return cls._of(native)
+        return cls(Str(str(native)))
+
+    @classmethod
     def cwd(cls) -> Self:
-        return cls._of(answer(pathlib.Path.cwd))
+        return cls._at(answer(pathlib.Path.cwd))
 
     @classmethod
     def home(cls) -> Self:
-        return cls._of(answer(pathlib.Path.home))
+        return cls._at(answer(pathlib.Path.home))
 
     @classmethod
     def from_uri(cls, uri: Str) -> Self:
-        return cls._of(answer(pathlib.Path.from_uri, _a_str(uri, "from_uri", "uri")))
+        return cls._at(answer(pathlib.Path.from_uri, _a_str(uri, "from_uri", "uri")))
 
     # --- names on the disk ---
 
