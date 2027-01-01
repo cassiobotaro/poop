@@ -9,7 +9,7 @@ its entries through `keys` and `at`.
 from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 from poop.types._iterable_mixin import _IterableMixin
-from poop.types._unequal import unequal
+from poop.types._unequal import settled
 from poop.types.boolean import to_boolean
 from poop.types.mapping_proxy import entries_of
 
@@ -46,7 +46,7 @@ class _KeyedMixin(_IterableMixin[Any]):
     def __eq__(self, other: object) -> Boolean:
         theirs = entries_of(other)
         if theirs is None:
-            return unequal(other)
+            return settled(other)
         return to_boolean(entries_of(self) == theirs)
 
 

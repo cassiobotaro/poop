@@ -6,7 +6,7 @@ from weakref import WeakKeyDictionary
 from poop.types._argument import fits
 from poop.types._message import poop_message
 from poop.types._selectors import explain, is_message, not_understood
-from poop.types._unequal import programs_own, unequal, written_by_program
+from poop.types._unequal import programs_own, settled, written_by_program
 from poop.types.block import _as_block
 from poop.types.boolean import to_boolean
 from poop.types.exceptions import (
@@ -363,7 +363,7 @@ class Error(Object, name="object"):
             return to_boolean(exception == held)
         if exception is held:
             return to_boolean(True)
-        return unequal(held)
+        return settled(held)
 
     def is_identical(self, other: object) -> Boolean:
         return to_boolean(self._exception is held_by(other))
