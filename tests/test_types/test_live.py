@@ -237,3 +237,19 @@ def test_any_other_collection_is_walked_each_time_python_asks() -> None:
         True,
     )
     assert repr(walked) == repr([to_poop(1), to_poop(2)])
+
+
+@pytest.mark.parametrize(
+    "send",
+    [
+        "Argparse.Namespace(held=HTTPStatus.OK).held",
+        'Logging.makeLogRecord({"held": HTTPStatus.OK}).held',
+        'Argparse.ArgumentParser().add_argument("--x", default=HTTPStatus.OK).default',
+        'Logging.makeLogRecord({"msg": "%s", "args": (HTTPStatus.OK,)}).args.at(0)',
+    ],
+)
+def test_a_library_s_enum_member_is_kept_as_itself(
+    send: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(f"{send}.is_identical(HTTPStatus.OK).print()")
+    assert capsys.readouterr().out == "True\n"

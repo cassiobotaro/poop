@@ -15,6 +15,7 @@ while a program holds it, and a view of a program's answers the program's own
 """
 
 import copy
+import enum
 import weakref
 from collections.abc import (
     Callable,
@@ -458,7 +459,8 @@ def lent(value: object) -> Any:  # noqa: ANN401 — as Python has it
             # One read off an object, given back: Python's own again.
             own = type(value) is kind and _values(storage)
             return cast("LiveItems", storage).native if own else view(value)
-    if type(value).__module__ != "__main__":
+    # A member, whoever wrote its enum: what it is worth is a bare number or text.
+    if type(value).__module__ != "__main__" and not isinstance(value, enum.Enum):
         native = to_python(value)
         if not (isinstance(value, Tuple) and type(native) is tuple):
             return native
