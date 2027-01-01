@@ -1228,6 +1228,7 @@ _MIRRORED_IN: dict[str, str] = {
     "graphlib": "graphlib_",
     "gzip": "gzip_",
     "http.client": "http_errors",
+    "http.cookiejar": "http_cookiejar",
     "http.cookies": "http_errors",
     "imaplib": "imaplib_",
     "io": "io_",

@@ -51,7 +51,7 @@ from poop.types.string import Str
 from poop.types.tuple import Tuple
 
 # circular: ssl_ reaches _network, which imports this module
-lazy from poop.types.ssl_ import a_context, ssl_error
+lazy from poop.types.ssl_ import ssl_error
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -324,6 +324,10 @@ class _Response(_IteratorBase[Bytes], name="object"):
     def url(self) -> Str:
         return Str(self._native.url)
 
+    @property
+    def code(self) -> object:
+        return to_poop(self._native.code)
+
     def getcode(self) -> object:
         return to_poop(self._native.getcode())
 
@@ -362,6 +366,12 @@ class HTTPResponse(_Response, name="HTTPResponse"):
         return Str(self._native.reason)
 
     @property
+    def msg(self) -> object:
+        """The reason, or the headers for a response of `Http.client`'s own."""
+        held = self._native.msg
+        return HTTPMessage._of(held) if held is self._native.headers else to_poop(held)
+
+    @property
     def version(self) -> Int:
         return Int(self._native.version)
 
@@ -395,12 +405,6 @@ class addinfourl(_Response, name="addinfourl"):  # noqa: N801 — Python's spell
     """A response from a `file:` or `data:` URL."""
 
     __slots__ = ()
-
-
-def _response(native: object) -> _Response:
-    if isinstance(native, http.client.HTTPResponse):
-        return HTTPResponse._of(native)
-    return addinfourl._of(native)
 
 
 # --- Request -------------------------------------------------------------
@@ -458,6 +462,13 @@ class Request(Object, name="Request"):
             bool(to_python(unverifiable)),
             None if _is_absent(method) else _a_str(method, "Request", "method"),
         )
+
+    @classmethod
+    def _around(cls, native: urllib.request.Request) -> Request:
+        """The request Python made itself, as one to follow a redirection is."""
+        request = object.__new__(cls)
+        request._native = native
+        return request
 
     @property
     def full_url(self) -> Str:
@@ -580,15 +591,13 @@ class Request(Object, name="Request"):
         return f"<{type(self).__name__} {self._native.get_method()} {self._native.full_url}>"
 
 
-def _target(url: object) -> str | urllib.request.Request:
+def _target(url: object, role: str) -> str | urllib.request.Request:
     if isinstance(url, Request):
         return url._native
     raw = _faithful(url)
     if isinstance(raw, str):
         return raw
-    raise mirrors.TypeError(
-        f"#urlopen's url must be a str or a Request, got {_kind(url)}"
-    )
+    raise mirrors.TypeError(f"#{role} must be a str or a Request, got {_kind(url)}")
 
 
 def _filename(value: object) -> str | None:
@@ -620,90 +629,6 @@ def _hook(value: object) -> Callable[..., object] | None:
         block(Int(count), Int(block_size), Int(total))
 
     return hook
-
-
-@final
-class RequestModule(Object, name="Urllib.request"):
-    """Python's `urllib.request`, as a class: `Urllib.request.urlopen(url)`.
-
-    `tests/test_types/test_urllib_request.py` holds it to `__all__`, less the
-    opener and handler machinery ADR 139 leaves out.
-    """
-
-    __slots__ = ()
-
-    def __new__(cls, *_args: object, **_kwargs: object) -> Never:
-        raise mirrors.TypeError(
-            "Urllib.request has no instances — send its functions to it, "
-            'as in Urllib.request.urlopen("https://example.com")'
-        )
-
-    Request = Request
-
-    @staticmethod
-    def urlopen(
-        url: Str | Request,
-        data: object = None,
-        timeout: object = None,
-        *,
-        context: object = None,
-    ) -> _Response:
-        return _response(
-            answer(
-                urllib.request.urlopen,
-                _target(url),
-                _data(data, "urlopen"),
-                _timeout(timeout, "urlopen"),
-                context=a_context(context, "urlopen"),
-            )
-        )
-
-    @staticmethod
-    def urlretrieve(
-        url: Str,
-        filename: object = None,
-        reporthook: object = None,
-        data: object = None,
-    ) -> Tuple:
-        path, message = answer(
-            urllib.request.urlretrieve,
-            _a_str(url, "urlretrieve", "url"),
-            _filename(filename),
-            _hook(reporthook),
-            _data(data, "urlretrieve"),
-        )
-        return Tuple(Str(path), HTTPMessage._of(message))
-
-    @staticmethod
-    def urlcleanup() -> NoneClass:
-        urllib.request.urlcleanup()
-        return none
-
-    @staticmethod
-    def pathname2url(pathname: Str, *, add_scheme: object = False) -> Str:
-        return Str(
-            urllib.request.pathname2url(
-                _a_str(pathname, "pathname2url", "pathname"),
-                add_scheme=bool(to_python(add_scheme)),
-            )
-        )
-
-    @staticmethod
-    def url2pathname(
-        url: Str, *, require_scheme: object = False, resolve_host: object = False
-    ) -> Str:
-        return Str(
-            answer(
-                urllib.request.url2pathname,
-                _a_str(url, "url2pathname", "url"),
-                require_scheme=bool(to_python(require_scheme)),
-                resolve_host=bool(to_python(resolve_host)),
-            )
-        )
-
-    @staticmethod
-    def getproxies() -> Dict:
-        return to_poop(dict(urllib.request.getproxies()))
 
 
 @final

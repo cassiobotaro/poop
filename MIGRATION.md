@@ -4711,7 +4711,11 @@ An element is an `int`, a `float`, a `complex` or a one-character `str`, by the 
 | `except HTTPError as e:` | `.except_(Urllib.error.HTTPError, lambda e: ...)` | `e.code`, `e.reason`, `e.headers`, `e.url` are attributes; `e.read()`, `e.getcode()`, `e.geturl()`, `e.info()` are messages |
 | `URLError`, `ContentTooShortError` | `Urllib.error.URLError`, `Urllib.error.ContentTooShortError` | `URLError` under `OSError`, `e.reason`, with Python's sentence, `<urlopen error …>`; `ContentTooShortError` under `URLError`, `e.content` |
 | `RobotFileParser(url)` | `Urllib.robotparser.RobotFileParser(url)` | `set_url`, `read`, `parse`, `can_fetch`, `mtime`, `modified`, `crawl_delay`, `request_rate`, `site_maps` |
-| `build_opener`, `install_opener`, `OpenerDirector`, the handlers and password managers | none | not mirrored |
+| `build_opener(*handlers)`, `OpenerDirector()`, `o.open(url, data, timeout)`, `o.add_handler(h)`, `o.addheaders` | `Urllib.request.build_opener(...)`, the same | an opener, and the response it answers ([ADR 364](doc/adr/0364-urllib-request-holds-openers-a-program-extends.md)) |
+| `install_opener(o)` | the same | none; `urlopen` asks `o` from then on, and Python's own again after `install_opener(None)` |
+| `class H(BaseHandler)`, `def foo_open(self, req)`, `http_request`, `http_response`, `http_error_404` | `class H(Urllib.request.BaseHandler)`, the same | a handler, which an opener asks by the name of its messages |
+| `HTTPCookieProcessor(jar)`, `ProxyHandler(proxies)`, `HTTPRedirectHandler`, `HTTPSHandler(context=c)` and the other handlers | `Urllib.request.HTTPCookieProcessor(jar)` and the others | the same handlers, which a program extends |
+| `HTTPPasswordMgr()`, `HTTPPasswordMgrWithDefaultRealm()`, `HTTPPasswordMgrWithPriorAuth()`, `HTTPBasicAuthHandler(m)`, `HTTPDigestAuthHandler(m)` | the same, on `Urllib.request` | `m.add_password(realm, uri, user, passwd)`; the handler answers a server that asks for it |
 
 A wrong kind of argument is refused in POOP's words: `Urllib.request.urlopen("https://x.org", "a")` answers `#urlopen's data must be a bytes or none, got a str — encode a query first, as in Urllib.parse.urlencode(d).encode()`. A URL Python cannot open raises its own sentence: `Urllib.request.urlopen("nope")` is `ValueError: unknown url type: 'nope'`.
 
@@ -4739,6 +4743,20 @@ Python's `http` package, as a class with no instances whose modules and enums ar
 | `except CookieError` | `.except_(Http.cookies.CookieError, ...)` | under `Exception`: `Illegal key 'a b'` |
 
 A wrong kind of argument is refused in POOP's words: `Http.client.HTTPConnection("x.org").send("a")` answers `#send's data must be a bytes, got a str`. A value `http.client` refuses raises its own class and sentence: `Http.client.HTTPConnection("x.org:port")` is `InvalidURL: nonnumeric port: 'port'`.
+
+### `Http.cookiejar`
+
+Python's `http.cookiejar`, as a class with no instances, whole but for the expressions `CookieJar` holds ([ADR 365](doc/adr/0365-http-holds-cookiejar.md)).
+
+| Python | POOP | Answers |
+|---|---|---|
+| `CookieJar(policy)`, `for c in jar`, `len(jar)` | `Http.cookiejar.CookieJar(policy)`, `jar.do(...)`, `jar.len()` | a jar, a collection of `Cookie`s |
+| `jar.extract_cookies(response, request)`, `jar.make_cookies(...)`, `jar.add_cookie_header(request)` | the same | none, a `list` of cookies, none |
+| `jar.set_cookie(c)`, `jar.set_cookie_if_ok(c, request)`, `jar.clear(domain, path, name)`, `jar.clear_session_cookies()`, `jar.clear_expired_cookies()` | the same | none; a `KeyError` for a cookie the jar has none of |
+| `LWPCookieJar(filename)`, `MozillaCookieJar(filename)`, `save`, `load`, `revert` | the same, on `Http.cookiejar` | a jar kept in a file; `filename` is a `str` or a `Path`; `LoadError`, under `OSError`, for a file of another format |
+| `c.name`, `c.value`, `c.domain`, `c.path`, `c.expires` and the others | the same | attributes, which may be assigned |
+| `c.is_expired(now)`, `c.has_nonstandard_attr(name)`, `get_nonstandard_attr`, `set_nonstandard_attr` | the same | a `bool`, a `bool`, the value, none |
+| `class P(DefaultCookiePolicy)`, `def set_ok(self, cookie, request)` | `class P(Http.cookiejar.DefaultCookiePolicy)`, the same | a policy, which says what a jar keeps and sends back |
 
 ### `Http.server`
 

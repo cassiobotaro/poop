@@ -3742,6 +3742,463 @@ note.write_text("hi")
 "{} {}".format(note.with_suffix(".md"), note.parent.class_name()).print()
 """,
     ),
+    "cookies a jar keeps and sends back (ADR 365)": Pair(
+        python="""
+import base64, hashlib, http.server, threading
+class Page(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        p = self.path.removeprefix("http://nowhere.example")
+        if p == "/login":
+            self.answer(200, [("Set-Cookie", "session=abc; Path=/; HttpOnly"), ("Set-Cookie", "theme=dark; Max-Age=3600"), ("Set-Cookie", "admin=1; Domain=elsewhere.example")], b"welcome")
+        elif p == "/me":
+            self.answer(200, [], (self.headers.get("Cookie") or "nobody").encode())
+        elif p == "/move":
+            self.answer(302, [("Location", "/me")], b"")
+        elif p == "/loop":
+            self.answer(302, [("Location", "/loop")], b"")
+        elif p == "/agent":
+            self.answer(200, [], (self.headers["User-Agent"] + " " + str(self.headers.get("X-Seen"))).encode())
+        elif p == "/basic":
+            ok = self.headers.get("Authorization") == "Basic " + base64.b64encode(b"ana:tea").decode()
+            self.answer(200 if ok else 401, [] if ok else [("WWW-Authenticate", 'Basic realm="shop"')], b"in" if ok else b"")
+        elif p == "/digest":
+            ok = (self.headers.get("Authorization") or "").startswith('Digest username="ana", realm="shop", nonce="n1"')
+            self.answer(200 if ok else 401, [] if ok else [("WWW-Authenticate", 'Digest realm="shop", nonce="n1", qop="auth"')], b"in" if ok else b"")
+        else:
+            self.answer(404, [], b"lost")
+    def answer(self, code, headers, body):
+        self.send_response(code)
+        for name, value in headers:
+            self.send_header(name, value)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+    def log_message(self, *args):
+        pass
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
+threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
+base = "http://localhost.local:%d".replace("localhost.local", "127.0.0.1") % server.server_address[1]
+
+import os, tempfile
+from http.cookiejar import *
+from urllib.request import HTTPCookieProcessor, ProxyHandler, Request, build_opener, urlopen
+jar = CookieJar()
+opener = build_opener(ProxyHandler({}), HTTPCookieProcessor(jar))
+print(opener.open(base + "/me").read(), len(jar))
+print(opener.open(base + "/login").read(), len(jar))
+print(opener.open(base + "/me").read())
+print(opener.open(base + "/move").read())
+print(sorted(c.name for c in jar), jar)
+c = [c for c in jar if c.name == "session"][0]
+print(c, c.value, c.domain, c.path, c.port, c.secure, c.expires, c.discard, c.version, c.is_expired())
+print(c.has_nonstandard_attr("HttpOnly"), c.has_nonstandard_attr("x"), c.get_nonstandard_attr("x", "none"))
+c.value = "changed"
+print(opener.open(base + "/me").read())
+request = Request(base + "/x")
+jar.add_cookie_header(request)
+print(request.get_header("Cookie"))
+jar.clear_session_cookies()
+print([c.name for c in jar], 1)
+jar.clear("127.0.0.1", "/", "theme")
+print(len(jar))
+try:
+    jar.clear("127.0.0.1", None, "theme")
+except ValueError as e:
+    print(e)
+class Picky(DefaultCookiePolicy):
+    def set_ok(self, cookie, request):
+        print("set_ok", cookie.name, request.host == base[7:])
+        return cookie.name != "theme" and super().set_ok(cookie, request)
+picky = CookieJar(Picky(blocked_domains=["ads.example"]))
+response = build_opener(ProxyHandler({})).open(base + "/login")
+picky.extract_cookies(response, Request(base + "/login"))
+print([c.name for c in picky], len(picky.make_cookies(response, Request(base + "/login"))))
+p = DefaultCookiePolicy(allowed_domains=["a.example"], strict_ns_domain=DefaultCookiePolicy.DomainStrict)
+print(p.allowed_domains(), p.is_not_allowed("b.example"), p.is_blocked("b.example"), p.blocked_domains(), p.strict_ns_domain, p.netscape, p.rfc2965)
+class Never(CookiePolicy):
+    netscape = True
+    rfc2965 = False
+    hide_cookie2 = False
+    def set_ok(self, cookie, request):
+        return False
+    def return_ok(self, cookie, request):
+        return False
+none = CookieJar(policy=Never())
+none.extract_cookies(response, Request(base + "/login"))
+print(len(none), Never().domain_return_ok("a", Request(base)))
+folder = tempfile.mkdtemp()
+def cookie(name, value, **kw):
+    args = dict(version=0, name=name, value=value, port=None, port_specified=False, domain="a.example", domain_specified=False, domain_initial_dot=False, path="/", path_specified=True, secure=True, expires=4000000000, discard=False, comment=None, comment_url=None, rest={"HttpOnly": None})
+    args.update(kw)
+    return Cookie(**args)
+for kind in (LWPCookieJar, MozillaCookieJar):
+    name = os.path.join(folder, kind.__name__)
+    kept = kind(name)
+    kept.set_cookie(cookie("a", "1"))
+    kept.set_cookie(cookie("b", "2", expires=None, discard=True))
+    kept.save()
+    again = kind()
+    again.load(name)
+    print(again)
+    kept.save(ignore_discard=True)
+    again.revert(name, ignore_discard=True)
+    print(len(again), open(name).read())
+    open(name, "w").write("nothing")
+    try:
+        again.load(name)
+    except LoadError as e:
+        print(isinstance(e, OSError), str(e).replace(folder, ""))
+    try:
+        kind().save()
+    except ValueError as e:
+        print(e)
+""",
+        poop="""
+class Page(Http.server.BaseHTTPRequestHandler):
+    PAGES = {
+        "/login": lambda page: page.answer(200, [("Set-Cookie", "session=abc; Path=/; HttpOnly"), ("Set-Cookie", "theme=dark; Max-Age=3600"), ("Set-Cookie", "admin=1; Domain=elsewhere.example")], b"welcome"),
+        "/me": lambda page: page.answer(200, [], page.headers.get("Cookie", "nobody").encode()),
+        "/move": lambda page: page.answer(302, [("Location", "/me")], b""),
+        "/loop": lambda page: page.answer(302, [("Location", "/loop")], b""),
+        "/agent": lambda page: page.answer(200, [], (page.headers.get("User-Agent") + " " + page.headers.get("X-Seen").format()).encode()),
+        "/basic": lambda page: page.asks(page.headers.get("Authorization") == "Basic " + Base64.b64encode(b"ana:tea").decode(), 'Basic realm="shop"'),
+        "/digest": lambda page: page.asks(page.headers.get("Authorization", "").startswith('Digest username="ana", realm="shop", nonce="n1"'), 'Digest realm="shop", nonce="n1", qop="auth"'),
+    }
+    def do_GET(self):
+        self.PAGES.get(self.path.removeprefix("http://nowhere.example"), lambda page: page.answer(404, [], b"lost"))(self)
+    def asks(self, ok, how):
+        ok.if_true_if_false(
+            lambda: self.answer(200, [], b"in"),
+            lambda: self.answer(401, [("WWW-Authenticate", how)], b""),
+        )
+    def answer(self, code, headers, body):
+        self.send_response(code)
+        headers.do(lambda pair: self.send_header(pair.at(0), pair.at(1)))
+        self.send_header("Content-Length", body.len().format())
+        self.end_headers()
+        self.wfile.write(body)
+    def log_message(self, *args):
+        pass
+server = Http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
+Threading.Thread(target=lambda: server.serve_forever(0.01), daemon=True).start()
+base = "http://127.0.0.1:" + server.server_address.at(1).format()
+
+J = Http.cookiejar
+R = Urllib.request
+jar = J.CookieJar()
+opener = R.build_opener(R.ProxyHandler({}), R.HTTPCookieProcessor(jar))
+(opener.open(base + "/me").read(), jar.len()).print()
+(opener.open(base + "/login").read(), jar.len()).print()
+opener.open(base + "/me").read().print()
+opener.open(base + "/move").read().print()
+(jar.map(lambda c: c.name).sorted(), jar).print()
+c = jar.find(lambda c: c.name == "session")
+(c, c.value, c.domain, c.path, c.port, c.secure, c.expires, c.discard, c.version, c.is_expired()).print()
+(c.has_nonstandard_attr("HttpOnly"), c.has_nonstandard_attr("x"), c.get_nonstandard_attr("x", "none")).print()
+c.value = "changed"
+opener.open(base + "/me").read().print()
+request = R.Request(base + "/x")
+jar.add_cookie_header(request)
+request.get_header("Cookie").print()
+jar.clear_session_cookies()
+(list(jar.map(lambda c: c.name)), 1).print()
+jar.clear("127.0.0.1", "/", "theme")
+jar.len().print()
+Try(lambda: jar.clear("127.0.0.1", None, "theme")).except_(ValueError, lambda e: e.message().print()).run()
+class Picky(J.DefaultCookiePolicy):
+    def set_ok(self, cookie, request):
+        ("set_ok", cookie.name, request.host == base.removeprefix("http://")).print()
+        allowed = super().set_ok(cookie, request)
+        return allowed.and_(lambda: cookie.name != "theme")
+picky = J.CookieJar(Picky(blocked_domains=["ads.example"]))
+response = R.build_opener(R.ProxyHandler({})).open(base + "/login")
+picky.extract_cookies(response, R.Request(base + "/login"))
+(list(picky.map(lambda c: c.name)), picky.make_cookies(response, R.Request(base + "/login")).len()).print()
+D = J.DefaultCookiePolicy
+p = D(allowed_domains=["a.example"], strict_ns_domain=D.DomainStrict)
+(p.allowed_domains(), p.is_not_allowed("b.example"), p.is_blocked("b.example"), p.blocked_domains(), p.strict_ns_domain, p.netscape, p.rfc2965).print()
+class Never(J.CookiePolicy):
+    netscape = True
+    rfc2965 = False
+    hide_cookie2 = False
+    def set_ok(self, cookie, request):
+        return False
+    def return_ok(self, cookie, request):
+        return False
+none = J.CookieJar(policy=Never())
+none.extract_cookies(response, R.Request(base + "/login"))
+(none.len(), Never().domain_return_ok("a", R.Request(base))).print()
+folder = Tempfile.mkdtemp()
+cookie = lambda name, value, expires=4000000000, discard=False: J.Cookie(version=0, name=name, value=value, port=None, port_specified=False, domain="a.example", domain_specified=False, domain_initial_dot=False, path="/", path_specified=True, secure=True, expires=expires, discard=discard, comment=None, comment_url=None, rest={"HttpOnly": None})
+class Files:
+    def run(self, kind):
+        name = Os.path.join(folder, kind.name())
+        kept = kind(name)
+        kept.set_cookie(cookie("a", "1"))
+        kept.set_cookie(cookie("b", "2", expires=None, discard=True))
+        kept.save()
+        again = kind()
+        again.load(name)
+        again.print()
+        kept.save(ignore_discard=True)
+        again.revert(name, ignore_discard=True)
+        (again.len(), Path(name).read_text()).print()
+        Path(name).write_text("nothing")
+        Try(lambda: again.load(name)).except_(J.LoadError, lambda e: (e.is_instance(OSError), e.message().replace(folder, "")).print()).run()
+        Try(lambda: kind().save()).except_(ValueError, lambda e: e.message().print()).run()
+[J.LWPCookieJar, J.MozillaCookieJar].do(lambda kind: Files().run(kind))
+""",
+    ),
+    "openers, their handlers and what a program overrides (ADR 364)": Pair(
+        python="""
+import base64, hashlib, http.server, threading
+class Page(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        p = self.path.removeprefix("http://nowhere.example")
+        if p == "/login":
+            self.answer(200, [("Set-Cookie", "session=abc; Path=/; HttpOnly"), ("Set-Cookie", "theme=dark; Max-Age=3600"), ("Set-Cookie", "admin=1; Domain=elsewhere.example")], b"welcome")
+        elif p == "/me":
+            self.answer(200, [], (self.headers.get("Cookie") or "nobody").encode())
+        elif p == "/move":
+            self.answer(302, [("Location", "/me")], b"")
+        elif p == "/loop":
+            self.answer(302, [("Location", "/loop")], b"")
+        elif p == "/agent":
+            self.answer(200, [], (self.headers["User-Agent"] + " " + str(self.headers.get("X-Seen"))).encode())
+        elif p == "/basic":
+            ok = self.headers.get("Authorization") == "Basic " + base64.b64encode(b"ana:tea").decode()
+            self.answer(200 if ok else 401, [] if ok else [("WWW-Authenticate", 'Basic realm="shop"')], b"in" if ok else b"")
+        elif p == "/digest":
+            ok = (self.headers.get("Authorization") or "").startswith('Digest username="ana", realm="shop", nonce="n1"')
+            self.answer(200 if ok else 401, [] if ok else [("WWW-Authenticate", 'Digest realm="shop", nonce="n1", qop="auth"')], b"in" if ok else b"")
+        else:
+            self.answer(404, [], b"lost")
+    def answer(self, code, headers, body):
+        self.send_response(code)
+        for name, value in headers:
+            self.send_header(name, value)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+    def log_message(self, *args):
+        pass
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
+threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
+base = "http://localhost.local:%d".replace("localhost.local", "127.0.0.1") % server.server_address[1]
+
+import io
+import urllib.request
+from urllib.error import HTTPError, URLError
+from urllib.request import *
+direct = ProxyHandler({})
+def refused(opener, url):
+    try:
+        print(opener.open(url).read())
+    except HTTPError as e:
+        print("HTTPError", e.code, e.reason.replace("\\n", " "), e.read())
+    except URLError as e:
+        print("URLError", e.reason)
+opener = build_opener(direct)
+opener.addheaders = [("User-agent", "tests")]
+print(opener.open(base + "/agent").read(), opener.addheaders)
+opener.addheaders.append(("X-Seen", "yes"))
+print(opener.open(base + "/agent").read())
+refused(opener, base + "/gone")
+refused(opener, base + "/loop")
+refused(opener, "foo:bar")
+class Seen(BaseHandler):
+    handler_order = 450
+    def http_request(self, request):
+        print("request", request.get_full_url() == base + request.selector, request.get_method())
+        request.add_header("X-Seen", "2")
+        return request
+    def http_response(self, request, response):
+        print("response", response.status, response.code, response.msg, response.headers["Content-Length"])
+        return response
+    def http_error_404(self, req, fp, code, msg, headers):
+        print("missing", code, msg, fp.read(), self.parent is mine)
+        return io.BytesIO(b"instead")
+    def foo_open(self, req):
+        print("foo", req.type, req.full_url)
+        return io.BytesIO(b"foo!")
+mine = build_opener(direct, Seen)
+print(mine.open(base + "/agent", timeout=5).read().endswith(b" 2"))
+print(mine.open(base + "/gone").read())
+print(mine.open("foo:bar").read())
+class Stay(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        print("redirect", code, msg, newurl == base + "/me", headers["Location"])
+        return None
+refused(build_opener(direct, Stay()), base + "/move")
+class Few(HTTPRedirectHandler):
+    max_repeats = 1
+    inf_msg = "stop: "
+    def http_error_302(self, *args):
+        print("302")
+        return super().http_error_302(*args)
+refused(build_opener(direct, Few), base + "/loop")
+names = [type(h).__name__ for h in build_opener(direct, Few).handlers]
+print("Few" in names, "HTTPRedirectHandler" in names)
+manager = HTTPPasswordMgr()
+manager.add_password("shop", base, "ana", "tea")
+print(manager.find_user_password("shop", base + "/basic"), manager.find_user_password("other", base), manager.reduce_uri("http://a.example/x"))
+print(manager.is_suburi(("a", "/x"), ("a", "/x/y")))
+refused(build_opener(direct), base + "/basic")
+refused(build_opener(direct, HTTPBasicAuthHandler(manager)), base + "/basic")
+refused(build_opener(direct, HTTPDigestAuthHandler(manager)), base + "/digest")
+refused(build_opener(direct, HTTPBasicAuthHandler()), base + "/basic")
+class Asked(HTTPPasswordMgrWithDefaultRealm):
+    def find_user_password(self, realm, authuri):
+        print("asked", realm)
+        return super().find_user_password(realm, authuri)
+asked = Asked()
+asked.add_password(None, [base], "ana", "tea")
+handler = HTTPBasicAuthHandler(asked)
+print(handler.passwd is asked, handler.auth_header, handler.handler_order)
+refused(build_opener(direct, handler), base + "/basic")
+prior = HTTPPasswordMgrWithPriorAuth()
+prior.add_password(None, base, "ana", "tea", is_authenticated=True)
+print(prior.is_authenticated(base + "/basic"), prior.is_authenticated("http://b.example/"))
+refused(build_opener(direct, HTTPBasicAuthHandler(prior)), base + "/basic")
+class Proxy(ProxyHandler):
+    def proxy_open(self, req, proxy, type):
+        print("proxy", proxy, type)
+        req.set_proxy(base[7:], "http")
+through = build_opener(Proxy({"http": "http://proxy.example:1"}))
+print(through.open("http://nowhere.example/me").read(), Proxy.handler_order)
+install_opener(mine)
+print(urlopen("foo:baz").read())
+install_opener(None)
+import http.client
+class Slow(http.client.HTTPConnection):
+    def putheader(self, header, *values):
+        if header == "X-Seen":
+            print(header, values)
+        super().putheader(header, *values)
+class Own(HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(Slow, req)
+print(build_opener(direct, Own).open(Request(base + "/agent", headers={"X-seen": "3"})).read()[-2:])
+print(build_opener(direct).open("data:text/plain,hi").read(), sorted([HTTPErrorProcessor(), ProxyHandler({}), Seen()])[0].handler_order)
+""",
+        poop="""
+class Page(Http.server.BaseHTTPRequestHandler):
+    PAGES = {
+        "/login": lambda page: page.answer(200, [("Set-Cookie", "session=abc; Path=/; HttpOnly"), ("Set-Cookie", "theme=dark; Max-Age=3600"), ("Set-Cookie", "admin=1; Domain=elsewhere.example")], b"welcome"),
+        "/me": lambda page: page.answer(200, [], page.headers.get("Cookie", "nobody").encode()),
+        "/move": lambda page: page.answer(302, [("Location", "/me")], b""),
+        "/loop": lambda page: page.answer(302, [("Location", "/loop")], b""),
+        "/agent": lambda page: page.answer(200, [], (page.headers.get("User-Agent") + " " + page.headers.get("X-Seen").format()).encode()),
+        "/basic": lambda page: page.asks(page.headers.get("Authorization") == "Basic " + Base64.b64encode(b"ana:tea").decode(), 'Basic realm="shop"'),
+        "/digest": lambda page: page.asks(page.headers.get("Authorization", "").startswith('Digest username="ana", realm="shop", nonce="n1"'), 'Digest realm="shop", nonce="n1", qop="auth"'),
+    }
+    def do_GET(self):
+        self.PAGES.get(self.path.removeprefix("http://nowhere.example"), lambda page: page.answer(404, [], b"lost"))(self)
+    def asks(self, ok, how):
+        ok.if_true_if_false(
+            lambda: self.answer(200, [], b"in"),
+            lambda: self.answer(401, [("WWW-Authenticate", how)], b""),
+        )
+    def answer(self, code, headers, body):
+        self.send_response(code)
+        headers.do(lambda pair: self.send_header(pair.at(0), pair.at(1)))
+        self.send_header("Content-Length", body.len().format())
+        self.end_headers()
+        self.wfile.write(body)
+    def log_message(self, *args):
+        pass
+server = Http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
+Threading.Thread(target=lambda: server.serve_forever(0.01), daemon=True).start()
+base = "http://127.0.0.1:" + server.server_address.at(1).format()
+
+R = Urllib.request
+E = Urllib.error
+direct = R.ProxyHandler({})
+refused = lambda opener, url: Try(lambda: opener.open(url).read().print()).except_(
+    E.HTTPError, lambda e: ("HTTPError", e.code, e.reason.replace("\\n", " "), e.read()).print()
+).except_(E.URLError, lambda e: ("URLError", e.reason).print()).run()
+opener = R.build_opener(direct)
+opener.addheaders = [("User-agent", "tests")]
+(opener.open(base + "/agent").read(), opener.addheaders).print()
+opener.addheaders.append(("X-Seen", "yes"))
+opener.open(base + "/agent").read().print()
+refused(opener, base + "/gone")
+refused(opener, base + "/loop")
+refused(opener, "foo:bar")
+class Seen(R.BaseHandler):
+    handler_order = 450
+    def http_request(self, request):
+        ("request", request.get_full_url() == base + request.selector, request.get_method()).print()
+        request.add_header("X-Seen", "2")
+        return request
+    def http_response(self, request, response):
+        ("response", response.status, response.code, response.msg, response.headers.at("Content-Length")).print()
+        return response
+    def http_error_404(self, req, fp, code, msg, headers):
+        ("missing", code, msg, fp.read(), self.parent.is_identical(mine)).print()
+        return Io.BytesIO(b"instead")
+    def foo_open(self, req):
+        ("foo", req.type, req.full_url).print()
+        return Io.BytesIO(b"foo!")
+mine = R.build_opener(direct, Seen)
+mine.open(base + "/agent", timeout=5).read().endswith(b" 2").print()
+mine.open(base + "/gone").read().print()
+mine.open("foo:bar").read().print()
+class Stay(R.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        ("redirect", code, msg, newurl == base + "/me", headers.at("Location")).print()
+        return None
+refused(R.build_opener(direct, Stay()), base + "/move")
+class Few(R.HTTPRedirectHandler):
+    max_repeats = 1
+    inf_msg = "stop: "
+    def http_error_302(self, *args):
+        "302".print()
+        return super().http_error_302(*args)
+refused(R.build_opener(direct, Few), base + "/loop")
+names = list(R.build_opener(direct, Few).handlers.map(lambda h: h.class_name()))
+(names.includes("Few"), names.includes("HTTPRedirectHandler")).print()
+manager = R.HTTPPasswordMgr()
+manager.add_password("shop", base, "ana", "tea")
+(manager.find_user_password("shop", base + "/basic"), manager.find_user_password("other", base), manager.reduce_uri("http://a.example/x")).print()
+manager.is_suburi(("a", "/x"), ("a", "/x/y")).print()
+refused(R.build_opener(direct), base + "/basic")
+refused(R.build_opener(direct, R.HTTPBasicAuthHandler(manager)), base + "/basic")
+refused(R.build_opener(direct, R.HTTPDigestAuthHandler(manager)), base + "/digest")
+refused(R.build_opener(direct, R.HTTPBasicAuthHandler()), base + "/basic")
+class Asked(R.HTTPPasswordMgrWithDefaultRealm):
+    def find_user_password(self, realm, authuri):
+        ("asked", realm).print()
+        return super().find_user_password(realm, authuri)
+asked = Asked()
+asked.add_password(None, [base], "ana", "tea")
+handler = R.HTTPBasicAuthHandler(asked)
+(handler.passwd.is_identical(asked), handler.auth_header, handler.handler_order).print()
+refused(R.build_opener(direct, handler), base + "/basic")
+prior = R.HTTPPasswordMgrWithPriorAuth()
+prior.add_password(None, base, "ana", "tea", is_authenticated=True)
+(prior.is_authenticated(base + "/basic"), prior.is_authenticated("http://b.example/")).print()
+refused(R.build_opener(direct, R.HTTPBasicAuthHandler(prior)), base + "/basic")
+class Proxy(R.ProxyHandler):
+    def proxy_open(self, req, proxy, type):
+        ("proxy", proxy, type).print()
+        req.set_proxy(base.removeprefix("http://"), "http")
+through = R.build_opener(Proxy({"http": "http://proxy.example:1"}))
+(through.open("http://nowhere.example/me").read(), Proxy.handler_order).print()
+R.install_opener(mine)
+R.urlopen("foo:baz").read().print()
+R.install_opener(None)
+class Slow(Http.client.HTTPConnection):
+    def putheader(self, header, *values):
+        (header == "X-Seen").if_true(lambda: (header, values).print())
+        super().putheader(header, *values)
+class Own(R.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(Slow, req)
+R.build_opener(direct, Own).open(R.Request(base + "/agent", headers={"X-seen": "3"})).read().slice(-2, None).print()
+(R.build_opener(direct).open("data:text/plain,hi").read(), [R.HTTPErrorProcessor(), R.ProxyHandler({}), Seen()].sorted().at(0).handler_order).print()
+""",
+    ),
     "a server's, a cookie's and a test's overrides (ADR 334)": Pair(
         python="""
 import http.cookies

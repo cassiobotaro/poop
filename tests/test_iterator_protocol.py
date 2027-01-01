@@ -67,7 +67,8 @@ from poop.types.tempfile_ import SpooledFile
 from poop.types.threading_ import ThreadingModule
 from poop.types.tuple import Tuple
 from poop.types.unicodedata_ import Unicodedata
-from poop.types.urllib_request import HTTPResponse, RequestModule
+from poop.types.urllib_openers import RequestModule
+from poop.types.urllib_request import HTTPResponse
 from poop.types.weakref_ import WeakSet
 from poop.types.zip import Zip
 from tests._support import native_http_response

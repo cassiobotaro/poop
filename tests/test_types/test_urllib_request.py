@@ -14,42 +14,12 @@ import pytest
 from poop.errors import ExecutionError
 from poop.interpreter import Interpreter
 from poop.types._selectors import is_message
+from poop.types.urllib_openers import RequestModule
 from poop.types.urllib_request import (
     ErrorModule,
-    RequestModule,
     RobotFileParser,
     RobotParserModule,
 )
-
-# The opener machinery ADR 139 leaves out: handlers a program would subclass,
-# and the opener that chains them.
-_LEFT_OUT = {
-    "OpenerDirector",
-    "BaseHandler",
-    "HTTPDefaultErrorHandler",
-    "HTTPRedirectHandler",
-    "HTTPCookieProcessor",
-    "ProxyHandler",
-    "HTTPPasswordMgr",
-    "HTTPPasswordMgrWithDefaultRealm",
-    "HTTPPasswordMgrWithPriorAuth",
-    "AbstractBasicAuthHandler",
-    "HTTPBasicAuthHandler",
-    "ProxyBasicAuthHandler",
-    "AbstractDigestAuthHandler",
-    "HTTPDigestAuthHandler",
-    "ProxyDigestAuthHandler",
-    "HTTPHandler",
-    "FileHandler",
-    "FTPHandler",
-    "CacheFTPHandler",
-    "DataHandler",
-    "UnknownHandler",
-    "HTTPErrorProcessor",
-    "install_opener",
-    "build_opener",
-    "HTTPSHandler",
-}
 
 
 class _Handler(http.server.BaseHTTPRequestHandler):
@@ -121,9 +91,9 @@ def _caught(send: str, kind: str, capsys: pytest.CaptureFixture[str]) -> str:
     )
 
 
-def test_request_mirrors_urllib_request_but_the_opener_machinery() -> None:
+def test_request_mirrors_every_name_of_urllib_request() -> None:
     mirrored = {name for name in vars(RequestModule) if is_message(name)}
-    assert mirrored == set(urllib.request.__all__) - _LEFT_OUT
+    assert mirrored == set(urllib.request.__all__)
 
 
 def test_error_mirrors_every_name_of_urllib_error() -> None:

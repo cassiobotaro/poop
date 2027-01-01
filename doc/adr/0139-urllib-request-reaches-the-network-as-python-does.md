@@ -14,6 +14,8 @@ Amended by [317. What a mirror's object sends itself reaches the override](0317-
 
 Amended by [318. An exception Python builds from its parts is built from them](0318-an-exception-python-builds-from-its-parts-is-built-from-them.md)
 
+Amended by [364. Urllib.request holds openers a program extends](0364-urllib-request-holds-openers-a-program-extends.md)
+
 ## Context
 
 ADR 138 made `Urllib` an injected class and `urllib.parse` its attribute, and left `request`, `error` and `robotparser` out: they open connections, and POOP had no access to the network. ADR 128 kept the network out of `Async` too.
