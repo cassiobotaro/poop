@@ -262,3 +262,9 @@ Math.prod([Fraction(1, 2)]).class_().name().print()
 
 def test_a_str_is_still_no_real_number() -> None:
     assert "#sqrt expects a real number, got a str" in _refusal('Math.sqrt("2")')
+
+
+def test_sumprod_ends_with_the_shorter_of_its_collections() -> None:
+    assert "ValueError: Inputs are not the same length" in _refusal(
+        "Math.sumprod([1, 2], Itertools.count())"
+    )
