@@ -529,3 +529,57 @@ def test_a_run_of_calls_is_found_among_them(
 ) -> None:
     source = f"m = M.Mock()\n[1, 2, 3].do(m)\nm.mock_calls.includes({sought}).print()"
     assert _printed(source, capsys) == f"{found}\n"
+
+
+_SPECD = """
+class Shop:
+    def price(self, item):
+        return 10
+    async def fetch(self, item):
+        return 20
+"""
+
+
+@pytest.mark.parametrize(
+    ("asked", "answer"),
+    [
+        ("f.assert_called_with(1)", "None"),
+        ("f.assert_called_once_with(item=1)", "None"),
+        ("f.assert_called_once()", "None"),
+        ("f.assert_any_call(1)", "None"),
+        ("f.assert_has_calls([M.call(1)])", "None"),
+        ("f.assert_has_calls([M.call(1)], any_order=True)", "None"),
+        ("f.reset_mock()", "None"),
+        ("f.call_count", "1"),
+    ],
+)
+@pytest.mark.parametrize("spec", ["lambda item: item", "Shop().price"])
+def test_an_autospecced_function_checks_its_calls(
+    spec: str, asked: str, answer: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f"{_SPECD}\nf = M.create_autospec({spec})\nf(1)\n{asked}.print()"
+    assert _printed(source, capsys) == f"{answer}\n"
+
+
+def test_an_autospecced_function_refuses_a_call_it_was_not_sent() -> None:
+    source = "f = M.create_autospec(lambda item: item)\nf(1)\n"
+    assert "Calls not found" in _refusal(f"{source}f.assert_has_calls([M.call(2)])")
+    assert "assert_awaited" in _refusal(f"{source}f.assert_awaited()")
+
+
+def test_an_autospecced_async_method_checks_what_was_awaited(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = f"""{_SPECD}
+class Main:
+    async def run(self):
+        f = M.create_autospec(Shop().fetch, return_value=3)
+        f(1).await_().print()
+        f.assert_awaited_once_with(1).print()
+        f.assert_has_awaits([M.call(1)]).print()
+        f.assert_not_awaited()
+Try(lambda: Async.run(Main().run())).except_(
+    AssertionError, lambda e: "awaited".print()
+).run()
+"""
+    assert _printed(source, capsys) == "3\nNone\nNone\nawaited\n"
