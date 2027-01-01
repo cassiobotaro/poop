@@ -3974,6 +3974,7 @@ Python's `enum` module, as the six names a program imports from it ([ADR 103](do
 | `class Color(str, Enum): RED = "r"` | the same | a member that is a `str` too, `Color.RED == "r"`, and prints as `Color.RED`; so with `int`, `float` or any other type of value ([ADR 306](doc/adr/0306-an-enum-mixes-in-a-type-of-value-and-is-found-by-a-tuple.md)) |
 | `class Day(date, Enum): FIRST = 2020, 1, 1` | `class Day(Date, Enum): FIRST = 2020, 1, 1` | a member that is a `Date` too, whose value is `Date(2020, 1, 1)`; so with `Decimal`, `Counter` or any other class of the library, and with a dataclass |
 | `_generate_next_value_`, `_missing_` | the same | the hooks `auto()` and a failed lookup call, handed POOP values |
+| `self._add_alias_("name")`, `self._add_value_alias_(value)` | the same | another name or value that finds the member, given in the enum's `__init__` |
 | `Color["RED"]` | `Color.at("RED")` | the member, aliases included; a missing name raises `KeyError` |
 | `len(Color)`, `list(Color)`, `for c in Color:` | `Color.len()`, `Color.list()`, `Color.do(lambda c: …)`, `Color.iter()` | the canonical members, in definition order |
 | `x in Color` | `Color.includes(x)` | a member, or a value a member holds; `contains` answers the same ([ADR 288](doc/adr/0288-an-enum-and-a-flag-answer-includes.md)) |

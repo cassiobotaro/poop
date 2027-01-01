@@ -45,6 +45,7 @@ from poop.types.meta import (
     class_side_attribute,
     written_qualname,
 )
+from poop.types.named_tuple import _NamedTuple
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -133,6 +134,9 @@ class _Body(enum.EnumDict):
 def _native_autos(value: object) -> object:
     """`auto(), "label"` as a `tuple`, inside which `enum` replaces the `auto`."""
     if isinstance(value, Tuple) and any(isinstance(item, enum.auto) for item in value):
+        if isinstance(value, _NamedTuple):
+            # `enum` builds the replaced one with the class of this.
+            return type("tuple", (_Kept,), {"kind": type(value)})(value._items)
         return value._items
     return value
 
@@ -704,19 +708,50 @@ def _pair(item: object) -> object:
     return to_python(item)
 
 
+class _Kept(tuple[Any, ...]):
+    """A member's value of a kind of `tuple`, such as a named one's, unpacked.
+
+    `enum` unpacks a `tuple` into the arguments of `__init__`, and a program
+    reads the value back as the object its class body wrote.
+    """
+
+    kind: type[_NamedTuple]
+    poop: Tuple | None = None
+
+    def answer(self) -> Tuple:
+        if self.poop is None:
+            self.poop = self.kind.make(Tuple(*(_as_object(item) for item in self)))
+        return self.poop
+
+
+def _as_object(item: object) -> Object:
+    return cast("Object", to_poop(item))
+
+
 def _member_value(entry: object, *, flag: bool) -> object:
     if flag:
         return to_python(entry)
-    if isinstance(entry, Tuple):
+    if type(entry) is Tuple:
         return entry._items
+    if isinstance(entry, Tuple):
+        kept = _Kept(entry._items)
+        kept.poop = entry
+        return kept
     return entry
 
 
 def _answer(value: object) -> object:
     """A member's value as POOP: a `Tuple` again, or the native wrapped."""
+    if isinstance(value, _Kept):
+        return value.answer()
     if type(value) is tuple:
         return Tuple(*(cast("Object", to_poop(element)) for element in value))
     return to_poop(value)
+
+
+def value_of(member: enum.Enum) -> object:
+    """What `member.value` answers, whatever a program's `value` does."""
+    return _answer(member._value_)
 
 
 def _described(value: object) -> str:
@@ -791,7 +826,34 @@ class _MemberMixin(_Mixin):
 
     @property
     def value(self) -> object:
-        return _answer(cast("enum.Enum", self)._value_)
+        return value_of(cast("enum.Enum", self))
+
+    def _add_alias_(self, name: object) -> NoneClass:
+        """Another name for the member, given inside the class body."""
+        raw = to_python(name)
+        if not isinstance(raw, str):
+            raise mirrors.TypeError(
+                f"#_add_alias_ takes a name as a str, got {_described(name)}"
+            )
+        try:
+            cast("Any", type(self))._add_member_(raw, self)
+        except NameError as exc:
+            reraise_programs_own(exc)
+            raise mirrors.NameError(str(exc)) from None
+        return none
+
+    def _add_value_alias_(self, value: object) -> NoneClass:
+        """Another value that finds the member, given inside the class body."""
+        kind = type(self)
+        try:
+            enum.Enum._add_value_alias_(
+                cast("enum.Enum", self),
+                _member_value(value, flag=issubclass(kind, enum.Flag)),
+            )
+        except ValueError as exc:
+            reraise_programs_own(exc)
+            raise mirrors.ValueError(str(exc)) from None
+        return none
 
     def __dir__(self) -> list[str]:
         # `enum.Enum.__dir__` reads `type(self).mro()`, which `PoopMeta`
