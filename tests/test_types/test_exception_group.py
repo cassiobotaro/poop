@@ -349,3 +349,72 @@ def test_a_part_of_a_built_group_reads_as_the_group_does(
         "str(g.subgroup(ValueError)).print()\nstr(g.split(KeyError).at(1)).print()\n"
     )
     assert _out(source, capsys) == "boom (1 sub-exception)\nboom (2 sub-exceptions)\n"
+
+
+_DERIVING = """
+class Tagged(ExceptionGroup):
+    def __init__(self, message, members):
+        self.tag = message
+
+    def derive(self, members):
+        list(members.map(lambda each: each.class_name())).print()
+        return Tagged("part", members)
+
+
+group = Tagged("all", [
+    ValueError(1), TypeError(2), Tagged("in", [ValueError(3), KeyError(4)])
+])
+"""
+
+
+def test_a_program_s_derive_is_handed_a_list(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        _DERIVING
+        + """
+group.add_note("seen")
+parts = group.split(ValueError)
+parts.do(lambda part: (part.tag, part.exceptions.len()).print())
+group.subgroup(KeyError).tag.print()
+group.subgroup(OSError).print()
+group.subgroup(Tagged).is_identical(group).print()
+"""
+    )
+    assert _out(source, capsys) == (
+        "ValueError\nKeyError\nValueError Tagged\nTypeError Tagged\n"
+        "part 2\npart 2\nKeyError\nTagged\npart\nNone\nTrue\n"
+    )
+
+
+def test_except_star_and_suppress_derive_their_parts(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Plain(ExceptionGroup):
+    def derive(self, members):
+        return Plain("part", members)
+
+
+raising = lambda: Plain.raise_("all", [ValueError(1), TypeError(2)])
+Try(raising).except_star(ValueError, lambda g: g.class_name().print()).except_star(
+    TypeError, lambda g: g.class_name().print()
+).run()
+Try(
+    lambda: With(lambda: Contextlib.suppress(ValueError)).do(lambda _: raising())
+).except_(Plain, lambda g: g.class_name().print()).run()
+"""
+    assert _out(source, capsys) == "Plain\nPlain\nPlain\n"
+
+
+def test_a_derive_that_answers_no_group_is_refused() -> None:
+    source = """
+class Broken(ExceptionGroup):
+    def derive(self, members):
+        return 3
+
+
+Broken("all", [ValueError(1), TypeError(2)]).split(ValueError)
+"""
+    with pytest.raises(ExecutionError, match="derive must answer an ExceptionGroup"):
+        Interpreter().run_source(source)

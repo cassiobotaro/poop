@@ -39,7 +39,7 @@ sweeps both packages for it.
 import builtins
 from importlib import import_module
 from types import FunctionType, MethodType
-from typing import TYPE_CHECKING, Literal, Never, cast, get_args
+from typing import TYPE_CHECKING, Any, Literal, Never, cast, get_args
 
 from poop.types._cloak import cloak, cloak_callable
 from poop.types._message import article, describe_operand, poop_message
@@ -51,6 +51,7 @@ from poop.types.object import MessageNotUnderstood, Object
 lazy from poop.types._argument import a_collection, a_text
 lazy from poop.types._bridge import to_poop, to_python
 lazy from poop.types._taken import positions
+lazy from poop.types._unequal import written_by_program
 lazy from poop.types._unwrap import _unwrap_bool
 lazy from poop.types.block import _count
 lazy from poop.types.boolean import to_boolean
@@ -865,10 +866,10 @@ def _os_error_constructor() -> object:
     """
 
     def new(cls: type[OSError], *args: object, **kwargs: object) -> object:
-        natives = tuple(to_python(arg) for arg in args)
         if cls.__init__ is not MIRRORS["OSError"].__init__:
             # Python leaves the arguments to an `__init__` a subclass writes.
             return OSError.__new__(cls)
+        natives = tuple(to_python(arg) for arg in args)
         kind: type = cls
         if cls is MIRRORS["OSError"] and len(natives) >= _ERRNO_AND_STRERROR:
             kind = NATIVE_TO_POOP.get(type(OSError(*natives[:2])), cls)
@@ -877,7 +878,6 @@ def _os_error_constructor() -> object:
     return new
 
 
-def _os_error_str(self: OSError) -> str:
 def _parsed(
     kind: type[OSError], natives: tuple[object, ...], kwargs: dict[str, object]
 ) -> OSError:
@@ -908,6 +908,7 @@ def _os_error_init(self: OSError, *args: object, **kwargs: object) -> None:
     vars(BaseException)["args"].__set__(self, made.args)
 
 
+def _os_error_str(self: OSError) -> str:
     """Python's `[Errno 2] gone: 'x'` for one built from its fields.
 
     One POOP raises carries its sentence alone and reads as that sentence,
@@ -1018,14 +1019,7 @@ def _group_exceptions(self: BaseExceptionGroup) -> object:
     walks the group. One CPython raised, handed in as a caught `Error`,
     answers as that `Error` again, since the native answers no message.
     """
-    return Tuple(
-        *(
-            cast("Object", member)
-            if isinstance(type(member), PoopExcMeta)
-            else Error(member)
-            for member in _group_members_of(self)
-        )
-    )
+    return Tuple(*map(_shown_member, _group_members_of(self)))
 
 
 def _caught_group_exceptions(self: BaseExceptionGroup) -> object:
@@ -1069,13 +1063,75 @@ def _caught(group: BaseExceptionGroup | None) -> Object:
     return none if group is None else Error(group)
 
 
+def group_parts(
+    group: BaseExceptionGroup,
+    matches: Callable[[BaseException], bool],
+    *,
+    with_rest: bool = True,
+) -> tuple[Any, Any]:
+    """Python's `split`, which hands a program's `derive` a POOP `list`.
+
+    `subgroup` has no use for the rest, and derives no group of it.
+    """
+    if not _derives(group):
+        return BaseExceptionGroup.split(group, matches)
+    if matches(group):
+        return group, None
+    matching: list[BaseException] = []
+    others: list[BaseException] = []
+    for member in _group_members_of(group):
+        if isinstance(member, BaseExceptionGroup):
+            match, rest = group_parts(member, matches, with_rest=with_rest)
+        else:
+            match, rest = (member, None) if matches(member) else (None, member)
+        if match is not None:
+            matching.append(match)
+        if rest is not None and with_rest:
+            others.append(rest)
+    return _derived(group, matching), _derived(group, others)
+
+
+def _derives(group: BaseExceptionGroup) -> bool:
+    """Whether `group`, or one it holds, is of a class that writes `derive`."""
+    return written_by_program(group, "derive") or any(
+        _derives(member)
+        for member in _group_members_of(group)
+        if isinstance(member, BaseExceptionGroup)
+    )
+
+
+def _derived(
+    group: BaseExceptionGroup, members: list[BaseException]
+) -> BaseExceptionGroup | None:
+    """A part of `group`, with what CPython copies onto it."""
+    if not members:
+        return None
+    made = to_python(cast("Any", group).derive(List(*map(_shown_member, members))))
+    if not isinstance(made, BaseExceptionGroup):
+        raise MIRRORS["TypeError"](
+            f"derive must answer an ExceptionGroup, got {describe_operand(made)}"
+        )
+    made.__traceback__ = group.__traceback__
+    made.__context__ = group.__context__
+    made.__cause__ = group.__cause__
+    made.__suppress_context__ = group.__suppress_context__
+    if notes := getattr(group, "__notes__", None):
+        made.__notes__ = list(notes)
+    return made
+
+
+def _shown_member(member: BaseException) -> Object:
+    own = isinstance(type(member), PoopExcMeta)
+    return cast("Object", member) if own else Error(member)
+
+
 def _group_splitter(
     part: Callable[[BaseExceptionGroup | None], Object],
 ) -> Callable[[BaseExceptionGroup, object], object]:
     def split(self: BaseExceptionGroup, condition: object) -> object:
         """Python's `split`: the matching part and the rest, `none` for an empty one."""
         matches = _group_condition("split", condition)
-        match, rest = BaseExceptionGroup.split(self, matches)
+        match, rest = group_parts(self, matches)
         return Tuple(part(match), part(rest))
 
     return split
@@ -1092,7 +1148,7 @@ def _group_picker(
     def subgroup(self: BaseExceptionGroup, condition: object) -> object:
         """Python's `subgroup`: the matching part, or `none`."""
         matches = _group_condition("subgroup", condition)
-        return part(BaseExceptionGroup.subgroup(self, matches))
+        return part(group_parts(self, matches, with_rest=False)[0])
 
     return subgroup
 
@@ -1126,6 +1182,7 @@ _NAMESPACES: dict[str, dict[str, object]] = {
     "StopIteration": {"value": _coded_attribute(StopIteration, "value", writable=True)},
     "OSError": {
         "__new__": _os_error_constructor(),
+        "__init__": _os_error_init,
         "__str__": _os_error_str,
         **{name: _coded_attribute(OSError, name, writable=True) for name in _OS_FIELDS},
     },
@@ -1135,6 +1192,8 @@ _NAMESPACES: dict[str, dict[str, object]] = {
         name: _coded_attribute(ImportError, name, writable=True)
         for name in ("msg", "name", "path", "name_from")
     },
+    "NameError": {"name": _coded_attribute(NameError, "name", writable=True)},
+    "AttributeError": {"name": _coded_attribute(AttributeError, "name", writable=True)},
     # A group's members and Python's three messages on them (ADR 266).
     "BaseExceptionGroup": {
         "__new__": _group_new,
@@ -1182,7 +1241,6 @@ def module_mirror(
 
     Built as the builtin mirrors are, and known to `poop_class_of`, so a
     caught one answers its own `kind()`. Kept out of `MIRRORS`, which
-        "__init__": _os_error_init,
     `ExceptionTransformer` binds into every program: a program reaches it
     through the class that mirrors its module (`Re.PatternError`), as a
     Python program reaches it through the module.
@@ -1192,11 +1250,12 @@ def module_mirror(
     the second parent of one that has two, as `calendar.IllegalMonthError`
     is an `IndexError` too, or is a tuple of the others of one with more.
     """
-    "NameError": {"name": _coded_attribute(NameError, "name", writable=True)},
-    "AttributeError": {"name": _coded_attribute(AttributeError, "name", writable=True)},
     if issubclass(native, OSError) and native.__str__ is OSError.__str__:
         # Handed down by hand, as the builtins of the family have it.
         namespace = {"__str__": _os_error_str, **(namespace or {})}
+    if issubclass(native, OSError) and native.__init__ is not OSError.__init__:
+        # Its own stands before the one the mirror of `OSError` hands down.
+        namespace = {"__init__": native.__init__, **(namespace or {})}
     return _make(native, parent, namespace, (also,) if isinstance(also, str) else also)
 
 
@@ -1255,9 +1314,6 @@ _MIRRORED_IN: dict[str, str] = {
     "http.cookies": "http_errors",
     "imaplib": "imaplib_",
     "io": "io_",
-    if issubclass(native, OSError) and native.__init__ is not OSError.__init__:
-        # Its own stands before the one the mirror of `OSError` hands down.
-        namespace = {"__init__": native.__init__, **(namespace or {})}
     "ipaddress": "ipaddress_",
     "json.decoder": "json_",
     "locale": "locale_",
