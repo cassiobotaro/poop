@@ -212,8 +212,8 @@ def test_a_value_no_member_holds_raises_value_error(
         (
             "",
             'Enum("Animal", 5)',
-            "TypeError: an enum's members are a str of names, a list of names or "
-            "of (name, value) pairs, or a dict, got int",
+            "TypeError: an enum's members are a str of names, a list of names, "
+            "(name, value) pairs, or a dict, got int",
         ),
         (_COLOR, "Color.RED.value(1)", "an int cannot be called"),
     ],
@@ -354,3 +354,25 @@ def test_a_program_may_name_a_variable_as_the_module_does(
 ) -> None:
     source = "member = 1\nunique = 2\n(member + unique).print()"
     assert _printed(source, capsys) == "3\n"
+
+
+@pytest.mark.parametrize(
+    "members",
+    [
+        'zip(["LOW", "HIGH"], [1, 2])',
+        '{"LOW": 1, "HIGH": 2}.items()',
+        'Itertools.islice([("LOW", 1), ("HIGH", 2), ("TOP", 3)], 2)',
+    ],
+)
+def test_an_enum_is_built_from_any_iterable_of_pairs(
+    members: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        f'Level = Enum("Level", {members})\n'
+        "list(Level.map(lambda level: (level.name, level.value))).repr().print()"
+    )
+    assert _printed(source, capsys) == "[('LOW', 1), ('HIGH', 2)]\n"
+
+
+def test_only_a_list_or_a_tuple_of_names_is_numbered() -> None:
+    assert "an enum's members are" in _refusal('Enum("Level", ["LOW"].iter())')
