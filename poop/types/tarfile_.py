@@ -65,7 +65,17 @@ CompressionError = module_mirror(tarfile.CompressionError, TarError)
 StreamError = module_mirror(tarfile.StreamError, TarError)
 ExtractError = module_mirror(tarfile.ExtractError, TarError)
 HeaderError = module_mirror(tarfile.HeaderError, TarError)
-FilterError = module_mirror(tarfile.FilterError, TarError)
+
+
+def _refused(self: BaseException) -> object:
+    """The member a filter refused; none on an error a program built."""
+    native = vars(self).get("_tarinfo")
+    return none if native is None else TarInfo._of(native)
+
+
+FilterError = module_mirror(
+    tarfile.FilterError, TarError, {"tarinfo": property(_refused)}
+)
 
 
 def _filter_mirror(native: type[Exception]) -> type[Exception]:
@@ -119,7 +129,10 @@ def answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # n
     except tarfile.TarError as exc:
         reraise_programs_own(exc)
         mirror = next(m for native, m in _MIRRORS if isinstance(exc, native))
-        raise mirror(str(exc)) from None
+        raised = mirror(str(exc))
+        if isinstance(exc, tarfile.FilterError):
+            vars(raised)["_tarinfo"] = exc.tarinfo
+        raise raised from None
     except KeyError as exc:
         reraise_programs_own(exc)
         raise mirrors.KeyError(exc.args[0] if exc.args else "") from None
