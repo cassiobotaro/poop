@@ -376,3 +376,20 @@ def test_an_enum_is_built_from_any_iterable_of_pairs(
 
 def test_only_a_list_or_a_tuple_of_names_is_numbered() -> None:
     assert "an enum's members are" in _refusal('Enum("Level", ["LOW"].iter())')
+
+
+@pytest.mark.parametrize(
+    "members",
+    ['{"A": value}', '[("A", value)]', '[["A", value]]', 'zip(["A"], [value])'],
+)
+def test_an_enum_built_by_a_call_keeps_each_value(
+    members: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        'value = Counter("a")\n'
+        f'Made = Enum("Made", {members})\n'
+        "Made.A.value.repr().print()\n"
+        "Made.A.value.is_identical(value).print()\n"
+        'Enum("Made", {"A": HTTPStatus.OK}).A.value.repr().print()'
+    )
+    assert _printed(source, capsys) == "Counter({'a': 1})\nTrue\nHTTPStatus.OK\n"

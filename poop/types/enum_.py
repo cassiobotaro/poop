@@ -30,13 +30,14 @@ from poop.types._message import article
 from poop.types._mixin import _Mixin
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
-from poop.types._taken import entered, walked
+from poop.types._taken import walked
 from poop.types._unwrap import _is_absent
 from poop.types._value_first import give_value, holds_value_first
 from poop.types.block import Block
 from poop.types.boolean import to_boolean
 from poop.types.int import Int
 from poop.types.list import List
+from poop.types.mapping_proxy import entries_of
 from poop.types.meta import (
     _answering_a_coroutine,
     _answering_a_generator,
@@ -674,26 +675,33 @@ def _native_boundary(boundary: object) -> Any:  # noqa: ANN401 — `enum` tells 
 
 
 def _names(names: object) -> object:
-    """The functional API's members as `enum` reads them: text, or names, or pairs."""
+    """The functional API's members as `enum` reads them: text, or names, or pairs.
+
+    A value stays POOP's own, as a class body has it.
+    """
     native = to_python(names)
     if isinstance(native, str):
         return native
-    if (members := entered(names)) is not None:
-        return members
-    if isinstance(native, (list, tuple)):
-        return [
-            tuple(item) if isinstance(item, (list, tuple)) else item for item in native
-        ]
+    if (members := entries_of(names)) is not None:
+        return {to_python(name): value for name, value in members.items()}
     if (given := walked(names)) is not None:
-        items = [to_python(item) for item in given]
-        pairs = [tuple(item) for item in items if isinstance(item, (list, tuple))]
+        items = [_pair(item) for item in given]
         # Python numbers the names of a list or a tuple alone.
-        if len(pairs) == len(items):
-            return pairs
+        if isinstance(native, (list, tuple)) or not any(
+            isinstance(item, str) for item in items
+        ):
+            return items
     raise mirrors.TypeError(
         f"an enum's members are a str of names, a list of names, "
         f"(name, value) pairs, or a dict, got {_kind(names)}"
     )
+
+
+def _pair(item: object) -> object:
+    if isinstance(item, (List, Tuple)) and item._items:
+        name, *values = item._items
+        return (to_python(name), *values)
+    return to_python(item)
 
 
 def _member_value(entry: object, *, flag: bool) -> object:
