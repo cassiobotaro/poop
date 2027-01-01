@@ -284,8 +284,9 @@ def _int_answer(block: Callable[..., object], role: str) -> Callable[..., int]:
     def call(*args: object) -> int:
         answer = block(*(_from_sql(a) for a in args))
         raw = _faithful(answer)
-        if isinstance(raw, int):
-            return int(raw)
+        # `lambda a, b: a > b` answers a `bool`, which is an int to Python.
+        if isinstance(raw, int) or isinstance(answer, Boolean):
+            return int(cast("int", raw))
         raise mirrors.TypeError(f"{role} must answer an int, got {_kind(answer)}")
 
     return call
