@@ -5868,6 +5868,7 @@ Python's `threading` module, as a class with no instances that holds its classes
 | `l.acquire(blocking=True, timeout=-1)`, `l.release()`, `l.locked()` | the same | a `bool`, none, a `bool` |
 | `with lock:` | `With(lambda: lock).do(lambda held: …)` | `held` is `True`; released after |
 | `threading.Condition(lock=None)` | `Threading.Condition(lock=None)`; `lock` a `Lock` or an `RLock` | a `Condition` |
+| `c.acquire()`, `c.release()`, `c.locked()` | the same, sent to its lock | a `bool`, none, a `bool` |
 | `c.wait(timeout=None)`, `c.wait_for(predicate, timeout=None)`, `c.notify(n=1)`, `c.notify_all()` | the same; `predicate` a block | a `bool`, what the block last answered, none, none |
 | `threading.Semaphore(value=1)`, `threading.BoundedSemaphore(value=1)` | `Threading.Semaphore(value=1)` and so on | a semaphore |
 | `s.acquire(blocking=True, timeout=None)`, `s.release(n=1)` | the same | a `bool`, none |
