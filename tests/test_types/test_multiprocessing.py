@@ -627,3 +627,16 @@ p.join()
 (p.exitcode == 0).print()
 """)
     assert capfd.readouterr().out == "False\n"
+
+
+def test_a_process_is_named_after_its_class(capsys: pytest.CaptureFixture[str]) -> None:
+    Interpreter().run_source("""
+class Worker(Multiprocessing.Process):
+    limit = 1
+
+
+Worker().name.slice(0, 7).print()
+Worker(name="mine").name.print()
+Multiprocessing.Process().name.slice(0, 8).print()
+""")
+    assert capsys.readouterr().out == "Worker-\nmine\nProcess-\n"
