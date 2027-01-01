@@ -249,14 +249,12 @@ def _(value: frozenset) -> FrozenSet:
 
 @to_python.register
 def _(obj: Sentinel) -> sentinel:
-    return sentinel(str(obj._name), repr=str(obj._repr))
+    return obj._native
 
 
 @_to_poop.register
 def _(value: sentinel) -> Sentinel:
-    # A native sentinel exposes nothing but its repr, which is its name unless
-    # one was given — so the repr is the name here.
-    return Sentinel(Str(repr(value)))
+    return Sentinel._of(value, Str(value.__name__), Str(repr(value)))
 
 
 # The five `datetime` values and a `ZoneInfo` cross as their natives, and back as the wrappers

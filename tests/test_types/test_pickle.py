@@ -1270,3 +1270,18 @@ def test_python_s_pickled_array_loads_as_poop_s(
     assert printed == "array('i', [4, 5])\n"
     again = pickle_.dumped(pickle_.loaded(data))
     assert pickle.loads(again) == array.array("i", [4, 5])  # noqa: S301 — our own bytes
+
+
+def test_a_member_whose_value_is_a_tuple_is_pickled(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source("""
+TT = namedtuple("TT", "id size")
+class Planet(Enum):
+    EARTH = 5.97, 6.37
+    MARS = TT(0, 3)
+[Planet.EARTH, Planet.MARS].do(
+    lambda p: Pickle.loads(Pickle.dumps(p)).is_identical(p).print()
+)
+""")
+    assert capsys.readouterr().out == "True\nTrue\n"
