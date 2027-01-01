@@ -6,6 +6,8 @@ Date: 2026-08-10
 
 Accepted
 
+Amended by [366. A mutable builtin's subclass starts empty](0366-a-mutable-builtin-s-subclass-starts-empty.md)
+
 ## Context
 
 A bare builtin name binds an alias class whose call is the converter, while the wrapper class it is built on means "build from these elements" (ADR 51). That convert-versus-build gap, and the two objects that both call themselves by the builtin's name, reappeared wherever a class is called, climbed, compared or handed to an operator.
