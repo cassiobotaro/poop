@@ -875,11 +875,18 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
         title: Str | None = None,
         description: Str | None = None,
         prog: Str | None = None,
+        parser_class: type[ArgumentParser] | NoneClass | None = None,
         dest: Str | None = None,
         required: object = None,
         help: Str | None = None,  # noqa: A002 — `argparse`'s name
         metavar: Str | None = None,
     ) -> SubParsersAction:
+        builder: Any = type(self) if _is_absent(parser_class) else parser_class
+        if not (isinstance(builder, type) and issubclass(builder, ArgumentParser)):
+            raise mirrors.TypeError(
+                "#add_subparsers's parser_class must be a class of ArgumentParser, "
+                f"got {article(type(parser_class).__name__)}"
+            )
         given = {
             "title": _optional_text(title, "add_subparsers", "title"),
             "description": _optional_text(description, "add_subparsers", "description"),
@@ -892,7 +899,7 @@ class ArgumentParser(_Container, Object, name="ArgumentParser"):
         if not _is_absent(required):
             natives["required"] = bool(required)
         return SubParsersAction._of(
-            _answer(self._native.add_subparsers, **natives), type(self)
+            _answer(self._native.add_subparsers, **natives), builder
         )
 
     def set_defaults(self, **kwargs: object) -> NoneClass:

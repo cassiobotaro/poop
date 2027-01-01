@@ -689,3 +689,31 @@ def test_an_action_with_no_call_of_its_own(capsys: pytest.CaptureFixture[str]) -
     assert _printed(source, capsys) == (
         "Action does nothing when its argument is met — a subclass defines the call\n"
     )
+
+
+def test_subcommands_are_built_by_the_parser_class_given(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Quiet(Argparse.ArgumentParser):
+    def error(self, message):
+        ValueError.raise_(message)
+
+p = Argparse.ArgumentParser(prog="p")
+go = p.add_subparsers(dest="cmd", parser_class=Quiet).add_parser("go")
+go.add_argument("n", type=int)
+go.class_().name().print()
+p.parse_args(["go", "3"]).n.print()
+Try(lambda: p.parse_args(["go", "x"])).except_(
+    ValueError, lambda e: e.message().print()
+).run()
+"""
+    assert _printed(source, capsys) == (
+        "Quiet\n3\nargument n: invalid int value: 'x'\n"
+    )
+
+
+def test_a_parser_class_of_the_wrong_kind_is_refused() -> None:
+    assert "parser_class must be a class of ArgumentParser, got an int" in _refusal(
+        "Argparse.ArgumentParser().add_subparsers(parser_class=5)"
+    )
