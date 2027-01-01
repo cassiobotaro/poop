@@ -1797,7 +1797,7 @@ Try(lambda: Urllib.request.urlopen("nope")).except_(
 ).run()
 ```
 
-> `Urllib.request`, `Urllib.error` and `Urllib.robotparser` reach the network with no sandbox, as Python's do. `urlopen` answers a response that `With` closes and that reads `bytes`; its `status`, `reason`, `headers` and `url` are attributes. An `HTTPError` caught by a handler is a response too. The opener machinery (`build_opener`, the handlers, the password managers) is not mirrored.
+> `Urllib.request`, `Urllib.error` and `Urllib.robotparser` reach the network with no sandbox, as Python's do. `urlopen` answers a response that `With` closes and that reads `bytes`; its `status`, `reason`, `headers` and `url` are attributes. An `HTTPError` caught by a handler is a response too. An opener of `build_opener` asks the handlers a program extends ([ADR 364](doc/adr/0364-urllib-request-holds-openers-a-program-extends.md)).
 
 ## The `http.client` and `http.cookies` modules
 
