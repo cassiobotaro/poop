@@ -22,7 +22,7 @@ from poop.types._hooked import begun, crossing, past
 from poop.types._network import a_flag, a_str, answer
 from poop.types._raw import BUFFERS, _faithful
 from poop.types._selectors import explain
-from poop.types._unequal import unequal
+from poop.types._unequal import settled
 from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.byte_array import ByteArray
@@ -101,7 +101,7 @@ class Binary(Object, name="Binary"):
         # Python's compares its bytes with another's, and with any bytes.
         raw = other._native.data if isinstance(other, Binary) else _faithful(other)
         if not isinstance(raw, BUFFERS):
-            return unequal(other)
+            return settled(other)
         return to_boolean(self._native.data == raw)
 
     # Unhashable, as Python's.
@@ -162,7 +162,7 @@ class DateTime(Object, name="DateTime"):
         # Python's compares with a `datetime` and with the text too.
         native = other._native if isinstance(other, DateTime) else to_python(other)
         if not isinstance(native, xmlrpc.client.DateTime | datetime.datetime | str):
-            return unequal(other)
+            return settled(other)
         return to_boolean(self._native == native)
 
     def _order(

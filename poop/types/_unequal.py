@@ -67,3 +67,17 @@ def unequal(other: object) -> Boolean:
     if written_by_program(other, "__eq__") or getattr(type(other), "_compares", False):
         return cast("Boolean", NotImplemented)
     return false
+
+
+def settled(other: object) -> Boolean:
+    """`unequal`, for a receiver whose own class `_compares`.
+
+    Two such that asked each other back would both decline, and Python would
+    answer a raw `bool`. So one asks only what may equal anything: a program's
+    object, `Unittest.mock.ANY` and a `MagicMock`.
+    """
+    if written_by_program(other, "__eq__") or getattr(
+        type(other), "_may_equal_any", False
+    ):
+        return cast("Boolean", NotImplemented)
+    return false

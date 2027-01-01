@@ -113,3 +113,43 @@ Try(lambda: ValueError("x").raise_()).except_(
 ).run()
 """
     assert _printed(source, capsys) == "True\n"
+
+
+# Each class whose operand asks it back, and one of each that may equal any.
+_ASKED_BACK = [
+    "Unittest.mock.MagicMock()",
+    "Unittest.mock.call(1)",
+    'ValueError("a")',
+    'Try(lambda: ValueError("a").raise_()).except_(ValueError, lambda e: e).run()',
+    'Xmlrpc.client.DateTime("20200101T00:00:00")',
+    'Xmlrpc.client.Binary(b"a")',
+    "Selectors.DefaultSelector().get_map()",
+    "Weakref.WeakKeyDictionary()",
+    '{"a": 1}.keys()',
+]
+
+
+@pytest.mark.parametrize("left", _ASKED_BACK)
+def test_two_that_ask_each_other_back_answer_a_boolean(
+    left: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    others = ", ".join(_ASKED_BACK)
+    Interpreter().run_source(
+        f"[{others}].do(lambda x: [{left} == x, {left} != x].do(lambda b: b.repr()))\n"
+        f"({left} == Unittest.mock.MagicMock()).repr().print()\n"
+        f"(Unittest.mock.MagicMock() != {left}).repr().print()\n"
+    )
+    assert capsys.readouterr().out == "False\nTrue\n"
+
+
+@pytest.mark.parametrize("left", _ASKED_BACK)
+def test_what_may_equal_anything_equals_one_that_is_asked_back(
+    left: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(
+        'told = Unittest.mock.MagicMock(**{"__eq__.return_value": True})\n'
+        f"x = {left}\n"
+        "any_ = Unittest.mock.ANY\n"
+        "[x == any_, any_ == x, x == told, told == x, x != any_].repr().print()\n"
+    )
+    assert capsys.readouterr().out == "[True, True, True, True, False]\n"

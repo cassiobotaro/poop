@@ -20,10 +20,10 @@ from poop.types._mapping import _MappingMixin
 from poop.types._network import refuse_instances
 from poop.types._os_bridge import reworded
 from poop.types._raised import reraise_programs_own
-from poop.types._unequal import written_by_program
+from poop.types._unequal import settled
 from poop.types._unwrap import _is_absent
 from poop.types.abc_ import ABC
-from poop.types.boolean import false, to_boolean
+from poop.types.boolean import to_boolean
 from poop.types.file import File
 from poop.types.int import Int
 from poop.types.list import List
@@ -191,8 +191,7 @@ class SelectorMapping(_IterableMixin[Object], Object, name="SelectorMapping"):
     def __eq__(self, other: object) -> Boolean:
         entries = entries_of(other)
         if entries is None:
-            # Not `unequal`: two that ask each other back leave Python a `bool`.
-            return NotImplemented if written_by_program(other, "__eq__") else false
+            return settled(other)
         return to_boolean(dict(self._registered._data) == dict(entries))
 
     def __str__(self) -> str:

@@ -7,6 +7,7 @@ POOP's words.
 """
 
 import inspect
+import operator
 import pprint
 import re
 import types
@@ -23,7 +24,7 @@ from poop.types._message import article
 from poop.types._raised import reraise_programs_own
 from poop.types._raw import _faithful
 from poop.types._selectors import is_message
-from poop.types._unequal import programs_own, unequal
+from poop.types._unequal import programs_own, settled
 from poop.types._unwrap import _is_absent, _unwrap_bool
 from poop.types.block import Block
 from poop.types.boolean import false, to_boolean, true
@@ -100,6 +101,7 @@ class Anything(Object, name="ANY"):
 
     # Asked by an operand that knows nothing of it.
     _compares: ClassVar[bool] = True
+    _may_equal_any: ClassVar[bool] = True
 
     def __eq__(self, other: object) -> Boolean:
         return true
@@ -518,7 +520,7 @@ class Call(Object, name="call"):
 
     def __eq__(self, other: object) -> Boolean:
         if not isinstance(other, (Call, Tuple)):
-            return unequal(other)
+            return settled(other)
         return to_boolean(self._native == _call_of(other))
 
     __hash__ = None  # type: ignore[assignment] — Python's holds a `dict`
@@ -944,6 +946,8 @@ class _Magic:
 
     _native: Any
     _compares: ClassVar[bool] = True
+    # What a program set its `__eq__` to answer.
+    _may_equal_any: ClassVar[bool] = True
     # `slot_value` asks a mock for its `__int__` and the like.
     _converts: ClassVar[bool] = True
 
@@ -994,8 +998,12 @@ class _Magic:
     )
 
     def __eq__(self, other: object) -> Boolean:
-        found = answer(self._native.__eq__, native_of(other))
-        return unequal(other) if found is NotImplemented else to_boolean(bool(found))
+        theirs = native_of(other)
+        if isinstance(theirs, py.MagicMixin):
+            # Python asks each of the two, and compares them by identity last.
+            return to_boolean(bool(answer(operator.eq, self._native, theirs)))
+        found = answer(self._native.__eq__, theirs)
+        return settled(other) if found is NotImplemented else to_boolean(bool(found))
 
     def __hash__(self) -> int:
         return int(cast("Any", to_python(answer(self._native.__hash__))))

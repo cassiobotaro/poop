@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 from poop.types._argument import a_collection
 from poop.types._iterable_mixin import _IterableMixin
-from poop.types._unequal import written_by_program
-from poop.types.boolean import false, to_boolean
+from poop.types._unequal import settled
+from poop.types.boolean import to_boolean
 from poop.types.frozen_set import FrozenSet
 from poop.types.int import Int
 from poop.types.mapping_proxy import MappingProxy
@@ -211,9 +211,7 @@ class _SetLikeView[T: Object](_DictView[T], name="object"):
         # raising, exactly as `dict.keys() == [...]` does in CPython.
         members = _set_like(other)
         if members is None:
-            # Not `unequal`, which asks back any class that `_compares`: two
-            # that decline each other would leave CPython to answer a `bool`.
-            return NotImplemented if written_by_program(other, "__eq__") else false
+            return settled(other)
         return to_boolean(len(self) == len(members) and _all_in(self, members))
 
     def __le__(self, other: object) -> Boolean:
