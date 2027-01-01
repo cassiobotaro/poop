@@ -179,10 +179,6 @@ def test_an_overflow_keeps_its_sentence(capsys: pytest.CaptureFixture[str]) -> N
         ("Locale.atoi(5)", "#atoi's string must be a str, got an int"),
         ("Locale.format_string(5, 1)", "#format_string's f must be a str, got an int"),
         (
-            'Locale.format_string("%s", [1])',
-            "#format_string's val must be a number, a str, a tuple or a dict, got a list",
-        ),
-        (
             'Locale.format_string("%s", 1, "yes")',
             "#format_string's grouping must be a bool, got a str",
         ),
@@ -232,3 +228,37 @@ def test_a_number_is_written_and_read_in_the_locale(
         "Locale.nl_langinfo(Locale.RADIXCHAR).print()\n"
     )
     assert _printed(source, capsys) == "1234.5\n1234.5\nDecimal('1.10')\n1.5!\n.\n"
+
+
+_TAG = """class Tag:
+    def __str__(self):
+        return "tag"
+    def __float__(self):
+        return 2.5
+"""
+
+
+@pytest.mark.parametrize(
+    ("send", "printed"),
+    [
+        ("Locale.str(Fraction(3, 2))", "1.5"),
+        ("Locale.str(Tag())", "2.5"),
+        ('Locale.format_string("%.1f", Fraction(3, 2))', "1.5"),
+        ('Locale.format_string("%s", [1])', "[1]"),
+        ('Locale.format_string("%s", None)', "None"),
+        ('Locale.format_string("%s", Date(2020, 1, 2))', "2020-01-02"),
+        ('Locale.format_string("%s %.1f", (Tag(), Tag()))', "tag 2.5"),
+        ('Locale.format_string("%(a)s %(b)d%%", {"a": Tag(), "b": 1})', "tag 1%"),
+        ('Locale.format_string("%(a)s", ChainMap({"a": 1}))', "1"),
+        ('Locale.format_string("%s %s", {"a": 1})', "{'a': 1} {'a': 1}"),
+    ],
+)
+def test_locale_formats_every_value_percent_takes(
+    send: str, printed: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(f"{_TAG}{send}.print()", capsys) == f"{printed}\n"
+
+
+def test_a_dict_where_a_number_is_read_is_named_as_python_names_it() -> None:
+    refusal = _refusal('Locale.format_string("%d", {"a": 1})')
+    assert "%d requires a real number, not dict" in refusal
