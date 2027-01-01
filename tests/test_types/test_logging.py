@@ -1138,3 +1138,40 @@ def test_a_record_has_no_attribute_until_one_is_given() -> None:
     assert "AttributeError: nothing" in _refusal(source)
     source = 'Logging.makeLogRecord({"msg": "m"}).del_attr("nothing")'
     assert "AttributeError" in _refusal(source)
+
+
+def test_a_handlers_stream_is_the_one_the_program_gave(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        "class Tagged(Logging.StreamHandler):\n"
+        "    def emit(self, record):\n"
+        '        self.stream.write("<" + self.format(record) + ">")\n'
+        "s = Io.StringIO()\n"
+        "t = Io.StringIO()\n"
+        "h = Tagged(s)\n"
+        'h.handle(Logging.makeLogRecord({"msg": "hey"}))\n'
+        "s.getvalue().print()\n"
+        "h.stream.is_identical(s).print()\n"
+        "h.setStream(t).is_identical(s).print()\n"
+        "h.setStream(t).print()\n"
+        "h.stream = s\n"
+        "h.stream.is_identical(s).print()\n"
+    )
+    assert capsys.readouterr().out == "<hey>\nTrue\nTrue\nNone\nTrue\n"
+
+
+def test_a_file_handlers_stream_is_none_until_its_file_is_open(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = str(tmp_path / "app.log")
+    Interpreter().run_source(
+        f"h = Logging.FileHandler({path!r}, delay=True)\n"
+        "h.stream.print()\n"
+        'h.emit(Logging.makeLogRecord({"msg": "x"}))\n'
+        "h.stream.name.print()\n"
+        "h.stream.is_identical(h.stream).print()\n"
+        "h.close()\n"
+        "h.stream.print()\n"
+    )
+    assert capsys.readouterr().out == f"None\n{path}\nTrue\nNone\n"

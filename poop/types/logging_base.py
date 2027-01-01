@@ -1058,6 +1058,13 @@ def _level_or_notset(value: object, selector: str) -> int | str:
     return logging.NOTSET if _is_absent(value) else _level(value, selector)
 
 
+def _put_stream(handler: Any, stream: object, selector: str) -> object:  # noqa: ANN401 — a handler
+    """`stream` as Python's keeps it, and remembered as the program gave it."""
+    native = _stream(stream, selector)
+    handler._native._given = None if native is None else (native, stream)
+    return native
+
+
 class StreamHandler(Handler, name="StreamHandler"):
     """Writes each record to a stream: standard error, or an open `File`."""
 
@@ -1065,6 +1072,7 @@ class StreamHandler(Handler, name="StreamHandler"):
 
     def __init__(self, stream: object = None) -> None:
         _shimmed(self, _StreamHandlerShim)(_stream(stream, "StreamHandler"))
+        _put_stream(self, stream, "StreamHandler")
 
     terminator = Setting(
         "terminator",
@@ -1073,8 +1081,27 @@ class StreamHandler(Handler, name="StreamHandler"):
     )
 
     def setStream(self, stream: object) -> object:
-        previous = self._native.setStream(_stream(stream, "setStream"))
-        return none if previous is None else Str(getattr(previous, "name", "<stream>"))
+        previous = self.stream
+        native = _stream(stream, "setStream")
+        if self._native.setStream(native) is None:
+            return none
+        _put_stream(self, stream, "setStream")
+        return previous
+
+    @property
+    def stream(self) -> object:
+        """Where it writes, for an `emit` of the program's: none before a file is open."""
+        native = self._native.stream
+        if native is None:
+            return none
+        held = getattr(self._native, "_given", None)
+        if held is None or held[0] is not native:
+            self._native._given = held = (native, File._of(native, binary=False))
+        return held[1]
+
+    @stream.setter
+    def stream(self, value: object) -> None:
+        self._native.stream = _put_stream(self, value, "stream")
 
     def __str__(self) -> str:
         level = _logging.getLevelName(self._native.level)
