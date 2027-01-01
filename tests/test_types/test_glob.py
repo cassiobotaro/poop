@@ -145,3 +145,9 @@ def test_a_wrong_kind_raises_type_error(
     send: str, sentence: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert _caught(send, capsys) == f"{sentence}\n"
+
+
+def test_escape_takes_a_path(capsys: pytest.CaptureFixture[str]) -> None:
+    source = 'Glob.escape(Path("/a*")).print()\nGlob.escape("b?").print()'
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "/a[*]\nb[?]\n"

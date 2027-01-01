@@ -171,8 +171,12 @@ class Glob(Object, name="Glob"):
         return GlobIterator(_found(natives))
 
     @staticmethod
-    def escape(pathname: Str) -> Str | Bytes:
-        return _text(_glob.escape(_pattern(pathname, "escape")))
+    def escape(pathname: Str | PurePath) -> Str | Bytes:
+        # The one that takes a path: it reads `os.fspath` and slices nothing.
+        path = pathed(pathname)
+        if isinstance(path, PurePath):
+            return Str(_glob.escape(str(path)))
+        return _text(_glob.escape(_pattern(path, "escape")))
 
     @staticmethod
     def translate(
