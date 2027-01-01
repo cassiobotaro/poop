@@ -164,6 +164,9 @@ def _replacement(
         raw = _faithful(answer)
         if isinstance(raw, str | bytes):
             return raw
+        if _is_absent(answer):
+            # Python puts nothing in its place, which `d.get(...)` relies on.
+            return native[0][:0]
         raise mirrors.TypeError(
             f"#{selector}'s block must answer a str, got {_kind(answer)}"
         )
