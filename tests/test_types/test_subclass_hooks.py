@@ -218,3 +218,18 @@ d = Copy.copy(c)
 (d.class_().name(), d.left == c.left, Copy.deepcopy(c).right == c.right).repr().print()
 """
     assert _printed(source, capsys) == "('Compared', True, True)\n"
+
+
+def test_a_partial_of_a_programs_class_shows_its_name(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Later(Functools.partial):
+    note = "n"
+
+Later(int, "3").print()
+Functools.partial(int, "3").print()
+"""
+    assert _printed(source, capsys) == (
+        "Later(<class 'int'>, '3')\nfunctools.partial(<class 'int'>, '3')\n"
+    )
