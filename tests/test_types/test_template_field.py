@@ -123,3 +123,14 @@ def test_percent_refuses_a_class_with_no_such_number(
     with pytest.raises(ExecutionError) as caught:
         Interpreter().run_source(f"{_CONVERTS}\n{expression}\n")
     assert sentence in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    ("value", "printed"),
+    [("Uuid.UUID(int=7)", "7"), ('Ipaddress.ip_address("0.0.1.0")', "256")],
+)
+def test_percent_d_counts_what_has_an_int(
+    value: str, printed: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(f'("%d" % {value}).print()\n("%d" % ({value},)).print()')
+    assert capsys.readouterr().out == f"{printed}\n{printed}\n"

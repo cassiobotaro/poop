@@ -91,8 +91,9 @@ class _Whole:
             own = slot_value(self._value, "__int__", "__index__")
             if own is not MISSING:
                 return own
-            if isinstance(self._native, (float, decimal.Decimal, fractions.Fraction)):
-                return int(self._native)
+            # A number of any kind, and a `UUID` or an address, which count as one.
+            if hasattr(type(self._native), "__int__"):
+                return int(cast("Any", self._native))
         return operator.index(cast("Any", self._native))
 
     def __float__(self) -> float:
