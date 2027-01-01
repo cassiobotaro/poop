@@ -304,3 +304,24 @@ error = Urllib.error.HTTPError("http://a.example/", 404, "Gone", headers, None)
 error.info().is_identical(headers).print()
 """
     assert _printed(source, capsys) == "Message\nhttp://b.example/\nTrue\n"
+
+
+def test_a_handler_hands_its_manager_all_add_password_takes(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+manager = Urllib.request.HTTPPasswordMgrWithPriorAuth()
+handler = Urllib.request.HTTPBasicAuthHandler(manager)
+handler.add_password(None, "https://a/", "u", "p", is_authenticated=True)
+manager.is_authenticated("https://a/").print()
+handler.add_password(None, "https://b/", "u", "p", True)
+manager.is_authenticated("https://b/").print()
+"""
+    assert _printed(source, capsys) == "True\nTrue\n"
+
+
+def test_a_plain_manager_takes_no_is_authenticated() -> None:
+    assert "is_authenticated" in _refusal(
+        "Urllib.request.HTTPDigestAuthHandler().add_password("
+        '"r", "https://a/", "u", "p", is_authenticated=True)'
+    )
