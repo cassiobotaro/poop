@@ -11,6 +11,7 @@ as a `bytes`. `file_digest` reads a `File` opened as bytes.
 """
 
 import hashlib
+import io
 from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
@@ -398,8 +399,7 @@ class Hashlib(Object, name="Hashlib"):
 
     @staticmethod
     def file_digest(fileobj: File, digest: Digest, /) -> HASH | blake2b | blake2s:
-        # circular: path_ imports file, and block imports the types this one does
-        from poop.types.block import Block  # noqa: PLC0415
+        # circular: path_ imports file
         from poop.types.file import File  # noqa: PLC0415
         from poop.types.path_ import answer  # noqa: PLC0415
 
@@ -411,28 +411,19 @@ class Hashlib(Object, name="Hashlib"):
                 "#file_digest's fileobj must be a file opened as bytes, "
                 f"got {_kind(fileobj)}"
             )
-        target = digest._fn if isinstance(digest, Block) else digest
         if isinstance(digest, Str):
-            name = digest._value
-        elif target in (blake2b, blake2s):
-            name = cast("type", target).__name__
+            made: Any = Hashlib.new(digest)
+        elif callable(digest):
+            made = cast("Callable[[], Any]", digest)()
         else:
-            name = next(
-                (
-                    n
-                    for n, v in vars(Hashlib).items()
-                    if n in hashlib.algorithms_guaranteed
-                    and getattr(v, "__func__", None) is target
-                ),
-                "",
-            )
-        if not name:
             raise mirrors.TypeError(
-                "#file_digest's digest must be a str or one of Hashlib's "
-                f"constructors, got {_kind(digest)}"
+                "#file_digest's digest must be a str, one of Hashlib's "
+                f"constructors or a block that answers a hash, got {_kind(digest)}"
             )
-        made = Hashlib.new(Str(name))
-        native = held
-        while chunk := answer(native.read, 2**18):
-            made._native.update(chunk)
-        return cast("HASH | blake2b | blake2s", made)
+        if isinstance(held, io.BytesIO):
+            # Python hashes the whole of it, wherever it was read to.
+            made.update(Bytes(answer(held.getvalue)))
+            return made
+        while chunk := answer(held.read, 2**18):
+            made.update(Bytes(chunk))
+        return made

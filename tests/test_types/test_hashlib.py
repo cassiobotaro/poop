@@ -1,5 +1,6 @@
 # ruff: noqa: S324 — md5 and sha1 are mirrored, so the tests call them
 import hashlib
+import hmac
 
 import pytest
 
@@ -335,6 +336,32 @@ def test_file_digest_reads_a_file_opened_as_bytes(
     assert _printed(source, capsys) == f"{name}\n{expected}\n"
 
 
+def test_file_digest_feeds_the_hash_a_block_answers(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'mac = Hmac.HMAC(b"key", digestmod=Hashlib.sha512)\n'
+        'h = Hashlib.file_digest(Io.BytesIO(b"somedata"), lambda: mac)\n'
+        "h.is_identical(mac).print()\n"
+        "h.hexdigest().print()\n"
+    )
+    expected = hmac.new(b"key", b"somedata", "sha512").hexdigest()
+    assert _printed(source, capsys) == f"True\n{expected}\n"
+
+
+def test_file_digest_hashes_the_whole_of_a_bytes_io(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'f = Io.BytesIO(b"abcdef")\n'
+        "f.read(3)\n"
+        'Hashlib.file_digest(f, "sha256").hexdigest().print()\n'
+        "f.tell().print()\n"
+    )
+    expected = hashlib.sha256(b"abcdef").hexdigest()
+    assert _printed(source, capsys) == f"{expected}\n3\n"
+
+
 @pytest.mark.parametrize(
     ("source", "refusal"),
     [
@@ -344,8 +371,8 @@ def test_file_digest_reads_a_file_opened_as_bytes(
         ),
         (
             'Hashlib.file_digest(Io.BytesIO(b"a"), 5)',
-            "#file_digest's digest must be a str or one of Hashlib's constructors, "
-            "got an int",
+            "#file_digest's digest must be a str, one of Hashlib's constructors or "
+            "a block that answers a hash, got an int",
         ),
         (
             'Hashlib.file_digest(Io.BytesIO(b"a"), "nope")',

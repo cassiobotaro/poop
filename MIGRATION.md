@@ -4357,7 +4357,7 @@ Python's `hashlib` module, as a class with no instances ([ADR 109](doc/adr/0109-
 | `h.update(data)`, `h.digest()`, `h.hexdigest()`, `h.copy()` | the same | `None`; a `bytes`; a `str`; a new hash object |
 | `h.name`, `h.digest_size`, `h.block_size` | the same | a read-only attribute, as in Python |
 | `hashlib.pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None)`, `hashlib.scrypt(password, *, salt, n, r, p, maxmem=0, dklen=64)` | the same, on `Hashlib` | a `bytes` |
-| `hashlib.file_digest(f, "sha256")`, `hashlib.file_digest(f, hashlib.sha256)` | `Hashlib.file_digest(f, "sha256")`, `Hashlib.file_digest(f, Hashlib.sha256)` | the hash object; `f` a `File` opened as bytes, the digest a name or one of `Hashlib`'s constructors ([ADR 207](doc/adr/0207-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
+| `hashlib.file_digest(f, "sha256")`, `hashlib.file_digest(f, hashlib.sha256)` | `Hashlib.file_digest(f, "sha256")`, `Hashlib.file_digest(f, Hashlib.sha256)` | the hash object; `f` a `File` opened as bytes, the digest a name, one of `Hashlib`'s constructors, or a block that answers a hash or an `HMAC` to feed ([ADR 207](doc/adr/0207-what-was-left-out-for-want-of-files-warnings-or-the-machine-is-mirrored.md)) |
 | `hashlib.algorithms_guaranteed`, `hashlib.algorithms_available` | `Hashlib.algorithms_guaranteed`, `Hashlib.algorithms_available` | a `frozenset` of `str`, where Python has a `set` |
 
 A wrong kind of argument is refused in POOP's words: `Hashlib.sha256("poop")` answers `#sha256's data must be a bytes-like object, got a str`. A wrong value raises `hashlib`'s sentence: `Hashlib.new("nope")` is `ValueError: unsupported hash algorithm nope`.
