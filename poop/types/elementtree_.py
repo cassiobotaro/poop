@@ -16,7 +16,7 @@ external entity, so a document from elsewhere is parsed as Python parses it.
 import io
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, Any, Never, cast, final
+from typing import TYPE_CHECKING, Any, Never, final
 lazy from collections.abc import Iterator
 
 from poop.types import mirrors
@@ -28,7 +28,7 @@ from poop.types._filelike import filelike
 from poop.types._hooked import begun, crossing, past
 from poop.types._iterable_mixin import _IterableMixin
 from poop.types._iterator_base import _IteratorBase
-from poop.types._live import adopted, live
+from poop.types._live import adopted, lent, live
 from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
@@ -110,7 +110,7 @@ def _native(value: object) -> Any:  # noqa: ANN401 — what the tree holds
     """The Python value behind a POOP value, for a tree to hold."""
     if _is_absent(value):
         return None
-    return to_python(value)
+    return lent(value)
 
 
 def _a_str(value: object, selector: str, role: str) -> str:
@@ -136,7 +136,7 @@ def _attributes(value: object, extra: dict[str, object], selector: str) -> dict:
             raise mirrors.TypeError(
                 f"#{selector}'s attrib must be a dict, got {_kind(value)}"
             )
-        attrib = cast("dict[object, object]", to_python(value))
+        attrib = {to_python(k): lent(v) for k, v in value.items()}
     return attrib | {k: _native(v) for k, v in extra.items()}
 
 
