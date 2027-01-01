@@ -781,3 +781,65 @@ def test_one_root_holds_the_instance_side(child: str) -> None:
     mirror = getattr(mirrors, child)
     assert "message" not in vars(mirror)
     assert any("message" in vars(base) for base in mirror.__mro__[1:])
+
+
+def test_an_os_error_with_an_init_of_its_own_holds_what_it_passes_up(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source("""
+class Missing(OSError):
+    def __init__(self, path, code):
+        super().__init__(code, "gone", path)
+        self.code = code
+
+
+class Silent(OSError):
+    def __init__(self, path, code):
+        self.code = code
+
+
+class Worded(FileNotFoundError):
+    def __init__(self, path, *, where):
+        super().__init__(path + " is not in " + where)
+
+
+shown = lambda e: [e.args, e.errno, e.strerror, e.filename].repr().print()
+shown(Missing("a.txt", 2))
+shown(Silent("a.txt", 2))
+shown(Worded("a.txt", where="here"))
+Try(lambda: Missing.raise_("a.txt", 2)).except_(OSError, lambda e: shown(e)).run()
+""")
+    assert capsys.readouterr().out == (
+        "[(2, 'gone'), 2, 'gone', 'a.txt']\n"
+        "[(), None, None, None]\n"
+        "[('a.txt is not in here',), None, None, None]\n"
+        "[(2, 'gone'), 2, 'gone', 'a.txt']\n"
+    )
+
+
+def test_an_os_error_built_from_its_own_parts_has_no_errno(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source("""
+error = Urllib.error.HTTPError("http://a.example/", 404, "Gone", None, None)
+[error.args, error.errno, error.strerror, error.filename].repr().print()
+error = Smtplib.SMTPResponseException(550, b"no")
+[error.args, error.errno, error.strerror].repr().print()
+""")
+    assert capsys.readouterr().out == (
+        "[(), None, None, 'http://a.example/']\n[(550, b'no'), None, None]\n"
+    )
+
+
+def test_a_subclass_of_blocking_io_error_reads_a_number_as_its_file(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source("""
+class Busy(BlockingIOError):
+    limit = 1
+
+
+Busy(11, "busy", 7).filename.print()
+BlockingIOError(11, "busy", 7).characters_written.print()
+""")
+    assert capsys.readouterr().out == "7\n7\n"

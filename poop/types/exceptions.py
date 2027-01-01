@@ -866,28 +866,48 @@ def _os_error_constructor() -> object:
 
     def new(cls: type[OSError], *args: object, **kwargs: object) -> object:
         natives = tuple(to_python(arg) for arg in args)
+        if cls.__init__ is not MIRRORS["OSError"].__init__:
+            # Python leaves the arguments to an `__init__` a subclass writes.
+            return OSError.__new__(cls)
         kind: type = cls
         if cls is MIRRORS["OSError"] and len(natives) >= _ERRNO_AND_STRERROR:
             kind = NATIVE_TO_POOP.get(type(OSError(*natives[:2])), cls)
-        # CPython reads a third number as the count written only for its own
-        # `BlockingIOError`, not for a subclass, which the mirror is.
-        if (
-            issubclass(kind, BlockingIOError)
-            and len(natives) == _ERRNO_AND_STRERROR + 1
-            and isinstance(natives[2], int)
-        ):
-            made = OSError.__new__(kind, *natives[:2])
-            vars(OSError)["characters_written"].__set__(made, natives[2])
-            vars(BaseException)["args"].__set__(made, natives)
-            return made
-        # CPython's own parser fills the fields and the arguments from the
-        # natives; its `__init__`, handed the POOP values next, leaves them be.
-        return OSError.__new__(kind, *natives, **kwargs)
+        return _parsed(cast("type[OSError]", kind), natives, kwargs)
 
     return new
 
 
 def _os_error_str(self: OSError) -> str:
+def _parsed(
+    kind: type[OSError], natives: tuple[object, ...], kwargs: dict[str, object]
+) -> OSError:
+    # CPython reads a third number as the count written only for its own
+    # `BlockingIOError`, not for a subclass, which the mirror is.
+    if (
+        kind is MIRRORS["BlockingIOError"]
+        and len(natives) == _ERRNO_AND_STRERROR + 1
+        and isinstance(natives[2], int)
+    ):
+        made = OSError.__new__(kind, *natives[:2])
+        vars(OSError)["characters_written"].__set__(made, natives[2])
+        vars(BaseException)["args"].__set__(made, natives)
+        return made
+    # CPython's own parser fills the fields and the arguments from the
+    # natives; its `__init__`, handed the POOP values next, leaves them be.
+    return OSError.__new__(kind, *natives, **kwargs)
+
+
+def _os_error_init(self: OSError, *args: object, **kwargs: object) -> None:
+    """What `super().__init__(2, "gone")` fills, in a subclass that writes its own."""
+    if type(self).__init__ is MIRRORS["OSError"].__init__:
+        return
+    made = _parsed(type(self), tuple(to_python(arg) for arg in args), kwargs)
+    for field in _OS_FIELDS:
+        setter = vars(OSError)[field]
+        setter.__set__(self, setter.__get__(made))
+    vars(BaseException)["args"].__set__(self, made.args)
+
+
     """Python's `[Errno 2] gone: 'x'` for one built from its fields.
 
     One POOP raises carries its sentence alone and reads as that sentence,
@@ -1162,6 +1182,7 @@ def module_mirror(
 
     Built as the builtin mirrors are, and known to `poop_class_of`, so a
     caught one answers its own `kind()`. Kept out of `MIRRORS`, which
+        "__init__": _os_error_init,
     `ExceptionTransformer` binds into every program: a program reaches it
     through the class that mirrors its module (`Re.PatternError`), as a
     Python program reaches it through the module.
@@ -1232,6 +1253,9 @@ _MIRRORED_IN: dict[str, str] = {
     "http.cookies": "http_errors",
     "imaplib": "imaplib_",
     "io": "io_",
+    if issubclass(native, OSError) and native.__init__ is not OSError.__init__:
+        # Its own stands before the one the mirror of `OSError` hands down.
+        namespace = {"__init__": native.__init__, **(namespace or {})}
     "ipaddress": "ipaddress_",
     "json.decoder": "json_",
     "locale": "locale_",
