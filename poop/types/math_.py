@@ -9,6 +9,7 @@ POOP value.
 """
 
 import functools
+import itertools
 import math
 import operator
 from typing import TYPE_CHECKING, Any, Never, cast, final
@@ -38,6 +39,10 @@ if TYPE_CHECKING:
 
     type Real = Int | Float | Boolean
     type Number = Int | Float | Boolean | Complex
+
+
+# What `sumprod` finds where the shorter of its collections has ended.
+_ENDED: Any = object()
 
 
 def _real(value: object, selector: str) -> Any:  # noqa: ANN401 — a native real
@@ -383,11 +388,17 @@ class Math(Object, name="Math"):
 
     @staticmethod
     def sumprod(p: object, q: object, /) -> Object:
-        lefts = list(a_collection(p, "sumprod"))
-        rights = list(a_collection(q, "sumprod"))
-        if any(map(_multiplies, (*lefts, *rights))):
-            if len(lefts) != len(rights):
+        lefts: list[Object] = []
+        rights: list[Object] = []
+        # Together, as Python walks them: the longer one may have no end.
+        for left, right in itertools.zip_longest(
+            a_collection(p, "sumprod"), a_collection(q, "sumprod"), fillvalue=_ENDED
+        ):
+            if left is _ENDED or right is _ENDED:
                 raise mirrors.ValueError("Inputs are not the same length")
+            lefts.append(left)
+            rights.append(right)
+        if any(map(_multiplies, (*lefts, *rights))):
             products = map(_times, lefts, rights, strict=True)
             return functools.reduce(operator.add, products, cast("Any", Int(0)))
         return to_poop(
