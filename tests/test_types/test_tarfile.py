@@ -373,3 +373,31 @@ def test_a_wrong_kind_is_refused_in_poop_s_words(send: str, message: str) -> Non
 )
 def test_a_field_of_the_wrong_kind_is_refused(send: str, message: str) -> None:
     assert f"TypeError: {message}" in _refusal(f'i = Tarfile.TarInfo("a")\n{send}')
+
+
+def _archive(tmp_path: pathlib.Path) -> str:
+    (tmp_path / "a.txt").write_text("a")
+    return f"""
+t = Tarfile.open({str(tmp_path / "a.tar")!r}, "w")
+t.add({str(tmp_path / "a.txt")!r}, "a.txt")
+t.close()
+out = Path({str(tmp_path / "out")!r})
+"""
+
+
+def test_an_archive_s_own_filter_and_headers_are_read_and_assigned(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = """
+t = Tarfile.open(t.name)
+t.pax_headers = {"comment": "hey"}
+t.pax_headers.print()
+t.extraction_filter.print()
+renamed = lambda info, path: info.replace(name="b.txt")
+t.extraction_filter = renamed
+t.extraction_filter.is_identical(renamed).print()
+t.extractall(out)
+out.joinpath("b.txt").exists().print()
+"""
+    printed = _printed(_archive(tmp_path) + source, capsys)
+    assert printed == "{'comment': 'hey'}\nNone\nTrue\nTrue\n"

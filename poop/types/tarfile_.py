@@ -189,6 +189,8 @@ def _extract_filter(value: object, selector: str) -> object:
     ) -> tarfile.TarInfo | None:
         return _answered_info(block(TarInfo._of(info), Str(os.fspath(path))), selector)
 
+    # `extraction_filter` answers the block it was given.
+    cast("Any", chosen).given = block
     return chosen
 
 
@@ -447,6 +449,10 @@ def _optional(name: str) -> Setting:
     return Setting(name, crossed, to_poop(default))
 
 
+def _kept_filter(native: object) -> object:
+    return getattr(native, "given", None) or to_poop(native)
+
+
 @final
 class TarFile(_IterableMixin[TarInfo], Object, name="TarFile"):
     """An archive opened to read or write: `Tarfile.open("a.tar.gz")`.
@@ -678,6 +684,9 @@ class TarFile(_IterableMixin[TarInfo], Object, name="TarFile"):
     errors = _optional("errors")
     debug = _optional("debug")
     errorlevel = _optional("errorlevel")
+    extraction_filter = Setting(
+        "extraction_filter", _extract_filter, none, read=_kept_filter
+    )
 
     @property
     def mode(self) -> Str:
@@ -687,6 +696,10 @@ class TarFile(_IterableMixin[TarInfo], Object, name="TarFile"):
     def pax_headers(self) -> Dict:
         """The headers the archive holds for all of its members."""
         return live(self._native.pax_headers)
+
+    @pax_headers.setter
+    def pax_headers(self, value: object) -> None:
+        self._native.pax_headers = _headers(value, "TarFile")
 
     @property
     def name(self) -> Str | NoneClass:
