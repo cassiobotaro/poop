@@ -516,3 +516,20 @@ def test_pop_refuses_a_child_that_is_not_there(index: str, refusal: str) -> None
     source = f"ElementTree.Element('a').pop({index})"
     with pytest.raises(ExecutionError, match=refusal):
         Interpreter().run_source(source, "prog.poop")
+
+
+def test_an_attribute_keeps_the_kind_of_its_value(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        'e = ElementTree.Element("a", {"b": Counter("x")}, c=Signal.SIGINT)\n'
+        "e.attrib.repr().print()\n"
+        'e.set("c", OrderedDict({"k": 1}))\n'
+        'e.get("c").repr().print()\n'
+        'ElementTree.tostring(e, encoding="unicode").print()\n'
+    )
+    assert capsys.readouterr().out == (
+        "{'b': Counter({'x': 1}), 'c': Signals.SIGINT}\n"
+        "OrderedDict({'k': 1})\n"
+        "<a b=\"Counter({'x': 1})\" c=\"OrderedDict({'k': 1})\" />\n"
+    )
