@@ -8,21 +8,27 @@ names and with `locale`'s parameters. `setlocale` changes the process's
 locale, as Python's does.
 """
 
-import decimal
 import locale
 import warnings
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Never, final
 
 from poop.types import mirrors
 from poop.types._argument import a_block, a_collection, an_int
-from poop.types._bridge import to_poop, to_python
+from poop.types._bridge import to_poop
+from poop.types._conversion import real_of
+from poop.types._lookup import Lookup, is_lookup
+from poop.types._mapping import _MappingMixin
 from poop.types._message import article
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._raw import _faithful
+from poop.types._sentinel import MISSING
+from poop.types._template_field import as_field, as_fields
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.exceptions import module_mirror
 from poop.types.float import Float
 from poop.types.int import Int
+from poop.types.mapping_proxy import MappingProxy
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
@@ -105,9 +111,9 @@ def _text(value: object, selector: str, role: str) -> str:
     )
 
 
-def _number(value: object, selector: str) -> int | float | decimal.Decimal:
-    raw = to_python(value)
-    if isinstance(raw, (int, float, decimal.Decimal)) and not isinstance(raw, bool):
+def _number(value: object, selector: str) -> Any:  # noqa: ANN401 — a native real
+    raw = real_of(value)
+    if raw is not MISSING:
         return raw
     raise mirrors.TypeError(
         f"#{selector} expects a number, got {article(type(value).__name__)}"
@@ -118,15 +124,25 @@ def _pair(native: tuple[str | None, str | None]) -> Tuple:
     return Tuple(*(none if part is None else Str(part) for part in native))
 
 
-def _formatted_value(value: object, selector: str) -> object:
-    """What `format_string`'s `%` reads: a value, a tuple or a dict of them."""
-    raw = to_python(value)
-    if isinstance(raw, (tuple, dict, int, float, str, decimal.Decimal)):
-        return raw
-    raise mirrors.TypeError(
-        f"#{selector}'s val must be a number, a str, a tuple or a dict, "
-        f"got {article(type(value).__name__)}"
-    )
+@Mapping.register
+class _Asked(Lookup):
+    """A mapping as `format_string` tells one: every conversion is handed it whole."""
+
+    __slots__ = ()
+
+
+# CPython's refusals print it: `%d format: a real number is required, not dict`.
+_Asked.__name__ = _Asked.__qualname__ = "dict"
+_Asked.__module__ = "builtins"
+
+
+def _formatted_value(value: object) -> object:
+    """What `format_string`'s `%` reads: a mapping, a tuple of values, or one."""
+    if isinstance(value, (_MappingMixin, MappingProxy)):
+        return _Asked(value, as_field)
+    if is_lookup(value):
+        return Lookup(value, as_field)
+    return as_fields(value)
 
 
 # What `nl_langinfo` is asked for, which each system has its own of.
@@ -258,7 +274,7 @@ class Locale(Object, name="Locale"):
 
     @staticmethod
     def str(val: object) -> Str:
-        return Str(locale.str(_number(val, "str")))  # ty: ignore[invalid-argument-type] — Python formats a Decimal as it formats a float
+        return Str(locale.str(_number(val, "str")))
 
     @staticmethod
     def delocalize(string: Str) -> Str:
@@ -298,7 +314,7 @@ class Locale(Object, name="Locale"):
             _fitted(
                 locale.format_string,
                 _text(f, "format_string", "f"),
-                _formatted_value(val, "format_string"),
+                _formatted_value(val),
                 _flag(grouping, "format_string", "grouping"),
                 _flag(monetary, "format_string", "monetary"),
             )

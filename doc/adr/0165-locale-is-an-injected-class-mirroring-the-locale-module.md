@@ -6,6 +6,8 @@ Date: 2026-12-08
 
 Accepted
 
+Amended by [340. An argument takes every kind Python takes](0340-an-argument-takes-every-kind-python-takes.md)
+
 ## Context
 
 A POOP program that formats numbers or money as its reader writes them, or sorts words in their language's order, has no spelling for it, and `import locale` is refused (ADR 9). `Calendar` (ADR 117) reads the C locale's names, the only locale a program could reach until now.

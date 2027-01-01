@@ -5115,7 +5115,7 @@ Python's `locale` module, as a class with no instances ([ADR 165](doc/adr/0165-l
 | `locale.str(val)`, `locale.atof(string, func=float)`, `locale.atoi(string)` | the same; `func` a class or a block over the text | a `str`; a `float`, or what `func` answers; an `int` |
 | `locale.localize(string, grouping, monetary)`, `locale.delocalize(string)` | the same | a `str` |
 | `locale.nl_langinfo(key)`, `locale.DAY_1`, `CODESET`, `RADIXCHAR` and the rest | the same | a `str`; an `int` |
-| `locale.format_string(f, val, grouping, monetary)`, `locale.currency(val, symbol, grouping, international)` | the same; `val` a number, a `str`, a `tuple` or a `Dict` | a `str` |
+| `locale.format_string(f, val, grouping, monetary)`, `locale.currency(val, symbol, grouping, international)` | the same; `val` is what `%` takes: one value, a `tuple` of them or a mapping | a `str` |
 | `locale.LC_CTYPE`, `LC_COLLATE`, `LC_TIME`, `LC_MONETARY`, `LC_NUMERIC`, `LC_ALL`, `LC_MESSAGES`, `CHAR_MAX` | `Locale.LC_CTYPE`, and so on | an `int` |
 | `locale.Error` | `Locale.Error` | the class of `locale`'s failures |
 

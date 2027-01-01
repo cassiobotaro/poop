@@ -10,6 +10,8 @@ Amends [50. `MemoryView` is a one-dimensional byte view that answers `index` and
 
 Amends [142. Logging is an injected class mirroring the logging module](0142-logging-is-an-injected-class-mirroring-the-logging-module.md)
 
+Amends [165. Locale is an injected class mirroring the locale module](0165-locale-is-an-injected-class-mirroring-the-locale-module.md)
+
 Amends [247. Math and Statistics take decimals and fractions](0247-math-and-statistics-take-decimals-and-fractions.md)
 
 Amends [250. A manager holds POOP values in a forked server](0250-a-manager-holds-poop-values-in-a-forked-server.md)
