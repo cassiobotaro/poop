@@ -342,7 +342,11 @@ class Array(
             _answer(self._value.extend, iterable._value)
         else:
             source = a_collection(iterable, "extend")
-            _answer(self._value.extend, self._natives(source, "extend"))
+            # One by one: the block behind an iterator sees the elements before
+            # its own, and they stay when it fails, as in Python.
+            code = self._value.typecode
+            for value in source:
+                _answer(self._value.append, _element(code, value, "extend"))
         return none
 
     def frombytes(self, buffer: Object, /) -> NoneClass:

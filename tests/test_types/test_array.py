@@ -282,3 +282,16 @@ def test_fromfile_refuses_a_negative_count(tmp_path: pathlib.Path) -> None:
 def test_an_array_is_not_repeated_in_place_by_a_str() -> None:
     with pytest.raises(ExecutionError, match=r"array does not understand #\*="):
         Interpreter().run_source('a = Array("i", [1])\na *= "x"')
+
+
+def test_extend_keeps_what_came_before_a_failure(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+xs = Array("i", [1])
+xs.extend([5, 5].iter().filter(lambda n: xs.includes(n).not_()))
+xs.print()
+Try(lambda: xs.extend([2, "a", 3])).except_(TypeError, lambda e: None).run()
+xs.print()
+"""
+    assert _printed(source, capsys) == "array('i', [1, 5])\narray('i', [1, 5, 2])\n"
