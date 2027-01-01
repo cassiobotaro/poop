@@ -43,6 +43,21 @@ def test_entering_a_closed_file_is_caught_as_a_value_error(
     )
 
 
+def test_tell_answers_once_the_lines_end_after_readlines_with_a_hint(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'f = Path("t.txt").open("w+")\n'
+        'f.write("a\\nb\\n")\n'
+        "f.seek(0)\n"
+        "f.readlines(1).repr().print()\n"
+        "list(f).repr().print()\n"
+        "f.tell().print()\n"
+        "f.close()\n"
+    )
+    assert _printed(source, capsys) == "['a\\n']\n['b\\n']\n4\n"
+
+
 def test_a_file_let_go_of_is_closed_at_once(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

@@ -83,6 +83,10 @@ class _Lines:
         if isinstance(file, io.BytesIO):
             file = past(file)
         line = _answer(file.readline)
+        if not line and isinstance(file, io.TextIOWrapper) and file.seekable():
+            # Only the end that `next` finds lets `tell` answer again, after a
+            # `readlines(hint)`.
+            line = _answer(next, file, "")
         if not line:
             raise mirrors.StopIteration
         return _wrapped(line)
