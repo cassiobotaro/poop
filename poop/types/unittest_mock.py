@@ -327,7 +327,14 @@ def function_of(value: object) -> object:
             break
     written = inspect.unwrap(value) if callable(value) else value
     # An async method answers its coroutine from a synchronous function.
-    return written if inspect.iscoroutinefunction(written) else value
+    if not inspect.iscoroutinefunction(written):
+        return value
+    if isinstance(value, types.MethodType) and not isinstance(
+        written, types.MethodType
+    ):
+        # Read off an object, it is sent everything but the receiver.
+        return types.MethodType(written, value.__self__)
+    return written
 
 
 def spec_of(value: object) -> Any:  # noqa: ANN401 — a value of any kind
@@ -862,8 +869,23 @@ class SpecdFunction(Mock, name="function"):
 
     __slots__ = ()
 
+    def __getattribute__(self, name: str) -> Any:  # noqa: ANN401 — a value of any kind
+        # Python writes the assertions on the function itself, where they would
+        # stand in front as what a program assigned does.
+        if name in _SENT:
+            if name in vars(object.__getattribute__(self, "_native")):
+                awaited = vars(AsyncMock).get(name)
+                if awaited is not None:
+                    return awaited.__get__(self, AsyncMock)
+            return object.__getattribute__(self, name)
+        return super().__getattribute__(name)
+
     def __get__(self, instance: object, owner: type | None = None) -> object:
         return self if instance is None else _Bound(self, instance)
+
+    def reset_mock(self, **kwargs: object) -> NoneClass:
+        answer(self._native.reset_mock, **kwargs)
+        return none
 
     def __str__(self) -> str:
         return f"<function {self._native.__name__}>"
