@@ -649,3 +649,30 @@ def test_a_taken_address_is_an_os_error(capsys: pytest.CaptureFixture[str]) -> N
         "first.server_close()\n"
     )
     assert _printed(source, capsys) == "True\n"
+
+
+def test_a_fault_inside_the_params_is_written_as_its_fields(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    fault: Any = xmlrpc.client.Fault(42, "Test")
+    Interpreter().run_source("""
+fault = Xmlrpc.client.Fault(42, "Test")
+Xmlrpc.client.dumps((fault, [fault])).print()
+""")
+    assert capsys.readouterr().out == f"{xmlrpc.client.dumps((fault, [fault]))}\n"
+
+
+def test_a_fault_of_the_program_s_keeps_what_it_was_given(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source("""
+class Late(Xmlrpc.client.Fault):
+    def __init__(self, code):
+        super().__init__(code, "late")
+        self.hours = 3
+data = Xmlrpc.client.dumps((Late(1),))
+Xmlrpc.client.loads(data).at(0).at(0).print()
+""")
+    assert capsys.readouterr().out == (
+        "{'faultCode': 1, 'faultString': 'late', 'hours': 3}\n"
+    )
