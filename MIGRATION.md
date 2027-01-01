@@ -4137,7 +4137,7 @@ Python's `glob` module, as a class with no instances ([ADR 127](doc/adr/0127-glo
 |---|---|---|
 | `glob.glob(pathname, *, root_dir=None, recursive=False, include_hidden=False)` | `Glob.glob(pathname, root_dir=…, recursive=True, include_hidden=True)` | a `list` of the matching names, `str` or `bytes` as the pattern is; `root_dir` is a `str`, a `bytes` or a `Path` |
 | `glob.iglob(pathname, …)` | `Glob.iglob(pathname, …)` | a one-shot iterator over the same names |
-| `glob.escape(pathname)` | `Glob.escape(pathname)` | the name with its pattern characters escaped |
+| `glob.escape(pathname)` | `Glob.escape(pathname)` | the name with its pattern characters escaped; `pathname` may be a `Path` |
 | `glob.translate(pat, *, recursive=False, include_hidden=False, seps=None)` | `Glob.translate(pat, …)` | a `str`, the `re` pattern `Re` takes |
 | `glob.glob(p, dir_fd=fd)`, `iglob` | `Glob.glob(p, dir_fd=fd)`, `iglob` | the names under the directory `fd` is open on, `Os.open(path, Os.O_RDONLY)` ([ADR 355](doc/adr/0355-a-descriptor-goes-where-python-takes-one.md)) |
 
