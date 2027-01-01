@@ -30,7 +30,7 @@ from poop.types._message import article
 from poop.types._mixin import _Mixin
 from poop.types._raised import mirrored_value_error, reraise_programs_own
 from poop.types._sentinel import MISSING
-from poop.types._taken import entered
+from poop.types._taken import entered, walked
 from poop.types._unwrap import _is_absent
 from poop.types._value_first import give_value, holds_value_first
 from poop.types.block import Block
@@ -684,8 +684,14 @@ def _names(names: object) -> object:
         return [
             tuple(item) if isinstance(item, (list, tuple)) else item for item in native
         ]
+    if (given := walked(names)) is not None:
+        items = [to_python(item) for item in given]
+        pairs = [tuple(item) for item in items if isinstance(item, (list, tuple))]
+        # Python numbers the names of a list or a tuple alone.
+        if len(pairs) == len(items):
+            return pairs
     raise mirrors.TypeError(
-        f"an enum's members are a str of names, a list of names or of "
+        f"an enum's members are a str of names, a list of names, "
         f"(name, value) pairs, or a dict, got {_kind(names)}"
     )
 
