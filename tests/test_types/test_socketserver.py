@@ -683,3 +683,55 @@ def test_a_setting_of_a_wrong_kind_is_refused() -> None:
     sentence = "#request_queue_size must be an int or a bool, got a str"
     with pytest.raises(ExecutionError, match=sentence):
         Interpreter().run_source(source)
+
+
+def test_a_server_answers_its_socket_and_its_handler_class(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class First(Socketserver.BaseRequestHandler):\n"
+        "    def handle(self):\n"
+        '        self.request.sendall(b"first")\n'
+        "class Second(Socketserver.BaseRequestHandler):\n"
+        "    def handle(self):\n"
+        '        self.request.sendall(b"second")\n'
+        'server = Socketserver.TCPServer(("127.0.0.1", 0), First)\n'
+        "(server.socket.getsockname() == server.server_address).print()\n"
+        "server.RequestHandlerClass.is_identical(First).print()\n"
+        "server.RequestHandlerClass = Second\n"
+        "server.socket = server.socket.dup()\n"
+        "client = Socket.create_connection(server.server_address)\n"
+        "server.handle_request()\n"
+        "client.recv(10).print()\n"
+        "client.close()\n"
+        "server.server_close()\n"
+    )
+    assert _printed(source, capsys) == "True\nTrue\nb'second'\n"
+
+
+def test_a_servers_socket_is_a_socket() -> None:
+    source = (
+        "class First(Socketserver.BaseRequestHandler):\n"
+        "    def handle(self):\n"
+        "        None\n"
+        "class Main:\n"
+        "    def go(self, server):\n"
+        "        server.socket = 5\n"
+        'With(lambda: Socketserver.TCPServer(("127.0.0.1", 0), First)).do(\n'
+        "    lambda s: Main().go(s)\n"
+        ")\n"
+    )
+    assert "#socket must be a socket, got an int" in _refusal(source)
+
+
+def test_an_xmlrpc_server_has_a_handler_class_of_its_own(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        'server = Xmlrpc.server.SimpleXMLRPCServer(("127.0.0.1", 0))\n'
+        "server.RequestHandlerClass.is_identical(\n"
+        "    Xmlrpc.server.SimpleXMLRPCRequestHandler\n"
+        ").print()\n"
+        "server.server_close()\n"
+    )
+    assert _printed(source, capsys) == "True\n"

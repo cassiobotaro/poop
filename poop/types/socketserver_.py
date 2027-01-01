@@ -27,6 +27,7 @@ from poop.types._hooked import crossing
 from poop.types._network import a_str_or_bytes, an_address
 from poop.types._settings import Setting, written
 from poop.types._unequal import overrides
+from poop.types._unwrap import _is_absent
 from poop.types.boolean import Boolean, to_boolean
 from poop.types.bytes import Bytes
 from poop.types.file import File
@@ -419,6 +420,7 @@ class BaseServer(Object, name="BaseServer"):
             **options,
         )
         vars(self._native)["_poop"] = self
+        vars(self._native)["_handler_given"] = handler
         if bool(to_python(bind_and_activate)):
             try:
                 answer(self._native.server_bind)
@@ -456,6 +458,29 @@ class BaseServer(Object, name="BaseServer"):
     @property
     def server_address(self) -> object:
         return address(self._native.server_address)
+
+    @property
+    def socket(self) -> object:
+        return _request(self._native.socket)
+
+    @socket.setter
+    def socket(self, value: object) -> None:
+        # As `server.socket = context.wrap_socket(server.socket, …)` does it.
+        if not isinstance(value, SocketObject):
+            raise mirrors.TypeError(f"#socket must be a socket, got {_kind(value)}")
+        self._native.socket = value._native
+
+    @property
+    def RequestHandlerClass(self) -> object:
+        given = vars(self._native)["_handler_given"]
+        # `SimpleXMLRPCServer` has one of its own.
+        return cast("Any", self)._handler_base if _is_absent(given) else given
+
+    @RequestHandlerClass.setter
+    def RequestHandlerClass(self, value: object) -> None:
+        native = self._handler(value, "RequestHandlerClass")
+        self._native.RequestHandlerClass = native
+        vars(self._native)["_handler_given"] = value
 
     def serve_forever(self, poll_interval: object = 0.5) -> NoneClass:
         raw = to_python(poll_interval)
