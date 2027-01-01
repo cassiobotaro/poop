@@ -15,7 +15,7 @@ from rich.text import Text
 
 from poop.console import ERR, OUT, error_line, in_colour
 from poop.errors import PoopError
-from poop.executor import confine, forget_at_exit
+from poop.executor import confine, release_at_exit
 from poop.explain import SNIPPETS, forbidden_calls, snippet_for
 from poop.report import report
 from poop.types._message import withheld_builtin
@@ -476,7 +476,7 @@ class Repl(code.InteractiveConsole):
         return False
 
     def run(self) -> None:
-        forget_at_exit(self._ns)
+        release_at_exit(self._ns)
         self._out.print(
             Text.assemble(
                 ("POOP 💩", "bold magenta"),

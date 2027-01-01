@@ -1,8 +1,8 @@
 import ast
 import atexit
 import builtins
+import gc
 import sys
-import threading
 import traceback
 from contextlib import contextmanager
 from itertools import islice
@@ -21,7 +21,6 @@ from poop.types.exceptions import (
     describe_uncaught,
     with_notes,
 )
-from poop.types.none import none
 from poop.types.quitter import exit as _exit
 from poop.types.quitter import quit as _quit
 
@@ -254,30 +253,27 @@ def confine(namespace: dict[str, object]) -> None:
     namespace.setdefault("__builtins__", dict(_ALLOWED_BUILTINS))
 
 
-def forget_at_exit(namespace: dict[str, object]) -> None:
-    """Let go of what the program bound in `namespace` when the process exits.
+def release_at_exit(namespace: dict[str, object]) -> None:
+    """Have what the program bound in `namespace` go as Python's would at the exit.
 
-    Python clears a module's names one by one before it ends, so a file left
-    open is closed with what it wrote saved, and a `__del__` runs. A program's
-    namespace is no module, and one that holds a block or a class is in a
-    cycle with it: Python would clear it as garbage, in no order, closing the
-    file under a text file before the text reached it.
+    A program's namespace that holds a block or a class is in a cycle with it,
+    so only a collection frees it, and one that finds it as garbage takes its
+    objects as they were made: the file under a text file is closed before the
+    text reaches it. A collection that still reaches the namespace puts them
+    in the order it reaches them, the text file first. Python runs one before
+    it lets go of `__main__`, and this does the same: a file left open is
+    saved, and a `__del__` still finds the program's names.
 
     Called before the program runs: `atexit` runs its hooks last registered
-    first, so every handler the program registers still finds its names.
+    first, so the program's own handlers run before this.
     """
-    atexit.register(_forget, namespace, frozenset(namespace))
+    atexit.register(_release, [namespace])
 
 
-def _forget(namespace: dict[str, object], given: frozenset[str]) -> None:
-    # A daemon thread still runs here, and would find its names gone. Python
-    # stops it first, which nothing but the interpreter's own exit can do.
-    if any(thread.daemon for thread in threading.enumerate()):
-        return
-    own = [name for name in namespace if name not in given | {SOURCES, "__builtins__"}]
-    # Python's order: the names with an underscore in front, then the others.
-    for name in sorted(own, key=lambda name: not name.startswith("_")):
-        namespace[name] = none
+def _release(held: list[dict[str, object]]) -> None:
+    gc.collect()
+    # The interpreter's own collection, which comes next, frees it.
+    held.clear()
 
 
 def _compile(

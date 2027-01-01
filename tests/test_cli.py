@@ -712,22 +712,27 @@ def test_a_file_left_open_is_saved_when_the_program_ends(
     assert out.read_text(encoding="utf-8") == "kept"
 
 
-def test_a_program_s_objects_go_in_python_s_order_after_its_exit_handlers(
+def test_a_del_at_the_exit_finds_the_program_s_names_after_its_exit_handlers(
     source_file: SourceFile,
 ) -> None:
     source = (
+        "show = lambda *told: told.print()\n"
         "class Told(Object):\n"
         "    def __init__(self, name):\n"
         "        self.name = name\n"
         "    def __del__(self):\n"
-        "        self.name.print()\n"
+        "        show(self.name, later)\n"
         'a = Told("a")\n'
         'b = Told("b")\n'
-        '_c = Told("_c")\n'
-        "Atexit.register(lambda: (a.name, b.name).print())\n"
+        "later = 5\n"
+        "Atexit.register(lambda: show(a.name, b.name))\n"
     )
     result = _run_main(str(source_file(source)))
-    assert result.stdout == "a b\n_c\na\nb\n"
+    first, *gone = result.stdout.splitlines()
+    assert first == "a b"
+    # Which goes first is the collector's to say: two builds of Python differ.
+    assert sorted(gone) == ["a 5", "b 5"]
+    assert not result.stderr
 
 
 def test_a_daemon_thread_keeps_its_names_while_the_process_ends(
