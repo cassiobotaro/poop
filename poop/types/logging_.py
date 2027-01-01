@@ -233,8 +233,9 @@ class Logging(Object, name="Logging"):
 
     @staticmethod
     def disable(level: object = None) -> NoneClass:
-        logging.disable(
-            logging.CRITICAL if _is_absent(level) else _an_int_level(level, "disable")
+        _answer(
+            logging.disable,
+            logging.CRITICAL if _is_absent(level) else _level(level, "disable"),
         )
         return none
 
