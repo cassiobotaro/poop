@@ -5715,6 +5715,7 @@ Python's `unittest` module, as a class with no instances, in part ([ADR 196](doc
 | `unittest.SkipTest` | `Unittest.SkipTest` | an exception |
 | `Mock(...)`, `MagicMock`, `NonCallableMock`, `NonCallableMagicMock`, `AsyncMock`, `ThreadingMock`, `PropertyMock` | `Unittest.mock.Mock(...)` and the others, with Python's arguments and messages | a mock, which answers every message with another and records it ([ADR 362](doc/adr/0362-unittest-holds-mock.md)) |
 | `len(m)`, `m.__len__.return_value = 3` | `m.len()` is a mocked message; `Unittest.mock.MagicMock(**{"__len__.return_value": 3})` sets what a walk or an operator reads | the value set |
+| `int(m)`, `float(m)`, `xs[m]`, `math.floor(m)`, `os.fspath(m)` | the same, `xs.at(m)`; a `MagicMock` is asked as a class of the program's is | `1`, `1.0`, the item at 1, and what `MagicMock(**{"__int__.return_value": 7})` sets |
 | `create_autospec(Shop)`, `mock_open(read_data="…")`, `seal(m)` | `Unittest.mock.create_autospec(Shop)` and the others | a mock that checks its arguments; one that stands for `path.open`; none |
 | `call(1, b=2)`, `ANY`, `DEFAULT`, `sentinel.found` | `Unittest.mock.call(1, b=2)` and the others | what a call is compared with |
 | `with patch.object(Shop, "price") as price: …` | `With(lambda: Unittest.mock.patch.object(Shop, "price")).do(lambda price: …)` | the mock put in place, and taken out after the block ([ADR 363](doc/adr/0363-a-patch-replaces-a-message-of-a-mirrored-module.md)) |

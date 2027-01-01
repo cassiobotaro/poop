@@ -424,3 +424,74 @@ out.getvalue().repr().print()
     parser = 'parser = Argparse.ArgumentParser()\nparser.add_argument("n")\n'
     assert _printed(parser + source, capsys) == "7\n7\n'hidden\\n'\n"
     assert sys.argv is before
+
+
+@pytest.mark.parametrize(
+    ("sent", "printed"),
+    [
+        ("int(g)", "1"),
+        ("float(g)", "1.0"),
+        ("complex(g)", "1j"),
+        ("[5, 6].at(g)", "6"),
+        ('"%d %.1f" % (g, g)', "1 1.0"),
+        ("Math.sqrt(g)", "1.0"),
+        ("Cmath.sqrt(g)", "(0.7071067811865476+0.7071067811865475j)"),
+        ("Operator.index(g)", "1"),
+        ("list(range(g))", "0"),
+        ("Math.floor(g)", "<MagicMock name='mock.__floor__()'>"),
+        ("Math.ceil(g)", "<MagicMock name='mock.__ceil__()'>"),
+        ("Math.trunc(g)", "<MagicMock name='mock.__trunc__()'>"),
+    ],
+)
+def test_a_magic_mock_is_converted(
+    sent: str, printed: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(f"g = M.MagicMock()\n({sent}).print()", capsys) == f"{printed}\n"
+
+
+def test_a_conversion_is_set_and_recorded(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+class Gauge(M.MagicMock):
+    pass
+
+
+g = Gauge(**{
+    "__int__.return_value": 7,
+    "__float__.side_effect": ValueError("no"),
+    "__fspath__.return_value": "/srv/a",
+})
+int(g).print()
+Try(lambda: float(g)).except_(ValueError, lambda e: e.message().print()).run()
+Os.path.basename(g).print()
+g.mock_calls.repr().print()
+"""
+    assert _printed(source, capsys) == (
+        "7\nno\na\n[call.__int__(), call.__float__(), call.__fspath__()]\n"
+    )
+
+
+def test_a_mock_of_a_class_with_no_conversion_is_refused_one() -> None:
+    source = """
+class Shop:
+    def open(self):
+        return True
+
+
+int(M.MagicMock(spec=Shop))
+"""
+    with pytest.raises(ExecutionError, match="writes no __int__"):
+        Interpreter().run_source("M = Unittest.mock\n" + source)
+
+
+def test_a_magic_mock_is_an_async_stream(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+class Main:
+    async def run(self):
+        g = M.MagicMock(**{"__aiter__.return_value": [1, "b"]})
+        Async.for_each(g, lambda each: each.print()).await_()
+        Async.for_each(M.MagicMock(), lambda each: each.print()).await_()
+
+
+Async.run(Main().run())
+"""
+    assert _printed(source, capsys) == "1\nb\n"

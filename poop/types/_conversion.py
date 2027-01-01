@@ -33,16 +33,18 @@ def slot_value(value: object, *slots: str) -> Any:  # noqa: ANN401 — a native 
     """The native `value` answers from the first of `slots` its class holds.
 
     `MISSING` when it holds none, and when the class nearest in the MRO to
-    hold one is a wrapper: that conversion is the caller's own.
+    hold one is a wrapper: that conversion is the caller's own. A class that
+    names `_converts` is asked as a program's is: `Unittest.mock`'s are.
     """
     cls = type(value)
     # A plain wrapper, which is almost every call, has nothing of a program's.
-    if cls.__module__ != "__main__":
+    if cls.__module__ != "__main__" and not hasattr(cls, "_converts"):
         return MISSING
     for slot in slots:
         holder = next((k for k in cls.__mro__ if slot in vars(k)), None)
         if holder is not None:
-            return _ASKED[slot](value) if holder.__module__ == "__main__" else MISSING
+            asked = holder.__module__ == "__main__" or "_converts" in vars(holder)
+            return _ASKED[slot](value) if asked else MISSING
     return MISSING
 
 

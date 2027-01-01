@@ -41,12 +41,15 @@ lazy from poop.types.boolean import Boolean
 lazy from poop.types.none import NoneClass
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import AsyncIterator, Callable, Iterator
 
 InvalidSpecError = module_mirror(cast("Any", py).InvalidSpecError, "Exception")
 
 # What Python's text says of a mock beyond its name: where it is in memory.
 _ID = re.compile(r" id='\d+'")
+
+
+_AT_THE_END = object()
 
 
 # --- the names `mock` compares by identity ------------------------------------
@@ -883,6 +886,10 @@ def _operator(slot: str, *, binary: bool) -> Callable[..., Any]:
     return send
 
 
+def _converted(mock: Any, slot: str) -> Any:  # noqa: ANN401 — a native of the slot's kind
+    return to_python(answer(_slot(mock, slot)))
+
+
 class _Magic:
     """The operators and protocols a `MagicMock` answers, as Python's does.
 
@@ -893,6 +900,8 @@ class _Magic:
 
     _native: Any
     _compares: ClassVar[bool] = True
+    # `slot_value` asks a mock for its `__int__` and the like.
+    _converts: ClassVar[bool] = True
 
     # `n` for each operator Python hands two operands.
     locals().update(
@@ -926,6 +935,9 @@ class _Magic:
                 "pos",
                 "abs",
                 "invert",
+                "floor",
+                "ceil",
+                "trunc",
                 "getitem",
                 "setitem",
                 "delitem",
@@ -952,11 +964,32 @@ class _Magic:
     def __len__(self) -> int:
         return int(cast("Any", to_python(answer(_slot(self, "__len__")))))
 
+    def __int__(self) -> int:
+        return _converted(self, "__int__")
+
+    def __float__(self) -> float:
+        return _converted(self, "__float__")
+
+    def __complex__(self) -> complex:
+        return _converted(self, "__complex__")
+
+    def __index__(self) -> int:
+        return _converted(self, "__index__")
+
+    def __fspath__(self) -> str | bytes:
+        return _converted(self, "__fspath__")
+
     def __contains__(self, item: object) -> bool:
         return bool(answer(_slot(self, "__contains__"), native_of(item)))
 
     def __iter__(self) -> Iterator[object]:
         return map(shown, answer(_slot(self, "__iter__")))
+
+    async def __aiter__(self) -> AsyncIterator[object]:
+        # Python's answer has no `__aiter__` of its own for an `async for` here.
+        stream = answer(_slot(self, "__aiter__"))
+        while (value := await anext(stream, _AT_THE_END)) is not _AT_THE_END:
+            yield shown(value)
 
 
 class NonCallableMagicMock(_Magic, NonCallableMock, name="NonCallableMagicMock"):
