@@ -7,6 +7,7 @@ POOP's words.
 """
 
 import inspect
+import pprint
 import re
 import types
 from typing import TYPE_CHECKING, Any, ClassVar, Self, cast
@@ -146,7 +147,7 @@ def shown(value: object) -> Any:  # noqa: ANN401, PLR0911 — one answer for eac
     if issubclass(kind, _KINDS_OF_CALL):
         return Call._of(value)
     if kind is _CALL_LIST:
-        return viewed(value, _CALLS)
+        return viewed(value, _CALLS, CallList)
     if kind in (_Effect, _AsyncEffect, _Answers):
         return cast("Any", value).given
     if kind is types.MethodType:
@@ -523,6 +524,27 @@ class Call(Object, name="call"):
 
 def _named(kwargs: dict[str, object]) -> Dict:
     return Dict._wrapping({Str(name): cast("Object", kwargs[name]) for name in kwargs})
+
+
+class CallList(List, name="CallList"):
+    """The calls a mock received: a `list` that is searched for a run of them."""
+
+    __slots__ = ()
+
+    def __contains__(self, item: object) -> bool:
+        if not isinstance(item, List):
+            return super().__contains__(item)
+        run = len(item._items)
+        return any(
+            self._items[start : start + run] == item._items
+            for start in range(len(self._items) - run + 1)
+        )
+
+    def __str__(self) -> str:
+        """One call to a line when they do not fit in one, as Python writes them."""
+        return pprint.pformat([_call_of(item) for item in self._items])
+
+    __repr__ = __str__
 
 
 call = Call._of(py.call)
