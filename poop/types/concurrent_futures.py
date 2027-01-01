@@ -195,6 +195,12 @@ class DoneAndNotDoneFutures(Tuple, name="DoneAndNotDoneFutures"):
     def not_done(self) -> Object:
         return self.at(Int(1))
 
+    def __str__(self) -> str:
+        return f"{type(self).__name__}(done={self.done!r}, not_done={self.not_done!r})"
+
+    def __repr__(self) -> str:
+        return str(self)
+
 
 @final
 class AsCompleted(_IteratorBase[Future], name="as_completed"):

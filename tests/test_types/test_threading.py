@@ -658,3 +658,12 @@ class Soon:
 def test_a_wait_refuses_what_is_no_number() -> None:
     source = 'Threading.Event().wait("1")'
     assert "#wait expects a real number, got a str" in _refusal(source)
+
+
+def test_what_a_thread_s_hook_is_handed_shows_its_fields(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "Threading.ExceptHookArgs([1, 2, None, None]).repr().print()"
+    assert _printed(source, capsys) == (
+        "ExceptHookArgs(exc_type=1, exc_value=2, exc_traceback=None, thread=None)\n"
+    )

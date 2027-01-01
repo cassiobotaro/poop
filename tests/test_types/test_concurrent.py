@@ -215,3 +215,11 @@ Try(lambda: Concurrent.futures.Executor().submit(lambda: 1)).except_(
 )
 def test_a_wrong_kind_is_refused_in_poop_s_words(source: str, sentence: str) -> None:
     assert sentence in _refusal(source)
+
+
+def test_what_wait_answers_shows_its_two_fields(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = "Concurrent.futures.wait([]).repr().print()"
+    native = concurrent.futures.wait([])
+    assert _printed(source, capsys) == f"{native!r}\n"
