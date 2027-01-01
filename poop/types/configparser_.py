@@ -45,6 +45,7 @@ from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath
 from poop.types.path_ import answer as on_disk
+from poop.types.re_ import Pattern
 from poop.types.sentinel import Sentinel
 from poop.types.string import Str
 from poop.types.tuple import Tuple
@@ -649,6 +650,22 @@ def _boolean_states(value: object) -> Any:  # noqa: ANN401 — a mapping of `str
     return lent(value)
 
 
+def _section_pattern(value: object) -> re.Pattern[str]:
+    if not isinstance(value, Pattern) or not isinstance(value._native.pattern, str):
+        raise mirrors.TypeError(
+            "#RawConfigParser's SECTCRE must be a Pattern of a str, "
+            f"got {article(type(value).__name__)}"
+        )
+    return cast("re.Pattern[str]", value._native)
+
+
+# What a parser reads off its class, and a program's class writes in its body.
+_SETTINGS: Mapping[str, Callable[[object], object]] = {
+    "BOOLEAN_STATES": _boolean_states,
+    "SECTCRE": _section_pattern,
+}
+
+
 class RawConfigParser(_KeyedMixin, Object, name="RawConfigParser"):
     """A parser that reads values as they are written: no interpolation.
 
@@ -703,9 +720,13 @@ class RawConfigParser(_KeyedMixin, Object, name="RawConfigParser"):
             options["interpolation"] = None
         kind = type(self)
         engine = kind._native_class
-        if programs_own(kind, "BOOLEAN_STATES"):
-            states = _boolean_states(self.BOOLEAN_STATES)
-            engine = type(kind.__name__, (engine,), {"BOOLEAN_STATES": states})
+        own = {
+            setting: read(getattr(self, setting))
+            for setting, read in _SETTINGS.items()
+            if programs_own(kind, setting)
+        }
+        if own:
+            engine = type(kind.__name__, (engine,), own)
         answer(
             begun(self, engine, _HOOKS),
             _mapping(defaults, name, "defaults"),
@@ -723,6 +744,15 @@ class RawConfigParser(_KeyedMixin, Object, name="RawConfigParser"):
         states = _boolean_states(value)
         # An instance attribute shadows the class's table, as in Python.
         self._native.BOOLEAN_STATES = states  # ty: ignore[invalid-attribute-access]
+
+    @property
+    def SECTCRE(self) -> Pattern:
+        return Pattern._of(self._native.SECTCRE)
+
+    @SECTCRE.setter
+    def SECTCRE(self, value: object) -> None:
+        # An instance attribute shadows the class's pattern, as in Python.
+        self._native.SECTCRE = _section_pattern(value)
 
     @property
     def default_section(self) -> Str:

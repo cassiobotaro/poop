@@ -173,3 +173,30 @@ def test_a_parser_refuses_boolean_states_of_the_wrong_kind() -> None:
         Interpreter().run_source(
             "class C(Configparser.ConfigParser):\n    BOOLEAN_STATES = 5\n\nC()"
         )
+
+
+def test_a_parser_finds_sections_with_its_own_sectcre(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+class Angled(Configparser.ConfigParser):
+    SECTCRE = Re.compile("<(?P<header>[^>]+)>")
+
+c = Angled()
+c.read_string("<a>\\nb = 1\\n")
+c.sections().repr().print()
+plain = Configparser.ConfigParser()
+plain.SECTCRE = c.SECTCRE
+plain.read_string("<z>\\nb = 1\\n")
+plain.sections().repr().print()
+Configparser.ConfigParser().SECTCRE.match("[q]").group("header").print()
+"""
+    assert _printed(source, capsys) == "['a']\n['z']\nq\n"
+
+
+@pytest.mark.parametrize("value", ["5", "Re.compile(b'a')"])
+def test_a_parser_refuses_a_sectcre_of_the_wrong_kind(value: str) -> None:
+    with pytest.raises(Exception, match="SECTCRE must be a Pattern of a str"):
+        Interpreter().run_source(
+            f"class C(Configparser.ConfigParser):\n    SECTCRE = {value}\n\nC()"
+        )

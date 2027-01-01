@@ -4976,7 +4976,7 @@ Python's `configparser` module, as a class with no instances ([ADR 157](doc/adr/
 | `c.write(fileobject, space_around_delimiters)` | the same, to a `File` opened as text | `None` |
 | `c.pop(section, default)`, `popitem()`, `setdefault(section, options)`, `update({...})`, `clear()`, `c == other`, `c.default_section` | the same, on a section too | as a `dict`'s |
 | `c["db"]`, `c["db"] = {...}`, `"db" in c`, `list(c)`, `len(c)` | `c.at("db")`, `c.at_put("db", {...})`, `c.includes("db")`, `list(c)`, `c.len()`; walked by its sections, as in `c.do(lambda section: …)` | a `SectionProxy`, and so on |
-| `c.optionxform = str`, `c.BOOLEAN_STATES = {...}` | `c.optionxform = lambda option: option`, `c.BOOLEAN_STATES = {...}` | |
+| `c.optionxform = str`, `c.BOOLEAN_STATES = {...}`, `c.SECTCRE = re.compile(...)` | `c.optionxform = lambda option: option`, `c.BOOLEAN_STATES = {...}`, `c.SECTCRE = Re.compile(...)` | the last two in a subclass's body too |
 | `s["port"]`, `s["port"] = "1"`, `s.get(option, fallback, *, raw, vars)`, `s.getint(...)`, `s.name`, `s.parser` | `s.at("port")`, `s.at_put("port", "1")`, the same messages, and `includes`, `keys`, `values`, `items`, `len`; walked by its options | |
 | `configparser.Interpolation()`, `BasicInterpolation()`, `ExtendedInterpolation()` | `Configparser.BasicInterpolation()`, and so on | a parser's `interpolation`; `None` interpolates nothing |
 | `configparser.DEFAULTSECT`, `MAX_INTERPOLATION_DEPTH`, `UNNAMED_SECTION` | `Configparser.DEFAULTSECT`, and so on | a `str`, an `int`, the marker of the section before the first header |
