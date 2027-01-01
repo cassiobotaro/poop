@@ -109,6 +109,7 @@ class BaseHTTPRequestHandler(StreamRequestHandler, name="BaseHTTPRequestHandler"
         "error_message_format",
         "error_content_type",
         "default_request_version",
+        "responses",
     )
     # The messages a native handler sends itself, which a program's class may
     # override; the `do_*` beside them are found on the class.
@@ -149,6 +150,10 @@ class BaseHTTPRequestHandler(StreamRequestHandler, name="BaseHTTPRequestHandler"
     )
     default_request_version: ClassVar[object] = Str(
         http.server.BaseHTTPRequestHandler.default_request_version
+    )
+    # The short and the long sentence of each code.
+    responses: ClassVar[object] = to_poop(
+        dict(http.server.BaseHTTPRequestHandler.responses)
     )
 
     @classmethod
