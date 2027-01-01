@@ -17,10 +17,12 @@ import abc
 import enum
 import types
 import typing
+from typing import Any
 
 from poop.types._abstract import mark_abstract
 from poop.types._alias import unalias
 from poop.types.meta import PoopMeta
+from poop.types.none import none
 from poop.types.object import Object
 
 _ProtocolMeta = type(typing.Protocol)
@@ -43,6 +45,47 @@ class _PoopProtocolMeta(PoopMeta, _ProtocolMeta):
                 for name in members
                 if name not in vars(Object) or any(name in vars(k) for k in written)
             }
+
+    def __instancecheck__(self, instance: object) -> bool:
+        return super().__instancecheck__(instance) and not _refuses(
+            type(instance), self
+        )
+
+
+def refuse_none(protocol: type) -> None:
+    """Have `is_subclass` tell a class that sets one of the methods to none.
+
+    Not by `__subclasscheck__`: `typing` reads who called its own.
+    """
+    hook = vars(protocol).get("__subclasshook__")
+    if getattr(hook, "__module__", None) == "typing":
+        type.__setattr__(protocol, "__subclasshook__", _refusing(hook))
+
+
+def _refusing(hook: Any) -> classmethod[Any, Any, Any]:  # noqa: ANN401 — `typing`'s own
+    def asked(protocol: type, kind: type) -> object:
+        if _refuses(kind, protocol):
+            return NotImplemented
+        return hook.__get__(None, protocol)(kind)
+
+    return classmethod(asked)
+
+
+def _refuses(kind: type, protocol: type) -> bool:
+    """Whether `kind` sets a method of `protocol` to none, which says it has none.
+
+    `typing` looks for Python's `None` there, and a program's class holds POOP's.
+    """
+    if protocol in kind.__mro__ or not vars(protocol).get("_is_protocol"):
+        return False
+    asked: Any = protocol
+    methods = asked.__protocol_attrs__ - getattr(
+        protocol, "__non_callable_proto_members__", set()
+    )
+    return any(
+        next((vars(k)[name] for k in kind.__mro__ if name in vars(k)), None) is none
+        for name in methods
+    )
 
 
 # `typing` refuses a protocol whose bases are not all protocols when it

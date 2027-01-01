@@ -379,3 +379,48 @@ str(Pair).print()
 str(Typing.TypeAliasType("Alias", int)).print()
 """
     assert _printed(source, capsys) == "5\n7\n<Many>\nIntList\nPair\nAlias\n"
+
+
+@pytest.mark.parametrize(
+    ("asked", "answer"),
+    [
+        ("Mute().is_instance(Speaks)", "False"),
+        ("Mute.is_subclass(Speaks)", "False"),
+        ("Muter().is_instance(Speaks)", "False"),
+        ("Loud().is_instance(Speaks)", "True"),
+        ("Loud.is_subclass(Speaks)", "True"),
+        ("Heir().is_instance(Speaks)", "True"),
+    ],
+)
+def test_a_method_set_to_none_does_not_answer_a_protocol(
+    asked: str, answer: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = f"""
+@Typing.runtime_checkable
+class Speaks(Typing.Protocol):
+    def speak(self): pass
+class Loud:
+    def speak(self): return "HI"
+class Mute:
+    speak = None
+class Muter(Mute):
+    pass
+class Heir(Speaks):
+    speak = None
+{asked}.print()
+"""
+    assert _printed(source, capsys) == f"{answer}\n"
+
+
+def test_an_attribute_set_to_none_answers_a_protocol(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+@Typing.runtime_checkable
+class Named(Typing.Protocol):
+    name: str
+class Anonymous:
+    name = None
+Anonymous().is_instance(Named).print()
+"""
+    assert _printed(source, capsys) == "True\n"
