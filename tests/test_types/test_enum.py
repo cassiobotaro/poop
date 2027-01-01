@@ -413,3 +413,98 @@ def test_a_str_enum_s_member_shows_which_it_is(
     shown_alone, shown_listed, printed, value = _printed(source, capsys).splitlines()
     assert (shown_alone, shown_listed) == (shown, f"[{shown}]")
     assert printed == value
+
+
+_NAMED = """
+TT = namedtuple("TT", "id size")
+
+
+class Sized(TT):
+    def doubled(self):
+        return self.size * 2
+
+
+class Table(Enum):
+    NONE = TT(0, 3)
+    SOME = Sized(4, 5)
+    PLAIN = 1, 2
+
+    def __init__(self, number, size):
+        self.total = number + size
+"""
+
+
+@pytest.mark.parametrize(
+    ("asked", "answer"),
+    [
+        ("Table.NONE.value.repr()", "TT(id=0, size=3)"),
+        ("Table.NONE.value.size", "3"),
+        ("Table.SOME.value.doubled()", "10"),
+        ("Table.SOME.total", "9"),
+        ("Table.PLAIN.value.repr()", "(1, 2)"),
+        ("Table(TT(0, 3)).repr()", "Table.NONE"),
+        ("Table((1, 2)).repr()", "Table.PLAIN"),
+    ],
+)
+def test_a_named_tuple_is_the_value_of_a_member(
+    asked: str, answer: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(f"{_NAMED}\n{asked}.print()", capsys) == f"{answer}\n"
+
+
+def test_an_auto_inside_a_named_tuple_keeps_its_kind(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+TT = namedtuple("TT", "id size")
+class Table(Enum):
+    FEW = TT(auto(), 7)
+    MANY = TT(auto(), 8)
+Table.MANY.value.repr().print()
+Table.MANY.value.is_identical(Table.MANY.value).print()
+"""
+    assert _printed(source, capsys) == "TT(id=2, size=8)\nTrue\n"
+
+
+_ALIASED = """
+class Color(Enum):
+    RED = 1
+    BLUE = 2
+    def __init__(self, number):
+        self._add_alias_(f"DEEP_{self.name}")
+        self._add_value_alias_(number * 10)
+        self._add_value_alias_((number, number))
+    def named(self, name):
+        return self._add_alias_(name)
+    def also(self, value):
+        return self._add_value_alias_(value)
+"""
+
+
+@pytest.mark.parametrize(
+    ("asked", "answer"),
+    [
+        ("Color.DEEP_RED", "Color.RED"),
+        ('Color.at("DEEP_BLUE")', "Color.BLUE"),
+        ("Color(20)", "Color.BLUE"),
+        ("Color((1, 1))", "Color.RED"),
+        ("Color.list()", "Color.RED Color.BLUE"),
+        ('Color.RED.named("RED")', "None"),
+    ],
+)
+def test_a_member_takes_an_alias(
+    asked: str, answer: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _printed(f"{_ALIASED}\n{asked}.print()", capsys) == f"{answer}\n"
+
+
+@pytest.mark.parametrize(
+    ("sent", "sentence"),
+    [
+        ('Color.RED.named("BLUE")', "'BLUE' is already bound: Color.BLUE"),
+        ("Color.RED.also(2)", "2 is already bound: Color.BLUE"),
+        ("Color.RED.named(3)", "#_add_alias_ takes a name as a str, got an int"),
+    ],
+)
+def test_an_alias_another_member_has_is_refused(sent: str, sentence: str) -> None:
+    assert sentence in _refusal(f"{_ALIASED}\n{sent}")
