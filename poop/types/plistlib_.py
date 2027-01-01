@@ -85,27 +85,50 @@ def _answer(fn: Callable[..., Any], *args: object, **kwargs: object) -> Any:  # 
         raise mirrored_value_error(exc) from None
 
 
-def _native(value: object) -> object:
-    """`value` as the Python value `plistlib` writes."""
+def _native(
+    value: object, made: dict[int, tuple[object, object]] | None = None
+) -> object:
+    """`value` as the Python value `plistlib` writes.
+
+    A binary one writes a list once, however many times it is held, so each is
+    `made` once; one that holds itself is found there too. It is kept beside
+    its native, so an `id` names no other meanwhile.
+    """
+    made = {} if made is None else made
     if isinstance(value, UID):
         return value._native
+    if (held := made.get(id(value))) is not None:
+        return held[1]
     if isinstance(value, (List, Tuple)):
-        return [_native(item) for item in value]
+        items: list[object] = []
+        made[id(value)] = (value, items)
+        items.extend(_native(item, made) for item in value)
+        return items
     if isinstance(value, Dict):
-        return {to_python(key): _native(item) for key, item in value._data.items()}
+        mapping: dict[object, object] = {}
+        made[id(value)] = (value, mapping)
+        for key, item in value._data.items():
+            mapping[to_python(key)] = _native(item, made)
+        return mapping
     return to_python(value)
 
 
-def _poop(value: object) -> Any:  # noqa: ANN401 — a property list holds many kinds
-    """What `plistlib` read, as POOP's values."""
+def _poop(value: object, made: dict[int, Any] | None = None) -> Any:  # noqa: ANN401 — a property list holds many kinds
+    """What `plistlib` read, as POOP's values, each list and dict `made` once."""
+    made = {} if made is None else made
+    if (poop := made.get(id(value))) is not None:
+        return poop
     if isinstance(value, plistlib.UID):
         return UID._of(value)
     if isinstance(value, list):
-        return List(*(_poop(item) for item in value))
+        made[id(value)] = items = List()
+        for item in value:
+            items.append(_poop(item, made))
+        return items
     if isinstance(value, dict):
-        mapping = Dict()
+        made[id(value)] = mapping = Dict()
         for key, item in value.items():
-            mapping.at_put(to_poop(key), _poop(item))
+            mapping.at_put(to_poop(key), _poop(item, made))
         return mapping
     return to_poop(value)
 
