@@ -72,18 +72,18 @@ def _side(native: str | os.PathLike[str]) -> Str | Path:
     return Str(native) if isinstance(native, str) else Path._of(pathlib.Path(native))
 
 
-def _another(  # noqa: PLR0913 — the program's object, and Python's five
+def _another(
     poop: Any,  # noqa: ANN401 — a comparison of the program's
-    a: Any,  # noqa: ANN401 — a directory's path
-    b: Any,  # noqa: ANN401 — a directory's path
-    ignore: list[str],
-    hide: list[str],
-    *,
-    shallow: bool,
+    *given: Any,  # noqa: ANN401 — two directories' paths and two lists of names
+    shallow: bool = True,
 ) -> object:
     """The comparison of a subdirectory, which Python makes of the same class."""
-    given = (_side(a), _side(b), live(ignore), live(hide))
-    return type(poop)(*given, shallow=to_boolean(shallow))._native
+    if not given:
+        # `copy`, which fills in what it makes.
+        return object.__new__(type(poop._native))
+    a, b, ignore, hide = given
+    sides = (_side(a), _side(b), live(ignore), live(hide))
+    return type(poop)(*sides, shallow=to_boolean(shallow))._native
 
 
 # The two longer reports each make the plain one, of every directory.

@@ -3,10 +3,14 @@
 
 import configparser
 import random
+from typing import TYPE_CHECKING
 
 import pytest
 
 from poop.interpreter import Interpreter
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
@@ -200,3 +204,17 @@ def test_a_parser_refuses_a_sectcre_of_the_wrong_kind(value: str) -> None:
         Interpreter().run_source(
             f"class C(Configparser.ConfigParser):\n    SECTCRE = {value}\n\nC()"
         )
+
+
+def test_a_comparison_of_a_programs_class_is_copied(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    source = f"""
+class Compared(Filecmp.dircmp):
+    note = "n"
+
+c = Compared("{tmp_path}", "{tmp_path}")
+d = Copy.copy(c)
+(d.class_().name(), d.left == c.left, Copy.deepcopy(c).right == c.right).repr().print()
+"""
+    assert _printed(source, capsys) == "('Compared', True, True)\n"
