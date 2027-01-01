@@ -6,6 +6,7 @@ program sees as the mirror that stands for it, the same one while the program
 holds it (`doc/adr/0364-urllib-request-holds-openers-a-program-extends.md`).
 """
 
+import email.message
 import http.client
 import socket
 import urllib.error
@@ -39,6 +40,7 @@ from poop.types.urllib_request import (
     addinfourl,
 )
 from poop.types.urllib_request import answer as _answer
+lazy from poop.types.email_ import Message, _poop
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -49,6 +51,7 @@ _SEEN: dict[type, Callable[[Any], Any]] = {
     http.client.HTTPResponse: HTTPResponse._of,
     urllib.response.addinfourl: addinfourl._of,
     http.client.HTTPMessage: HTTPMessage._of,
+    email.message.Message: lambda native: _poop(native),  # noqa: PLW0108 — read late
 }
 
 
@@ -110,7 +113,7 @@ def standing(value: Any, make: Callable[[Any], Any]) -> Any:  # noqa: ANN401 —
     return poop
 
 
-def native(value: Any) -> Any:  # noqa: ANN401 — a value of any kind
+def native(value: Any) -> Any:  # noqa: ANN401, PLR0911 — one answer for each kind
     """`seen` the other way."""
     if isinstance(value, (Crossed, Request, _Response)):
         held = value._native
@@ -119,6 +122,8 @@ def native(value: Any) -> Any:  # noqa: ANN401 — a value of any kind
         return held
     if isinstance(value, HTTPMessage):
         return value._message
+    if isinstance(value, Message):
+        return value._native
     if isinstance(value, List):
         return list(map(native, value))
     if isinstance(value, Tuple):
@@ -233,7 +238,7 @@ def a_response(value: object, selector: str, role: str = "response") -> Any:  # 
 
 
 def headers(value: object, selector: str, role: str = "headers") -> Any:  # noqa: ANN401 — headers of Python's
-    if isinstance(value, HTTPMessage) or _programs(value):
+    if isinstance(value, (HTTPMessage, Message)) or _programs(value):
         return native(value)
     raise mirrors.TypeError(
         f"#{selector}'s {role} must be an HTTPMessage, got {_kind(value)}"

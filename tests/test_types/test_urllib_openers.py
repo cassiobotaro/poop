@@ -282,3 +282,25 @@ open(R.HTTPSHandler(context=context)).print()
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_headers_may_be_an_email_message(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+headers = Email.message.Message()
+U = Urllib.request
+
+
+class Redirect(U.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        headers.class_().name().print()
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+new = Redirect().redirect_request(
+    U.Request("http://a.example/"), None, 302, "Found", headers, "http://b.example/"
+)
+new.full_url.print()
+error = Urllib.error.HTTPError("http://a.example/", 404, "Gone", headers, None)
+error.info().is_identical(headers).print()
+"""
+    assert _printed(source, capsys) == "Message\nhttp://b.example/\nTrue\n"
