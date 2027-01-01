@@ -955,3 +955,15 @@ def test_percent_fills_a_bytes_template() -> None:
     # ADR 262: printf-style `%`, as in Python.
     assert Bytes(b"%d-%s") % Tuple(Int(5), Bytes(b"ok")) == Bytes(b"5-ok")
     assert ByteArray(b"%x") % Int(255) == ByteArray(b"ff")
+
+
+@pytest.mark.parametrize("kind", ["bytes", "bytearray"])
+@pytest.mark.parametrize(
+    "digits",
+    ['"0a ff"', 'b"0a ff"', 'memoryview(b"0a ff")', 'Array("B", b"0a ff")'],
+)
+def test_fromhex_reads_any_buffer(
+    kind: str, digits: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Interpreter().run_source(f'({kind}.fromhex({digits}) == b"\\n\\xff").print()')
+    assert capsys.readouterr().out == "True\n"
