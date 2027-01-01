@@ -176,3 +176,17 @@ def test_a_template_s_text_may_be_assigned(capsys: pytest.CaptureFixture[str]) -
         't = String.Template("$a")\nt.template = "$b"\nt.substitute(b=1).print()'
     )
     assert capsys.readouterr().out == "1\n"
+
+
+def test_a_refused_pattern_is_a_pattern_in_the_errors_args(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Bad(String.Template):\n"
+        '    pattern = r"(?P<badname>.*)|(?P<escaped>@{2})|@(?P<named>[a-z]+)|'
+        '@{(?P<braced>[a-z]+)}|(?P<invalid>@)"\n'
+        'Try(lambda: Bad("@x").is_valid()).except_(\n'
+        '    ValueError, lambda e: e.args.at(1).match("ab").group(0).print()\n'
+        ").run()\n"
+    )
+    assert _printed(source, capsys) == "ab\n"

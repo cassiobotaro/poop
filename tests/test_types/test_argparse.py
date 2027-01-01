@@ -717,3 +717,20 @@ def test_a_parser_class_of_the_wrong_kind_is_refused() -> None:
     assert "parser_class must be a class of ArgumentParser, got an int" in _refusal(
         "Argparse.ArgumentParser().add_subparsers(parser_class=5)"
     )
+
+
+def test_an_argument_error_holds_the_action_it_is_about(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Main:\n"
+        "    def caught(self, p, *args):\n"
+        "        return (Try(lambda: p.parse_args([*args]))\n"
+        "            .except_(Argparse.ArgumentError, lambda e: e.args.at(0)).run())\n"
+        'p = Argparse.ArgumentParser(prog="p", exit_on_error=False)\n'
+        'n = p.add_argument("--n", type=int)\n'
+        'subs = p.add_subparsers(dest="which")\n'
+        'Main().caught(p, "--n", "x").is_identical(n).print()\n'
+        'Main().caught(p, "nope").is_identical(subs).print()\n'
+    )
+    assert _printed(source, capsys) == "True\nTrue\n"
