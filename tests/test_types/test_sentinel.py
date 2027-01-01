@@ -105,3 +105,47 @@ def test_end_to_end(capsys: pytest.CaptureFixture[str]) -> None:
     assert capsys.readouterr().out == (
         "MISSING\n<X>\nTrue\nFalse\nsentinel\nTrue\nK\nMarker\n"
     )
+
+
+def test_a_copy_of_a_sentinel_is_itself(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+MISSING = sentinel("MISSING")
+Copy.copy(MISSING).is_identical(MISSING).print()
+Copy.deepcopy({"a": [MISSING]}).at("a").at(0).is_identical(MISSING).print()
+"""
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "True\nTrue\n"
+
+
+def test_a_sentinel_handed_to_python_comes_back(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+MISSING = sentinel("MISSING", repr="<missing>")
+parser = Argparse.ArgumentParser()
+parser.add_argument("--name", default=MISSING)
+found = parser.parse_args([]).name
+found.is_identical(MISSING).print()
+found.print()
+"""
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "True\n<missing>\n"
+
+
+def test_a_sentinel_the_program_dropped_is_still_one(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+parser = Argparse.ArgumentParser()
+parser.add_argument("--name", default=sentinel("GONE", repr="<gone>"))
+first = parser.parse_args([]).name
+first.print()
+first.is_identical(parser.parse_args([]).name).print()
+"""
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "<gone>\nTrue\n"
+
+
+def test_a_sentinel_is_not_pickled() -> None:
+    with pytest.raises(ExecutionError, match="cannot pickle a sentinel"):
+        Interpreter().run_source('Pickle.dumps(sentinel("MISSING"))')

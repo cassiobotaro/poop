@@ -52,7 +52,7 @@ from poop.types._unequal import programs_own
 from poop.types._unwrap import as_flag
 from poop.types.bytes import Bytes
 from poop.types.dict import Dict
-from poop.types.enum_ import EnumType
+from poop.types.enum_ import EnumType, value_of
 from poop.types.exceptions import module_mirror
 from poop.types.file import File
 from poop.types.frozen_dict import FrozenDict
@@ -64,6 +64,7 @@ from poop.types.named_tuple import _NamedTuple
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.random_ import RandomGenerator
+from poop.types.sentinel import Sentinel
 from poop.types.set import Set
 from poop.types.string import Str
 from poop.types.tuple import Tuple
@@ -239,7 +240,8 @@ def _native(value: object, memo: Memo) -> object:
         native = _Saved(python)
         native.state = _native_state(cast("Any", value).__getstate__(), memo)
     elif _enum_class(kind):
-        native = _Reduced(kind, (_native(value._value_, memo),))  # ty: ignore[missing-attribute]
+        held = value_of(cast("Any", value))
+        native = _Reduced(kind, (_native(held, memo),))
     elif isinstance(value, _NamedTuple):
         items = Tuple._items.__get__(value)
         native = _Reduced(kind, tuple(_native(item, memo) for item in items))
@@ -263,7 +265,9 @@ def _native_whole(value: object) -> object:
     native = to_python(value)
     # A `Counter`, a named tuple or any wrapper `to_python` leaves alone
     # would come back as something else, or not at all.
-    if isinstance(native, Object) or isinstance(value, (List, Dict, Tuple, type)):
+    if isinstance(native, Object) or isinstance(
+        value, (List, Dict, Tuple, Sentinel, type)
+    ):
         _refused(value)
     # A moment holds the native zone alone, built for the program's object.
     if (zone := stands_for(getattr(native, "tzinfo", None))) is not None:
