@@ -432,8 +432,6 @@ class ExtendedInterpolation(Interpolation, name="ExtendedInterpolation"):
 
 
 def _interpolation(value: object, selector: str) -> object:
-    if value is MISSING:
-        return configparser.BasicInterpolation()
     if _is_absent(value):
         return None
     if isinstance(value, Interpolation):
@@ -714,10 +712,9 @@ class RawConfigParser(_KeyedMixin, Object, name="RawConfigParser"):
                 allow_unnamed_section, name, "allow_unnamed_section"
             ),
         }
-        if interpolation is not MISSING or type(self) is not RawConfigParser:
+        # Left out, it is the native class's own: none at all for a raw parser.
+        if interpolation is not MISSING:
             options["interpolation"] = _interpolation(interpolation, name)
-        else:
-            options["interpolation"] = None
         kind = type(self)
         engine = kind._native_class
         own = {
@@ -1066,7 +1063,7 @@ class RawConfigParser(_KeyedMixin, Object, name="RawConfigParser"):
 
     def popitem(self) -> Tuple:
         try:
-            name, section = answer(self._native.popitem)
+            name, section = answer(past(self._native).popitem)
         except KeyError as exc:
             reraise_programs_own(exc)
             raise nothing_to_remove(self) from None
