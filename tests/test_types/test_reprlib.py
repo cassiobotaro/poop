@@ -23,7 +23,7 @@ def test_reprlib_mirrors_every_name_of_reprlib_s_all() -> None:
     mirrored = {name for name in vars(Reprlib) if is_message(name)}
     # `repr` is answered class-side, by `Reprlib`'s metaclass.
     mirrored |= {name for name in vars(type(Reprlib)) if is_message(name)}
-    assert mirrored == set(reprlib.__all__)
+    assert mirrored == {*reprlib.__all__, "aRepr"}
 
 
 def test_reprlib_is_named_reprlib(capsys: pytest.CaptureFixture[str]) -> None:
@@ -191,3 +191,19 @@ def test_recursive_repr_takes_its_fill_value(
 )
 def test_recursive_repr_refusals(source: str, refusal: str) -> None:
     assert refusal in _refusal(source)
+
+
+def test_a_limit_of_the_shared_repr_is_reprlibs_own(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(reprlib.aRepr, "maxlist", reprlib.aRepr.maxlist)
+    source = (
+        "class Main:\n"
+        "    def run(self):\n"
+        "        Reprlib.aRepr.maxlist.print()\n"
+        "        Reprlib.aRepr.maxlist = 2\n"
+        "        Reprlib.repr([1, 2, 3]).print()\n"
+        "        Reprlib.aRepr.repr([1, 2, 3]).print()\n"
+        "Main().run()\n"
+    )
+    assert _printed(source, capsys) == "6\n[1, 2, ...]\n[1, 2, ...]\n"
