@@ -632,8 +632,6 @@ class Path(Object, name="Path"):
                 "#relative_to's other must be a Zipfile.Path, "
                 f"got {article(type(other).__name__)}"
             )
-        self.named()
-        other.named()
         names = [a_path(each, "relative_to", "extra") for each in extra]
         return Str(self._sent("relative_to", other._native, *names))
 
@@ -682,7 +680,6 @@ class Path(Object, name="Path"):
         return hash((id(self._native.root), self._native.at))
 
     def __str__(self) -> str:
-        self.named()
         return zipfile.Path.__str__(self._native)
 
     def __repr__(self) -> str:
