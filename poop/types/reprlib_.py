@@ -343,6 +343,13 @@ class _ReprlibMeta(PoopMeta):
         )
 
 
+def _the_shared_one() -> Repr:
+    shared = object.__new__(Repr)
+    shared._native = reprlib.aRepr
+    shared._seen = {}
+    return shared
+
+
 @final
 class Reprlib(Object, metaclass=_ReprlibMeta, name="Reprlib"):
     """Python's `reprlib`, as a class: `Reprlib.repr(xs)`.
@@ -355,6 +362,8 @@ class Reprlib(Object, metaclass=_ReprlibMeta, name="Reprlib"):
     __slots__ = ()
 
     Repr = Repr
+    # The one `Reprlib.repr` shortens by: a limit set on it is that one's.
+    aRepr = _the_shared_one()
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(

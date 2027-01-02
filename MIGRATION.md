@@ -5064,6 +5064,7 @@ Python's `reprlib` module, as a class with no instances ([ADR 162](doc/adr/0162-
 | `reprlib.repr(x)` | `Reprlib.repr(x)` | a `str`, shortened as Python shortens `x`'s twin |
 | `reprlib.Repr(*, maxlevel, maxtuple, maxlist, maxarray, maxdict, maxset, maxfrozenset, maxdeque, maxstring, maxlong, maxother, fillvalue, indent)` | `Reprlib.Repr(...)`, with the same keywords | a `Repr` |
 | `r.repr(x)`, `r.repr1(x, level)` | the same | a `str` |
+| `reprlib.aRepr` | `Reprlib.aRepr` | the `Repr` whose limits `Reprlib.repr` uses |
 | `r.repr_str(x, level)`, `repr_list`, `repr_int`, `repr_instance` and the rest | the same; a subclass overrides one, or adds `repr_Money(self, x, level)` for a class of its own | a `str` |
 | `r.maxlist`, `r.maxlist = 3`, and every other limit, `r.fillvalue`, `r.indent` | the same | an `int`; a `str`; `None`, an `int` or a `str` |
 
