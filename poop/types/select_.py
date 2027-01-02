@@ -13,9 +13,10 @@ from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import a_collection
-from poop.types._bridge import to_poop, to_python
+from poop.types._bridge import to_poop
 from poop.types._message import article
 from poop.types._network import refuse_instances
+from poop.types._watched import descriptor
 from poop.types.list import List
 from poop.types.object import Object
 from poop.types.socket_ import bridge_native, bridge_sent
@@ -25,29 +26,11 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 
-class _Watched:
-    """What Python reads a descriptor off, for a POOP object that answers one."""
-
-    __slots__ = ("_owner",)
-
-    def __init__(self, owner: Any) -> None:  # noqa: ANN401 — any object that answers `fileno`
-        self._owner = owner
-
-    def fileno(self) -> object:
-        return to_python(self._owner.fileno())
-
-
-def _descriptor(native: object) -> object:
-    """`native`, its `fileno` readable by Python if it is a POOP object's."""
-    answers = isinstance(native, Object) and hasattr(native, "fileno")
-    return _Watched(native) if answers else native
-
-
 def _method(name: str, owner: str) -> Callable[..., object]:
     def send(self: Poll | Epoll, *args: object, **kwargs: Any) -> object:  # noqa: ANN401 — handed to the native
         def fn(*natives: object, **named: object) -> object:
-            named = {key: _descriptor(value) for key, value in named.items()}
-            return getattr(self._native, name)(*map(_descriptor, natives), **named)
+            named = {key: descriptor(value) for key, value in named.items()}
+            return getattr(self._native, name)(*map(descriptor, natives), **named)
 
         return bridge_sent(name, fn, *args, owner="Select", **kwargs)
 
@@ -157,7 +140,7 @@ class Select(Object, name="Select"):
         for items in (rlist, wlist, xlist):
             row: list[Any] = []
             for item in a_collection(items, "select"):
-                native = _descriptor(bridge_native(item))
+                native = descriptor(bridge_native(item))
                 if not isinstance(native, int) and not hasattr(native, "fileno"):
                     raise mirrors.TypeError(
                         "#select's lists hold sockets, files and descriptors, "
