@@ -434,6 +434,7 @@ from poop.types.timeout import Timeout
 from poop.types.tomllib_ import Tomllib
 from poop.types.traceback_ import Traceback
 from poop.types.try_ import Try
+from poop.types.tty_ import Tty
 from poop.types.tuple import Tuple
 from poop.types.typing_ import Typing
 from poop.types.unicodedata_ import Unicodedata
@@ -2276,6 +2277,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Pwd,
         Selectors,
         Termios,
+        Tty,
         # A class with no instances, whose functions `test_weakref.py` pins.
         Weakref,
         # A class with no instances, whose functions `test_abc.py` pins; its

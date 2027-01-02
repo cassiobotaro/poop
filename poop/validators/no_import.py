@@ -260,6 +260,8 @@ _MIRRORED: dict[str, str] = {
     'as in Grp.getgrnam("root")',
     "termios": "import is forbidden — termios is already in scope as Termios, "
     "as in Termios.tcgetattr(Sys.stdin)",
+    "tty": "import is forbidden — tty is already in scope as Tty, "
+    "as in Tty.setcbreak(Sys.stdin)",
 }
 
 

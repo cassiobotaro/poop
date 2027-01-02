@@ -454,6 +454,7 @@ _RECIPES: dict[str, Recipe] = {
     "The `pwd` module": Recipe(show=("home",)),
     "The `grp` module": Recipe(show=("name",)),
     "The `termios` module": Recipe(show=("mode", "echo")),
+    "The `tty` module": Recipe(show=("before", "key")),
     "The `queue` module": Recipe(setup='job = "x"', show=("job",)),
     "The `mmap` module": Recipe(files=(("data.bin", "jello"),)),
     "The `threading` module": Recipe(
@@ -9644,6 +9645,37 @@ told(lambda: Termios.tcgetattr(1.5), TypeError); told(lambda: Termios.tcgetattr(
 told(lambda: Termios.tcsetattr(t, 0, tuple(mode)), TypeError); told(lambda: Termios.tcsetattr(t, 0, [1]), TypeError); told(lambda: Termios.tcsetattr(t, 0, mode.slice(0, 6) + [[1]]), TypeError)
 told(lambda: Termios.tcsetattr(t, 0, ["x"] + mode.slice(1, 7)), TypeError); told(lambda: Termios.tcsetattr(t, 77, mode), Termios.error); told(lambda: Termios.tcsetwinsize(t, (1, 2, 3)), TypeError)
 p(Termios.ECHO, Termios.TCSANOW, Termios.B9600, Termios.NCCS)
+""",
+    ),
+    "tty changes a mode in place and a terminal at once": Pair(
+        python="""
+import os, termios, tty
+p = lambda *each: print(each)
+def told(block, *kinds):
+    try: p(block())
+    except kinds as e: p(type(e).__name__)
+m, t = os.openpty(); was = tty.tcgetattr(t)
+for make in (tty.cfmakeraw, tty.cfmakecbreak):
+    mode = list(was); chars = mode[tty.CC]; p(make(mode), mode, mode[tty.CC] is chars, chars == was[6])
+    mode[tty.CC][termios.VTIME] = 5; termios.tcsetattr(t, termios.TCSANOW, mode); p(termios.tcgetattr(t))
+p(tty.setraw(t)); p(tty.setcbreak(t, when=termios.TCSANOW)); p(tty.tcgetattr(t))
+told(lambda: tty.cfmakeraw(5), TypeError); told(lambda: tty.cfmakeraw((1, 2)), TypeError); told(lambda: tty.cfmakeraw([1]), IndexError)
+told(lambda: tty.setraw("x"), TypeError); told(lambda: tty.setraw(t, 99), termios.error); told(lambda: tty.setcbreak(os.pipe()[0]), tty.error)
+p(tty.IFLAG, tty.OFLAG, tty.CFLAG, tty.LFLAG, tty.ISPEED, tty.OSPEED, tty.CC, tty.ECHO, tty.error is termios.error)
+""",
+        poop="""
+p = lambda *each: each.print()
+told = lambda block, kind: Try(lambda: p(block())).except_(kind, lambda e: p(e.class_name())).run()
+m, t = Os.openpty(); was = Tty.tcgetattr(t)
+class Trial:
+    def run(self, make):
+        mode = list(was); chars = mode.at(Tty.CC); p(make(mode), mode, mode.at(Tty.CC).is_identical(chars), chars == was.at(6))
+        mode.at(Tty.CC).at_put(Termios.VTIME, 5); Termios.tcsetattr(t, Termios.TCSANOW, mode); p(Termios.tcgetattr(t))
+[Tty.cfmakeraw, Tty.cfmakecbreak].do(Trial().run)
+p(Tty.setraw(t)); p(Tty.setcbreak(t, when=Termios.TCSANOW)); p(Tty.tcgetattr(t))
+told(lambda: Tty.cfmakeraw(5), TypeError); told(lambda: Tty.cfmakeraw((1, 2)), TypeError); told(lambda: Tty.cfmakeraw([1]), IndexError)
+told(lambda: Tty.setraw("x"), TypeError); told(lambda: Tty.setraw(t, 99), Termios.error); told(lambda: Tty.setcbreak(Os.pipe().at(0)), Tty.error)
+p(Tty.IFLAG, Tty.OFLAG, Tty.CFLAG, Tty.LFLAG, Tty.ISPEED, Tty.OSPEED, Tty.CC, Tty.ECHO, Tty.error.is_identical(Termios.error))
 """,
     ),
     "pwd and grp answer the system's accounts": Pair(

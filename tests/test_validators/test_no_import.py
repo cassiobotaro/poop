@@ -1445,6 +1445,16 @@ def test_importing_termios_names_termios(source: str) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "source", ["import tty", "from tty import setraw", "import tty, ast"]
+)
+def test_importing_tty_names_tty(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — tty is already in scope as Tty, "
+        "as in Tty.setcbreak(Sys.stdin)"
+    )
+
+
 @pytest.mark.parametrize("source", ["import abc", "from abc import ABC"])
 def test_importing_abc_names_abc(source: str) -> None:
     assert _refusal(source) == (

@@ -126,6 +126,7 @@ lazy from poop.types.timeit_ import Timeit
 lazy from poop.types.tomllib_ import Tomllib
 lazy from poop.types.traceback_ import Traceback
 lazy from poop.types.try_ import Try
+lazy from poop.types.tty_ import Tty
 lazy from poop.types.typing_ import Typing
 lazy from poop.types.unicodedata_ import Unicodedata
 lazy from poop.types.unittest_ import Unittest
