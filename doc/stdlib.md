@@ -2904,6 +2904,34 @@ True
 
 An entry is a tuple that reads by name: `gr_name`, `gr_passwd`, `gr_gid` and `gr_mem`, the `list` of its members' names. `Grp.getgrall()` answers a `list` of every one.
 
+## Termios
+
+Python's `termios` module is `Termios`, in scope with no import, on the systems Python has it: Unix. It reads and changes how a terminal behaves ([ADR 367](adr/0367-termios-mirrors-python-s-termios-module.md)). `Os.openpty` makes a terminal to try it on; a program's own is `Sys.stdin`:
+
+```python
+master, terminal = Os.openpty()
+mode = Termios.tcgetattr(terminal)
+((mode.at(3) & Termios.ECHO) != 0).print()
+mode.at_put(3, mode.at(3) & Termios.ECHO.bit_invert())
+Termios.tcsetattr(terminal, Termios.TCSANOW, mode)
+((Termios.tcgetattr(terminal).at(3) & Termios.ECHO) != 0).print()
+Termios.tcsetwinsize(terminal, (24, 80))
+Termios.tcgetwinsize(terminal).print()
+Try(lambda: Termios.tcgetattr(Os.pipe().at(0))).except_(
+    Termios.error, lambda e: e.args.at(1).print()
+).run()
+```
+
+```console
+$ poop echo.py
+True
+False
+24 80
+Inappropriate ioctl for device
+```
+
+`tcgetattr` answers a `list`: the input, output, control and local flags, the two speeds, and the `list` of control characters, which `Termios.VMIN` and the other `V` constants index. It is a copy, so a program changes it and hands it back with `tcsetattr`. What is changed stays changed after the program ends, so a program that turns the echo off puts the old attributes back, in a `finally_`.
+
 ## Contextvars
 
 Python's `contextvars` module is `Contextvars`, in scope with no import. A `ContextVar` holds one value per context: `set` answers a `Token`, which `reset` takes to put back the old value, and `With` resets it when the body ends. Each task `Async` starts runs in a copy of the context it was started from, so a value set in one task stays in that task:

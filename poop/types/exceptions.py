@@ -1336,6 +1336,7 @@ _MIRRORED_IN: dict[str, str] = {
     "struct": "struct_",
     "subprocess": "subprocess_",
     "tarfile": "tarfile_",
+    "termios": "termios_",
     "threading": "threading_",
     "tomllib": "tomllib_",
     "unittest.case": "unittest_",

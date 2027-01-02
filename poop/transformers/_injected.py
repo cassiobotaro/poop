@@ -119,6 +119,7 @@ lazy from poop.types.subprocess_ import Subprocess
 lazy from poop.types.sys_ import Sys
 lazy from poop.types.tarfile_ import Tarfile
 lazy from poop.types.tempfile_ import Tempfile
+lazy from poop.types.termios_ import Termios
 lazy from poop.types.textwrap_ import Textwrap
 lazy from poop.types.threading_ import ThreadingModule as Threading
 lazy from poop.types.timeit_ import Timeit

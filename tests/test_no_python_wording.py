@@ -409,6 +409,7 @@ from poop.types.tarfile_ import TarFile, Tarfile, TarInfo
 from poop.types.task_group import TaskGroup
 from poop.types.tempfile_ import SpooledFile, Tempfile, TemporaryDirectory
 from poop.types.template import Template
+from poop.types.termios_ import Termios
 from poop.types.text_wrapper import TextWrapper
 from poop.types.textwrap_ import Textwrap
 from poop.types.threading_ import Barrier as ThreadBarrier
@@ -2274,6 +2275,7 @@ _UNSAMPLED: frozenset[type] = frozenset(
         Grp,
         Pwd,
         Selectors,
+        Termios,
         # A class with no instances, whose functions `test_weakref.py` pins.
         Weakref,
         # A class with no instances, whose functions `test_abc.py` pins; its

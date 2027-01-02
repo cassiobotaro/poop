@@ -1435,6 +1435,16 @@ def test_importing_grp_names_grp(source: str) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "source", ["import termios", "from termios import ECHO", "import termios, ast"]
+)
+def test_importing_termios_names_termios(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — termios is already in scope as Termios, "
+        "as in Termios.tcgetattr(Sys.stdin)"
+    )
+
+
 @pytest.mark.parametrize("source", ["import abc", "from abc import ABC"])
 def test_importing_abc_names_abc(source: str) -> None:
     assert _refusal(source) == (

@@ -453,6 +453,7 @@ _RECIPES: dict[str, Recipe] = {
     "The `fileinput` module": Recipe(files=(("notes.txt", "one\ntwo\n"),)),
     "The `pwd` module": Recipe(show=("home",)),
     "The `grp` module": Recipe(show=("name",)),
+    "The `termios` module": Recipe(show=("mode", "echo")),
     "The `queue` module": Recipe(setup='job = "x"', show=("job",)),
     "The `mmap` module": Recipe(files=(("data.bin", "jello"),)),
     "The `threading` module": Recipe(
@@ -9609,6 +9610,40 @@ class Mine(Selectors.BaseSelector):
 m = Mine(); p(m.modify(1, 2), m.get_key(1), m.close(), m.select()); told(lambda: m.get_key(2), KeyError)
 told(Selectors.BaseSelector, TypeError)
 p(Selectors.SelectorKey(1, 2, 3, 4))
+""",
+    ),
+    "termios reads and changes a terminal": Pair(
+        python="""
+import os, termios
+p = lambda *each: print(each)
+def told(block, *kinds):
+    try: p(block())
+    except kinds as e: p(type(e).__name__)
+m, t = os.openpty(); mode = termios.tcgetattr(t); p(mode, mode == termios.tcgetattr(t))
+mode[3] &= ~(termios.ECHO | termios.ICANON); mode[6][termios.VMIN] = 3; mode[6][termios.VTIME] = b"\\x04"
+p(termios.tcsetattr(t, termios.TCSAFLUSH, mode), termios.tcgetattr(t))
+p(termios.tcsetwinsize(t, [24, 80]), termios.tcgetwinsize(t), termios.tcgetwinsize(m))
+p(termios.tcdrain(t), termios.tcflush(t, termios.TCIOFLUSH), termios.tcsendbreak(t, 0), termios.tcflow(t, termios.TCOON))
+try: termios.tcgetattr(os.pipe()[0])
+except termios.error as e: p(e.args, str(e), isinstance(e, OSError))
+told(lambda: termios.tcgetattr(1.5), TypeError); told(lambda: termios.tcgetattr("0"), TypeError); told(lambda: termios.tcgetattr(-1), ValueError)
+told(lambda: termios.tcsetattr(t, 0, tuple(mode)), TypeError); told(lambda: termios.tcsetattr(t, 0, [1]), TypeError); told(lambda: termios.tcsetattr(t, 0, mode[:6] + [[1]]), TypeError)
+told(lambda: termios.tcsetattr(t, 0, ["x"] + mode[1:]), TypeError); told(lambda: termios.tcsetattr(t, 77, mode), termios.error); told(lambda: termios.tcsetwinsize(t, (1, 2, 3)), TypeError)
+p(termios.ECHO, termios.TCSANOW, termios.B9600, termios.NCCS)
+""",
+        poop="""
+p = lambda *each: each.print()
+told = lambda block, kind: Try(lambda: p(block())).except_(kind, lambda e: p(e.class_name())).run()
+m, t = Os.openpty(); mode = Termios.tcgetattr(t); p(mode, mode == Termios.tcgetattr(t))
+mode.at_put(3, mode.at(3) & (Termios.ECHO | Termios.ICANON).bit_invert()); mode.at(6).at_put(Termios.VMIN, 3); mode.at(6).at_put(Termios.VTIME, b"\\x04")
+p(Termios.tcsetattr(t, Termios.TCSAFLUSH, mode), Termios.tcgetattr(t))
+p(Termios.tcsetwinsize(t, [24, 80]), Termios.tcgetwinsize(t), Termios.tcgetwinsize(m))
+p(Termios.tcdrain(t), Termios.tcflush(t, Termios.TCIOFLUSH), Termios.tcsendbreak(t, 0), Termios.tcflow(t, Termios.TCOON))
+Try(lambda: Termios.tcgetattr(Os.pipe().at(0))).except_(Termios.error, lambda e: p(e.args, e.message(), e.is_instance(OSError))).run()
+told(lambda: Termios.tcgetattr(1.5), TypeError); told(lambda: Termios.tcgetattr("0"), TypeError); told(lambda: Termios.tcgetattr(-1), ValueError)
+told(lambda: Termios.tcsetattr(t, 0, tuple(mode)), TypeError); told(lambda: Termios.tcsetattr(t, 0, [1]), TypeError); told(lambda: Termios.tcsetattr(t, 0, mode.slice(0, 6) + [[1]]), TypeError)
+told(lambda: Termios.tcsetattr(t, 0, ["x"] + mode.slice(1, 7)), TypeError); told(lambda: Termios.tcsetattr(t, 77, mode), Termios.error); told(lambda: Termios.tcsetwinsize(t, (1, 2, 3)), TypeError)
+p(Termios.ECHO, Termios.TCSANOW, Termios.B9600, Termios.NCCS)
 """,
     ),
     "pwd and grp answer the system's accounts": Pair(
