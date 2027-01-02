@@ -579,3 +579,30 @@ def test_a_handlers_responses_word_each_code(
         "Not Found\nb'HTTP/1.0 404 Not Found\\r\\nSe'\n"
         "Gone Fishing\nb'HTTP/1.0 404 Gone Fishing\\r'\n"
     )
+
+
+def test_a_file_handler_sends_the_extra_headers_of_its_class(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "a.txt").write_text("hi")
+    source = (
+        "class Files(Http.server.SimpleHTTPRequestHandler):\n"
+        f"    directory = {str(tmp_path)!r}\n"
+        '    extra_response_headers = [("X-Kind", "file")]\n'
+        "    def log_message(self, *args):\n"
+        "        None\n"
+        "    def send_header(self, keyword, value):\n"
+        "        super().send_header(keyword, value)\n"
+        "class Main:\n"
+        "    def ask(self, server):\n"
+        "        client = Socket.create_connection(server.server_address)\n"
+        '        client.sendall(b"GET /a.txt HTTP/1.0\\r\\n\\r\\n")\n'
+        "        server.handle_request()\n"
+        '        client.recv(1000).includes(b"X-Kind: file\\r\\n").print()\n'
+        "        client.close()\n"
+        'With(lambda: Http.server.HTTPServer(("127.0.0.1", 0), Files)).do(\n'
+        "    lambda server: Main().ask(server)\n"
+        ")\n"
+    )
+    Interpreter().run_source(source)
+    assert capsys.readouterr().out == "True\n"
