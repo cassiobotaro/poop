@@ -5082,7 +5082,7 @@ Python's `plistlib` module, as a class with no instances ([ADR 163](doc/adr/0163
 | `plistlib.dumps(value, *, fmt, sort_keys, skipkeys, aware_datetime)` | `Plistlib.dumps(...)` | a `bytes` |
 | `plistlib.dump(value, fp, *, fmt, sort_keys, skipkeys, aware_datetime)` | `Plistlib.dump(...)` | `None` |
 | `plistlib.FMT_XML`, `plistlib.FMT_BINARY` | `Plistlib.FMT_XML`, `Plistlib.FMT_BINARY` | a `PlistFormat`, which prints as Python's does and answers `value` |
-| `plistlib.UID(data)`, `uid.data` | `Plistlib.UID(data)`, `uid.data` | a `UID`, equal to another of the same `data`; an `int` |
+| `plistlib.UID(data)`, `uid.data`, `int(uid)` | `Plistlib.UID(data)`, `uid.data`, `int(uid)` | a `UID`, equal to another of the same `data`; an `int` |
 | `plistlib.InvalidFileException` | `Plistlib.InvalidFileException` | the class of a failure to read, under `ValueError` |
 
 A `tuple` is written as an array and read back as a `list`, as in Python. `plistlib`'s own failures keep their sentences: `Plistlib.loads(b"nope")` is `InvalidFileException: Invalid file`, and a value with no property-list form is `TypeError: unsupported type: set`, naming the class as a program spells it. A wrong kind is refused in POOP's words: `Plistlib.load(5)` answers `#load's fp must be a file opened as bytes, got an int`. `dict_type` takes a Python class and has no POOP form.

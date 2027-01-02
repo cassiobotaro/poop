@@ -208,6 +208,8 @@ class UID(_ValueEqMixin, Object, name="UID"):
     _native: plistlib.UID
     _eq_attr: ClassVar[str] = "_native"
     _eq_group: ClassVar[str | None] = "UID"
+    # `int(uid)` and `float(uid)` ask its `__index__`, as they do in Python.
+    _converts: ClassVar[bool] = True
 
     def __init__(self, data: Int | int) -> None:
         try:

@@ -211,3 +211,13 @@ read = Plistlib.loads(Plistlib.dumps(outer, fmt=Plistlib.FMT_BINARY))
 read.at("self").is_identical(read).print()
 """
     assert _printed(source, capsys) == "True\n"
+
+
+def test_a_uid_is_converted_to_a_number(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+uid = Plistlib.UID(3)
+int(uid).print()
+float(uid).print()
+Operator.index(uid).print()
+"""
+    assert _printed(source, capsys) == "3\n3.0\n3\n"
