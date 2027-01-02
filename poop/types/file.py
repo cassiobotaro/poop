@@ -35,6 +35,9 @@ from poop.types.object import MessageNotUnderstood
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 
+# circular: _bridge imports this module
+lazy from poop.types._bridge import to_poop
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -289,16 +292,17 @@ class File(_IteratorBase[Any], name="File"):
         return Int(_answer(past(self._file).fileno))
 
     @property
-    def name(self) -> Str:
-        return Str(str(_answer(getattr, self._file, "name", "")))
+    def name(self) -> object:
+        """The path it was opened by, or the descriptor: an `int`, as in Python."""
+        return to_poop(self._own("name"))
 
     @property
-    def mode(self) -> Str:
-        return Str(str(getattr(self._file, "mode", "")))
+    def mode(self) -> object:
+        return to_poop(self._own("mode"))
 
     @property
     def encoding(self) -> Str | NoneClass:
-        encoding = getattr(self._file, "encoding", None)
+        encoding = self._own("encoding")
         return none if encoding is None else Str(encoding)
 
     @property
@@ -370,7 +374,8 @@ class File(_IteratorBase[Any], name="File"):
 
     def __str__(self) -> str:
         try:
-            name = self.name._value
-        except mirrors.ValueError:  # detached from the file that has the name
+            name = getattr(self._file, "name", "")
+        except ValueError:  # detached from the file that has the name
             name = ""
-        return f"<File name={name!r} mode={self.mode._value!r}>"
+        mode = getattr(self._file, "mode", "")
+        return f"<File name={name!r} mode={mode!r}>"

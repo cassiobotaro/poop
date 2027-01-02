@@ -330,3 +330,22 @@ def test_a_file_refuses_what_its_kind_does_not_answer(
 def test_a_detached_file_prints(capsys: pytest.CaptureFixture[str]) -> None:
     source = "f = Io.TextIOWrapper(Io.BytesIO())\nf.detach()\nf.print()"
     assert _printed(source, capsys) == "<File name='' mode=''>\n"
+
+
+def test_a_file_opened_by_its_descriptor_is_named_by_it(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "ends = Os.pipe()\n"
+        'With(lambda: Os.fdopen(ends.at(0), "rb")).do(\n'
+        "    lambda f: (f.name == ends.at(0)).print()\n"
+        ")\n"
+        "Os.close(ends.at(1))\n"
+        "Io.BytesIO().print()\n"
+    )
+    assert _printed(source, capsys) == "True\n<BytesIO>\n"
+
+
+@pytest.mark.parametrize("name", ["name", "mode", "encoding"])
+def test_bytes_kept_in_memory_have_no_name_mode_or_encoding(name: str) -> None:
+    assert f"BytesIO does not understand #{name}" in _refusal(f"Io.BytesIO().{name}")
