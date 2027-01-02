@@ -177,6 +177,8 @@ def _formatted_exception(ei: Any) -> str:  # noqa: ANN401 — `logging`'s exc_in
     uncaught one is reported.
     """
     _, exc, tb = ei
+    if exc is None:
+        return "NoneType: None"
     frames = [
         summary
         for summary in traceback.extract_tb(tb)
@@ -243,7 +245,9 @@ class _FormatterShim(logging.Formatter):
 
     def formatException(self, ei: Any) -> str:  # noqa: ANN401 — `logging`'s name and triple
         if _written(self._poop, "formatException"):
-            return _text_of(self._poop.formatException(Error(ei[1])), "formatException")
+            return _text_of(
+                self._poop.formatException(LogRecord._error_of(ei)), "formatException"
+            )
         return _formatted_exception(ei)
 
     def formatStack(self, stack_info: str) -> str:
@@ -856,9 +860,11 @@ class Formatter(Object, name="Formatter"):
         native = _record(record, "formatMessage")
         return Str(_answer(logging.Formatter.formatMessage, self._native, native))
 
-    def formatException(self, ei: Error) -> Str:
+    def formatException(self, ei: Error | NoneClass) -> Str:
         # The caught exception alone, which `record.exc_info` answers too: it
         # carries the class and the traceback Python's triple spells out.
+        if _is_absent(ei):
+            return Str(_formatted_exception((None, None, None)))
         if not isinstance(ei, Error):
             raise mirrors.TypeError(
                 f"#formatException expects a caught exception, got {_kind(ei)}"
@@ -1190,8 +1196,8 @@ def _exc_triple(value: object) -> Any:  # noqa: ANN401 — `logging`'s exc_info 
     if isinstance(value, BaseException):
         return (type(value), value, value.__traceback__)
     if value:
-        triple = sys.exc_info()
-        return None if triple[1] is None else triple
+        # Outside a handler Python logs that there is none: `NoneType: None`.
+        return sys.exc_info()
     return None
 
 
@@ -1358,6 +1364,15 @@ class Logger(_Filterer, Object, name="Logger"):
         stacklevel: object = None,
         extra: object = None,
     ) -> NoneClass:
+        if overrides(self, "error"):
+            given = {
+                "stack_info": stack_info,
+                "stacklevel": stacklevel,
+                "extra": extra,
+            }
+            asked = {name: v for name, v in given.items() if not _is_absent(v)}
+            asked["exc_info"] = true if _is_absent(exc_info) else exc_info
+            return self.error(msg, *args, **asked)
         return self._send(
             logging.ERROR,
             msg,
@@ -1382,7 +1397,8 @@ class Logger(_Filterer, Object, name="Logger"):
             logging.CRITICAL, msg, args, exc_info, stack_info, stacklevel, extra
         )
 
-    fatal = critical
+    def fatal(self, msg: object, *args: object, **kwargs: Any) -> NoneClass:  # noqa: ANN401 — as `critical` takes them
+        return self.critical(msg, *args, **kwargs)
 
     def log(  # noqa: PLR0913 — `logging`'s signature
         self,
