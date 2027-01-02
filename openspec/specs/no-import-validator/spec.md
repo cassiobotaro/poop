@@ -1085,3 +1085,11 @@ sentence that names `Tty`.
 #### Scenario: import tty
 - **WHEN** a program contains `import tty`
 - **THEN** validation fails with `import is forbidden — tty is already in scope as Tty, as in Tty.setcbreak(Sys.stdin)`
+
+### Requirement: Importing types names SimpleNamespace
+The validator SHALL refuse an import of `types`, or of a name from it, with a
+sentence that names `SimpleNamespace`.
+
+#### Scenario: import types
+- **WHEN** a program contains `import types`
+- **THEN** validation fails with `import is forbidden — types.SimpleNamespace is already in scope as SimpleNamespace, as in SimpleNamespace(x=1)`
