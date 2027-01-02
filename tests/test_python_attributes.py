@@ -92,7 +92,6 @@ from poop.types.float import Float
 from poop.types.fraction import Fraction
 from poop.types.hashlib_ import HASH, HASHXOF, blake2b, blake2s
 from poop.types.html_parser import HTMLParser
-from poop.types.http_ import HTTPMethod, HTTPStatus
 from poop.types.http_client import HTTPConnection
 from poop.types.http_cookiejar import (
     CookieJar,
@@ -102,6 +101,7 @@ from poop.types.http_cookiejar import (
 )
 from poop.types.http_cookies import BaseCookie, Morsel
 from poop.types.http_server import HTTPServer
+from poop.types.http_status import HTTPMethod, HTTPStatus
 from poop.types.int import Int
 from poop.types.logging_ import (
     FileHandler,

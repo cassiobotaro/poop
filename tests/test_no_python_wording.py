@@ -194,7 +194,7 @@ from poop.types.html_ import Html
 from poop.types.html_entities import EntitiesModule
 from poop.types.html_parser import HTMLParser
 from poop.types.html_parser import ParserModule as HtmlParserModule
-from poop.types.http_ import Http, HTTPMethod, HTTPStatus
+from poop.types.http_ import Http
 from poop.types.http_client import ClientModule, HTTPConnection, HTTPSConnection
 from poop.types.http_cookiejar import (
     Cookie,
@@ -216,6 +216,7 @@ from poop.types.http_server import (
     ThreadingHTTPServer,
     ThreadingHTTPSServer,
 )
+from poop.types.http_status import HTTPMethod, HTTPStatus
 from poop.types.imaplib_ import IMAP4, IMAP4_SSL, IMAP4_stream, Imaplib
 from poop.types.int import Int
 from poop.types.io_ import BytesIO, Io, StringIO

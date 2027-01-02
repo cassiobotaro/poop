@@ -29,6 +29,7 @@ from poop.types._unequal import overrides
 from poop.types._unwrap import _is_absent
 from poop.types.file import File
 from poop.types.http_message import HTTPMessage
+from poop.types.http_status import HTTPStatus, by_status
 from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
@@ -41,9 +42,6 @@ from poop.types.socketserver_ import (
 from poop.types.ssl_ import a_file, a_list_of_str, a_password, an_optional_file
 from poop.types.string import Str
 from poop.types.urllib_request import _a_str, _kind
-
-# circular: http_ imports http_server
-lazy from poop.types.http_ import HTTPStatus
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -152,8 +150,8 @@ class BaseHTTPRequestHandler(StreamRequestHandler, name="BaseHTTPRequestHandler"
         http.server.BaseHTTPRequestHandler.default_request_version
     )
     # The short and the long sentence of each code.
-    responses: ClassVar[object] = to_poop(
-        dict(http.server.BaseHTTPRequestHandler.responses)
+    responses: ClassVar[object] = by_status(
+        http.server.BaseHTTPRequestHandler.responses
     )
 
     @classmethod

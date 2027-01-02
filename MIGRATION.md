@@ -4736,7 +4736,7 @@ Python's `http` package, as a class with no instances whose modules and enums ar
 | `conn.request(method, url, body, headers)` | the same | none; `body` is a `str` or a `bytes`, `headers` a `dict` of `str` |
 | `conn.getresponse()` | the same | the `HTTPResponse` `Urllib.request.urlopen` answers |
 | `putrequest`, `putheader`, `endheaders`, `send`, `connect`, `close`, `set_tunnel`, `set_debuglevel`, `get_proxy_response_headers` | the same | none, or the tunnel's `HTTPMessage`; what goes on the socket is a `bytes` |
-| `http.client.responses`, `HTTP_PORT`, `HTTPS_PORT` | `Http.client.responses`, ... | a `dict` from code to phrase, `80`, `443` |
+| `http.client.responses`, `HTTP_PORT`, `HTTPS_PORT` | `Http.client.responses`, ... | a `dict` from `HTTPStatus` to phrase, read by the code too (`.at(404)`), `80`, `443` |
 | `except http.client.HTTPException` and its thirteen subclasses | `.except_(Http.client.HTTPException, ...)` | the mirrors, in Python's tree; `IncompleteRead` has `partial` and `expected`, `BadStatusLine` `line`. `RemoteDisconnected` is a `BadStatusLine` only: a mirror has one parent |
 | `SimpleCookie(input)`, `BaseCookie(input)` | `Http.cookies.SimpleCookie(input)`, ... | a jar; `input` is a header `str` or a `dict` |
 | `jar1 == jar2`, `jar \| {...}`, `bool(jar)`, `isinstance(jar, dict)` | the same, and `jar.is_instance(dict)` | as a `dict` answers; `\|` answers a plain `dict` ([ADR 337](doc/adr/0337-what-python-counts-as-a-dict-a-path-or-a-base-counts-as-one.md)) |

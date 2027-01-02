@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 
 from poop.types import mirrors
 from poop.types._argument import an_int
-from poop.types._bridge import to_poop, to_python
+from poop.types._bridge import to_python
 from poop.types._filelike import filelike
 from poop.types._hooked import past
 from poop.types._raw import _faithful
@@ -25,6 +25,7 @@ from poop.types._unwrap import _is_absent
 from poop.types.file import File
 from poop.types.http_errors import CLIENT_ERRORS, HTTPException
 from poop.types.http_message import HTTPMessage
+from poop.types.http_status import by_status
 from poop.types.int import Int
 from poop.types.none import none
 from poop.types.object import Object
@@ -336,7 +337,7 @@ class ClientModule(Object, name="Http.client"):
     RemoteDisconnected = CLIENT_ERRORS["RemoteDisconnected"]
     HTTP_PORT = Int(http.client.HTTP_PORT)
     HTTPS_PORT = Int(http.client.HTTPS_PORT)
-    responses: Dict = to_poop(dict(http.client.responses))
+    responses: Dict = by_status(http.client.responses)
 
     @staticmethod
     def parse_headers(fp: object) -> HTTPMessage:
