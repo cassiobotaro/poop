@@ -32,7 +32,12 @@ from poop.types.list import List
 from poop.types.none import none
 from poop.types.object import Object
 from poop.types.pickle_ import PicklingError, dumped, loaded
-from poop.types.threading_ import a_timeout, call_arguments
+from poop.types.threading_ import (
+    _invoke_excepthook,
+    _thread_of,
+    a_timeout,
+    call_arguments,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -230,11 +235,16 @@ class AsyncResult(Object, name="AsyncResult"):
                 made._answer = shape(_ordered(batch))
             except BaseException as exc:  # noqa: BLE001 — answered by get, as Python's result answers it
                 made._error = exc
-            # As Python's result does: the callback runs before `get` answers.
-            if made._error is None and callback is not None:
-                callback(made._answer)
-            if made._error is not None and error_callback is not None:
-                error_callback(Error(made._error))
+            # As Python's result does: the callback runs before `get` answers,
+            # and one that fails leaves `get` with no answer.
+            try:
+                if made._error is None and callback is not None:
+                    callback(made._answer)
+                if made._error is not None and error_callback is not None:
+                    error_callback(Error(made._error))
+            except BaseException as exc:  # noqa: BLE001 — reported, as a thread's is
+                _invoke_excepthook(exc, _thread_of(threading.current_thread()))
+                return
             made._done.set()
 
         made._thread = threading.Thread(target=collect, daemon=True)

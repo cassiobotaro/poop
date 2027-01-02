@@ -29,6 +29,9 @@ from poop.types.none import none
 from poop.types.object import Object
 from poop.types.string import Str
 
+# It loads `rich`; a program that formats no traceback never pays.
+lazy from poop.report import format_stack, format_traceback
+
 if TYPE_CHECKING:
     import io
     from collections.abc import Mapping
@@ -140,6 +143,11 @@ def report(exc: BaseException) -> str:
     return "".join(_lines(exc, None, chain=True, namespace=_raised_in(exc)))
 
 
+def of_a_program(exc: BaseException) -> bool:
+    """Whether `exc` was raised by a program's line, or by what one sent."""
+    return bool(_raised_in(exc))
+
+
 def program_calls(skipping: int = 0) -> str:
     """The program's calls that led here, as a traceback lists them.
 
@@ -147,9 +155,6 @@ def program_calls(skipping: int = 0) -> str:
     Empty where no program is waiting, as on a thread the standard library
     started for its own work.
     """
-    # As `_lines` loads it: only for a program that prints one.
-    from poop.report import format_stack  # noqa: PLC0415
-
     namespace = _program_namespace()
     if SOURCES not in namespace:
         return ""
@@ -165,9 +170,6 @@ def _lines(
     namespace: dict[str, object] | None = None,
 ) -> list[str]:
     """The traceback of `exc`, one line to an item, each ending in a newline."""
-    # `report` loads `rich`; a program that formats no traceback never pays.
-    from poop.report import format_traceback  # noqa: PLC0415
-
     if namespace is None:
         namespace = _program_namespace()
     sources = cast("Mapping[str, str]", namespace.get(SOURCES, {}))
