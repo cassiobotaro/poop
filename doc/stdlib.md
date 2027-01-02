@@ -1043,6 +1043,31 @@ Card(rank=14, suit='hearts')
 {'rank': 14, 'suit': 'spades', 'tags': []}
 ```
 
+## SimpleNamespace
+
+Python's `types.SimpleNamespace` is `SimpleNamespace`, in scope with no import: an object that holds what it is given, under the names it is given ([ADR 369](adr/0369-simplenamespace-is-injected-under-its-own-name.md)). It is built from names, from a `dict` or from pairs, so `Json` reads an object as one:
+
+```python
+point = SimpleNamespace(x=1, y=2)
+point.x += 10
+point.label = "start"
+point.print()
+(point == SimpleNamespace({"x": 11, "y": 2, "label": "start"})).print()
+Copy.replace(point, y=0).print()
+reply = Json.loads('{"user": {"name": "Ana"}}', object_hook=SimpleNamespace)
+reply.user.name.print()
+```
+
+```console
+$ poop point.py
+namespace(x=11, y=2, label='start')
+True
+namespace(x=11, y=0, label='start')
+Ana
+```
+
+An attribute is the program's under any name, so `reply.user.name` is the value and not the message. Use a `@dataclass` for an object whose fields are known, and a `SimpleNamespace` for one whose fields are data.
+
 ## Argparse
 
 Python's `argparse` module is `Argparse`, in scope with no import. The words after the program's file are the program's arguments, as with `python3`, and `parse_args()` reads them; each argument's value is an attribute of the namespace it answers. A `type` is any block or class a program can call with the text. `poop`'s own options are read wherever they stand, so a program's `--help` goes after `--`:

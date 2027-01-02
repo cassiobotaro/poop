@@ -106,6 +106,7 @@ lazy from poop.types.shelve_ import Shelve
 lazy from poop.types.shlex_ import Shlex
 lazy from poop.types.shutil_ import Shutil
 lazy from poop.types.signal_ import SignalModule as Signal
+lazy from poop.types.simple_namespace import SimpleNamespace
 lazy from poop.types.smtplib_ import Smtplib
 lazy from poop.types.socket_ import Socket
 lazy from poop.types.socketserver_ import Socketserver

@@ -9678,6 +9678,54 @@ told(lambda: Tty.setraw("x"), TypeError); told(lambda: Tty.setraw(t, 99), Termio
 p(Tty.IFLAG, Tty.OFLAG, Tty.CFLAG, Tty.LFLAG, Tty.ISPEED, Tty.OSPEED, Tty.CC, Tty.ECHO, Tty.error.is_identical(Termios.error))
 """,
     ),
+    "a SimpleNamespace holds what it is given": Pair(
+        python="""
+import copy, json, pickle, pprint
+from types import SimpleNamespace
+p = lambda *each: print(each)
+def told(block, *kinds):
+    try: p(block())
+    except kinds as e: p(type(e).__name__)
+n = SimpleNamespace(a=1, name="x", format=3, self=4, print=5); p(n, n.name, n.format, n.self)
+n.a += 1; n.b = [1]; del n.format; p(n, n == SimpleNamespace(b=[1], a=2, print=5, self=4, name="x"), n != SimpleNamespace(), n == 5)
+p(SimpleNamespace([("a", 1)], b=2), SimpleNamespace({"a b": 1, "": 2}, c=3), SimpleNamespace({}), SimpleNamespace({"a": 1}, a=2), SimpleNamespace(**{"a": None}))
+told(lambda: n.zz, AttributeError); told(lambda: hash(n), TypeError); told(lambda: n < n, TypeError); told(lambda: delattr(n, "q"), AttributeError)
+told(lambda: SimpleNamespace({1: 2}), TypeError); told(lambda: SimpleNamespace(5), TypeError); told(lambda: SimpleNamespace(1, 2), TypeError); told(lambda: SimpleNamespace(None), TypeError); told(lambda: SimpleNamespace([1]), TypeError); told(lambda: SimpleNamespace([(1, 2, 3)]), ValueError)
+n.me = n; p(n, [n])
+class S(SimpleNamespace):
+    z = 1
+    def hi(self): return self.a
+class W(SimpleNamespace):
+    def __init__(self, x): self.x = x
+s = S(a=3); p(s, s.hi(), s.z, s == SimpleNamespace(a=3), W(3)); s.me = s; p(s, copy.deepcopy(s))
+p(copy.replace(SimpleNamespace(a=1), b=2, a=5), copy.replace(S(a=1), a=2)); told(lambda: copy.replace(W(1), x=2), TypeError)
+k = SimpleNamespace(a=[1], b=SimpleNamespace(c=2)); c = copy.copy(k); d = copy.deepcopy(k); k.a.append(2); k.z = 1; p(c, d)
+pprint.pprint(SimpleNamespace(aaaa="x" * 40, bbbb="y" * 40, c=[1, 2], d=S(a="z" * 80, b=1))); pprint.pprint(n, width=20)
+p(json.loads('{"a": {"b": [1, {"c": null}]}}', object_hook=SimpleNamespace)); told(lambda: json.dumps(k), TypeError)
+q = pickle.loads(pickle.dumps([k, k])); p(q, q[0] == k, q[0] is q[1], pickle.loads(pickle.dumps(S(a=1))), pickle.loads(pickle.dumps(n)))
+""",
+        poop="""
+p = lambda *each: each.print()
+told = lambda block, kind: Try(lambda: p(block())).except_(kind, lambda e: p(e.class_name())).run()
+n = SimpleNamespace(a=1, name="x", format=3, self=4, print=5); p(n, n.name, n.format, n.self)
+n.a += 1; n.b = [1]; del n.format; p(n, n == SimpleNamespace(b=[1], a=2, print=5, self=4, name="x"), n != SimpleNamespace(), n == 5)
+p(SimpleNamespace([("a", 1)], b=2), SimpleNamespace({"a b": 1, "": 2}, c=3), SimpleNamespace({}), SimpleNamespace({"a": 1}, a=2), SimpleNamespace(**{"a": None}))
+told(lambda: n.zz, AttributeError); told(lambda: n.hash(), TypeError); told(lambda: n < n, TypeError); told(lambda: n.del_attr("q"), AttributeError)
+told(lambda: SimpleNamespace({1: 2}), TypeError); told(lambda: SimpleNamespace(5), TypeError); told(lambda: SimpleNamespace(1, 2), TypeError); told(lambda: SimpleNamespace(None), TypeError); told(lambda: SimpleNamespace([1]), TypeError); told(lambda: SimpleNamespace([(1, 2, 3)]), ValueError)
+n.me = n; p(n, [n])
+class S(SimpleNamespace):
+    z = 1
+    def hi(self): return self.a
+class W(SimpleNamespace):
+    def __init__(self, x): self.x = x
+s = S(a=3); p(s, s.hi(), s.z, s == SimpleNamespace(a=3), W(3)); s.me = s; p(s, Copy.deepcopy(s))
+p(Copy.replace(SimpleNamespace(a=1), b=2, a=5), Copy.replace(S(a=1), a=2)); told(lambda: Copy.replace(W(1), x=2), TypeError)
+k = SimpleNamespace(a=[1], b=SimpleNamespace(c=2)); c = Copy.copy(k); d = Copy.deepcopy(k); k.a.append(2); k.z = 1; p(c, d)
+Pprint.pprint(SimpleNamespace(aaaa="x" * 40, bbbb="y" * 40, c=[1, 2], d=S(a="z" * 80, b=1))); Pprint.pprint(n, width=20)
+p(Json.loads('{"a": {"b": [1, {"c": null}]}}', object_hook=SimpleNamespace)); told(lambda: Json.dumps(k), TypeError)
+q = Pickle.loads(Pickle.dumps([k, k])); p(q, q.at(0) == k, q.at(0).is_identical(q.at(1)), Pickle.loads(Pickle.dumps(S(a=1))), Pickle.loads(Pickle.dumps(n)))
+""",
+    ),
     "pwd and grp answer the system's accounts": Pair(
         python="""
 import grp, pwd

@@ -1455,6 +1455,17 @@ def test_importing_tty_names_tty(source: str) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "source",
+    ["import types", "from types import SimpleNamespace", "import types, ast"],
+)
+def test_importing_types_names_simplenamespace(source: str) -> None:
+    assert _refusal(source) == (
+        "import is forbidden — types.SimpleNamespace is already in scope as "
+        "SimpleNamespace, as in SimpleNamespace(x=1)"
+    )
+
+
 @pytest.mark.parametrize("source", ["import abc", "from abc import ABC"])
 def test_importing_abc_names_abc(source: str) -> None:
     assert _refusal(source) == (

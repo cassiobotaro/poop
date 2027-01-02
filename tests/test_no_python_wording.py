@@ -371,6 +371,7 @@ from poop.types.shelve_ import Shelf, Shelve
 from poop.types.shlex_ import Shlex
 from poop.types.shutil_ import Shutil
 from poop.types.signal_ import SignalModule, StructSiginfo
+from poop.types.simple_namespace import SimpleNamespace
 from poop.types.slice import Slice
 from poop.types.smtplib_ import SMTP, SMTP_SSL, Smtplib
 from poop.types.socket_ import Socket, SocketObject
@@ -1823,6 +1824,7 @@ def _receivers() -> dict[str, object]:
             ),
             # Over no file at all, which `Fileinput` reads as standard input.
             "FileInput": FileInput(List().iter()),
+            "SimpleNamespace": SimpleNamespace(a=Int(1)),
             # What `Pwd` and `Grp` answer.
             "struct_passwd": struct_passwd(Str("abcdefg")),
             "struct_group": struct_group(List(Str("g"), Str("x"), Int(1), List())),

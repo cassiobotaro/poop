@@ -17,6 +17,7 @@ import enum
 import pytest
 
 from poop.types.exceptions import PoopExcMeta
+from poop.types.simple_namespace import SimpleNamespace
 from tests.test_cloak import _classes
 
 
@@ -34,12 +35,14 @@ def test_class_declares_slots(index: int, cls: type) -> None:
 # state there), and a mirror subclasses its native twin on purpose. The enum
 # bases are left out for the same reason: `enum` keeps a member's name and
 # value in its `__dict__`, and `enum.auto`, `enum.member` and `enum.nonmember`
-# their value (ADRs 103 and 357).
+# their value (ADRs 103 and 357). `SimpleNamespace` is its `__dict__` (ADR 369).
 _VALUES = [
     cls
     for cls in _classes()
     if not isinstance(cls, PoopExcMeta)
-    and not issubclass(cls, (enum.Enum, enum.auto, enum.member, enum.nonmember))
+    and not issubclass(
+        cls, (enum.Enum, enum.auto, enum.member, enum.nonmember, SimpleNamespace)
+    )
 ]
 
 

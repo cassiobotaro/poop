@@ -36,6 +36,7 @@ import pickle
 import random
 import subprocess
 import sys
+import types
 import zoneinfo
 from typing import TYPE_CHECKING, Any, Never, Self, cast, final
 
@@ -66,6 +67,7 @@ from poop.types.object import Object
 from poop.types.random_ import RandomGenerator
 from poop.types.sentinel import Sentinel
 from poop.types.set import Set
+from poop.types.simple_namespace import SimpleNamespace
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 lazy from poop.types.boolean import Boolean
@@ -141,9 +143,13 @@ def _plain(cls: type) -> bool:
     """Whether `cls`'s instances are the program's alone: no wrapper beneath.
 
     A program class over `List` or an exception carries a native payload the
-    instance's attributes do not hold, so it is written by nothing here.
+    instance's attributes do not hold, so it is written by nothing here. One
+    over `SimpleNamespace` has its attributes and nothing else.
     """
-    return all(base in (object, Object) or _program_class(base) for base in cls.__mro__)
+    return all(
+        base in (object, Object, SimpleNamespace) or _program_class(base)
+        for base in cls.__mro__
+    )
 
 
 class _Reduced:
@@ -232,7 +238,9 @@ def _native(value: object, memo: Memo) -> object:
     kind = type(value)
     if not _enum_class(kind) and (reduction := _reduction(value, memo)) is not None:
         return _native_reduced(value, reduction, memo)
-    if kind is List or kind is Dict or (_program_class(kind) and not _enum_class(kind)):
+    if kind in (List, Dict, SimpleNamespace) or (
+        _program_class(kind) and not _enum_class(kind)
+    ):
         return _native_container(value, memo)
     if _by_name(value):
         native: object = value
@@ -331,7 +339,13 @@ def _native_state(state: object, memo: Memo) -> object:
 
 
 def _native_container(value: object, memo: Memo) -> object:
-    """A list, a dict or a program instance, entered in the memo before its parts."""
+    """A list, a dict, a namespace or a program instance, entered in the memo
+    before its parts."""
+    if type(value) is SimpleNamespace:
+        namespace = _Reduced(types.SimpleNamespace, ())
+        memo[id(value)] = (value, namespace)
+        namespace.state = _native_state(vars(value), memo)
+        return namespace
     if type(value) not in (List, Dict) and not _plain(type(value)):
         _refused(value)
     if isinstance(value, List):
@@ -767,7 +781,7 @@ def _loadable(  # noqa: PLR0911 — one answer for each class read here
     The classes are immutable, so the data's `BUILD` cannot change them. The
     two Python functions, and `Fraction`, `Random` and `LogRecord`, Python classes,
     are answered by stand-ins made for this one name, so a change the data makes to one
-    reaches nothing else.
+    reaches nothing else. So is `SimpleNamespace`, whose attributes are natives.
     """
     if name in _LOADABLE.get(module, ()):
         return getattr(_NATIVES[module], name)
@@ -782,6 +796,9 @@ def _loadable(  # noqa: PLR0911 — one answer for each class read here
     if (module, name) == ("logging", "LogRecord"):
         body = {"__slots__": (), "_cls": LogRecord, "_records": False}
         return _Sealed("LogRecord", (_Ghost,), body)
+    if (module, name) == ("types", "SimpleNamespace"):
+        body = {"__slots__": (), "_cls": SimpleNamespace, "_records": False}
+        return _Sealed("SimpleNamespace", (_Ghost,), body)
     return None
 
 
@@ -915,7 +932,8 @@ class _Unpickler(pickle.Unpickler):
 # natives `_LOADABLE` names, and each stand-in as a `copyreg.__newobj__` of
 # its class and its record.
 _ELSEWHERE = r"""
-import array, copyreg, datetime, decimal, fractions, io, json, os, pickle, sys, zoneinfo
+import array, copyreg, datetime, decimal, fractions, io, json, os, pickle, sys, types
+import zoneinfo
 
 data_fd, answer_fd = int(sys.argv[1]), int(sys.argv[2])
 allowed = json.loads(sys.argv[6])
@@ -1005,6 +1023,8 @@ def refused(value):
             waiting.extend(item.values())
         elif kind in ghosts.values():
             waiting.extend((item.args, item.kwargs, item.state))
+        elif kind is types.SimpleNamespace:
+            waiting.append(vars(item))
         elif isinstance(item, type):
             return {"refused": [True, item.__name__]}
         else:
