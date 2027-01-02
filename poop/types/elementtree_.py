@@ -1,7 +1,8 @@
 """`ElementTree`, the injected class that mirrors `xml.etree.ElementTree`.
 
 Built as `Re` is
-(`doc/adr/0144-elementtree-is-an-injected-class-mirroring-xml-etree-elementtree.md`):
+(`doc/adr/0144-elementtree-is-an-injected-class-mirroring-xml-etree-elementtree.md`
+and, for `XMLPullParser`, `doc/adr/0370-elementtree-holds-xmlpullparser.md`):
 the module's functions are messages of the class, under their names and with
 their parameters, and what they answer is POOP's. An `Element` answers the
 methods of Python's `Element`, and its `tag`, `text`, `tail` and `attrib` are
@@ -32,7 +33,7 @@ from poop.types._live import adopted, lent, live
 from poop.types._message import article
 from poop.types._pathlike import pathed
 from poop.types._raised import reraise_programs_own
-from poop.types._raw import _faithful
+from poop.types._raw import BUFFERS, _faithful
 from poop.types._taken import entered, walked
 from poop.types._unequal import unequal
 from poop.types._unwrap import _is_absent, _unwrap_bool
@@ -42,6 +43,7 @@ from poop.types.dict import Dict
 from poop.types.exceptions import PoopExcMeta, module_mirror
 from poop.types.file import File
 from poop.types.frozen_dict import FrozenDict
+from poop.types.generator import Generator
 from poop.types.int import Int
 from poop.types.list import List
 from poop.types.none import none
@@ -54,6 +56,7 @@ from poop.types.tuple import Tuple
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from collections.abc import Generator as NativeGenerator
 
     from poop.types._index import Index
     from poop.types.boolean import Boolean
@@ -625,6 +628,69 @@ class IterParseIterator(_IteratorBase[Any], name="IterParseIterator"):
         return none
 
 
+def _wanted(events: object, selector: str) -> list[str] | None:
+    """The names of the events to report, `None` for the parser's own choice."""
+    if _is_absent(events):
+        return None
+    if not isinstance(events, Iterable):
+        raise mirrors.TypeError(
+            f"#{selector}'s events must be a collection, got {_kind(events)}"
+        )
+    return [_a_str(event, selector, "event") for event in events]
+
+
+class XMLPullParser(Object, name="XMLPullParser"):
+    """Python's `XMLPullParser`: a document fed in parts, its events read between them.
+
+    `iterparse` reads a file to its end; this one never waits for more, so a
+    program feeds it what a socket has sent so far.
+    """
+
+    __slots__ = ("__weakref__", "_native")
+
+    _native: Any
+
+    def __init__(self, events: object = None) -> None:
+        self._native = _answer(_ET.XMLPullParser, _wanted(events, "XMLPullParser"))
+
+    def feed(self, data: object) -> NoneClass:
+        raw = _faithful(data)
+        if not isinstance(raw, (str, *BUFFERS)):
+            raise mirrors.TypeError(
+                f"#feed's data must be a str or a bytes, got {_kind(data)}"
+            )
+        _answer(self._native.feed, raw)
+        return none
+
+    def read_events(self) -> Generator:
+        """The `(event, element)` pairs met since the last were read.
+
+        A malformed document fails here, on the pair that meets it, as in Python.
+        """
+
+        def pairs() -> NativeGenerator[Tuple]:
+            native = self._native.read_events()
+            while (pair := _answer(next, native, None)) is not None:
+                yield Tuple(Str(pair[0]), _poop(pair[1]))
+
+        return Generator._of(pairs())
+
+    def flush(self) -> NoneClass:
+        _answer(self._native.flush)
+        return none
+
+    def close(self) -> NoneClass:
+        try:
+            _answer(self._native.close)
+        except AttributeError as exc:
+            # Python's is left with no parser to close.
+            reraise_programs_own(exc)
+            raise mirrors.AttributeError(
+                "#close was already sent to this XMLPullParser"
+            ) from None
+        return none
+
+
 # --- the module ---------------------------------------------------------------
 
 
@@ -678,9 +744,9 @@ class ElementTree(Object, name="ElementTree"):
     """Python's `xml.etree.ElementTree`, as a class: `ElementTree.fromstring("<a/>")`.
 
     Every name in Python 3.15's `ElementTree.__all__` but `QName` and the
-    parser and builder classes (`XMLParser`, `XMLPullParser`, `TreeBuilder`,
-    `C14NWriterTarget`). `tests/test_types/test_elementtree.py` holds the class
-    to the rest, so a function a later Python adds fails the suite.
+    parser and builder classes (`XMLParser`, `TreeBuilder`, `C14NWriterTarget`).
+    `tests/test_types/test_elementtree.py` holds the class to the rest, so a
+    function a later Python adds fails the suite.
     """
 
     __slots__ = ()
@@ -688,6 +754,7 @@ class ElementTree(Object, name="ElementTree"):
     Element = Element
     ElementTree = Tree
     ParseError = ParseError
+    XMLPullParser = XMLPullParser
 
     def __new__(cls, *_args: object, **_kwargs: object) -> Never:
         raise mirrors.TypeError(
@@ -808,13 +875,7 @@ class ElementTree(Object, name="ElementTree"):
 
     @staticmethod
     def iterparse(source: object, events: object = None) -> IterParseIterator:
-        wanted = None
-        if not _is_absent(events):
-            if not isinstance(events, Iterable):
-                raise mirrors.TypeError(
-                    f"#iterparse's events must be a collection, got {_kind(events)}"
-                )
-            wanted = [_a_str(e, "iterparse", "event") for e in events]
+        wanted = _wanted(events, "iterparse")
         native = _answer(ET.iterparse, _source(source, "iterparse"), wanted)
         return IterParseIterator._over(native)
 

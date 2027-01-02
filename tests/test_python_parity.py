@@ -9678,6 +9678,46 @@ told(lambda: Tty.setraw("x"), TypeError); told(lambda: Tty.setraw(t, 99), Termio
 p(Tty.IFLAG, Tty.OFLAG, Tty.CFLAG, Tty.LFLAG, Tty.ISPEED, Tty.OSPEED, Tty.CC, Tty.ECHO, Tty.error.is_identical(Termios.error))
 """,
     ),
+    "an XMLPullParser is fed a document in parts": Pair(
+        python="""
+import xml.etree.ElementTree as ET
+p = lambda *each: print(each)
+def told(block, *kinds):
+    try: p(block())
+    except kinds as e: p(type(e).__name__, str(e))
+def kind(block, *kinds):
+    try: p(block())
+    except kinds as e: p(type(e).__name__)
+x = ET.XMLPullParser(["start", "end"])
+for part in ("<a k='1'><b>on", b"e</b", "", "><c/>"):
+    p(x.feed(part)); [p(event, each.tag, each.text) for event, each in x.read_events()]
+p(x.flush(), x.feed("</a>"), [event for event, each in x.read_events()], x.close(), list(x.read_events()))
+told(lambda: x.feed("<a/>"), ValueError); told(x.flush, ValueError); kind(x.close, AttributeError)
+x = ET.XMLPullParser(("start-ns", "end-ns", "comment", "pi", "end")); x.feed('<a xmlns:x="u"><!--c--><?t d?></a>')
+for event, each in x.read_events(): p(event, each if event.endswith("ns") else each.text)
+x = ET.XMLPullParser(); p(x.feed("<a><b></a>")); told(lambda: list(x.read_events()), ET.ParseError); p(list(x.read_events())); told(x.close, ET.ParseError)
+told(lambda: ET.XMLPullParser(["no"]), ValueError); kind(lambda: ET.XMLPullParser(5), TypeError); kind(lambda: x.feed(5), TypeError)
+class Counted(ET.XMLPullParser):
+    def feed(self, data): p(len(data)); super().feed(data)
+x = Counted(events=("end",)); x.feed(bytearray(b"<a/>")); i = x.read_events(); p(next(i)[1].tag, list(i), type(i).__name__)
+""",
+        poop="""
+p = lambda *each: each.print()
+told = lambda block, kind: Try(lambda: p(block())).except_(kind, lambda e: p(e.class_name(), e.message())).run()
+kind = lambda block, kind: Try(lambda: p(block())).except_(kind, lambda e: p(e.class_name())).run()
+x = ElementTree.XMLPullParser(["start", "end"])
+("<a k='1'><b>on", b"e</b", "", "><c/>").do(lambda part: [p(x.feed(part)), x.read_events().do(lambda event, each: p(event, each.tag, each.text))])
+p(x.flush(), x.feed("</a>"), list(x.read_events().map(lambda event, each: event)), x.close(), list(x.read_events()))
+told(lambda: x.feed("<a/>"), ValueError); told(x.flush, ValueError); kind(x.close, AttributeError)
+x = ElementTree.XMLPullParser(("start-ns", "end-ns", "comment", "pi", "end")); x.feed('<a xmlns:x="u"><!--c--><?t d?></a>')
+x.read_events().do(lambda event, each: p(event, event.endswith("ns").if_true_if_false(lambda: each, lambda: each.text)))
+x = ElementTree.XMLPullParser(); p(x.feed("<a><b></a>")); told(lambda: list(x.read_events()), ElementTree.ParseError); p(list(x.read_events())); told(x.close, ElementTree.ParseError)
+told(lambda: ElementTree.XMLPullParser(["no"]), ValueError); kind(lambda: ElementTree.XMLPullParser(5), TypeError); kind(lambda: x.feed(5), TypeError)
+class Counted(ElementTree.XMLPullParser):
+    def feed(self, data): p(data.len()); super().feed(data)
+x = Counted(events=("end",)); x.feed(bytearray(b"<a/>")); i = x.read_events(); p(i.next().at(1).tag, list(i), i.class_name())
+""",
+    ),
     "a SimpleNamespace holds what it is given": Pair(
         python="""
 import copy, json, pickle, pprint

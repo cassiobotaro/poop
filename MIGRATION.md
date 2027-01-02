@@ -1026,7 +1026,7 @@ ElementTree.SubElement(root, "c").text = "y"
 ElementTree.tostring(root, encoding="unicode").print()
 ```
 
-> `ElementTree` is in scope in every program, with no import, under the name of the module, which Python programs import as `ET`. `root[0]` is `root.at(0)`, `len(root)` is `root.len()`, and `for child in root` is `root.do(...)`. `QName` and the parser and builder classes (`XMLParser`, `XMLPullParser`, `TreeBuilder`, `C14NWriterTarget`) are not mirrored, nor `xml.dom.minidom` and `xml.sax`. `import xml.etree.ElementTree` is refused with `import is forbidden — xml.etree.ElementTree is already in scope as ElementTree, as in ElementTree.fromstring("<a/>")`.
+> `ElementTree` is in scope in every program, with no import, under the name of the module, which Python programs import as `ET`. `root[0]` is `root.at(0)`, `len(root)` is `root.len()`, and `for child in root` is `root.do(...)`. `QName` and the parser and builder classes (`XMLParser`, `TreeBuilder`, `C14NWriterTarget`) are not mirrored, nor `xml.dom.minidom` and `xml.sax`. `import xml.etree.ElementTree` is refused with `import is forbidden — xml.etree.ElementTree is already in scope as ElementTree, as in ElementTree.fromstring("<a/>")`.
 
 ## The `collections` module
 
@@ -4234,6 +4234,7 @@ Python's `xml.etree.ElementTree`, as a class with no instances ([ADR 144](doc/ad
 | `del e[i]` | `e.pop(i)`, or `e.pop()` for the last | the child taken out |
 | `ET.tostring(e, encoding=…)`, `ET.tostringlist(…)`, `ET.indent(tree)`, `ET.dump(e)`, `ET.iselement(x)` | `ElementTree.tostring(e, encoding=…)`, … | a `bytes`, or a `str` with `encoding="unicode"` |
 | `ET.iterparse(source, events)` | `ElementTree.iterparse(source, events)` | an iterator of `(event, element)` tuples; `root` once read |
+| `ET.XMLPullParser(events)`, `p.feed(data)`, `p.read_events()`, `p.flush()`, `p.close()` | `ElementTree.XMLPullParser(events)`, … | a parser; `read_events` answers a generator of `(event, element)` tuples, the rest `None` ([ADR 370](doc/adr/0370-elementtree-holds-xmlpullparser.md)) |
 | `ET.XMLID(text)`, `ET.canonicalize(…)`, `ET.register_namespace(p, uri)` | `ElementTree.XMLID(text)`, … | a `tuple`, a `str`, `None` |
 | `except ET.ParseError` | `.except_(ElementTree.ParseError, …)` | the mirror of `ParseError`, an `Exception` (Python's is a `SyntaxError`) |
 

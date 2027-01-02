@@ -1544,6 +1544,7 @@ def _receivers() -> dict[str, object]:
             "ElementTree.parse": ElementTree.parse(
                 File._of(io.StringIO("<a><b/></a>"), binary=False)
             ),
+            "XMLPullParser": ElementTree.XMLPullParser(),
             "IterParseIterator": ElementTree.iterparse(
                 File._of(io.StringIO("<a><b/></a>"), binary=False)
             ),
