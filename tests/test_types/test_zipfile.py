@@ -344,13 +344,27 @@ def test_a_field_of_the_wrong_kind_is_refused(send: str, message: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "send", ["name", "stem", "suffix", "suffixes", "filename", "parent", "print()"]
+    "send", ["name", "stem", "suffix", "suffixes", "filename", "parent"]
 )
 def test_the_root_of_an_archive_with_no_name_has_none(send: str) -> None:
     root = 'Zipfile.Path(Zipfile.ZipFile(Io.BytesIO(), "w"))'
     assert _refusal(f"{root}.{send}").startswith(
         "TypeError: an archive opened from a file with no name has no path of its own"
     )
+
+
+def test_a_path_in_an_archive_with_no_name_is_still_written(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+z = Zipfile.ZipFile(Io.BytesIO(), "w")
+z.writestr("d/a.txt", "x")
+root = Zipfile.Path(z)
+root.print()
+(root / "d" / "a.txt").print()
+(root / "d" / "a.txt").relative_to(root / "d/").print()
+"""
+    assert _printed(source, capsys) == ":zipfile:\n:zipfile:/d/a.txt\na.txt\n"
 
 
 def test_a_path_writes_to_the_archive_it_was_given(
