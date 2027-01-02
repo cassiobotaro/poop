@@ -397,3 +397,33 @@ def test_a_number_read_from_a_missing_option_names_the_option(
         ").run()"
     )
     assert capsys.readouterr().out == "No option 'zz' in section: 'a'\n"
+
+
+def test_a_programs_raw_parser_reads_values_as_written(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Settings(Configparser.RawConfigParser):\n"
+        "    def load(self):\n"
+        '        self.read_string("[a]\\nb = 1\\nc = x%(b)s %%\\n")\n'
+        "s = Settings()\n"
+        "s.load()\n"
+        's.get("a", "c").print()\n'
+    )
+    assert _printed(source, capsys) == "x%(b)s %%\n"
+
+
+def test_an_override_of_popitem_reaches_pythons(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Settings(Configparser.ConfigParser):\n"
+        "    def popitem(self):\n"
+        '        "one".print()\n'
+        "        return super().popitem()\n"
+        "s = Settings()\n"
+        's.read_string("[a]\\nb = 1\\n")\n'
+        "s.popitem().at(0).print()\n"
+        "s.sections().len().print()\n"
+    )
+    assert _printed(source, capsys) == "one\na\n0\n"
