@@ -346,3 +346,28 @@ def test_putheader_takes_a_bytes_name_and_int_values() -> None:
     assert connection._native._buffer[2:] == [b"Content-length: 42", b"X-Two: a\r\n\t5"]
     with pytest.raises(mirrors.TypeError, match="value must be a str, a bytes or an"):
         connection.putheader(Str("X"), none)
+
+
+def test_a_connection_answers_the_sizes_it_was_built_with(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        'c = Http.client.HTTPConnection("h", blocksize=5, max_response_headers=7)\n'
+        "[c.blocksize, c.max_response_headers].print()\n"
+        "c.max_response_headers = None\n"
+        "c.max_response_headers.print()\n"
+    )
+    assert capsys.readouterr().out == "5 7\nNone\n"
+
+
+def test_parse_headers_reads_a_file_up_to_the_empty_line(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source(
+        'f = Io.BytesIO(b"Host: a\\r\\nX-Two: b\\r\\n\\r\\nbody")\n'
+        'Http.client.parse_headers(f).get("x-two").print()\n'
+        "f.read().print()\n"
+    )
+    assert capsys.readouterr().out == "b\nb'body'\n"
+    with pytest.raises(ExecutionError, match="fp must be a file opened as bytes"):
+        Interpreter().run_source('Http.client.parse_headers("Host: a")')

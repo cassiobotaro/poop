@@ -4730,8 +4730,9 @@ Python's `http` package, as a class with no instances whose modules and enums ar
 
 | Python | POOP | Answers |
 |---|---|---|
-| `HTTPConnection(host, port, timeout, source_address, blocksize)` | `Http.client.HTTPConnection(...)` | a connection; nothing is sent until the first request. `host`, `port`, `timeout`, `debuglevel` and `default_port` are attributes, the last three of which may be assigned. A program's subclass overrides what the connection sends itself, as in Python ([ADR 332](doc/adr/0332-a-session-sends-itself-what-a-program-s-class-overrides.md)) |
+| `HTTPConnection(host, port, timeout, source_address, blocksize)` | `Http.client.HTTPConnection(...)` | a connection; nothing is sent until the first request. `host`, `port`, `timeout`, `debuglevel`, `default_port`, `blocksize` and `max_response_headers` are attributes, the last five of which may be assigned. A program's subclass overrides what the connection sends itself, as in Python ([ADR 332](doc/adr/0332-a-session-sends-itself-what-a-program-s-class-overrides.md)) |
 | `HTTPSConnection(host, port, *, timeout, source_address, context, blocksize)` | `Http.client.HTTPSConnection(...)` | the same over TLS; `context` an `SSLContext` or none; none verifies the host with the system's certificates, as Python's does |
+| `parse_headers(fp)` | `Http.client.parse_headers(fp)` | the `HTTPMessage` of the headers a file opened as bytes holds, up to the first empty line |
 | `conn.request(method, url, body, headers)` | the same | none; `body` is a `str` or a `bytes`, `headers` a `dict` of `str` |
 | `conn.getresponse()` | the same | the `HTTPResponse` `Urllib.request.urlopen` answers |
 | `putrequest`, `putheader`, `endheaders`, `send`, `connect`, `close`, `set_tunnel`, `set_debuglevel`, `get_proxy_response_headers` | the same | none, or the tunnel's `HTTPMessage`; what goes on the socket is a `bytes` |

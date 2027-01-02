@@ -16,11 +16,13 @@ from typing import TYPE_CHECKING, Any, Never, cast, final
 from poop.types import mirrors
 from poop.types._argument import an_int
 from poop.types._bridge import to_poop, to_python
+from poop.types._filelike import filelike
 from poop.types._hooked import past
 from poop.types._raw import _faithful
 from poop.types._session import a_limit, asking, seconds
 from poop.types._settings import Setting, opened
 from poop.types._unwrap import _is_absent
+from poop.types.file import File
 from poop.types.http_errors import CLIENT_ERRORS, HTTPException
 from poop.types.http_message import HTTPMessage
 from poop.types.int import Int
@@ -101,6 +103,10 @@ def _a_number(value: object, name: str) -> int:
     return an_int(value, name, "value")
 
 
+def _a_count(value: object, name: str) -> int | None:
+    return an_int(value, name, "value", None)
+
+
 # What a native connection sends itself, which a program's class may override.
 _HOOKS = asking(
     (
@@ -160,6 +166,8 @@ class HTTPConnection(Object, name="HTTPConnection"):
         return Int(self._native.port)
 
     timeout = Setting("timeout", a_limit, read=seconds)
+    blocksize = Setting("blocksize", _a_number)
+    max_response_headers = Setting("max_response_headers", _a_count)
     debuglevel = Setting("debuglevel", _a_number, Int(0))
     default_port = Setting("default_port", _a_number, Int(http.client.HTTP_PORT))
 
@@ -329,3 +337,13 @@ class ClientModule(Object, name="Http.client"):
     HTTP_PORT = Int(http.client.HTTP_PORT)
     HTTPS_PORT = Int(http.client.HTTPS_PORT)
     responses: Dict = to_poop(dict(http.client.responses))
+
+    @staticmethod
+    def parse_headers(fp: object) -> HTTPMessage:
+        """The headers a file opened as bytes holds, up to the first empty line."""
+        held = fp._file if isinstance(fp, File) and fp._binary else filelike(fp)
+        if held is None:
+            raise mirrors.TypeError(
+                f"#parse_headers' fp must be a file opened as bytes, got {_kind(fp)}"
+            )
+        return HTTPMessage._of(answer(http.client.parse_headers, held))
