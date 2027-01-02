@@ -262,6 +262,8 @@ _MIRRORED: dict[str, str] = {
     "as in Termios.tcgetattr(Sys.stdin)",
     "tty": "import is forbidden — tty is already in scope as Tty, "
     "as in Tty.setcbreak(Sys.stdin)",
+    "types": "import is forbidden — types.SimpleNamespace is already in scope as "
+    "SimpleNamespace, as in SimpleNamespace(x=1)",
 }
 
 

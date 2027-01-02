@@ -54,6 +54,7 @@ from poop.types.none import NoneClass, none
 from poop.types.object import Object
 from poop.types.ordered_dict import OrderedDict
 from poop.types.set import Set
+from poop.types.simple_namespace import SimpleNamespace
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 
@@ -101,6 +102,8 @@ def _held(value: object, memo: dict[int, object]) -> object:
             return types.MappingProxyType(held) if isinstance(held, Mapping) else value
         case DictKeys() | DictValues() | DictItems():
             return _view(value, memo)
+        case SimpleNamespace():
+            return _namespace(value, memo)
         case _:
             return _dataclass(value, memo) if _lays_out(value) else value
 
@@ -117,6 +120,14 @@ def _collection(value: Deque | ChainMap, memo: dict[int, object]) -> object:
     chain = memo[id(value)] = _named_as(collections.ChainMap, value, ChainMap)()
     chain.maps = [cast("dict[Any, Any]", _native(each, memo)) for each in value.maps]
     return chain
+
+
+def _namespace(value: SimpleNamespace, memo: dict[int, object]) -> object:
+    if id(value) in memo:
+        return memo[id(value)]
+    twin = memo[id(value)] = _named_as(types.SimpleNamespace, value, SimpleNamespace)()
+    vars(twin).update({name: _native(held, memo) for name, held in vars(value).items()})
+    return twin
 
 
 def _view(value: DictKeys | DictValues | DictItems, memo: dict[int, object]) -> object:
@@ -173,6 +184,7 @@ _CROSSED = (
     Deque,
     ChainMap,
     MappingProxy,
+    SimpleNamespace,
     DictKeys,
     DictValues,
     DictItems,
