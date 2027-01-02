@@ -341,3 +341,26 @@ def test_randrange_takes_a_step_only_with_a_stop() -> None:
     assert "takes a step other than 1 only beside a stop" in _refusal(
         "Random.randrange(1000, step=100)"
     )
+
+
+def test_what_random_sends_itself_reaches_sample_and_binomialvariate(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Told(Random.Random):\n"
+        "    def sample(self, population, k, *, counts=None):\n"
+        "        [population, k, counts].repr().print()\n"
+        "        return super().sample(population, k, counts=counts)\n"
+        "    def binomialvariate(self, n=1, p=0.5):\n"
+        "        n.print()\n"
+        "        return super().binomialvariate(n, p)\n"
+        "t = Told(3)\n"
+        "t.sample([7, 8], 2, counts=[2, 2]).print()\n"
+        "t.binomialvariate(20, 0.9).print()\n"
+    )
+    native = random.Random(3)  # noqa: S311
+    drawn = native.sample([7, 8], 2, counts=[2, 2])
+    assert _printed(source, capsys) == (
+        "[[7, 8], 2, [2, 2]]\n[range(0, 4), 2, None]\n"
+        f"{drawn[0]} {drawn[1]}\n20\n20\n{native.binomialvariate(20, 0.9)}\n"
+    )

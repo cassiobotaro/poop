@@ -201,6 +201,8 @@ _HOOKS = (
     "getrandbits",
     "normalvariate",
     "gammavariate",
+    "binomialvariate",
+    "sample",
     "getstate",
     "setstate",
 )
@@ -213,16 +215,24 @@ class _Hooked(NativeRandom):
     _kind: ClassVar[type[NativeRandom]] = NativeRandom
 
 
+def _seen(native: object) -> object:
+    # The positions `sample` draws from when it is given `counts`.
+    if isinstance(native, range):
+        return Range._from_native(native)
+    return to_poop(native)
+
+
 def _hook(name: str) -> Callable[..., object]:
-    def send(self: _Hooked, *args: object) -> object:
+    def send(self: _Hooked, *args: object, **named: object) -> object:
         if self.owner is None:
             # `random` seeds a generator as it makes it; the program's `seed`
             # is sent by `__init__`, once there is an object to send it to.
             return None
         if not overrides(self.owner, name):
-            return getattr(self._kind, name)(self, *args)
+            return getattr(self._kind, name)(self, *args, **named)
         message = getattr(self.owner, name)
-        return to_python(message(*(to_poop(arg) for arg in args)))
+        given = {key: _seen(value) for key, value in named.items()}
+        return to_python(message(*map(_seen, args), **given))
 
     return send
 
