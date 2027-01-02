@@ -221,7 +221,6 @@ _HOOKS = (
     "preloop",
     "postloop",
     "completedefault",
-    "do_help",
     "parseline",
     "columnize",
     "print_topics",
@@ -231,6 +230,16 @@ _HOOKS = (
 
 for _name in _HOOKS:
     setattr(_NativeCmd, _name, _hook(_name))
+
+
+def _do_help(self: _NativeCmd) -> Callable[..., object]:
+    # `help help` prints the docstring of the one that is sent.
+    if overrides(self._poop, "do_help"):
+        return _sent(self._poop, "do_help")
+    return cmd.Cmd.do_help.__get__(self)
+
+
+_NativeCmd.do_help = property(_do_help)  # ty: ignore[invalid-assignment]
 
 
 class Cmd(Object, name="Cmd"):

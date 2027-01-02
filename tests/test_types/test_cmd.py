@@ -301,3 +301,20 @@ def test_an_error_in_a_command_reaches_the_program() -> None:
     assert "ZeroDivisionError" in _refusal(
         source + 'Shell(stdin=Io.StringIO("fail\\n")).cmdloop()\n'
     )
+
+
+def test_help_prints_the_docstring_of_the_programs_do_help(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Shell(Cmd.Cmd):\n"
+        "    def do_help(self, arg):\n"
+        '        """Mine."""\n'
+        "        return super().do_help(arg)\n"
+        'Shell().onecmd("help help")\n'
+        "class Plain(Cmd.Cmd):\n"
+        "    def do_x(self, arg):\n"
+        "        None\n"
+        'Plain().onecmd("help help")\n'
+    )
+    assert _printed(source, capsys) == f"Mine.\n{cmd.Cmd.do_help.__doc__}\n"
