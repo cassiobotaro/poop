@@ -334,6 +334,11 @@ class _NativeConnection(sqlite3.Connection):
     poop: weakref.ref[Connection]
 
 
+# Python names it in the warning for a connection nobody closed.
+_NativeConnection.__module__ = "sqlite3"
+_NativeConnection.__qualname__ = "Connection"
+
+
 def _cursor_of(native: sqlite3.Cursor) -> Cursor:
     """The cursor a row factory is handed, wrapped afresh as Python hands its own."""
     connection = cast("_NativeConnection", native.connection).poop()

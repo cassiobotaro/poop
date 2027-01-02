@@ -1,3 +1,4 @@
+import gc
 import sqlite3
 import sys
 from typing import TYPE_CHECKING
@@ -837,3 +838,10 @@ c.execute(
 ).fetchall().repr().print()
 """
     assert _printed(source, capsys) == "[('b',), ('a',)]\n"
+
+
+def test_a_connection_left_open_is_warned_of_by_pythons_name() -> None:
+    source = 'Warnings.simplefilter("always")\nSqlite3.connect(":memory:")\nNone\n'
+    with pytest.warns(ResourceWarning, match=r"<sqlite3\.Connection object at"):
+        Interpreter().run_source(source)
+        gc.collect()
