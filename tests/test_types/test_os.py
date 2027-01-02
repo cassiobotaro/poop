@@ -15,10 +15,17 @@ from poop.types.exceptions import PoopExcMeta
 from poop.types.int import Int
 from poop.types.os_ import Os, OsPath
 
-# Every name of Python's `os` (ADR 248), and `path`, which Python's `os`
-# answers without listing it. `_exit` and `_clearenv` stay out, as every
+# Every name of Python's `os` (ADR 248), and the documented ones its `__all__`
+# does not list. `_exit` and `_clearenv` stay out, as every
 # `_private` name does.
-_OS_NAMES = {name for name in os.__all__ if not name.startswith("_")} | {"path"}
+_OS_NAMES = {name for name in os.__all__ if not name.startswith("_")} | {
+    "path",
+    "process_cpu_count",
+    "supports_dir_fd",
+    "supports_effective_ids",
+    "supports_fd",
+    "supports_follow_symlinks",
+}
 
 # The child every test of a process that replaces or ends itself runs in: a
 # POOP program of its own, so pytest is never forked, replaced or aborted.
@@ -911,4 +918,31 @@ def test_environ_gives_up_its_first_entry_and_then_all(
     assert _printed(source, capsys) == (
         "('A', '1')\nNone\n0\n"
         "KeyError: Os.environ has no element to remove — it is empty\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "supports_dir_fd",
+        "supports_effective_ids",
+        "supports_fd",
+        "supports_follow_symlinks",
+    ],
+)
+def test_os_tells_which_functions_take_an_option(
+    name: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        f"Os.{name}.len().print()\n"
+        f"Os.{name}.includes(Os.stat).print()\n"
+        f"Os.{name}.includes(Os.getcwd).print()\n"
+    )
+    held = getattr(os, name)
+    assert _printed(source, capsys) == f"{len(held)}\n{os.stat in held}\nFalse\n"
+
+
+def test_process_cpu_count(capsys: pytest.CaptureFixture[str]) -> None:
+    assert _printed("Os.process_cpu_count().print()", capsys) == (
+        f"{os.process_cpu_count()}\n"
     )

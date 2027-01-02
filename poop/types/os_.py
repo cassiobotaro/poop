@@ -49,6 +49,7 @@ from poop.types.none import none
 from poop.types.object import Object
 from poop.types.path_ import PurePath, a_segment
 from poop.types.path_ import answer as on_disk
+from poop.types.set import Set
 from poop.types.string import Str
 from poop.types.tuple import Tuple
 
@@ -574,6 +575,8 @@ def _the_rest(written: dict[str, object]) -> dict[str, object]:
             rest[name] = bridged(name)
         else:
             rest[name] = to_poop(value)
+    # Python documents it and leaves it out of `__all__`.
+    rest["process_cpu_count"] = bridged("process_cpu_count")
     return rest
 
 
@@ -1037,3 +1040,15 @@ def _closefd(value: object) -> bool:
     if flag is not None:
         return flag
     raise mirrors.TypeError(f"#fdopen's closefd must be a bool, got {_kind(value)}")
+
+
+# Which functions take a descriptor or an option on this system, asked as in
+# `Os.supports_fd.includes(Os.stat)`. Set once `Os` holds those functions.
+for _holds in (
+    "supports_dir_fd",
+    "supports_effective_ids",
+    "supports_fd",
+    "supports_follow_symlinks",
+):
+    _takers = (getattr(Os, function.__name__) for function in getattr(os, _holds))
+    type.__setattr__(Os, _holds, Set(*_takers))
