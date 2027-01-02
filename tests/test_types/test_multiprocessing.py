@@ -37,9 +37,15 @@ _LEFT_OUT = {
 
 @pytest.fixture(autouse=True)
 def _start_method() -> Iterator[None]:
-    """Each test leaves the start method as it found it."""
+    """Each test leaves the start method as it found it, and no process running.
+
+    A program waits for its processes as it ends. Here the next test would find
+    one still running among its `active_children`.
+    """
     saved = multiprocessing.get_start_method(allow_none=True)
     yield
+    for child in multiprocessing.active_children():
+        child.join(10)
     multiprocessing.set_start_method(saved, force=True)
 
 
