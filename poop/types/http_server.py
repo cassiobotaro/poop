@@ -159,10 +159,12 @@ class BaseHTTPRequestHandler(StreamRequestHandler, name="BaseHTTPRequestHandler"
     @classmethod
     def _hooks(cls) -> dict[str, object]:
         def sent(name: str) -> Callable[..., object]:
-            def send(self: Any, *args: object) -> object:  # noqa: ANN401 — Python's handler
+            # Python tells `send_header` an extra header by a private keyword,
+            # which a program's override has no way to name.
+            def send(self: Any, *args: object, **private: object) -> object:  # noqa: ANN401 — Python's handler
                 handler = vars(self)["_poop"]
                 if name in cls._sent and not overrides(handler, name):
-                    return getattr(cls._native_base, name)(self, *args)
+                    return getattr(cls._native_base, name)(self, *args, **private)
                 return _answered(getattr(handler, name)(*map(_seen, args)))
 
             return send
@@ -347,16 +349,21 @@ class SimpleHTTPRequestHandler(BaseHTTPRequestHandler, name="SimpleHTTPRequestHa
         http.server.SimpleHTTPRequestHandler.index_pages
     )
     directory: ClassVar[object] = none
+    extra_response_headers: ClassVar[object] = none
 
     @classmethod
     def _native_handler(cls) -> type:
         native: Any = super()._native_handler()
         directory = _static(cls, "directory")
-        if _is_absent(directory):
+        extra = _static(cls, "extra_response_headers")
+        if _is_absent(directory) and _is_absent(extra):
             return native
+        options: dict[str, object] = {"extra_response_headers": to_python(extra)}
+        if not _is_absent(directory):
+            options["directory"] = str(to_python(directory))
 
         def init(self: Any, *args: object) -> None:  # noqa: ANN401 — Python's handler
-            native.__init__(self, *args, directory=str(to_python(directory)))
+            native.__init__(self, *args, **options)
 
         return type(native.__name__, (native,), {"__init__": init})
 
