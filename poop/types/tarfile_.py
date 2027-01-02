@@ -782,6 +782,8 @@ class Tarfile(Object, name="Tarfile"):
     DIRTYPE = Bytes(tarfile.DIRTYPE)
     FIFOTYPE = Bytes(tarfile.FIFOTYPE)
     CONTTYPE = Bytes(tarfile.CONTTYPE)
+    GNUTYPE_LONGNAME = Bytes(tarfile.GNUTYPE_LONGNAME)
+    GNUTYPE_LONGLINK = Bytes(tarfile.GNUTYPE_LONGLINK)
     GNUTYPE_SPARSE = Bytes(tarfile.GNUTYPE_SPARSE)
 
     TarError = TarError
