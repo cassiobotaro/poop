@@ -15,7 +15,6 @@ if TYPE_CHECKING:
 _LEFT_OUT = {
     "QName",
     "XMLParser",
-    "XMLPullParser",
     "TreeBuilder",
     "C14NWriterTarget",
 }
@@ -533,3 +532,42 @@ def test_an_attribute_keeps_the_kind_of_its_value(
         "OrderedDict({'k': 1})\n"
         "<a b=\"Counter({'x': 1})\" c=\"OrderedDict({'k': 1})\" />\n"
     )
+
+
+def test_a_pull_parser_answers_the_events_met_so_far(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "parser = ElementTree.XMLPullParser()\n"
+        "['<a><b>x</b><c', '/></a>'].do(lambda part: [parser.feed(part), "
+        "parser.read_events().do(lambda event, e: (event, e.tag).print()), "
+        '"--".print()])\n'
+        "parser.close().print()\n"
+    )
+    assert _printed(source, capsys) == "end b\n--\nend c\nend a\n--\nNone\n"
+
+
+def test_a_malformed_part_fails_where_its_events_are_read(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "parser = ElementTree.XMLPullParser()\n"
+        'parser.feed("<a><b></a>").print()\n'
+        "Try(lambda: list(parser.read_events())).except_("
+        "ElementTree.ParseError, lambda e: e.message().print()).run()\n"
+    )
+    assert _printed(source, capsys) == "None\nmismatched tag: line 1, column 8\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "said"),
+    [
+        ("ElementTree.XMLPullParser(5)", "#XMLPullParser's events must be a collection, got an int"),
+        ("ElementTree.XMLPullParser([5])", "#XMLPullParser's event must be a str, got an int"),
+        ('ElementTree.XMLPullParser(["no"])', "unknown event 'no'"),
+        ("ElementTree.XMLPullParser().feed(5)", "#feed's data must be a str or a bytes, got an int"),
+        ('p = ElementTree.XMLPullParser()\np.feed("<a/>")\np.close()\np.close()', "#close was already sent to this XMLPullParser"),
+    ],
+)  # fmt: skip
+def test_a_pull_parser_s_refusal_is_poop_s(source: str, said: str) -> None:
+    assert said in _refusal(source)

@@ -500,6 +500,33 @@ no element found: line 1, column 3
 
 Parsing is CPython's `expat`: an entity that expands past its amplification limit (the "billion laughs") is refused with `ParseError`, and an external entity is never fetched, so a document from elsewhere is as safe to parse as it is in Python. The error's `position` is a `(line, column)` tuple, and its `code` is `expat`'s number for what is wrong.
 
+`XMLPullParser` reads a document that arrives in parts, as from a socket. It is fed what there is so far, and answers the events met since it was last asked, without waiting for more ([ADR 370](adr/0370-elementtree-holds-xmlpullparser.md)):
+
+```python
+parser = ElementTree.XMLPullParser(["start", "end"])
+["<log><line>on", "e</line><li", "ne>two</line>"].do(
+    lambda part: [
+        parser.feed(part),
+        parser.read_events().do(
+            lambda event, each: (event, each.tag, each.text).print()
+        ),
+        "--".print(),
+    ]
+)
+```
+
+```console
+$ poop feed.py
+start log None
+start line None
+--
+end line one
+--
+start line two
+end line two
+--
+```
+
 ## String
 
 Python's `string` module is `String`, in scope with no import. It is not the type of a string, which is still `str`. Its constants are attributes, `capwords` is a message, and `Template` and `Formatter` are classes on it:
