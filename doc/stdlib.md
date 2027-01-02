@@ -2932,6 +2932,29 @@ Inappropriate ioctl for device
 
 `tcgetattr` answers a `list`: the input, output, control and local flags, the two speeds, and the `list` of control characters, which `Termios.VMIN` and the other `V` constants index. It is a copy, so a program changes it and hands it back with `tcsetattr`. What is changed stays changed after the program ends, so a program that turns the echo off puts the old attributes back, in a `finally_`.
 
+## Tty
+
+Python's `tty` module is `Tty`, in scope with no import, on the systems Python has it: Unix. It puts a terminal in the two modes a program that reads keys asks for ([ADR 368](adr/0368-tty-mirrors-python-s-tty-module.md)). `setcbreak` hands each key over as it is typed, with no echo and with control-C still a signal; `setraw` hands over everything. Both answer the attributes the terminal had, to put back:
+
+```python
+master, terminal = Os.openpty()
+before = Tty.setcbreak(terminal)
+Os.write(master, b"k")
+Os.read(terminal, 1).print()
+(Termios.tcgetattr(terminal).at(Tty.LFLAG) & Termios.ECHO).print()
+Termios.tcsetattr(terminal, Termios.TCSADRAIN, before)
+(Termios.tcgetattr(terminal) == before).print()
+```
+
+```console
+$ poop key.py
+b'k'
+0
+True
+```
+
+`Tty.LFLAG`, `Tty.CC` and the other five name the positions in the `list` `Termios.tcgetattr` answers, and `Tty.cfmakeraw(mode)` and `Tty.cfmakecbreak(mode)` change such a `list` in place, with no terminal. `Tty` also answers every name of `Termios`, as Python's `tty` does.
+
 ## Contextvars
 
 Python's `contextvars` module is `Contextvars`, in scope with no import. A `ContextVar` holds one value per context: `set` answers a `Token`, which `reset` takes to put back the old value, and `With` resets it when the body ends. Each task `Async` starts runs in a copy of the context it was started from, so a value set in one task stays in that task:
