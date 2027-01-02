@@ -1285,3 +1285,16 @@ class Planet(Enum):
 )
 """)
     assert capsys.readouterr().out == "True\nTrue\n"
+
+
+def test_what_a_mirror_answers_is_pickled_as_a_plain_value(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = """
+letter = Email.message.EmailMessage()
+letter.at_put("To", "ana@example.com")
+Pickle.loads(Pickle.dumps(letter.at("To"))).print()
+replies = Http.client.responses
+(Pickle.loads(Pickle.dumps(replies)) == replies).print()
+"""
+    assert _printed(source, capsys) == "ana@example.com\nTrue\n"
