@@ -1175,3 +1175,48 @@ def test_a_file_handlers_stream_is_none_until_its_file_is_open(
         "h.stream.print()\n"
     )
     assert capsys.readouterr().out == f"None\n{path}\nTrue\nNone\n"
+
+
+def test_exception_and_fatal_go_through_error_and_critical(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Told(Logging.Logger):\n"
+        "    def error(self, msg, *args, **kwargs):\n"
+        "        [msg, args, kwargs].repr().print()\n"
+        "        return super().error(msg, *args, **kwargs)\n"
+        "    def critical(self, msg, *args, **kwargs):\n"
+        "        [msg, args, kwargs].repr().print()\n"
+        't = Told("t")\n'
+        "t.addHandler(Logging.StreamHandler())\n"
+        't.exception("a %s", 1, stacklevel=1)\n'
+        't.exception("b", exc_info=False)\n'
+        't.fatal("c", extra={"d": 2})\n'
+    )
+    out, err = _run(source, capsys)
+    assert out == (
+        "['a %s', (1,), {'stacklevel': 1, 'exc_info': True}]\n"
+        "['b', (), {'exc_info': False}]\n"
+        "['c', (), {'extra': {'d': 2}}]\n"
+    )
+    assert err == "a 1\nNoneType: None\nb\n"
+
+
+def test_exc_info_outside_a_handler_says_there_is_none(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = (
+        "class Short(Logging.Formatter):\n"
+        "    def formatException(self, ei):\n"
+        "        return ei.repr() + super().formatException(ei)\n"
+        "h = Logging.StreamHandler()\n"
+        'log = Logging.Logger("t")\n'
+        "log.addHandler(h)\n"
+        'log.exception("a")\n'
+        'log.error("b", exc_info=True)\n'
+        'h.setFormatter(Short("%(message)s"))\n'
+        'log.exception("c")\n'
+    )
+    assert _logged(source, capsys) == (
+        "a\nNoneType: None\nb\nNoneType: None\nc\nNoneNoneType: None\n"
+    )
