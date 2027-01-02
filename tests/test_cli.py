@@ -3,6 +3,7 @@ import json
 import re
 import subprocess
 import sys
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -11,6 +12,7 @@ from typer.testing import CliRunner
 from poop import cli
 from poop.cli import app
 from poop.errors import ExitCode
+from poop.types._unhandled import handle_unhandled
 from tests._support import REPO_ROOT, FeedInput, SourceFile, console
 
 if TYPE_CHECKING:
@@ -765,3 +767,102 @@ def test_a_warning_at_the_exit_names_no_file_of_poop_s(
     result = _run_main(str(source_file(source)))
     assert "coroutine 'Page.fetch' was never awaited" in result.stderr
     assert "executor.py" not in result.stderr
+
+
+_MISSING = "IndexError: list has no element at 9 — it has 1 element\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "told"),
+    [
+        (
+            "class A:\n    def __del__(self):\n        [1].at(9)\nA()\n",
+            "Exception ignored while calling deallocator",
+        ),
+        # Collected as the interpreter ends, once it can import nothing.
+        (
+            "class A:\n    def __del__(self):\n        [1].at(9)\na = A()\n",
+            "Exception ignored while calling deallocator",
+        ),
+        (
+            "class A:\n    def go(self):\n"
+            "        Weakref.finalize(self, lambda: [1].at(9))\n"
+            "a = A()\na.go()\n",
+            "Traceback",
+        ),
+        (
+            "class M:\n    async def b(self):\n        [1].at(9)\n"
+            "    async def m(self):\n"
+            "        Async.create_task(self.b())\n"
+            "        Async.sleep(0).await_()\n"
+            "Async.run(M().m())\n",
+            "Task exception was never retrieved",
+        ),
+        (
+            "class M:\n    async def b(self):\n        1\n"
+            "    async def m(self):\n"
+            "        t = Async.create_task(self.b())\n"
+            "        t.add_done_callback(lambda f: [1].at(9))\n"
+            "        t.await_()\n"
+            "        Async.sleep(0).await_()\n"
+            "Async.run(M().m())\n",
+            "Exception in callback <block>()\n",
+        ),
+        (
+            "With(lambda: Concurrent.futures.ThreadPoolExecutor(1)).do(\n"
+            "    lambda e: e.submit(lambda: 1).add_done_callback(lambda f: [1].at(9))\n"
+            ")\n",
+            "exception calling callback for <Future",
+        ),
+        (
+            'c = Sqlite3.connect(":memory:")\n'
+            'c.create_function("f", 0, lambda: [1].at(9))\n'
+            "Sqlite3.enable_callback_tracebacks(True)\n"
+            'Try(lambda: c.execute("select f()")).except_(\n'
+            "    Sqlite3.Error, lambda e: None\n).run()\n",
+            "Exception ignored on sqlite3 callback:\n",
+        ),
+        (
+            "p = Multiprocessing.Pool(1)\n"
+            "p.apply_async(lambda: 1, callback=lambda n: [1].at(9))\n"
+            "p.close()\np.join()\nTime.sleep(0.2)\n",
+            "Exception in thread ",
+        ),
+    ],
+    ids=[
+        "del",
+        "del at the exit",
+        "finalize at the exit",
+        "task",
+        "task's callback",
+        "future's callback",
+        "sqlite",
+        "pool's callback",
+    ],
+)
+def test_an_error_python_reports_itself_shows_the_programs_lines_alone(
+    source: str, told: str, source_file: Callable[[str], Path]
+) -> None:
+    path = source_file(source)
+    result = _run_main(str(path), stdin=subprocess.DEVNULL)
+    assert result.returncode == 0
+    assert result.stderr.startswith(told)
+    assert result.stderr.endswith(_MISSING)
+    lines = result.stderr.splitlines()
+    files = [line for line in lines if line.startswith("  File ")]
+    assert len(files) == 1
+    assert str(path) in files[0]
+
+
+def test_an_error_of_no_program_is_left_to_the_hook_there_was(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    left: list[object] = []
+    monkeypatch.setattr(sys, "unraisablehook", left.append)
+    monkeypatch.setattr(sys, "excepthook", lambda *args: left.extend(args))
+    handle_unhandled()
+    failed = ValueError("a")
+    told: Any = SimpleNamespace(exc_value=failed)
+    sys.unraisablehook(told)
+    sys.excepthook(ValueError, failed, None)
+    assert left == [told, ValueError, failed, None]

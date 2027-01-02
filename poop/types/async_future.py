@@ -13,6 +13,7 @@ A native future is wrapped once for as long as the program holds the wrapper:
 """
 
 import asyncio
+import logging
 from typing import TYPE_CHECKING, Self, cast
 
 from poop.types import mirrors
@@ -20,6 +21,7 @@ from poop.types._argument import a_block
 from poop.types._bridge import to_poop, to_python
 from poop.types._message import describe_operand
 from poop.types._sentinel import MISSING
+from poop.types._unhandled import worded
 from poop.types._unwrap import _is_absent
 from poop.types._wrappers import Wrappers
 from poop.types.boolean import to_boolean
@@ -129,6 +131,10 @@ def wrap(native: asyncio.Future[object]) -> Future:
     return _WRAPPERS.of(native, lambda: kind._of(native))
 
 
+# Where `asyncio` reports a task nobody awaited and a callback that failed.
+logging.getLogger("asyncio").addFilter(worded)
+
+
 def an_exception(value: object, selector: str) -> BaseException | type[BaseException]:
     """An exception a program can hand `set_exception`: a caught one, a
     mirror class, or an instance of one."""
@@ -169,6 +175,10 @@ class _Callback:
 
     def __hash__(self) -> int:
         return id(self._block)
+
+    def __repr__(self) -> str:
+        # Python names the callback in what it logs of one that failed.
+        return repr(self._block)
 
 
 class Future(Object, name="Future"):

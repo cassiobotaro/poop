@@ -12,6 +12,7 @@ what they answer is the program's futures. A block that raises raises again
 from `result`, as in Python.
 """
 
+import logging
 import multiprocessing
 import os
 import pickle
@@ -32,6 +33,7 @@ from poop.types._message import article
 from poop.types._network import refuse_instances
 from poop.types._raised import reraise_programs_own
 from poop.types._sentinel import MISSING
+from poop.types._unhandled import worded
 from poop.types._unwrap import _is_absent, as_flag
 from poop.types.boolean import to_boolean
 from poop.types.error import Error
@@ -49,6 +51,9 @@ if TYPE_CHECKING:
     from multiprocessing.process import BaseProcess
 
     from poop.types.none import NoneClass
+
+# Where Python reports a callback, or an initializer, that failed.
+logging.getLogger("concurrent.futures").addFilter(worded)
 
 CancelledError = module_mirror(futures.CancelledError, "Exception")
 InvalidStateError = module_mirror(futures.InvalidStateError, "Exception")

@@ -14,6 +14,7 @@ from poop.types._bridge import to_python
 from poop.types._message import too_deep
 from poop.types._name_hint import name_hint
 from poop.types._program_threads import wait_for_threads
+from poop.types._unhandled import handle_unhandled
 from poop.types.exceptions import (
     chain_links,
     describe,
@@ -264,6 +265,9 @@ def release_at_exit(namespace: dict[str, object]) -> None:
     it lets go of `__main__`, and this does the same: a file left open is
     saved, and a `__del__` still finds the program's names.
 
+    What fails as they go, or in a callback, is reported as the program's error
+    is, with no frame of POOP's.
+
     Called before the program runs: `atexit` runs its hooks last registered
     first, so the program's own handlers run before this.
     """
@@ -273,6 +277,9 @@ def release_at_exit(namespace: dict[str, object]) -> None:
     # Sent by `atexit`, not by a function here: a warning for what it finds, as
     # of a coroutine never awaited, would name this file as the line at fault.
     atexit.register(gc.collect)
+    # Last, so what it loads at the exit is loaded before the first of these: a
+    # load may start a collection, which would find the names as garbage.
+    handle_unhandled()
 
 
 def _compile(
