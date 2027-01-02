@@ -4,7 +4,7 @@ import pytest
 
 from poop.errors import ExecutionError, ValidationError
 from poop.interpreter import Interpreter
-from poop.types.http_ import HTTPMethod, HTTPStatus
+from poop.types.http_status import HTTPMethod, HTTPStatus
 
 
 def _printed(source: str, capsys: pytest.CaptureFixture[str]) -> str:
@@ -81,3 +81,16 @@ def test_an_attribute_is_read_only() -> None:
 def test_the_names_cannot_be_shadowed(name: str) -> None:
     with pytest.raises(ValidationError):
         Interpreter().run_source(f"{name} = 1")
+
+
+def test_the_replies_are_kept_by_status(capsys: pytest.CaptureFixture[str]) -> None:
+    source = """
+for_client = Http.client.responses
+for_server = Http.server.BaseHTTPRequestHandler.responses
+[for_client, for_server].do(
+    lambda replies: replies.keys().iter().next().is_identical(HTTPStatus.CONTINUE).print()
+)
+for_client.at(404).print()
+for_server.at(HTTPStatus.NOT_FOUND).at(0).print()
+"""
+    assert _printed(source, capsys) == "True\nTrue\nNot Found\nNot Found\n"

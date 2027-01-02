@@ -63,7 +63,8 @@ lazy from poop.types.hashlib_ import Hashlib
 lazy from poop.types.heapq_ import Heapq
 lazy from poop.types.hmac_ import Hmac
 lazy from poop.types.html_ import Html
-lazy from poop.types.http_ import Http, HTTPMethod, HTTPStatus
+lazy from poop.types.http_ import Http
+lazy from poop.types.http_status import HTTPMethod, HTTPStatus
 lazy from poop.types.imaplib_ import Imaplib
 lazy from poop.types.io_ import Io
 lazy from poop.types.ipaddress_ import Ipaddress
