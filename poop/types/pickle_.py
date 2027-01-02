@@ -272,7 +272,8 @@ def _native_whole(value: object) -> object:
     # A moment holds the native zone alone, built for the program's object.
     if (zone := stands_for(getattr(native, "tzinfo", None))) is not None:
         _refused(zone)
-    return native
+    # `email` answers a header as a `str` class of its own, no name of POOP's.
+    return str(native) if isinstance(native, str) else native
 
 
 def _reduction(value: object, memo: Memo) -> tuple[Any, ...] | None:
