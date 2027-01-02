@@ -410,7 +410,10 @@ class Typing(Object, name="Typing"):
     @staticmethod
     def NewType(name: object, tp: object, /) -> object:
         """A callable that answers what it is handed, named for a checker."""
-        return typing.NewType(_name(name, "NewType"), tp)  # ty: ignore[invalid-newtype] — a program's own name
+        made: typing.Any = typing.NewType(_name(name, "NewType"), tp)  # ty: ignore[invalid-newtype] — a program's own name
+        # Python names it for the module that calls, which is this file.
+        made.__module__ = "__main__"
+        return made
 
     @staticmethod
     def cast(typ: object, val: object) -> object:  # noqa: ARG004 — `typ` is for a checker

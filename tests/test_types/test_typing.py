@@ -424,3 +424,10 @@ class Anonymous:
 Anonymous().is_instance(Named).print()
 """
     assert _printed(source, capsys) == "True\n"
+
+
+def test_a_new_type_is_named_for_the_program(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    Interpreter().run_source('str(Typing.NewType("UserId", int)).print()')
+    assert capsys.readouterr().out == "__main__.UserId\n"
